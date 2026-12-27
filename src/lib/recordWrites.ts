@@ -14,13 +14,13 @@
  * command, which is where the rules live. What lives here is only *which command* and *which row*; a helper that
  * invented a field would still be refused by the server.
  */
+import { withExtras } from '../areas/sales/domain/quoteExtras';
 import { runLabelCommand, runNamedCommand } from './commandByName';
 import { FieldValue } from './db/firestore';
 import { localAdd, localCreateOrReplay, localDelete, localGet, localSet, localUpdate, localUpdateMany } from './db/localStore';
 import { guestSession } from './db/guestDatabase';
 import { sameRecordValue } from './editableRecords';
 import { PLAIN_RECORD_SERVER_KEYS } from './plainRecords';
-import { milestoneInvoiced, type Milestone } from './milestones';
 import { openedRecord, rememberSaved } from './openedRecord';
 import { recordValueAt } from './editableValues';
 import { shellWords } from '../locales/areas/shell-words';
@@ -142,15 +142,6 @@ export async function saveEstimate(workspaceId: string, row: Record<string, unkn
   await runNamedCommand('estimate.save', { ...fields, ...openedRecord('estimates', String(row.id || ''), openedAs, fields) }, { workspaceId });
 }
 
-/** An invoice was made for one milestone of an order: only that one is marked, so a colleague's change of the others stays. */
-export async function markMilestoneInvoiced(workspaceId: string, id: string, milestoneId: string, shown: Milestone[]): Promise<void> {
-  if (guestSession()) {
-    const now = new Date().toISOString();
-    return localRow('estimates', id, { milestones: milestoneInvoiced(shown, milestoneId, now), updatedAt: now });
-  }
-  await runNamedCommand('estimate.save', { id, invoicedMilestoneId: milestoneId }, { workspaceId });
-}
-
 /** Who is looking at this workspace: a heartbeat, not a record. */
 export async function presenceBeat(workspaceId: string, uid: string, fields: { name: string; color?: string }): Promise<void> {
   if (guestSession()) return localSet('presence', uid, { uid, ...fields, currentWorkspaceId: workspaceId, lastActive: new Date().toISOString() });
@@ -167,10 +158,12 @@ export async function presenceLeave(workspaceId: string, uid: string): Promise<v
 export async function setEstimateStatus(workspaceId: string, id: string, status: string, extra: Record<string, unknown> = {}): Promise<void> {
   if (guestSession()) {
     const now = new Date().toISOString();
+    const { extras, ...rest } = extra;
+    const taken = Array.isArray(extras) && extras.length ? withExtras((await localGet('estimates', id)) ?? {}, extras as string[]) : null;
     await localRow('estimates', id, {
       status,
       updatedAt: now,
-      ...(status === 'accepted' ? { orderedAt: now, ...extra } : {}),
+      ...(status === 'accepted' ? { orderedAt: now, ...rest, ...taken } : {}),
       ...(status === 'converted' ? extra : {}),
     });
     return;

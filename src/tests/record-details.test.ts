@@ -45,3 +45,10 @@ test('project names require a checked reference history while descriptions remai
  await saveRecordDetails(f.adapter, project, baseline, { name: String(baseline.name), description: 'New description' });
  assert.deepEqual(f.writes, [{ description: 'New description' }]);
 });
+test('the details show the name that was saved, so the next change starts from it', async () => {
+  const f = fixture(), sent = f.adapter.update;
+  f.adapter.update = async (at, changes, expected, workspaceId) => { const saved = changes.name === 'Garden' ? { ...changes, name: 'Garden (2)' } : changes; await sent(at, saved, expected, workspaceId); return saved; };
+  const first = await saveRecordDetails(f.adapter, target, await loadRecordDetails(f.adapter, target), { name: 'Garden' });
+  assert.equal(first.name, 'Garden (2)');
+  assert.equal((await saveRecordDetails(f.adapter, target, first, { name: 'Pantry' })).name, 'Pantry');
+});

@@ -15,11 +15,11 @@ import { assertWorkspaceActiveForCommand } from '../utils/commandExecutor';
 import { agentDigest } from './agentSecrets';
 import {
   AGENT_CLIENTS_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentClientIdFor, emptyUsage, grantEffectiveStatus,
-  partnerWorkSchema, publicGrantView, requireWorkspaceOwner, type AgentClientRecord, type AgentGrantRecord,
+  partnerWorkSchema, publicGrantView, refuseWhileStopped, requireWorkspaceOwner, type AgentClientRecord, type AgentGrantRecord,
 } from './agentGrant';
 import {
   PARTNER_DEFAULT_BUDGET, PARTNER_DEFAULT_FIELDS, PARTNER_DEFAULT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
-  PARTNER_KEYS_PER_WORKSPACE, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_POLICY_VERSION, PARTNER_SOURCES_DEFAULT, PARTNER_WORK_KINDS,
+  PARTNER_OPERATION_NAMES, PARTNER_KEYS_PER_WORKSPACE, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_POLICY_VERSION, PARTNER_SOURCES_DEFAULT, PARTNER_WORK_KINDS,
   withNeededOperations, type PartnerGrantPublic, type PartnerOperation,
 } from '../../lib/agentPartnerContract';
 
@@ -37,7 +37,9 @@ export async function createConnectionKey(
   db: Firestore, workspaceId: string, actor: { uid: string; email?: string }, input: z.infer<typeof connectionKeyInput>, now = Date.now(),
 ): Promise<{ key: string; grant: PartnerGrantPublic }> {
   // as for an API key: none for books that are suspended, being deleted or moved
-  assertWorkspaceActiveForCommand(await requireWorkspaceOwner(db, workspaceId, actor.uid), 'apikey.provision');
+  const workspace = await requireWorkspaceOwner(db, workspaceId, actor.uid);
+  assertWorkspaceActiveForCommand(workspace, 'apikey.provision');
+  refuseWhileStopped(workspace);
   const at = new Date(now).toISOString();
   const grantId = `grant_${crypto.randomBytes(16).toString('base64url')}`;
   const clientId = `key-${crypto.randomBytes(12).toString('hex')}`;
@@ -46,6 +48,7 @@ export async function createConnectionKey(
   const grant: AgentGrantRecord = {
     id: grantId, workspaceId, clientId, clientName: input.name, personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}),
     operations, ...(input.work && operations.includes('drafts.prepare') ? { work: PARTNER_WORK_KINDS.filter(kind => input.work!.includes(kind)) } : {}),
+    seenOperations: [...PARTNER_OPERATION_NAMES],
     fields: [...PARTNER_DEFAULT_FIELDS], sources: [...PARTNER_SOURCES_DEFAULT], purpose: 'Connection key', budget: { ...PARTNER_DEFAULT_BUDGET },
     status: 'active', policyVersion: PARTNER_POLICY_VERSION, oauthFlow: 'connection_key', keyHash: agentDigest(key),
     expiresAt: new Date(now + (input.expiresInDays ?? PARTNER_GRANT_DEFAULT_DAYS) * 86_400_000).toISOString(),

@@ -50,6 +50,9 @@ date when a client version or flow is re-verified).
 - Reading the books (`books.read`, chosen by the owner): lists, single records, search and the full reports, through the
   same reader Flo uses, at most 1,000 rows an answer. Tax and identity numbers, bank details and payroll are never in an
   answer, long numbers inside typed text are cut, and none of them can be guessed through a filter, an order or a search.
+- How the books work: the first answer (`capabilities`, field `model`) says that every line carries a value of each label the
+  books keep, where a label goes in each action, and gives an example with these books' own labels. `by-label` and
+  `balance-sheet-by-label` are reports too. A new value of a label can be prepared; a new label is added by a person.
 - Preparing work (`drafts.prepare`, chosen by the owner): the app finds an action by plain words and sends up to 50 steps at
   once. They wait in one draft for each connection, marked with the app's name, until a person accepts, changes or drops
   each one. Left out: actions that need the person's second step, deleting and removing, payroll and employees, closing or
@@ -99,6 +102,12 @@ links stay refused.
 - Partner credentials (`lfp_`) are refused by person sign-in, API key and sandbox assistant
   middleware; person JWTs, API keys (`lf_`) and assistant tokens (`lfa_`) are refused by the
   partner surface.
+- An owner can stop everything that works by itself with one button (Settings → Schedule, and Settings → Developer above the
+  connected apps; `workspace.automationstop`). Connected apps can then only read and get `AUTOMATION_STOPPED` for anything else, no
+  app connects and no key is made, and Flo, the bank matching, the nightly preparation, an app's own schedule and the nightly
+  collecting from connected services wait. A save that has begun is finished or not made, never half. Receipts, drafts and status
+  stay readable. No single switch is changed, so ending the stop brings back what was on; what was revoked meanwhile stays revoked.
+  Not stopped: repeating invoices and bills, reminders, new bank lines, and API keys (they are revoked in their own list).
 - Consent, re-consent and revocation write audit-log entries naming the actor, client, grant and
   permissions. The daily retention sweep deletes partner evidence past its 90-day `retainUntil`
   date (legal holds stop pruning).

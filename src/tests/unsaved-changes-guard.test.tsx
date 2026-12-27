@@ -31,6 +31,8 @@ import { getSupabase } from '../lib/db/client';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetch } from './helpers/dom';
 import { makeBill, makeChartAccount, makeCustomer, makeInvoice, makeTransaction, makeVendor } from './fixtures';
+import { addCalendarDays } from '../lib/documentDefaults';
+import { getLocalDateISO } from '../lib/utils';
 import type { Estimate } from '../types';
 
 const bank = makeChartAccount({ id: 'bank', code: '1000', name: 'Checking', type: 'asset', category: 'Cash' });
@@ -280,9 +282,9 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     assert.equal(screen.queryByLabelText('Expiration Date'), null);
     assert.equal(leaveAttempt(), false);
 
-    // Reopening starts with Expiration Date reset to empty
+    // Reopening starts with Expiration Date reset to the usual month from today
     fireEvent.click(screen.getByRole('button', { name: /New Estimate/i }));
-    assert.equal((screen.getByLabelText('Expiration Date') as HTMLInputElement).value, '');
+    assert.equal((screen.getByLabelText('Expiration Date') as HTMLInputElement).value, addCalendarDays(getLocalDateISO(), 30));
     assert.equal(leaveAttempt(), false);
   });
 

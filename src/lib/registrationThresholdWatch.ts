@@ -5,7 +5,7 @@
  */
 import type { ChartAccount, DimensionNode, Transaction, TransactionLine } from '../types';
 import type { TaxProfiles } from './tax/profile';
-import { nodeAncestry } from './tax/profile';
+import { labelChain } from '../areas/accounting/domain/labelFamily';
 import { composeFacts, type Fact, type FactSources } from './rules/facts';
 import { factSources } from './rules/fromTaxProfiles';
 import { evaluateRules, type Rule } from './rules/rules';
@@ -129,7 +129,7 @@ function entityKey(raw: string, dimensionId: string, nodes: readonly DimensionNo
 
 function entityLabel(key: string, dimensionId: string, nodes: readonly DimensionNode[], profiles?: TaxProfiles | null): string {
   if (key === BOOKS_ENTITY) return profiles?.books?.name || taxShared.t('registrationThresholdWatch.booksUnassignedEntity');
-  for (const parent of nodeAncestry(key)) {
+  for (const parent of labelChain(dimensionId, key, profiles?.family)) {
     const name = profiles?.labels?.[`${dimensionId}:${parent}`]?.name;
     if (name) return name;
   }

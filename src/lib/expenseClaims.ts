@@ -1,5 +1,6 @@
 import { shellWords } from '../locales/areas/shell-words';
 import { appShared } from '../locales/areas/app-shared';
+import { currencyDigits, minorToMajor } from './currencyMinorUnits';
 /**
  * Expense claims (K-22): someone paid for the business out of their own pocket and asks to be paid
  * back. A claim is a bill owed to that person (a vendor of type "employee"), so approving posts it
@@ -45,9 +46,9 @@ export function decimalNumber(text: string): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
-/** Distance × rate per km/mile, in whole cents. */
-export function mileageCents(distance: number, rateThousandths: number): number {
-  return distance > 0 && rateThousandths > 0 ? Math.round(distance * rateThousandths / 10) : 0;
+/** Distance × rate per km/mile, in whole smallest units of the claim's currency (yen have no decimals, dinars three). */
+export function mileageCents(distance: number, rateThousandths: number, currency: string): number {
+  return distance > 0 && rateThousandths > 0 ? Math.round(distance * rateThousandths * 10 ** currencyDigits(currency) / 1000) : 0;
 }
 
 /** Days × daily rate, in whole cents (half days allowed). */
@@ -55,15 +56,19 @@ export function perDiemCents(days: number, dailyRateCents: number): number {
   return days > 0 && dailyRateCents > 0 ? Math.round(days * dailyRateCents) : 0;
 }
 
-const amount = (thousandths: number) => (thousandths / 1000).toFixed(thousandths % 10 ? 3 : 2);
+/** A rate per km or mile in words: the decimals of its currency, and as many more as were typed (0.655). */
+const amount = (thousandths: number, currency: string) => {
+  const typed = [1000, 100, 10].filter(part => thousandths % part === 0).length;
+  return (thousandths / 1000).toFixed(Math.max(currencyDigits(currency), 3 - typed));
+};
 
 export function mileageLine(input: { purpose: string; from?: string; to?: string; distance: number; unit: DistanceUnit; rateThousandths: number; accountId: string; currency: string }): ClaimLine {
   const route = [input.from?.trim(), input.to?.trim()].filter(Boolean).join(' → ');
-  const how = `${input.distance} ${input.unit} × ${input.currency} ${amount(input.rateThousandths)}/${input.unit}`;
+  const how = `${input.distance} ${input.unit} × ${input.currency} ${amount(input.rateThousandths, input.currency)}/${input.unit}`;
   return {
     description: ['Mileage', route, `(${how})`].filter(Boolean).join(' ') + (input.purpose.trim() ? `: ${input.purpose.trim()}` : ''),
     accountId: input.accountId,
-    amountCents: mileageCents(input.distance, input.rateThousandths),
+    amountCents: mileageCents(input.distance, input.rateThousandths, input.currency),
   };
 }
 
@@ -84,7 +89,8 @@ export function mileagePlaces(descriptions: Iterable<string | null | undefined>)
 }
 
 export function perDiemLine(input: { purpose: string; days: number; dailyRateCents: number; accountId: string; currency: string }): ClaimLine {
-  const how = input.days === 1 ? shellWords.t('expenseClaims.1Day', { currency: input.currency, dailyRate: (input.dailyRateCents / 100).toFixed(2) }) : shellWords.t('expenseClaims.days', { days: input.days, currency: input.currency, dailyRate: (input.dailyRateCents / 100).toFixed(2) });
+  const dailyRate = minorToMajor(input.dailyRateCents, input.currency).toFixed(currencyDigits(input.currency));
+  const how = input.days === 1 ? shellWords.t('expenseClaims.1Day', { currency: input.currency, dailyRate }) : shellWords.t('expenseClaims.days', { days: input.days, currency: input.currency, dailyRate });
   return {
     description: `Per diem (${how})` + (input.purpose.trim() ? `: ${input.purpose.trim()}` : ''),
     accountId: input.accountId,

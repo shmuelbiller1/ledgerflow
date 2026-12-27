@@ -7,23 +7,19 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { getIdToken } from '../../firebase';
 import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { convertMinorUnits, openBooksCurrency } from '../../lib/currencyMinorUnits';
-import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { usePaymentsWaiting } from '../../hooks/usePaymentsWaiting';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { bankingWords } from '../../locales/areas/banking';
 import { useArea } from '../../locales/useArea';
-
-type WaitingPayment = { id: string; number?: string; contactName?: string; date?: string; amountCents: number; currency: string; inBooks: number; holdingId: string };
 
 /** Take payments waiting in Undeposited Funds to the bank as one deposit (matches the bank's single line). */
 export default function MakeDepositDialog({ onClose }: { onClose: () => void }) {
   const t = useArea(bankingWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const payments = useLedgerStore(s => s.payments);
   const accounts = useLedgerStore(s => s.accounts);
   const bookCurrency = useLedgerStore(s => s.baseCurrency) || openBooksCurrency();
-  useLedgerCollections('payments');
   const [initialDate] = useState(getLocalDateISO);
   const [bankAccountId, setBankAccountId] = useState('');
   const [date, setDate] = useState(initialDate);
@@ -35,18 +31,9 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
   const language = useUIStore(st => st.language);
   const bankText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
 
-  const holdingIds = useMemo(() => new Set((accounts || []).filter(isUndepositedFundsAccount).map(a => a.id)), [accounts]);
   const bankAccounts = useMemo(() => (accounts || []).filter(a => resolveAccountRole(a) === 'cash'), [accounts]);
-  const waiting = useMemo(() => (payments || []).flatMap(p => {
-    const raw = p as typeof p & { depositTransactionId?: string; cashAccountId?: string; entityName?: string };
-    const holdingId = raw.depositAccountId || raw.cashAccountId || '';
-    if (!holdingIds.has(holdingId) || raw.depositTransactionId || p.status === 'void' || p.direction === 'made') return [];
-    // a foreign receipt is shown in its own currency; the total is in the books' currency, at the day's rate it came in at
-    const currency = p.currency || bookCurrency;
-    const rate = (p as { paymentExchangeRate?: number }).paymentExchangeRate || p.exchangeRate || 1;
-    const inBooks = currency === bookCurrency ? p.amountCents : convertMinorUnits(p.amountCents, rate, currency, bookCurrency);
-    return [{ id: p.id, number: p.number, contactName: p.contactName || raw.entityName, date: p.date, amountCents: p.amountCents, currency, inBooks, holdingId } as WaitingPayment];
-  }), [payments, holdingIds, bookCurrency]);
+  const hasHolding = (accounts || []).some(isUndepositedFundsAccount);
+  const waiting = usePaymentsWaiting(bookCurrency);
   const total = waiting.filter(p => chosen.has(p.id)).reduce((sum, p) => sum + p.inBooks, 0);
 
   const toggle = (id: string) => setChosen(prev => {
@@ -85,7 +72,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
           <h2 id={titleId} className="text-lg font-bold">{bankText('deposit.title', 'Make deposit')}</h2>
           <p className="text-xs text-[var(--muted)]">{bankText('deposit.intro', 'Payments received into Undeposited Funds, taken to the bank together.')}</p>
         </div>
-        {holdingIds.size === 0 ? (
+        {!hasHolding ? (
           <p className="text-sm text-[var(--muted)]">{bankText('deposit.noHolding', 'Add an asset account named “Undeposited Funds” in the Chart of Accounts, then receive payments into it.')}</p>
         ) : (
           <>
@@ -95,7 +82,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
               {waiting.map(p => (
                 <div key={p.id} className="flex items-center gap-2 text-sm">
                   <input id={`dep-${p.id}`} type="checkbox" checked={chosen.has(p.id)} onChange={() => toggle(p.id)} />
-                  <label htmlFor={`dep-${p.id}`} className="flex-1 truncate">{p.date} · {p.contactName || p.number || p.id}</label>
+                  <label htmlFor={`dep-${p.id}`} className="flex-1 truncate">{formatDate(p.date)} · {p.contactName || p.number || p.id}</label>
                   <span className="font-mono">{formatCurrency(p.amountCents, p.currency)}</span>
                 </div>
               ))}
@@ -118,7 +105,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
         )}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={requestClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{bankText('action.cancel', 'Cancel')}</button>
-          <button type="submit" disabled={busy || holdingIds.size === 0} className="rounded-lg border border-transparent bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">{busy ? bankText('deposit.saving', 'Saving…') : bankText('deposit.record', 'Record deposit')}</button>
+          <button type="submit" disabled={busy || !hasHolding} className="rounded-lg border border-transparent bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">{busy ? bankText('deposit.saving', 'Saving…') : bankText('deposit.record', 'Record deposit')}</button>
         </div>
       </form>
     </div>

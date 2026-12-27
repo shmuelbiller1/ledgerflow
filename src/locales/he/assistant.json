@@ -446,5 +446,6 @@
   "Then you can say “continue what we did yesterday”. Only you see them, only in these books, for {days} days. Each question may use more AI credits: up to about {tokens} extra tokens.": "כך אפשר לומר “נמשיך במה שעשינו אתמול”. רק אתם רואים אותן, רק בספרים האלה, במשך {days} ימים. כל שאלה עשויה לצרוך יותר קרדיטים של AI: עד כ-{tokens} טוקנים נוספים.",
   "Yes, remember": "כן, לזכור",
   "No, thanks": "לא, תודה",
-  "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.": "מעכשיו Flo זוכר את השיחות שלכם. אפשר לכבות את זה או למחוק אותן בהגדרות Flo."
+  "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.": "מעכשיו Flo זוכר את השיחות שלכם. אפשר לכבות את זה או למחוק אותן בהגדרות Flo.",
+  "Drag up or down, or use the arrow keys": "אפשר לגרור למעלה או למטה, או להשתמש במקשי החצים"
 }

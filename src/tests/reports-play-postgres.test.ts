@@ -8,7 +8,9 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { startCompanies, type Companies, type Row } from './helpers/companyJourney';
 import { playCurrencies, type PlayedBooks } from './helpers/currenciesPlay';
+import { owedFilesAgree, type OwedAsked } from './helpers/filesAgree';
 import { reportsAgree } from './helpers/reportsAgree';
+import type { Payment } from '../types';
 
 const SEEDS = process.env.LF_PLAY_SEED ? process.env.LF_PLAY_SEED.split(',').map(Number) : [1, 2, 3, 4];
 const STEPS = Number(process.env.LF_PLAY_STEPS) || 25;
@@ -32,6 +34,16 @@ async function owedAgrees({ report, owedOn, story, today }: PlayedBooks, day: st
   }
 }
 
+/** The same in the overview and in every file that says it. */
+async function owedFiles({ c, books, report, owedOn, story, today, first, docs }: PlayedBooks, day: string) {
+  const [screen, balances, settlements, payments] = await Promise.all([report('../balances/dashboard-snapshot', {}), report('party-balances', { asOfDate: today }), c.rows('paymentAllocations'), c.rows('payments')]);
+  owedFilesAgree({
+    books, day, today, from: first, screen: screen.values as OwedAsked['screen'], settlements: settlements as unknown as OwedAsked['settlements'], payments: payments as Payment[],
+    owed: owedOn(day), now: owedOn(today), documents: docs, vendorBalances: Object.fromEntries(balances.vendorRows.map((row: Row) => [row.vendorId, row.balanceCents])),
+    say: what => `${what}\n${story()}`,
+  });
+}
+
 describe('reports that must agree, played', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs LF_TEST_DATABASE_URL' }, () => {
   let app: Companies;
   before(async () => { app = await startCompanies('reports-play'); });
@@ -41,6 +53,9 @@ describe('reports that must agree, played', { skip: !process.env.LF_TEST_DATABAS
     const from = books.someDay(), to = books.someDay(from);
     await reportsAgree({ ...books, from, to, dimension: 'location' });
     await owedAgrees(books, books.today);
-    await owedAgrees(books, books.someDay());
+    const day = books.someDay();
+    await owedAgrees(books, day);
+    await owedFiles(books, day);
+    await owedFiles(books, books.today);
   }));
 });

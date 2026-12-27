@@ -11,6 +11,7 @@
  * item onto it would book the wrong cost. Money before delivery is a deposit (Deposit on the order).
  */
 import type { Estimate, Invoice } from '../types';
+import { allocateCents } from './Allocation';
 import { convertEstimateToInvoice } from './estimateConverter';
 import { tradeWords } from '../locales/areas/trade-words';
 import { tradeShared } from '../locales/areas/trade-shared';
@@ -79,6 +80,16 @@ export function orderStage(est: Estimate, progress: OrderProgress): OrderStage {
   return progress.invoicedCents > 0 ? 'partly invoiced' : 'order';
 }
 
+/**
+ * A percentage of the order. Every part was rounded by up to half a cent, so the last share can be a little more or less than
+ * what is left (30%, 40% and 30% of 100.05); it is then what is left, and the order ends exactly at its total.
+ */
+function percentCents(percent: number, progress: OrderProgress): number {
+  const cents = Math.round(progress.totalCents * percent / 100);
+  const roundedAway = (progress.invoices.length + 1) / 2;
+  return cents > 0 && progress.leftCents > 0 && Math.abs(cents - progress.leftCents) <= roundedAway ? progress.leftCents : cents;
+}
+
 /** The amount a part stands for, in cents (`est` is needed for a part by quantity). */
 export function partCents(part: OrderPart, progress: OrderProgress, est?: Estimate): number {
   if (part.mode === 'quantities') {
@@ -86,7 +97,7 @@ export function partCents(part: OrderPart, progress: OrderProgress, est?: Estima
     return orderLineProgress(est, progress).reduce((sum, line) => sum + (part.quantities[line.position] > 0 ? quantityCents(line, part.quantities[line.position]) : 0), 0);
   }
   if (part.mode === 'rest') return progress.leftCents;
-  if (part.mode === 'percent') return Math.round(progress.totalCents * part.percent / 100);
+  if (part.mode === 'percent') return percentCents(part.percent, progress);
   return Math.round(part.cents);
 }
 
@@ -245,10 +256,17 @@ export function orderPartInvoice(est: Estimate, progress: OrderProgress, cents: 
   }
   const lines = orderLines(est);
   const amounts = lines.map(lineCents);
-  const before = allocate(amounts, progress.totalCents, progress.invoicedCents);
-  const after = allocate(amounts, progress.totalCents, progress.invoicedCents + cents);
+  // shared over what the invoices so far left of each line, so no line ever gets less than nothing; an older invoice may not
+  // say which line it was for, and then each line's part of it is worked out
+  const invoiced = orderLineProgress(est, progress).map(line => line.invoicedCents);
+  const known = invoiced.reduce((sum, x) => sum + x, 0) === progress.invoicedCents && invoiced.every((x, i) => x <= amounts[i]);
+  const before = known ? invoiced : allocate(amounts, progress.totalCents, progress.invoicedCents);
+  const left = amounts.map((amount, i) => Math.max(0, amount - before[i]));
+  // an order whose lines add up to less than its total is shared by the lines themselves once they are used up
+  const weights = [left, amounts, amounts.map(() => 1)].find(list => list.some(x => x > 0))!;
+  const shares = allocateCents(cents, weights);
   const items = lines.map((line, i) => {
-    const share = after[i] - before[i];
+    const share = shares[i];
     const whole = share === amounts[i] && before[i] === 0;
     return {
       id: `${est.id}-${number}-${i}`,

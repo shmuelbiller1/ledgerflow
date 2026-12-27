@@ -6,7 +6,7 @@
  */
 import type { Bill, CreditNote, Customer, Invoice, Payment, Vendor, VendorCredit } from '../types';
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from '../server/reports/computeReports';
-import { toBaseCents } from '../server/reports/partyReports';
+import { openBaseCents, toBaseCents } from '../server/reports/partyReports';
 import { calculateAmountDue } from './documentMath';
 import { assessAllocationNumber } from './tax/ilAllocation';
 import { withholdingOf } from './tax/withholding';
@@ -133,7 +133,7 @@ export function computeIsraeliAnnualSummary(input: {
     const cObj = inv.customerId ? customerLookup.get(inv.customerId) : undefined;
     const open = openAtEnd(inv.id, calculateAmountDue(inv), Number(inv.amountCents) || 0);
     if (open > 0 && String(inv.date || '').slice(0, 10) <= end) {
-      ensureCust(cid, inv.customerName || 'Customer', cObj).closingOpenCents += toBaseCents(open, inv.exchangeRate, inv.currency, baseCurrency);
+      ensureCust(cid, inv.customerName || 'Customer', cObj).closingOpenCents += openBaseCents(inv, baseCurrency, open);
     }
     if (!inYear(inv.date)) continue;
     const row = ensureCust(cid, inv.customerName || 'Customer', cObj);
@@ -211,7 +211,7 @@ export function computeIsraeliAnnualSummary(input: {
     const open = openAtEnd(bill.id, bill.status === 'paid' ? 0 : (Number(bill.amountCents) || 0) - paid, Number(bill.amountCents) || 0);
     const bDate = String(bill.date || bill.issueDate || '').slice(0, 10);
     if (open > 0 && bDate <= end) {
-      ensureVend(vid, bill.vendorName || 'Vendor', vObj).closingOpenCents += toBaseCents(open, bill.exchangeRate, bill.currency, baseCurrency);
+      ensureVend(vid, bill.vendorName || 'Vendor', vObj).closingOpenCents += openBaseCents(bill, baseCurrency, open);
     }
     if (!inYear(bDate)) continue;
     const row = ensureVend(vid, bill.vendorName || 'Vendor', vObj);

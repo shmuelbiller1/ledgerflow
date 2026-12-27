@@ -1,5 +1,5 @@
 import { roundConverted } from '../../lib/currencyMinorUnits';
-import { isCustomersAccount, isIncomeAccount, isRetainageReceivableAccount, resolveAccountRole, RETAINAGE_RECEIVABLE_KEYS, tradeFirst } from '../../lib/accountUtils';
+import { isCustomerDepositsAccount, isCustomersAccount, isIncomeAccount, isRetainageReceivableAccount, isSalesTaxAccount, resolveAccountRole, RETAINAGE_RECEIVABLE_KEYS, tradeFirst } from '../../lib/accountUtils';
 import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { Invoice } from '../../types';
@@ -110,7 +110,12 @@ export async function postInvoiceLedger(
   // BM-04: minor units of the document's currency → minor units of the books' (¥ has none, KWD three)
   const rate = documentMinorRate(invoiceData, workspaceId, context);
   const amount = roundConverted(rawAmount * rate);
-  if (amount <= 0) { if (entityMutation) { await postTxsServerApi([], workspaceId, entityMutation, context); } return {}; }
+  if (amount <= 0) {
+    // corrected down to nothing: what stood in the books for it is taken back, as for a void
+    if (invoiceData.revenueSchedule?.id) throw new Error('This invoice is spread over months: undo the spread first (Sales → Undo spread)');
+    if (txsToPost.length > 0 || entityMutation) await postTxsServerApi(txsToPost, workspaceId, entityMutation, context);
+    return {};
+  }
 
   const invoiceNum = invoiceData.number || invoiceId;
   const customer = invoiceData.customerName || 'Customer';
@@ -123,7 +128,7 @@ export async function postInvoiceLedger(
     accounts,
     mappings,
     ['tax payable', 'sales tax', 'tax liability', 'tax'],
-    a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes'),
+    isSalesTaxAccount,
     'Sales Tax Payable'
   ) : null;
 
@@ -190,7 +195,7 @@ export async function postInvoiceLedger(
       accounts,
       mappings,
       ['customer deposits', 'deposits', 'customer advances'],
-      a => resolveAccountRole(a) === 'liability' && /deposit|advance|unearned|retainer/i.test(a.name || ''),
+      isCustomerDepositsAccount,
       'Customer Deposits'
     );
     const description = `Deposit applied to Invoice ${invoiceNum} - ${customer}`;

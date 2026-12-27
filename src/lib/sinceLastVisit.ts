@@ -38,14 +38,20 @@ export function describeChanges(c: ChangesSince): string {
   ].filter(Boolean).join(' · ');
 }
 
+const thisVisit = new Map<string, string | null>();
+
 /**
  * The previous visit's time for this person on this device, and records now as the latest visit.
- * Read once per page load, so the card keeps showing the same changes until the next visit.
+ * Taken once per page load: going to another page and back is the same visit, so the card keeps
+ * showing the same changes, and a first visit never has one before it.
  */
-export function takeLastVisit(key: string, now: string): string | null {
+export function takeLastVisit(key: string, now: string, visit: Map<string, string | null> = thisVisit): string | null {
+  const taken = visit.get(key);
+  if (taken !== undefined) return taken;
   try {
     const previous = localStorage.getItem(key);
     localStorage.setItem(key, now);
+    visit.set(key, previous);
     return previous;
   } catch {
     return null;

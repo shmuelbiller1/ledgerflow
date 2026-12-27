@@ -12,7 +12,7 @@ import React from 'react';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { entryValueCents, invoiceLinesFromTime, parseDuration, projectLabelOf, rateFor, timeProblem, timerMinutes, type TimeEntry } from '../lib/timeEntries';
+import { entryValueCents, invoiceLinesFromTime, parseDuration, projectLabelOf, rateFor, ratesUsedBy, timeProblem, timerMinutes, type TimeEntry } from '../lib/timeEntries';
 import TimeTimer from '../components/collaboration/TimeTimer';
 import TimeView from '../components/collaboration/TimeView';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -41,6 +41,12 @@ describe('The rules', () => {
     assert.equal(rateFor(entry({ customerId: 'c2' }), rates), 9000);
     assert.equal(rateFor(entry({ customerId: 'c2', person: 'p2' }), rates), 0);
     assert.equal(entryValueCents(entry({ minutes: 50, rateCents: 10001 }), {}), 8334, '50/60 × 100.01 = 83.3416…');
+  });
+
+  test('somebody who bills their own time is told the rates it uses and no others', () => {
+    const rates = { projects: { pr1: 15000, pr2: 1 }, customers: { c1: 12000, c2: 2 }, people: { p1: 9000, p2: 3 } };
+    assert.deepEqual(ratesUsedBy([entry({ projectId: 'pr1' })], rates), { projects: { pr1: 15000 }, customers: { c1: 12000 }, people: { p1: 9000 } });
+    assert.deepEqual(ratesUsedBy([], rates), { projects: {}, customers: {}, people: {} });
   });
 
   test('what an entry needs; invoice lines from approved billable time only, oldest first', () => {
@@ -172,6 +178,19 @@ describe('On screen', () => {
     assert.deepEqual(calls.at(-1), { path: '/move', body: { entryIds: ['n1'], to: 'submitted' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Approve Fix the roof' })); });
     assert.deepEqual(calls.at(-1), { path: '/move', body: { entryIds: ['w1'], to: 'approved' } });
+  });
+
+  test('one invoice takes 500 entries, the oldest first, and the screen says how many are left for the next', async () => {
+    setComponentWorkspace('owner', 'USD');
+    useLedgerStore.setState({ customers: [makeCustomer({ id: 'c1', name: 'Acme Ltd' })], projects: [], invoices: [] });
+    const entries = Array.from({ length: 503 }, (_, i) => entry({ id: `t${i}`, minutes: 60 }));
+    globalThis.fetch = (async (input: RequestInfo | URL) => new Response(JSON.stringify(String(input).includes('/time')
+      ? { status: 'success', entries, rates: { customers: { c1: 1000 } }, canApprove: true } : { status: 'success', tasks: [], people: [] }), { status: 200 })) as typeof fetch;
+    render(<TimeView />);
+    const bill = await screen.findByRole('region', { name: 'Bill approved time' });
+    fireEvent.change(bill.querySelector('select')!, { target: { value: 'c1' } });
+    assert.match(bill.textContent || '', /500 entries.*5,000\.00/, '500 hours at 10.00 in dollar books');
+    assert.match(bill.textContent || '', /3 more go on the next one/);
   });
 
   test('the timer keeps running across visits and Stop hands over its minutes', () => {

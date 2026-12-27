@@ -28,6 +28,7 @@ import { cleanupContactImportRows } from '../../../lib/contactImportCleanup';
 import { MigrationTrialBalanceProof } from './MigrationTrialBalanceProof';
 import ContactImportQualityReview from './ContactImportQualityReview';
 import XeroDocumentsImport from './XeroDocumentsImport';
+import EarlierEntriesCard from '../../../areas/accounting/ui/EarlierEntriesCard';
 import ImportIifPanel from './ImportIifPanel';
 import { inBackground } from '../../../lib/inBackground';
 
@@ -770,6 +771,8 @@ columns={[
       </section>
 
       <MigrationTrialBalanceProof key={workspaceId} workspaceId={workspaceId} />
+
+      <EarlierEntriesCard />
 
       <XeroDocumentsImport />
 

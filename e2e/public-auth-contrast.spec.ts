@@ -83,7 +83,7 @@ for (const width of AUTH_WIDTHS) {
         const t = (key: Parameters<typeof onboardingText>[0]) => onboardingText(key, language);
         await expectReadable(page, 'main', `sign-in ${width}px ${theme} ${language}`);
 
-        const submit = page.getByRole('button', { name: t('auth.aria.submitLogin') });
+        const submit = page.getByRole('button', { name: t('auth.submit.signin') });
         const google = page.getByRole('button', { name: t('auth.aria.google') });
         const guest = page.getByRole('button', { name: t('auth.aria.guest') });
         const forgot = page.locator('form > button[type="button"]');

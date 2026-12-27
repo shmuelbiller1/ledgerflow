@@ -8,6 +8,7 @@ import type { RequestUser } from '../server/auth/requestUser';
 import { requestContext } from '../server/http/requestContext';
 import { handleApiError, responseRequestId, sendError } from '../server/http/serverKit';
 import { executeCommand } from '../server/utils/commandExecutor';
+import { executeLegacyCommand } from '../areas/accounting/server/legacyCommand';
 import { MemoryDb, recordingCommand, runnerDependencies, seedWorkspace } from './helpers/commandTestUtils';
 
 const testCommand = recordingCommand({ runs: 0, previews: 0, afterCommit: 0, audits: 0 }, 'demo.f22');
@@ -68,7 +69,7 @@ describe('F-22 server half: requestId echoed in JSON error bodies and surfaced b
     });
 
     app.post('/cmd-legacy-missing-ws', async (req, res) => {
-      await executeCommand(req, res, '', 'TEST_LEGACY', async () => ({ ok: true }));
+      await executeLegacyCommand(req, res, '', 'TEST_LEGACY', async () => ({ ok: true }));
     });
 
     const frozenFailure = Object.freeze({ status: 'error', message: 'Could not read the balances' });

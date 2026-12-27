@@ -194,7 +194,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
               type="button"
               disabled={loading || revokingAll}
               onClick={() => void loadSessions()}
-              className="min-h-11 px-4 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--ink)] transition-all flex items-center gap-2 disabled:opacity-50"
+              className="btn-tonal text-xs font-bold uppercase tracking-wider"
             >
               <RefreshCw aria-hidden="true" size={14} className={loading ? 'animate-spin' : ''} />
               {t('activeSessionsSection.refreshDevices')}
@@ -204,7 +204,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
             type="button"
             disabled={!available || revokingAll || Boolean(revokingId)}
             onClick={() => void handleRevokeAll()}
-            className="min-h-11 px-5 py-3 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--ink)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            className="btn-danger text-xs font-bold uppercase tracking-wider"
           >
             <AlertCircle aria-hidden="true" size={14} />
             {t('activeSessionsSection.revokeAllSessions')}
@@ -255,7 +255,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
                   disabled={isBusy || revokingAll}
                   aria-label={session.current ? t('activeSessionsSection.signOutDevice', { label }) : t('activeSessionsSection.signOut', { label })}
                   onClick={() => void handleRevokeOne(session)}
-                  className="min-h-11 px-3.5 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-xs font-bold uppercase tracking-wider hover:border-[var(--neg)]/30/40 hover:text-[var(--neg)] transition-all flex items-center gap-1.5 disabled:opacity-50"
+                  className="btn-quiet text-xs font-bold uppercase tracking-wider text-[var(--neg)] hover:text-[var(--neg)]"
                 >
                   <LogOut aria-hidden="true" size={13} />
                   {isBusy ? t('activeSessionsSection.signingOut') : t('activeSessionsSection.signOut2')}

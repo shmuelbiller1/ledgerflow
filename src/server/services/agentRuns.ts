@@ -33,6 +33,7 @@ import {
   EVIDENCE_ALREADY_LINKED,
   linkEvidenceDocument,
   liveFileLink,
+  pausedByOwner,
   pruneAgentRuns,
   publishAgentRunNotice,
   saveRunFenced,
@@ -373,7 +374,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
 
   let handledThisPass = 0;
   for (const docId of current.documentIds) {
-    if (options.maxDocuments !== undefined && handledThisPass >= options.maxDocuments) return;
+    if (await pausedByOwner(db, job, current, nowFn()) || (options.maxDocuments !== undefined && handledThisPass >= options.maxDocuments)) return;
     let step = current.steps.find(entry => entry.documentId === docId);
     if (!step) {
       step = {

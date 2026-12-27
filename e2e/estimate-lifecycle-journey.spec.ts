@@ -187,7 +187,7 @@ test('a fresh account: estimate → draft invoice, and an order invoiced in two 
     await expect(est2Row).toBeVisible();
 
     // The customer said yes: keep their PO reference and flip the quote to an order.
-    await press(button(`Make estimate ${est2.number} an order`, est2Row));
+    await press(button(`Make it an order: estimate ${est2.number}`, est2Row));
     await typeIn(main.getByLabel(/Customer's reference/), 'PO-77');
     await submit(button('Make it an order', main), '/commands/estimate.status');
     expect((await server.all('estimates')).find(e => e.id === est2.id)).toMatchObject({

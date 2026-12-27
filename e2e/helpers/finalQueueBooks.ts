@@ -38,8 +38,12 @@ const autoRules: AutoRule[] = [
   },
 ];
 
-/** Loads the final-batch books into the guest sample company (same mechanism as installSmallSample). */
-export async function installFinalQueueBooks(page: Page) {
+/**
+ * Loads the final-batch books into the guest sample company (same mechanism as installSmallSample).
+ * The guest is normally a viewer; `owner` makes the sample workspace belong to the guest actor so
+ * a test can open owner-only controls. It changes only the browser fixture, never a real workspace.
+ */
+export async function installFinalQueueBooks(page: Page, owner = false) {
   const books = buildSampleBusinessYear({ workspaceId: 'guest', year: 2026, scale: 1 });
   const table = (rows: Array<{ id: string }>) => Object.fromEntries(rows.map(row => [row.id, row]));
   // the Ledger screen's journal lists postable transactions of type 'journal' (Ledger.tsx maps
@@ -54,7 +58,7 @@ export async function installFinalQueueBooks(page: Page) {
   };
   const tables: Record<string, Record<string, unknown>> = {
     workspaces: {
-      guest: { ...books.workspace, id: 'guest', uid, name: 'Harbor & Olive Supply Co.' },
+      guest: { ...books.workspace, id: 'guest', uid: owner ? 'owner-sample' : uid, name: 'Harbor & Olive Supply Co.' },
       // a second book, so the practice screen ("All my books") has a book to list
       'client-books': { id: 'client-books', uid: 'usr_demo', name: 'Beacon Retail Client Books', currency: 'USD', fiscalYearStartMonth: 1, createdAt: '2026-01-01T00:00:00Z' },
     },

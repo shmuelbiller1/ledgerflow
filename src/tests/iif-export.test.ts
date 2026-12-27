@@ -44,7 +44,7 @@ test('E-53 the file is exact QuickBooks Desktop IIF: header, four sections, tab-
       item({ name: 'Consulting hour', sku: 'CONS-1', itemType: 'service', unitPriceCents: 150_00, unitCostCents: 0, description: 'Hourly consulting' }),
       item({ name: 'Paper box', sku: 'PAP-1', unitPriceCents: 40_00, unitCostCents: 25_00, quantityAtHand: 999 }),
     ],
-  }, new Date('2026-12-22T17:23:45'));
+  }, 'USD', new Date('2026-12-22T17:23:45'));
 
   assert.deepEqual(counts, { accounts: 2, customers: 1, vendors: 1, items: 2 });
   assert.deepEqual(skipped, []);
@@ -86,7 +86,7 @@ test('E-53 written lists read back through the E-29 reader with nothing refused 
     customers: [customer({ name: 'Acme Ltd', address: '1 Herzl St', email: 'acme@example.com' })],
     vendors: [vendor({ name: 'Office Supplies Ltd', category: 'Supplier' })],
     items: [item({ name: 'Paper box', sku: 'PAP-1', unitPriceCents: 40_00, unitCostCents: 25_00 })],
-  });
+  }, 'USD');
 
   const read = readIif(text, 'USD');
   assert.deepEqual(read.counts, counts);
@@ -114,7 +114,7 @@ test('E-53 written lists read back through the E-29 reader with nothing refused 
 test('E-53 tabs and line breaks inside a name or note are flattened, never written into the file structure', () => {
   const { text, counts } = buildIifExport({
     customers: [customer({ name: 'Acme\tLtd\nBerlin', notes: 'VIP\r\nsecond line' })],
-  });
+  }, 'USD');
   assert.equal(counts.customers, 1);
   assert.equal(text.split('\n').filter(line => line.startsWith('CUST\t')).length, 1, 'a line break in a name cannot forge two records');
   assert.ok(!text.includes('\tLtd\n'), 'no raw break survives');
@@ -133,7 +133,7 @@ test('E-53 archived accounts, nameless records and duplicate names are counted w
       customer({ name: 'acme ltd' }),
       customer({ name: '  ' }),
     ],
-  });
+  }, 'USD');
   assert.equal(counts.accounts, 1);
   assert.equal(counts.customers, 1);
   assert.deepEqual(skipped, [
@@ -145,10 +145,15 @@ test('E-53 archived accounts, nameless records and duplicate names are counted w
 });
 
 test('E-53 an empty workspace still exports a valid list file with zero-count sections', () => {
-  const { text, counts, skipped } = buildIifExport({});
+  const { text, counts, skipped } = buildIifExport({}, 'USD');
   assert.deepEqual(counts, { accounts: 0, customers: 0, vendors: 0, items: 0 });
   assert.deepEqual(skipped, []);
   const read = readIif(text, 'USD');
   assert.deepEqual(read.counts, counts);
   assert.deepEqual(read.skipped, []);
+});
+
+test('the catalogue prices are written in the decimals of the books: whole yen, three for dinars', () => {
+  const priced = (currency: string) => buildIifExport({ items: [item({ name: 'Lamp', unitPriceCents: 12_345, unitCostCents: 500 })] }, currency).text.split('\n').find(line => line.startsWith('INVITEM\t'))!.split('\t').slice(5, 7);
+  assert.deepEqual([priced('USD'), priced('JPY'), priced('KWD')], [['123.45', '5.00'], ['12345', '500'], ['12.345', '0.500']]);
 });

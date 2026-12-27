@@ -92,6 +92,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/agent-mcp.test.ts',
   'src/tests/agent-partner-routes.test.ts',
   'src/tests/ai4-review-concurrency.test.ts',
+  // what a connected app may do: changed by a person in Settings, so the suite mints person JWTs with the same harness
+  'src/tests/app-permissions-postgres.test.ts',
   'src/tests/aup01-branding-profiles.test.ts',
   'src/tests/aup10-14-api-reads.test.ts',
   'src/tests/aup19-audit-log-ids.test.ts',
@@ -108,9 +110,12 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/d1-admin-grant-api-matrix.test.ts',
   // #1470 E18: owner control of Flo’s recording switch boots liveApiServer/signTestJwt
   'src/tests/flo-recording-setting-postgres.test.ts',
+  // #1470 H06: the shared stop-story helper mints the person JWTs for both stop suites
+  'src/tests/helpers/automationStopStory.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',
   'src/tests/i1335-admin-closing-checks.test.ts',
   'src/tests/member-sign-in-facts-945.test.ts',
+  'src/tests/month-end-checklist-postgres.test.ts',
   // #1470 C01/C02/E03/E07/E09/E10: outside-assistant suites mint person JWTs with the test harness
   'src/tests/outside-assistant-c-e-postgres.test.ts',
   'src/tests/outside-assistant-sdk-postgres.test.ts',
@@ -123,6 +128,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   // QT1 (#1337): the same harness, for the monthly quota's concurrency/batch/route cases
   'src/tests/qt1-monthly-api-quota-pg.test.ts',
   'src/tests/refusal-status-914.test.ts',
+  // #1470 H02: the same harness, for a backup put back while apps are connected
+  'src/tests/restore-with-agents-postgres.test.ts',
   'src/tests/s5-1133-headerless-retry.test.ts',
   'src/tests/s5-942-payout-run-idempotency.test.ts',
   // #1470 D13: the same harness, for the daily work switches on real PostgreSQL

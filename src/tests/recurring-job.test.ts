@@ -8,7 +8,9 @@
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
-import { invalidEntryReason, isBillSchedule, isEstimateSchedule, isInvoiceSchedule } from '../server/services/recurringService';
+import pg from 'pg';
+import { translateError } from '../server/db/pg/sql';
+import { againWhenBusy, invalidEntryReason, isBillSchedule, isEstimateSchedule, isInvoiceSchedule } from '../server/services/recurringService';
 import { recurringBillSchedule } from '../lib/recurringBills';
 import { recurringEstimateSchedule } from '../lib/recurringEstimates';
 import type { Firestore } from '../server/db/pgFirestore';
@@ -22,6 +24,19 @@ describe('Recurring schedules: checks', () => {
     assert.equal(isBillSchedule({ type: 'invoice' }), false);
     assert.equal(isEstimateSchedule({ type: 'estimate' }), true);
     assert.equal(isEstimateSchedule({ type: 'bill' }), false);
+  });
+
+  test('one that only lost to another write is made again at once; any other trouble is told', async () => {
+    const lost = translateError(Object.assign(new pg.DatabaseError('could not serialize access', 1, 'error'), { code: '40001' }), 'Transaction');
+    let tries = 0;
+    assert.equal(await againWhenBusy(async () => { tries += 1; if (tries < 3) throw lost; return 'made'; }), 'made');
+    assert.equal(tries, 3);
+    tries = 0;
+    await assert.rejects(againWhenBusy(async () => { tries += 1; throw lost; }), /conflicted/);
+    assert.equal(tries, 4, 'it does not go on for ever');
+    tries = 0;
+    await assert.rejects(againWhenBusy(async () => { tries += 1; throw new Error('The estimate has no lines'); }), /no lines/);
+    assert.equal(tries, 1);
   });
 
   test('a repeating bill\'s schedule copies the vendor, lines and tax, not its number, dates or payments', () => {

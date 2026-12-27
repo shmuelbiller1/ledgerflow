@@ -13,7 +13,7 @@ import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScopedRecord } from '../../hooks/useScopedRecord';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
-import { COMMAND_MANIFEST } from '../../lib/commands.generated';
+import { COMMAND_MANIFEST } from '../../generated/commands';
 import { roleMayRun } from '../../lib/paletteRoleFilter';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -130,7 +130,7 @@ export default function BillRecordPage({
   );
   if (loading && !bill && dataHealth.loadingKeys.includes('bills')) return <div className="p-4 sm:p-6"><LoadingState what={t('billModal.bill')} /></div>;
   if (!bill && scopedLink && direct.status === 'loading') return <div className="p-4 sm:p-6"><LoadingState what={t('billModal.bill')} /></div>;
-  if (!bill && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={t('billRecordPage.billUnavailable')} description={t('billRecordPage.billCouldNotBeChecked')} actionLabel={t('billRecordPage.backBills')} onAction={onBack} /><button type="button" onClick={direct.retry}>{t('billRecordPage.tryAgain')}</button></div>;
+  if (!bill && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={t('billRecordPage.billUnavailable')} description={t('billRecordPage.billCouldNotBeChecked')} actionLabel={t('billRecordPage.backBills')} onAction={onBack} /><button type="button" className="btn-tonal" onClick={direct.retry}>{t('billRecordPage.tryAgain')}</button></div>;
   if (!bill && scopedLink && capped && direct.status === 'idle') return <div className="p-4 sm:p-6"><EmptyState title={t('billRecordPage.billNotLoadedList')} description={t('billRecordPage.billListIncompleteSoRecord')} actionLabel={t('billRecordPage.backBills')} onAction={onBack} /></div>;
   if (!bill) return (
     <div className="p-4 sm:p-6"><EmptyState title={t('billRecordPage.billNotFound')}
@@ -164,11 +164,13 @@ export default function BillRecordPage({
   const rawReason = (bill.metadata as { rejectionReason?: unknown } | undefined)?.rejectionReason;
   const rejectedNow = bill.status === 'rejected' || approvalRecord?.state === 'rejected';
   const rejectionReason = rejectedNow && typeof rawReason === 'string' && rawReason.trim() ? rawReason.trim() : null;
+  const heldOverLimit = claim?.state !== 'submitted' && billHeldForApproval(bill, homeCurrency, workspace?.invoiceApproval);
   const approvalNotice = ((): string | null => {
     if (!approvalRecord) {
       if (rejectionReason) return t('billRecordPage.approvalNotice.thisBillWasRejected');
       if (bill.status !== 'pending') return null;
-      return t('billRecordPage.approvalNotice.waitingApprovalBillOverLimit');
+      // only a bill the books really hold is over a limit; any other is simply not approved yet
+      return heldOverLimit ? t('billRecordPage.approvalNotice.waitingApprovalBillOverLimit') : t('billRecordPage.approvalNotice.notApprovedYet');
     }
     const iso = approvalRecord.decidedAt || approvalRecord.requestedAt;
     const date = iso ? formatDate(iso.slice(0, 10)) : '—';
@@ -190,7 +192,6 @@ export default function BillRecordPage({
   // P-1: a bill held over the limit is decided here by whoever may decide it — the same people the bill
   // dialog lets approve (owners, accountants, an active delegate; nobody signed in is left to the server).
   // Who may really decide, and the second-person rule, stay the server's (billApprovalGuard).
-  const heldOverLimit = claim?.state !== 'submitted' && billHeldForApproval(bill, homeCurrency, workspace?.invoiceApproval);
   const mayDecideHeld = canEdit && mayDecideHeldBills(workspace, actor, new Date().toISOString(), isGuest);
   const showDecision = heldOverLimit && mayDecideHeld;
   const decide = async (decision: 'approved' | 'rejected', reason?: string): Promise<boolean> => {
@@ -246,7 +247,7 @@ export default function BillRecordPage({
     { id: 'total', label: t('billRecordPage.billTotal'), value: formatCurrency(bill.amountCents || 0, currency) },
     { id: 'paid', label: t('billRecordPage.paid'), value: formatCurrency(paidCents, currency), tone: paidCents > 0 ? 'positive' : 'default' },
     { id: 'due', label: t('billRecordPage.stillDue'), value: formatCurrency(remaining, currency), tone: isOverdue ? 'danger' : remaining > 0 && !isClosed ? 'warning' : 'default', hint: bill.dueDate ? t('billRecordPage.due', { date: formatDate(bill.dueDate) }) : undefined },
-    { id: 'status', label: t('billModal.status'), value: bill.status.replace(/_/g, ' '), tone: isSettled ? 'positive' : isOverdue ? 'danger' : 'default' },
+    { id: 'status', label: t('billModal.status'), value: stateWord(bill.status), tone: isSettled ? 'positive' : isOverdue ? 'danger' : 'default' },
   ];
   const canEditDue = canEditBill && !isSettled;
   const splitKeys = new Map<string, number>();
@@ -279,15 +280,15 @@ export default function BillRecordPage({
       metrics={metrics}
       secondaryActions={<>
         {canEditBill && <button type="button" onClick={() => onEdit(bill)}
-          className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]">
+          className="btn-tonal">
           <Pencil aria-hidden="true" size={14} /> {t('billRecordPage.editBill')}
         </button>}
         <button type="button" onClick={() => onPreviewPdf(bill)}
-          className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]">
+          className="btn-tonal">
           <Eye aria-hidden="true" size={14} /> {t('billRecordPage.previewPdf')}
         </button>
         {canVoidBill && <button type="button" onClick={() => onVoid(bill)}
-          className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30">
+          className="btn-danger">
           <Trash2 aria-hidden="true" size={14} /> {t('billRecordPage.void')}
         </button>}
       </>}

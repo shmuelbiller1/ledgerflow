@@ -4,9 +4,10 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
-const salesPath = fileURLToPath(new URL('../components/sales/Sales.tsx', import.meta.url));
+// the customers list was moved out of Sales.tsx (HARD-11): both files are one screen
+const screenFiles = ['../components/sales/Sales.tsx', '../areas/sales/ui/CustomersTab.tsx'].map(file => fileURLToPath(new URL(file, import.meta.url)));
 
-test('Sales screen has no untranslated literal JSX text nodes', () => {
+for (const salesPath of screenFiles) test(`Sales screen has no untranslated literal JSX text nodes (${salesPath.split('/').pop()})`, () => {
   const sourceText = fs.readFileSync(salesPath, 'utf8');
   const source = ts.createSourceFile(salesPath, sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const untranslated: string[] = [];

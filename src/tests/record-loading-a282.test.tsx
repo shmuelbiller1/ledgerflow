@@ -111,12 +111,12 @@ test('A-282 transaction link: loading → failed → retry/loading → loaded de
   dialog = screen.getByRole('dialog', { name: 'Loading transaction' });
   assert.ok(dialog.contains(document.activeElement), 'retry keeps keyboard focus in the panel');
   act(() => { useLedgerStore.setState({ transactions: [transaction] }); useDataNeedsStore.getState().markLoaded('transactions'); });
-  dialog = screen.getByRole('dialog', { name: 'Edit Ledger Entry details' });
+  dialog = screen.getByRole('dialog', { name: 'Edit Transaction Details' });
   fireEvent.keyDown(dialog, { key: 'Escape' });
   assert.equal(screen.queryByRole('dialog'), null);
   assert.equal(useUIStore.getState().focusRecord, null);
   act(() => useUIStore.getState().openRecord({ type: 'transaction', id: transaction.id }));
-  assert.ok(screen.getByRole('dialog', { name: 'Edit Ledger Entry details' }));
+  assert.ok(screen.getByRole('dialog', { name: 'Edit Transaction Details' }));
 });
 
 test('A-282 transaction link: missing in a capped list is checked and a failed lookup stays retryable', async () => {

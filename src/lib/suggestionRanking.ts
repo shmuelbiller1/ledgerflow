@@ -34,13 +34,16 @@ export interface RankOptions<T> {
   idOf: (item: T) => string;
   nameOf: (item: T) => string;
   uses?: Uses;
+  /** Uses with this customer or vendor only: everything in here goes before the rest. */
+  own?: Uses;
   /** The app's guess: put first. */
   firstId?: string | null;
 }
 
 /** Items in "best first" order (a new array; the input is not changed). */
-export function rankBest<T>(items: readonly T[], { idOf, nameOf, uses, firstId }: RankOptions<T>): T[] {
+export function rankBest<T>(items: readonly T[], { idOf, nameOf, uses, own, firstId }: RankOptions<T>): T[] {
   const score = (t: T) => uses?.get(idOf(t))?.score ?? 0;
+  const ownScore = (t: T) => own?.get(idOf(t))?.score ?? 0;
   const last = (t: T) => uses?.get(idOf(t))?.last ?? '';
   return [...items].sort((a, b) => {
     if (firstId) {
@@ -48,28 +51,33 @@ export function rankBest<T>(items: readonly T[], { idOf, nameOf, uses, firstId }
       const fb = idOf(b) === firstId;
       if (fa !== fb) return fa ? -1 : 1;
     }
-    return score(b) - score(a) || last(b).localeCompare(last(a)) || nameOf(a).localeCompare(nameOf(b));
+    return ownScore(b) - ownScore(a) || score(b) - score(a) || last(b).localeCompare(last(a)) || nameOf(a).localeCompare(nameOf(b));
   });
 }
 
 /** Distinct strings, best first: the given guess, then most (and most recently) used, then by name. */
-export function rankStrings(values: Iterable<string | null | undefined>, uses: Uses, firstValue?: string | null): string[] {
+export function rankStrings(values: Iterable<string | null | undefined>, uses: Uses, firstValue?: string | null, own?: Uses): string[] {
   const seen = new Map<string, string>();
   for (const v of values) {
     const t = (v ?? '').trim();
     if (t && !seen.has(t.toLocaleLowerCase())) seen.set(t.toLocaleLowerCase(), t);
   }
   // "Amazon" and "amazon" are one choice: their uses add up
-  const folded: Uses = new Map();
-  for (const [k, u] of uses) {
-    const key = k.trim().toLocaleLowerCase();
-    if (!key) continue;
-    if (!seen.has(key)) seen.set(key, k.trim());
-    const prev = folded.get(key) ?? { score: 0, last: '' };
-    folded.set(key, { score: prev.score + u.score, last: u.last > prev.last ? u.last : prev.last });
-  }
+  const fold = (from: Uses): Uses => {
+    const folded: Uses = new Map();
+    for (const [k, u] of from) {
+      const key = k.trim().toLocaleLowerCase();
+      if (!key) continue;
+      if (!seen.has(key)) seen.set(key, k.trim());
+      const prev = folded.get(key) ?? { score: 0, last: '' };
+      folded.set(key, { score: prev.score + u.score, last: u.last > prev.last ? u.last : prev.last });
+    }
+    return folded;
+  };
+  const folded = fold(uses);
+  const foldedOwn = own && fold(own);
   const firstKey = firstValue?.trim().toLocaleLowerCase() || null;
-  return rankBest([...seen.values()], { idOf: v => v.toLocaleLowerCase(), nameOf: v => v, uses: folded, firstId: firstKey && seen.has(firstKey) ? firstKey : null });
+  return rankBest([...seen.values()], { idOf: v => v.toLocaleLowerCase(), nameOf: v => v, uses: folded, own: foldedOwn, firstId: firstKey && seen.has(firstKey) ? firstKey : null });
 }
 
 // Voided, draft, failed and deleted entries are not suggestions (the same rule the ledger's totals use).
@@ -106,4 +114,49 @@ export function fieldUses(transactions: readonly Transaction[] | null | undefine
 export function todayKey(now: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+/** A line of an earlier invoice, quote, bill or order: what it was, for whom, and when. */
+export interface PastLine { itemId?: string | null; text?: string | null; partyId?: string | null; date?: string | null }
+
+interface PastDocument { status?: string; date?: string; issueDate?: string; deletedAt?: unknown }
+
+const NOT_MADE = new Set(['draft', 'void', 'cancelled', 'rejected', 'declined']);
+
+/** The lines of earlier documents; drafts, voided, refused and deleted documents don't count as use. */
+export function pastLines<D extends PastDocument>(
+  documents: readonly D[] | null | undefined,
+  partyOf: (document: D) => string | null | undefined,
+  linesOf: (document: D) => ReadonlyArray<{ itemId?: string; description?: string }> | null | undefined,
+): PastLine[] {
+  return (documents ?? []).flatMap(document => (document.deletedAt || NOT_MADE.has(String(document.status))
+    ? []
+    : (linesOf(document) ?? []).map(line => ({ itemId: line.itemId, text: line.description, partyId: partyOf(document), date: document.date || document.issueDate }))));
+}
+
+/** How often each key was used: overall, and with this customer or vendor. */
+function lineUses(lines: readonly PastLine[], partyId: string | null | undefined, today: string, keyOf: (line: PastLine) => string | null | undefined): { uses: Uses; own: Uses } {
+  const uses: Uses = new Map();
+  const own: Uses = new Map();
+  for (const line of lines) {
+    const key = keyOf(line);
+    addUse(uses, key, line.date, today);
+    if (partyId && line.partyId === partyId) addUse(own, key, line.date, today);
+  }
+  return { uses, own };
+}
+
+/** Items in "best first" order: what this customer or vendor had, then what is used most, then by name. */
+export function rankItems<I extends { id: string; name: string }>(items: readonly I[], lines: readonly PastLine[], partyId: string | null | undefined, today: string): { items: I[]; ownIds: string[] } {
+  const byName = new Map(items.map(item => [item.name.trim().toLocaleLowerCase(), item.id]));
+  // a service fills in its name and price without linking the line to the item
+  const { uses, own } = lineUses(lines, partyId, today, line => line.itemId || byName.get((line.text ?? '').trim().toLocaleLowerCase()));
+  const ranked = rankBest(items, { idOf: item => item.id, nameOf: item => item.name, uses, own });
+  return { items: ranked, ownIds: ranked.filter(item => own.has(item.id)).map(item => item.id) };
+}
+
+/** Line texts in "best first" order: what was written for this customer or vendor, then the rest. */
+export function rankLineTexts(lines: readonly PastLine[], partyId: string | null | undefined, today: string, others: Iterable<string | null | undefined> = []): string[] {
+  const { uses, own } = lineUses(lines, partyId, today, line => line.text);
+  return rankStrings(others, uses, null, own);
 }

@@ -1,3 +1,4 @@
+import { formatDate } from '../../../lib/utils';
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock, HelpCircle } from 'lucide-react';
@@ -5,6 +6,7 @@ import { describeSchedule, type ScheduledJobView, type ScheduleRecord } from '..
 import { SCHEDULED_WORK } from '../../../lib/scheduledWork';
 import { scheduledWork } from '../../../locales/areas/scheduled-work';
 import { useArea } from '../../../locales/useArea';
+import AutomationStopSetting from '../AutomationStopSetting';
 import RecordMatchesSetting from '../RecordMatchesSetting';
 import ScheduledWorkSetting from '../ScheduledWorkSetting';
 import { appHelpWords } from '../../../locales/areas/app-help';
@@ -107,7 +109,7 @@ export default function ScheduleSettings() {
             <p className="mt-0.5 text-xs">{schedule.detail}</p>
             <p className="mt-1 flex items-center gap-1.5 text-xs">
               <Clock aria-hidden="true" className="h-3.5 w-3.5" />
-              {words('scheduleSettings.nextRunDueUtc', { nextRunAt: schedule.nextRunAt.slice(0, 10), nextRunAt2: schedule.nextRunAt.slice(11, 16) })}
+              {words('scheduleSettings.nextRunDueUtc', { nextRunAt: formatDate(schedule.nextRunAt.slice(0, 10)), nextRunAt2: schedule.nextRunAt.slice(11, 16) })}
             </p>
           </div>
           <ul className="rounded-lg border border-[var(--line)] bg-[var(--ink)] px-3 py-1">
@@ -129,6 +131,7 @@ export default function ScheduleSettings() {
         <ScheduledWorkSetting works={SCHEDULED_WORK} />
       </div>
       <RecordMatchesSetting />
+      <AutomationStopSetting />
     </section>
   );
 }

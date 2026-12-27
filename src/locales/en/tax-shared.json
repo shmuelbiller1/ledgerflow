@@ -51,5 +51,12 @@
   "euReverseChargePack.goodsMustBeTransportedOut": "The goods must be transported out of the supplier's member state and the buyer's VAT number must be valid in another member state; the supplier's report keeps the evidence.",
   "euReverseChargePack.intraCommunityB2bSupplyGoods": "{countryName}: intra-community B2B supply of goods to a VAT-registered buyer — exempt with credit",
   "euReverseChargePack.supplierIssuesNoOwnCountry": "The supplier issues no own-country VAT and the invoice says \"reverse charge\"; the buyer self-assesses in their member state.",
-  "registrationThresholdPack.registrationOssRelatedTurnoverThresholds": "Registration and OSS-related turnover thresholds"
+  "registrationThresholdPack.registrationOssRelatedTurnoverThresholds": "Registration and OSS-related turnover thresholds",
+  "withholdingRates.notReadable": "The withholding rates are not readable",
+  "withholdingRates.most": "Up to {max} withholding rates",
+  "withholdingRates.needsName": "Each withholding rate needs a name of 1 to {max} characters",
+  "withholdingRates.twice": "\"{name}\" is in the list twice",
+  "withholdingRates.idUnknown": "{name}: its id is not one of these books",
+  "withholdingRates.percent": "{name}: the rate is a percentage from 0 to 100, with two decimals at most",
+  "withholdingRates.amount": "{name}: the yearly amount is above zero, or left empty"
 }

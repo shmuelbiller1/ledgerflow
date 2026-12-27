@@ -12,6 +12,8 @@ import CustomerRecordPage from '../components/sales/CustomerRecordPage';
 import VendorRecordPage from '../components/purchases/VendorRecordPage';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import StatementView from '../components/reporting/StatementView';
+import { useUIStore } from '../stores/useUIStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { addToDateISO, getLocalDateISO } from '../lib/utils';
 import { makeBill, makeCustomer, makeInvoice, makePayment, makeVendor } from './fixtures';
@@ -53,6 +55,14 @@ describe('party pages', () => {
     assert.match(card(/Overdue Balance/), /\$200\.00/);
   });
 
+  test('a payment with no method says not recorded instead of crashing the page', () => {
+    useLedgerStore.setState(s => ({ payments: [...s.payments, makePayment({ id: 'p2', contactId: 'c1', direction: 'received', status: 'posted', amountCents: 1000, date: ago(1), method: undefined })] }));
+    render(<CustomerRecordPage customerId="c1" onBack={() => {}} />);
+    const row = screen.getByText('Payment P2').parentElement!.parentElement!;
+    assert.match(row.textContent || '', /not recorded/);
+    assert.match(row.textContent || '', /\$10\.00/);
+  });
+
   test('customer wrapper keeps its own heading, documents and back navigation', () => {
     let backs = 0;
     render(<CustomerRecordPage customerId="c1" onBack={() => { backs += 1; }} />);
@@ -61,6 +71,21 @@ describe('party pages', () => {
     assert.ok(screen.getByRole('button', { name: 'Tax certificates' }));
     fireEvent.click(screen.getByRole('button', { name: 'Back to Customers' }));
     assert.equal(backs, 1);
+  });
+
+  test('a customer and a vendor each lead to their own statement', () => {
+    useLedgerStore.setState({ customers: [makeCustomer({ id: 'c0', name: 'First in the list' }), makeCustomer({ id: 'c1', name: 'Acme' })] });
+    for (const [page, name] of [[<CustomerRecordPage key="c" customerId="c1" onBack={() => {}} />, 'Acme'], [<VendorRecordPage key="v" vendorId="v1" onBack={() => {}} />, 'Power Co']] as const) {
+      render(page);
+      fireEvent.click(screen.getByRole('button', { name: 'Open statement' }));
+      assert.equal(useUIStore.getState().activeTab, 'reports');
+      assert.equal(useUIStore.getState().activeReportTab, 'statement');
+      cleanup();
+      render(<StatementView />);
+      assert.ok(screen.getAllByText(new RegExp(name)).length > 0);
+      assert.ok(screen.getAllByRole('combobox').some(box => (box as HTMLSelectElement).selectedOptions[0]?.textContent?.includes(name)), `${name} is chosen`);
+      cleanup();
+    }
   });
 
   test('a contact deep link waits for its on-demand data before saying not found', () => {

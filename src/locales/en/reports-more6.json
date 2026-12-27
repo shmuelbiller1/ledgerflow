@@ -334,7 +334,7 @@
   "r.sales-shown": "Sales shown:",
   "r.issued-invoices-in-the-full-report": "Issued invoices in the full report:",
   "r.issued-invoice-line-sales-by": "Issued invoice line sales by",
-  "r.amounts-in": "; amounts in $",
+  "r.amounts-in": "; amounts in",
   "r.base-minor-units": "base minor units",
   "r.no-issued-invoice-item-line-is-recorded-in-this": "No issued invoice item line is recorded in this period.",
   "r.slow-moving-items": "Slow-moving items",

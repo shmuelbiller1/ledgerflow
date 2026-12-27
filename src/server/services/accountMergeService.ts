@@ -1,10 +1,12 @@
 import type { DocumentReference, Firestore, Transaction } from '../db/firestore';
-import { WORKSPACE_PURGE_ORDER } from '../../constants/collections';
 import { CLOSE_ROLES, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import type { PeriodLockSettings } from '../../lib/periodLock';
 import { mergedAccount, mergeProblem, replaceAccountId } from '../../lib/accountMerge';
-import type { ChartAccount } from '../../types';
+import type { ChartAccount, Transaction as Entry } from '../../types';
+import { statementsTogether } from '../../lib/bankAgreement';
+import { statementsInTransaction } from './bankLineOwners';
 import { writeServerAuditLog } from './auditLogService';
+import { rowsNaming } from './namedRows';
 
 /**
  * Merging two accounts (CA-33), for owners and accountants: every record of the workspace that
@@ -20,46 +22,28 @@ export class AccountMergeError extends Error {
 
 /** Records with a posting date: changing their account changes the books on that date. */
 const POSTED = new Set(['transactions', 'journalEntries', 'invoices', 'bills', 'payments', 'creditNotes', 'vendorCredits']);
-/** History and messages: what happened is kept as it was. */
-// Tables the merge never touches. Two reasons to be here: the row cannot name an account (a member, an
-// invite, a webhook), or the table is server-only and has no sandbox overlay, so a draft preview must not
-// read it at all — the FLO-Q tables (quality records, the access log, grants) are the second kind: nothing
-// in them ever mentions an account, and a draft has no business reading them.
-const LEFT_AS_THEY_WERE = new Set(['periods', 'notifications', 'emailEvents', 'errorLogs', 'presence', 'deepAuditJobs', 'clientQueries',
-  'idempotencyKeys', 'billingLedgerTraces', 'invites', 'members', 'apiKeys', 'supportTickets', 'supportMessages', 'workspaceShards', 'taxReturns',
-  'outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
-  'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions', 'integrationInboxEvents', 'extensionRecords', 'estimateSignLinks', 'publicLinkCodes',
-  'floExecutions', 'floFeedback', 'floOpportunities', 'floAccessLog', 'floEmergencyAccess', 'floProposalOutcomes', 'floPreferences',
-  // Section D private queue and run progress: server-only, no sandbox overlay, never read by a preview.
-  'backgroundJobs', 'agentRuns']);
-const TABLES = WORKSPACE_PURGE_ORDER.filter(t => t !== 'chartAccounts' && !LEFT_AS_THEY_WERE.has(t));
-
 interface Input { workspaceId: string; uid: string; email?: string; fromId: string; intoId: string }
 export interface MergePreview { from: string; into: string; changes: Record<string, number>; total: number }
-
-/** The rows (by table) whose stored data mentions the account id; checked again record by record. */
-async function mentioning(db: Firestore, workspaceId: string, accountId: string): Promise<Array<{ table: string; id: string }>> {
-  const found: Array<{ table: string; id: string }> = [];
-  const needle = JSON.stringify(accountId);
-  // a table whose migration is not applied yet is skipped (it has no rows to change)
-  const existing = await db.tables();
-  for (const table of [...TABLES, 'chartAccounts'].filter(name => existing.has(name))) {
-    const rows = await db.readRows<{ id: string }>(
-      `select id from ${db.tableSource(table)} where workspace_id = $1 and position($2 in data::text) > 0`,
-      [workspaceId, needle],
-    );
-    for (const r of rows) found.push({ table, id: String(r.id) });
-  }
-  return found;
-}
 
 /** A caller's open transaction (the command runner's): the work joins it, and `afterCommit` runs what must follow it. */
 export interface OuterTransaction { tx: Transaction; afterCommit(work: () => Promise<Record<string, unknown> | void>): void }
 
+/** The finished statements of two bank accounts, each with what it stands at for the one account they become. */
+async function agreementsTogether(db: Firestore, t: Transaction, workspaceId: string, accounts: ChartAccount[], entries: Entry[], home: string) {
+  const finished = await Promise.all(accounts.map(a => statementsInTransaction(db, t, workspaceId, a.id)));
+  // a statement goes on from the opening balance until there is one before it (completeReconciliationInTransaction)
+  const [one, other] = accounts.map((a, i) => ({ id: a.id, openingCents: a.openingBalanceCents ?? a.balanceCents ?? 0, finished: finished[i] }));
+  const together = statementsTogether(one, other, entries, home);
+  return new Map(finished.flat().map(done => {
+    const now = together.get(done.id), asked = typeof done.statementBalanceCents === 'number' && now !== done.statementBalanceCents;
+    return [done.id, asked ? { statementBalanceCents: now, balanceBeforeMergeCents: done.balanceBeforeMergeCents ?? done.statementBalanceCents } : {}];
+  }));
+}
+
 async function mergeOnce(db: Firestore, input: Input, apply: boolean, outer?: Transaction): Promise<MergePreview> {
   const existingTables = await db.tables();
   const hasExternalEntityLinks = existingTables.has('externalEntityLinks');
-  const candidates = (await mentioning(db, input.workspaceId, input.fromId)).filter(c => !(c.table === 'chartAccounts' && (c.id === input.fromId || c.id === input.intoId)));
+  const candidates = (await rowsNaming(db, input.workspaceId, input.fromId)).filter(c => !(c.table === 'chartAccounts' && (c.id === input.fromId || c.id === input.intoId)));
   const run = <R>(work: (tx: Transaction) => Promise<R>) => outer ? work(outer) : db.runTransaction(work);
   return run(async t => {
     const wsRef = db.collection('workspaces').doc(input.workspaceId);
@@ -115,11 +99,16 @@ async function mergeOnce(db: Firestore, input: Input, apply: boolean, outer?: Tr
     if (closed.length) {
       throw new AccountMergeError(409, `Merging would change ${closed.length} record${closed.length === 1 ? '' : 's'} in a closed period (for example ${closed.slice(0, 3).join(', ')}). Reopen those months first, or keep both accounts.`, { closed: closed.slice(0, 50) });
     }
+    const agreements = await agreementsTogether(db, t, input.workspaceId, [from!, into!], snaps.map(snap => ({ ...snap.data(), id: snap.id }) as Entry).filter((_, i) => candidates[i].table === 'transactions'), String(ws.currency || ''));
     const preview: MergePreview = { from: from!.name, into: into!.name, changes, total: Object.values(changes).reduce((s, n) => s + n, 0) };
     if (!apply) return preview;
 
     const nowIso = new Date().toISOString();
     for (const w of writes) t.set(w.ref, w.data);
+    for (const [id, change] of agreements) t.update(db.collection('reconciliations').doc(id), { ...change, accountId: into!.id, updatedAt: nowIso });
+    // the nightly check compares a statement with the books as it first saw them: these two start again as one
+    const health = ws.ledgerHealth as { reconciled?: Record<string, number> } | undefined;
+    if (agreements.size && health?.reconciled) wsFields.ledgerHealth = { ...health, reconciled: Object.fromEntries(Object.entries(health.reconciled).filter(([id]) => !agreements.has(id))) };
     for (const doc of stripeDocs) {
       const metadata = (doc.data().metadata ?? {}) as Record<string, unknown>;
       const moved = Object.entries(metadata).filter(([key, value]) => key.endsWith('AccountId') && value === from!.id).map(([key]) => [key, into!.id]);
@@ -178,7 +167,7 @@ export async function mergeAccounts(db: Firestore, input: Input, outer?: OuterTr
 async function moveStragglers(db: Firestore, input: Input): Promise<void> {
   const hasExternalEntityLinks = (await db.tables()).has('externalEntityLinks');
   for (let pass = 0; pass < 2; pass++) {
-    const left = await mentioning(db, input.workspaceId, input.fromId);
+    const left = await rowsNaming(db, input.workspaceId, input.fromId);
     const remainingLinks = hasExternalEntityLinks
       ? (await db.collection('externalEntityLinks')
           .where('workspaceId', '==', input.workspaceId)

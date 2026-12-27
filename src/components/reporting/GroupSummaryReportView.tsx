@@ -7,7 +7,7 @@ import { GroupedRowTable } from '../ui/RowTable';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
-import { exportGroupSummaryCsv } from '../../lib/groupSummaryExport';
+import { exportGroupSummaryCsv, otherOwnersPart } from '../../lib/groupSummaryExport';
 import { ratesKey, type WorkspaceGroup } from '../../lib/workspaceGroups';
 import { averageFromTimeframe, parseRates, rateFromQuote, type TranslationRates } from '../../lib/translationRates';
 import { documentCurrencies } from '../../lib/exchangeRates';
@@ -193,7 +193,7 @@ export default function GroupSummaryReportView() {
         {summary && (
           <button
             type="button"
-            onClick={() => exportGroupSummaryCsv(summary, startDate, endDate)}
+            onClick={() => exportGroupSummaryCsv(summary, startDate, endDate, reportText)}
             className="btn-tonal min-h-11 px-4 rounded-xl text-sm font-semibold"
           >
             {reportText('r.export-csv', 'Export CSV')}
@@ -291,7 +291,7 @@ export default function GroupSummaryReportView() {
                   { scope: 'row', className: "text-left font-normal py-1.5", content: label },
                   ...summary.members.map(m => {
                     const figure = m.translated ? m.translated[key] : m[key];
-                    return { key: m.workspaceId, className: "text-right font-mono py-1.5 px-2", content: m.associate ? '' : formatCurrency(Math.round(figure * (100 - (m.share ?? 100)) / 100), m.translated ? summary.total!.currency : m.currency) };
+                    return { key: m.workspaceId, className: "text-right font-mono py-1.5 px-2", content: m.associate ? '' : formatCurrency(otherOwnersPart(figure, m.share), m.translated ? summary.total!.currency : m.currency) };
                   }),
                   { className: "text-right font-mono py-1.5 px-2", content: formatCurrency(summary.total!.otherOwners![key === 'netIncome' ? 'netIncome' : 'equity'], summary.total!.currency) },
                 ] })),
@@ -398,7 +398,7 @@ columns={[
 { header: reportText('r.company', 'Company'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i, member }) => (<bdi>{member?.name || i.workspaceId}</bdi>) },
 { header: reportText('r.entry', 'Entry'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i }) => (<button type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                               onClick={() => { setCurrentWorkspaceId(i.workspaceId); openRecord({ type: 'transaction', id: i.transactionId }); }}>
-                              {i.date}: <bdi>{i.description || reportText('r.entry-2', 'entry')}</bdi>
+                              {formatDate(i.date)}: <bdi>{i.description || reportText('r.entry-2', 'entry')}</bdi>
                             </button>) },
 { header: reportText('r.amount', 'Amount'), headClassName: "text-right font-semibold py-1", className: "py-1 text-right font-mono", cell: ({ i }) => (formatCurrency(i.amountCents, i.currency)) },
 { header: reportText('r.what-is-wrong', 'What is wrong'), headClassName: "text-left font-semibold py-1 pl-2", className: "py-1 pl-2", cell: ({ i }) => (whyUnmatched(i, reportText)) }

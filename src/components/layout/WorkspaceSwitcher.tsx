@@ -23,6 +23,7 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const rows = useMemo(() => (open ? switcherRows(workspaces, { uid, query, recent: recentWorkspaceIds(), currentId }) : []), [open, workspaces, uid, query, currentId]);
   const current = workspaces.find(w => w.id === currentId);
   // EASY-5: hide a choice when there is only one workspace. No dropdown, no switcher list.
@@ -40,12 +41,13 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
     setOpen(false);
     setQuery('');
     onSelect(id);
+    triggerRef.current?.focus();
   };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive(i => Math.min(i + 1, rows.length - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(i => Math.max(i - 1, 0)); }
     else if (e.key === 'Enter' && rows[active]) { e.preventDefault(); choose(rows[active].id); }
-    else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
+    else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); triggerRef.current?.focus(); }
   };
 
   if (!showChoice) {
@@ -68,7 +70,7 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
   }
   return (
     <div ref={rootRef} className="w-full relative">
-      <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => { setOpen(o => !o); setActive(0); }}
+      <button ref={triggerRef} type="button" aria-haspopup="listbox" aria-expanded={open} aria-controls="workspace-switcher-list" onClick={() => { setOpen(o => !o); setActive(0); }}
         className="w-full min-h-11 flex items-center gap-3 text-start rounded-lg">
         <span className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] shrink-0 shadow-sm">
           <Compass aria-hidden="true" size={18} />
@@ -82,16 +84,16 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
         </span>
       </button>
       {open && (
-        <div className="absolute top-full start-0 mt-1 w-72 max-w-[90vw] bg-[var(--surface)] border border-[var(--line)] rounded-lg shadow-xl z-50 p-2 space-y-1">
+        <div className="absolute top-full start-0 mt-1 w-72 max-w-[90vw] bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-xl z-50 p-2 space-y-1">
           <input ref={el => el?.focus()} aria-label={t('workspaceSwitcher.findWorkspace')} value={query} placeholder={t('workspaceSwitcher.typeName')}
             onChange={e => { setQuery(e.target.value); setActive(0); }} onKeyDown={onKey}
             aria-controls="workspace-switcher-list" aria-activedescendant={rows[active] ? `ws-opt-${rows[active].id}` : undefined}
-            className="input-field w-full min-h-11 px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
+            className="input-field w-full" />
           <ul id="workspace-switcher-list" role="listbox" aria-label={t('workspaceSwitcher.workspaces')} className="max-h-72 overflow-y-auto">
             {rows.map((w, i) => (
               <li key={w.id} id={`ws-opt-${w.id}`} role="option" aria-selected={i === active}
                 onMouseDown={e => { e.preventDefault(); choose(w.id); }} onMouseEnter={() => setActive(i)}
-                className={cn('option-state min-h-11 flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-transparent text-[0.8125rem] cursor-pointer')}>
+                className={cn('option-state min-h-11 flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-transparent text-sm cursor-pointer')}>
                 <bdi className="truncate">{w.name}</bdi>
                 <span className="shrink-0 text-xs text-[var(--muted)]">{w.current && <span className="me-1 font-semibold text-[var(--brass-text)]">{t('workspaceSwitcher.current')}</span>}{stateWord(w.role)}{w.currency ? ` · ${w.currency}` : ''}</span>
               </li>
@@ -100,7 +102,7 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
           </ul>
           {onNewWorkspace && (
             <button type="button" onClick={() => { setOpen(false); onNewWorkspace(); }}
-              className="w-full min-h-11 flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg">
+              className="w-full min-h-11 flex items-center gap-2 px-2 py-1.5 text-sm text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg">
               <Plus aria-hidden="true" size={14} /> {t('workspaceSwitcher.newWorkspace')}
             </button>
           )}

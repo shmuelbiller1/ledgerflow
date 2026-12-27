@@ -1,7 +1,8 @@
 import type { ChartAccount, Transaction, Invoice, Bill } from '../types';
 import { computeBalanceSheet, computeProfitAndLoss } from '../server/reports/computeReports';
-import { resolveAccountRole } from './accountUtils';
+import { holdsMoney } from './accountUtils';
 import { computePartyAging } from './aging';
+import { openBaseCents } from '../server/reports/partyReports';
 import { getFiscalYearBounds, getFiscalQuarter, getReportPeriod, getComparePeriod, addDaysYMD } from './fiscalCalendar';
 import { addToDateISO } from './calendarDate';
 import { calculateAmountDue } from './documentMath';
@@ -21,7 +22,7 @@ export function dashboardPeriod(range: Exclude<DashboardRange, 'custom'>, today:
 export function dashboardFigures(accounts: ChartAccount[], transactions: Transaction[], period: DashboardPeriod, homeCurrency: string | undefined) {
   const pl = computeProfitAndLoss(accounts, transactions, period.startDate, period.endDate, homeCurrency);
   const bs = computeBalanceSheet(accounts, transactions, period.endDate, undefined, homeCurrency);
-  const cashAccounts = accounts.filter(account => resolveAccountRole(account) === 'cash');
+  const cashAccounts = accounts.filter(holdsMoney);
   const banks = cashAccounts.map(account => ({ id: account.id, name: account.name, cents: bs.assets[account.id] ?? 0 }));
   return { networth: bs.totalAssets - bs.totalLiabilities, revenue: pl.income.total, expenses: pl.cogs.total + pl.expense.total, profit: pl.netIncome, cash: banks.reduce((sum, bank) => sum + bank.cents, 0), banks, summary: [{ label: reportWords.t('dashboardOverview.assets'), cents: bs.totalAssets, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.liabilities'), cents: bs.totalLiabilities, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.equityAccounts'), cents: bs.totalEquity, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.profitNotYetClosedInto'), cents: bs.netIncome, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.income'), cents: pl.income.total, scope: reportWords.t('dashboardOverview.periodActivity'), ofPeriod: true }, { label: reportWords.t('dashboardOverview.costsExpenses'), cents: pl.cogs.total + pl.expense.total, scope: reportWords.t('dashboardOverview.periodActivity'), ofPeriod: true }], balanced: bs.isBalanced, orphanCount: bs.orphanedLines.length };
 }
@@ -69,6 +70,7 @@ export function dashboardAging(parties: Array<{ id: string; name: string }>, doc
 /** D-58: bills due in the next 7 days (inclusive of asOfDate) that still have something to pay. */
 export interface BillsDueSummary {
   count: number;
+  /** in the books' currency */
   totalCents: number;
   bills: Array<{ id: string; billNumber: string; vendorName: string; dueDate: string; amountDueCents: number; currency: string }>;
 }
@@ -76,7 +78,7 @@ export interface BillsDueSummary {
 /** Bills that are not owed: settled, voided, refused, or never approved. */
 const NOT_PAYABLE = new Set(['paid', 'void', 'cancelled', 'rejected', 'draft']);
 
-export function billsDueThisWeek(bills: readonly Bill[], asOfDate: string, fallbackCurrency: string): BillsDueSummary {
+export function billsDueThisWeek(bills: readonly Bill[], asOfDate: string, booksCurrency: string): BillsDueSummary {
   const start = asOfDate.slice(0, 10);
   const end = addDaysYMD(start, 7);
   const matching: BillsDueSummary['bills'] = [];
@@ -87,14 +89,14 @@ export function billsDueThisWeek(bills: readonly Bill[], asOfDate: string, fallb
     if (!due || due < start || due > end) continue;
     const amountDueCents = calculateAmountDue(bill);
     if (amountDueCents <= 0) continue;
-    totalCents += amountDueCents;
+    totalCents += openBaseCents(bill, booksCurrency);
     matching.push({
       id: bill.id,
       billNumber: bill.number || bill.id,
       vendorName: bill.vendorName || 'Vendor',
       dueDate: due,
       amountDueCents,
-      currency: bill.currency || fallbackCurrency,
+      currency: bill.currency || booksCurrency,
     });
   }
   matching.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || b.amountDueCents - a.amountDueCents);

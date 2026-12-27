@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { code128Geometry, code128Problem, code128Symbols } from '../lib/code128';
-import { isMaintenanceDay, MAX_MAINTENANCE, maintenanceProblem, withEntry } from '../lib/assetMaintenance';
-import { assetTagProblem } from '../lib/assetTags';
+import { isMaintenanceDay, MAX_MAINTENANCE, maintenanceProblem, withEntry } from '../areas/assets/domain/assetMaintenance';
+import { assetTagProblem } from '../areas/assets/domain/assetTags';
 import { createAssetTagAdapter } from '../lib/assetTagAdapter';
 import { saveInlineRecordField, type InlineRecordAdapter } from '../lib/inlineRecordFields';
 import { MaintenanceLog } from '../components/assets/MaintenanceLog';
@@ -174,7 +174,7 @@ test('refused maintenance save keeps the draft; retry and removal write only met
   const saved = writes.at(-1)!.p_set.maintenance as NonNullable<FixedAsset['maintenance']>;
   assert.equal(saved[0].description, 'בדיקת ציוד'); assert.equal(saved[0].costCents, 12025);
   view.rerender(<MaintenanceLog asset={{ ...asset, maintenance: saved }} currency="USD" />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove בדיקת ציוד on 2026-09-15' })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove בדיקת ציוד on Sep 15, 2026' })); });
   assert.deepEqual(writes.at(-1)!.p_set.maintenance, asset.maintenance);
 });
 
@@ -274,7 +274,7 @@ test('maintenance files load on expansion and attach to the real assets collecti
 test('labels retain QR support, add SVG Code 128 and purchase date, and isolate the print root', async () => {
   render(<AssetLabels assets={[{ ...asset, assetTag: 'AT-0001' }]} company="Demo Co" onClose={() => {}} />);
   assert.ok(screen.getByRole('img', { name: 'Code 128 barcode of AT-0001' }));
-  assert.ok(screen.getByText('Bought 2026-01-01'));
+  assert.ok(screen.getByText('Bought Jan 01, 2026'));
   assert.equal(screen.getByRole('img', { name: 'Code 128 barcode of AT-0001' }).getAttribute('viewBox'), '0 0 132 44');
   assert.ok(document.querySelector('[data-print-root]'));
   await waitFor(() => assert.ok(screen.getByRole('img', { name: 'QR code of AT-0001' })));

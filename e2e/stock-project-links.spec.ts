@@ -28,5 +28,5 @@ test('Projects opens the transaction-line matrix, not the invoice profitability 
   await tabTo(page, tab); await page.keyboard.press('Enter'); await expect(tab).toHaveAttribute('aria-pressed', 'true');
   const row = page.getByRole('table', { name: 'Results by project' }).getByRole('row', { name: /Pier רציף/ });
   await expect(row.getByRole('cell')).toHaveText(['1', '$125.00', '$0.00', '$125.00', '100.0%']);
-  await expect(page.getByRole('button', { name: 'Export project rows' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Export project rows' })).toBeEnabled();
 });

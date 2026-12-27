@@ -1,6 +1,7 @@
+import { booksAtRest } from '../../lib/scheduledWork';
 import { requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
-import { assetRemindersDue, reminderText } from '../../lib/assetReminders';
+import { assetRemindersDue, reminderText } from '../../areas/assets/reads/assetReminders';
 import { formatTzDate } from '../../lib/calendarDate';
 import { logger } from '../utils/logger';
 import { notify } from './notificationService';
@@ -24,7 +25,7 @@ export async function runAssetReminders(db: Firestore, now = new Date()): Promis
     if (!workspaceId) continue;
     if (!timezones.has(workspaceId)) {
       const ws = (await db.collection('workspaces').doc(workspaceId).get()).data();
-      timezones.set(workspaceId, ws ? (typeof ws.timezone === 'string' ? ws.timezone : 'UTC') : '');
+      timezones.set(workspaceId, ws && !booksAtRest(ws) ? (typeof ws.timezone === 'string' ? ws.timezone : 'UTC') : '');
     }
     const timezone = timezones.get(workspaceId);
     if (!timezone) continue;

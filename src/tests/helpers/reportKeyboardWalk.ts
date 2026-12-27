@@ -20,7 +20,9 @@ const NON_SCREENS = new Set(['CloseReportLink', 'ReportLabelFilter']);
  * harness its props or record why it cannot be walked here.
  */
 const KNOWN_UNWALKABLE = new Set([
-  'AccountReportResult', 'BalanceSheetReport', 'ChartOfAccountsView', 'PartyReportLayout',
+  'AccountReportResult', 'BalanceSheetReport', 'ChartOfAccountsView',
+  'OwnPagePartView', // one part of a page a person put together; OwnPagesView gives it what to show
+  'PartyReportLayout',
   'PivotSheetView', 'ReconciliationView', 'ReportSchedule', 'StatementChangePanel',
   'StatementColumns', 'TaxReportFrame', 'TransactionGridView',
 ]);

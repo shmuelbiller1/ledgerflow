@@ -10,6 +10,7 @@
  * below is explicit and evaluated on every call; every current plan maps to the same operation set,
  * so no price or entitlement changes, but a later plan change has one owner to edit.
  */
+import { automationStopped } from '../../lib/scheduledWork';
 import type { PlanId } from '../../lib/plans';
 import { planFor } from '../../lib/plans';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
@@ -67,7 +68,7 @@ export function derivePartnerAllowedOperations(input: PartnerOperationDerivation
     if (!granted.has(operation) || !scoped.has(operation)) return false;
     if (!planAllowed.has(operation)) return false;
     if (needsWriterRole(operation) && !LEDGER_WRITER_ROLES.includes(role)) return false;
-    return !isPartnerWriteOperation(operation) || sandboxAllowed;
+    return !isPartnerWriteOperation(operation) || (sandboxAllowed && !automationStopped(input.workspace));
   });
 }
 
@@ -75,10 +76,11 @@ export function derivePartnerAllowedOperations(input: PartnerOperationDerivation
 export function partnerOperationRefusalReason(
   input: PartnerOperationDerivationInput,
   operation: PartnerOperation,
-): 'OPERATION_NOT_GRANTED' | 'ROLE_REQUIRED' | 'TWO_STEP_REQUIRED' | 'PLAN_OPERATION_NOT_AVAILABLE' {
+): 'OPERATION_NOT_GRANTED' | 'ROLE_REQUIRED' | 'AUTOMATION_STOPPED' | 'TWO_STEP_REQUIRED' | 'PLAN_OPERATION_NOT_AVAILABLE' {
   if (!input.grantOperations.includes(operation) || !input.tokenScope.includes(operation)) return 'OPERATION_NOT_GRANTED';
   if (needsWriterRole(operation) && !LEDGER_WRITER_ROLES.includes(input.role ?? roleInWorkspace(input.workspace, ''))) return 'ROLE_REQUIRED';
   if (isPartnerWriteOperation(operation)) {
+    if (automationStopped(input.workspace)) return 'AUTOMATION_STOPPED';
     if (!(input.sandboxAdmitted ?? input.workspace.requireTwoStep !== true)) return 'TWO_STEP_REQUIRED';
   }
   if (!PARTNER_PLAN_OPERATIONS[planFor(input.plan).id].includes(operation)) return 'PLAN_OPERATION_NOT_AVAILABLE';

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import CommandForm from '../components/common/CommandForm';
-import { COMMAND_MANIFEST } from '../lib/commands.generated';
+import { COMMAND_MANIFEST } from '../generated/commands';
 import { buildCommandInput, formForCommand, formSummary, labelForCamelCase } from '../lib/commandFormSchema';
 
 test.afterEach(() => cleanup());

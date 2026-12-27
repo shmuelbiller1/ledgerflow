@@ -102,7 +102,7 @@ test('the wizard finishes a statement whose lines were matched before, with noth
   render(<ReconciliationWizard isOpen onClose={() => {}} accounts={[first]} onComplete={r => { result = r; }} formatCurrency={n => String(n)} />);
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Harbor Bank' } });
   fireEvent.change(screen.getByLabelText('Statement date'), { target: { value: '2026-05-31' } });
-  fireEvent.change(screen.getByLabelText('Statement ending balance ($)'), { target: { value: '-10' } });
+  fireEvent.change(screen.getByLabelText(/^Statement ending balance \(/), { target: { value: '-10' } });
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
   assert.equal((await screen.findByRole('button', { name: /^open/ })).getAttribute('aria-pressed'), 'false');
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Finish reconciliation' })); });

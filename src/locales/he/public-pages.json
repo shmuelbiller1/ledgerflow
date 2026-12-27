@@ -82,6 +82,8 @@
   "publicEstimatePage.estimateCanNoLongerBe": "כבר אי אפשר לאשר את הצעת המחיר הזו.",
   "publicEstimatePage.estimateHasExpiredAskNew": "תוקף הצעת המחיר הזו פג. בקשו מ־{company} הצעה חדשה.",
   "publicEstimatePage.estimatesLines": "שורות הצעת המחיר",
+  "publicEstimatePage.extras": "אפשר להוסיף",
+  "publicEstimatePage.totalWithExtras": "סך הכול עם מה שנבחר: {amount}",
   "publicEstimatePage.for": "עבור {customerName} · {date}",
   "publicEstimatePage.iAcceptEstimateFromTyping": "אני מאשר/ת את הצעת המחיר הזו בסך {amount} מאת {company}, והקלדת שמי היא החתימה שלי.",
   "publicEstimatePage.loading": "טוען…",
@@ -91,6 +93,8 @@
   "publicEstimatePage.validUntil": "עבור {customerName} · {date} · בתוקף עד {date2}",
   "publicEstimatePage.yourFullName": "השם המלא שלכם",
   "publicInvoicePage.amountDue": "לתשלום {amount} עד {date}",
+  "publicInvoicePage.heldBack": "מתוך זה, {amount} מעוכבים עד סיום העבודה",
+  "publicInvoicePage.heldBackUntil": "מתוך זה, {amount} מעוכבים ולתשלום ב־{date}",
   "publicInvoicePage.bankTransferAch": "העברה בנקאית (ACH)",
   "publicInvoicePage.billed": "לכבוד",
   "publicInvoicePage.depositReceived": "מקדמה שהתקבלה: −{amount}",
@@ -118,5 +122,10 @@
   "customerPortalPage.pay": "לתשלום ({count})",
   "customerPortalPage.signed": "נחתם",
   "freeInvoiceMaker.invoiceEmailed": "החשבונית נשלחה במייל אל {to}.{value}",
-  "freeInvoiceMaker.pdfDownloadedFromServer": "ה־PDF הורד מהשרת."
+  "freeInvoiceMaker.pdfDownloadedFromServer": "ה־PDF הורד מהשרת.",
+  "publicInvoicePage.payWhole": "לתשלום הכול: {amount}",
+  "publicInvoicePage.askedNow": "לתשלום עכשיו: {amount}",
+  "publicInvoicePage.howToPay": "איך משלמים",
+  "publicInvoicePage.payReference": "כדאי לכתוב {number} באסמכתה.",
+  "publicInvoicePage.payAt": "תשלום באתר {site}"
 }

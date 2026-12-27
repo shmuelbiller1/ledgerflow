@@ -53,6 +53,20 @@ describe('The deposit dialog', () => {
   });
 });
 
+test('a quote in another currency asks for the rate of the day and sends it', async () => {
+  setComponentWorkspace('bookkeeper', 'USD');
+  const calls = stubFetchWithBodies(200, { status: 'success', data: { paymentId: 'p' } });
+  useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'udf', code: '0999', name: 'Undeposited Funds', type: 'asset', category: 'Cash' }), ...accounts], invoices: [] });
+  try {
+    render(<EstimateDepositDialog estimate={{ ...estimate, currency: 'EUR' } as Estimate} onClose={() => {}} />);
+    assert.equal(screen.getByRole('alert').textContent, 'Enter the exchange rate of the day');
+    fireEvent.change(screen.getByLabelText('Exchange rate: 1 EUR in USD'), { target: { value: '1.25' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Record .*500\.00 deposit$/ })); });
+    const body = calls.find(c => c.url === '/api/v1/payments')!.body as Record<string, unknown>;
+    assert.deepEqual([body.amountCents, body.paymentExchangeRate, body.paymentRateSource, body.cashAccountId], [50000, 1.25, 'typed', 'bank'], 'into the bank unless the drawer is chosen');
+  } finally { cleanup(); }
+});
+
 describe('Estimates and the invoice made from one', () => {
   beforeEach(() => {
     markComponentCollectionsLoaded('estimates', 'customers', 'payments', 'invoices', 'creditNotes');

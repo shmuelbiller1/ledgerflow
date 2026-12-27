@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import DocumentLineEditor, { type JournalEditorLine } from '../common/DocumentLineEditor';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn, getLocalDateISO, formatCurrency, safeConfirm } from '../../lib/utils';
+import { cn, getLocalDateISO, formatCurrency, safeConfirm, formatDate } from '../../lib/utils';
 import { getIdToken } from '../../firebase';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -455,7 +455,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
 
       // PREV-5: another workspace was opened while the entry was on its way: say where it went
       if (workspaceChangedSince(workspaceId)) toast.info(savedInOtherWorkspace(tx('journalEntryModal.journalEntry2'), workspaceId));
-      else toast.success(autoReverse ? tx('journalEntryModal.journalEntryRecordedReverses', { reverseOn }) : tx('journalEntryModal.journalEntryRecorded'));
+      else toast.success(autoReverse ? tx('journalEntryModal.journalEntryRecordedReverses', { reverseOn: formatDate(reverseOn) }) : tx('journalEntryModal.journalEntryRecorded'));
       if (stagedFiles.length > 0 && workspaceId && user.uid && !useAuthStore.getState().isGuest) {
         const { ok, message } = attachSummary(
           await attachFiles(
@@ -506,7 +506,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative w-full max-w-4xl bg-[var(--surface)] rounded-2xl shadow-2xl border border-[var(--line)] overflow-hidden flex flex-col max-h-[95dvh] md:max-h-[90dvh]"
+            className="relative w-full max-w-4xl bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden flex flex-col max-h-[95dvh] md:max-h-[90dvh]"
           >
             {/* Header */}
             <div className="p-4 md:p-6 lg:p-8 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/30 gap-4">
@@ -531,7 +531,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   <div>
                     <p className="font-bold text-xs uppercase tracking-wider">{tx('journalEntryModal.accountingPeriodSealed')}</p>
                     <p className="text-xs opacity-90 leading-relaxed mt-0.5">
-                      {tx('journalEntryModal.dateFallsWithinClosedSealed', { date, lockDate: lockDate ?? '' })}
+                      {tx('journalEntryModal.dateFallsWithinClosedSealed', { date: formatDate(date), lockDate: formatDate(lockDate) })}
                     </p>
                   </div>
                 </div>
@@ -754,7 +754,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   "py-3 px-4 rounded-xl font-bold transition-all shadow-md order-1 sm:order-2 sm:flex-[2] text-xs uppercase tracking-wider",
                   (totals.isBalanced && !isLocked)
                     ? "bg-[var(--brass)] text-[var(--ink)] hover:opacity-90 cursor-pointer" 
-                    : "bg-[var(--ink)] text-[var(--muted)] cursor-not-allowed shadow-none"
+                    : "bg-[var(--surface)] text-[var(--muted)] cursor-not-allowed shadow-none disabled:opacity-100 disabled:bg-[var(--surface)] disabled:text-[var(--muted)]"
                 )}
               >
                 {isLocked ? tx('journalEntryModal.periodSealed') : tx('journalEntryModal.commitLedger')}

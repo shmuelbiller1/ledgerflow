@@ -28,7 +28,7 @@ import {
   inventoryStockClosingCommand,
   inventoryTransferCommand,
   inventoryUndoDeliveryCommand,
-} from '../server/commands/inventoryFlow';
+} from '../areas/stock/commands/inventoryFlow';
 import {
   allocationRulesSaveCommand,
   approvalDelegateSaveCommand,

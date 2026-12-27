@@ -25,12 +25,12 @@ import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
   PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
-  PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
+  newOperationsFor, type PartnerAbilityChoices, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
   type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerRun, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
-import type { RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
+import { automationStopped, type RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
 import type { RecordingGroup } from '../../lib/recordingRules';
 
 export const AGENT_GRANTS_COLLECTION = 'agentGrants';
@@ -77,7 +77,7 @@ export interface AgentPreparedDraft {
   effectHash?: string;
 }
 
-export interface AgentGrantRecord {
+export interface AgentGrantRecord extends PartnerAbilityChoices {
   id: string;
   workspaceId: string;
   clientId: string;
@@ -253,6 +253,7 @@ export const agentConsentSchema = z.object({
     proposalsPerDay: z.number().int().min(PARTNER_BUDGET.proposalsPerDay.min).max(PARTNER_BUDGET.proposalsPerDay.max).optional(),
   }).strict().optional(),
   expiresInDays: z.number().int().min(1).max(PARTNER_GRANT_MAX_DAYS).optional(),
+  addSafe: z.boolean().optional(),
   codeChallenge: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/, 'Use a base64url S256 PKCE challenge').optional(),
   codeChallengeMethod: z.literal('S256').optional(),
 }).strict().superRefine((value, ctx) => {
@@ -283,6 +284,7 @@ export function publicGrantView(grant: AgentGrantRecord, now = Date.now()): Part
   return {
     id: grant.id, clientId: grant.clientId, clientName: grant.clientName, clientVersion: grant.clientVersion,
     personId: grant.personId, workspaceId: grant.workspaceId, operations: grant.operations, ...(grant.work ? { work: grant.work } : {}), fields: grant.fields,
+    newOperations: newOperationsFor(grant), addSafe: grant.addSafe === true,
     sources: grant.sources, purpose: grant.purpose, budget: grant.budget, status: grantEffectiveStatus(grant, now),
     policyVersion: grant.policyVersion, oauthFlow: grant.oauthFlow, expiresAt: grant.expiresAt,
     createdAt: grant.createdAt, updatedAt: grant.updatedAt, revokedAt: grant.revokedAt ?? null,
@@ -335,7 +337,7 @@ export async function consentAgentGrant(
   input: AgentConsentInput,
   now = Date.now(),
 ): Promise<{ grant: PartnerGrantPublic; authorizationCode: string; codeExpiresAt: string; codeChallengeRequired: boolean; tokenEndpoint: string; mcpEndpoint: string }> {
-  await requireWorkspaceOwner(db, workspaceId, actor.uid);
+  refuseWhileStopped(await requireWorkspaceOwner(db, workspaceId, actor.uid));
   const at = new Date(now).toISOString();
   const candidateGrantId = `grant_${randomToken(16)}`;
   let grantId = candidateGrantId;
@@ -377,6 +379,7 @@ export async function consentAgentGrant(
       ...(input.redirectUri ? { redirectUri: input.redirectUri } : {}),
       personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}),
       operations, ...(input.work && operations.includes('drafts.prepare') ? { work: PARTNER_WORK_KINDS.filter(kind => input.work!.includes(kind)) } : {}),
+      seenOperations: [...PARTNER_OPERATION_NAMES], ...(input.addSafe ? { addSafe: true } : {}),
       fields: [...new Set(input.fields ?? PARTNER_DEFAULT_FIELDS)], sources: [...new Set(input.sources ?? PARTNER_SOURCES_DEFAULT)],
       purpose: input.purpose, budget, status: 'active', policyVersion: PARTNER_POLICY_VERSION,
       oauthFlow: input.codeChallenge ? 'authorization_code_pkce' : 'authorization_code',
@@ -663,6 +666,10 @@ export function agentRequestUser(context: AgentGrantContext): RequestUser {
   };
 }
 
+export function refuseWhileStopped(workspace: Record<string, unknown>): void {
+  if (automationStopped(workspace)) throw new AgentGrantRefused('The owner stopped all assistants and automatic work in these books', 403, 'AUTOMATION_STOPPED');
+}
+
 export function requireAgentOperation(context: AgentGrantContext, operation: PartnerOperation): void {
   if (!isPartnerOperationDeclared(operation)) {
     throw new AgentGrantRefused(`This operation is not permitted: ${operation}`, 403, 'OPERATION_NOT_GRANTED', { required: operation });
@@ -678,6 +685,7 @@ export function requireAgentOperation(context: AgentGrantContext, operation: Par
     if (!LEDGER_WRITER_ROLES.includes(context.role)) {
       throw new AgentGrantRefused('This person’s current role cannot perform this operation for the grant', 403, 'ROLE_REQUIRED', { required: operation });
     }
+    refuseWhileStopped(context.workspace);
     if (context.workspace.requireTwoStep === true) {
       throw new AgentGrantRefused('This workspace requires fresh two-step sign-in for drafts; a partner cannot provide it', 403, 'TWO_STEP_REQUIRED');
     }

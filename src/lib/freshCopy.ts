@@ -21,6 +21,15 @@ export const HAPPENED_TO_THE_ORIGINAL = [
 type Left = (typeof HAPPENED_TO_THE_ORIGINAL)[number];
 const LEFT = new Set<string>(HAPPENED_TO_THE_ORIGINAL);
 
+/** The hours a line bills are billed once, by the original: the copy keeps its words and its price. */
+function withoutHours(line: unknown): unknown {
+  const metadata = (line as { metadata?: Record<string, unknown> } | null)?.metadata;
+  if (!metadata || typeof metadata !== 'object' || !('timeEntryId' in metadata)) return line;
+  const { timeEntryId: _hours, minutes: _minutes, ...kept } = metadata;
+  return { ...(line as object), metadata: kept };
+}
+
 export function freshCopy<T extends object>(document: T): Omit<T, Left> {
-  return Object.fromEntries(Object.entries(document).filter(([field]) => !LEFT.has(field))) as Omit<T, Left>;
+  return Object.fromEntries(Object.entries(document).filter(([field]) => !LEFT.has(field))
+    .map(([field, value]) => [field, field === 'items' && Array.isArray(value) ? value.map(withoutHours) : value])) as Omit<T, Left>;
 }

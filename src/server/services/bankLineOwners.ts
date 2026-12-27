@@ -39,16 +39,18 @@ export function takenMovementRefusal(owners: MovementOwners, entryId: string, li
   return owner ? `Entry ${entryId} is already matched to bank line ${owner.lineId}; one entry clears one bank line per cash account` : null;
 }
 
-/** AF-001: a line in another currency holds that currency's units; it is not matched as the books' own money. */
-export function currencyRefusal(lineId: string, line: DocumentData, home: string): string | null {
+/** AF-001: a line in another currency holds that currency's units; it is not matched as the books' own money.
+ * An entry kept in that same currency says the line's own amount, so it may clear it (`cashMovementRefusal` compares them). */
+export function currencyRefusal(lineId: string, line: DocumentData, home: string, entry?: DocumentData): string | null {
   const own = String(line.currency || '').toUpperCase();
+  if (own && own === String(entry?.currency || '').toUpperCase()) return null;
   return own && own !== home.toUpperCase() ? `Bank line ${lineId} is in ${own}, not ${home.toUpperCase()}; it can't be matched until it is converted` : null;
 }
 
 /** The finished statements of one account. */
-export async function statementsInTransaction(db: Firestore, t: Tx, workspaceId: string, accountId: string): Promise<FinishedAgreement[]> {
+export async function statementsInTransaction(db: Firestore, t: Tx, workspaceId: string, accountId: string): Promise<Array<FinishedAgreement & { id: string }>> {
   const rows = await t.get(db.collection('reconciliations').where('workspaceId', '==', workspaceId).where('accountId', '==', accountId).where('status', '==', 'completed'));
-  return rows.docs.map(d => d.data() as FinishedAgreement);
+  return rows.docs.map(d => ({ ...d.data() as FinishedAgreement, id: d.id }));
 }
 
 /** Of these entries, those on a finished statement of any account. */

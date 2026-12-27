@@ -14,7 +14,7 @@ import FxRevaluationPanel from '../components/finance/FxRevaluationPanel';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { addDaysYMD } from '../lib/fiscalCalendar';
 import { dayBefore } from '../lib/periodLock';
-import { getLocalDateISO } from '../lib/utils';
+import { formatDate, getLocalDateISO } from '../lib/utils';
 
 interface Call { path: string; body: Record<string, unknown>; headers?: Record<string, string> }
 
@@ -177,7 +177,7 @@ describe('the revaluation panel', () => {
     const firstKey = calls[1].headers?.['Idempotency-Key'];
     assert.ok(firstKey);
     fireEvent.click(screen.getByRole('button', { name: 'Post it' }));
-    await waitFor(() => assert.ok(screen.getByText(new RegExp(`reversing on ${TOMORROW}`))));
+    await waitFor(() => assert.ok(screen.getByText(new RegExp(`reversing on ${formatDate(TOMORROW)}`))));
     assert.equal(calls[2].headers?.['Idempotency-Key'], firstKey);
   });
 
@@ -191,7 +191,7 @@ describe('the revaluation panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
     await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Post it' })));
     fireEvent.click(screen.getByRole('button', { name: 'Post it' }));
-    await waitFor(() => assert.ok(screen.getByText(new RegExp(`reversing on ${TOMORROW}`))));
+    await waitFor(() => assert.ok(screen.getByText(new RegExp(`reversing on ${formatDate(TOMORROW)}`))));
     assert.ok(screen.queryByRole('button', { name: 'Post it' }) === null, 'a second press is not offered');
     const undo = screen.getByRole('button', { name: 'Undo it' }) as HTMLButtonElement;
     assert.equal(undo.disabled, false);
@@ -217,16 +217,16 @@ describe('the revaluation panel', () => {
     render(<FxRevaluationPanel />);
     fireEvent.change(screen.getByLabelText('Date to value balances at'), { target: { value: date } });
     fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
-    await waitFor(() => assert.ok(screen.getByLabelText(`1 EUR in USD on ${date}`)));
-    fireEvent.change(screen.getByLabelText(`1 EUR in USD on ${date}`), { target: { value: '1.2' } });
-    fireEvent.change(screen.getByLabelText(`1 GBP in USD on ${date}`), { target: { value: '1.5' } });
+    await waitFor(() => assert.ok(screen.getByLabelText(`1 EUR in USD on ${formatDate(date)}`)));
+    fireEvent.change(screen.getByLabelText(`1 EUR in USD on ${formatDate(date)}`), { target: { value: '1.2' } });
+    fireEvent.change(screen.getByLabelText(`1 GBP in USD on ${formatDate(date)}`), { target: { value: '1.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
     await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Post it' })));
     fireEvent.click(screen.getByRole('button', { name: 'Post it' }));
-    await waitFor(() => assert.ok(screen.getByText(new RegExp(`reversing on ${reversalDate}`))));
+    await waitFor(() => assert.ok(screen.getByText(new RegExp(`reversing on ${formatDate(reversalDate)}`))));
     const undo = screen.getByRole('button', { name: 'Undo it' }) as HTMLButtonElement;
     assert.equal(undo.disabled, true);
-    assert.ok(screen.getByText(new RegExp(`already reversed itself on ${reversalDate}`)));
+    assert.ok(screen.getByText(new RegExp(`already reversed itself on ${formatDate(reversalDate)}`)));
     fireEvent.click(undo);
     assert.equal(calls.filter(c => /fxrevaluationundo/.test(c.path)).length, 0, 'no undo request is sent');
   });
@@ -247,10 +247,10 @@ describe('the revaluation panel', () => {
     render(<FxRevaluationPanel />);
     fireEvent.change(screen.getByLabelText('Date to value balances at'), { target: { value: date } });
     fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
-    await waitFor(() => assert.ok(screen.getByLabelText(`1 EUR in USD on ${date}`)));
+    await waitFor(() => assert.ok(screen.getByLabelText(`1 EUR in USD on ${formatDate(date)}`)));
     assert.ok(screen.getByText(/no partial entry can be posted/i));
-    fireEvent.change(screen.getByLabelText(`1 EUR in USD on ${date}`), { target: { value: '1.2' } });
-    fireEvent.change(screen.getByLabelText(`1 GBP in USD on ${date}`), { target: { value: '1.5' } });
+    fireEvent.change(screen.getByLabelText(`1 EUR in USD on ${formatDate(date)}`), { target: { value: '1.2' } });
+    fireEvent.change(screen.getByLabelText(`1 GBP in USD on ${formatDate(date)}`), { target: { value: '1.5' } });
     assert.ok(screen.queryByRole('button', { name: 'Post it' }) === null, 'rates must be checked again after an edit');
     fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
     await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Post it' })));

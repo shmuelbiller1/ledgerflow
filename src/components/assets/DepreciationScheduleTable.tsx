@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react';
 import { Download } from 'lucide-react';
-import { depreciationSchedule, scheduleByYear } from '../../lib/depreciationEngine';
+import { depreciationSchedule, scheduleByYear } from '../../areas/assets/domain/depreciationEngine';
 import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, formatDecimal } from '../../lib/utils';
+import { monthTitle } from '../../lib/monthTitle';
 import type { FixedAsset } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { assetsWords } from '../../locales/areas/assets';
@@ -28,7 +29,7 @@ export default function DepreciationScheduleTable({ asset, currency }: { asset: 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-[var(--muted)]">{t('depreciationScheduleTable.monthsFromMonthEndRun', { count: months.length, month: months[0].month, month2: months[months.length - 1].month })}</p>
+        <p className="text-xs text-[var(--muted)]">{t('depreciationScheduleTable.monthsFromMonthEndRun', { count: months.length, month: monthTitle(months[0].month), month2: monthTitle(months[months.length - 1].month) })}</p>
         <button type="button" onClick={download} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
           <Download className="w-3.5 h-3.5" aria-hidden="true" /> {t('depreciationScheduleTable.monthlyScheduleCsv')}
         </button>

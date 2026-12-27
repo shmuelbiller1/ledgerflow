@@ -1,6 +1,4 @@
-import { calculateAmountDue } from '../documentMath';
-import { calculateLateFee } from '../paymentTerms';
-import { toBaseCents } from '../../server/reports/partyReports';
+import { openBaseCents } from '../../server/reports/partyReports';
 import { currencyChartValue, formatCurrency, getLocalDateISO, parseLocalDate } from '../../lib/utils';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { resolveAccountRole } from '../accountUtils';
@@ -23,10 +21,9 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
     let arPending = 0;
     let apPending = 0;
     let arOverdue = 0;
-    let estimatedLateFeesCents = 0;
     const thresholdDays = inputs.lateThresholdDays ?? 30;
-    const now = new Date().getTime();
-    const todayIso = ctx.asOfDate || getLocalDateISO();
+    // the day asked for, not the clock: a day has no hour, so an invoice due today is not late this afternoon
+    const now = parseLocalDate(ctx.asOfDate || getLocalDateISO()).getTime();
     const chartData = [
        { Bucket: 'Current', AR: 0, AP: 0 },
        { Bucket: insightWords.t('workingCapitalAging.130DaysLate'), AR: 0, AP: 0 },
@@ -43,14 +40,11 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
         hasProcessedData = true;
         const dueDateStr = inv.dueDate || inv.date;
         const dueDate = dueDateStr ? parseLocalDate(dueDateStr).getTime() : now;
-        const daysOverdue = Math.floor((now - dueDate) / (1000 * 60 * 60 * 24));
-        const amount = toBaseCents(calculateAmountDue(inv), inv.exchangeRate, inv.currency, baseCurrency); // still owed, base currency
+        const daysOverdue = Math.round((now - dueDate) / (1000 * 60 * 60 * 24));
+        const amount = openBaseCents(inv, baseCurrency); // still owed, base currency
 
         arPending += amount;
         if (daysOverdue > thresholdDays) arOverdue += amount;
-        if (dueDateStr && amount > 0) {
-          estimatedLateFeesCents += calculateLateFee(amount, dueDateStr, todayIso).lateFeeCents;
-        }
 
         if (daysOverdue <= 0) chartData[0].AR += currencyChartValue(amount, baseCurrency);
         else if (daysOverdue <= 30) chartData[1].AR += currencyChartValue(amount, baseCurrency);
@@ -66,8 +60,8 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
         hasProcessedData = true;
         const dueDateStr = bill.dueDate || bill.date;
         const dueDate = dueDateStr ? parseLocalDate(dueDateStr).getTime() : now;
-        const daysOverdue = Math.floor((now - dueDate) / (1000 * 60 * 60 * 24));
-        const amount = toBaseCents(calculateAmountDue(bill), bill.exchangeRate, bill.currency, baseCurrency);
+        const daysOverdue = Math.round((now - dueDate) / (1000 * 60 * 60 * 24));
+        const amount = openBaseCents(bill, baseCurrency);
 
         apPending += amount;
 
@@ -129,7 +123,7 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
         }
 
         if (remaining > 0) {
-          const daysOverdue = Math.floor((now - inv.dueDate) / (1000 * 60 * 60 * 24));
+          const daysOverdue = Math.round((now - inv.dueDate) / (1000 * 60 * 60 * 24));
           arPending += remaining;
           if (daysOverdue > thresholdDays) arOverdue += remaining;
 
@@ -152,7 +146,7 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
         }
 
         if (remaining > 0) {
-          const daysOverdue = Math.floor((now - bill.dueDate) / (1000 * 60 * 60 * 24));
+          const daysOverdue = Math.round((now - bill.dueDate) / (1000 * 60 * 60 * 24));
           apPending += remaining;
 
           if (daysOverdue <= 0) chartData[0].AP += currencyChartValue(remaining, baseCurrency);
@@ -199,7 +193,6 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
       insights: [
         insightWords.t('workingCapitalAging.thereTiedUpUnpaidCustomer', { amount: money(arPending), amount2: money(apPending) }),
         arOverdue > 0 ? insightWords.t('workingCapitalAging.warningAccountsReceivableSignificantlyOverdue', { amount: money(arOverdue), lateThresholdDays: inputs.lateThresholdDays }) : insightWords.t('workingCapitalAging.receivablesCollectionHealthyNoSeverely'),
-        ...(estimatedLateFeesCents > 0 ? [insightWords.t('workingCapitalAging.contractualLateFeeBenchmark18', { amount: money(2500), amount2: money(estimatedLateFeesCents) })] : []),
         netPending < 0 ? insightWords.t('workingCapitalAging.shortTermLiquidityCrunchPending') : insightWords.t('workingCapitalAging.workingCapitalStructurePositive')
       ]
     };

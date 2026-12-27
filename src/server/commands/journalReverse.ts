@@ -27,10 +27,12 @@ import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../utils/formatTzDate';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { refundToUndo } from '../services/creditService';
-import { revaluationEntryLock } from '../services/stockRevaluationService';
+import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
 import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isBankDeposit, isPostedConsolidationEntry, recordEntryReverseRefusal, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { carriedLink, INTERCOMPANY_LINK_KEYS } from '../../areas/reports/domain/intercompanyDeal';
 import { LOAN_INSTALLMENT_KEY } from '../../lib/loans';
 import type { CommandDefinition } from './types';
+import { OPENING_BALANCE_TYPE } from '../../lib/openingBalances';
 
 export const journalReverseInput = z.object({
   id: id200,
@@ -42,9 +44,9 @@ export const journalReverseInput = z.object({
 type ReverseResult = { originalId: string; reversal: Transaction; replacement: Transaction | null };
 
 /** The payments that point at this entry as their deposit (not what its metadata lists, which can be edited). Read before any write. */
-async function depositedPayments(db: Firestore, t: DbTransaction, entryId: string, entry: Transaction): Promise<DocumentReference[]> {
+async function depositedPayments(db: Firestore, t: DbTransaction, entryId: string, entry: Transaction): Promise<Array<{ ref: DocumentReference; returned: boolean }>> {
   const found = await t.get(db.collection('payments').where('workspaceId', '==', entry.workspaceId).where('depositTransactionId', '==', entryId));
-  return found.docs.map(d => d.ref);
+  return found.docs.map(d => ({ ref: d.ref, returned: Boolean(d.data().returnedByBank) }));
 }
 
 /** Reverse and optionally correct a journal entry in the runner's own transaction. */
@@ -121,6 +123,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     // Reversing a bank deposit puts its payments back to waiting, so they can be deposited again or voided.
     // Found by the payments' own field, so an entry whose metadata was changed still counts as a deposit.
     const deposited = await depositedPayments(db, t, id, origData);
+    if (deposited.some(p => p.returned)) throw new HttpError('The bank returned a payment of this deposit, so the deposit did happen and stays', 409);
     if (deposited.length > 0 || isBankDeposit(origData)) {
       // a corrected copy would move the money again while the payments are released to be deposited a second time
       if (replacement) throw new HttpError('A bank deposit is corrected by reversing it and making the deposit again, not by rewriting it', 409);
@@ -225,9 +228,13 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       for (const key of ['reversedBy', 'reversalOf', ...SERVER_OWNED_ENTRY_FIELDS]) delete replacementFields[key];
       const replacementMetadata = { ...(replacement.metadata || {}) } as Record<string, unknown>;
       // RV2: a replacement is hand-made, so it never keeps a document link (it would be taken for that document's posting)
-      for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', ...DOCUMENT_LINK_KEYS, CONSOLIDATION_ONLY_METADATA_KEY]) delete replacementMetadata[key];
+      for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', ...DOCUMENT_LINK_KEYS, ...INTERCOMPANY_LINK_KEYS, CONSOLIDATION_ONLY_METADATA_KEY]) delete replacementMetadata[key];
       // the corrected entry of a loan's payment is still that payment (src/lib/loans.ts)
       for (const key of ['loanId', LOAN_INSTALLMENT_KEY]) if (origData.metadata?.[key] !== undefined) replacementMetadata[key] = origData.metadata[key];
+      // the corrected half of an entry between two companies still belongs to the other half
+      Object.assign(replacementMetadata, carriedLink(origData, replacement.lines, accountId => accMap.get(accountId) as never));
+      // corrected opening balances are still the opening ones, so they cannot be brought in a second time beside them
+      if (origData.metadata?.type === OPENING_BALANCE_TYPE) replacementMetadata.type = OPENING_BALANCE_TYPE;
       // preserve the consolidation layer only when the replaced entry is itself an elimination journal
       if (hasConsolidationOnlyMarker(origData)) replacementMetadata[CONSOLIDATION_ONLY_METADATA_KEY] = true;
       const replPayload: Record<string, unknown> = {
@@ -277,7 +284,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       updatedAt: FieldValue.serverTimestamp()
     });
 
-    for (const ref of deposited) t.update(ref, { depositTransactionId: FieldValue.delete(), depositedAt: FieldValue.delete(), updatedAt: new Date().toISOString() });
+    for (const { ref } of deposited) t.update(ref, { depositTransactionId: FieldValue.delete(), depositedAt: FieldValue.delete(), updatedAt: new Date().toISOString() });
 
     for (const { ref, update } of depreciated ?? []) t.update(ref, update);
     if (refund) t.update(refund.ref, refund.update);

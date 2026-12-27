@@ -2,8 +2,8 @@ import { ownFieldText } from './customFields';
 import { entryOriginFilterOf } from './entryOrigin';
 import { normalizeSearchText, unquoteSearchValue } from './textNormalization';
 import { FilterCriteria, ChartAccount, Transaction, TransactionLine, DimensionNode } from '../types';
-import { resolveAccountRole } from './accountUtils';
-import { lineLabelIsOneOf, lineLabelText } from './dimensionUtils';
+import { entryLabel, picksAccounts } from '../areas/reports/domain/entryLabels';
+import { viewPicks } from '../areas/reports/domain/savedViewEntries';
 import { createLabelSearch, entryMeetsLabels, labelTextMatches, readLabelAsks, resolveSavedLabels, searchLabelsOf, type SearchLabels } from './labelSearch';
 import type { SavedView } from '../stores/useSavedViewsStore';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
@@ -46,6 +46,16 @@ type NormalizedTransaction = Pick<Transaction, 'id' | 'date' | 'description' | '
 };
 type QuerySavedView = Pick<SavedView, 'filter'> & Partial<Omit<SavedView, 'filter'>> & { filter: SavedView['filter'] & { includeSimulations?: boolean } };
 
+/** The chosen accounts and label values, each as a test on an entry's lines. */
+function pickedBy(criteria: FilterCriteria | null, accounts: ChartAccount[], nodes: DimensionNode[]): Array<(tx: Transaction) => boolean> {
+  if (!criteria) return [];
+  const one = (value?: string) => (value && value !== 'All' ? [value] : []);
+  const onAccounts = [criteria.selectedCategories, one(criteria.category), one(criteria.account)].filter(chosen => chosen?.length).map(chosen => picksAccounts(chosen!, accounts));
+  const labels = ([['project', criteria.selectedProjects], ['project', one(criteria.project)], ['class', criteria.selectedClasses], ['location', criteria.selectedLocations]] as const)
+    .flatMap(([label, chosen]) => (chosen?.length ? [entryLabel(label, nodes || []).picks(chosen)] : []));
+  return [...onAccounts, ...labels];
+}
+
 /** FilterCriteria amount bounds use the ledger's normalized base-minor-units / 100 scale. */
 export function amountFilterValueFromMinorUnits(minorUnits: number): number {
   return minorUnits / 100;
@@ -77,6 +87,8 @@ export interface QueryEngineOptions<T extends NormalizedTransaction = Normalized
   userUid?: string;
   /** MU-01: the books' currency, so a typed "> 5000" is ¥5,000 or 5,000 dinars, not 5,000 × 100 minor units */
   currency?: string;
+  /** the customer and the supplier an entry is with, by the ids it carries */
+  parties?: { customer: (tx: Transaction) => string; vendor: (tx: Transaction) => string };
 }
 
 export class TransactionQueryEngine {
@@ -91,8 +103,17 @@ export class TransactionQueryEngine {
       dimensions,
       thresholds,
       userUid,
-      currency
+      currency,
+      parties
     } = options;
+    const nameOn = (side: 'customer' | 'vendor', t: NormalizedTransaction) => normalizeSearchText(parties?.[side](t as Transaction) || '');
+    const isWith = (t: NormalizedTransaction, typed: string) => nameOn('customer', t).includes(typed) || nameOn('vendor', t).includes(typed);
+    // customer: and vendor: ask for one side; an entry that names neither by id is known by its payee
+    const partyMeets = (t: NormalizedTransaction, side: 'payee' | 'customer' | 'vendor', typed: string) => {
+      if (side === 'payee') return normalizeSearchText(t.payee || '').includes(typed) || isWith(t, typed);
+      const name = nameOn(side, t) || (nameOn(side === 'customer' ? 'vendor' : 'customer', t) ? '' : normalizeSearchText(t.payee || ''));
+      return name.includes(typed);
+    };
     const hasCurrency = typeof currency === 'string' && currency.trim().length > 0;
     // MU-01: absAmount is the entry's size in base minor units over 100, so a typed amount is read in the
     // books' minor units and put on the same scale (for yen books "5000" is 5000 / 100; for dinars 5,000,000 / 100)
@@ -148,12 +169,26 @@ export class TransactionQueryEngine {
     // A whole number (1042, 2026) keeps the old text and year search; a comma with three digits (1,042)
     // is a grouped whole number too, so it stays with the old way.
     const bareAmountText = /^\d[\d,]*[.,]\d{1,3}$/.test(lowerSearch) && !/,\d{3}$/.test(lowerSearch) ? lowerSearch : '';
+    /** the accounts a word names by what they are called today, their code or their category */
+    const accountsByWord = new Map<string, Set<string>>();
+    const accountsNamed = (word: string) => {
+      const known = accountsByWord.get(word);
+      if (known) return known;
+      const ids = new Set(accounts.filter(a => [a.name, a.code, a.category].some(text => normalizeSearchText(text || '').includes(word))).map(a => a.id));
+      accountsByWord.set(word, ids);
+      return ids;
+    };
+    const isOnAccount = (t: NormalizedTransaction, word: string) => Boolean(t.lines?.some(l => accountsNamed(word).has(l.accountId)));
+    /** entries that hold the typed text as it stands; the words below add to them, never take them away */
+    let holdText = new Set<string>();
     // Fast path N-gram token search for single word queries
     if (!bareAmountText && lowerSearch && !labelAsks.length && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
       const fastMatches = searchTransactions(normalized as Transaction[], lowerSearch);
-      // found by its words alone only when no label answers them, or entries carrying the label would be left out
-      if (fastMatches.length > 0 && !hasFilter && !normalized.some(t => lowerSearch.split(/\s+/).some(word => labelSearch.finds(t, word)))) {
-        return fastMatches as T[];
+      holdText = new Set(fastMatches.map(t => t.id));
+      // found by its text alone only when no label, party or account answers its words, or those entries would be left out;
+      // and never inside a saved view, which has its own filters
+      if (fastMatches.length > 0 && !hasFilter && !activeView && !normalized.some(t => !holdText.has(t.id) && lowerSearch.split(/\s+/).some(word => labelSearch.finds(t, word) || isWith(t, word) || isOnAccount(t, word)))) {
+        return (allowSimulations ? fastMatches : fastMatches.filter(t => !isSimulationTransaction(t))) as T[];
       }
     }
     
@@ -273,18 +308,20 @@ export class TransactionQueryEngine {
 
     // 6. Accounts each word names, a misspelt one too (only when the search has no other form)
     const possibleEntityMatch = freeTextKeywords.length > 0 && !labelAsks.length && !Object.values(PATTERNS).some(p => lowerSearch.match(p));
-    const accountNamesByWord = new Map<string, Set<string>>(possibleEntityMatch ? freeTextKeywords.map(kw => [kw, new Set(accounts.filter(a =>
+    const misspeltAccounts = new Map<string, Set<string>>(possibleEntityMatch ? freeTextKeywords.map(kw => [kw, new Set(accounts.filter(a =>
       normalizeSearchText((a.name || '')).includes(kw) || normalizeSearchText((a.category || '')).includes(kw) || looksLike(kw, normalizeSearchText((a.name || '')))
       || (kw.length >= 5 && normalizeSearchText((a.name || '')).split(/\s+/).some(word => looksLike(kw, word)))
-    ).map(a => a.name))]) : []);
+    ).map(a => a.id))]) : []);
     const accountMap = new Set(accounts.map(a => a.id));
+    const accountsById = new Map(accounts.map(a => [a.id, a]));
+    const picked = pickedBy(filterCriteria, accounts, dimensionNodes);
 
     // Helper function to test keyword presence across all searchable transaction fields
     const checkKeywordMatch = (t: NormalizedTransaction, kw: string): boolean => {
       if (!kw) return true;
       if (normalizeSearchText((t.description || '')).includes(kw)) return true;
       if (normalizeSearchText(t._normalized?.sanitizedDescription).includes(kw)) return true;
-      if (normalizeSearchText((t.payee || '')).includes(kw)) return true;
+      if (normalizeSearchText((t.payee || '')).includes(kw) || isWith(t, kw)) return true;
       if (t.project && labelTextMatches(t.project, kw)) return true;
       if (normalizeSearchText((t.id || '')).includes(kw)) return true;
       if (normalizeSearchText((t.type || '')).includes(kw)) return true;
@@ -301,19 +338,8 @@ export class TransactionQueryEngine {
         }
       }
 
-      const firstAccountId = t.lines?.[0]?.accountId;
-      if (firstAccountId) {
-        const acc = accounts.find(a => a.id === firstAccountId);
-        if (acc) {
-          if (normalizeSearchText((acc.name || '')).includes(kw)) return true;
-          if (normalizeSearchText((acc.code || '')).includes(kw)) return true;
-          if (normalizeSearchText((acc.category || '')).includes(kw)) return true;
-        }
-      }
-
-      if (accountNamesByWord.get(kw)?.has(t.lines?.[0]?.accountName || '') || labelSearch.finds(t, kw)) {
-        return true;
-      }
+      // any line of the entry, by what its account is called today
+      if (isOnAccount(t, kw) || t.lines?.some(l => misspeltAccounts.get(kw)?.has(l.accountId)) || labelSearch.finds(t, kw)) return true;
 
       if (kw.length >= 3 && sameNumbers(kw, t.description || '')) {
         const similarity = jaroWinklerSimilarity(kw, normalizeSearchText((t.description || '')), userUid, t._normalized?.sanitizedDescription);
@@ -363,7 +389,7 @@ export class TransactionQueryEngine {
     const queryEndsWith = endsWithMatch ? normalizeSearchText(unquoteSearchValue(endsWithMatch[1]).trim()) : '';
     const queryContains = containsMatch ? normalizeSearchText(unquoteSearchValue(containsMatch[1]).trim()) : '';
 
-    const cashAccounts = new Set(activeView?.filter?.cashOnly ? accounts.filter(a => resolveAccountRole(a) === 'cash').map(a => a.id) : []);
+    const inView = viewPicks(activeView?.filter || {}, accounts, dimensionNodes || []);
 
     return normalized.filter(t => {
       // Identity Consistency Guard
@@ -379,17 +405,8 @@ export class TransactionQueryEngine {
       if (activeView) {
         const vFilter = activeView.filter;
         
-        if (vFilter.accountTypes && vFilter.accountTypes.length > 0) {
-          const mainLineAccount = accounts.find(a => a.id === t.lines?.[0]?.accountId) || { type: 'expense' };
-          if (!vFilter.accountTypes.includes(mainLineAccount.type)) return false;
-        }
-        
-        if (vFilter.cashOnly && !t.lines?.some(l => l.accountId && cashAccounts.has(l.accountId))) return false;
+        if (!inView(t as Transaction)) return false;
 
-        if (vFilter.accountIds && vFilter.accountIds.length > 0) {
-          if (!vFilter.accountIds.includes(t.lines?.[0]?.accountId || '')) return false;
-        }
-        
         // review on #1070: a view's bounds are in the books' currency, so they meet the entry's size in the books'
         // currency (the stored total can be in either currency)
         if (vFilter.minAmountCents !== undefined || vFilter.maxAmountCents !== undefined) {
@@ -397,9 +414,6 @@ export class TransactionQueryEngine {
           if (vFilter.minAmountCents !== undefined && size < vFilter.minAmountCents) return false;
           if (vFilter.maxAmountCents !== undefined && size > vFilter.maxAmountCents) return false;
         }
-        if (vFilter.type && vFilter.type !== 'all' && t.type !== vFilter.type) return false;
-        if (vFilter.status && vFilter.status !== 'all' && t.status !== vFilter.status) return false;
-        if (vFilter.projectId && t.project !== vFilter.projectId) return false;
         if (savedLabels.expr && !entryMeetsLabels(t, savedLabels.expr)) return false;
 
         // View-based OR search matching any word in view's searchTerm
@@ -415,19 +429,7 @@ export class TransactionQueryEngine {
 
       // Filter Criteria (UI Overrides) - Optimized Procedural Filtering
       if (filterCriteria) {
-        if ((filterCriteria.selectedCategories?.length ?? 0) > 0) {
-          const account = resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName);
-          if (!filterCriteria.selectedCategories?.includes(account || '')) return false;
-        }
-        if ((filterCriteria.selectedProjects?.length ?? 0) > 0) {
-          if (!filterCriteria.selectedProjects?.includes(t.project || '')) return false;
-        }
-        if ((filterCriteria.selectedClasses?.length ?? 0) > 0) {
-          const first = t.lines?.[0];
-          const selected = filterCriteria.selectedClasses || [];
-          const unlabelled = !first || !lineLabelText(first, 'class');
-          if (unlabelled ? !(selected.includes('Unspecified') || selected.includes('')) : !lineLabelIsOneOf(first, 'class', selected, dimensionNodes)) return false;
-        }
+        if (!picked.every(meets => meets(t as Transaction))) return false;
         if ((filterCriteria.selectedStatuses?.length ?? 0) > 0) {
           if (!filterCriteria.selectedStatuses?.includes(t.status || '')) return false;
         }
@@ -436,26 +438,11 @@ export class TransactionQueryEngine {
           if (!filterCriteria.selectedTypes?.includes(t.type || '')) return false;
         }
 
-        const categoryName = resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName);
-        if (filterCriteria.category && filterCriteria.category !== 'All' && categoryName !== filterCriteria.category) return false;
-        if (filterCriteria.project && filterCriteria.project !== 'All' && t.project !== filterCriteria.project) return false;
         if (filterCriteria.type && filterCriteria.type !== 'All' && t.type !== filterCriteria.type) return false;
         
         if (!isTransactionInDateRange(t, filterCriteria.startDate, filterCriteria.endDate)) return false;
         if (filterCriteria.minAmount !== undefined && t._normalized.absAmount < filterCriteria.minAmount) return false;
         if (filterCriteria.maxAmount !== undefined && t._normalized.absAmount > filterCriteria.maxAmount) return false;
-
-        // Class and Location arrays
-        if (filterCriteria.selectedClasses && filterCriteria.selectedClasses.length > 0) {
-          const match = t.lines?.some((l) => lineLabelIsOneOf(l, 'class', filterCriteria.selectedClasses || [], dimensionNodes)
-            || (!lineLabelText(l, 'class') && filterCriteria.selectedClasses?.includes('Unspecified')));
-          if (!match) return false;
-        }
-        if (filterCriteria.selectedLocations && filterCriteria.selectedLocations.length > 0) {
-          const match = t.lines?.some((l) => lineLabelIsOneOf(l, 'location', filterCriteria.selectedLocations || [], dimensionNodes)
-            || (!lineLabelText(l, 'location') && filterCriteria.selectedLocations?.includes('Unspecified')));
-          if (!match) return false;
-        }
       }
 
       // Smart Multi-Token Search Logic (Conjunctive & Precision Engine)
@@ -465,11 +452,8 @@ export class TransactionQueryEngine {
         // A. Key-Value & Directive Filters (category, account, project, type, status, class, location, payee, vendor, tag, min, max, is)
         if (keyValues['category'] || keyValues['account']) {
           const target = keyValues['category'] || keyValues['account'];
-          const catName = normalizeSearchText(resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName));
-          const mainLineAcc = accounts.find(a => a.id === t.lines?.[0]?.accountId);
-          const accName = normalizeSearchText((mainLineAcc?.name || ''));
-          const accCode = normalizeSearchText((mainLineAcc?.code || ''));
-          if (!catName.includes(target) && !accName.includes(target) && !accCode.includes(target)) {
+          // any line of the entry: what left the bank is on the bank's line, wherever it stands
+          if (!t.lines?.some(l => [resolveAccountName(accounts, l.accountId, l.accountName), accountsById.get(l.accountId)?.code].some(text => normalizeSearchText(text).includes(target)))) {
             isMatch = false;
           }
         }
@@ -486,11 +470,7 @@ export class TransactionQueryEngine {
           if (tStatus !== keyValues['status']) isMatch = false;
         }
 
-        if (isMatch && (keyValues['payee'] || keyValues['vendor'] || keyValues['customer'])) {
-          const targetPayee = keyValues['payee'] || keyValues['vendor'] || keyValues['customer'];
-          const p = normalizeSearchText((t.payee || ''));
-          if (!p.includes(targetPayee)) isMatch = false;
-        }
+        if (isMatch && (['payee', 'customer', 'vendor'] as const).some(side => keyValues[side] && !partyMeets(t, side, keyValues[side]))) isMatch = false;
 
         if (isMatch && keyValues['tag']) {
           const targetTag = keyValues['tag'];
@@ -501,8 +481,7 @@ export class TransactionQueryEngine {
 
         if (isMatch && keyValues['code']) {
           const targetCode = keyValues['code'];
-          const mainLineAcc = accounts.find(a => a.id === t.lines?.[0]?.accountId);
-          if (normalizeSearchText(mainLineAcc?.code) !== targetCode && !(t.lines || []).some((l) => normalizeSearchText(l.accountId).includes(targetCode))) {
+          if (!(t.lines || []).some(l => normalizeSearchText(accountsById.get(l.accountId)?.code) === targetCode || normalizeSearchText(l.accountId).includes(targetCode))) {
             isMatch = false;
           }
         }
@@ -696,7 +675,7 @@ export class TransactionQueryEngine {
 
         // G. Free-Text Keywords (all must match; "house-1 or house-2" is either)
         if (isMatch && freeTextKeywords.length > 0) {
-          isMatch = wordGroups.every(words => words.some(kw => checkKeywordMatch(t, kw)));
+          isMatch = holdText.has(t.id) || wordGroups.every(words => words.some(kw => checkKeywordMatch(t, kw)));
         }
 
         return isMatch;

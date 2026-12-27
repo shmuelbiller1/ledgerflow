@@ -54,6 +54,7 @@ describe('A deposit for an estimate (database)', { skip: !url && 'LF_TEST_DATABA
     await account('ar', { name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' });
     await account('dep', { name: 'Customer Deposits', type: 'liability', category: 'Current Liabilities', code: '2300' });
     await db.collection('estimates').doc(id('est')).set({ workspaceId: ws, customerId: 'c1', customerName: 'Acme', number: 'E-1', amountCents: 100000, status: 'accepted', date: '2026-09-01' });
+    await db.collection('estimates').doc(id('euro')).set({ workspaceId: ws, customerId: 'c1', number: 'E-3', amountCents: 80000, currency: 'EUR', status: 'accepted', date: '2026-09-01' });
     await db.collection('estimates').doc(id('done')).set({ workspaceId: ws, customerId: 'c1', number: 'E-2', amountCents: 5000, status: 'converted', date: '2026-09-01' });
     const app = express();
     app.use(express.json());
@@ -98,5 +99,16 @@ describe('A deposit for an estimate (database)', { skip: !url && 'LF_TEST_DATABA
     assert.equal((await data('payments', paymentId)).unappliedCents, 0);
     const moved = (await db.collection('transactions').where('workspaceId', '==', ws).get()).docs.map(d => d.data()).find(e => e.metadata?.type === 'payment-application');
     assert.deepEqual((moved?.lines as { accountId: string; amountCents: number }[]).map(l => [l.accountId, l.amountCents]), [[id('dep'), 30000], [id('ar'), -30000]]);
+  });
+
+  test('the deposit of a quote in euro is euro: 400.00 at 1.25 is 500.00 dollar in the books, and its rate must be said', async () => {
+    const without = await call('', deposit({ estimateId: id('euro'), amountCents: 40000 }));
+    assert.deepEqual([without.status, /estimate is in EUR/.test(String(without.body.message))], [400, true], JSON.stringify(without.body));
+    const res = await call('', deposit({ estimateId: id('euro'), amountCents: 40000, paymentExchangeRate: 1.25 }));
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const { paymentId: euro, transactionId } = res.body.data as { paymentId: string; transactionId: string };
+    const payment = await data('payments', euro);
+    assert.deepEqual([payment.currency, payment.exchangeRate, payment.unappliedCents, payment.unappliedBaseCents], ['EUR', 1.25, 40000, 50000]);
+    assert.deepEqual(((await data('transactions', transactionId)).lines as { accountId: string; amountCents: number }[]).map(l => [l.accountId, l.amountCents]), [[id('bank'), 50000], [id('dep'), -50000]]);
   });
 });

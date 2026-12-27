@@ -111,14 +111,14 @@ describe('connecting an outside assistant', () => {
     await screen.findByText(/stopped here by the test/);
   });
 
-  test('an app that registered for reports only is offered no more, and can still be allowed', async () => {
+  test('an app that registered for reports only is offered no more than that and reporting a problem, and can still be allowed', async () => {
     registeredFor = 'reports.read';
     render(<OAuthAuthorizePage />);
     await screen.findByText(/Helpful Robot/);
     assert.equal(screen.queryByRole('checkbox', { name: /Prepare a draft bill/ }), null);
     fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
     await waitFor(() => assert.ok(sent));
-    assert.equal(sent!.scope, 'capabilities.read reports.read status.read');
+    assert.equal(sent!.scope, 'capabilities.read reports.read support.report status.read');
     await screen.findByText(/stopped here by the test/);
   });
 

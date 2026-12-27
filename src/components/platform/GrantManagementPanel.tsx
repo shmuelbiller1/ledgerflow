@@ -1,6 +1,8 @@
+import { askFor } from '../../areas/platform/ui/askFor';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { useAuthStore } from '../../stores/useAuthStore';
+import PlatformAdmins from '../../areas/platform/ui/PlatformAdmins';
+import { useOperationIds } from '../../areas/platform/ui/useOperationIds';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
@@ -38,12 +40,6 @@ interface PlatformGrantRow {
   revokeReason?: string | null; durationDays?: number;
 }
 
-interface PlatformAdminRow {
-  uid: string;
-  email: string;
-  role: 'admin';
-  updatedAt?: string;
-}
 interface GrantPreviewResult {
   ok: boolean;
   previewId: string;
@@ -99,11 +95,7 @@ export function GrantManagementPanel() {
     grantCreate: useId(),
     grantsTitle: useId(),
     grantsToggle: useId(),
-    adminsTitle: useId(),
-    adminEmail: useId(),
-    adminGrant: useId(),
   };
-  const currentUid = useAuthStore(s => s.user?.uid);
   // ---- grant ledger state ----
   const [grants, setGrants] = useState<PlatformGrantRow[]>([]);
   const [loadingGrants, setLoadingGrants] = useState(true);
@@ -131,12 +123,6 @@ export function GrantManagementPanel() {
   const [extendExpiry, setExtendExpiry] = useState('');
   const [extendReason, setExtendReason] = useState('');
 
-  // ---- admin management state ----
-  const [admins, setAdmins] = useState<PlatformAdminRow[]>([]);
-  const [loadingAdmins, setLoadingAdmins] = useState(true);
-  const [adminEmail, setAdminEmail] = useState('');
-  const [adminBusy, setAdminBusy] = useState(false);
-
   // plan-override form (canonical audited endpoint; replaces the retired give-access preset)
   const [overrideEmail, setOverrideEmail] = useState('');
   const [overrideLevel, setOverrideLevel] = useState<'pro' | 'growth' | 'none'>('pro');
@@ -150,19 +136,8 @@ export function GrantManagementPanel() {
   const revokeSeq = useRef(0);
   const extendSeq = useRef(0);
   const workspaceLookupSeq = useRef(0);
-  const adminSeq = useRef(0);
-  const adminListSeq = useRef(0);
   const mountedRef = useRef(true);
-  const operationIds = useRef(new Map<string, { payload: string; id: string }>());
-  const operationIdFor = (key: string, payload: unknown) => {
-    const fingerprint = JSON.stringify(payload);
-    const previous = operationIds.current.get(key);
-    if (previous?.payload === fingerprint) return previous.id;
-    const id = crypto.randomUUID();
-    operationIds.current.set(key, { payload: fingerprint, id });
-    return id;
-  };
-  const clearOperationId = (key: string) => { operationIds.current.delete(key); };
+  const { operationIdFor, clearOperationId } = useOperationIds();
 
   const loadGrants = useCallback(async function fetchGrants() {
     const seq = ++grantListSeq.current;
@@ -180,22 +155,6 @@ export function GrantManagementPanel() {
     }
   }, [includeEnded]);
 
-  const loadAdmins = useCallback(async function fetchPlatformAdmins() {
-    const seq = ++adminListSeq.current;
-    try {
-      const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ role: 'admin' })}`);
-      const data = await res.json().catch(() => ({}));
-      if (!mountedRef.current || seq !== adminListSeq.current) return;
-      if (!res.ok) throw new Error(serverAnswer(data?.message) || adminWords.t('grantManagementPanel.couldNotLoadPlatformAdmins'));
-      if (Array.isArray(data?.users)) setAdmins(data.users as PlatformAdminRow[]);
-    } catch (err) {
-      if (!mountedRef.current || seq !== adminListSeq.current) return;
-      toast.error(err instanceof Error ? err.message : adminWords.t('grantManagementPanel.couldNotLoadPlatformAdmins'));
-    } finally {
-      if (mountedRef.current && seq === adminListSeq.current) setLoadingAdmins(false);
-    }
-  }, []);
-
   useEffect(() => {
     mountedRef.current = true;
     let active = true;
@@ -208,13 +167,6 @@ export function GrantManagementPanel() {
       })
       .catch(() => undefined)
       .finally(() => { if (active) setLoadingGrants(false); });
-    void fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ role: 'admin' })}`)
-      .then(async res => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
-      .then(({ ok, data }) => {
-        if (active && ok && Array.isArray(data?.users)) setAdmins(data.users as PlatformAdminRow[]);
-      })
-      .catch(() => undefined)
-      .finally(() => { if (active) setLoadingAdmins(false); });
     return () => {
       active = false;
       mountedRef.current = false;
@@ -369,11 +321,11 @@ export function GrantManagementPanel() {
 
   const revokeGrant = async (grant: PlatformGrantRow) => {
     const label = grant.email || grant.uid;
-    if (!window.confirm(t('grantManagementPanel.revokeGrantWorkspacesCoveredStop', { kind: grant.kind, label }))) return;
-    const reason = window.prompt(t('grantManagementPanel.reasonRevokingSGrantRequired', { label }));
-    if (reason === null) return;
-    const trimmed = reason.trim();
-    if (trimmed.length < 8) { toast.error(t('grantManagementPanel.reasonLeast8CharactersRequired2')); return; }
+    const trimmed = await askFor({
+      title: t('grantManagementPanel.revokeGrantWorkspacesCoveredStop', { kind: grant.kind, label }), label: t('grantManagementPanel.reasonRevokingSGrantRequired', { label }),
+      button: t('adminOperationsPanel.revoke'), least: { letters: 8, problem: t('grantManagementPanel.reasonLeast8CharactersRequired2') },
+    });
+    if (trimmed === null || !mountedRef.current) return;
     const requestId = ++revokeSeq.current;
     const operationKey = `grant-revoke:${grant.id}`;
     const payload = { reason: trimmed };
@@ -446,75 +398,6 @@ export function GrantManagementPanel() {
     }
   };
 
-  const grantAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetEmail = adminEmail.trim().toLowerCase();
-    if (adminBusy || !targetEmail) return;
-    if (!window.confirm(t('grantManagementPanel.makePlatformAdminTheyWill', { targetEmail }))) return;
-    const requestId = ++adminSeq.current;
-    const operationKey = 'platform-admin-grant';
-    const payload = { email: targetEmail, role: 'admin' };
-    setAdminBusy(true);
-    try {
-      // canonical admin role path: resolve the verified account, then PUT .../users/:uid/role
-      const listRes = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ search: targetEmail, limit: '100' })}`);
-      const listData = await listRes.json().catch(() => ({}));
-      if (!mountedRef.current || requestId !== adminSeq.current) return;
-      if (!listRes.ok) throw new Error(listData?.message || t('grantManagementPanel.couldNotFindAccount'));
-      const candidates = [...(Array.isArray(listData?.users) ? listData.users : []), ...(Array.isArray(listData?.orphaned) ? listData.orphaned : [])] as Array<{ uid: string; email?: string | null }>;
-      const target = candidates.find(u => u.email?.trim().toLowerCase() === targetEmail);
-      if (!target?.uid) throw new Error(t('grantManagementPanel.noExactAccountMatchWas'));
-      const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}/${encodeURIComponent(target.uid)}/role`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Operation-Id': operationIdFor(operationKey, payload) },
-        body: JSON.stringify({ role: 'admin' }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!mountedRef.current || requestId !== adminSeq.current) return;
-      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.platformAdminRightsCouldNot'));
-      if (data?.data?.madeAdmin !== true) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.platformAdminRightsCouldNot'));
-      clearOperationId(operationKey);
-      toast.success(t('grantManagementPanel.nowPlatformAdmin', { targetEmail }));
-      setAdminEmail('');
-      await loadAdmins();
-    } catch (err) {
-      if (!mountedRef.current || requestId !== adminSeq.current) return;
-      toast.error(err instanceof Error ? err.message : t('grantManagementPanel.platformAdminRightsCouldNot'));
-    } finally {
-      if (mountedRef.current && requestId === adminSeq.current) setAdminBusy(false);
-    }
-  };
-
-  const revokeAdminByEmail = async (admin: PlatformAdminRow) => {
-    const trimmed = admin.email.trim();
-    if (!trimmed || adminBusy) return;
-    if (!window.confirm(t('grantManagementPanel.removePlatformAdminRightsFrom', { trimmed }))) return;
-    const requestId = ++adminSeq.current;
-    const operationKey = `platform-admin-revoke:${trimmed.toLowerCase()}`;
-    const payload = { uid: admin.uid, email: trimmed, role: 'client' };
-    setAdminBusy(true);
-    try {
-      const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}/${encodeURIComponent(admin.uid)}/role`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Operation-Id': operationIdFor(operationKey, payload) },
-        body: JSON.stringify({ role: 'client' }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!mountedRef.current || requestId !== adminSeq.current) return;
-      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.adminRightsCouldNotBe'));
-      // res.ok alone is not enough (review P1): a revocation that did not commit is a failure.
-      if (data?.data?.removedAdmin !== true) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.adminRightsCouldNotBe'));
-      clearOperationId(operationKey);
-      toast.success(t('grantManagementPanel.removedPlatformAdminRightsFrom', { trimmed }));
-      await loadAdmins();
-    } catch (err) {
-      if (!mountedRef.current || requestId !== adminSeq.current) return;
-      toast.error(err instanceof Error ? err.message : t('grantManagementPanel.adminRightsCouldNotBe'));
-    } finally {
-      if (mountedRef.current && requestId === adminSeq.current) setAdminBusy(false);
-    }
-  };
-
   const formatWhen = (iso?: string | null) => {
     if (!iso) return t('grantManagementPanel.noExpiry');
     const when = new Date(iso);
@@ -527,13 +410,14 @@ export function GrantManagementPanel() {
     const targetEmail = overrideEmail.trim().toLowerCase();
     const level = overrideLevel;
     if (overrideBusy || !targetEmail) return;
-    if (!window.confirm(t('grantManagementPanel.setSPlanAuditedPlan', { targetEmail, level }))) return;
-    const reason = window.prompt(t('grantManagementPanel.reasonChangingSCommercialPlan', { targetEmail }));
-    if (reason === null) return;
-    if (reason.trim().length < 8) { toast.error(t('grantManagementPanel.reasonLeast8CharactersRequired')); return; }
+    const reason = await askFor({
+      title: t('grantManagementPanel.setSPlanAuditedPlan', { targetEmail, level }), label: t('grantManagementPanel.reasonChangingSCommercialPlan', { targetEmail }),
+      button: t('grantManagementPanel.setPlan'), least: { letters: 8, problem: t('grantManagementPanel.reasonLeast8CharactersRequired') },
+    });
+    if (reason === null || !mountedRef.current) return;
     const requestId = ++overrideSeq.current;
     const operationKey = 'commercial-plan-override';
-    const payload = { email: targetEmail, level, reason: reason.trim() };
+    const payload = { email: targetEmail, level, reason };
     setOverrideBusy(true);
     try {
       const res = await fetchWithAuth(PLAN_OVERRIDES_ENDPOINT, {
@@ -731,7 +615,7 @@ export function GrantManagementPanel() {
       {/* extend dialog */}
       {extending && (
         <div className="fixed inset-0 bg-[var(--surface)]/60 flex items-center justify-center z-[250] p-4" role="dialog" aria-modal="true" aria-labelledby={`${ids.grantsTitle}-extend`}>
-          <form onSubmit={submitExtend} className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] shadow-2xl p-6 space-y-4 w-full max-w-sm">
+          <form onSubmit={submitExtend} className="bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-2xl p-6 space-y-4 w-full max-w-sm">
             <h3 id={`${ids.grantsTitle}-extend`} className="text-sm font-bold text-[var(--text)]">{t('grantManagementPanel.extendGrant', { email: extending.email })}</h3>
             <label htmlFor={`${ids.grantDuration}-ext`} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.newExpiryDate')}
               <input id={`${ids.grantDuration}-ext`} type="datetime-local" required value={extendExpiry} onChange={e => setExtendExpiry(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
@@ -767,33 +651,7 @@ export function GrantManagementPanel() {
       </section>
 
       {/* B4: platform admin management */}
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-labelledby={ids.adminsTitle}>
-        <h2 id={ids.adminsTitle} className="text-sm font-bold text-[var(--text)]">{t('grantManagementPanel.platformAdmins')}</h2>
-        <form onSubmit={grantAdmin} className="flex flex-wrap gap-3 items-end">
-          <label htmlFor={ids.adminEmail} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('adminOperationsPanel.email')}
-            <input id={ids.adminEmail} type="email" required value={adminEmail} onChange={e => setAdminEmail(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
-          </label>
-          <button type="submit" disabled={adminBusy || !adminEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{adminBusy ? t('grantManagementPanel.saving') : t('grantManagementPanel.makeAdmin')}</button>
-        </form>
-        {loadingAdmins && <p className="text-xs text-[var(--muted)]">{t('grantManagementPanel.loadingPlatformAdmins')}</p>}
-        {!loadingAdmins && admins.length === 0 && <p className="text-xs text-[var(--muted)]">{t('grantManagementPanel.noPlatformAdminsRecordedYet')}</p>}
-        {admins.length > 0 && (
-          <ul aria-label={t('grantManagementPanel.platformAdmins')} className="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-[var(--panel)] text-xs">
-            {admins.map(admin => {
-              const isSelf = Boolean(currentUid && admin.uid === currentUid);
-              const labelEmail = admin.email || admin.uid;
-              return (
-                <li key={admin.uid} className="px-3 py-2 flex items-center justify-between gap-2">
-                  <span className="text-[var(--text)] font-medium"><bdi>{labelEmail}</bdi>{isSelf && <span className="ml-2 text-[var(--muted)]">{t('grantManagementPanel.you')}</span>}</span>
-                  {!isSelf && admin.email && (
-                    <button type="button" disabled={adminBusy} onClick={() => void revokeAdminByEmail(admin)} className="text-[var(--neg)] hover:underline disabled:opacity-50">{t('grantManagementPanel.remove')}<span className="sr-only"> {admin.email}</span></button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      <PlatformAdmins />
     </div>
   );
 }

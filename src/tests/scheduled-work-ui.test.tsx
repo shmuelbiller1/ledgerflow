@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ScheduledWorkSetting from '../components/platform/ScheduledWorkSetting';
+import AutomationStopSetting from '../components/platform/AutomationStopSetting';
 import ScheduleSettings from '../components/platform/settings/ScheduleSettings';
 import EvidenceIntakePanel from '../components/forensics/EvidenceIntakePanel';
 import { SCHEDULED_WORK, scheduledWorkOn } from '../lib/scheduledWork';
@@ -67,4 +68,26 @@ test('Settings → Schedule has all five, also when the last run cannot be read;
   await act(async () => { render(<EvidenceIntakePanel documents={[file]} />); });
   assert.ok(box(/^Prepare draft bills from new files/));
   assert.equal(screen.queryByRole('checkbox', { name: /^Bank matches/ }), null);
+});
+
+test('an owner stops everything that works by itself and lets it go on; others only see it', async () => {
+  setComponentWorkspace('owner');
+  const sent: unknown[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).includes('/commands/workspace.automationstop')) sent.push((JSON.parse(String(init?.body)) as { input: unknown }).input);
+    return answer({ ok: true, data: {} });
+  }) as typeof fetch;
+  useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => ({ ...w, scheduledWorkflows: { bankMatching: { enabled: true } } })) }));
+  render(<AutomationStopSetting />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Stop it all' })); });
+  await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'Everything that works by itself is stopped' })));
+  assert.equal(scheduledWorkOn(saved(), 'bankMatching'), true, 'the single switches stay as they were');
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Let it go on' })); });
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Stop it all' })));
+  assert.deepEqual(sent, [{ stopped: true }, { stopped: false }]);
+  cleanup();
+  setComponentWorkspace('bookkeeper');
+  render(<AutomationStopSetting />);
+  assert.equal(screen.queryByRole('button'), null);
+  assert.ok(screen.getByText('Only owners change this.'));
 });

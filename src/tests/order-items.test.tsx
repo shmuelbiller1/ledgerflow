@@ -95,6 +95,7 @@ describe('The rules', () => {
     assert.equal(estimateLinesProblem([line('Chair', 1.005, '5')]), 'Enter how many for Chair (more than zero, two decimals at most)');
     assert.equal(estimateLinesProblem([line('Chair', 1, '')]), 'Enter the price of Chair');
     assert.equal(estimateLinesProblem([line('Free sample', 1, '0')]), 'The quote must come to more than zero');
+    assert.equal(estimateLinesProblem([line('Free courier', 1, '0')], undefined, true), null, 'an extra may be free');
     assert.equal(estimateLinesProblem([line('Free sample', 1, '0'), line('Chair', 2, '120', 'item-chair')]), null);
     assert.deepEqual(toEstimateLines([line(' Chair ', 2, '120', 'item-chair'), line('Fee', 1, '9.99')]), [
       { itemId: 'item-chair', description: 'Chair', quantity: 2, unitPriceCents: 12000, amountCents: 24000 },

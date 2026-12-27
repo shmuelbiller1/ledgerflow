@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { Firestore } from '../server/db/firestore';
+import { enqueueBackgroundJob } from '../server/jobs/backgroundJobs';
 import { cancelAgentRun, setAgentRunPaused } from '../server/services/agentRunControl';
 import { isStalledRun } from '../server/services/agentRunView';
 import { saveRunGuarded } from '../server/services/agentRunWorkerSupport';
-import { drainBackgroundJobs, getAgentRun, listAgentRuns, scheduleBackgroundDrain, startEvidenceIntakeRun, type AgentRunRecord } from '../server/services/agentRuns';
+import { drainBackgroundJobs, EVIDENCE_INTAKE_JOB_KIND, getAgentRun, listAgentRuns, scheduleBackgroundDrain, startEvidenceIntakeRun, type AgentRunRecord } from '../server/services/agentRuns';
 import { buildRunStepStages } from '../server/services/agentRunStages';
 import { holdBackgroundJobs, type BackgroundJobLock } from './helpers/backgroundJobLock';
 
@@ -55,6 +56,15 @@ describe('pause and continue a background run (PostgreSQL)', { skip: !url && 'ne
   const rowOf = async (runId: string) => (await db.doc(`agentRuns/${runId}`).get()).data() as AgentRunRecord;
   const jobOf = async (runId: string) => (await db.doc(`backgroundJobs/${(await rowOf(runId)).jobId}`).get()).data()!;
   const bills = async (number: string) => (await db.collection('bills').where('workspaceId', '==', ws).where('number', '==', number).get()).docs.map(row => row.id);
+
+  it('a job row that names no run fails alone, and the work behind it is still done', async () => {
+    const broken = await enqueueBackgroundJob(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `norun_${tag}`, payload: { documentIds: [] }, actorUid: owner, now: new Date(START) });
+    const good = await start('NR-1');
+    await work(0);
+    assert.notEqual((await db.doc(`backgroundJobs/${broken.job.id}`).get()).data()?.status, 'running');
+    assert.equal((await getAgentRun(db, ws, good))?.status, 'succeeded');
+    await db.doc(`backgroundJobs/${broken.job.id}`).delete();
+  });
 
   it('stops between files, stays stopped, and continues where it was', async () => {
     const run = await start('PA-1', 'PA-2', 'PA-3');

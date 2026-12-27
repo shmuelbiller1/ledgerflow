@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 /** A minimal signed backup exactly the server's shape: checksum over the payload without `checksum`. */
-function signedBackup() {
+function signedBackup(currency = 'USD') {
   const source = {
     schemaVersion: 1,
     exportedAt: '2026-10-25T09:00:00.000Z',
@@ -41,7 +41,7 @@ function signedBackup() {
     customers: [{ id: 'c1', uid: 'u', workspaceId: 'component-workspace', name: 'Acme Ltd', email: 'acme@example.com' }],
     vendors: [],
     inventory: [{ id: 'i1', uid: 'u', workspaceId: 'component-workspace', name: 'Paper box', sku: 'PAP-1', unitPriceCents: 40_00, unitCostCents: 25_00, quantityAtHand: 999, reorderPoint: 0, createdAt: '2026-01-01' }],
-    metadata: { counts: { transactions: 0, accounts: 2, customers: 1, vendors: 0, inventory: 1 }, serverAuthoritative: true },
+    metadata: { counts: { transactions: 0, accounts: 2, customers: 1, vendors: 0, inventory: 1 }, currency, serverAuthoritative: true },
   };
   return {
     ...source,
@@ -111,6 +111,16 @@ test('E-53 the downloaded file holds the verified lists, and what was left out i
 
   const leftOut = await screen.findByLabelText('Records left out of the IIF file');
   assert.match(leftOut.textContent || '', /Old petty cash: archived accounts are not exported/);
+});
+
+test('E-53 a backup that does not say its currency writes no prices: nothing is guessed', async () => {
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async () => new Response(JSON.stringify(signedBackup('')), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+  const { blob } = stubDownload();
+  render(<IifListExport />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Download QuickBooks lists (.iif)' })); });
+  await screen.findByText(/currency/i);
+  assert.equal(blob.current, null);
 });
 
 test('E-53 a backup whose checksum does not match is refused, with the reason on screen', async () => {

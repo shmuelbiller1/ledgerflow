@@ -11,7 +11,6 @@ import { reportCreditLimitRefusal } from '../lib/creditLimitPrompt';
 import { collection, doc, getDoc, getDocs, query, where } from '../lib/db/firestore';
 import { assertGuestSession, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { localSet, localUpdate } from '../lib/db/localStore';
-import { calculateAmountDue } from '../lib/documentMath';
 import { withSamplePosting } from '../lib/guestPosting';
 import { learnedPatternId } from '../lib/learnedPatterns';
 import { mergeMetadataPatch } from '../lib/metadataPatch';
@@ -25,10 +24,12 @@ import {
 } from '../lib/commandTransport';
 import { isOpenBill, isOpenInvoice } from '../lib/txFilters';
 import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../lib/warehouseRecords';
-import { toBaseCents } from '../server/reports/partyReports';
+import { openBaseCents } from '../server/reports/partyReports';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import type { Bill, CreditNote, Invoice, Transaction, VendorCredit } from '../types';
+import type { Bill, CreditNote, Invoice, PurchaseOrder, Transaction, VendorCredit } from '../types';
+import { deliveryWords, withDelivery, withoutDelivery, type Delivery } from '../areas/purchases/domain/goodsReceipts';
+import { serverAnswer } from '../locales/serverAnswer';
 import { LedgerPostService, type EntityMutation, type LedgerPostContext } from './LedgerPostService';
 import { shellWords } from '../locales/areas/shell-words';
 
@@ -109,7 +110,7 @@ async function computeGuestPartyBalance(
     const snap = await getDocs(q);
     const customerInvoices = snap.docs.map(d => d.data()).filter(isOpenInvoice);
     balanceCents = customerInvoices.reduce(
-      (sum, inv) => sum + toBaseCents(calculateAmountDue(inv), inv.exchangeRate, inv.currency, homeCurrency),
+      (sum, inv) => sum + openBaseCents(inv, homeCurrency),
       0,
     );
   } else {
@@ -121,7 +122,7 @@ async function computeGuestPartyBalance(
     const snap = await getDocs(q);
     const vendorBills = snap.docs.map(d => d.data()).filter(isOpenBill);
     balanceCents = vendorBills.reduce(
-      (sum, bill) => sum + toBaseCents(calculateAmountDue(bill), bill.exchangeRate, bill.currency, homeCurrency),
+      (sum, bill) => sum + openBaseCents(bill, homeCurrency),
       0,
     );
   }
@@ -187,6 +188,13 @@ const vendorCreditHandlers = guestDocumentHandlers<VendorCredit>(
   'vendorCredits', 'vendorCredit', 'vendorCreditId', LedgerPostService.postVendorCreditLedger, idResult,
 );
 
+async function samplePurchaseOrder(input: Record<string, unknown>, ctx: CommandTransportContext): Promise<PurchaseOrder> {
+  const id = String(input.id || '');
+  const found = (await getDoc(doc(db, 'purchaseOrders', id))).data() as PurchaseOrder | undefined;
+  if (found?.workspaceId !== ctx.workspaceId) throw new Error(serverAnswer('This purchase order is not in the selected workspace.'));
+  return { ...found, id };
+}
+
 export const guestCommandTransport = new GuestCommandTransport({
   'invoice.create': invoiceHandlers.create,
   'invoice.update': invoiceHandlers.update,
@@ -197,6 +205,21 @@ export const guestCommandTransport = new GuestCommandTransport({
     const finalData = (ctx.localRecord || (isRecord(input.invoice) ? input.invoice : {})) as Record<string, unknown>;
     const invoiceId = String(finalData.id || '');
     const estimateId = String(input.id || '');
+    // SF-16: the milestone is checked before the invoice is made, and marked with it
+    let milestonePatch: Record<string, unknown> | undefined;
+    if (input.milestoneId !== undefined) {
+      const quote = await getDoc(doc(db, 'estimates', estimateId));
+      const quoteData = quote.exists() ? quote.data() as { workspaceId?: string; amountCents?: number; milestones?: Array<{ id: string; label?: string; percent?: number; invoicedAt?: string }> } : undefined;
+      if (!quoteData || quoteData.workspaceId !== ctx.workspaceId) throw new Error('This quote is not in the selected workspace.');
+      const milestones = Array.isArray(quoteData.milestones) ? quoteData.milestones : [];
+      const milestone = milestones.find(m => m.id === input.milestoneId);
+      if (!milestone) throw new Error('This order does not have that milestone.');
+      if (milestone.invoicedAt) throw new Error(`The milestone "${milestone.label || milestone.id}" was already invoiced. Open that invoice instead of making a second one.`);
+      if (input.partCents === undefined) throw new Error('A milestone is billed as a part of the order; send its part cents with the milestone.');
+      const expectedCents = Math.round(Number(quoteData.amountCents || 0) * Number(milestone.percent || 0) / 100);
+      if (Number(input.partCents) !== expectedCents) throw new Error(`This part is not the milestone's percentage of the order (${expectedCents} cents).`);
+      milestonePatch = { milestones: milestones.map(m => m.id === input.milestoneId ? { ...m, invoicedAt: new Date().toISOString() } : m) };
+    }
     const created = await invoiceHandlers.create(input, ctx);
     // a whole conversion always walks the one-way door; a part only when it finishes the order —
     // the invoice is already in the store, so the sum is what the order has billed after this call
@@ -210,7 +233,8 @@ export const guestCommandTransport = new GuestCommandTransport({
         .reduce((sum, row) => sum + Number(row.amountCents || 0), 0);
       markConverted = invoiced >= total;
     }
-    if (markConverted) await setEstimateStatus(ctx.workspaceId, estimateId, 'converted', { convertedInvoiceId: invoiceId });
+    if (markConverted) await setEstimateStatus(ctx.workspaceId, estimateId, 'converted', { convertedInvoiceId: invoiceId, ...(milestonePatch || {}) });
+    else if (milestonePatch) await localUpdate('estimates', estimateId, { ...milestonePatch, updatedAt: new Date().toISOString() });
     return {
       estimateId,
       invoiceId,
@@ -276,6 +300,19 @@ export const guestCommandTransport = new GuestCommandTransport({
     const docId = String(finalData.id || '');
     await savePlainRecord(ctx.workspaceId, 'chartAccounts', docId, finalData, { create: true });
     return { id: docId };
+  },
+
+  async 'purchaseorder.receive'(input, ctx) {
+    const order = await samplePurchaseOrder(input, ctx);
+    const { after, receipt } = withDelivery(order, input as unknown as Delivery, { id: crypto.randomUUID(), by: ctx.actorUid, at: new Date().toISOString() });
+    await localUpdate('purchaseOrders', order.id, { ...after, updatedAt: receipt.createdAt });
+    return { id: order.id, receiptId: receipt.id, receiptNumber: receipt.receiptNumber, status: after.status, delivery: deliveryWords(receipt) };
+  },
+  async 'purchaseorder.undoreceipt'(input, ctx) {
+    const order = await samplePurchaseOrder(input, ctx);
+    const undone = withoutDelivery(order, String(input.receiptId || ''));
+    if (undone) await localUpdate('purchaseOrders', order.id, { ...undone.after, updatedAt: new Date().toISOString() });
+    return { id: order.id, status: undone?.after.status ?? order.status, delivery: undone ? deliveryWords(undone.receipt) : [] };
   },
 
   async 'autorule.learn'(input, ctx) {

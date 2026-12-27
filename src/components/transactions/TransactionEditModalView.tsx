@@ -6,7 +6,7 @@ import { X, Calendar, FileText, Building2, Trash2, Plus, ShieldAlert, Hash, Slid
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import { auth } from '../../firebase';
-import { amountStep, formatCurrency, formatDecimal, getLocalDateISO, parseAmountToCents, cn } from '../../lib/utils';
+import { formatDate, amountStep, formatCurrency, formatDecimal, getLocalDateISO, parseAmountToCents, cn } from '../../lib/utils';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { DimensionValueActions, InlineAddDimensionAxis } from '../common/DimensionValueActions';
 import { getLineDimension, extractUniqueDimensionPaths } from '../../lib/dimensionUtils';
@@ -25,10 +25,17 @@ import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import { fillNodes } from '../../locales/fillNodes';
 import { useArea } from '../../locales/useArea';
 import { transactionsWords } from '../../locales/areas/transactions';
+import { useUIStore } from '../../stores/useUIStore';
+import { entrySource } from '../../lib/entrySource';
+
+const OPEN_SOURCE = {
+  invoice: 'transactionEditModalView.openInvoice', bill: 'transactionEditModalView.openBill', payment: 'transactionEditModalView.openPayment',
+} as const;
 
 /** Presentation modal for editing or reversing a multi-line ledger transaction and its dimension labels. */
-export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
+export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, guessedPayee, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
   const t = useArea(transactionsWords);
+  const source = entrySource(transaction);
   const workspaceProjects = useLedgerStore(s => s.projects || []);
   const { label: enteredLabel, originText } = useEntryOriginText();
   // Manual journals created by JournalEntryModal store already-converted home
@@ -121,6 +128,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   <p className="text-[var(--warn)]/90 leading-relaxed">
                     {t('transactionEditModalView.voidCreditInvoiceBillPayment')}
                   </p>
+                  {source && <button type="button" className="btn-tonal min-h-11" onClick={() => { onClose(); useUIStore.getState().openRecord(source); }}>
+                    {t(OPEN_SOURCE[source.type])}
+                  </button>}
                 </div>
               </div>
             )}
@@ -133,7 +143,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   <div className="text-xs space-y-1">
                     <p className="font-bold">{t('transactionEditModalView.periodLockedAbsoluteIntegrityPrinciple')}</p>
                     <p className="text-[var(--warn)]/90 leading-relaxed">
-                      {t('transactionEditModalView.transactionDatePriorLockDate', { date, lockDate: lockDate ?? '' })}
+                      {t('transactionEditModalView.transactionDatePriorLockDate', { date: formatDate(date), lockDate: formatDate(lockDate) })}
                     </p>
                   </div>
                 </div>
@@ -231,7 +241,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   placeholder={t('transactionEditModalView.eGAmazonWebServices')}
                   className="input-field w-full px-4 py-2 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-[var(--line)]/10 focus:border-[var(--line)] focus:bg-[var(--surface)] outline-none transition-all text-xs font-semibold text-[var(--text)]"
                 />
-                <datalist id={`${formId}-payee-list`}>{payeeChoices.map(p => <option key={p} value={p} />)}</datalist>
+                <datalist id={`${formId}-payee-list`}>{payeeChoices.map(p => <option key={p} value={p} data-suggested={p.toLocaleLowerCase() === guessedPayee?.toLocaleLowerCase() ? 'true' : undefined} />)}</datalist>
               </div>
 
               <div className="space-y-1.5">
@@ -741,7 +751,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               disabled={isLocked}
               loadingText={isReverseMode ? t('transactionEditModalView.postingReversalCorrection') : t('transactionEditModalView.recording')}
               className={cn(
-                "px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-50",
+                "px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-100 disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:shadow-none",
                 isReverseMode 
                   ? "bg-[var(--brass)] text-[var(--on-brass)] hover:bg-[var(--brass-hover)] shadow-indigo-600/20" 
                   : "bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface)] shadow-zinc-800/15"

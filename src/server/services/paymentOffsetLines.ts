@@ -29,7 +29,8 @@ export const accountToClear = (trade: string) => (part: OpenPart): string => (pa
 /** What a payment's transaction posts against receivables (payables): each document's parts, under their own labels, on their own accounts. */
 export function buildOffsetLines(opts: {
   isReceipt: boolean;
-  paymentId: string;
+  /** names the lines, as people know the payment */
+  paymentNumber: string;
   offsetAccountId: string;
   /** what the lines add up to: the part not matched to a document (with no account for advances) stays on `offsetAccountId` */
   offsetBaseCents: number;
@@ -39,27 +40,27 @@ export function buildOffsetLines(opts: {
   rateOn: (r: RateUsed | null) => { rateUsedId?: string };
   bookedRate: RateUsed | null;
 }): Array<ClearedPart & { description?: string; rateUsedId?: string }> {
-  const { isReceipt, paymentId, offsetAccountId, offsetBaseCents, hasAdvance, cleared, rateOn, bookedRate } = opts;
+  const { isReceipt, paymentNumber, offsetAccountId, offsetBaseCents, hasAdvance, cleared, rateOn, bookedRate } = opts;
   const sign = isReceipt ? -1 : 1;
   const parts = cleared.flatMap(c => linesOfParts(c.parts, sign, accountToClear(c.accountId || offsetAccountId)));
   const rest = sign * offsetBaseCents - parts.reduce((sum, l) => sum + l.amountCents, 0);
   const lines = addedUp([...parts, { accountId: offsetAccountId, amountCents: rest }]);
   if (!lines.length && !hasAdvance) lines.push({ accountId: offsetAccountId, amountCents: 0 });
-  return lines.map(line => ({ ...line, description: `Offset ${isReceipt ? 'Credit' : 'Debit'} for Payment ${paymentId}`, ...rateOn(bookedRate) }));
+  return lines.map(line => ({ ...line, description: `Offset ${isReceipt ? 'Credit' : 'Debit'} for Payment ${paymentNumber}`, ...rateOn(bookedRate) }));
 }
 
 /** PM-01/02: a payment settles one document kind, and its own party owns every document it settles. */
 export function assertPaymentAllocation(opts: { seenDocumentType: 'invoice' | 'bill' | undefined; customerId: string | undefined; vendorId: string | undefined; documentType: 'invoice' | 'bill'; docCustomerId?: string; docVendorId?: string }): void {
   if (opts.seenDocumentType && opts.seenDocumentType !== opts.documentType) {
-    throw new Error('One payment can only settle invoices or only bills: record separate payments for each kind');
+    throw new PaymentRefusedError('One payment can only settle invoices or only bills: record separate payments for each kind');
   }
-  if (opts.customerId && opts.documentType === 'bill') throw new Error('This is a customer payment: it cannot settle a bill. Record a vendor payment for the bill');
-  if (opts.vendorId && opts.documentType === 'invoice') throw new Error('This is a vendor payment: it cannot settle an invoice. Record a customer receipt for the invoice');
+  if (opts.customerId && opts.documentType === 'bill') throw new PaymentRefusedError('This is a customer payment: it cannot settle a bill. Record a vendor payment for the bill');
+  if (opts.vendorId && opts.documentType === 'invoice') throw new PaymentRefusedError('This is a vendor payment: it cannot settle an invoice. Record a customer receipt for the invoice');
   const docPartyId = (opts.documentType === 'invoice' ? opts.docCustomerId : opts.docVendorId) || null;
   if (opts.customerId && opts.documentType === 'invoice' && docPartyId && docPartyId !== opts.customerId)
-    throw new Error(`This payment identifies a different customer than the invoice it settles (${docPartyId})`);
+    throw new PaymentRefusedError(`This payment identifies a different customer than the invoice it settles (${docPartyId})`);
   if (opts.vendorId && opts.documentType === 'bill' && docPartyId && docPartyId !== opts.vendorId)
-    throw new Error(`This payment identifies a different vendor than the bill it settles (${docPartyId})`);
+    throw new PaymentRefusedError(`This payment identifies a different vendor than the bill it settles (${docPartyId})`);
 }
 
 /**
@@ -76,6 +77,9 @@ export function payeeLabels<T extends { accountId: string; amountCents: number }
   ];
   return spreadLabels(lines as never, all, labelledAlready as never) as unknown as T[];
 }
+
+/** A payment that cannot be recorded as asked; its sentence says why. It has no status: each caller says how it answers. */
+export class PaymentRefusedError extends Error {}
 
 export class PaymentApplyError extends Error {
   constructor(readonly status: number, message: string) {

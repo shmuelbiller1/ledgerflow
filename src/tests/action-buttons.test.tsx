@@ -29,8 +29,7 @@ const analysisTransactions=[makeTransaction({lines:[{accountId:'rev',accountName
 const unavailable: Array<[string,React.ReactElement]> = [
   ['Export Report',<Consolidation/>],
   ['Fiscal Export',<TaxManager/>],
-  ['Expand chart',<ProjectProfitabilityView transactions={analysisTransactions} formatCurrency={String}/>],
-  ['Export project rows',<ProjectProfitabilityView transactions={analysisTransactions} formatCurrency={String}/>],
+  ['Export project rows',<ProjectProfitabilityView partial transactions={analysisTransactions} formatCurrency={String}/>],
   ['Add address',<DeveloperSettings/>],
   ['Generate Brief',<ProjectsView {...projectProps}/>],
 ];

@@ -29,7 +29,7 @@
   "r.printable-delivery-note": "Albarán imprimible",
   "r.loading-shipping-methods": "Cargando métodos de envío…",
   "r.shipping-methods-rates": "Métodos y tarifas de envío",
-  "r.each-method-is-saved-as-a-service-item-in-your-c": "Cada método se guarda como artículo de servicio en tu catálogo para poder añadirlo directamente como línea en facturas, presupuestos y pedidos de compra con reglas fiscales estándar.",
+  "r.each-method-is-saved-as-a-service-item-in-your-c": "Cada método se guarda como servicio en tu lista de artículos. Elígelo como línea en una factura o un presupuesto y su precio se rellena; pasa a 0 cuando las demás líneas llegan al importe desde el que es gratis.",
   "r.preview-order-subtotal-rate-calculator": "Subtotal del pedido de prueba (calculadora de tarifas)",
   "r.enter-the-subtotal-as-an-amount-for-example-100": "Introduce el subtotal como importe, por ejemplo 100.00",
   "r.order-currency": "Moneda del pedido",

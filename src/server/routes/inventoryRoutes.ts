@@ -14,7 +14,7 @@ import { getDb } from '../db/firestore';
 import { DELIVERY_ID } from '../../lib/deliveries';
 import { generateDeliveryNotePdf, layoutDeliveryNote } from '../services/deliveryNotePdf';
 import { landedCostRouter } from './landedCostRoutes';
-import { registerStockClosingRoutes } from './stockClosingRoutes';
+import { registerStockClosingRoutes } from '../../areas/stock/routes/stockClosingRoutes';
 import {
   inventoryAdjustCommand,
   inventoryAdjustInput,
@@ -34,7 +34,7 @@ import {
   inventoryTransferInput,
   inventoryUndoDeliveryCommand,
   inventoryUndoDeliveryInput,
-} from '../commands/inventory';
+} from '../../areas/stock/commands/inventory';
 import type { CommandExecutionOutcome } from '../commands/types';
 import type { CommandRunnerDependencies } from '../utils/commandExecutor';
 import type { Estimate, Transaction as LedgerTransaction } from '../../types';

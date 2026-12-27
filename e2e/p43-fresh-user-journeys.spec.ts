@@ -130,9 +130,10 @@ async function createSentInvoice(page: Page, server: Server, { description = 'We
 
 async function recordPartialPayment(page: Page, server: Server, invoiceId: string, amount = '100') {
   const main = page.locator('#main-content');
-  await button('Record a payment', main).click();
+  const paymentLabel = 'Record a payment';
+  await button(paymentLabel, main).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: 'Receive Customer Payment' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: paymentLabel })).toBeVisible();
   await dialog.locator('#pay-amount').fill(amount);
   await dialog.locator('#pay-deposit-acc').selectOption({ index: 0 });
   await button('Apply to oldest first', dialog).click();
@@ -210,10 +211,11 @@ journey('P4.3 fresh user: estimate → invoice → payment', async ({ page, test
   await expect(editDialog).toHaveCount(0);
   expect((await server.all('invoices'))[0].status).toBe('sent');
 
-  await expect(button('Record a payment', main)).toBeVisible();
-  await button('Record a payment', main).click();
+  const paymentLabel = 'Record a payment';
+  await expect(button(paymentLabel, main)).toBeVisible();
+  await button(paymentLabel, main).click();
   const paymentDialog = page.getByRole('dialog');
-  await expect(paymentDialog.getByRole('heading', { name: 'Receive Customer Payment' })).toBeVisible();
+  await expect(paymentDialog.getByRole('heading', { name: paymentLabel })).toBeVisible();
   await expect(paymentDialog.locator('#pay-amount')).toHaveValue('300.00');
   await waitResponse(page, server, 'POST', '/api/v1/payments', () => button('Record & Post Payment', paymentDialog).click());
   await expect(paymentDialog).toHaveCount(0);
@@ -319,9 +321,10 @@ journey('P4.3 fresh user: correct a posted entry', async ({ page, server, main }
   expect(tx).toMatchObject({ description: 'Old printer repair', totalAmountCents: 4550 });
 
   await expect(main.getByRole('checkbox', { name: 'Select transaction Old printer repair' })).toBeVisible();
-  await main.getByRole('button', { name: 'Edit Transaction Details' }).first().click();
+  const editLabel = 'Edit Transaction Details';
+  await main.getByRole('button', { name: editLabel }).first().click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: 'Edit Ledger Entry Details' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: editLabel })).toBeVisible();
   await expect(dialog.getByLabel('Description')).toHaveValue('Old printer repair');
   await dialog.getByLabel('Description').fill('Printer repair (corrected supplier)');
   await waitResponse(page, server, 'PUT', `/api/v1/transactions/${tx.id}`, () => button('Save changes', dialog).click());
@@ -379,8 +382,9 @@ journey('P4.3 fresh user: find an old transaction by search', async ({ page, ser
 });
 
 journey('P4.3 fresh user: find an unfamiliar enabled tool', async ({ page, main }) => {
-  await openTool(page, 'Recurring Items');
-  await expect(main.getByRole('heading', { name: 'Recurring Transactions' })).toBeVisible();
+  const recurringLabel = 'Recurring Transactions';
+  await openTool(page, recurringLabel);
+  await expect(main.getByRole('heading', { name: recurringLabel })).toBeVisible();
   await expect(main.getByText('No recurring invoices or entries yet')).toBeVisible();
 });
 
@@ -403,4 +407,37 @@ journey('P4.3 fresh user: report a missing feature', async ({ page, server }) =>
   expect(messages).toHaveLength(1);
   expect(String(messages[0].body)).toContain('Type: Missing tool');
   expect(String(messages[0].body)).toContain('bicycle courier run');
+});
+
+journey('P3.7 feedback: a misspelt wish finds the tool, the words stay until the person says that was it', async ({ page, main, server }) => {
+  const open = page.getByRole('button', { name: 'Send feedback', exact: true }).first();
+  const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+  const words = 'Where is a way to send estimtes to a customer';
+  const typed = dialog.getByLabel('What tool or feature do you need, and what would you use it for?');
+  const found = dialog.getByRole('listitem').filter({ hasText: 'Estimates & Quotes' });
+
+  await open.click();
+  await dialog.getByLabel('A tool or feature is missing').check();
+  await typed.fill(words);
+  await expect(found).toBeVisible();
+  await found.getByRole('button', { name: 'Add to my shortcuts' }).click();
+  await expect(found.getByRole('button', { name: 'Add to my shortcuts' })).toHaveCount(0);
+  await found.getByRole('button', { name: 'Open feature' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'Estimates & Quotes' })).toBeVisible();
+
+  await open.click();
+  await expect(typed).toHaveValue(words);
+  const saved = await waitResponse(page, server, 'POST', '/commands/support.ticket', () => button('That was it', found).click());
+  expect(saved.status()).toBe(200);
+  await expect(dialog).toHaveCount(0);
+  await open.click();
+  await expect(dialog.getByLabel('What happened?')).toHaveValue('');
+
+  const tickets = await server.all('supportTickets' as never) as Array<Record<string, unknown>>;
+  expect(tickets).toHaveLength(1);
+  expect(tickets[0]).toMatchObject({ status: 'resolved', unreadForAdmin: false });
+  expect(String(tickets[0].subject)).toContain('Estimates & Quotes');
+  const messages = await server.all('supportMessages' as never) as Array<Record<string, unknown>>;
+  expect(JSON.stringify(messages)).not.toContain('estimtes');
 });

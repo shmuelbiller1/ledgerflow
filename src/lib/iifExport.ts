@@ -29,8 +29,10 @@
  * the second record); an archived or nameless record is not written and is counted with the
  * reason instead of being dropped quietly.
  */
+import { chosenKind, type AccountKind } from '../areas/accounting/domain/accountKind';
 import { BRAND } from '../config/brand';
 import type { ChartAccount, Customer, Vendor, InventoryItem } from '../types';
+import { csvMoneyForCurrency } from './csvExport';
 import { importWords } from '../locales/areas/import-words';
 
 export interface IifExportLists {
@@ -61,16 +63,11 @@ const cell = (value: unknown): string => {
   return clean.replace(/ +/g, ' ').trim();
 };
 
-/** Item catalogue money, exactly as stored: integer cents → a plain decimal figure. */
-const money = (cents: unknown): string => {
-  const value = Number(cents);
-  if (!Number.isFinite(value)) return '';
-  const rounded = Math.round(value);
-  const sign = rounded < 0 ? '-' : '';
-  const absolute = Math.abs(rounded);
-  return `${sign}${Math.floor(absolute / 100)}.${String(absolute % 100).padStart(2, '0')}`;
+const QUICKBOOKS_KINDS: Record<AccountKind, string> = {
+  bank: 'BANK', savings: 'BANK', cash: 'BANK', receivable: 'AR', payable: 'AP', credit_card: 'CCARD', fixed_asset: 'FIXASSET', loan: 'LTLIAB', cost_of_goods: 'COGS',
+  undeposited_funds: 'OCASSET', inventory: 'OCASSET', prepaid: 'OCASSET', loan_given: 'OCASSET', other_asset: 'OCASSET',
+  tax: 'OCLIAB', payroll: 'OCLIAB', customer_deposits: 'OCLIAB', other_liability: 'OCLIAB', operating_expense: 'EXPENSE',
 };
-
 /**
  * The workspace account's QuickBooks Desktop type code. Every code here is in the reader's
  * ACCOUNT_TYPES table, so the export always imports back without a "type not recognised" row.
@@ -79,6 +76,8 @@ const money = (cents: unknown): string => {
  * Other Current Asset, anything liability-like but not long-term debt is Other Current Liability.
  */
 export function quickBooksAccountType(account: Pick<ChartAccount, 'type' | 'category' | 'subtype'>): string {
+  const kind = chosenKind(account);
+  if (kind) return QUICKBOOKS_KINDS[kind];
   const category = String(account.category || '').trim().toLowerCase();
   const subtype = String(account.subtype || '').trim().toLowerCase();
   if (subtype === 'bank' || category === 'cash') return 'BANK';
@@ -104,7 +103,10 @@ const SECTION_HEADERS = {
   ITEM: ['NAME', 'INVITEMTYPE', 'DESC', 'SALESDESC', 'PRICE', 'COST', 'SKU'],
 } as const;
 
-export function buildIifExport(lists: IifExportLists, now: Date = new Date()): IifExportResult {
+export function buildIifExport(lists: IifExportLists, currency: string, now: Date = new Date()): IifExportResult {
+  const plain = csvMoneyForCurrency(currency);
+  /** a catalogue price in the decimals of the books' currency; empty without one */
+  const money = (minorUnits: unknown) => (Number.isFinite(Number(minorUnits)) ? plain(Math.round(Number(minorUnits))) : '');
   // Intuit's documented export header: !HDR line, then the HDR record. PROD is the product that wrote
   // the file, never QuickBooks.
   const date = `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`;

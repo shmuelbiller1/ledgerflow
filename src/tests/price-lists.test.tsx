@@ -11,7 +11,7 @@ import React from 'react';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { customerPricer, listForCustomer, listPrice, priceListsProblem, type PriceList } from '../lib/priceLists';
+import { listPrice, listsFor, priceFinder, priceListsProblem, type PriceList } from '../lib/priceLists';
 import { setLineDescription, type InvoiceLineDraft } from '../lib/invoiceLines';
 import InvoiceModal from '../components/sales/InvoiceModal';
 import { EstimateLinesEditor } from '../components/sales/EstimateLinesEditor';
@@ -32,10 +32,10 @@ describe('The lists', () => {
   test('an item\'s price: its own on the list, else less the discount in whole cents; a customer on no list keeps the item\'s', () => {
     assert.equal(listPrice(wholesale, chair), 4500);
     assert.equal(listPrice(wholesale, desk), 17999, '199.99 less 10% = 179.991');
-    assert.equal(listForCustomer([wholesale], 'c1', undefined, 'USD')?.name, 'Wholesale');
-    assert.equal(customerPricer([wholesale], 'c2', undefined, 'USD'), undefined);
+    assert.equal(listsFor([wholesale], { customerId: 'c1', home: 'USD' })[0]?.name, 'Wholesale');
+    assert.deepEqual(priceFinder([wholesale], { customerId: 'c2', home: 'USD' })(chair), { cents: 5000 });
     const line: InvoiceLineDraft = { id: 'l', description: '', quantity: 2, rateCents: 0, amountCents: 0, accountId: '' };
-    const picked = setLineDescription(line, 'Desk', [chair, desk], customerPricer([wholesale], 'c1', undefined, 'USD'));
+    const picked = setLineDescription(line, 'Desk', [chair, desk], item => priceFinder([wholesale], { customerId: 'c1', home: 'USD' })(item).cents);
     assert.deepEqual([picked.itemId, picked.rateCents, picked.amountCents], ['desk', 17999, 35998]);
     assert.equal(setLineDescription(line, 'Desk', [chair, desk]).rateCents, 19999, 'no list: the item\'s own price');
   });
@@ -94,8 +94,12 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.equal((await put('acct-1', [{ ...fresh, id, name: 'Trade' }])).status, 200);
     const lists = (await db.collection('workspaces').doc(ws).get()).data()?.priceLists as PriceList[];
     assert.deepEqual(lists, [{ id, name: 'Trade', discountPercent: 10, prices: { chair: 4500 }, customerIds: ['c1'] }]);
+    // CA-21: every field is kept; the quantities in order, and no customers beside "every customer"
+    const sale = { name: 'Spring sale', everyone: true, from: '2026-03-01', until: '2026-03-31', code: 'SPRING-10', steps: [{ quantity: 50, discountPercent: 20 }, { quantity: 10, discountPercent: 10 }], customerIds: ['c1'] };
+    const added = ((await put('owner-1', [...lists, sale])).body.lists as PriceList[])[1];
+    assert.deepEqual({ ...added, id: '' }, { id: '', name: 'Spring sale', everyone: true, from: '2026-03-01', until: '2026-03-31', code: 'SPRING-10', steps: [{ quantity: 10, discountPercent: 10 }, { quantity: 50, discountPercent: 20 }] });
     const audit = await db.pool.query(`select count(*)::int as n from public."auditLogs" where workspace_id = $1 and data->>'action' = 'PRICE_LISTS_SET'`, [ws]);
-    assert.equal(audit.rows[0].n, 2);
+    assert.equal(audit.rows[0].n, 3);
   });
 });
 

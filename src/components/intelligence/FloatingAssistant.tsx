@@ -19,6 +19,18 @@ function initialBox(): Box {
   return clampBox({ x: window.innerWidth - width - 16, y: window.innerHeight - height - 16, width, height });
 }
 
+/** How far the round Ask Flo button was moved up from its corner, in px: part of the person's screen setup (layoutPreferences). */
+const LAUNCHER_KEY = 'lf_flo_launcher_v1';
+const MOVE_STEP = 24;
+const highest = () => Math.max(0, window.innerHeight - 160);
+const readRaised = () => {
+  try { return Math.min(highest(), Math.max(0, Math.round(Number(localStorage.getItem(LAUNCHER_KEY))) || 0)); } catch { return 0; }
+};
+/** False in a browser that keeps nothing: the button then stays where it was moved until the page is left. */
+const keepRaised = (px: number): boolean => {
+  try { if (px) localStorage.setItem(LAUNCHER_KEY, String(px)); else localStorage.removeItem(LAUNCHER_KEY); return true; } catch { return false; }
+};
+
 /** Non-modal workspace companion: the underlying screen stays mounted and usable. */
 export default function FloatingAssistant() {
   const [opened, setOpened] = useState(false);
@@ -27,15 +39,29 @@ export default function FloatingAssistant() {
   const modalOpen = useModalDialogOpen();
   const [box, setBox] = useState<Box>(initialBox);
   const launcher = useRef<HTMLButtonElement>(null);
+  // it can be dragged up or down (or moved with the arrow keys), so it never has to lie over a button somebody needs
+  const [raised, setRaised] = useState(readRaised);
+  const lift = useRef<{ y: number; from: number; moved: boolean } | null>(null);
+  const moveTo = (px: number) => {
+    const next = Math.min(highest(), Math.max(0, Math.round(px)));
+    setRaised(next);
+    keepRaised(next);
+  };
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
-  const keepInView = useCallback(() => setBox(current => clampBox(current)), []);
+  const keepInView = useCallback(() => { setBox(current => clampBox(current)); setRaised(current => Math.min(highest(), current)); }, []);
   useEffect(() => { window.addEventListener('resize', keepInView); return () => window.removeEventListener('resize', keepInView); }, [keepInView]);
   const open = () => { setMounted(true); setOpened(true); };
   const close = () => { setOpened(false); requestAnimationFrame(() => launcher.current?.focus()); };
   const { dialogProps, titleId } = useDialog<HTMLElement>(close, opened, { modal: false });
   const resize = (delta: number) => setBox(current => clampBox({ ...current, width: current.width + delta, height: current.height + delta }));
   return <>
-    <button ref={launcher} hidden={opened || modalOpen} type="button" onClick={open} aria-expanded={opened} aria-controls="floating-assistant" className="fixed bottom-20 end-4 z-[80] min-h-11 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--text)] shadow-lg hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] print:hidden"><span className="inline-flex items-center gap-2"><Sparkles aria-hidden="true" size={18} /> {t('Ask Flo')}</span></button>
+    <button ref={launcher} hidden={opened || modalOpen} type="button" title={t('Drag up or down, or use the arrow keys')} style={raised ? { marginBottom: raised } : undefined}
+      onClick={() => { if (lift.current?.moved) { lift.current = null; return; } open(); }}
+      onPointerDown={e => { lift.current = { y: e.clientY, from: raised, moved: false }; e.currentTarget.setPointerCapture?.(e.pointerId); }}
+      onPointerMove={e => { const at = lift.current; if (!at || !e.buttons) return; if (at.moved || Math.abs(e.clientY - at.y) > 6) { at.moved = true; moveTo(at.from + at.y - e.clientY); } }}
+      onPointerCancel={() => { lift.current = null; }}
+      onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); moveTo(raised + (e.key === 'ArrowUp' ? MOVE_STEP : -MOVE_STEP)); } else lift.current = null; }}
+      aria-expanded={opened} aria-controls="floating-assistant" className="fixed bottom-20 end-4 z-[45] min-h-11 touch-none rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--text)] shadow-lg hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] print:hidden"><span className="inline-flex items-center gap-2"><Sparkles aria-hidden="true" size={18} /> {t('Ask Flo')}</span></button>
     {mounted && <aside {...dialogProps} id="floating-assistant" hidden={!opened || modalOpen} style={{ left: box.x, top: box.y, width: box.width, height: box.height }} className="fixed z-[80] flex flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shadow-2xl print:hidden">
       <div className="flex shrink-0 items-center gap-1 border-b border-[var(--line)] bg-[var(--panel)] p-1">
         <button type="button" title={t('Drag to move, or use arrow keys')} aria-label={t('{title} — Move assistant; use arrow keys', { title: t('Flo · your AI assistant') })} className="flex min-h-11 min-w-11 flex-1 cursor-move touch-none items-center gap-2 rounded px-2 text-start text-sm font-bold focus-visible:outline-2 focus-visible:outline-[var(--focus)]"

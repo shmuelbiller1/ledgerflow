@@ -440,6 +440,8 @@ export interface RecurringTransaction {
   exchangeRate?: number;
   frequency: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
   nextOccurrence: string;
+  /** CD-01: its last day; after the last run on or before it the schedule is completed. Without one it goes on. */
+  endDate?: string;
   anchorDay?: number;
   isActive: boolean;
   status?: 'active' | 'paused' | 'completed';
@@ -503,6 +505,7 @@ export interface FilterCriteria {
   minAmount?: number;
   maxAmount?: number;
   category?: string;
+  /** an account's id (a name still works): every entry with a line on it */
   account?: string;
   project?: string;
   status?: string;

@@ -82,6 +82,8 @@
   "publicEstimatePage.estimateCanNoLongerBe": "Este presupuesto ya no se puede aceptar.",
   "publicEstimatePage.estimateHasExpiredAskNew": "Este presupuesto ha caducado. Pide uno nuevo a {company}.",
   "publicEstimatePage.estimatesLines": "Las líneas del presupuesto",
+  "publicEstimatePage.extras": "Añade lo que quieras",
+  "publicEstimatePage.totalWithExtras": "Total con lo que elegiste: {amount}",
   "publicEstimatePage.for": "Para {customerName} · {date}",
   "publicEstimatePage.iAcceptEstimateFromTyping": "Acepto este presupuesto de {amount} de {company}, y al escribir mi nombre firmo.",
   "publicEstimatePage.loading": "Cargando…",
@@ -91,6 +93,8 @@
   "publicEstimatePage.validUntil": "Para {customerName} · {date} · válido hasta {date2}",
   "publicEstimatePage.yourFullName": "Tu nombre completo",
   "publicInvoicePage.amountDue": "Importe a pagar {amount} antes del {date}",
+  "publicInvoicePage.heldBack": "De esto, {amount} se retienen hasta terminar el trabajo",
+  "publicInvoicePage.heldBackUntil": "De esto, {amount} se retienen y vencen el {date}",
   "publicInvoicePage.bankTransferAch": "Transferencia bancaria (ACH)",
   "publicInvoicePage.billed": "Facturado a",
   "publicInvoicePage.depositReceived": "Depósito recibido: −{amount}",
@@ -118,5 +122,10 @@
   "customerPortalPage.pay": "Por pagar ({count})",
   "customerPortalPage.signed": "Firmadas",
   "freeInvoiceMaker.invoiceEmailed": "Factura enviada por correo a {to}.{value}",
-  "freeInvoiceMaker.pdfDownloadedFromServer": "PDF descargado del servidor."
+  "freeInvoiceMaker.pdfDownloadedFromServer": "PDF descargado del servidor.",
+  "publicInvoicePage.payWhole": "Pagar todo: {amount}",
+  "publicInvoicePage.askedNow": "A pagar ahora: {amount}",
+  "publicInvoicePage.howToPay": "Cómo pagar",
+  "publicInvoicePage.payReference": "Indique {number} como referencia.",
+  "publicInvoicePage.payAt": "Pagar en {site}"
 }

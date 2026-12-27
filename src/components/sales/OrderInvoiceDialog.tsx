@@ -13,7 +13,6 @@ import type { Estimate } from '../../types';
 import type { Milestone } from '../../lib/milestones';
 import { MilestoneSchedule } from './MilestoneSchedule';
 import { RowTable } from '../ui/RowTable';
-import { markMilestoneInvoiced } from '../../lib/recordWrites';
 import { estimatesWords } from '../../locales/areas/estimates';
 import { useArea } from '../../locales/useArea';
 
@@ -31,8 +30,8 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
   canWrite?: boolean;
   progress: OrderProgress;
   currency: string;
-  onCreate: (part: OrderPart) => Promise<unknown>;
-  pendingAttempt?: { selection: OrderPart; cents: number; invoice: Record<string, unknown>; progress: OrderProgress };
+  onCreate: (part: OrderPart, milestoneId?: string) => Promise<unknown>;
+  pendingAttempt?: { selection: OrderPart; cents: number; milestoneId?: string; invoice: Record<string, unknown>; progress: OrderProgress };
   onClose: () => void;
 }) {
   const t = useArea(estimatesWords);
@@ -45,6 +44,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
   const [amount, setAmount] = useState(initialSelection?.mode === 'amount' ? String(minorToMajor(initialSelection.cents, currency)) : '');
   const [quantities, setQuantities] = useState<string[]>(() => initialSelection?.mode === 'quantities' ? initialSelection.quantities.map(String) : lines.map(l => String(l.leftQuantity)));
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [retryLocked, setRetryLocked] = useState(Boolean(pendingAttempt));
   // I-07: leaving with a part chosen but not made asks first, like the invoice and bill forms.
   const [dirty, setDirty] = useState(Boolean(pendingAttempt));
@@ -67,18 +67,17 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
   const create = async () => {
     if (problem || saving) return;
     setSaving(true);
+    setError(null);
     try {
-      try {
-        await onCreate(selectedPart);
-      } catch (error) {
-        // A structured refusal is safe to correct; transport/5xx uncertainty must keep the exact retry locked.
-        setRetryLocked(!isDefinitiveCommandRefusal(error));
-        return;
-      }
-      if (milestone && part.mode === 'percent' && part.percent === milestone.percent) {
-        await markMilestoneInvoiced(estimate.workspaceId, estimate.id, milestone.id, milestones);
-      }
+      // SF-16: the invoice and its milestone's marking travel in one request; no second write to fail alone.
+      const milestoneId = (pendingAttempt ? pendingAttempt.milestoneId : undefined)
+        ?? (milestone && part.mode === 'percent' && part.percent === milestone.percent ? milestone.id : undefined);
+      await onCreate(selectedPart, milestoneId);
       onClose();
+    } catch (failure) {
+      // A structured refusal is safe to correct; transport/5xx uncertainty must keep the exact retry locked.
+      setRetryLocked(!isDefinitiveCommandRefusal(failure));
+      setError(failure instanceof Error && failure.message ? failure.message : t('orderInvoiceDialog.invoiceFailed'));
     } finally {
       setSaving(false);
     }
@@ -180,6 +179,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
           {/* WCAG AA: rose-600 on the dialog's panel is 4.22:1; rose-700 reaches 6.3:1 and keeps
               the error readable in light and dark themes. */}
           {problem && <p role="alert" className="text-xs font-semibold text-[var(--neg)]">{problem}</p>}
+          {error && <p role="alert" className="text-xs font-semibold text-[var(--neg)]">{error}</p>}
           <p className="text-xs text-[var(--muted)]">{t('orderInvoiceDialog.savedAsDraftReviewSales')}</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={close} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>

@@ -288,5 +288,8 @@
   "timeMachine.firstDay": "היום הראשון",
   "timeMachine.loadingEntries": "טוען את הרישומים...",
   "timeMachine.noBalanceMoved": "אף יתרה לא השתנתה בין שני הימים האלה.",
-  "timeMachine.secondDay": "היום השני"
+  "timeMachine.secondDay": "היום השני",
+  "monthEndCloseView.couldntCompareAccounts": "לא הצלחנו להשוות את המסמכים הפתוחים ואת המלאי לחשבונות שלהם. אפשר לסגור את החודש גם בלי זה.",
+  "monthEndCloseView.compareAgain": "להשוות שוב",
+  "monthEndCloseView.comparingAccounts": "משווים את המסמכים הפתוחים ואת המלאי לחשבונות שלהם…"
 }

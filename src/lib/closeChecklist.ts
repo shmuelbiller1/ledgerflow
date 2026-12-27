@@ -9,11 +9,11 @@ import { formatMoney } from './moneyFormat';
 import { isOpenInvoice, isPostable, lineAmount } from './txFilters';
 import { addDaysYMD } from './fiscalCalendar';
 import { monthEnd } from './periodLock';
-import { depreciationThrough } from './depreciationEngine';
+import { depreciationThrough } from '../areas/assets/domain/depreciationEngine';
 import { calculateAmountDue } from './documentMath';
+import { openDueDay } from '../areas/sales/domain/heldBack';
 import { findPostingMismatches } from './postingCheck';
 import type { PostingMismatch } from './postingCheck';
-import { booksWords } from '../locales/areas/books-words';
 import { booksShared } from '../locales/areas/books-shared';
 
 export const CLOSE_CHECKLIST_ITEMS = [
@@ -25,6 +25,10 @@ export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'aging', get title() { return booksShared.t('closeChecklist.oldReceivablesPayablesReviewed'); } },
   { id: 'depreciation', get title() { return booksShared.t('closeChecklist.depreciationPosted'); } },
   { id: 'postings', get title() { return booksShared.t('closeChecklist.invoicesBillsCreditsMatchLedger'); } },
+  { id: 'receivables', get title() { return booksShared.t('closeChecklist.receivablesAgree'); } },
+  { id: 'payables', get title() { return booksShared.t('closeChecklist.payablesAgree'); } },
+  { id: 'stock', get title() { return booksShared.t('closeChecklist.stockAgrees'); } },
+  { id: 'rates', get title() { return booksShared.t('closeChecklist.ratesDone'); } },
 ] as const;
 
 export type CloseItemId = typeof CLOSE_CHECKLIST_ITEMS[number]['id'];
@@ -42,6 +46,16 @@ export interface CloseItem {
 
 interface DatedDoc { date?: string; status?: string; deletedAt?: unknown }
 
+/**
+ * What the records add up to on the last day of the month beside what their account holds then: open invoices and
+ * credits, open bills and credits, the value of the stock. The server works them out (monthEndAgreements.ts), since
+ * what was open on a past day needs every settlement since.
+ */
+export interface CloseAgreement { id: 'receivables' | 'payables' | 'stock'; recordsCents: number; booksCents: number }
+
+/** How many invoices and bills in another currency, open on the last day of the month, still wait for that day's rates. */
+export interface CloseRates { open: number; currencies: string[]; done: boolean }
+
 export interface CloseChecklistInput {
   month: string;
   /** Workspace home currency, used to compare foreign-currency documents with their postings. */
@@ -55,6 +69,10 @@ export interface CloseChecklistInput {
   vendorCredits?: VendorCredit[];
   journalEntries?: DatedDoc[];
   assets?: FixedAsset[];
+  /** left out where they are not known: those steps are then not in the list */
+  agreements?: readonly CloseAgreement[];
+  /** worked out by the server, as the agreements are; left out when nothing in another currency was open */
+  rates?: CloseRates;
 }
 
 const inMonth = (date: string | undefined, month: string) => !!date && date.slice(0, 7) === month;
@@ -68,20 +86,43 @@ export function needsBankMatch(line: CloseChecklistInput['bankLines'][number]): 
   return line.status === 'pending' || !line.matchedTransactionId;
 }
 
-export function buildCloseChecklist(input: CloseChecklistInput): CloseItem[] {
+/** One record behind an item: enough to find it, and nothing somebody typed into it. */
+export interface CloseRecord { collection: string; id: string; number?: string; date?: string }
+type Found = { id?: string; number?: string; date?: string };
+export const closeRecord = (collection: string, record: unknown): CloseRecord => {
+  const { id = '', number, date } = record as Found;
+  return { collection, id, ...(number ? { number } : {}), ...(date ? { date: date.slice(0, 10) } : {}) };
+};
+const MISMATCHED = { invoice: 'invoices', bill: 'bills', 'credit-note': 'creditNotes', 'vendor-credit': 'vendorCredits' } as const;
+
+/** The records that keep each item from being done: the checklist counts these, and an app or Flo is told which they are. */
+export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | CloseAgreement['id']>, CloseRecord[]> {
+  const { month } = input;
+  const end = monthEnd(month);
+  const drafts = ([['transactions', input.transactions], ['invoices', input.invoices], ['bills', input.bills], ['journalEntries', input.journalEntries || []]] as const)
+    .flatMap(([collection, rows]) => (rows as DatedDoc[]).filter(d => d.status === 'draft' && !d.deletedAt && inMonth(d.date, month)).map(d => closeRecord(collection, d)));
+  const posted = input.transactions.filter(t => isPostable(t) && inMonth(t.date, month));
+  const cutoff = addDaysYMD(end, -60);
+  const isOld = (d: Invoice | Bill) => isOpenInvoice(d) && calculateAmountDue(d) > 0
+    && (!d.date || d.date.slice(0, 10) <= end) && !!d.dueDate && !!openDueDay(d) && openDueDay(d) < cutoff;
+  return {
+    drafts,
+    categorize: posted.filter(t => (t.lines || []).some(l => !l.accountId || l.accountId === 'uncategorized')).map(t => closeRecord('transactions', t)),
+    reconcile: closeBankLines(input.bankLines, month).filter(needsBankMatch).map(line => closeRecord('bankLines', line)),
+    anomalies: posted.filter(t => t.status === 'flagged').map(t => closeRecord('transactions', t)),
+    aging: [...input.invoices.filter(isOld).map(d => closeRecord('invoices', d)), ...input.bills.filter(isOld).map(d => closeRecord('bills', d))],
+    depreciation: (input.assets || []).filter(a => a.status !== 'disposed' && depreciationThrough(a, month) > (a.accumulatedDepreciationCents || 0)).map(a => ({ collection: 'assets', id: a.id })),
+    postings: postingMismatchesThrough(input, end).map(m => ({ collection: MISMATCHED[m.kind], id: m.id, ...(m.number ? { number: m.number } : {}) })),
+  };
+}
+
+export function buildCloseChecklist(input: CloseChecklistInput, records = closeChecklistRecords(input)): CloseItem[] {
   const { month } = input;
   const end = monthEnd(month);
   const title = (id: CloseItemId) => CLOSE_CHECKLIST_ITEMS.find(i => i.id === id)!.title;
-  const isDraft = (d: DatedDoc) => d.status === 'draft' && !d.deletedAt && inMonth(d.date, month);
-
-  const drafts = [...input.transactions, ...input.invoices, ...input.bills, ...(input.journalEntries || [])].filter(d => isDraft(d as DatedDoc)).length;
-
-  const posted = input.transactions.filter(t => isPostable(t) && inMonth(t.date, month));
-  const uncategorized = posted.filter(t => (t.lines || []).some(l => !l.accountId || l.accountId === 'uncategorized')).length;
-
-  const bankInMonth = closeBankLines(input.bankLines, month);
-  const unmatched = bankInMonth.filter(needsBankMatch).length;
-  const countedBankLines = bankInMonth.length;
+  const drafts = records.drafts.length, uncategorized = records.categorize.length, unmatched = records.reconcile.length;
+  const flagged = records.anomalies.length, old = records.aging.length, undepreciated = records.depreciation.length, mismatches = records.postings;
+  const countedBankLines = closeBankLines(input.bankLines, month).length;
 
   let balance = 0;
   for (const t of input.transactions) {
@@ -89,42 +130,43 @@ export function buildCloseChecklist(input: CloseChecklistInput): CloseItem[] {
     for (const l of t.lines || []) balance += lineAmount(l, t, input.baseCurrency);
   }
 
-  const flagged = posted.filter(t => t.status === 'flagged').length;
-
-  const cutoff = addDaysYMD(end, -60);
-  const isOld = (d: Invoice | Bill) => isOpenInvoice(d) && calculateAmountDue(d) > 0
-    && (!d.date || d.date.slice(0, 10) <= end) && !!d.dueDate && d.dueDate.slice(0, 10) < cutoff;
-  const old = input.invoices.filter(isOld).length + input.bills.filter(isOld).length;
-
-  const mismatches = postingMismatchesThrough(input, end);
-
-  const undepreciated = (input.assets || []).filter(a => a.status !== 'disposed' && depreciationThrough(a, month) > (a.accumulatedDepreciationCents || 0)).length;
-
   return [
     { id: 'drafts', title: title('drafts'), count: drafts,
       status: drafts ? 'blocker' : 'done',
-      detail: drafts ? (drafts === 1 ? booksWords.t('closeChecklist.1DraftDatedMonthPost') : booksWords.t('closeChecklist.draftsDatedMonthPostRe', { drafts })) : booksWords.t('closeChecklist.noDraftsDatedMonth') },
+      detail: drafts ? (drafts === 1 ? booksShared.t('closeChecklist.1DraftDatedMonthPost') : booksShared.t('closeChecklist.draftsDatedMonthPostRe', { drafts })) : booksShared.t('closeChecklist.noDraftsDatedMonth') },
     { id: 'categorize', title: title('categorize'), count: uncategorized,
       status: uncategorized ? 'attention' : 'done',
-      detail: uncategorized ? (uncategorized === 1 ? booksWords.t('closeChecklist.1TransactionWithoutAccount') : booksWords.t('closeChecklist.transactionsWithoutAccount', { uncategorized })) : booksWords.t('closeChecklist.allTransactionsHaveAccount') },
+      detail: uncategorized ? (uncategorized === 1 ? booksShared.t('closeChecklist.1TransactionWithoutAccount') : booksShared.t('closeChecklist.transactionsWithoutAccount', { uncategorized })) : booksShared.t('closeChecklist.allTransactionsHaveAccount') },
     { id: 'reconcile', title: title('reconcile'), count: unmatched,
       status: unmatched ? 'attention' : 'done',
-      detail: countedBankLines === 0 ? (input.bankLines.some(l => inMonth(l.date, month)) ? booksWords.t('closeChecklist.noBankLinesLeftMatch') : booksWords.t('closeChecklist.noBankLinesMonth')) : unmatched ? (unmatched === 1 ? booksWords.t('closeChecklist.1BankLineNotMatched') : booksWords.t('closeChecklist.bankLinesNotMatchedYet', { unmatched })) : (countedBankLines === 1 ? booksWords.t('closeChecklist.all1BankLineMatched') : booksWords.t('closeChecklist.allBankLinesMatched', { countedBankLines })) },
+      detail: countedBankLines === 0 ? (input.bankLines.some(l => inMonth(l.date, month)) ? booksShared.t('closeChecklist.noBankLinesLeftMatch') : booksShared.t('closeChecklist.noBankLinesMonth')) : unmatched ? (unmatched === 1 ? booksShared.t('closeChecklist.1BankLineNotMatched') : booksShared.t('closeChecklist.bankLinesNotMatchedYet', { unmatched })) : (countedBankLines === 1 ? booksShared.t('closeChecklist.all1BankLineMatched') : booksShared.t('closeChecklist.allBankLinesMatched', { countedBankLines })) },
     { id: 'trial-balance', title: title('trial-balance'), count: balance === 0 ? 0 : 1,
       status: balance === 0 ? 'done' : 'blocker',
-      detail: balance === 0 ? booksWords.t('closeChecklist.debitsEqualCreditsThroughEnd') : booksWords.t('closeChecklist.outBalanceCentsThroughEnd', { balance: formatMoney(balance, input.baseCurrency) }) },
+      detail: balance === 0 ? booksShared.t('closeChecklist.debitsEqualCreditsThroughEnd') : booksShared.t('closeChecklist.outBalanceCentsThroughEnd', { balance: formatMoney(balance, input.baseCurrency) }) },
     { id: 'anomalies', title: title('anomalies'), count: flagged,
       status: flagged ? 'attention' : 'done',
-      detail: flagged ? (flagged === 1 ? booksWords.t('closeChecklist.1FlaggedTransactionReview') : booksWords.t('closeChecklist.flaggedTransactionsReview', { flagged })) : booksWords.t('closeChecklist.noFlaggedTransactions') },
+      detail: flagged ? (flagged === 1 ? booksShared.t('closeChecklist.1FlaggedTransactionReview') : booksShared.t('closeChecklist.flaggedTransactionsReview', { flagged })) : booksShared.t('closeChecklist.noFlaggedTransactions') },
     { id: 'aging', title: title('aging'), count: old,
       status: old ? 'attention' : 'done',
-      detail: old ? (old === 1 ? booksWords.t('closeChecklist.1InvoiceBillMoreThan', { end }) : booksWords.t('closeChecklist.invoicesBillsMoreThan60', { old, end })) : booksWords.t('closeChecklist.noCurrentlyUnpaidDocumentMore', { end }) },
+      detail: old ? (old === 1 ? booksShared.t('closeChecklist.1InvoiceBillMoreThan', { end }) : booksShared.t('closeChecklist.invoicesBillsMoreThan60', { old, end })) : booksShared.t('closeChecklist.noCurrentlyUnpaidDocumentMore', { end }) },
     { id: 'depreciation', title: title('depreciation'), count: undepreciated,
       status: undepreciated ? 'attention' : 'done',
-      detail: undepreciated ? (undepreciated === 1 ? booksWords.t('closeChecklist.1FixedAssetNotDepreciated') : booksWords.t('closeChecklist.fixedAssetsNotDepreciatedThrough', { undepreciated })) : booksWords.t('closeChecklist.fixedAssetsDepreciatedThroughMonth') },
+      detail: undepreciated ? (undepreciated === 1 ? booksShared.t('closeChecklist.1FixedAssetNotDepreciated') : booksShared.t('closeChecklist.fixedAssetsNotDepreciatedThrough', { undepreciated })) : booksShared.t('closeChecklist.fixedAssetsDepreciatedThroughMonth') },
     { id: 'postings', title: title('postings'), count: mismatches.length,
       status: mismatches.length ? 'attention' : 'done',
-      detail: mismatches.length ? (mismatches.length === 1 ? booksWords.t('closeChecklist.1DocumentWhoseLedgerEntry') : booksWords.t('closeChecklist.documentsWhoseLedgerEntryMissing', { count: mismatches.length })) : booksWords.t('closeChecklist.everyInvoiceBillCreditNote') },
+      detail: mismatches.length ? (mismatches.length === 1 ? booksShared.t('closeChecklist.1DocumentWhoseLedgerEntry') : booksShared.t('closeChecklist.documentsWhoseLedgerEntryMissing', { count: mismatches.length })) : booksShared.t('closeChecklist.everyInvoiceBillCreditNote') },
+    ...(input.agreements ?? []).map(({ id, recordsCents, booksCents }): CloseItem => {
+      const agrees = recordsCents === booksCents, money = (cents: number) => formatMoney(cents, input.baseCurrency);
+      return {
+        id, title: title(id), count: agrees ? 0 : 1, status: agrees ? 'done' : 'attention',
+        detail: agrees ? booksShared.t('closeChecklist.bothSay', { amount: money(booksCents), end })
+          : booksShared.t(`closeChecklist.${id}Differ`, { records: money(recordsCents), books: money(booksCents), difference: money(booksCents - recordsCents), end }),
+      };
+    }),
+    ...(input.rates ? [input.rates].map(({ open, currencies, done }): CloseItem => ({
+      id: 'rates', title: title('rates'), count: done ? 0 : open, status: done ? 'done' : 'attention',
+      detail: done ? booksShared.t('closeChecklist.ratesPosted', { end }) : booksShared.t('closeChecklist.ratesMissing', { count: open, currencies: currencies.join(', '), end }),
+    })) : []),
   ];
 }
 
@@ -148,6 +190,6 @@ export function readyToClose(items: Array<Pick<CloseItem, 'status' | 'title' | '
   const blocker = items.find(i => i.status === 'blocker');
   if (blocker) return { ready: false, reason: blocker.detail };
   const unsigned = items.filter(i => i.status === 'attention' && !signOffs[i.id]);
-  if (unsigned.length) return { ready: false, reason: booksWords.t('closeChecklist.reviewSignOff', { unsigned: unsigned.map(i => i.title).join(', ') }) };
+  if (unsigned.length) return { ready: false, reason: booksShared.t('closeChecklist.reviewSignOff', { unsigned: unsigned.map(i => i.title).join(', ') }) };
   return { ready: true };
 }

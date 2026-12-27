@@ -13,7 +13,7 @@ import {
 import type { EmailTemplateKey, EmailTemplates, TemplateLanguage } from '../../../lib/emailTemplates';
 import { normalizeReminderSettings } from '../../../lib/reminders';
 import { approvalLimitUnits, normalizeInvoiceApproval, normalizePoApproval, parseApprovalLimit } from '../../../lib/invoiceApproval';
-import { DEFAULT_BILL_LIMIT_CENTS } from '../../../lib/billApproval';
+import { DEFAULT_BILL_LIMIT_CENTS, raisedClaimsWait } from '../../../lib/billApproval';
 import { getCurrencyDivisor, parseAmountToCents } from '../../../lib/moneyFormat';
 import { formatCurrency } from '../../../lib/utils';
 import { settingsWords } from '../../../locales/areas/settings';
@@ -97,6 +97,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
   // N-11: the bill limit's *stored* value (0 = none stored): an empty box means the default,
   // so a save that never touched bills does not write a billThresholdCents that was not there.
   const [billLimitText, setBillLimitText] = useState(() => billLimitUnits(storedBillCents(workspace?.invoiceApproval), workspace?.currency));
+  const [claimsWait, setClaimsWait] = useState(() => raisedClaimsWait(workspace?.invoiceApproval));
   const [daysText, setDaysText] = useState(() => normalizeReminderSettings(workspace?.reminderSettings).daysAfterDue.join(', '));
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
@@ -124,7 +125,8 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
     limitText !== approvalLimitUnits(savedApproval.thresholdCents, workspace?.currency) ||
     poApproval.enabled !== savedPoApproval.enabled ||
     poLimitText !== approvalLimitUnits(savedPoApproval.thresholdCents, workspace?.currency) ||
-    billLimitText !== billLimitUnits(savedBillCents, workspace?.currency)
+    billLimitText !== billLimitUnits(savedBillCents, workspace?.currency) ||
+    claimsWait !== raisedClaimsWait(workspace?.invoiceApproval)
   );
 
   useEffect(() => (hasUnsavedEmailEdits ? registerUnsavedWorkGuard(() => true) : undefined), [hasUnsavedEmailEdits]);
@@ -201,6 +203,8 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
       poEnabled: poNext.enabled,
       poThresholdCents: poNext.thresholdCents });
     if (includeBill) settings.billThresholdCents = billTyped;
+    // said either way once it was ever chosen: a save that leaves it out keeps what is stored
+    if (!claimsWait || !raisedClaimsWait(workspace?.invoiceApproval)) settings.raisedClaimsWait = claimsWait;
     setApproval(settings);
     setLimitText(approvalLimitUnits(settings.thresholdCents, workspace?.currency));
     setPoApproval(poNext);
@@ -241,7 +245,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
                 type="button"
                 aria-pressed={lang === code}
                 onClick={() => setLang(code)}
-                className={`option-state min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold border ${lang === code ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}
+                className={`option-state btn-quiet whitespace-normal px-3 py-1.5 text-xs font-semibold ${lang === code ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}
               >
                 {TEMPLATE_LANGUAGE_LABELS[code]}
               </button>
@@ -252,7 +256,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
         <div className="flex gap-2 flex-wrap" role="tablist" aria-label={t('emailSettings.emailTemplates')}>
           {EMAIL_TEMPLATE_KEYS.map(k => (
             <button key={k} type="button" role="tab" aria-selected={key === k} onClick={() => setKey(k)}
-              className={`option-state min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold border ${key === k ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}>
+              className={`option-state btn-quiet whitespace-normal px-3 py-1.5 text-xs font-semibold ${key === k ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}>
               {TEMPLATE_LABELS[k]}{hasCustomVariant(k) ? ' ·' : ''}
             </button>
           ))}
@@ -277,8 +281,8 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
             {canEdit && (
               <div className="flex gap-2">
                 <button type="button" disabled={saving} onClick={() => void save({ emailTemplates: drafts }, t('emailSettings.emailTemplatesSaved'), templatesSectionRef.current)}
-                  className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">{t('emailSettings.saveTemplates')}</button>
-                <button type="button" onClick={resetTemplate} className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm text-[var(--text)] inline-flex items-center gap-1.5">
+                  className="btn-tonal border-0 font-bold">{t('emailSettings.saveTemplates')}</button>
+                <button type="button" onClick={resetTemplate} className="btn-tonal px-3 gap-1.5 font-normal">
                   <RotateCcw className="w-4 h-4" aria-hidden="true" /> {t('emailSettings.useDefault')}
                 </button>
               </div>
@@ -323,7 +327,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
           </span>
         </label>
         {canEdit && (
-          <button type="button" disabled={saving} onClick={saveReminders} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">{t('emailSettings.saveAutomaticEmails')}</button>
+          <button type="button" disabled={saving} onClick={saveReminders} className="btn-tonal border-0 font-bold">{t('emailSettings.saveAutomaticEmails')}</button>
         )}
         {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.ownersAccountantsChangeTheseSettings')}</p>}
       </section>
@@ -390,11 +394,16 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
                 return t('emailSettings.billAboveCannotBePaid', { amount, defaultAmount: formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency) });
               })()}
             </p>
+            <label htmlFor={`${formId}-raised-claims`} className="flex min-h-11 items-center gap-2 text-sm text-[var(--text)]">
+              <input id={`${formId}-raised-claims`} type="checkbox" disabled={!canEdit} checked={claimsWait} onChange={e => setClaimsWait(e.target.checked)} />
+              {t('emailSettings.raisedClaimsWait')}
+            </label>
+            <p className="text-xs text-[var(--muted)]">{t('emailSettings.raisedClaimsWaitHint')}</p>
             {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.onlyOwnerChangesLimits')}</p>}
           </div>
 
           {canEdit && (
-            <button type="button" disabled={saving} onClick={saveApproval} className="min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">{t('emailSettings.saveApprovalRule')}</button>
+            <button type="button" disabled={saving} onClick={saveApproval} className="btn-primary border-0 font-bold">{t('emailSettings.saveApprovalRule')}</button>
           )}
           {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.ownersAccountantsChangeTheseSettings')}</p>}
         </div>

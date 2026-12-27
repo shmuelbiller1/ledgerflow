@@ -34,6 +34,13 @@ export interface SandboxReviewOptions {
   recording?: Pick<EntryOrigin, 'app' | 'appId' | 'through' | 'switchedOnBy'> & { via: 'app_record' | 'flo_record'; recordedAlone?: boolean };
   /** Runs in the same transaction only after the selected steps are saved, so bookkeeping such as the day total stays with saved work. */
   afterAccepted?: (runner: Runner, acceptedIds: readonly string[]) => Promise<void>;
+  /** An app's `add-batch` that is only tried: everything runs, a draft is opened when there is none, and the transaction is undone. */
+  tryOut?: boolean;
+}
+
+/** Ends a try-out: thrown inside the transaction, so nothing of it stays, and caught by `trySteps`. */
+class TriedOut extends Error {
+  constructor(readonly steps: StoredStep[]) { super('Tried out'); }
 }
 
 export interface SandboxReview extends Omit<ReviewResponse, 'steps'> {
@@ -545,7 +552,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     const workspace = await requireLiveAccess(batch, user, binding.workspaceId);
     rememberPlanAccounts(workspace, await planAccountsOf(db, binding.workspaceId, batch.runner));
     const actor = { user, workspace, workspaceId: binding.workspaceId, sandboxId: id };
-    if (!await lockBinding(batch.runner, binding)) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
+    if (!await lockBinding(batch.runner, binding) && !(options?.tryOut && await createBinding(batch.runner, binding, true) === 'created')) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
     // Inside this transaction: a switch turned off, a limit lowered or a grant revoked meanwhile stops the record.
     if (options?.guard) await options.guard(batch.runner);
     if (execution) {
@@ -606,6 +613,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
           }
         }
       });
+      if (options?.tryOut) throw new TriedOut((await stepsOf(batch.runner, id)).filter(step => step.preview.submittedDraft === draftId));
       result = response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
     } else if (intent.kind === 'review') {
       await rebuild(batch, actor, active, false);
@@ -635,6 +643,17 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     if (!committed) await handoff.restoreHandoffClaims(db, handoffGuard).catch(() => { /* the claim expires on its own */ });
     throw error;
   }
+}
+
+/** What an app's steps would be as a draft, in order, each seeing the ones before it. Refuses as the real call does; keeps nothing. */
+export async function trySteps(req: Request, scope: Scope, intent: Extract<SandboxReviewIntent, { kind: 'add-batch' }> & { draftId: string }, db: Firestore): Promise<StoredStep[]> {
+  try {
+    await reviewSandbox(req, scope, intent, db, undefined, { tryOut: true });
+  } catch (error) {
+    if (error instanceof TriedOut) return error.steps;
+    throw error;
+  }
+  return []; // not reached: a try-out always ends above
 }
 
 /**

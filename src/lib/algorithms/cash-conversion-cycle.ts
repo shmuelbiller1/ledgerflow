@@ -1,7 +1,12 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { openingDebitCents } from '../accountUtils';
+import { chosenKind } from '../../areas/accounting/domain/accountKind';
+import type { ChartAccount } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { insightWords } from '../../locales/areas/insight-words';
+import { entriesOfLastDays } from '../../areas/reports/domain/bookRatios';
+
+const isStock = (acc: ChartAccount) => (chosenKind(acc) ? chosenKind(acc) === 'inventory' : `${acc.category || ''} ${acc.name || ''}`.toLowerCase().includes('inventory'));
 
 export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
   id: 'ops_1',
@@ -29,6 +34,8 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
     let cogs = 0;
     let revenue = 0;
 
+    // the balances come from every entry; sales and costs only from the days they are compared with
+    const inPeriod = new Set(entriesOfLastDays(transactions, ctx.asOfDate, periodDays));
     transactions.forEach(tx => {
        if (!isPostable(tx)) return;
        let hasRelevantLine = false;
@@ -36,18 +43,18 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
           const amt = lineAmount(l, tx, ctx.reportingCurrency);
           accountBalances[l.accountId] = (accountBalances[l.accountId] || 0) + amt;
           
-          if (accounting.isCOGS(l.accountId)) {
+          if (inPeriod.has(tx) && accounting.isCOGS(l.accountId)) {
             // PR-054: COGS is a debit (positive); a reversal credit reduces it.
             cogs += amt;
             hasRelevantLine = true;
           }
-          if (accounting.isRevenue(l.accountId)) {
+          if (inPeriod.has(tx) && accounting.isRevenue(l.accountId)) {
             // PR-054: revenue is a credit (negative); negate so credit notes reduce revenue.
             revenue += -amt;
             hasRelevantLine = true;
           }
           const acc = accounts.find(a => a.id === l.accountId);
-          const isInventory = acc && accounting.isAsset(acc.id) && ((acc.category || '').toLowerCase().includes('inventory') || (acc.name || '').toLowerCase().includes('inventory'));
+          const isInventory = acc && accounting.isAsset(acc.id) && isStock(acc);
           if (isInventory || accounting.isAR(l.accountId) || accounting.isAP(l.accountId)) {
             hasRelevantLine = true;
           }
@@ -62,7 +69,7 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
 
     accounts.forEach(acc => {
       const bal = accountBalances[acc.id] || 0;
-      const isInventory = accounting.isAsset(acc.id) && ((acc.category || '').toLowerCase().includes('inventory') || (acc.name || '').toLowerCase().includes('inventory'));
+      const isInventory = accounting.isAsset(acc.id) && isStock(acc);
 
       if (isInventory) inventory += bal;
       else if (accounting.isAR(acc.id)) ar += bal;

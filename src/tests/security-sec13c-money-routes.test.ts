@@ -33,7 +33,7 @@ import { assetDisposalRouter } from '../server/routes/assetDisposalRoutes';
 import { assetTransferRouter } from '../server/routes/assetTransferRoutes';
 import { placeInServiceRouter } from '../server/routes/placeInServiceRoutes';
 import { landedCostRouter } from '../server/routes/landedCostRoutes';
-import { registerStockClosingRoutes } from '../server/routes/stockClosingRoutes';
+import { registerStockClosingRoutes } from '../areas/stock/routes/stockClosingRoutes';
 import { payRunRouter } from '../server/routes/payRunRoutes';
 import { payrollImportRouter } from '../server/routes/payrollImportRoutes';
 import { registerTransactionBulkRoutes } from '../server/routes/transactions/bulkRoutes';
@@ -63,7 +63,7 @@ import {
   inventoryLandedCostCommand,
   inventoryLandedCostUndoCommand,
   inventoryStockClosingCommand,
-} from '../server/commands/inventory';
+} from '../areas/stock/commands/inventory';
 import {
   bankLinePayCommand,
   bankLineSplitCommand,

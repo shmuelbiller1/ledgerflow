@@ -169,7 +169,8 @@ export async function openOperationsScreen(
       await page.getByRole('button', { name: /^(Compare|השוואה)$/ }).press('Enter');
       break;
     case 'PayrollView':
-      await page.getByRole('button', { name: /Employee Directory/ }).press('Enter');
+      // 390/light is in Hebrew once its words have arrived
+      await page.getByRole('button', { name: /Employee Directory|רשימת העובדים/ }).press('Enter');
       break;
     case 'ExpenseBillCategories':
       await page.locator('button[aria-controls="expense-category-account-list"]').press('Enter');

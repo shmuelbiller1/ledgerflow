@@ -9,12 +9,12 @@ export function featureRoleCanEdit(role: string | null | undefined): boolean {
 }
 
 const RECORD_ACTIONS: Partial<Record<FeatureActionId, NewRecordType>> = {
-  newInvoice: 'invoice', newBill: 'bill', newCustomer: 'customer', newVendor: 'vendor', journalEntry: 'journalEntry',
+  newInvoice: 'invoice', newBill: 'bill', newBills: 'bills', newCustomer: 'customer', newVendor: 'vendor', journalEntry: 'journalEntry',
 };
 
 export function actionDestinationTab(actionId: FeatureActionId): string {
   const record = RECORD_ACTIONS[actionId];
-  if (record) return record === 'invoice' || record === 'customer' ? 'sales' : record === 'bill' || record === 'vendor' ? 'purchases' : 'ledger';
+  if (record) return record === 'invoice' || record === 'customer' ? 'sales' : record === 'bill' || record === 'bills' || record === 'vendor' ? 'purchases' : 'ledger';
   if (actionId === 'recordExpense') return 'transactions';
   if (actionId === 'importBank') return 'banking';
   if (actionId === 'bringBooks') return 'settings';
@@ -83,7 +83,7 @@ export function canUseFeature(
 
 /** Bookmarkable actions from the catalog: validated before a bookmark is saved or opened. */
 export const FEATURE_ACTION_IDS: readonly FeatureActionId[] = [
-  'newInvoice', 'newBill', 'newCustomer', 'newVendor', 'journalEntry', 'recordExpense',
+  'newInvoice', 'newBill', 'newBills', 'newCustomer', 'newVendor', 'journalEntry', 'recordExpense',
   'importBank', 'reconcile', 'estimateToInvoice', 'bringBooks', 'severalCompanies', 'whoOwesMe', 'whoDoIOwe',
 ];
 

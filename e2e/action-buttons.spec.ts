@@ -16,11 +16,11 @@ test('audited controls either navigate, describe selection or explain why they a
     const transactions=[{id:'probe',date:'2026-10-01',type:'actual',status:'posted',totalAmountCents:1000,lines:[{accountId:'revenue',accountName:'Revenue',category:'Revenue',amountCents:-1000,project:'בית Project',debitCents:0,creditCents:1000}]}];
     const projectProps={projects:[],filteredProjects:[],transactions:[],projectStats:{},projectVendors:[],activeSubTab:'list',selectedProject:{id:'p',name:'בית Project',status:'active'},searchTerm:'',loading:false,newProject:{},formId:()=> 'probe',withOccurrenceKeys:()=>[]};
     const host=document.createElement('div');host.id='action-probe';host.style.cssText='position:fixed;inset:0;z-index:999999;overflow:auto;background:var(--surface);color:var(--text);padding:12px';document.body.append(host);
-    const views=[['Pricing',pricing.PricingPage,{}],['Consolidation',consolidation.default,{}],['Tax',tax.default,{}],['Profit',profit.default,{transactions,formatCurrency:String}],['Developer',developer.default,{}],['Projects',projects.ProjectsView,projectProps],['Audit',audit.default,{}],['Periods',fiscal.default,{}],['Stress',stress.StressTestPanel,{model:{simulatedLogs:[],liveErrors:[],setSimulatedLogs:()=>{},handleTriggerStressEvent:()=>{}}}]];
+    const views=[['Pricing',pricing.PricingPage,{}],['Consolidation',consolidation.default,{}],['Tax',tax.default,{}],['Profit',profit.default,{transactions,partial:true,formatCurrency:String}],['Developer',developer.default,{}],['Projects',projects.ProjectsView,projectProps],['Audit',audit.default,{}],['Periods',fiscal.default,{}],['Stress',stress.StressTestPanel,{model:{simulatedLogs:[],liveErrors:[],setSimulatedLogs:()=>{},handleTriggerStressEvent:()=>{}}}]];
     d.default.createRoot(host).render(React.createElement(React.Fragment,null,...views.map(([name,component,props])=>React.createElement('section',{'aria-label':name,key:name},React.createElement(component,props)))));
   });
   const probe=page.locator('#action-probe');
-  for(const name of ['Export Report','Fiscal Export','Expand chart','Export project rows','Add address','Generate Brief']){
+  for(const name of ['Export Report','Fiscal Export','Export project rows','Add address','Generate Brief']){
     const button=probe.getByRole('button',{name,exact:true});await expect(button).toBeDisabled();
     const description=await button.getAttribute('aria-describedby');
     await expect(probe.locator(`#${description}`)).toContainText(/not available|unavailable/);

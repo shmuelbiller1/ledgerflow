@@ -14,6 +14,7 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { allServerFiles } from '../../scripts/source-sets.mjs';
 import PDFDocument from 'pdfkit';
 import { generateDocumentPdf } from '../server/services/pdfService';
 import { drawReportFooters, drawReportHeader, FRAME_FOOTER_SPACE } from '../server/services/pdfFrame';
@@ -66,15 +67,13 @@ const footers = (pageHeight: number, margin: number) => {
   return pages.map(p => lineAt(p, fy).join(' '));
 };
 
-const SERVER = path.join(process.cwd(), 'src/server');
-const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
-  const full = path.join(dir, e.name);
-  return e.isDirectory() ? walk(full) : /\.ts$/.test(e.name) ? [full] : [];
-});
+const serverFiles = () => allServerFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+  .filter(file => /\.ts$/.test(file))
+  .map(file => path.join(process.cwd(), file));
 
 describe('C-88: one header and footer on every server PDF', () => {
   test('source: every server file that creates a PDF draws the shared header and footer, or is exempt with a reason', () => {
-    const creators = walk(SERVER).filter(f => /new PDFDocument\(/.test(fs.readFileSync(f, 'utf8'))).map(f => path.relative(process.cwd(), f).split(path.sep).join('/'));
+    const creators = serverFiles().filter(f => /new PDFDocument\(/.test(fs.readFileSync(f, 'utf8'))).map(f => path.relative(process.cwd(), f).split(path.sep).join('/'));
     assert.deepEqual([...creators].sort((a, b) => a.localeCompare(b)), ['src/server/services/chequePdf.ts', 'src/server/services/deliveryNotePdf.ts', 'src/server/services/payslipPdf.ts', 'src/server/services/pdfService.ts'],
       'a new server PDF must join the frame (pdfFrame.ts) or be added to UNFRAMED with its reason');
     for (const file of creators) {

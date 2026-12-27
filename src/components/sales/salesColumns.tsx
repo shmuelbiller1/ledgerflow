@@ -9,6 +9,7 @@ import type { Customer, Invoice, Payment } from '../../types';
 import type { InvoiceApprovalSettings } from '../../lib/invoiceApproval';
 import { cn, formatCurrency, formatDate, getLocalDateISO, parseLocalDate, safeConfirm } from '../../lib/utils';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { daysOverdue } from '../../lib/aging';
 import { estimateDeposits } from '../../lib/advancePayments';
 import { applyEstimateDeposits } from '../../services/depositActions';
 import { spreadProgress } from '../../lib/prepaidSchedule';
@@ -216,7 +217,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onEditInvoice(inv)}
-                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
+                className="btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]"
                 title={salesWords.t('invoiceRecordPage.editInvoice')}
                 aria-label={salesWords.t('invoiceModal.editInvoice', { number: inv.number || '' }).trim()}
               >
@@ -227,7 +228,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onOpenPayment(inv)}
-                className="p-2.5 bg-[var(--brass)] text-[var(--on-brass)] rounded-lg hover:bg-[var(--brass-hover)] transition-colors shadow-sm"
+                className="btn-primary btn-icon min-h-0 min-w-0 inline-block border-0 p-2.5 rounded-lg text-base font-normal shadow-sm"
                 title={salesWords.t('salesColumns.receivePayment')}
                 aria-label={salesWords.t('salesColumns.receivePaymentInvoice', { number: inv.number || inv.id })}
               >
@@ -238,7 +239,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => void applyEstimateDeposits(currentWorkspaceId || '', inv, deposit.waiting, due)}
-                className="px-3 py-2 text-xs font-semibold text-[var(--pos)] border border-[var(--pos)]/30 rounded-lg hover:bg-[var(--pos)]/10"
+                className="btn-tonal min-h-0 min-w-0 inline-block border-[var(--pos)]/30 bg-transparent px-3 py-2 rounded-lg text-xs font-semibold text-[var(--pos)] whitespace-normal hover:bg-[var(--pos)]/10"
                 aria-label={salesWords.t('salesColumns.applyEstimatesDepositInvoice', { number: inv.number || '' }).trim()}
               >
                 {salesText('action.applyDeposit', 'Apply deposit')} {formatCurrency(Math.min(deposit.unappliedCents, due), inv.currency)}
@@ -251,7 +252,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                   if (safeConfirm(salesWords.t('salesColumns.undoSpreadInvoiceItsMonthly', { number: inv.number || '' }))
                     && await undoSpreadRequest('invoice', currentWorkspaceId || '', inv.id)) toast.success(salesWords.t('salesColumns.spreadUndone'));
                 }}
-                className="px-3 py-2 text-xs text-[var(--muted)] hover:text-[var(--text)] rounded-xl"
+                className="btn-quiet min-h-0 min-w-0 inline-block border-0 px-3 py-2 rounded-xl text-xs font-normal whitespace-normal"
                 aria-label={salesWords.t('salesColumns.undoSpreadInvoice', { number: inv.number || '' }).trim()}
               >
                 {salesText('action.undoSpread', 'Undo spread')}
@@ -260,7 +261,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onSpreadInvoice(inv)}
-                className="px-3 py-2 text-xs text-[var(--brass-text)] hover:underline rounded-lg"
+                className="btn-quiet min-h-0 min-w-0 inline-block border-0 px-3 py-2 rounded-lg text-xs font-normal text-[var(--brass-text)] whitespace-normal hover:underline"
                 title={salesWords.t('salesColumns.incomeEarnedOverTimeSubscription')}
                 aria-label={salesWords.t('salesColumns.spreadInvoiceOverMonths', { number: inv.number || '' }).replace('  ', ' ')}
               >
@@ -271,19 +272,18 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onReverseWriteOff(inv)}
-                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--brass-text)] transition-colors"
+                className="btn-tonal btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--brass-text)]"
                 title={salesWords.t('salesColumns.customerPaidAfterAllReverse')}
                 aria-label={salesWords.t('salesColumns.reverseBadDebtWriteOff')}
               >
                 <Undo2 aria-hidden="true" size={15} />
               </button>
             )}
-            {canEditContacts && inv.status !== 'draft' && (inv.status === 'overdue' || (inv.status !== 'paid' && inv.status !== 'void' && differenceInDays(new Date(), parseLocalDate(inv.dueDate)) > 0)) && (
+            {canEditContacts && inv.status !== 'draft' && (inv.status === 'overdue' || (inv.status !== 'paid' && inv.status !== 'void' && daysOverdue(inv, getLocalDateISO()) > 0)) && (
               <button
                 type="button"
                 onClick={() => onWriteOffInvoice(inv)}
-                className="p-2.5 bg-[var(--neg)]/10 border border-[var(--neg)]/30 rounded-lg text-[var(--neg)] hover:border-[var(--neg)] transition-colors"
-                title={salesWords.t('salesColumns.writeOffBadDebt')}
+                className="btn-danger btn-icon min-h-0 min-w-0 inline-block bg-[var(--neg)]/10 border-[var(--neg)]/30 p-2.5 rounded-lg text-base font-normal"
                 aria-label={salesWords.t('salesColumns.writeOffInvoice', { number: inv.number || inv.id })}
               >
                 <Ban aria-hidden="true" size={15} />
@@ -293,7 +293,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onEmailInvoice(inv)}
-                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
+                className="btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]"
                 title={salesWords.t('salesColumns.emailInvoiceReminderSeeEmails')}
                 aria-label={salesWords.t('salesColumns.emailInvoice')}
               >
@@ -303,7 +303,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             <button
               type="button"
               onClick={() => onPreviewPdf(inv)}
-              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
+              className="btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]"
               title={salesWords.t('invoiceModalOptionsAndFooter.previewPdf')}
               aria-label={salesWords.t('invoiceModalOptionsAndFooter.previewPdf')}
             >
@@ -312,7 +312,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             <button
               type="button"
               onClick={() => downloadDocumentPdf('invoice', inv.id, currentWorkspaceId || 'default', `invoice_${inv.number || inv.id}.pdf`)}
-              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
+              className="btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]"
               title={salesWords.t('invoiceModalOptionsAndFooter.downloadPdf')}
               aria-label={salesWords.t('salesColumns.downloadPdfInvoice', { number: inv.number || inv.id })}
             >
@@ -326,7 +326,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 const { type: _type, recurringInterval: _interval, ...fields } = freshCopy(inv);
                 onDuplicateInvoice({ ...fields, ...(inv.type === 'recurring' ? {} : { type: inv.type }), date: getLocalDateISO(), status: 'draft' });
               }}
-              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
+              className="btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]"
               title={salesWords.t('salesColumns.duplicateAsNewDraft')}
               aria-label={salesWords.t('salesColumns.duplicateAsNewDraft')}
             >
@@ -342,7 +342,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                   await onVoidInvoice(inv);
                 }
               }}
-              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--muted)] hover:text-[var(--neg)] transition-all"
+              className="btn-danger btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-xl text-base font-normal text-[var(--muted)] hover:border-[var(--line)] hover:text-[var(--neg)]"
               title={salesWords.t('salesColumns.voidInvoice')}
               aria-label={salesWords.t('salesColumns.voidInvoice')}
             >
@@ -399,7 +399,7 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
                     e.stopPropagation();
                     inBackground(updateEntity('customers', cust.id, { noReminders: !cust.noReminders }, cust.noReminders ? salesWords.t('salesColumns.automaticReminders', { name: cust.name }) : salesWords.t('salesColumns.noAutomaticReminders', { name: cust.name })));
                   }}
-                  className="option-state flex items-center gap-1.5 min-h-11 rounded-lg border border-transparent px-2 text-xs font-medium uppercase tracking-widest text-[var(--muted)] hover:text-[var(--text)]"
+                  className="option-state btn-quiet min-h-11 gap-1.5 px-2 text-xs font-medium uppercase tracking-widest"
                   aria-pressed={!cust.noReminders}
                   title={salesWords.t('salesColumns.automaticPaymentRemindersSettingsEmails')}
                 >
@@ -469,7 +469,7 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
                   e.stopPropagation();
                   onEnterInvoice(cust);
                 }}
-                className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-[var(--pos)] hover:bg-[var(--pos)]/10 rounded-lg"
+                className="btn-quiet btn-icon text-[var(--pos)]"
                 title={salesWords.t('sales.enterInvoice')}
                 aria-label={salesWords.t('sales.enterInvoice2', { name: cust.name })}
               >

@@ -17,11 +17,12 @@ import { writeServerAuditLog } from './auditLogService';
 import type { StoredStep } from '../db/pg/sandboxReviewStore';
 import type { PartnerGrantPublic } from '../../lib/agentPartnerContract';
 import type { RecordMatchesSwitchWithDaily, RecordingLimit } from '../../lib/scheduledWork';
-import { recordingLimitOn } from '../../lib/scheduledWork';
+import { automationStopped, recordingLimitOn } from '../../lib/scheduledWork';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { requestPayloadHash } from '../utils/idempotency';
 import { summarizeAmounts, type PlanAccount } from '../commands/sandboxReviewPlan';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
+import { bankLineMoney } from './bankLineService';
 import { dayRateOf } from './dayRateService';
 import {
   CORRECTION_OWN_WORK_WAIT, RECORDING_GROUPS, recordingCommandProblem, recordingGroupOf, recordingGroupsOf, recordingRuleOf,
@@ -33,6 +34,7 @@ export type PartnerRecordingMode = 'record_alone' | 'through_app';
 
 /** The live switch for one mode, or null when it is off or not whole (same rule as §20 step 3). */
 export function partnerRecordingLimit(grant: AgentGrantRecord, mode: PartnerRecordingMode, workspace: Record<string, unknown>): RecordingLimit | null {
+  if (automationStopped(workspace)) return null;
   const home = bookCurrencyFrom(workspace as never) ?? '';
   return recordingLimitOn(mode === 'record_alone' ? grant.recordAlone : grant.throughApp, home);
 }
@@ -223,6 +225,11 @@ async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredSt
       rate = validRate(named.exchangeRate);
       documentDate = isoDate(named.date) || documentDate;
     }
+  }
+  // The parts of a bank line are in the line's own money, which the step does not say.
+  if (step.command === 'reconciliations.banklinesplit') {
+    const { currency: money } = await bankLineMoney(db, { workspaceId, bankLineId: text(wrapper.id) || '-', bankAccountId: text(wrapper.bankAccountId) || undefined }, { withoutRate: true });
+    if (money && money !== home) problem = 'A bank line in another currency waits for a person';
   }
   // A customer payment has no currency of its own: it is in the currency and at the rate of the documents it pays.
   if (step.command === 'payment.receive' && !problem) {

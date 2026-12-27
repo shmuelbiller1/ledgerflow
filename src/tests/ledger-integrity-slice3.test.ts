@@ -30,8 +30,9 @@ describe('Slice 3: C-1, C-2, M-5, F-09c ledger door & RLS integrity guards', () 
     assert.ok(grid.includes('handleVoidTransaction'), 'TransactionGrid onVoid must use handleVoidTransaction');
 
     const dims = read('src/components/platform/settings/DimensionsSettings.tsx');
-    assert.ok(!dims.includes("doc(db, 'transactions'"), 'DimensionsSettings must not batch-update transactions directly');
-    assert.ok(dims.includes('/api/v1/transactions/batch'), 'DimensionsSettings must update lines via /api/v1/transactions/batch');
+    const oldLabels = read('src/areas/platform/ui/OldLabelConversion.tsx');
+    assert.ok(!(dims + oldLabels).includes("doc(db, 'transactions'"), 'the labels screen must not batch-update transactions directly');
+    assert.ok(oldLabels.includes('/api/v1/transactions/batch'), 'the labels screen must update lines via /api/v1/transactions/batch');
 
     const ops = read('src/hooks/useEntityOperations.ts');
     assert.ok(ops.includes("path === 'transactions'"), 'useEntityOperations must intercept transactions path and route to /api/v1/transactions');

@@ -1,9 +1,9 @@
-import { resolveAccountRole } from '../accountUtils';
+import { holdsMoney } from '../accountUtils';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { standardDeviation, mean } from './math';
-import { isPostable, isCashAccount, lineAmount } from '../txFilters';
+import { isPostable, lineAmount } from '../txFilters';
 import { insightWords } from '../../locales/areas/insight-words';
 
 export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
@@ -41,7 +41,7 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
 
     // Isolate authentic Cash and Cash Equivalent accounts
     accounts.forEach(acc => {
-      if (resolveAccountRole(acc) === 'cash' || isCashAccount(acc)) {
+      if (holdsMoney(acc)) {
         currentCashCents += acc.balanceCents || 0;
       }
     });
@@ -55,7 +55,7 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
       let hasCashMovement = false;
       t.lines.forEach(l => {
         const acc = accounts.find(a => a.id === l.accountId);
-        if (acc && (resolveAccountRole(acc) === 'cash' || isCashAccount(acc))) {
+        if (holdsMoney(acc)) {
           hasCashMovement = true;
           netImpact += lineAmount(l, t, ctx.reportingCurrency); // Debits increase cash (positive), credits decrease cash (negative)
         }

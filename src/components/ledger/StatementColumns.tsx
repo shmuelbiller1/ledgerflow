@@ -28,6 +28,8 @@ import type {
   StatementKind,
   StatementRow,
 } from "../../lib/reportColumns";
+import { isDebitNatureType } from "../../lib/accountUtils";
+import type { ExplainRequest } from "../../lib/reportExplain";
 import { downloadCsv, labelFilterCsvRows } from "../../lib/csvExport";
 import { isPostable, isTransactionInDateRange } from "../../lib/txFilters";
 import {
@@ -69,7 +71,7 @@ interface StatementColumnsProps {
   sortBy?: "code" | "name" | "balance";
   sortDir?: "asc" | "desc";
   onSort: (field: "code" | "name" | "balance") => void;
-  onDrillDown: (name: string, transactions: Transaction[]) => void;
+  onDrillDown: (name: string, transactions: Transaction[], explain: ExplainRequest) => void;
 }
 
 export function StatementColumns(props: StatementColumnsProps) {
@@ -201,7 +203,7 @@ export function StatementColumns(props: StatementColumnsProps) {
         : report.loading && !truncated
           ? null
           : browserFigures;
-  const drillDown = (row: StatementRow, period: ReportPeriod) =>
+  const drillDown = (row: StatementRow & { accountId: string }, period: ReportPeriod, amount: number) =>
     onDrillDown(
       // H-8: the drill-down sentence names the period for a reader; the filter below keeps ISO
       `${row.label} · ${reportDates.periodText(period.startDate, period.endDate)}`,
@@ -215,6 +217,15 @@ export function StatementColumns(props: StatementColumnsProps) {
           ) &&
           transaction.lines?.some((line) => line.accountId === row.accountId),
       ),
+      // the lines of this account in this period and under this filter, adding up to the figure clicked
+      {
+        accountIds: [row.accountId],
+        startDate: kind === "pl" ? period.startDate : undefined,
+        endDate: period.endDate,
+        expectedCents: amount,
+        sign: isDebitNatureType(accounts.find((account) => account.id === row.accountId)?.type) ? 1 : -1,
+        ...(props.labelFilter ? { labelFilter: props.labelFilter } : {}),
+      },
     );
   const exportCsv = () => {
     try {
@@ -372,7 +383,7 @@ export function StatementColumns(props: StatementColumnsProps) {
                       { key: column.period.id, className: "p-3 text-right whitespace-nowrap", content: (
                         <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{!row.heading &&
                           (row.accountId ? (
-                            <button type="button" onClick={() => drillDown(row, column.period)} className="min-h-11 underline decoration-dotted" aria-label={t('statementColumns.openLedger', { label: row.label, label2: column.period.label })}>
+                            <button type="button" onClick={() => drillDown({ ...row, accountId: row.accountId! }, column.period, amount)} className="min-h-11 underline decoration-dotted" aria-label={t('statementColumns.openLedger', { label: row.label, label2: column.period.label })}>
                               <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatMoney(amount)}</bdi>
                             </button>
                           ) : (

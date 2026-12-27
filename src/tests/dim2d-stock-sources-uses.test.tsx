@@ -19,7 +19,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
-import { stockSourcesUses, stockSourcesUsesCsv, type FlowNames } from '../lib/stockSourcesUses';
+import { stockSourcesUses, stockSourcesUsesCsv, type FlowNames } from '../areas/stock/reads/stockSourcesUses';
 import type { ItemDetails } from '../lib/stockMoves';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';

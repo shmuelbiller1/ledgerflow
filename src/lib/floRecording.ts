@@ -1,6 +1,6 @@
 import { bookCurrencyFrom } from './bookCurrency';
 import { workspaceRole } from './periodLock';
-import { recordingLimitOn, type RecordingLimit, type RecordMatchesSwitchWithDaily } from './scheduledWork';
+import { automationStopped, recordingLimitOn, type RecordingLimit, type RecordMatchesSwitchWithDaily } from './scheduledWork';
 import { RECORDING_GROUPS, recordingGroupsOf, type RecordingGroup, type RecordingWaitCode } from './recordingRules';
 
 /** Where Flo's own switch lives inside `workspace.scheduledWorkflows` (#1470 E18, E19). Written only by the server. */
@@ -18,9 +18,9 @@ export function floRecordingSwitch(workspace: Pick<Books, 'scheduledWorkflows'> 
   return stored && typeof stored === 'object' ? stored as FloRecordingSwitch : {};
 }
 
-/** What Flo may record without asking, or null. It stops the moment the person who turned it on is no longer an owner. */
+/** What Flo may record without asking, or null. It stops the moment the person who turned it on is no longer an owner, or an owner stops all of it. */
 export function floRecordingOn(workspace: Books | null | undefined): { limit: RecordingLimit; groups: readonly RecordingGroup[] } | null {
-  if (!workspace) return null;
+  if (!workspace || automationStopped(workspace)) return null;
   const stored = floRecordingSwitch(workspace);
   const limit = recordingLimitOn(stored, bookCurrencyFrom(workspace) ?? '');
   if (!limit || workspaceRole(workspace, limit.byUid) !== 'owner') return null;

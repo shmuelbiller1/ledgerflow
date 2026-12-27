@@ -1,7 +1,9 @@
 import type { Firestore, Transaction } from '../db/firestore';
-import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { FieldValue } from '../db/firestore';
-import { PLANS, planFor } from '../../lib/plans';
+import { PLANS, billingCycleOf, planFor, planPriceCents } from '../../lib/plans';
+import { addMonthsYMD } from '../../lib/calendarDate';
+import { booksAtRest } from '../../lib/scheduledWork';
+import { logger } from '../utils/logger';
 import { getShardedCounterValue } from './shardedCounterService';
 import { getStripe } from './stripeService';
 
@@ -13,6 +15,8 @@ import { getStripe } from './stripeService';
  *   changed in Stripe. The plan stays until Stripe ends the subscription (`customer.subscription.deleted`).
  * - `invoice.paid` for a monthly renewal: the plan's compute credits are topped up to the plan's amount
  *   (unused credits are not added on top; owner decision in docs/FOR_YOU.md "Plan renewal credits").
+ * - a plan paid by the year is renewed by Stripe once a year, so the nightly run tops up its credits each month
+ *   (`refillYearlyPlans`): the same credits as a plan paid by the month.
  * Each Stripe event is handled once (kept in `stripeProcessedEvents` with its outcome).
  */
 type Result = 'recorded' | 'already_processed' | 'not_found' | 'ignored';
@@ -44,16 +48,17 @@ export interface SubscriptionLike {
 
 /**
  * The plan a subscription is really paying for (Codex on #1168): its price, not the checkout's `metadata.plan`,
- * which Stripe does not change when the plan is switched in the billing portal. A monthly price equal to a paid
+ * which Stripe does not change when the plan is switched in the billing portal. A monthly or yearly price equal to a paid
  * plan's price is that plan; with no price on the subscription, the metadata; otherwise the plan is left as is.
  */
 export function subscribedPlan(sub: SubscriptionLike): string | null {
   const price = sub.items?.data?.[0]?.price;
   if (price && typeof price.unit_amount === 'number') {
-    if (price.recurring?.interval && price.recurring.interval !== 'month') return null;
+    const interval = price.recurring?.interval ?? 'month';
+    if (interval !== 'month' && interval !== 'year') return null;
     // plan prices are in US dollars: the same number in another currency is not that plan
     if (price.currency?.toLowerCase() !== 'usd') return null;
-    return PLANS.find(p => p.monthlyUsd > 0 && p.monthlyUsd * 10 ** currencyDigits('USD') === price.unit_amount)?.id ?? null;
+    return PLANS.find(p => p.monthlyUsd > 0 && planPriceCents(p, interval) === price.unit_amount)?.id ?? null;
   }
   const named = sub.metadata?.plan;
   return named && PLANS.some(p => p.id === named && p.monthlyUsd > 0) ? named : null;
@@ -73,6 +78,9 @@ async function currentSubscription(sub: SubscriptionLike): Promise<SubscriptionL
   }
 }
 
+/** What an earlier subscription left on the books: its end day and its late payment say nothing about the next one. */
+export const NO_EARLIER_SUBSCRIPTION = { currentPeriodEnd: null, paymentStatus: null } as const;
+
 export async function recordSubscriptionUpdated(db: Firestore, eventId: string, eventType: string, delivered: SubscriptionLike): Promise<Result> {
   const eventRef = db.collection('stripeProcessedEvents').doc(eventId);
   if ((await eventRef.get()).exists) return 'already_processed';
@@ -87,6 +95,7 @@ export async function recordSubscriptionUpdated(db: Firestore, eventId: string, 
       const periodEnd = isoFromUnix(sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end);
       const endsAt = sub.cancel_at_period_end ? periodEnd : isoFromUnix(sub.cancel_at);
       const known = subscribedPlan(sub);
+      const interval = sub.items?.data?.[0]?.price?.recurring?.interval;
       t.set(ws.ref, {
         subscriptionStatus: String(sub.status || 'active'),
         // a cancel booked for later: the plan stays until this date, then Stripe ends it
@@ -97,6 +106,8 @@ export async function recordSubscriptionUpdated(db: Firestore, eventId: string, 
         // `plan` is the effective meter; `subscriptionPlan` is the Stripe-side fact (never
         // written by grants), so entitlements can always tell the two apart (#1335 review).
         ...(known ? { plan: known, subscriptionPlan: known } : {}),
+        // a switch between paying by the month and by the year
+        ...(known && interval ? { billingCycle: billingCycleOf(interval) } : {}),
       }, { merge: true });
     }
     t.set(eventRef, {
@@ -107,6 +118,57 @@ export async function recordSubscriptionUpdated(db: Firestore, eventId: string, 
     });
     return ws && !stale ? 'recorded' : 'not_found';
   });
+}
+
+/**
+ * What tops the credits up to the plan's amount; unused credits are never added on top. The signed balance:
+ * an overspent (negative) balance is still topped up to the plan amount (Codex on #1168).
+ */
+async function creditsMissing(db: Firestore, t: Transaction, workspaceId: string, data: Record<string, unknown>, plan: string): Promise<number> {
+  const baseline = data.computeCreditBalance !== undefined ? Number(data.computeCreditBalance) : 0;
+  return Math.max(0, planCredits(plan) - await getShardedCounterValue(db, workspaceId, 'computeCreditBalance', baseline, t));
+}
+
+/**
+ * Whether a plan paid by the year is due its next month of credits on `today`: a month has begun, counted from the
+ * day the year started, since the last top-up. The first month of each year is left to the checkout and to Stripe's own
+ * renewal, whichever of its notices arrives first, so nobody is topped up twice for it.
+ */
+export function yearlyRefillDue(books: Record<string, unknown>, today: string): boolean {
+  if (books.billingCycle !== 'yearly' || !books.stripeSubscriptionId || books.paymentStatus === 'past_due') return false;
+  if (books.subscriptionStatus !== 'active' && books.subscriptionStatus !== 'trialing') return false;
+  const day = (value: unknown) => (typeof value === 'string' ? value.slice(0, 10) : '');
+  const paidUntil = day(books.currentPeriodEnd), upgraded = day(books.lastUpgradedAt), renewed = day(books.lastRenewedAt);
+  const last = renewed > upgraded ? renewed : upgraded;
+  if (!last || (paidUntil && paidUntil <= today)) return false;
+  const yearly = paidUntil || upgraded || last;
+  const anchor = Number(yearly.slice(8, 10));
+  const thisMonth = addMonthsYMD(today, 0, anchor);
+  const began = thisMonth <= today ? thisMonth : addMonthsYMD(today, -1, anchor);
+  return last < began && began.slice(5, 7) !== yearly.slice(5, 7);
+}
+
+/** The nightly run: tops up the plans paid by the year whose next month began. Returns how many. */
+export async function refillYearlyPlans(db: Firestore, now = new Date()): Promise<number> {
+  const today = now.toISOString().slice(0, 10);
+  const yearly = await db.collection('workspaces').where('billingCycle', '==', 'yearly').get();
+  let refilled = 0;
+  for (const { id, ref } of yearly.docs) {
+    try {
+      const done = await db.runTransaction(async t => {
+        const data = (await t.get(ref)).data() || {};
+        if (booksAtRest(data) || !yearlyRefillDue(data, today)) return false;
+        const added = await creditsMissing(db, t, id, data, String(data.subscriptionPlan || data.plan || ''));
+        t.set(ref, { ...(added > 0 ? { computeCreditBalance: FieldValue.increment(added) } : {}), lastRenewedAt: now.toISOString() }, { merge: true });
+        return true;
+      });
+      if (done) refilled += 1;
+    } catch (err) {
+      // the others still get theirs; this one is due again tomorrow
+      logger.error('Monthly credits of a yearly plan were not added', { workspaceId: id, error: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  return refilled;
 }
 
 export interface PaidInvoiceLike {
@@ -126,7 +188,7 @@ export async function recordSubscriptionRenewed(db: Firestore, eventId: string, 
   const paidPlan = renewing && !(await eventRef.get()).exists ? subscribedPlan(await currentSubscription({ id: subscriptionId })) : null;
   return db.runTransaction(async t => {
     if ((await t.get(eventRef)).exists) return 'already_processed';
-    // the first payment is the checkout, which grants already; only a monthly renewal tops up
+    // the first payment is the checkout, which grants already; only a renewal tops up
     if (invoice.billing_reason !== 'subscription_cycle' || !subscriptionId) {
       t.set(eventRef, { id: eventId, type: eventType, outcome: 'ignored', processedAt: FieldValue.serverTimestamp() });
       return 'ignored';
@@ -140,13 +202,9 @@ export async function recordSubscriptionRenewed(db: Firestore, eventId: string, 
     let added = 0;
     if (ws && ours && !claimed) {
       const plan = paidPlan ?? String(data.plan || '');
-      const grant = planCredits(plan);
-      const baseline = data.computeCreditBalance !== undefined ? Number(data.computeCreditBalance) : 0;
-      const now = await getShardedCounterValue(db, ws.id, 'computeCreditBalance', baseline, t);
+      added = await creditsMissing(db, t, ws.id, data, plan);
       // every read above, then the writes (the transaction requires that order)
       if (claimRef) t.set(claimRef, { id: `renewal_${invoice.id}`, type: 'renewal_claim', workspaceId: ws.id, eventId, processedAt: FieldValue.serverTimestamp() });
-      // the signed balance: an overspent (negative) balance is still topped up to the plan amount (Codex on #1168)
-      added = Math.max(0, grant - now);
       t.set(ws.ref, {
         ...(added > 0 ? { computeCreditBalance: FieldValue.increment(added) } : {}),
         paymentStatus: 'active',

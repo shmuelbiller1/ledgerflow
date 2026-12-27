@@ -1,0 +1,48 @@
+{
+  "en": [
+    "returned",
+    "return",
+    "rtn",
+    "rtd",
+    "nsf",
+    "non sufficient",
+    "insufficient",
+    "bounced",
+    "unpaid",
+    "dishonoured",
+    "dishonored",
+    "rejected",
+    "reversed",
+    "reversal",
+    "chargeback"
+  ],
+  "es": [
+    "devolución",
+    "devolucion",
+    "devuelto",
+    "devuelta",
+    "rechazado",
+    "rechazada",
+    "impagado",
+    "impagada"
+  ],
+  "he": [
+    "חזר",
+    "הוחזר",
+    "החזר",
+    "החזרת"
+  ],
+  "de": [
+    "rückbuchung",
+    "ruckbuchung",
+    "rücklastschrift",
+    "rucklastschrift"
+  ],
+  "fr": [
+    "impayé",
+    "impaye",
+    "rejeté",
+    "rejete",
+    "rejet"
+  ]
+}

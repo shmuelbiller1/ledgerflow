@@ -62,7 +62,7 @@ export interface YearEndPack {
   checks: YearEndChecks;
   /** the year's closing month, which the checklist covers (YYYY-MM) */
   closingMonth: string;
-  /** the checklist's items for that month, as the close screen holds them */
+  /** the checklist's items for that month, worked out here: without the comparison with the accounts, which the server makes */
   closeItems: CloseItem[];
   /** posted entries dated in the year (the pack's own "is there anything here" test) */
   entriesInYear: number;

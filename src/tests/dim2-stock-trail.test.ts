@@ -17,7 +17,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stockTrail, stockTrailSummary, type StockTrailDocs } from '../lib/stockTrail';
+import { stockTrail, stockTrailSummary, type StockTrailDocs } from '../areas/stock/reads/stockTrail';
 import type { StockMove } from '../lib/stockMoves';
 
 let before = 4;

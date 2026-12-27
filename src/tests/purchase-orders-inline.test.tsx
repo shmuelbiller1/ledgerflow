@@ -27,20 +27,27 @@ const CHANGED = 'Somebody changed this after you opened it, so nothing was saved
 const vendors = [{ id: 'paper', name: 'Paper Co' }, { id: 'ink', name: 'Ink Ltd' }] as Vendor[];
 
 let refuse = false;
+let orders: PurchaseOrder[] = [];
+let dropped = false;
+let keys: Array<string | null> = [];
 let writes: { fn: string; body: Record<string, unknown> }[] = [];
 beforeEach(() => {
   writes = [];
-  refuse = false;
+  refuse = dropped = false;
+  keys = [];
+  orders = [open, partly];
   setComponentWorkspace('owner');
   markComponentCollectionsLoaded('bills', 'vendors');
   useLedgerStore.setState({ bills: [], vendors, accounts: [] });
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     // an ordinary record is written by naming a command now, not by a table write
-    if (url.includes('/commands/record.')) {
+    if (url.includes('/commands/')) {
       const body = JSON.parse(String(init?.body || '{}'));
       const name = url.split('/commands/')[1];
       writes.push({ fn: name, body: body.input });
+      keys.push(new Headers(init?.headers).get('Idempotency-Key'));
+      if (dropped) throw new TypeError('Failed to fetch');
       if (refuse) return new Response(JSON.stringify({ status: 'error', code: 'CONFLICT', message: CHANGED }), { status: 409, headers: { 'Content-Type': 'application/json' } });
       const answer = name === 'record.save'
         ? { ok: true, data: { collection: body.input.collection, id: body.input.id, created: Boolean(body.input.create), updatedAt: new Date().toISOString() } }
@@ -49,7 +56,7 @@ beforeEach(() => {
     }
     const rpc = url.match(/\/rpc\/(lf_\w+)/);
     if (rpc) { writes.push({ fn: rpc[1], body: JSON.parse(String(init?.body || '{}')) }); return new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } }); }
-    if (url.includes('/purchaseOrders')) return new Response(JSON.stringify([open, partly].map(po => ({ id: po.id, data: po, updated_at: po.createdAt }))), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (url.includes('/purchaseOrders')) return new Response(JSON.stringify(orders.map(po => ({ id: po.id, data: po, updated_at: po.createdAt }))), { status: 200, headers: { 'Content-Type': 'application/json' } });
     return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
 });
@@ -106,9 +113,10 @@ test('goods received while a colleague changed the order: the person reads why, 
   refuse = true;
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
   await waitFor(() => assert.equal(writes.length, 1));
-  const sent = writes[0].body as { id: string; opened: Record<string, unknown> };
+  const sent = writes[0].body as { id: string; deliveriesSeen: number; lines: unknown[] };
   const shown = [open, partly].find(po => po.id === sent.id)!;
-  assert.deepEqual(sent.opened, { items: shown.items, receipts: shown.receipts ?? null, status: shown.status, updatedAt: shown.updatedAt });
+  assert.equal(writes[0].fn, 'purchaseorder.receive');
+  assert.deepEqual([sent.deliveriesSeen, sent.lines], [(shown.receipts ?? []).length, [{ poItemId: shown.items[0].id, quantity: 0.5 }]]);
   await waitFor(() => assert.ok(toasts.calls.some(call => call.text.includes(CHANGED.slice(0, -1))), JSON.stringify(toasts.calls)));
   assert.equal(quantity.value, '0.5');
   // the line only dropped: the same button saves it
@@ -117,6 +125,50 @@ test('goods received while a colleague changed the order: the person reads why, 
   assert.equal(save.disabled, false);
   await act(async () => { fireEvent.click(save); });
   await waitFor(() => assert.equal(screen.queryByLabelText(/^(Paper|Toner) .* so far/) === null, true, 'saved, so the window closes'));
+});
+
+test('a colleague was first: the window shows their delivery, keeps what was typed, and then saves', async () => {
+  const toasts = captureToasts();
+  render(<PurchaseOrdersView />);
+  await waitFor(() => assert.equal(screen.getAllByRole('button', { name: 'Receive goods' }).length, 2));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Receive goods' })[0]);
+  const quantity = screen.getByLabelText(/^(Paper|Toner) .* so far/) as HTMLInputElement;
+  fireEvent.change(quantity, { target: { value: '0.5' } });
+  const seen = (screen.getByRole('dialog').textContent ?? '').startsWith('Goods received for PO-2026-001') || /Paper/.test(quantity.labels?.[0].textContent ?? '') ? open : partly;
+  orders = orders.map(po => (po.id === seen.id ? { ...po, status: 'partially_received', receipts: [...(po.receipts ?? []), { id: 'theirs', receiptNumber: 'GR-9' } as never], items: po.items.map(item => ({ ...item, receivedQuantity: 1.25 })) } : po));
+  refuse = true;
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+  await waitFor(() => assert.match(quantity.labels?.[0].textContent ?? '', /1\.25/));
+  assert.equal(quantity.value, '0.5');
+  assert.ok(toasts.calls.length > 0);
+  refuse = false;
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+  await waitFor(() => assert.equal(writes.length, 2));
+  assert.deepEqual(writes.map(write => write.body.deliveriesSeen), [(seen.receipts ?? []).length, (seen.receipts ?? []).length + 1]);
+});
+
+test('the line drops after Save: the same delivery is sent again as the same one, a changed one by the count first seen', async () => {
+  captureToasts();
+  render(<PurchaseOrdersView />);
+  await waitFor(() => assert.equal(screen.getAllByRole('button', { name: 'Receive goods' }).length, 2));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Receive goods' })[0]);
+  const quantity = screen.getByLabelText(/^(Paper|Toner) .* so far/) as HTMLInputElement;
+  const save = async () => { await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); }); await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled, false)); };
+  fireEvent.change(quantity, { target: { value: '0.5' } });
+  dropped = true;
+  await save();
+  const [first] = writes;
+  // it had arrived: the order now shows it
+  orders = orders.map(po => (po.id === first.body.id ? { ...po, receipts: [...(po.receipts ?? []), { id: 'mine', receiptNumber: 'GR-9' } as never] } : po));
+  await save();
+  assert.equal(new Set(keys).size, 1, 'one delivery, however often it is sent');
+  assert.deepEqual(writes.at(-1), first);
+  fireEvent.change(quantity, { target: { value: '0.75' } });
+  dropped = false;
+  refuse = true;
+  await save();
+  assert.equal(new Set(keys).size, 2);
+  assert.equal(writes.at(-1)?.body.deliveriesSeen, first.body.deliveriesSeen, 'so the server can say that the first one is there');
 });
 
 test('delete only when nothing was received or billed; a viewer edits nothing', async () => {

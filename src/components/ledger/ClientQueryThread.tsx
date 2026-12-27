@@ -1,7 +1,7 @@
 import React, { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { CheckCircle2, ExternalLink, MessageCircleQuestion, Send } from 'lucide-react';
-import { cn, formatCurrency } from '../../lib/utils';
+import { cn, formatCurrency, formatDate } from '../../lib/utils';
 import { MAX_REPLY, STATUS_LABEL, replyProblem, type ClientQuery } from '../../lib/clientQueries';
 import { closeQuery, replyToQuery } from '../../services/clientQueryActions';
 import { ledgerWords } from '../../locales/areas/ledger';
@@ -78,7 +78,7 @@ export default function ClientQueryThread({ query, workspaceId, uid, role, onOpe
           {onOpenEntry && (
             <p className="text-sm font-semibold text-[var(--text)] flex flex-wrap items-center gap-x-2">
               <MessageCircleQuestion className="w-4 h-4 text-[var(--muted)] shrink-0" aria-hidden="true" />
-              <span className="tabular-nums">{query.entry?.date}</span>
+              <span className="tabular-nums">{formatDate(query.entry?.date)}</span>
               <bdi className="truncate">{query.entry?.description || t('clientQueryThread.entry')}</bdi>
               <span className="tabular-nums">{formatCurrency(query.entry?.amountCents || 0, query.entry?.currency || openBooksCurrency())}</span>
             </p>

@@ -104,7 +104,6 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
     }
   };
 
-  const button = 'inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 disabled:opacity-50';
   return (
     <section aria-label={heading} data-testid="vendor-uploads-inbox"
       className="p-3 sm:p-4 rounded-xl border border-[var(--brass-line)] dark:border-[var(--brass-line)] bg-[var(--brass-soft)] space-y-2">
@@ -133,11 +132,11 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => void download(row)} className={`${button} text-[var(--text)] border border-[var(--line)]`}
+                <button type="button" onClick={() => void download(row)} className="btn-tonal"
                   aria-label={`${purchasesText('vendorUploads.download', 'Download')} ${row.fileName}`}>
                   <Download className="w-4 h-4" aria-hidden="true" />{purchasesText('vendorUploads.download', 'Download')}
                 </button>
-                <button type="button" disabled={busy !== null} onClick={() => void accept(row)} className={`${button} bg-[var(--pos)] text-[var(--on-pos)] hover:brightness-95`}
+                <button type="button" disabled={busy !== null} onClick={() => void accept(row)} className="btn-primary"
                   aria-label={`${purchasesText('vendorUploads.accept', 'Accept as draft bill')}: ${row.fileName}`}>
                   <Check className="w-4 h-4" aria-hidden="true" />{purchasesText('vendorUploads.accept', 'Accept as draft bill')}
                 </button>
@@ -149,15 +148,15 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                         placeholder={purchasesText('vendorUploads.reason', 'Why is it rejected?')}
                         className="input-field min-h-11 rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 text-xs" />
                     </label>
-                    <button type="submit" disabled={busy !== null || !reason.trim()} className={`${button} bg-[var(--neg)] text-[var(--on-neg)] hover:brightness-95`}>
+                    <button type="submit" disabled={busy !== null || !reason.trim()} className="btn-danger">
                       {purchasesText('vendorUploads.confirmReject', 'Reject')}
                     </button>
-                    <button type="button" onClick={() => { setRejecting(null); setReason(''); }} className={`${button} text-[var(--text)]`}>
+                    <button type="button" onClick={() => { setRejecting(null); setReason(''); }} className="btn-quiet">
                       {purchasesText('vendorUploads.cancel', 'Cancel')}
                     </button>
                   </form>
                 ) : (
-                  <button type="button" disabled={busy !== null} onClick={() => { setRejecting(row.id); setReason(''); }} className={`${button} text-[var(--neg)] border border-[var(--line)]`}
+                  <button type="button" disabled={busy !== null} onClick={() => { setRejecting(row.id); setReason(''); }} className="btn-danger"
                     aria-label={`${purchasesText('vendorUploads.reject', 'Reject')}: ${row.fileName}`}>
                     <X className="w-4 h-4" aria-hidden="true" />{purchasesText('vendorUploads.reject', 'Reject')}
                   </button>

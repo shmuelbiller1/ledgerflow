@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { getLocalDateISO } from '../../lib/utils';
 import { errorMessage } from '../../lib/errorRemedies';
 import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/runCommand';
-import { COMMAND_MANIFEST } from '../../lib/commands.generated';
+import { COMMAND_MANIFEST } from '../../generated/commands';
 import { convertXeroAccounts as _convertXeroAccounts } from '../../lib/xeroAdapter';
 import { db, getIdToken } from '../../firebase';
 import { collection, query, where, getDocs } from '../../lib/db/firestore';

@@ -2,16 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-
-function collectTsFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...collectTsFiles(full));
-    else if (entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.test.ts')) out.push(full);
-  }
-  return out;
-}
+import { allServerFiles } from '../../scripts/source-sets.mjs';
 
 describe('M-4: Shared workspace membership helper guard', () => {
   // Legitimate array mutations on `members` when accepting an invite or removing a deleted account:
@@ -24,11 +15,11 @@ describe('M-4: Shared workspace membership helper guard', () => {
 
   it('forbids inline ws.members.includes(...) authorization checks outside src/server/db/firestore.ts', () => {
     const root = process.cwd();
-    const serverDir = path.join(root, 'src/server');
     const offenders: string[] = [];
 
-    for (const fullPath of collectTsFiles(serverDir)) {
-      const rel = path.relative(root, fullPath).replace(/\\/g, '/');
+    for (const file of allServerFiles(root, { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'))) {
+      const fullPath = path.join(root, file);
+      const rel = file;
       if (ALLOWED_ARRAY_MUTATION_FILES.has(rel)) continue;
       const lines = fs.readFileSync(fullPath, 'utf8').split('\n');
       lines.forEach((line, idx) => {

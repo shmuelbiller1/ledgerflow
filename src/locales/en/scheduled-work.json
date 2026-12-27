@@ -50,5 +50,14 @@
   "rule.asksAgain": "It asks you again. What is already recorded stays.",
   "rule.isOn": "Records without asking",
   "rule.waits": "May record without asking, but that is off for these books",
-  "rule.stopped": "It asks again: the rule was changed, or the person who approved it is no longer an owner"
+  "rule.stopped": "It asks again: the rule was changed, or the person who approved it is no longer an owner",
+  "stop.title": "Stop everything that works by itself",
+  "stop.isStopped": "Everything that works by itself is stopped",
+  "stop.what": "Connected apps can then only read, no new app can connect, and nothing is recorded or prepared without a person, also not by Flo.",
+  "stop.goesOn": "Repeating invoices and bills, reminders and new bank lines go on. API keys have their own list.",
+  "stop.since": "Stopped by {who} on {date}.",
+  "stop.start": "Stop it all",
+  "stop.end": "Let it go on",
+  "stop.done": "Stopped. What is already recorded stays, and what waits for you still waits.",
+  "stop.ended": "What was on before works again"
 }

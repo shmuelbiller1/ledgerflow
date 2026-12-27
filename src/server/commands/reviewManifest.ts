@@ -31,7 +31,7 @@ export function isBulkExcludedCommand(name: string): boolean {
   if (!commandRegistry.get(name)) return true; // unknown commands fail closed
   const excluded = new Set([
     'loan.payment', 'payment.apply', 'payment.creditapply', 'payment.creditrefund', 'payment.creditsautoapply', 'payment.deposit',
-    'payment.receive', 'payment.void', 'reconciliations.banklinepay', 'tax.file', 'groups.share', 'groups.unshare',
+    'payment.receive', 'payment.void', 'reconciliations.banklinepay', 'reconciliations.banklinedeposit', 'tax.file', 'groups.share', 'groups.unshare',
     'invite.accept', 'workspace.addmember', 'workspace.invite', 'workspace.removemember', 'workspace.revokeinvite',
     'workspace.updaterole', 'user.aikeyset', 'user.aikeyremove', 'apikey.provision', 'apikey.rename', 'apikey.revoke', 'apikey.revokepersonal',
   ]);

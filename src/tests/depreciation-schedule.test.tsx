@@ -9,7 +9,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { depreciationSchedule, depreciationThrough, scheduleByYear } from '../lib/depreciationEngine';
+import { depreciationSchedule, depreciationThrough, scheduleByYear } from '../areas/assets/domain/depreciationEngine';
 import FixedAssetsView from '../components/assets/FixedAssetsView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';

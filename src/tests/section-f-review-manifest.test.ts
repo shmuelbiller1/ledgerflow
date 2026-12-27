@@ -176,7 +176,7 @@ test('Section F F05/F08: revalidation is scoped to the group, so an already acce
 });
 
 test('Section F F03: registry money, payroll, filing and access commands are classified outside generic bulk approval', () => {
-  const rule = /^(payroll|payment|loan)\.|^tax\.file$|^reconciliations\.banklinepay$|^apikey\.|^groups\.(share|unshare)$|^invite\.|^workspace\.(addmember|invite|removemember|revokeinvite|updaterole)$|^user\.aikey/;
+  const rule = /^(payroll|payment|loan)\.|^tax\.file$|^reconciliations\.bankline(pay|deposit)$|^apikey\.|^groups\.(share|unshare)$|^invite\.|^workspace\.(addmember|invite|removemember|revokeinvite|updaterole)$|^user\.aikey/;
   for (const name of commandRegistry.names()) {
     if (rule.test(name)) assert.equal(isBulkExcludedCommand(name), true, `New money/payroll/filing/access command must be classified: ${name}`);
   }

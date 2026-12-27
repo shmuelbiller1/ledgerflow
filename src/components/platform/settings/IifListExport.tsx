@@ -49,12 +49,14 @@ function IifListExportBody() {
       if (!stillHere()) return;
       // Backup keys follow RESTORE_COLLECTIONS (workspaceRestoreService.ts): the chart of accounts travels
       // under `accounts`, the item catalogue under `inventory`.
+      const books = (source.metadata as { currency?: unknown } | undefined)?.currency;
+      if (typeof books !== 'string' || !/^[A-Za-z]{3}$/.test(books)) throw new Error(t('workspaceExportDialog.exportResponseMissingWorkspaceCurrency'));
       const file = buildIifExport({
         accounts: collections.accounts as ChartAccount[] | undefined,
         customers: collections.customers as Customer[] | undefined,
         vendors: collections.vendors as Vendor[] | undefined,
         items: collections.inventory as InventoryItem[] | undefined,
-      });
+      }, books.toUpperCase());
       saveBlob(
         new Blob([file.text], { type: 'text/plain;charset=utf-8' }),
         `${BRAND.fileSlug}-lists-` + selectedId.replace(/[^a-zA-Z0-9_-]/g, '_') + '-' + getLocalDateISO() + '.iif',

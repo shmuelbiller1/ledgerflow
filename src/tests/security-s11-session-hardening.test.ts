@@ -25,6 +25,9 @@ describe('S-11: session hardening & API-key auth-route boundary', { skip: !hasDb
   const ownerUid = crypto.randomUUID();
   const ownerEmail = `owner.s11.${tag}@example.test`;
   const keyId = `lf_id_${wsId}_${crypto.randomBytes(8).toString('hex')}`;
+  // Own auth-rate-limit bucket: never share 127.0.0.1 with other files running in parallel.
+  const authIp = `198.51.100.${10 + (parseInt(tag.slice(0, 2), 16) % 200)}`;
+  const authLimitId = `rl_${crypto.createHash('sha256').update(JSON.stringify(['auth', '', authIp])).digest('hex')}`;
   let apiKey = '';
   let tokenAal1Stale = '';
   let server: Server | undefined;
@@ -32,7 +35,8 @@ describe('S-11: session hardening & API-key auth-route boundary', { skip: !hasDb
   let prevEnv: Record<string, string | undefined> = {};
   let db: Awaited<ReturnType<(typeof import('../server/db/firestore'))['getDb']>>;
 
-  const api = (method: string, routePath: string, auth?: string, body?: unknown) => callApi(base, method, routePath, { token: auth, body });
+  const api = (method: string, routePath: string, auth?: string, body?: unknown) =>
+    callApi(base, method, routePath, { token: auth, body, headers: { 'X-Forwarded-For': authIp } });
 
   before(async () => {
     prevEnv = useLiveApiEnv('s11-hardening');
@@ -42,7 +46,7 @@ describe('S-11: session hardening & API-key auth-route boundary', { skip: !hasDb
       import('../../server'),
     ]);
     db = getDb();
-    await db.pool.query(`delete from public."rateLimitEntries"`);
+    await db.pool.query(`delete from public."rateLimitEntries" where id = $1`, [authLimitId]);
 
     await db.pool.query(
       `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
@@ -96,7 +100,7 @@ describe('S-11: session hardening & API-key auth-route boundary', { skip: !hasDb
   after(async () => {
     await closeServer(server);
     if (db) {
-      await db.pool.query(`delete from public."rateLimitEntries"`);
+      await db.pool.query(`delete from public."rateLimitEntries" where id = $1`, [authLimitId]);
       await db.pool.query(`delete from public."loginAudits" where id = $1`, [`la_${tag}`]);
       await db.pool.query(`delete from public."auditLogs" where workspace_id = $1`, [wsId]);
       await db.pool.query(`delete from public."apiKeys" where workspace_id = $1`, [wsId]);

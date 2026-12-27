@@ -1,6 +1,6 @@
 import { useDialog } from '../../hooks/useDialog';
 import { ModalShell } from '../ui/ModalShell';
-import { entriesToAgree } from '../../lib/bankAgreement';
+import { entriesToAgree, statementBefore } from '../../lib/bankAgreement';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import React,
@@ -27,6 +27,7 @@ import { reconcileWords } from '../../locales/areas/reconcile';
 import { useArea } from '../../locales/useArea';
 import { useOlderEntries } from '../../hooks/useOlderEntries';
 import { OlderEntriesNote } from '../common/OlderEntriesNote';
+import { currencyName } from '../../lib/currencySign';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** What a finished reconciliation reports back (saved by the Ledger screen). */
@@ -86,10 +87,9 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
 
   const lastReconciliation = useMemo(() => {
     if (!account) return null;
-    const list = (reconciliations || []).filter(r => r.accountId === account.id || r.accountName === account.name);
-    list.sort((a, b) => (b.statementDate || '').localeCompare(a.statementDate || ''));
-    return list[0] || null;
-  }, [reconciliations, account]);
+    // the one the server goes on from: of two on one day the one finished last, and none that is later than this statement
+    return statementBefore((reconciliations || []).filter(r => r.accountId ? r.accountId === account.id : r.accountName === account.name), statementDate) ?? null;
+  }, [reconciliations, account, statementDate]);
 
   const beginningBalance = useMemo(() => {
     if (lastReconciliation && typeof lastReconciliation.statementBalanceCents === 'number') {
@@ -244,7 +244,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                       </Labelled>
                     </div>
                     <div className="space-y-3">
-                      <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] italic ms-2" label={words('reconciliationWizard.statementEndingBalance')}>
+                      <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] italic ms-2" label={words('reconciliationWizard.statementEndingBalance', { currency: currencyName(reconCurrency) })}>
                         <input 
                           type="number"
                           step={amountStep(reconCurrency)}

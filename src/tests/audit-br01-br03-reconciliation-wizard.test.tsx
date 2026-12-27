@@ -61,7 +61,7 @@ describe('audit BR-01/BR-03: the reconciliation wizard adds up every selected en
       render(<ReconciliationWizard isOpen onClose={() => {}} accounts={[bank]} onComplete={r => { result = r; }} formatCurrency={n => `$${(n / 100).toFixed(2)}`} />);
       fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Checking' } });
       fireEvent.change(screen.getByLabelText('Statement date'), { target: { value: '2026-05-31' } });
-      fireEvent.change(screen.getByLabelText('Statement ending balance ($)'), { target: { value: '100' } });
+      fireEvent.change(screen.getByLabelText(/^Statement ending balance \(/), { target: { value: '100' } });
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
       const receipt = await screen.findByRole('button', { name: /Customer receipt/ });
       assert.equal(receipt.getAttribute('aria-pressed'), 'false');

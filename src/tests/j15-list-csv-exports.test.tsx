@@ -83,7 +83,7 @@ describe('J-15 each list writes its money in the currency’s own decimals', () 
   });
 
   test('vendors: a negative KWD balance keeps its sign and three decimals', () => {
-    const table = listExportTable(vendorListExport('KWD'), [{ id: 'v1', name: 'ספק בע"מ', balanceCents: -4500 } as Vendor]);
+    const table = listExportTable(vendorListExport({ v1: -4500 }, 'KWD'), [{ id: 'v1', name: 'ספק בע"מ', balanceCents: 999 } as Vendor]);
     assert.deepEqual(table.headers, ['Vendor', 'Category', 'Email', 'Phone', 'Outstanding Balance', 'Currency']);
     assert.deepEqual(table.rows[0], ['ספק בע"מ', 'Standard', '', '', '-4.500', 'KWD']);
   });
@@ -115,7 +115,7 @@ describe('J-15 hidden list columns are left out of the file', () => {
     const listWidths: Record<string, number> = { invoices: 8, bills: 8, customers: 4, vendors: 6, items: 6 };
     const configs = {
       invoices: invoiceListExport('USD'), bills: billListExport('USD'), customers: customerListExport({}, 'USD'),
-      vendors: vendorListExport('USD'), items: itemListExport('USD'),
+      vendors: vendorListExport({}, 'USD'), items: itemListExport('USD'),
     };
     for (const [name, config] of Object.entries(configs)) {
       assert.equal(config.columns?.length, config.headers.length, `${name}: one list column per export header`);

@@ -7,7 +7,7 @@ import { useNewRecord } from '../../hooks/useNewRecord';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { keptWith } from '../../lib/formDrafts';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, formatDate, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { claimOf, claimProblem, decimalNumber, decisionProblem, isClaimDraft, mileageLine, mileagePlaces, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
 import { parseCorporateCardCsv, type CorporateCardImportResult } from '../../lib/corporateCardImport';
 import { mileageRateFor, perDiemRateFor, rateSuggestionText, COUNTRY_NAMES, type PerDiemRow, type RateCountry } from '../../lib/tax/expenseRateTables';
@@ -21,18 +21,18 @@ export interface NewClaim { payeeName: string; date: string; lines: ClaimLine[];
 /** One line of the claim form: an expense typed as an amount, or mileage / per diem worked out (BE-09, BE-10). */
 interface DraftLine { key: string; kind: ClaimLineKind; description: string; accountId: string; amount: string; from: string; to: string; distance: string; unit: DistanceUnit; rate: string; days: string; /** A-75/A-76: the country whose dated rate table suggests the rate (none = type it) */ country: string; /** A-107: the GSA locality picked for a US per-diem line, as "Destination, ST" (none = the standard rate) */ locality: string }
 
-// the last mileage and per-diem rates used, per workspace, in this browser (the person's own rates: no default is made up)
-const RATES_KEY = 'lf_claim_rates';
+// the last mileage and per-diem rates used, per currency, in this browser (the person's own rates: no default is made up)
+const ratesKey = (currency: string) => `lf_claim_rates_${currency}`;
 type SavedRates = { mileageRate?: string; unit?: DistanceUnit; dailyRate?: string };
-function savedRates(): SavedRates {
-  try { return JSON.parse(localStorage.getItem(RATES_KEY) || '{}') as SavedRates; } catch { return {}; }
+function savedRates(currency: string): SavedRates {
+  try { return JSON.parse(localStorage.getItem(ratesKey(currency)) || '{}') as SavedRates; } catch { return {}; }
 }
 function saveRates(lines: DraftLine[], currency: string) {
   const mileage = lines.find(l => l.kind === 'mileage' && rateInThousandths(l.rate) > 0);
   const perDiem = lines.find(l => l.kind === 'perDiem' && (readAmountCents(l.rate, { currency }) ?? 0) > 0);
   if (!mileage && !perDiem) return;
   try {
-    localStorage.setItem(RATES_KEY, JSON.stringify({ ...savedRates(), ...(mileage ? { mileageRate: mileage.rate, unit: mileage.unit } : {}), ...(perDiem ? { dailyRate: perDiem.rate } : {}) }));
+    localStorage.setItem(ratesKey(currency), JSON.stringify({ ...savedRates(currency), ...(mileage ? { mileageRate: mileage.rate, unit: mileage.unit } : {}), ...(perDiem ? { dailyRate: perDiem.rate } : {}) }));
   } catch { /* private window: nothing remembered */ }
 }
 const blankLine = (accountId = ''): DraftLine => ({ key: crypto.randomUUID(), kind: 'expense', description: '', accountId, amount: '', from: '', to: '', distance: '', unit: 'km', rate: '', days: '', country: '', locality: '' });
@@ -142,7 +142,7 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
             {drafts.map(b => (
               <li key={b.id} className="py-2 text-sm flex flex-wrap items-center gap-3">
                 <span className="flex-1 min-w-0">
-                  <span className="font-semibold text-[var(--text)]">{t('expenseClaims.receiptFrom', { date: String(b.date || '').slice(0, 10) })}</span>
+                  <span className="font-semibold text-[var(--text)]">{t('expenseClaims.receiptFrom', { date: formatDate(String(b.date || '').slice(0, 10)) })}</span>
                   <span className="block text-xs text-[var(--muted)]">{t('expenseClaims.snappedPhoneNothingClaimedPosted')}</span>
                 </span>
                 <span className="font-mono font-bold">{formatCurrency(b.amountCents || 0, b.currency || currency)}</span>
@@ -257,7 +257,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
   };
   // switching a line to mileage or per diem fills in the rate used last time
   const setKind = (key: string, kind: ClaimLineKind) => {
-    const remembered = savedRates();
+    const remembered = savedRates(currency);
     setLines(prev => prev.map(l => {
       if (l.key !== key) return l;
       const change: Partial<DraftLine> = kind === 'mileage'
@@ -419,7 +419,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
                       </>
                     )}
                     <p className="text-xs text-[var(--muted)] flex-1 min-w-[12rem]" role="note">
-                      {l.kind === 'perDiem' && l.country === 'US' && gsa && l.locality.trim() && !findGsaLocality(gsa.read.localities, l.locality) ? t('expenseClaims.notLocalityImportedFyFile', { locality: l.locality.trim(), fiscalYear: gsa.read.fiscalYear }) : suggestionFor(l) ? rateSuggestionText(suggestionFor(l)!, date) : l.country ? t('expenseClaims.noTableRowTypeRate', { countryNames: COUNTRY_NAMES[l.country as RateCountry] || l.country, date }) : t('expenseClaims.chooseCountrySuggestDatedRate')}
+                      {l.kind === 'perDiem' && l.country === 'US' && gsa && l.locality.trim() && !findGsaLocality(gsa.read.localities, l.locality) ? t('expenseClaims.notLocalityImportedFyFile', { locality: l.locality.trim(), fiscalYear: gsa.read.fiscalYear }) : suggestionFor(l) ? rateSuggestionText(suggestionFor(l)!, date) : l.country ? t('expenseClaims.noTableRowTypeRate', { countryNames: COUNTRY_NAMES[l.country as RateCountry] || l.country, date: formatDate(date) }) : t('expenseClaims.chooseCountrySuggestDatedRate')}
                     </p>
                   </div>
                 )}
@@ -468,7 +468,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
             <div className="flex gap-2">
               <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('billApproval.cancel')}</button>
               <button type="button" onClick={() => void submit()} disabled={Boolean(problem) || saving}
-                className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">{saving ? t('expenseClaims.submitting') : t('expenseClaims.submitApproval')}</button>
+                className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">{saving ? t('expenseClaims.submitting') : t('expenseClaims.submitApproval')}</button>
             </div>
           </div>
         </div>

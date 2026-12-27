@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { allRouteFiles } from '../../scripts/source-sets.mjs';
 
 function splitTopLevel(s: string): string[] {
   const out: string[] = [];
@@ -133,10 +134,9 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
 
     const filesToCheck = [
       serverPath,
-      ...fs
-        .readdirSync(routesDir)
-        .filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'))
-        .map(f => path.join(routesDir, f)),
+      ...allRouteFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+        .filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts') && !(f.startsWith('src/server/routes/') && f.slice('src/server/routes/'.length).includes('/')))
+        .map(f => path.join(process.cwd(), f)),
     ];
 
     let inspectedCount = 0;
@@ -184,9 +184,9 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
   });
 
   it('every router file in src/server/routes/ is mounted via a verified guarded router or explicitly allowlisted as public', () => {
-    const routeFiles = fs
-      .readdirSync(routesDir)
-      .filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'));
+    const routePaths = allRouteFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+      .filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts') && !(f.startsWith('src/server/routes/') && f.slice('src/server/routes/'.length).includes('/')));
+    const routeFiles = routePaths.map(f => f.startsWith('src/server/routes/') ? f.slice('src/server/routes/'.length) : f);
 
     const wsContent = fs.readFileSync(workspaceRoutesPath, 'utf8');
     const serverContent = fs.readFileSync(serverPath, 'utf8');
@@ -263,9 +263,10 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
     };
 
     for (const file of routeFiles) {
-      if (publicAllowlist.has(file)) continue;
+      const baseName = file.split('/').at(-1) ?? file;
+      if (publicAllowlist.has(baseName)) continue;
 
-      const filePath = path.join(routesDir, file);
+      const filePath = path.join(process.cwd(), routePaths.find(f => f === file || f === `src/server/routes/${file}` || f.split('/').at(-1) === baseName) ?? path.join(routesDir, file));
       const content = fs.readFileSync(filePath, 'utf8');
 
       const exportedRouters = [...content.matchAll(/export const (\w+Router)\s*=/g)].map(m => m[1]);
@@ -289,7 +290,7 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
         const mountedInServerOrWs = exportedRegistrars.some(
           sym => serverMounts.some(l => l.includes(sym)) || wsMounts.some(l => l.includes(sym)),
         );
-        const mountedNested = Boolean(nestedGuardedMounts[file]);
+        const mountedNested = Boolean(nestedGuardedMounts[baseName]);
         isGuarded = mountedInServerOrWs || mountedNested;
       }
 
@@ -304,9 +305,11 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
         }
       }
 
-      if (!isGuarded && nestedGuardedMounts[file]) {
-        const { parentFile, mountCheck } = nestedGuardedMounts[file];
-        const parentContent = fs.readFileSync(path.join(routesDir, parentFile), 'utf8');
+      if (!isGuarded && nestedGuardedMounts[baseName]) {
+        const { parentFile, mountCheck } = nestedGuardedMounts[baseName];
+        const sameFolder = routePaths.find(f => f.split('/').at(-1) === parentFile && path.posix.dirname(f) === path.posix.dirname(file));
+        const parentPath = sameFolder ?? routePaths.find(f => f.split('/').at(-1) === parentFile) ?? path.join('src/server/routes', parentFile);
+        const parentContent = fs.readFileSync(path.join(process.cwd(), parentPath), 'utf8');
         isGuarded = parentContent.includes(mountCheck);
       }
 

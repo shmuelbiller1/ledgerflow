@@ -3,10 +3,11 @@
  * number of steps, the last one leaves nothing: no cent of the document, no cent in the books, under no label.
  */
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { baseOf, centsOf, takeParts, takeRecorded, partsToKeep, withBase, type OpenPart } from '../lib/openParts';
+import { allServerFiles } from '../../scripts/source-sets.mjs';
 
 const N = { location: 'North' }, S = { location: 'South' };
 const at = (rate: number) => (cents: number) => Math.round(cents * rate);
@@ -92,9 +93,9 @@ describe('what a settlement takes', () => {
 });
 
 test('whatever settles a document takes it from the one calculation', () => {
-  const services = join(process.cwd(), 'src/server');
-  const settling = (readdirSync(services, { recursive: true }) as string[]).filter(f => f.endsWith('.ts') && !f.endsWith('allocationLedger.ts'))
-    .map(f => ({ f, code: readFileSync(join(services, f), 'utf8') })).filter(({ code }) => /\brecordAllocation\(/.test(code));
+  const settling = allServerFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+    .filter(f => f.endsWith('.ts') && !f.endsWith('allocationLedger.ts'))
+    .map(f => ({ f, code: readFileSync(join(process.cwd(), f), 'utf8') })).filter(({ code }) => /\brecordAllocation\(/.test(code));
   assert.ok(settling.length >= 4);
   for (const { f, code } of settling) {
     assert.match(code, /\btakeFrom\(/, `${f} keeps a settlement row (recordAllocation) but does not take its amounts with documentOpen/takeFrom (src/server/services/openAmounts.ts): amounts worked out another way leave a cent open`);

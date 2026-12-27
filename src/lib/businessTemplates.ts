@@ -3,7 +3,7 @@ import { INDUSTRY_BUSINESS_TEMPLATES } from './businessTemplatesIndustry';
 import { EXTENDED_BUSINESS_TEMPLATES } from './businessTemplatesExtended';
 import { GENERAL_BUSINESS_TEMPLATES } from './businessTemplatesGeneral';
 import { ChartAccount, DashboardSchema } from '../types';
-import { isCustomersAccount, isSuppliersAccount } from './accountUtils';
+import { isCustomersAccount, isSalesTaxAccount, isSuppliersAccount } from './accountUtils';
 
 export interface BusinessTemplate {
   id: string;
@@ -29,7 +29,6 @@ export const DEFAULT_ROUNDING_ACCOUNT: Partial<ChartAccount> = {
 };
 
 type TemplateAccount = Partial<ChartAccount>;
-const accountName = (a: TemplateAccount) => String(a.name || '').toLowerCase();
 
 /**
  * What every business needs to save an invoice, a bill or a document with tax: posting refuses a document when the
@@ -50,7 +49,7 @@ const DOCUMENT_ACCOUNTS: ReadonlyArray<{ codes: string[]; account: TemplateAccou
   {
     codes: ['2100', '2110', '2190'],
     account: { name: 'Sales Tax Payable', type: 'liability', category: 'Tax' },
-    there: a => a.type === 'liability' && (accountName(a).includes('tax') || a.category === 'Taxes'),
+    there: a => isSalesTaxAccount(a as ChartAccount),
   },
 ];
 

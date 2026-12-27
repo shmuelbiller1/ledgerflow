@@ -7,6 +7,7 @@ import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
 import express from "express";
 import { isCostOfGoods } from "../../lib/costOfGoods";
+import { chosenKind } from "../../areas/accounting/domain/accountKind";
 import { isPostable, lineAmount } from "../../lib/txFilters";
 
 /**
@@ -118,7 +119,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
           }
         };
       } else if (businessType === 'retail' || businessType === 'manufacturing' || businessType === 'inventory') {
-        const isCogsAccount = (a: ChartAccount) => isCostOfGoods(a) || (a.type === 'expense' && /inventory/i.test(a.name));
+        const isCogsAccount = (a: ChartAccount) => isCostOfGoods(a) || (a.type === 'expense' && !chosenKind(a) && /inventory/i.test(a.name));
         const cogsCents = transactions.reduce((acc, t) => {
           if (!isPostable(t)) return acc;
           let sumCogs = 0;
@@ -136,7 +137,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
         const grossMargin = grossProfitCents !== null && totalRevenueCents > 0 ? percentOf(grossProfitCents, totalRevenueCents) : null;
         
         // AUP-29: no assumed 40% COGS or invented inventory balance; a ratio without its inputs is not given
-        const inventoryAccountVal = accounts.filter(a => a.name.toLowerCase().includes('inventory'))
+        const inventoryAccountVal = accounts.filter(a => (chosenKind(a) ? chosenKind(a) === 'inventory' : a.name.toLowerCase().includes('inventory')))
           .reduce((sum, a) => sum + (accountBalances[a.id] || 0), 0);
         const inventoryTurnover = inventoryAccountVal > 0 ? Number.parseFloat((cogsCents / inventoryAccountVal).toFixed(2)) : null;
 

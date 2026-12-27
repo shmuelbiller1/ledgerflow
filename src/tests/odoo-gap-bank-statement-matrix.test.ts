@@ -8,16 +8,25 @@
  *   Bank -8,500, Supplies +5,000, Fuel +3,500 (sum = 0).
  * - Inflow split: bank line +12,000 split across Sales (10,000) + Shipping (2,000) ->
  *   Bank +12,000, Sales -10,000, Shipping -2,000 (sum = 0).
+ * - Inflow split with a fee: bank line +9,800 split across Sales (10,000) + Card fees (-200) ->
+ *   Bank +9,800, Sales -10,000, Card fees +200 (sum = 0).
  * - Multi-invoice partial deposit: bank line +15,000 allocated 9,000 to INV-1 (full) and
  *   4,000 to INV-2 (of 6,000) -> allocated 13,000, unapplied 2,000 held in Customer Deposits ->
  *   Bank +15,000, A/R -13,000, Customer Deposits -2,000 (sum = 0).
  */
 import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
+import { dayRateSource } from '../server/services/dayRateService';
 import { bankLinePayCommand, bankLineSplitCommand } from '../server/commands/reconciliations';
 import { commandHarness, type CommandHarness } from './helpers/commandTestUtils';
 import { describePostgresEs256, seedMemoryRoleWorkspace } from './helpers/es256LiveHarness';
 import { TEST_CURRENCY } from './helpers/testCurrency';
+
+// no day has a rate here, so a line in another currency can never be booked; what it is booked at when there is one:
+// bank-line-other-currency-postgres.test.ts
+const readRate = dayRateSource.read;
+before(() => { dayRateSource.read = async () => undefined; });
+after(() => { dayRateSource.read = readRate; });
 
 const WS = 'ws_bank_matrix';
 const OTHER_WS = 'ws_bank_other';
@@ -45,6 +54,7 @@ function seedBankWorkspace(hDb: CommandHarness['db']): void {
     ['acc_fuel', '6200', 'Vehicle Fuel', 'expense', 'Operating Expenses'],
     ['acc_sales', '4000', 'Sales Revenue', 'revenue', 'Revenue'],
     ['acc_shipping', '4050', 'Shipping Income', 'revenue', 'Revenue'],
+    ['acc_fees', '6300', 'Card Fees', 'expense', 'Operating Expenses'],
   ];
   for (const [id, code, name, type, category] of coa) {
     hDb.seed(`chartAccounts/${id}`, { id, workspaceId: WS, code, name, type, category, currency: home });
@@ -71,6 +81,7 @@ function seedBankWorkspace(hDb: CommandHarness['db']): void {
     ['bl_outflow', WS, '2026-10-11', 'CORP CARD PURCHASE', -8_500, home],
     ['bl_inflow', WS, '2026-10-12', 'POS SETTLEMENT BATCH', 12_000, home],
     ['bl_deposit', WS, '2026-10-15', 'ACME ACH REMITTANCE', 15_000, home],
+    ['bl_fee', WS, '2026-10-16', 'CARD PAYOUT LESS FEE', 9_800, home],
     ['bl_other_ws', OTHER_WS, '2026-10-15', 'OTHER BOOKS LINE', -3_000, home],
   ];
   for (const [id, workspaceId, date, description, amountCents, currency] of lines) {
@@ -99,7 +110,7 @@ describe('Odoo bank-statement matrix over HTTP command routes (MemoryDb)', () =>
     else process.env.SYSTEM_SALT = savedSalt;
   });
 
-  test('statement currency != books currency is refused with 409 on both pay and split without booking', async () => {
+  test('a line in another currency than the invoice (pay), or without a rate of its day (split), is refused with 409 without booking', async () => {
     const foreign = foreignCurrencyFor(TEST_CURRENCY);
     const payRes = await h.run(OWNER, 'reconciliations.banklinepay', {
       id: 'bl_foreign',
@@ -114,6 +125,7 @@ describe('Odoo bank-statement matrix over HTTP command routes (MemoryDb)', () =>
       splits: [{ accountId: 'acc_sales', amountCents: 9_000 }],
     });
     assert.equal(splitRes.status, 409);
+    assert.match(JSON.stringify(await splitRes.json()), new RegExp(`exchange rate of ${foreign} on 2026-10-10 is not available`));
     assert.equal(h.db.read('bankLines/bl_foreign')?.status, 'pending');
     assert.equal(h.db.entries('transactions').length, 0);
     assert.equal(h.db.entries('payments').length, 0);
@@ -223,6 +235,34 @@ describe('Odoo bank-statement matrix over HTTP command routes (MemoryDb)', () =>
     assert.equal(inTx.lines.reduce((s, l) => s + l.amountCents, 0), 0);
   });
 
+  test('split accepts a negative part for a bank fee and refuses a zero part', async () => {
+    const zero = await h.run(OWNER, 'reconciliations.banklinesplit', {
+      id: 'bl_fee',
+      splits: [{ accountId: 'acc_sales', amountCents: 0 }],
+    });
+    assert.equal(zero.status, 400);
+    assert.equal(h.db.read('bankLines/bl_fee')?.status, 'pending');
+
+    const feeRes = await h.run(OWNER, 'reconciliations.banklinesplit', {
+      id: 'bl_fee',
+      splits: [
+        { accountId: 'acc_sales', amountCents: 10_000, description: 'Card sales' },
+        { accountId: 'acc_fees', amountCents: -200, description: 'Card fee' },
+      ],
+    });
+    assert.equal(feeRes.status, 200);
+    const body = await feeRes.json() as { data: { transactionId: string } };
+    const tx = h.db.read(`transactions/${body.data.transactionId}`) as {
+      lines: Array<{ accountId: string; amountCents: number }>;
+    };
+    assert.deepEqual(
+      tx.lines.map(l => [l.accountId, l.amountCents]),
+      [['acc_bank', 9_800], ['acc_sales', -10_000], ['acc_fees', 200]],
+    );
+    assert.equal(tx.lines.reduce((s, l) => s + l.amountCents, 0), 0);
+    assert.equal(h.db.read('bankLines/bl_fee')?.status, 'matched');
+  });
+
   test('deposit paying multiple invoices: refuses mixed customers and over-allocation, books unapplied remainder to Customer Deposits', async () => {
     // 1. Mixed customers on one bank line refused with 400
     const mixedCust = await h.run(OWNER, 'reconciliations.banklinepay', {
@@ -286,7 +326,7 @@ describePostgresEs256(
   ],
   ['bankLines', 'payments', 'transactions', 'invoices'],
   getCtx => {
-    test('legacy HTTP /api/v1/transactions/bank-lines/:id/split enforces foreign-currency 409, zero-amount 400, and commits balanced split', async () => {
+    test('legacy HTTP /api/v1/transactions/bank-lines/:id/split refuses another currency without a rate (409), zero-amount 400, and commits balanced split', async () => {
       const ctx = getCtx();
       const foreign = foreignCurrencyFor(TEST_CURRENCY);
       const foreignId = `${ctx.wsA}_bl_fx`;

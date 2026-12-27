@@ -4,10 +4,9 @@ import { setCachedReport, getCachedReport, invalidateReportCache } from '../lib/
 import { generateSearchTokens, searchTransactions } from '../lib/serverSearch';
 import { retryWithBackoff } from '../lib/retryUtils';
 import { checkVersionConflict, resolveConflictLWW, VersionedEntity } from '../lib/conflictEngine';
-import { evaluateApprovalRequirement } from '../lib/approvalWorkflow';
 import { addComment, getCommentsForEntity } from '../lib/commentService';
 import { t } from '../locales/i18n';
-import { Transaction, Invoice } from '../types';
+import { Transaction } from '../types';
 
 describe('System Reliability, Commercial & Platform Utilities Suite', () => {
 
@@ -81,33 +80,6 @@ describe('System Reliability, Commercial & Platform Utilities Suite', () => {
 
       const resolved = resolveConflictLWW(clientEntity, serverEntity);
       assert.equal(resolved._version, 2);
-    });
-  });
-
-  describe('5. Approval Workflow Engine (Item 128)', () => {
-    test('evaluateApprovalRequirement requires approval when invoice exceeds rule threshold', () => {
-      const rule = {
-        id: 'rule_1',
-        workspaceId: 'ws_1',
-        entityType: 'invoice' as const,
-        thresholdCents: 1000000, // $10,000 threshold
-        approverRoles: ['owner' as const],
-        autoApproveBelowThreshold: true
-      };
-
-      const highInvoice: Invoice = {
-        id: 'inv_large',
-        uid: 'usr_1',
-        workspaceId: 'ws_1',
-        customerId: 'cust_stark',
-        amountCents: 2500000, // $25,000
-        dueDate: '2026-10-01',
-        status: 'draft'
-      };
-
-      const evalRes = evaluateApprovalRequirement(highInvoice, 'invoice', rule);
-      assert.equal(evalRes.requiresApproval, true);
-      assert.equal(evalRes.autoApproved, false);
     });
   });
 

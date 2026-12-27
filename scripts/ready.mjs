@@ -16,10 +16,11 @@ import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDocumentationPath, isUnitTestPath } from './ci-change-scope.mjs';
+import { allUnitTestFiles } from './source-sets.mjs';
+import { addedLegacySourceFiles, parseGitNameStatusZ } from './structure-old-folders.mjs';
 
 /** Above this many reached test files a change is in the middle of the program; CI runs the rest. */
 export const LIMIT = 60;
-const TEST_DIRS = ['src/tests', 'src/lib', 'src/server/utils', 'scripts'];
 /** Test files this command can run: the unit tests and the ones of the scripts. */
 export const isTestFile = file => isUnitTestPath(file) || /^scripts\/[^/]+\.test\.mjs$/.test(file);
 const READS_THE_CODE = /readdirSync|globSync|ls-files|git grep|import\.meta\.glob|collectAuthzInventory|commandRegistry\.list|REGISTERED_COMMAND|['"]\.\.\/\.\.\/scripts\/|-baseline\.json|spawnSync|execFileSync|EXPECTED_JOBS|every write route/;
@@ -123,6 +124,14 @@ async function main() {
   const changes = () => [...new Set([...lines(git('diff', '--name-only', '--no-renames', '-z', base)), ...lines(git('ls-files', '-o', '--exclude-standard', '-z'))])];
   let changed = changes();
   if (!changed.length) { console.log('Nothing differs from origin/main.'); return true; }
+  const addedLegacy = [...new Set([
+    ...addedLegacySourceFiles(parseGitNameStatusZ(git('diff', '--name-status', '--no-renames', '-z', base))),
+    ...addedLegacySourceFiles(lines(git('ls-files', '-o', '--exclude-standard', '-z')).map(path => ({ status: 'A', path }))),
+  ])];
+  if (addedLegacy.length) {
+    console.log(`✖ Old folders are closed; these source files were added to an old folder:\n    ${addedLegacy.join('\n    ')}\n\nMove them to src/areas, src/kernel, src/ui, src/generated, src/locales, src/tests or src/extensions, or split during the folder move (docs/RECIPES.md).\n\nNOT READY.`);
+    return false;
+  }
 
   const docsOnly = changed.every(isDocumentationPath);
   const at = (commit, file) => { try { return JSON.parse(git('show', `${commit}:${file}`)); } catch { return null; } };
@@ -142,7 +151,7 @@ async function main() {
   changed = changes();
 
   const read = file => { try { return readFileSync(file, 'utf8'); } catch { return ''; } };
-  const testFiles = TEST_DIRS.flatMap(dir => readdirSync(dir).map(name => join(dir, name))).filter(isTestFile);
+  const testFiles = [...allUnitTestFiles(process.cwd()), ...readdirSync('scripts').map(name => join('scripts', name))].filter(isTestFile);
   let guards, reached = [], more = 0;
   if (docsOnly) {
     const { docReadingTests } = await import('./ci-doc-tests.mjs');

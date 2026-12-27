@@ -8,7 +8,7 @@ import {
   type CustomerActivityKind,
   type CustomerEmailEventInput,
 } from '../../lib/customerActivityTimeline';
-import { formatCurrency } from '../../lib/utils';
+import { formatDate, formatCurrency } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import type { Customer, Invoice, Payment } from '../../types';
@@ -158,7 +158,7 @@ export default function CustomerActivityTimeline({
               type="button"
               aria-pressed={filter === opt.key}
               onClick={() => setFilter(opt.key)}
-              className="option-state px-2.5 py-1 rounded-full text-xs font-medium border border-transparent text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]"
+              className="option-state btn-quiet px-2.5 py-1 rounded-full text-xs font-medium"
             >
               {opt.label}
             </button>
@@ -191,7 +191,7 @@ export default function CustomerActivityTimeline({
                         ) : null}
                       </div>
                       <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-0.5">
-                        {item.dueDate ? words('customerActivityTimeline.due', { at: item.at.slice(0, 10), dueDate: item.dueDate }) : item.at.slice(0, 10)}
+                        {item.dueDate ? words('customerActivityTimeline.due', { at: formatDate(item.at.slice(0, 10)), dueDate: formatDate(item.dueDate) }) : formatDate(item.at.slice(0, 10))}
                       </div>
                     </>
                   )}
@@ -202,8 +202,8 @@ export default function CustomerActivityTimeline({
                         {item.paymentReference ? <> · <bdi>{item.paymentReference}</bdi></> : null}
                       </div>
                       <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-0.5">
-                        {item.at.slice(0, 10)}
-                        {item.paymentMethod ? ` · ${item.paymentMethod.replace('_', ' ')}` : ''}
+                        {formatDate(item.at.slice(0, 10))}
+                        {item.paymentMethod ? ` · ${stateWord(item.paymentMethod)}` : ''}
                       </div>
                     </>
                   )}
@@ -213,7 +213,7 @@ export default function CustomerActivityTimeline({
                         <bdi>{emailTitle(item, t)}</bdi>
                         {item.emailEvent && item.emailEvent !== 'sent' ? (
                           <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-[var(--elevated)] text-[var(--text)]">
-                            {item.emailEvent}
+                            {stateWord(item.emailEvent)}
                           </span>
                         ) : null}
                       </div>
@@ -223,7 +223,7 @@ export default function CustomerActivityTimeline({
                         </div>
                       ) : null}
                       <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-0.5">
-                        {item.at.slice(0, 10)}
+                        {formatDate(item.at.slice(0, 10))}
                         {item.emailRecipient ? <> · {t.to} <bdi>{item.emailRecipient}</bdi></> : null}
                       </div>
                     </>
@@ -234,7 +234,7 @@ export default function CustomerActivityTimeline({
                         <bdi>{item.noteText}</bdi>
                       </div>
                       <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-0.5">
-                        {item.at.slice(0, 10)}
+                        {formatDate(item.at.slice(0, 10))}
                         {item.noteAuthor ? <> · {t.by} <bdi>{item.noteAuthor}</bdi></> : null}
                       </div>
                     </>

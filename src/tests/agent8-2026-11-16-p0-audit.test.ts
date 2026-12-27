@@ -44,7 +44,7 @@ import { BadDebtError, reverseWriteOff, writeOffInvoice } from '../server/servic
 import { revaluateForeignBalances, undoRevaluation } from '../server/services/fxRevaluationService';
 import { formatTzDate } from '../lib/calendarDate';
 import { PayRunError, postPayRun, undoPayRun } from '../server/services/payRunService';
-import { writeStockClosing } from '../server/services/stockClosingService';
+import { writeStockClosing } from '../areas/stock/server/stockClosingService';
 import { computeWorkspaceTaxReturn } from '../server/services/taxReturnService';
 import type { Bill, ChartAccount, Invoice, Transaction } from '../types';
 

@@ -7,7 +7,7 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import CategoryManagerDialog from '../components/inventory/CategoryManagerDialog';
+import CategoryManagerDialog from '../areas/stock/ui/CategoryManagerDialog';
 import { categoryCounts, renameCategoryPlan } from '../lib/itemCategories';
 import { getSupabase } from '../lib/db/client';
 import type { InventoryItem } from '../types';

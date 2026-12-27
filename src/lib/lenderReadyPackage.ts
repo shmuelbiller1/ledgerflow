@@ -10,9 +10,9 @@ import {
   type AuditChainVerification,
   type HashChainableAuditEntry,
 } from './auditHashChain';
-import { isIncomeAccount, resolveAccountRole } from './accountUtils';
+import { isIncomeAccount, openingDebitCents, resolveAccountRole } from './accountUtils';
 import { csvMoneyForBook, csvMoneyIn, toCsv } from './csvExport';
-import { convertMinorUnits } from './currencyMinorUnits';
+import { openBaseCents } from '../server/reports/partyReports';
 import { calculateAmountDue, depositAppliedCents } from './documentMath';
 import { isPostable, lineAmount } from './txFilters';
 import { trimChar } from './textShape';
@@ -214,7 +214,9 @@ function reconstructDocumentOpenCentsAsOf(
     }
   }
 
-  return Math.max(0, netObligationCents - settledThroughCutoff);
+  // below nothing when more was settled by that day than was owed (paid again before the first payment was taken back):
+  // the books hold it as a credit of the party, and so does every aging report
+  return netObligationCents - settledThroughCutoff;
 }
 
 function certificateChainStatus(summary: AuditChainSummary, verification: AuditChainVerification): string {
@@ -246,6 +248,15 @@ export function buildLenderReadyPackage(
   const periodByAccount = new Map<string, { debits: number; credits: number; net: number }>();
   const priorIncomeAndExpenseNetCents = { value: 0 };
 
+  const isProfitSection = (section: ReturnType<typeof classifyStatementSection>) => section === 'revenue' || section === 'cogs' || section === 'expense';
+  // an opening balance kept on the account itself counts before every entry, as in every other report
+  for (const acc of input.accounts) {
+    const opening = openingDebitCents(acc);
+    if (opening === 0) continue;
+    cumulativeByAccount.set(acc.id, { debits: Math.max(0, opening), credits: Math.max(0, -opening), net: opening });
+    if (isProfitSection(classifyStatementSection(acc, opening))) priorIncomeAndExpenseNetCents.value -= opening;
+  }
+
   for (const tx of input.transactions) {
     if (!isPostable(tx)) continue;
     const txDay = String(tx.date || '').slice(0, 10);
@@ -264,8 +275,7 @@ export function buildLenderReadyPackage(
       cumulativeByAccount.set(accId, cum);
 
       const acc = accountById.get(accId);
-      const section = classifyStatementSection(acc, amt);
-      const isPnl = section === 'revenue' || section === 'cogs' || section === 'expense';
+      const isPnl = isProfitSection(classifyStatementSection(acc, amt));
 
       if (inPeriod) {
         const per = periodByAccount.get(accId) || { debits: 0, credits: 0, net: 0 };
@@ -396,12 +406,12 @@ export function buildLenderReadyPackage(
 
   for (const inv of input.invoices) {
     const dueCents = reconstructDocumentOpenCentsAsOf(inv, 'invoice', input.period.to, generatedDay, input.payments, input.settlementAllocations);
-    if (dueCents <= 0) continue;
+    if (dueCents === 0) continue;
     const invDate = String(inv.date || '').slice(0, 10);
     // The row keeps the document's own figure in its own currency; the total is converted to home.
-    openReceivablesCents += convertMinorUnits(dueCents, inv.exchangeRate && inv.exchangeRate > 0 ? inv.exchangeRate : 1, inv.currency || currency, currency);
+    openReceivablesCents += openBaseCents(inv, currency, dueCents);
     const dueDay = String(inv.dueDate || inv.date || input.period.to).slice(0, 10);
-    const pastDue = dayDiff(dueDay, input.period.to);
+    const pastDue = dueCents < 0 ? 0 : dayDiff(dueDay, input.period.to);
     agingRows.push([
       'Accounts Receivable',
       inv.number || inv.id,
@@ -417,11 +427,11 @@ export function buildLenderReadyPackage(
 
   for (const bill of input.bills) {
     const dueCents = reconstructDocumentOpenCentsAsOf(bill, 'bill', input.period.to, generatedDay, input.payments, input.settlementAllocations);
-    if (dueCents <= 0) continue;
+    if (dueCents === 0) continue;
     const billDate = String(bill.date || '').slice(0, 10);
-    openPayablesCents += convertMinorUnits(dueCents, bill.exchangeRate && bill.exchangeRate > 0 ? bill.exchangeRate : 1, bill.currency || currency, currency);
+    openPayablesCents += openBaseCents(bill, currency, dueCents);
     const dueDay = String(bill.dueDate || bill.date || input.period.to).slice(0, 10);
-    const pastDue = dayDiff(dueDay, input.period.to);
+    const pastDue = dueCents < 0 ? 0 : dayDiff(dueDay, input.period.to);
     agingRows.push([
       'Accounts Payable',
       bill.number || bill.id,

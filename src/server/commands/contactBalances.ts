@@ -2,9 +2,8 @@ import { recordId, z } from '../../lib/validation';
 
 import { writerRoleRequired } from './sharedRefusals';
 
-import { calculateAmountDue } from '../../lib/documentMath';
 import { isOpenBill, isOpenInvoice } from '../../lib/txFilters';
-import { toBaseCents } from '../reports/partyReports';
+import { openBaseCents } from '../reports/partyReports';
 import { HttpError } from '../auth/requestUser';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import type { CommandContext, CommandDefinition } from './types';
@@ -70,10 +69,7 @@ function balanceCommand(spec: ContactBalanceSpec): CommandDefinition<typeof cont
       const base = bookCurrencyFrom(ctx.workspace);
       if (!base) throw new HttpError(BOOK_CURRENCY_MISSING, 409);
       const balanceCents = open.reduce((sum, document) => sum
-        + toBaseCents(calculateAmountDue(document as { amountCents?: number; amountPaidCents?: number; depositCents?: number }),
-          (document as { exchangeRate?: number }).exchangeRate,
-          (document as { currency?: string }).currency,
-          base), 0);
+        + openBaseCents(document as Parameters<typeof openBaseCents>[0], base), 0);
 
       const now = new Date().toISOString();
       tx.update(contactRef, { balanceCents, updatedAt: now });

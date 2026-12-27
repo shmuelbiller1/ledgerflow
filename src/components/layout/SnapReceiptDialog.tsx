@@ -202,6 +202,23 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
     }
   };
 
+  const removePhoto = () => {
+    if (!locksAvailable || pendingRecovery || loadingPhoto.current || savingRef.current || busy !== '' || retryingDraft || billSaveIdentity.current) return;
+    currentPhoto.current = null;
+    loadingPhoto.current = false;
+    receiptDocumentId.current = null;
+    receiptDocumentPayload.current = null;
+    billSaveIdentity.current = null;
+    billDraftForDocument.current = null;
+    billSavePayload.current = null;
+    billLinkLabel.current = '';
+    setPhotoLoading(false);
+    setRetryingDraft(false);
+    setFile(null);
+    setPreview('');
+    setError('');
+  };
+
   const readIt = async () => {
     const asked = file;
     if (!asked || pendingRecovery || loadingPhoto.current || savingRef.current || billSaveIdentity.current) return;
@@ -332,7 +349,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
 
   return createPortal(
     <div {...dialogProps} className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/40 p-4">
-      <div className="max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] shadow-xl p-4 space-y-3">
+      <div className="max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-xl bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] shadow-xl p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 id={titleId} className="font-semibold">{t('quickCreateMenu.snapReceipt')}</h2>
           <button type="button" aria-label={t('notificationDrawer.close')} disabled={busy === 'saving'} className="min-h-11 min-w-11 flex items-center justify-center text-[var(--muted)] disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:opacity-100" onClick={requestClose}>
@@ -368,6 +385,14 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         </label>
         <input id={ids.photo} data-testid="snap-receipt-photo" type="file" accept="image/*" capture="environment" disabled={!locksAvailable || Boolean(pendingRecovery) || busy !== '' || photoLoading || retryingDraft} className="sr-only"
           onChange={e => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
+        {file && (
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span className="min-w-0 truncate text-[var(--muted)]" title={file.name}><bdi>{file.name}</bdi></span>
+            <button type="button" disabled={!locksAvailable || Boolean(pendingRecovery) || busy !== '' || photoLoading || retryingDraft} onClick={removePhoto} className="btn-tonal min-h-11 shrink-0">
+              {t('snapReceiptDialog.removePhoto')}
+            </button>
+          </div>
+        )}
         {file && (
           <button type="button" disabled={busy !== '' || photoLoading || retryingDraft} onClick={() => void readIt()} className="w-full min-h-11 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">
             {busy === 'reading' ? t('snapReceiptDialog.reading') : t('snapReceiptDialog.readAmountDateMe')}

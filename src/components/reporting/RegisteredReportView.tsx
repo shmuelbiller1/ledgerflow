@@ -7,7 +7,9 @@ import { describeProvenance } from '../../lib/reportProvenance';
 import {
   buildRegisteredReportCsvTable,
   formatRegisteredReportCsv,
+  cellFor,
   formatReportCellText,
+  type ReportColumnSpec,
   type ReportDrilldownTarget,
   type ReportOutput,
   type ReportRow,
@@ -26,6 +28,9 @@ export interface RegisteredReportViewProps {
   onDownloadCsv?: (csv: string, filename: string) => void;
   onDownloadXlsx?: (output: ReportOutput, filename: string) => void | Promise<void>;
 }
+
+const isFigure = (col: ReportColumnSpec) => col.kind === 'money_cents' || col.kind === 'integer' || col.kind === 'percent_bps';
+const sideOf = (col: ReportColumnSpec) => ((col.align ? col.align === 'right' : isFigure(col)) ? 'text-end' : 'text-start');
 
 /**
  * Shared declarative renderer for any `defineReport()` output (`#1073 §6 RPT-1`).
@@ -66,12 +71,13 @@ export function RegisteredReportView({
     if (!output) return [];
     const baseCurrency = output.scope.baseCurrency;
     const mapped: RowTableColumns<ReportRow> = output.columns.map((col, index) => ({
-      header: col.headerHe ? localized({ en: col.header, he: col.headerHe }, locale) : col.header,
-      align: col.align ?? (col.kind === 'money_cents' || col.kind === 'integer' || col.kind === 'percent_bps' ? 'right' : 'left'),
+      header: localized({ en: col.header, he: col.headerHe ?? col.header, es: col.headerEs ?? col.header }, locale),
       rowHeader: index === 0,
-      className: col.kind === 'money_cents' ? 'tabular-nums py-2 px-3' : 'py-2 px-3',
+      // start and end, not left and right: in Hebrew the page runs the other way
+      className: `${sideOf(col)} ${col.kind === 'money_cents' ? 'tabular-nums whitespace-nowrap ' : ''}py-2 px-3`,
+      headClassName: `${sideOf(col)} py-2 px-3 font-semibold`,
       cell: (row: ReportRow) => {
-        const text = formatReportCellText(row.cells[col.id], col, baseCurrency);
+        const text = formatReportCellText(cellFor(row, col.id, locale), col, baseCurrency);
         if (index === 0 && row.depth && row.depth > 0) {
           return (
             <span style={{ paddingInlineStart: `${row.depth * 14}px` }}>
@@ -79,7 +85,8 @@ export function RegisteredReportView({
             </span>
           );
         }
-        return text;
+        // figures read left to right in every language, so a minus stays in front
+        return isFigure(col) ? <bdi dir="ltr">{text}</bdi> : text;
       },
     }));
 
@@ -96,7 +103,7 @@ export function RegisteredReportView({
                 type="button"
                 onClick={() => onDrilldown(row.drilldown!)}
                 className="inline-flex items-center gap-1 text-xs underline hover:opacity-80"
-                aria-label={`${registeredReportScreens.t('registeredReportView.drillDownInto', undefined, locale)} ${String(row.cells[output.columns[0]?.id ?? ''] ?? row.id)}`}
+                aria-label={`${registeredReportScreens.t('registeredReportView.drillDownInto', undefined, locale)} ${String(cellFor(row, output.columns[0]?.id ?? '', locale) ?? row.id)}`}
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -144,7 +151,7 @@ export function RegisteredReportView({
     );
   }
 
-  const title = output.titleHe ? localized({ en: output.title, he: output.titleHe }, locale) : output.title;
+  const title = localized({ en: output.title, he: output.titleHe ?? output.title, es: output.titleEs ?? output.title }, locale);
   const provenanceWords = describeProvenance(output.provenance);
 
   const handleExport = () => {
@@ -181,7 +188,7 @@ export function RegisteredReportView({
     >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
         <div>
-          <h2 className="text-base font-semibold text-[var(--ink)]">{title}</h2>
+          <h2 className="text-base font-semibold text-[var(--text)]">{title}</h2>
           <p className="text-xs text-[var(--muted)]" title={provenanceWords.detail}>
             {output.scope.baseCurrency} · {output.scope.basis === 'cash' ? (registeredReportScreens.t('registeredReportView.cashBasis', undefined, locale)) : (registeredReportScreens.t('registeredReportView.accrualBasis', undefined, locale))} · {provenanceWords.headline}
           </p>
@@ -191,7 +198,7 @@ export function RegisteredReportView({
             <button
               type="button"
               onClick={onRefresh}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 min-h-11 text-xs text-[var(--text)] hover:bg-[var(--panel)]"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{registeredReportScreens.t('registeredReportView.refresh', undefined, locale)}</span>
@@ -200,7 +207,7 @@ export function RegisteredReportView({
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 min-h-11 text-xs text-[var(--text)] hover:bg-[var(--panel)]"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t('registeredReportView.csv')}</span>
@@ -210,7 +217,7 @@ export function RegisteredReportView({
               type="button"
               disabled={exportingXlsx}
               onClick={() => { void handleExportXlsx(); }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--surface-muted)] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 min-h-11 text-xs text-[var(--text)] hover:bg-[var(--panel)] disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t('registeredReportView.excel')}</span>
@@ -225,24 +232,27 @@ export function RegisteredReportView({
         </p>
       ) : null}
 
-      <RowTable
-        caption={title}
-        rows={displayRows}
-        columns={columns}
-        rowKey={row => row.id}
-        rowClassName={row =>
-          row.emphasis === 'total'
-            ? 'border-t-2 border-[var(--ink)] font-semibold bg-[var(--surface-muted)]'
-            : row.emphasis === 'subtotal'
-              ? 'font-medium bg-[var(--surface-muted)]/50'
-              : ''
-        }
-        empty={
-          <p className="py-6 text-center text-sm text-[var(--muted)]">
-            {output.emptyMessage}
-          </p>
-        }
-      />
+      <div className="overflow-x-auto" role="region" aria-label={title} tabIndex={0}>{/* NOSONAR: S6845 — a wide table is scrolled with the keyboard too */}
+        <RowTable
+          caption={title}
+          tableClassName="min-w-full text-sm"
+          rows={displayRows}
+          columns={columns}
+          rowKey={row => row.id}
+          rowClassName={row =>
+            row.emphasis === 'total'
+              ? 'border-t-2 border-[var(--text)] font-semibold bg-[var(--panel)]'
+              : row.emphasis === 'subtotal'
+                ? 'font-medium bg-[var(--panel)]/50'
+                : ''
+          }
+          empty={
+            <p className="py-6 text-center text-sm text-[var(--muted)]">
+              {output.emptyMessage}
+            </p>
+          }
+        />
+      </div>
     </section>
   );
 }

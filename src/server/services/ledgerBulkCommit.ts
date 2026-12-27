@@ -10,6 +10,7 @@ import type { InvoiceApprovalRecord } from '../../lib/invoiceApproval';
 import { FieldValue, isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { PostingInputError } from '../../kernel/validation/DoubleEntryValidator';
+import { isClaimDraft } from '../../lib/expenseClaims';
 import { InvoiceSchema, BillSchema, OrderSchema, ProjectSchema, BankLineImportSchema, CreditNoteSchema, VendorCreditSchema } from '../../schemas';
 import type { ChartAccount, DimensionDefinition, Transaction } from '../../types';
 import { LedgerPostingError, prepareStockMoves } from './cogsStockService';
@@ -479,7 +480,9 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     // Writes
     if (entityRef && (entityMutation.action === 'create' || entityMutation.action === 'update')) {
       const schemaMap: Record<string, z.ZodObject<z.ZodRawShape>> = { invoices: InvoiceSchema, bills: BillSchema, orders: OrderSchema, projects: ProjectSchema, creditNotes: CreditNoteSchema, vendorCredits: VendorCreditSchema };
-      const schema = schemaMap[entityMutation.collection];
+      const unsubmitted = entityMutation.collection === 'bills' && entityMutation.data?.status === 'draft' && isClaimDraft(entityMutation.data);
+      // a receipt photographed on the phone is kept before anybody said who paid (G-18): the one bill without a supplier
+      const schema: z.ZodObject<z.ZodRawShape> | undefined = unsubmitted ? BillSchema.partial({ vendorId: true }) : schemaMap[entityMutation.collection];
       if (!schema) throw new Error(`Forbidden: No schema for entityMutation collection '${entityMutation.collection}'.`);
       // An update sends only the changed fields: check those, and never fill in defaults for the rest
       const sent = { ...(entityMutation.data || {}), workspaceId: wsId };

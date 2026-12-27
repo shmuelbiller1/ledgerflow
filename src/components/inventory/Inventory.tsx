@@ -27,31 +27,31 @@ import { InventoryItem } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isPostable } from '../../lib/txFilters';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { defaultOffsetAccount, inventoryAccountsOf } from '../../lib/inventoryAccounts';
+import { defaultOffsetAccount, inventoryAccountsOf } from '../../areas/stock/domain/inventoryAccounts';
 import { adjustStockRequest, countStockRequest } from '../../services/stockRequests';
 import InlineEdit from '../ui/InlineEdit';
 import InlineAdd from '../ui/InlineAdd';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
-import CogsDialog from './CogsDialog';
-import StockPolicySwitch from './StockPolicySwitch';
-import StockHistoryDialog from './StockHistoryDialog';
-import InventoryItemDialog from './InventoryItemDialog';
-import { ItemImageThumb } from './ItemImagePanel';
-import StockAdjustDialog from './StockAdjustDialog';
-import StockRevalueDialog from './StockRevalueDialog';
-import StockCountDialog from './StockCountDialog';
-import CategoryManagerDialog from './CategoryManagerDialog';
+import CogsDialog from '../../areas/stock/ui/CogsDialog';
+import StockPolicySwitch from '../../areas/stock/ui/StockPolicySwitch';
+import StockHistoryDialog from '../../areas/stock/ui/StockHistoryDialog';
+import InventoryItemDialog from '../../areas/stock/ui/InventoryItemDialog';
+import { ItemImageThumb } from '../../areas/stock/ui/ItemImagePanel';
+import StockAdjustDialog from '../../areas/stock/ui/StockAdjustDialog';
+import StockRevalueDialog from '../../areas/stock/ui/StockRevalueDialog';
+import StockCountDialog from '../../areas/stock/ui/StockCountDialog';
+import CategoryManagerDialog from '../../areas/stock/ui/CategoryManagerDialog';
 import { categoryCounts } from '../../lib/itemCategories';
 import { TAX_CATEGORIES, taxCategoryLabel, effectiveTaxCategory } from '../../lib/tax/taxCategories';
 import { isBundle, bundleSummary, type BundlePart } from '../../lib/itemBundles';
 import { kitBuildableSummary } from '../../lib/kitAssembly';
 import { parseLocationLevelsJson } from '../../lib/locationLevels';
-import ConsignmentStockPanel from './ConsignmentStockPanel';
+import ConsignmentStockPanel from '../../areas/stock/ui/ConsignmentStockPanel';
 import { isConsigneeLocationNode, isConsignorLocationNode, isConsignment } from '../../lib/consignmentStock';
 import { deleteWithUndo, isDeletePending } from '../../lib/undoableDelete';
-import { buildInventoryColumns, type InventoryRowItem } from './inventoryColumns';
+import { buildInventoryColumns, type InventoryRowItem } from '../../areas/stock/ui/inventoryColumns';
 import { useOwnFieldColumns } from '../../hooks/useOwnFieldColumns';
 import { ownFieldText } from '../../lib/customFields';
 import { removeInventoryItem, saveInventoryItem, saveInventoryItemField } from '../../lib/recordWrites';
@@ -518,7 +518,7 @@ function InventoryForSession() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-[var(--line)]">
-                {item.quantityAtHand > 0 && (
+                {canChangeStock && item.quantityAtHand > 0 && (
                   <button
                     type="button"
                     onClick={() => setCogsItem(item)}
@@ -547,22 +547,26 @@ function InventoryForSession() {
                 >
                   <History aria-hidden="true" size={16} className="text-[var(--muted)]" />
                 </button>
-                <button
-                  type="button"
-                  aria-label={t('inventory.editItem', { name: item.name })}
-                  onClick={() => setEditingItem(item)}
-                  className="min-h-11 min-w-11 p-2 hover:bg-[var(--elevated)] rounded-xl border border-[var(--line)] inline-flex items-center justify-center"
-                >
-                  <Edit2 aria-hidden="true" size={16} className="text-[var(--muted)]" />
-                </button>
-                <ConfirmButton
-                  aria-label={t('inventory.delete', { name: item.name })}
-                  onConfirm={async () => handleDelete(item.id)}
-                  confirmMessage={t('inventory.youSureYouWantDelete')}
-                  className="min-h-11 min-w-11 p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-[var(--line)] text-[var(--neg)] inline-flex items-center justify-center"
-                >
-                  <Trash2 aria-hidden="true" size={16} />
-                </ConfirmButton>
+                {canChangeStock && (
+                  <button
+                    type="button"
+                    aria-label={t('inventory.editItem', { name: item.name })}
+                    onClick={() => setEditingItem(item)}
+                    className="min-h-11 min-w-11 p-2 hover:bg-[var(--elevated)] rounded-xl border border-[var(--line)] inline-flex items-center justify-center"
+                  >
+                    <Edit2 aria-hidden="true" size={16} className="text-[var(--muted)]" />
+                  </button>
+                )}
+                {canChangeStock && (
+                  <ConfirmButton
+                    aria-label={t('inventory.delete', { name: item.name })}
+                    onConfirm={async () => handleDelete(item.id)}
+                    confirmMessage={t('inventory.youSureYouWantDelete')}
+                    className="min-h-11 min-w-11 p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-[var(--line)] text-[var(--neg)] inline-flex items-center justify-center"
+                  >
+                    <Trash2 aria-hidden="true" size={16} />
+                  </ConfirmButton>
+                )}
               </div>
             </div>
           )}

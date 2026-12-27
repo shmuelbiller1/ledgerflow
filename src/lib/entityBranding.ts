@@ -13,6 +13,7 @@
  */
 
 import { labelIn } from './canonicalLineDimensions';
+import { labelChain, type LabelFamily } from '../areas/accounting/domain/labelFamily';
 import type { WorkspaceBranding } from './brandingConstants';
 
 export interface BrandingProfiles {
@@ -22,13 +23,6 @@ export interface BrandingProfiles {
 // key is `${dimensionId}:${nodeId}` — same as tax/profile.ts (A-75…A-77)
 export function labelKey(dimensionId: string, nodeId: string): string {
   return `${dimensionId}:${nodeId}`;
-}
-
-export function nodeAncestry(nodeId: string): string[] {
-  const parts = String(nodeId ?? '').split('/').map(p => p.trim()).filter(Boolean);
-  const ancestry: string[] = [];
-  for (let i = parts.length; i >= 1; i--) ancestry.push(parts.slice(0, i).join('/'));
-  return ancestry;
 }
 
 function isEmpty(v: unknown): boolean {
@@ -59,6 +53,7 @@ export function brandingForLabels(
   profiles: BrandingProfiles | undefined,
   dimensions: Record<string, string | undefined> | undefined,
   order: string[],
+  family?: LabelFamily,
 ): WorkspaceBranding {
   const base: WorkspaceBranding = { ...workspaceBranding };
   const chain: WorkspaceBranding[] = [];
@@ -66,8 +61,7 @@ export function brandingForLabels(
   for (const dimensionId of order ?? []) {
     const nodeId = labelIn(dimensions, dimensionId);
     if (!nodeId) continue;
-    const ancestry = nodeAncestry(nodeId);
-    const found = ancestry
+    const found = labelChain(dimensionId, nodeId, family)
       .map(id => profiles?.labels?.[labelKey(dimensionId, id)])
       .filter((b): b is WorkspaceBranding => !!b);
     if (found.length) {

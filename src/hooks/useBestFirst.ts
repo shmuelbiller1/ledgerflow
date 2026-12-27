@@ -5,8 +5,9 @@
 import { useMemo } from 'react';
 import type { ChartAccount } from '../types';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useLedgerCollections } from './useLedgerCollections';
 import { suggestCategory } from '../lib/entrySuggestions';
-import { accountUses, rankBest, todayKey } from '../lib/suggestionRanking';
+import { accountUses, addUse, pastLines, rankBest, rankItems, rankLineTexts, todayKey, type Uses } from '../lib/suggestionRanking';
 
 export interface AccountRanking {
   /** Every account, most (and most recently) used first. */
@@ -38,4 +39,32 @@ export function useAccountRanking(accounts: readonly ChartAccount[]): AccountRan
     };
     return { ranked, guessFor, rankedFor };
   }, [accounts, transactions, today]);
+}
+
+const LIST_LENGTH = 200;
+
+/** Items for the lines of an invoice or quote: what this customer was invoiced before first. The guess is the first of those not on the document yet. */
+export function useItemRanking<I extends { id: string; name: string }>(items: readonly I[], customerId: string | undefined, usedOnDocument: ReadonlyArray<{ itemId?: string; description: string }>): { items: I[]; guessId: string | null } {
+  const invoices = useLedgerStore(s => s.invoices);
+  useLedgerCollections(...(items.length > 0 ? ['invoices'] as const : []));
+  const today = todayKey();
+  const ranking = useMemo(() => rankItems(items, items.length === 0 ? [] : pastLines(invoices, d => d.customerId, d => d.items), customerId, today), [items, invoices, customerId, today]);
+  const guessId = ranking.ownIds.find(id => !usedOnDocument.some(line => line.itemId === id || line.description === items.find(item => item.id === id)?.name)) ?? null;
+  return { items: ranking.items, guessId };
+}
+
+/** What was written on this vendor's earlier bills, then on the other bills, for a bill's lines. */
+export function useBillLineTexts(vendorId: string | undefined, wanted: boolean): string[] {
+  const bills = useLedgerStore(s => s.bills);
+  useLedgerCollections(...(wanted ? ['bills'] as const : []));
+  const today = todayKey();
+  return useMemo(() => (wanted ? rankLineTexts(pastLines(bills, d => d.vendorId, d => d.splits), vendorId, today).slice(0, LIST_LENGTH) : []), [bills, vendorId, wanted, today]);
+}
+
+/** Customers or vendors, the ones on the most (and most recent) documents first. */
+export function usePartyRanking<P extends { id: string; name?: string }, D extends { status?: string; date?: string }>(parties: readonly P[], documents: readonly D[], partyOf: (document: D) => string | null | undefined): P[] {
+  const today = todayKey();
+  const uses: Uses = new Map();
+  for (const document of documents) if (document.status !== 'void') addUse(uses, partyOf(document), document.date, today);
+  return rankBest(parties, { idOf: party => party.id, nameOf: party => party.name || '', uses });
 }

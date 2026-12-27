@@ -75,10 +75,11 @@ NEWFILEUID:NONE
   // account, so lineAmount's base/home amount is the account's own amount here.
   const major = (cents: number) => minorToMajor(cents, curDef).toFixed(currencyDigits(curDef));
 
+  /** what the entry moves on this account: it may have several lines there */
+  const onAccount = (tx: Transaction) => tx.lines.filter(l => l.accountId === account.id).reduce((sum, l) => sum + lineAmount(l, tx, curDef), 0);
+
   const body = transactions.map(tx => {
-    // Find the line corresponding to this account to get the specific amount
-    const accountLine = tx.lines.find(l => l.accountId === account.id);
-    const amountCents = accountLine ? lineAmount(accountLine, tx, curDef) : 0;
+    const amountCents = onAccount(tx);
     const amount = major(amountCents);
     
     // OFX uses bank/statement perspective:
@@ -105,10 +106,7 @@ NEWFILEUID:NONE
   // given (e.g. a caller that passes a period but no balanceCents).
   const asOfDate = period ? period.endDate : null;
   const ledgerSumCents = asOfDate
-    ? (account.balanceCents ?? transactions.filter(tx => tx.date && tx.date <= asOfDate).reduce((sum, tx) => {
-        const l = tx.lines.find(li => li.accountId === account.id);
-        return sum + (l ? lineAmount(l, tx, curDef) : 0);
-      }, 0))
+    ? (account.balanceCents ?? transactions.filter(tx => tx.date && tx.date <= asOfDate).reduce((sum, tx) => sum + onAccount(tx), 0))
     : (account.balanceCents ?? 0);
   const balamt = major(ledgerSumCents);
   const dtAsOf = period ? period.endDate.replace(/-/g, '') + '235959' : timestamp;
