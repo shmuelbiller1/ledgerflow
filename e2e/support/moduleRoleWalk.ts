@@ -145,12 +145,11 @@ export async function expectModuleRoleScreens(
     }
 
     if (screen.id === 'payroll' && role === 'bookkeeper') {
-      // A bookkeeper keeps the roster but cannot post a pay run; opening the dialog shows the
-      // inert post control with the server's own role reason.
-      await page.getByRole('button', { name: 'Generate Pay Run', exact: true }).click();
-      const post = page.getByRole('button', { name: 'Post the pay run to the ledger', exact: true });
-      await expect(post).toBeDisabled();
-      await expect(post).toHaveAttribute('title', 'Owners and accountants post pay runs');
+      // A bookkeeper keeps the roster but cannot run payroll: no run or import control, and a plain line why.
+      await expect(page.getByText('Only owners and accountants can run payroll.', { exact: true })).toBeVisible();
+      for (const name of ['Generate Pay Run', 'Generate First Pay Run', 'Import from payroll provider']) {
+        await expect(page.getByRole('button', { name, exact: true }), `payroll: bookkeeper must not see ${name}`).toHaveCount(0);
+      }
     }
   }
 }

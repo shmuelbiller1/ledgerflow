@@ -12,6 +12,7 @@ import { attempt, failed, ok, runOnce, type ActionResult } from '../../../lib/se
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { useCurrentRole } from '../../../hooks/useCurrentRole';
 
 /** Model and provider configuration belongs to the server; this screen must not imply otherwise. */
 export default function AISettings() {
@@ -26,6 +27,9 @@ export default function AISettings() {
 
 function AISettingsContent({ workspaceId, initialThreshold, initialAiOff, initialWorldScope, worldNodes }: { workspaceId?: string; initialThreshold: number; initialAiOff: boolean; initialWorldScope: string; worldNodes: Array<{ id: string; name: string }> }) {
   const t = useArea(settingsAccessWords);
+  const role = useCurrentRole();
+  const canChange = role === 'owner' || role === 'accountant';
+  const canClear = canChange || role === 'bookkeeper';
   const [threshold, setThreshold] = useState(initialThreshold);
   const [worldScope, setWorldScope] = useState(initialWorldScope);
   const [savingWorldScope, setSavingWorldScope] = useState(false);
@@ -77,17 +81,18 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff, initia
       <h2 id="ai-settings-title" className="text-xl font-bold">{t('aISettings.aiAssistant')}</h2>
       <p className="text-sm text-[var(--muted)]">{t('aISettings.assistantsAiProviderModelsConfigured')}</p>
       <p className="text-sm text-[var(--muted)]">{t('aISettings.youDoNotNeedEnter')}</p>
+      {!canChange && <p className="text-sm text-[var(--muted)]">{t('aISettings.ownersAccountantsChangeAiSettings')}</p>}
       <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
         <label htmlFor="assistant-world-scope" className="block text-sm font-semibold">{t('aISettings.assistantWorldReadBoundary')}</label>
         <p className="text-xs text-[var(--muted)]">{t('aISettings.whenSetRecordLookupsRequire')}</p>
-        <select id="assistant-world-scope" value={worldScope} onChange={event => setWorldScope(event.target.value)} disabled={!workspaceId || savingWorldScope} className="input-field min-h-10 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
+        <select id="assistant-world-scope" value={worldScope} onChange={event => setWorldScope(event.target.value)} disabled={!workspaceId || savingWorldScope || !canChange} className="input-field min-h-10 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
           <option value="">{t('aISettings.noWorldBoundary')}</option>
           {worldNodes.map(node => <option key={node.id} value={node.id}>{node.name}</option>)}
         </select>
-        <AsyncButton variant="secondary" onClick={saveWorldScope} disabled={!workspaceId || savingWorldScope} loadingText={t('aISettings.saving')} className="text-sm font-semibold">{t('aISettings.saveAssistantBoundary')}</AsyncButton>
+        {canChange && <AsyncButton variant="secondary" onClick={saveWorldScope} disabled={!workspaceId || savingWorldScope} loadingText={t('aISettings.saving')} className="text-sm font-semibold">{t('aISettings.saveAssistantBoundary')}</AsyncButton>}
         {worldNodes.length === 0 && <p className="text-xs text-[var(--muted)]">{t('aISettings.createWorldAxisLeastOne')}</p>}
       </div>
-      <fieldset className="space-y-2" disabled={savingAi} aria-busy={savingAi}>
+      <fieldset className="space-y-2" disabled={savingAi || !canChange} aria-busy={savingAi}>
         <legend className="text-sm font-semibold">{t('aISettings.aiAnswers')}</legend>
         <label className="flex items-start gap-2 text-sm"><input type="radio" name="ai-answers" checked={!aiOff} onChange={() => void saveAi(false)} className="mt-1" />
           <span>{fillNodes(t('aISettings.questionsYourBooksCannotAnswer'), { on: <b>{t('aISettings.on')}</b> })}</span></label>
@@ -101,14 +106,16 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff, initia
     <section className="ledger-card space-y-4 p-6" aria-labelledby="matching-title">
       <h2 id="matching-title" className="text-xl font-bold">{t('aISettings.matchingPreferences')}</h2>
       <label htmlFor="matching-threshold" className="block text-sm font-semibold">{t('aISettings.matchingConfidence', { threshold: Math.round(threshold * 100) })}</label>
-      <input id="matching-threshold" type="range" min="0.50" max="0.99" step="0.01" value={threshold} onChange={e => setThreshold(Number(e.target.value))} className="w-full" />
+      <input id="matching-threshold" type="range" min="0.50" max="0.99" step="0.01" value={threshold} onChange={e => setThreshold(Number(e.target.value))} disabled={!canChange} className="w-full" />
       <p className="text-sm text-[var(--muted)]">{t('aISettings.higherThresholdRequiresCloserMatch')}</p>
-      <AsyncButton variant="secondary" onClick={save} disabled={!workspaceId} loadingText={t('aISettings.saving')} className="text-sm font-semibold">{t('aISettings.saveMatchingThreshold')}</AsyncButton>
+      {canChange && <AsyncButton variant="secondary" onClick={save} disabled={!workspaceId} loadingText={t('aISettings.saving')} className="text-sm font-semibold">{t('aISettings.saveMatchingThreshold')}</AsyncButton>}
     </section>
     <section className="ledger-card space-y-3 p-6" aria-labelledby="patterns-title">
       <h2 id="patterns-title" className="text-xl font-bold">{t('aISettings.learnedMatchingPatterns')}</h2>
       <p className="text-sm text-[var(--muted)]">{t('aISettings.clearLearnedPatternsWorkspaceYour')}</p>
-      <AsyncButton variant="secondary" onClick={reset} disabled={!workspaceId} loadingText={t('aISettings.clearing')} className="text-sm font-semibold">{t('aISettings.clearLearnedPatterns')}</AsyncButton>
+      {canClear
+        ? <AsyncButton variant="secondary" onClick={reset} disabled={!workspaceId} loadingText={t('aISettings.clearing')} className="text-sm font-semibold">{t('aISettings.clearLearnedPatterns')}</AsyncButton>
+        : <p className="text-sm text-[var(--muted)]">{t('aISettings.ownersAccountantsBookkeepersClearPatterns')}</p>}
     </section>
   </div>;
 }
