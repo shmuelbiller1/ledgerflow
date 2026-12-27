@@ -10,7 +10,7 @@ import { compactScreenTextReport, screenTextPartsFile } from './scripts/screen-t
 import type { ScreenTextPart } from './src/lib/i18n/screenTextPart';
 
 /** Icons the first screen and its menus draw. Each would be a file of its own, and that screen may load 135 files (pwa-bundle-optimization.test.ts). */
-const SHELL_ICONS = new Set(['arrow-right', 'bell', 'calculator', 'camera', 'chevron-down', 'chevron-right', 'circle-check', 'circle-question-mark', 'compass', 'download',
+const SHELL_ICONS = new Set(['arrow-left', 'arrow-right', 'bell', 'calculator', 'camera', 'chevron-down', 'chevron-right', 'circle-check', 'circle-question-mark', 'compass', 'download',
   'eye', 'file-down', 'file-text', 'folder-kanban', 'keyboard', 'landmark', 'layout-dashboard', 'list', 'lock', 'log-out', 'message-square', 'plus', 'settings-2',
   'shield-alert', 'star', 'triangle-alert', 'user']);
 
@@ -338,7 +338,7 @@ export default defineConfig({
             }
             // Small rules the first screens already load, a few hundred bytes each and with no other code behind them:
             // one file instead of one request for each. Only what is in the start-up set belongs here.
-            if (/src[/\\]lib[/\\](?:bookCurrency|currencySign|currencyMinorUnits|businessKinds|standardCostSettings|singleChoice|draftToReview|entryOrigin)\.ts$/.test(id)) {
+            if (/src[/\\]lib[/\\](?:bookCurrency|currencySign|currencyMinorUnits|businessKinds|standardCostSettings|singleChoice|draftToReview|entryOrigin|focusOnMount|percentBar)\.ts$/.test(id)) {
               return 'small-rules';
             }
             return undefined;
