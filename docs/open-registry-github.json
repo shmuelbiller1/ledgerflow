@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T21:16:08.242Z",
+  "generatedAt": "2026-12-27T22:32:18.895Z",
   "issues": [
     {
       "number": 150,
@@ -3767,18 +3767,18 @@
         },
         {
           "id": "SF-38",
-          "checked": false,
-          "text": "SF-38 [P3] Account Statement says \"Please select a customer to view statement.\" when the workspace has no customers yet (and the same for a vendor when there are no vendors), with an empty select and nothing to choose. Say there are no customers or vendors yet and where to add one. Where: `src/components/reporting/StatementView.tsx`. From: #1951."
+          "checked": true,
+          "text": "SF-38 [P3] Account Statement says \"Please select a customer to view statement.\" when the workspace has no customers yet (and the same for a vendor when there are no vendors), with an empty select and nothing to choose. Say there are no customers or vendors yet and where to add one. Where: `src/components/reporting/StatementView.tsx`. From: #1951. — fixed in #2000 (e7cbbb845)."
         },
         {
           "id": "SF-39",
-          "checked": false,
-          "text": "SF-39 [P3] On Account Statement the \"Download PDF\" button is announced only as \"Download PDF\" and does not say which contact's statement it downloads. Include the report and contact in its name. Where: `src/components/reporting/StatementView.tsx`. From: #1951."
+          "checked": true,
+          "text": "SF-39 [P3] On Account Statement the \"Download PDF\" button is announced only as \"Download PDF\" and does not say which contact's statement it downloads. Include the report and contact in its name. Where: `src/components/reporting/StatementView.tsx`. From: #1951. — fixed in #2000 (e7cbbb845)."
         },
         {
           "id": "SF-40",
-          "checked": false,
-          "text": "SF-40 [P3] Undoing a bank line match recognises \"this payment is in a bank deposit\" by its English words, so in Hebrew or Spanish it would show the refusal instead of only unlinking. No way to reach it was found (a payment made from a line goes straight to its bank account). Use a code from the server or the payment's `depositTransactionId`. Where: `src/hooks/transactionActions/reconcileActions.ts`. From: #1918."
+          "checked": true,
+          "text": "SF-40 [P3] Undoing a bank line match recognises \"this payment is in a bank deposit\" by its English words, so in Hebrew or Spanish it would show the refusal instead of only unlinking. No way to reach it was found (a payment made from a line goes straight to its bank account). Use a code from the server or the payment's `depositTransactionId`. Where: `src/hooks/transactionActions/reconcileActions.ts`. From: #1918. — fixed in #2000 (e7cbbb845)."
         },
         {
           "id": "SF-41",
@@ -3809,6 +3809,11 @@
           "id": "SF-46",
           "checked": false,
           "text": "SF-46 [P3] When a payslip PDF cannot be made, the answer carries the program's raw error text in `details` (`src/areas/payroll/routes/payRunRoutes.ts`, `GET /:payRunId/payslips/:employeeId`). Only an owner or accountant of that workspace can reach it. Log the cause on the server and send only the plain message. Found while reading code scanning alert 249."
+        },
+        {
+          "id": "SF-47",
+          "checked": false,
+          "text": "SF-47 [P2] The check of stored files (`src/server/services/storedFileCheck.ts`) keeps disk images (`.iso`, `.img`, `.vhd`, `.vhdx`), `.7z`/`.rar` and any `.zip`, also when the zip is called `.xlsx` or `.pdf` with the type `application/octet-stream`. A common trick hides a program inside a disk image inside a zip. Supplier links, Gmail and the email inbox (#1965) are safe, because they take only PDFs, pictures and a few plain types; this is about a file that a signed-in person or a connected app "
         }
       ]
     },
