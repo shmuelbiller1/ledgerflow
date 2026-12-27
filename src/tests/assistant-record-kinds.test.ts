@@ -74,6 +74,8 @@ describe('a record an assistant prepares', () => {
     const vat = { name: 'VAT', rate: 0.2, type: 'Sales' };
     assert.equal(save('taxRates', { ...vat, components: [{ name: 'VAT', rate: 20 }] }), undefined);
     assert.match(save('taxRates', { ...vat, components: [{ name: 'VAT', rate: 0.2 }] })!, /a percent: 20 is 20%/);
+    assert.equal(save('taxRates', { name: 'Income tax', type: 'Income', rate: 0.25 }, { id: 't1' }), undefined, 'a rate without parts');
+    assert.equal(save('recurring', { endDate: '2026-03-01', nextOccurrence: '2026-04-01', status: 'completed', isActive: false }, { id: 'r1' }), undefined, 'a finished schedule');
     assert.match(save('taxRates', { rate: 0.25 }, { id: 't1' })!, /send them with the new rate/);
     const loan = { lender: 'Mill Bank', principalCents: 100, annualRate: 0.05, termMonths: 12, startDate: '2026-01-05', firstPaymentDate: '2026-02-05', liabilityAccountId: 'a', interestAccountId: 'b', bankAccountId: 'c', currency: 'USD', reference: 'LOAN-1' };
     assert.equal(save('loans', loan), undefined);
@@ -92,7 +94,7 @@ describe('what only a person does', () => {
     for (const [words, page] of [
       ['send invoice reminder', 'sales'], ['email an invoice to the customer', 'sales'], ['send the quote to Alder', 'sales'], ['remind customers who are late', 'sales'],
       ['run payroll', 'payroll'], ['pay my employees', 'payroll'], ['close the month', 'month-end-close'], ['close last month', 'month-end-close'], ['reopen the period', 'month-end-close'],
-      ['file the sales tax return', 'taxes'], ['invite a user', 'settings'], ['connect a bank', 'banking'], ['send money to a supplier', 'purchases'], ['wire money to Harbor', 'purchases'], ['please email the statement', 'sales'], ['submit 1099 forms', 'taxes'],
+      ['file the sales tax return', 'taxes'], ['invite a user', 'settings'], ['connect a bank', 'banking'], ['send money to a supplier', 'purchases'], ['wire money to Harbor', 'purchases'], ['please email the statement', 'sales'], ['create invoice payment link', 'sales'], ['pay vendor bill by ACH', 'purchases'], ['create sales lead', 'sales'], ['send invoice email', 'sales'], ['submit 1099 forms', 'taxes'],
     ] as const) {
       assert.equal(personOnlyFor(words)?.page, page, words);
       assert.ok(registry.includes(`  '${page}': lazy(`), `the app has no page ${page}`);
@@ -106,7 +108,7 @@ describe('what only a person does', () => {
       'recurring invoice to send to customer every month', 'create an invoice and send it to the customer', 'send back goods to supplier', 'send stock to customer', 'send a refund to a customer',
       'record the payment we send to suppliers', 'send a vendor payment by check', 'add a task to send the invoice on Friday', 'add a task to chase overdue invoices', 'post the payroll journal', 'journal entry for pay wages',
       'record bill to pay the staff agency', 'link bank transaction to an invoice', 'connect bank deposit with invoice', 'prepare month-end close entries', 'add task close the month', 'record transfer: send money to savings account',
-      'remove user from project', 'remove the member discount item', 'bill payment by ach', 'remind me to call the customer', 'change the email of a customer', 'customer email address', 'move money to the savings account', 'submit tax rate change', 'customer paid by wire',
+      'remove user from project', 'remove the member discount item', 'supplier lead time', 'bill payment by ach', 'remind me to call the customer', 'change the email of a customer', 'customer email address', 'move money to the savings account', 'submit tax rate change', 'customer paid by wire',
     ]) assert.equal(personOnlyFor(words), undefined, words);
   });
 });

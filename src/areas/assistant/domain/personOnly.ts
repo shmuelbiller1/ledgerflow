@@ -2,7 +2,8 @@
  * What an app may not even prepare, by the words it is asked with. Said beside the actions that share a word with it, which stay:
  * "send invoice reminder" used to give only the action that saves a document. `page` is where the person does it.
  */
-export interface PersonOnly { what: string; page: string; instead?: string }
+/** `notHere`: LedgerFlow does not do this at all, for a person either. */
+export interface PersonOnly { what: string; page: string; instead?: string; notHere?: true }
 
 const PAPER = '(invoices?|quotes?|estimates?|statements?|receipts?|bills?|reminders?|purchase orders?|documents?|payslips?)';
 /** Words about keeping the books or a list of things to do: that an app can prepare. */
@@ -21,4 +22,13 @@ const RULES: ReadonlyArray<readonly [RegExp, PersonOnly]> = [
   [/\b(connect|link|disconnect) (a |the |my |our )?bank( accounts?| feeds?)?$/i, { what: 'Connecting a bank', page: 'banking' }],
 ];
 
-export const personOnlyFor = (words: string): PersonOnly | undefined => (PREPARED.test(words) ? undefined : RULES.find(([said]) => said.test(words.trim()))?.[1]);
+const RECORD_PAYMENT = 'You can prepare the record of a payment that was made: ask again with "record payment".';
+/** Said also when the words are "create" or "schedule": what is asked for is no record in the books. */
+const NEVER_PREPARED: typeof RULES = [
+  [/\bpay(ment)? links?\b/i, { what: 'Making a payment link', page: 'sales', instead: 'Once online payments are on in Settings, a customer pays from the link of the invoice itself, which a person sends. You can prepare the invoice: ask again with "create invoice".' }],
+  [/^(please )?(pay|send|schedule|execute)\b.*\b(by|via|with|through|an?) (ach|wire|bank transfer|direct deposit)\b/i, { what: 'Moving real money', page: 'purchases', instead: RECORD_PAYMENT }],
+  [/\b(sales )?(leads?|opportunit(y|ies)|pipeline)\b(?! time)/i, { what: 'Sales leads and opportunities', page: 'sales', instead: 'The nearest are a customer, a quote and a task: ask again with "create customer", "create quote" or "create task".', notHere: true }],
+];
+
+export const personOnlyFor = (words: string): PersonOnly | undefined =>
+  [...NEVER_PREPARED, ...(PREPARED.test(words) ? [] : RULES)].find(([said]) => said.test(words.trim()))?.[1];

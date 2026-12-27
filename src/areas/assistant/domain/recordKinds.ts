@@ -110,7 +110,8 @@ const onlyLines = (document: Data) => !['taxAmountCents', 'taxCents', 'salesTaxC
 
 function scheduleProblem(data: Data, isNew: boolean): string | undefined {
   if ((data.status === 'paused' || data.status === 'completed') && data.isActive !== false) return `status: ${data.status} by itself does not stop it, send isActive false too`;
-  if (typeof data.endDate === 'string' && typeof data.nextOccurrence === 'string' && data.endDate && data.endDate < data.nextOccurrence) return 'endDate: it is before the first day';
+  // the last run moves a schedule past its last day: that is a finished one, not a mistake
+  if (data.status !== 'completed' && typeof data.endDate === 'string' && typeof data.nextOccurrence === 'string' && data.endDate && data.endDate < data.nextOccurrence) return 'endDate: it is before the first day';
   for (const [name, own] of [['invoiceTemplate', 'items'], ['billTemplate', 'splits']] as const) {
     const copy = data[name] as Data | undefined;
     if (!copy) continue;
@@ -139,7 +140,7 @@ const TOGETHER: Record<RecordKind, (data: Data, isNew: boolean) => string | unde
   taxRates(data, isNew) {
     const components = data.components as TaxComponent[] | undefined;
     if (components?.length && (data.rate === undefined || Math.abs(effectiveRate(components) - (data.rate as number)) > RATE_ROUNDING)) return `components: together they charge ${effectiveRate(components)}, and rate must say the same (a component's rate is a percent: 20 is 20%)`;
-    return !isNew && data.rate !== undefined && !components?.length ? 'components: send them with the new rate, as a rate that has parts charges the parts, such as [{"name":"VAT","rate":20}]' : undefined;
+    return !isNew && data.rate !== undefined && !components?.length && data.type !== 'Income' && data.type !== 'Payroll' ? 'components: for a sales or purchase tax send them with the new rate, as a rate that has parts charges the parts, such as [{"name":"VAT","rate":20}]; for an income or payroll rate send its type instead' : undefined;
   },
   assets(data, isNew) {
     if (isNew && data.status === 'disposed') return 'status: a new one is active or in_progress';

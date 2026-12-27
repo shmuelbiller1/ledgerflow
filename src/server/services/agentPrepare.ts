@@ -160,14 +160,14 @@ function withRecordFields(command: string, words: string, inputSchema: unknown):
 
 export const partnerActionNames = (context: AgentGrantContext): string[] => commandsFor(context).map(command => command.name);
 
-export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown; neededByCollection?: Record<string, string[]> }>; available?: string[]; doneByAPerson?: { what: string; page: string; instead?: string } } {
+export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown; neededByCollection?: Record<string, string[]> }>; available?: string[]; doneByAPerson?: { what: string; page: string; instead?: string }; notInLedgerFlow?: { what: string; instead?: string } } {
   requireAgentOperation(context, 'drafts.prepare');
   const parsed = partnerFindInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
   const commands = commandsFor(context);
   const own = personOnlyFor(parsed.data.words);
   // beside the actions, never instead of them: the words may still mean something an app can prepare
-  const person = own ? { doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it in LedgerFlow.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } } : {};
+  const person = own?.notHere ? { notInLedgerFlow: { what: `${own.what} are not kept in LedgerFlow.`, ...(own.instead ? { instead: own.instead } : {}) } } : own ? { doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it in LedgerFlow.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } } : {};
   const matches = findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3);
   // An empty answer reads as "this cannot be done": say what there is, so the app can ask again by name.
   if (!matches.length) return { actions: [], available: commands.map(command => command.name), ...person };
