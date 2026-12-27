@@ -51,7 +51,7 @@ export default function PublicEstimatePage() {
 
   const sign = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!view) return;
+    if (!view || busy) return;
     const taken = (view.extras ?? []).filter(extra => extras.includes(extra.key));
     const totalCents = view.amountCents + taken.reduce((sum, extra) => sum + extra.amountCents, 0);
     const nameProblem = signatureProblem({ name, agree: true });
@@ -145,6 +145,7 @@ export default function PublicEstimatePage() {
                 id="estimate-signer-name"
                 value={name}
                 maxLength={MAX_SIGNER_NAME}
+                disabled={busy}
                 onChange={e => { setName(e.target.value); setNameError(''); setProblem(''); }}
                 autoComplete="name"
                 aria-invalid={Boolean(nameError)}
@@ -158,6 +159,7 @@ export default function PublicEstimatePage() {
                 id="estimate-accept"
                 type="checkbox"
                 checked={agree}
+                disabled={busy}
                 onChange={e => { setAgree(e.target.checked); setAgreeError(''); setProblem(''); }}
                 aria-invalid={Boolean(agreeError)}
                 aria-describedby={agreeError ? 'estimate-accept-error' : undefined}
@@ -167,7 +169,7 @@ export default function PublicEstimatePage() {
             </label>
             {agreeError && <p id="estimate-accept-error" role="alert" className="text-sm text-[var(--neg)]">{agreeError}</p>}
             {problem && <p id="estimate-sign-error" role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
-            <button type="submit" disabled={busy} className="btn-primary">{busy ? t('publicEstimatePage.signing') : t('publicEstimatePage.signAccept')}</button>
+            <button type="submit" disabled={busy} aria-busy={busy || undefined} className="btn-primary">{busy ? t('publicEstimatePage.signing') : t('publicEstimatePage.signAccept')}</button>
           </form>
         )}
       </article>

@@ -216,5 +216,12 @@
   "estimatesView.severalCustomersCalled": "More than one customer is called \"{name}\" in different capitals. Pick the customer from the list.",
   "shippingNote.free": "Free: the order is {from} or more.",
   "shippingNote.pricedIn": "This shipping price is in {own}. Type it in {currency}.",
-  "estimateSignLink.making": "Making…"
+  "estimatesView.quoteEndedAcceptAnyway": "This quote ended on {date}. Accept it anyway?",
+  "estimatesView.quoteEndedConvertAnyway": "This quote ended on {date}. Convert it anyway?",
+  "estimatesView.quoteEndedDepositAnyway": "This quote ended on {date}. Take a deposit anyway?",
+  "estimateSignLink.making": "Making…",
+  "estimateSignLink.asking": "Asking…",
+  "milestoneSchedule.saving": "Saving…",
+  "orderDeliveryDialog.delivering": "Delivering…",
+  "orderDeliveryDialog.undoing": "Undoing…"
 }

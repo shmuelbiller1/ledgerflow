@@ -648,5 +648,7 @@
   "withholdingRates.removed": "{name} quitada. Los proveedores que la usaban ya no tienen retención.",
   "withholdingRates.saved": "{name} guardada.",
   "withholdingRates.notSaved": "No se guardaron las retenciones. Inténtelo de nuevo.",
-  "emailSettings.saving": "Guardando…"
+  "emailSettings.saving": "Guardando…",
+  "withholdingRates.adding": "Añadiendo…",
+  "withholdingRates.removing": "Quitando {name}…"
 }

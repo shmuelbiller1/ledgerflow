@@ -216,5 +216,12 @@
   "estimatesView.severalCustomersCalled": "Hay más de un cliente llamado \"{name}\" con distintas mayúsculas. Elija el cliente de la lista.",
   "shippingNote.free": "Gratis: el pedido es de {from} o más.",
   "shippingNote.pricedIn": "Este precio de envío está en {own}. Escríbalo en {currency}.",
-  "estimateSignLink.making": "Creando…"
+  "estimatesView.quoteEndedAcceptAnyway": "Este presupuesto terminó el {date}. ¿Aceptarlo de todos modos?",
+  "estimatesView.quoteEndedConvertAnyway": "Este presupuesto terminó el {date}. ¿Convertirlo de todos modos?",
+  "estimatesView.quoteEndedDepositAnyway": "Este presupuesto terminó el {date}. ¿Tomar un depósito de todos modos?",
+  "estimateSignLink.making": "Creando…",
+  "estimateSignLink.asking": "Solicitando…",
+  "milestoneSchedule.saving": "Guardando…",
+  "orderDeliveryDialog.delivering": "Entregando…",
+  "orderDeliveryDialog.undoing": "Deshaciendo…"
 }

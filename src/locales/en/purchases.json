@@ -534,5 +534,7 @@
   "manyBills.problem.account": "Choose an account.",
   "manyBills.problem.amount": "Type an amount above zero.",
   "vendorUploads.accepting": "Accepting…",
-  "vendorUploads.rejecting": "Rejecting…"
+  "vendorUploads.rejecting": "Rejecting…",
+  "purchaseOrdersView.saving": "Saving…",
+  "purchaseOrdersView.takingBack": "Taking back…"
 }

@@ -28,17 +28,10 @@ const payrollFiles = [
 const areaFiles = [...stockFiles, ...payrollFiles].filter(file => fs.existsSync(path.join(root, file)));
 
 /** Waiting controls in Inventory/Stock/Payroll that still lack aria-busy. Only shrinks. */
-const WAITING_LEFTOVERS: Record<string, number> = {
-  // AI #1 asked to leave these two files out of #1998; the #1997 merge in this stack brings the busyAction fix.
-  'src/components/sales/OrderDeliveryDialog.tsx': 3,
-  'src/components/sales/OrderInvoiceDialog.tsx': 1,
-};
+const WAITING_LEFTOVERS: Record<string, number> = {};
 
 /** Scrollable lists without keyboard reach. Only shrinks. */
-const SCROLL_LEFTOVERS: Record<string, number> = {
-  // AI #1 asked to leave this file out of #1998; the #1997 merge brings the scroll region.
-  'src/components/sales/OrderDeliveryDialog.tsx': 1,
-};
+const SCROLL_LEFTOVERS: Record<string, number> = {};
 
 /** Hard-coded 0.00 money placeholders. Only shrinks. */
 const PLACEHOLDER_LEFTOVERS: string[] = [];

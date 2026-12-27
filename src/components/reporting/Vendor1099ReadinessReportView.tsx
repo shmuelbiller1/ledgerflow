@@ -95,7 +95,7 @@ export function Vendor1099ReadinessPanel({ report, currency = openBooksCurrency(
         <input type="checkbox" checked={needsAttention} onChange={event => setNeedsAttention(event.target.checked)} />
         {reportText('r.only-over-the-threshold-with-missing-details', 'Only over the threshold with missing details')}
       </label>
-      <button type="button" className="btn-tonal" disabled={!report || loading || partial || !visible.length} aria-busy={loading}
+      <button type="button" className="btn-tonal" disabled={!report || loading || partial || !visible.length} aria-busy={loading || undefined}
         onClick={() => report && downloadCsv(`vendor-1099-readiness-${report.taxYear}`, [...VENDOR_1099_CSV_HEADERS, 'Capability'], vendor1099CsvRows({ ...report, rows: visible }).map(row => [...row, taxCapabilityCsvValue('vendor-1099-readiness')]))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

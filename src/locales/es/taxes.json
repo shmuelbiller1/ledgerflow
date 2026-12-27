@@ -96,5 +96,6 @@
   "taxReserveWidget.youAreShortBy": "Te falta",
   "taxReserveWidget.youCanSpend": "Puedes gastar",
   "taxManager.between0100": "Entre 0 y 100",
-  "taxManager.componentOnTop": "{name} {rate} % (adicional)"
+  "taxManager.componentOnTop": "{name} {rate} % (adicional)",
+  "taxManager.deletingTax": "Eliminando impuesto {name}…"
 }

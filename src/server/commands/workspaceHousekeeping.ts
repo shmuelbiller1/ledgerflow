@@ -26,6 +26,7 @@ import { setRequireTwoStep, setTwoPersonRule } from '../services/twoStepPolicySe
 import { previewSchedule, sendScheduleNow } from '../services/scheduledReportService';
 import { createPortalLink, revokePortalLink } from '../services/customerPortalService';
 import { createSignLink } from '../services/estimateSignService';
+import { todayIn } from '../services/postingContextLoader';
 import { commandStageId } from '../db/pg/commandStage';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { JOURNAL_TEMPLATE_KIND, MAX_TEMPLATE_LINES, templateProblem, type JournalTemplate } from '../../lib/journalTemplates';
@@ -411,7 +412,7 @@ export const signLinkCreateCommand: CommandDefinition<typeof signLinkCreateInput
   apiKeyScope: 'write:workspaces',
   roles: WRITERS,
   async handler(ctx, tx, input) {
-    const today = await import('../../lib/calendarDate').then(m => m.formatTzDate(new Date(), 'UTC'));
+    const today = todayIn(typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : undefined);
     return createSignLink(ctx.db, {
       workspaceId: ctx.workspaceId, estimateId: input.estimateId, uid: ctx.actor, email: ctx.email,
     }, today, tx) as Promise<Record<string, unknown>>;

@@ -534,5 +534,7 @@
   "manyBills.problem.account": "יש לבחור חשבון בספרים.",
   "manyBills.problem.amount": "יש להקליד סכום גדול מאפס.",
   "vendorUploads.accepting": "מאשר…",
-  "vendorUploads.rejecting": "דוחה…"
+  "vendorUploads.rejecting": "דוחה…",
+  "purchaseOrdersView.saving": "שומר…",
+  "purchaseOrdersView.takingBack": "מחזיר…"
 }

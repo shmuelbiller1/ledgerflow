@@ -534,5 +534,7 @@
   "manyBills.problem.account": "Elija una cuenta.",
   "manyBills.problem.amount": "Escriba un importe mayor que cero.",
   "vendorUploads.accepting": "Aceptando…",
-  "vendorUploads.rejecting": "Rechazando…"
+  "vendorUploads.rejecting": "Rechazando…",
+  "purchaseOrdersView.saving": "Guardando…",
+  "purchaseOrdersView.takingBack": "Retirando…"
 }

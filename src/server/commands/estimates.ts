@@ -3,9 +3,9 @@ import { refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile
 import { HttpError } from '../auth/requestUser';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { getLocalDateISO } from '../../lib/calendarDate';
 import { convertEstimateToInvoice } from '../../lib/estimateConverter';
-import { isOrder, nonStockPartLinesProblem, orderProgress, partCents as centsOfPart, remainingOrderQuantityProblem } from '../../lib/salesOrders';
+import { todayIn } from '../services/postingContextLoader';
+import { nonStockPartLinesProblem, orderProgress, partCents as centsOfPart, remainingOrderQuantityProblem } from '../../lib/salesOrders';
 import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
@@ -311,7 +311,7 @@ function conversionDocumentFieldProblem(invoice: InvoiceDocumentInput): string |
 
 function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): void {
   const status = String(est.status || 'draft');
-  if (status === 'declined' || (status === 'expired' && !isOrder(est as unknown as Estimate))) {
+  if (status === 'declined' || status === 'expired') {
     commandError(status === 'declined'
       ? 'A declined quote is not converted into an invoice; write a new quote the customer accepts.'
       : 'An expired quote is closed and not converted into an invoice; issue a new quote to continue.', 409, 'CONFLICT');
@@ -732,7 +732,7 @@ export const estimateDropshipCommand: CommandDefinition<typeof estimateDropshipI
     const rows = ((await tx.get(ctx.db.collection('purchaseOrders').where('workspaceId', '==', ctx.workspaceId)) as unknown as { docs: Array<{ data(): Record<string, unknown> | undefined }> }).docs
       .map(d => d.data() || {}));
     if (rows.some(po => (po.metadata as Record<string, unknown> | undefined)?.estimateId === input.id)) commandError('A drop-ship order for this order already exists.', 409, 'CONFLICT');
-    const issueDate = getLocalDateISO();
+    const issueDate = todayIn(typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : undefined);
     const items = dropLines.map((line, i) => {
       const quantity = Number(line.quantity);
       const unitPriceCents = Math.round(Number(line.unitPriceCents) || 0);
