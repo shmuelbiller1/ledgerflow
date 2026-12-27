@@ -65,6 +65,7 @@ export default function CashForecast13WeekView() {
       amountCents: rule.amountCents,
       frequency: rule.frequency,
       nextOccurrence: rule.nextOccurrence,
+      anchorDay: rule.anchorDay,
       endDate: rule.endDate,
       isActive: rule.isActive,
       status: rule.status,

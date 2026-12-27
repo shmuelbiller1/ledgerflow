@@ -39,6 +39,8 @@ export interface ForecastRecurringRule {
   amountCents: number;
   frequency: string;
   nextOccurrence?: string;
+  /** the day of the month it was made for: the 31st comes back after a shorter month */
+  anchorDay?: number;
   endDate?: string;
   isActive?: boolean;
   status?: string;
@@ -170,13 +172,14 @@ function occurrences(rule: ForecastRecurringRule, from: string, until: string): 
   const dates: string[] = [];
   if (!isReadableDate(rule.nextOccurrence) || !Number.isSafeInteger(rule.amountCents) || rule.amountCents <= 0) return dates;
   let current = rule.nextOccurrence;
+  const anchorDay = rule.anchorDay || Number(current.slice(8, 10));
   const step = (value: string) => {
     switch (rule.frequency) {
       case 'daily': return addDaysYMD(value, 1);
       case 'weekly': return addDaysYMD(value, 7);
-      case 'monthly': return addMonthsYMD(value, 1);
-      case 'quarterly': return addMonthsYMD(value, 3);
-      case 'yearly': return addMonthsYMD(value, 12);
+      case 'monthly': return addMonthsYMD(value, 1, anchorDay);
+      case 'quarterly': return addMonthsYMD(value, 3, anchorDay);
+      case 'yearly': return addMonthsYMD(value, 12, anchorDay);
       default: return null;
     }
   };

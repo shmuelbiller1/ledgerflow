@@ -34,6 +34,7 @@ describe('BI-07: the held-back part has its own day', { skip: !process.env.LF_TE
     await c.run('payment.receive', { customerId, amountCents: 9_000, paymentDate: '2026-07-12', paymentMethod: 'check', cashAccountId: c.account('1010'), allocations: [{ documentId: invoiceId, documentType: 'invoice', amountCents: 9_000 }] });
     assert.deepEqual(await aging('2026-12-31'), [1_000, 0, 0, 0, 0, 1_000]);
     assert.deepEqual([await reminders('2026-12-31'), (await late('2026-12-31')).count], [[], 0]);
+    assert.equal((await c.report('registry/open-invoices', { asOfDate: '2026-12-31' })).rows[0].cells.dueDate, null, 'no day is agreed yet');
     const before = await c.trialBalance('2026-12-31');
     assert.equal(before['1190'], 1_000, 'it stands on the account for it');
 
@@ -42,6 +43,8 @@ describe('BI-07: the held-back part has its own day', { skip: !process.env.LF_TE
     assert.deepEqual(await aging('2026-09-15'), [1_000, 0, 0, 0, 0, 1_000]);
     assert.deepEqual(await aging('2026-10-20'), [0, 0, 1_000, 0, 0, 1_000]);
     assert.deepEqual((await reminders('2026-10-20')).map(r => r.daysOverdue), [35]);
+    const listed = async (asOfDate: string) => ((await c.report('registry/open-invoices', { asOfDate })).rows as Array<{ cells: Record<string, unknown> }>).map(({ cells }) => [cells.dueDate, cells.daysLate, cells.lateCents]);
+    assert.deepEqual([await listed('2026-07-10'), await listed('2026-08-20'), await listed('2026-10-20')], [[['2026-06-30', 10, 9_000]], [['2026-09-15', 0, 0]], [['2026-09-15', 35, 1_000]]], 'the day shown is the day it is late from');
     const plan = await late('2026-10-20');
     assert.deepEqual([plan.count, plan.totalsByCurrency, plan.oldest[0]?.date], [1, { USD: 1_000 }, '2026-09-15']);
   });

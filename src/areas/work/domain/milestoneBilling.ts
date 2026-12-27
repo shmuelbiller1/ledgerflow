@@ -7,7 +7,7 @@
  * difference of rounded cumulative shares, so the amounts add up exactly to the rounded total of
  * the scheduled percentage. Percentages not covered by any milestone are reported as unscheduled.
  */
-import type { Milestone } from './milestones';
+import type { Milestone } from '../../../lib/milestones';
 
 export type MilestoneStatus = 'invoiced' | 'due' | 'upcoming';
 

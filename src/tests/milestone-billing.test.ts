@@ -5,7 +5,7 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { milestoneBilling, milestoneBillingCsvRows } from '../lib/milestoneBilling';
+import { milestoneBilling, milestoneBillingCsvRows } from '../areas/work/domain/milestoneBilling';
 import type { Milestone } from '../lib/milestones';
 
 const schedule: Milestone[] = [

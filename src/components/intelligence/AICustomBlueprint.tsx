@@ -201,8 +201,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                   isGenerating 
                     ? "bg-[var(--surface)] text-[var(--faint)] cursor-not-allowed" 
                     : "bg-[var(--warn)] text-[var(--on-warn)] hover:bg-[var(--warn)]"
-                )}
-               aria-label={t('aICustomBlueprint.loader2Action')}>
+                )}>
                 {isGenerating ? (
                   <>
                     <Loader2 className="animate-spin" size={24} />

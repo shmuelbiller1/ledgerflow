@@ -187,23 +187,50 @@ test('docs-only pushes to main skip CI, CodeQL and API fuzzing, and run the doc 
   }
 });
 
-test('a draft pull request runs the quick tier: no time-zone, currency or full browser runs', () => {
+test('a draft pull request runs the draft tier: no yen or full browser runs', () => {
   const runs = (files, tier) => new Set(planJobs(applyTier(classifyChangedPaths(files), tier))
     .filter(step => step.runs).flatMap(step => step.jobs));
-  const source = runs([M('src/App.tsx')], 'quick');
+  const source = runs([M('src/App.tsx')], 'draft');
   for (const job of ['validate', 'unit', 'unit_gate', 'build', 'e2e']) assert.ok(source.has(job), job);
   for (const job of ['currencies', 'e2e_shards', 'e2e_targeted', 'security_cross_engine']) assert.ok(!source.has(job), job);
   // a draft that changes code and a spec still runs that spec
-  const withSpec = applyTier(classifyChangedPaths([M('src/App.tsx'), M('e2e/reports.spec.ts'), D('e2e/old.spec.ts')]), 'quick');
+  const withSpec = applyTier(classifyChangedPaths([M('src/App.tsx'), M('e2e/reports.spec.ts'), D('e2e/old.spec.ts')]), 'draft');
+  assert.equal(withSpec.tier, 'draft');
   assert.equal(withSpec.browser_mode, 'targeted');
   assert.deepEqual(withSpec.targeted_specs, ['e2e/reports.spec.ts']);
-  assert.ok(runs([M('src/App.tsx'), M('e2e/cross-engine-security.spec.ts')], 'quick').has('security_cross_engine'));
+  assert.ok(runs([M('src/App.tsx'), M('e2e/cross-engine-security.spec.ts')], 'draft').has('security_cross_engine'));
   // docs stay docs, and the build decision does not change
-  assert.deepEqual([...runs([M('docs/PLAN.md')], 'quick')].sort(), ['changes', 'docs_checks', 'e2e', 'flo_gate']);
-  assert.equal(applyTier(classifyChangedPaths([M('src/App.tsx')]), 'quick').build_mode, 'full');
-  // anything but "quick" is the full tier, and an unreadable diff stays full
+  assert.deepEqual([...runs([M('docs/PLAN.md')], 'draft')].sort(), ['changes', 'docs_checks', 'e2e', 'flo_gate']);
+  assert.equal(applyTier(classifyChangedPaths([M('src/App.tsx')]), 'draft').build_mode, 'full');
+  // anything but "draft" or "merge" is the full tier, and an unreadable diff stays full
   assert.equal(applyTier(classifyChangedPaths([M('src/App.tsx')]), 'nonsense').browser_mode, 'full');
-  assert.ok(runs([M('src/App.tsx')], undefined).has('e2e_shards'));
+  assert.equal(applyTier(classifyChangedPaths([M('src/App.tsx')]), 'quick').tier, 'full', 'a push quick tier is not a draft');
+  assert.ok(runs([M('src/App.tsx')], undefined).has('currencies'));
+});
+
+test('a push to main keeps the full unit suite and coverage gate: draft conditions use tier=draft only', () => {
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const job = name => ci.split(new RegExp(`^  ${name}:$`, 'm'))[1].split(/^ {2}[a-z_]+:$/m)[0];
+  const push = ci.slice(ci.indexOf('if [ "$EVENT" = push ]; then'), ci.indexOf('if [ "$EVENT" != pull_request ]; then'));
+  assert.ok(push.includes(String.raw`tier=quick`), 'a push to main still sets tier=quick');
+  // no draft-only condition checks quick: the push shares that word with no draft job
+  assert.doesNotMatch(ci, /outputs\.tier\s*[!=]=\s*'quick'/);
+  assert.doesNotMatch(ci, /\[\s*"\$TIER"\s*=\s*quick\s*\]/);
+  const unit = job('unit');
+  assert.match(unit, /name: Unit tests \$\{\{ needs\.changes\.outputs\.tier == 'draft'/);
+  assert.match(unit, /\[ "\$TIER" = draft \] && \[ "\$DRAFT_UNIT_SELECTION" = some \]/);
+  const gate = job('unit_gate');
+  assert.match(gate, /elif \[ "\$TIER" = draft \]; then/);
+  assert.match(gate, /name: Accounting & Security Test Suites \$\{\{ needs\.changes\.outputs\.tier == 'draft' && '\(draft, changed area only\)' \|\| '\(coverage gate\)' \}\}/);
+  assert.match(gate, /tier != 'draft' && needs\.reuse\.outputs\.reuse_run == ''/);
+  assert.match(gate, /npm run coverage:gate/);
+  const gateStep = gate.slice(gate.indexOf('Coverage gate (all parts merged)'), gate.indexOf('Coverage per folder (summary)'));
+  assert.match(gateStep, /needs\.changes\.outputs\.tier != 'draft'/);
+  // the push plan (tier=quick, no browsers): full unit suite and gate, no time zones, currencies or browsers
+  const plan = new Set(planJobs({ ...classifyChangedPaths([M('src/App.tsx')]), tier: 'quick', browser_mode: 'skip' })
+    .filter(step => step.runs).flatMap(step => step.jobs));
+  for (const name of ['validate', 'unit', 'unit_gate', 'build']) assert.ok(plan.has(name), name);
+  for (const name of ['currencies', 'e2e_shards', 'e2e_targeted', 'security_cross_engine']) assert.ok(!plan.has(name), name);
 });
 
 test('a push that only merged main keeps everything but the five browser shards', () => {
@@ -246,17 +273,21 @@ test('the CLI refuses a new source file in an old folder', () => {
   assert.match(run.stderr, /Old folders are closed/);
 });
 
-test('the CLI reads CI_TIER for the quick tier', () => {
+test('the CLI reads CI_TIER for the draft tier', () => {
   const cli = new URL('./ci-change-scope.mjs', import.meta.url);
-  const run = spawnSync(process.execPath, [cli.pathname], { input: 'M\0src/App.tsx\0M\0e2e/a.spec.ts\0', encoding: 'utf8', env: { ...process.env, CI_TIER: 'quick' } });
+  const run = spawnSync(process.execPath, [cli.pathname], { input: 'M\0src/App.tsx\0M\0e2e/a.spec.ts\0', encoding: 'utf8', env: { ...process.env, CI_TIER: 'draft' } });
   assert.equal(run.status, 0, run.stderr);
-  assert.equal(run.stdout, 'docs_only=false\nbrowser_mode=targeted\ntargeted_specs=["e2e/a.spec.ts"]\nbuild_mode=full\ntier=quick\n');
+  assert.equal(run.stdout, 'docs_only=false\nbrowser_mode=targeted\ntargeted_specs=["e2e/a.spec.ts"]\nbuild_mode=full\ntier=draft\n');
 });
 
-test('the workflow wires the tier: drafts are quick, and marking ready starts the full run', () => {
+test('the workflow wires the tier: drafts are draft tier, and marking ready starts the full run', () => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.match(workflow, /pull_request:\n(?:\s+#.*\n)*\s+types: \[opened, synchronize, reopened, ready_for_review\]/);
-  assert.match(workflow, /CI_TIER: \$\{\{ github\.event\.pull_request\.draft && 'quick' \|\| \(steps\.mergeonly\.outputs\.tier == 'merge' && 'merge'\) \|\| 'full' \}\}/);
+  assert.match(workflow, /CI_TIER: \$\{\{ github\.event\.pull_request\.draft && 'draft' \|\| \(steps\.mergeonly\.outputs\.tier == 'merge' && 'merge'\) \|\| 'full' \}\}/);
+  for (const job of ['currencies']) {
+    const block = workflow.split(new RegExp(`^  ${job}:$`, 'm'))[1].split(/^ {2}[a-z_]+:$/m)[0];
+    assert.match(block, /needs\.changes\.outputs\.tier == 'full'/, `${job} waits for the full tier`);
+  }
 });
 
 test('marking a draft ready does not repeat what passed on the same commit', () => {
@@ -273,6 +304,7 @@ test('marking a draft ready does not repeat what passed on the same commit', () 
   assert.match(reuse, /select\(\.id != \$SELF\)/);
   assert.match(reuse, /\[ "\$STATUS" = completed \] && break/);
   assert.match(reuse, /\[ "\$PASSED" = 5 \] && \{ \[ "\$BUILD" = success \]/);
+  assert.match(reuse, /reuse_validate_build_run=\$RUN/);
   assert.match(reuse, /continue-on-error: true/);
   assert.match(reuse, /permissions:\n {6}actions: read/);
   // what it stands in for; the runs the draft skipped do not wait for it
@@ -280,6 +312,9 @@ test('marking a draft ready does not repeat what passed on the same commit', () 
     assert.match(job(name), /^    needs: \[changes, reuse\]$/m, name);
     assert.match(job(name), /^    if: .*needs\.reuse\.outputs\.reuse_run == ''/m, name);
   }
+  // A quick-tier draft can still save validate and build; the ready unit shards always run in full.
+  for (const name of ['validate', 'build']) assert.match(job(name), /needs\.reuse\.outputs\.reuse_validate_build_run == ''/, name);
+  assert.doesNotMatch(job('unit'), /reuse_validate_build_run/);
   for (const name of ['currencies', 'e2e_shards', 'security_cross_engine']) {
     assert.doesNotMatch(job(name), /reuse/, name);
     assert.match(job(name), /^    needs: changes$/m, name);

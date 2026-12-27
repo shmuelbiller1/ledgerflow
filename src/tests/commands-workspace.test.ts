@@ -15,12 +15,12 @@ import {
 } from '../server/commands/workspaceSettings';
 import { entryLinkCreateCommand, entryLinkRemoveCommand } from '../server/commands/entryLinks';
 import { stageDefineCommand, stageMoveCommand } from '../server/commands/stages';
-import { taskCreateCommand, taskRemoveCommand, taskStatusCommand } from '../server/commands/tasks';
-import { timeInvoiceCommand, timeLogCommand, timeMoveCommand, timeRatesCommand, timeRemoveCommand, timeUpdateCommand } from '../server/commands/time';
+import { taskCreateCommand, taskRemoveCommand, taskStatusCommand } from '../areas/work/commands/tasks';
+import { timeInvoiceCommand, timeLogCommand, timeMoveCommand, timeRatesCommand, timeRemoveCommand, timeUpdateCommand } from '../areas/work/commands/time';
 import { watchCreateCommand, watchRemoveCommand } from '../server/commands/watches';
 import type { AlertSettingsWriteResult } from '../server/services/bookAlertService';
 import { executeCommand, previewCommand, withLegacyInputIdempotencyHash } from '../server/utils/commandExecutor';
-import { TASK_KIND } from '../lib/tasks';
+import { TASK_KIND } from '../areas/work/domain/tasks';
 import {
   captureResponse,
   fakeRequest,

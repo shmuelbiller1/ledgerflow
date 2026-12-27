@@ -271,6 +271,7 @@
   "payRunHistory.postedLedger": "נרשם בספרים",
   "payRunHistory.sentBack": "הוחזר",
   "payRunHistory.teamMembers": "{employeeCount} חברי צוות",
+  "payRunHistory.teamMember": "{employeeCount} חבר צוות",
   "payRunHistory.undo": "ביטול",
   "payRunHistory.undone": "בוטל",
   "payRunHistory.undoPayRunItsLedger": "לבטל את ריצת השכר של {date}? הרישום שלה בספרים מבוטל.",

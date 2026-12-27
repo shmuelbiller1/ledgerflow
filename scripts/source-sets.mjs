@@ -36,6 +36,12 @@ const COMPONENT_SUB_AREA = {
   reporting: 'reports',
   platform: 'platform',
 };
+/** Report screens moved from an old component report folder to another area's ui home. */
+const MOVED_REPORT_SCREENS = new Map([
+  ['src/areas/work/ui/MilestoneBillingReportView.tsx', 'src/components/reporting'],
+  ['src/areas/work/ui/ProjectProfitabilityView.tsx', 'src/components/ledger'],
+  ['src/areas/work/ui/TimeByProjectReportView.tsx', 'src/components/reporting'],
+]);
 
 /** Code-point order, stable on every machine and across locales. */
 export function compareSourcePaths(a, b) {
@@ -181,6 +187,7 @@ function newAreaRest(file) {
 
 function futureMatchForLegacyRoot(file, legacyRoot) {
   if (!isNewLayoutFile(file)) return false;
+  if (MOVED_REPORT_SCREENS.get(file) === legacyRoot) return true;
   const area = newAreaRest(file);
   const isServerOrReportRead = () => classifySourceFile(file).role === 'server' || file.startsWith('src/areas/reports/reads/');
   const baseRoot = legacyRoot.startsWith('src/components')

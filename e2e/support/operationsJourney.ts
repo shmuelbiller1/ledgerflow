@@ -84,7 +84,7 @@ export async function operationsExample(page: Page, id: OperationsScreen, width:
   ].includes(id);
   const cards = width === 390 && inGrid;
   const row = cards ? page.locator('[data-grid-row][role=listitem]').first() : target.locator('tbody tr').first();
-  const hebrew: Record<string, string> = { Debits: 'חיובים', '1 team': '1 חברי צוות' };
+  const hebrew: Record<string, string> = { Debits: 'חיובים', '1 team': '1 חבר צוות' };
   for (const field of worked[id]) await expect(row).toContainText((state.he && hebrew[field]) || (READER_DATES.includes(id) ? dateWords(field, state.he) : field));
   if (!cards) {
     await expect(target).toHaveAccessibleName(/\S/);

@@ -5,7 +5,7 @@ import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { ProjectInlineDetails } from '../components/projects/ProjectInlineDetails';
+import { ProjectInlineDetails } from '../areas/work/ui/ProjectInlineDetails';
 import { RecordInlineField } from '../components/ui/RecordInlineField';
 import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';

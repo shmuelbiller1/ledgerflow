@@ -89,7 +89,7 @@ test('financial scanner reads the real server and migration tree (not just scree
 const ISSUE_MECHANISMS: Array<{ issue: number; file: string; markers: string[] }> = [
   { issue: 97, file: 'src/components/collaboration/TimeView.tsx', markers: ['const makeInvoice', 'readPendingTimeInvoice(workspaceId, hours)'] }, // repaired: retry links the saved invoice, also after a remount (AUP-08)
   { issue: 98, file: 'src/server/services/timeService.ts', markers: ['export async function moveTime', 'await db.runTransaction(async tx'] }, // repaired: all-or-nothing
-  { issue: 99, file: 'src/components/collaboration/TimeTimer.tsx', markers: ['read(workspaceId)', 'setRunning'] },
+  { issue: 99, file: 'src/areas/work/ui/TimeTimer.tsx', markers: ['read(workspaceId)', 'setRunning'] },
   { issue: 100, file: 'src/hooks/useLedgerData.ts', markers: ['const loadReferenceData', 'setAnalyticalPatternCache'] },
   { issue: 101, file: 'src/components/ledger/StatementImporter.tsx', markers: ['parseCsvCheckedWithLines(text)', 'never $0'] }, // repaired: shared RFC 4180 reader (PREV-6: refuses an unclosed quote)
   { issue: 102, file: 'src/components/ledger/StatementImporter.tsx', markers: ['handleFileUpload', 'setCsvData'] },
