@@ -871,7 +871,10 @@ all of it.** Until the owner says more:
   changes, and pages people already made open as before.
 - One pull request at a time, each a step a tester can use. A bug a tester finds goes before the next step.
 - An outside agent makes the same recipe from the first step on. It offers it; the person sees it and keeps it or not.
-- Steps 5 and 6 first, shown with the page of five houses below. Then the owner decides on the next step with what testers said.
+- **Order of the first work:** step 5, step 6 with the page of five houses below, then the first page (*Needs you*, *How you stand*, *What was done*),
+  also under My pages until the owner says it may become the page everybody opens on. Then the owner decides on step 7 with what testers said.
+- For a question the owner has not answered, use the suggestion in this part, write it in the pull request, and go on. Ask only about money, tax,
+  access and prices.
 
 
 | Step | What it gives | Ready when |
