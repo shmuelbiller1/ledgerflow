@@ -805,8 +805,21 @@ draft for each connection, then recording from the outside app. Checklist: #1470
 ## 23. Software that adapts to the business (owner, 25 Dec)
 
 The goal: LedgerFlow adapts to the business, and the business does not have to adapt to LedgerFlow. A person says in plain words what
-they want to see, and Flo or a connected outside agent puts it together from what the program already has. This comes after the open
-bugs and the present work; only step 1 is for now.
+they want to see, and Flo or a connected outside agent puts it together from what the program already has. Steps 1 to 4 are done;
+steps 5 and 6 are built now, beside the bugs (owner, 27 Dec).
+
+**The goal behind it (owner, 27 Dec): an agent, outside or Flo, does 99% of the bookkeeping. The person opens LedgerFlow, understands it at once, does
+the last 1% and needs no spreadsheet.** So the screens are first for seeing, deciding and trusting; typing in stays possible.
+
+- **The first page has three parts:** *Needs you* (a few questions with a short answer), *How you stand* (the few figures that matter for this
+  business), and *What was done* (by which agent, to open and to undo; the page "Who did what", §21).
+- **It falls into place by itself** from what the books hold: the kind of business, the labels, the parts in use. Houses as a label give profit by
+  house; no invoices means nothing about invoices, also in the menu. A new part is offered, never moved in without asking.
+- **What is measured:** the share of bank lines and bills nobody had to touch (`computeNoTouchRate` counts bank lines today), how many entries of an
+  agent a person changed afterwards, questions a week, and whether a tester can say after ten seconds how the business stands.
+- **Always a person:** moving money, sending tax forms, closing a year, giving access (§21). An agent may prepare them.
+- **One connection may reach several companies** (owner, 27 Dec). The person ticks them one by one on the sign-in page. Each keeps its own level,
+  limits, drafts and stop button, a company added later is not included by itself, and an answer never mixes two.
 
 **Saved settings, never new program code.** What a person changes for themselves is a saved and checked description: which report parts,
 which labels, which periods to compare, which figures, in which order, and when to give notice. So nobody needs their own copy of the
@@ -851,7 +864,18 @@ filter, button, text). A person saves only a recipe: which bricks, figures, filt
 - Words in a vendor name, a note or an email can never make Flo change a page, a figure or a word.
 - Own words are for screens only. Tax forms, bank files, official exports and the audit history keep the official words.
 
-**Order. It starts after LedgerFlow is out and people really use it (owner, 27 Dec), not before; one agent owns all of it:**
+**Order. Building starts now, beside the bugs, and the first testers see each step and say what they think (owner, 27 Dec, evening). One agent owns
+all of it.** Until the owner says more:
+
+- New parts stand only under Reports → My pages, marked "New: tell us what you think", with the feedback window one click away. No normal screen
+  changes, and pages people already made open as before.
+- One pull request at a time, each a step a tester can use. A bug a tester finds goes before the next step.
+- An outside agent makes the same recipe from the first step on. It offers it; the person sees it and keeps it or not.
+- **Order of the first work:** step 5, step 6 with the page of five houses below, then the first page (*Needs you*, *How you stand*, *What was done*),
+  also under My pages until the owner says it may become the page everybody opens on. Then the owner decides on step 7 with what testers said.
+- For a question the owner has not answered, use the suggestion in this part, write it in the pull request, and go on. Ask only about money, tax,
+  access and prices.
+
 
 | Step | What it gives | Ready when |
 |---|---|---|
@@ -866,6 +890,17 @@ filter, button, text). A person saves only a recipe: which bricks, figures, filt
 | 13. Trial sheet | Typed numbers beside real ones; trials saved and compared | Nothing in the books changes |
 | 14. Starters | A ready setup an accountant can use for many clients | A test proves that no name, number or balance goes along |
 | 15. Inside other assistants | Work rules for agents (Skills over MCP) first, then pages (MCP Apps) | The same rights and the same yes as in our app |
+
+**Added from the agents' joint plan (27 Dec):**
+
+- Every figure says what it counts, what it leaves out, its date and its currency, and has one meaning everywhere.
+- Real, budget, expected, trial and waiting amounts are always marked as such.
+- Missing is never 0. A brick that cannot follow a filter says so and never shows more than was asked for.
+- Extra fields used in figures keep their history (40 beds until September, 50 from October).
+- The first complete page to show: five houses with income, expenses, profit, unpaid contractors and electricity; choose one, see its entries,
+  record a part payment, compare with last year, try a higher rent, save it. Then a building project and an accountant with many clients.
+- Checked in the code: 24 reports for outside agents, 21 for own pages, 13 of those with labels. `budget-vs-actual` takes no labels, which "budget
+  per property" needs. "Since your last visit" and what is left of a budget (`BudgetLeft`) exist in a small form; build on them.
 
 **A new user** finds a good standard page at once. Flo asks three short questions (what do you do, what do you count, what do you want to see
 first), each with Skip; the page changes after each answer. Tapping an answer needs no AI (owner, 27 Dec).
