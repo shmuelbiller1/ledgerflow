@@ -11,7 +11,7 @@ import { formatCurrency } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
-import { importedPayrollDates } from '../../lib/payrollImportYears';
+import { importedPayrollDates } from '../../areas/payroll/domain/payrollImportYears';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';

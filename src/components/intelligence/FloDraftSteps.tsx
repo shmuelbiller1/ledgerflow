@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, X } from 'lucide-react';
+import { numberedLines } from '../../areas/platform/domain/numberedLines';
 import { runCommand, ServerCommandError, commandErrorMessage } from '../../lib/runCommand';
 import { failed, ok, type ActionResult } from '../../lib/serverAction';
 import { useDialog } from '../../hooks/useDialog';
@@ -128,6 +129,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
         return entry.message.startsWith('Probable') ? t('Probable duplicate of step {step}', { step: match }) : t('Duplicate: same evidence as step {step}', { step: match });
       }
       case 'high-risk': return t('High-risk: confirm separately');
+      case 'read-first': return t('An email: read it, then choose it to send it');
       case 'dependency': return t('Depends on an earlier step that is not ready');
       case 'needs-recheck': return t('Books changed: recheck');
       default: return serverAnswer(entry.message);
@@ -181,7 +183,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
           <p className={categoryOf(step) === 'separateConfirmation' ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]'}>{reasonFor(step)}</p>
         )}
         {step.state === 'failed' && <p role="status" className={step.preview.closedMonth ? 'text-[var(--warn)]' : 'text-[var(--neg)] dark:text-[var(--neg)]'}>{failedText(step)}</p>}
-        <ul className="list-disc ps-5 text-[var(--muted)]">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
+        <ul className="list-disc ps-5 text-[var(--muted)]">{numberedLines(step.preview.lines).map(({ key, line }) => <li key={key}>{line}</li>)}</ul>
         {/* the posting itself, as the server will record it, so a person checks the real change, not Flo's words (Codex #1075) */}
         {step.preview.effectiveDate && <p className="text-xs text-[var(--muted)]">{t('Dated {day}', { day: assistantDate(step.preview.effectiveDate, language) })}</p>}
         {step.preview.accounts?.length ? <ul aria-label={t('Posting lines')} className="mt-1 space-y-0.5 text-xs">
@@ -210,7 +212,7 @@ function HighRiskConfirm({ preview, busy, button, onApply, onClose }: { preview:
     <div className="w-full max-w-md rounded-lg border border-[var(--warn-line)] bg-[var(--surface)] p-3 text-sm">
     <p id={titleId} className="font-semibold">{t('Confirm a high-risk change')}</p>
     <p className="font-medium">{preview.title}</p>
-    <ul className="list-disc ps-5">{preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
+    <ul className="list-disc ps-5">{numberedLines(preview.lines).map(({ key, line }) => <li key={key}>{line}</li>)}</ul>
     <div className="mt-2 flex flex-wrap gap-2">
       <button type="button" className={button} disabled={busy} onClick={onApply}>{t('Apply this change')}</button>
       <button type="button" className={button} disabled={busy} onClick={onClose}>{t('Not now')}</button>

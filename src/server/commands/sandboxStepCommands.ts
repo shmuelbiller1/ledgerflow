@@ -462,6 +462,8 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   ] : [];
 
   const deliveryLines = (command === 'purchaseorder.receive' || command === 'purchaseorder.undoreceipt') && Array.isArray(saved?.delivery) ? saved.delivery.map(String) : [];
+  // the person approves the whole email: who gets it, the subject and every line
+  const emailLines = command === 'invoice.email' && Array.isArray(saved?.shown) ? saved.shown.map(String) : [];
   const remarks = typeof saved?.documentCurrency === 'string' ? remarkLines(saved as DocumentRemarks, saved.documentCurrency) : [];
   const payLines = payroll ? payrollLines(command, saved, payroll) : [];
   const transactions = Array.isArray(saved?.transactions) && saved.transactions.length > 0 ? saved.transactions
@@ -495,10 +497,11 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     // status and every total are part of the fingerprint, so a changed salary needs a fresh review
     : payroll ? requestPayloadHash({ lines: payLines, awaiting: payroll.run.awaitingApproval === true, withdrawn: payroll.run.withdrawn === true })
       // a delivery without a day is dated the day it is accepted: another day, or other goods, is reviewed again
-      : deliveryLines.length ? requestPayloadHash(deliveryLines) : undefined;
+      : deliveryLines.length ? requestPayloadHash(deliveryLines)
+        : command === 'invoice.email' && typeof saved?.basis === 'string' ? saved.basis : undefined;
   return {
     title: summary?.description || ownWords(command, input, saved) || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...remarks, ...deliveryLines, ...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...remarks, ...deliveryLines, ...emailLines, ...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),

@@ -25,7 +25,7 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { payrollCents, payrollDate, payrollEntries, readPayrollCsv, type PayrollAccounts } from '../lib/payrollProviderImport';
+import { payrollCents, payrollDate, payrollEntries, readPayrollCsv, type PayrollAccounts } from '../areas/payroll/domain/payrollProviderImport';
 import { deriveScopedOperationKey } from '../server/utils/idempotency';
 import { applyJsonBodyParser } from '../server/http/securityMiddleware';
 
@@ -387,12 +387,12 @@ describe('PAY-1 on the database', { skip: !url && 'LF_TEST_DATABASE_URL not set'
     }
     assert.equal((await entries()).length, before.entries + 2);
     assert.equal((await payrollAudits()).length, before.audits + 2);
-    const { payrollImportCommand, payrollImportInput } = await import('../server/commands/payroll');
+    const { payrollImportCommand, payrollImportInput } = await import('../areas/payroll/commands/payroll');
     assert.equal(payrollImportCommand.inverse?.(payrollImportInput.parse(input), posted.body.data), null, 'reversing a single journal would not undo the file');
   });
 
   test('a single pay date advertises a working journal.reverse inverse', async () => {
-    const { payrollImportCommand, payrollImportInput } = await import('../server/commands/payroll');
+    const { payrollImportCommand, payrollImportInput } = await import('../areas/payroll/commands/payroll');
     const example = payrollImportInput.parse(payrollImportCommand.describe.example);
     assert.deepEqual(readPayrollCsv(example.csv, example.provider).problems, []);
     const input = { ...example, accounts };

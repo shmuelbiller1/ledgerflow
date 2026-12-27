@@ -6,7 +6,7 @@
  * (salary ÷ 2,080 working hours): what the business owes if they took it all. Contractors earn none.
  * Pure: the Payroll screen shows it and saves the allowance and the time taken on the employee.
  */
-import { periodsPerYear } from './payFrequency';
+import { periodsPerYear } from '../areas/payroll/domain/payFrequency';
 import type { Employee } from '../types';
 import { peopleWords } from '../locales/areas/people-words';
 

@@ -5338,6 +5338,34 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_invoice_email#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_invoice_email",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "invoice.email",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_invoice_spread#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_invoice_spread",
@@ -10984,6 +11012,186 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.approval#1",
+      "kind": "command",
+      "operation": "payroll.approval",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.approve#1",
+      "kind": "command",
+      "operation": "payroll.approve",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.import#1",
+      "kind": "command",
+      "operation": "payroll.import",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.posting#1",
+      "kind": "command",
+      "operation": "payroll.posting",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.reject#1",
+      "kind": "command",
+      "operation": "payroll.reject",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.run#1",
+      "kind": "command",
+      "operation": "payroll.run",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.undo#1",
+      "kind": "command",
+      "operation": "payroll.undo",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/areas/purchases/commands/goodsReceived.ts:purchaseorder.receive#1",
       "kind": "command",
       "operation": "purchaseorder.receive",
@@ -11027,6 +11235,33 @@
         "risk": "normal",
         "apiKeyScope": "write:transactions",
         "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/sales/commands/invoiceEmail.ts:invoice.email#1",
+      "kind": "command",
+      "operation": "invoice.email",
+      "source": "src/areas/sales/commands/invoiceEmail.ts",
+      "fingerprint": "c239d387401a864496b8756b96a9e580cef75c6f309ceb59a6abf7f1e1b38f40",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -13857,7 +14092,7 @@
       "kind": "command",
       "operation": "employee.create",
       "source": "src/server/commands/employees.ts",
-      "fingerprint": "aabf4911d26ad92850db1fec4a9bf914cdecb72811dd4cb673613ebe1641f8b3",
+      "fingerprint": "2b51a079348fd70110464b676133bc2bdcc9ac3d66fc22e5cec22772f3c7e675",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13884,7 +14119,7 @@
       "kind": "command",
       "operation": "employee.update",
       "source": "src/server/commands/employees.ts",
-      "fingerprint": "aabf4911d26ad92850db1fec4a9bf914cdecb72811dd4cb673613ebe1641f8b3",
+      "fingerprint": "2b51a079348fd70110464b676133bc2bdcc9ac3d66fc22e5cec22772f3c7e675",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15191,186 +15426,6 @@
         "recentSignInSec": null,
         "authorizeInput": false,
         "dated": "date",
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.approval#1",
-      "kind": "command",
-      "operation": "payroll.approval",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.approve#1",
-      "kind": "command",
-      "operation": "payroll.approve",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.import#1",
-      "kind": "command",
-      "operation": "payroll.import",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": true,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.posting#1",
-      "kind": "command",
-      "operation": "payroll.posting",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.reject#1",
-      "kind": "command",
-      "operation": "payroll.reject",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.run#1",
-      "kind": "command",
-      "operation": "payroll.run",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.undo#1",
-      "kind": "command",
-      "operation": "payroll.undo",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
         "capacity": null
       },
       "evidence": "SOURCE_PATTERN"
@@ -18966,6 +19021,25 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.use '/imports'#1",
+      "kind": "express-mount",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.use '/imports'",
+      "fingerprint": "47aedcd8f6610eb34e373c0812c74f02f723b7cdee4b50cf21168fb1b68ea3f7",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/imports'",
+        "middleware": [
+          "payrollImportRouter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/areas/work/routes/taskRoutes.ts:workspaceRouter.use '/:workspaceId/entry-links'#1",
       "kind": "express-mount",
       "source": "src/areas/work/routes/taskRoutes.ts",
@@ -19470,25 +19544,6 @@
         "middleware": [
           "signIn",
           "createNamedApprovalRouter(live)"
-        ],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-mount:src/server/routes/payRunRoutes.ts:payRunRouter.use '/imports'#1",
-      "kind": "express-mount",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.use '/imports'",
-      "fingerprint": "47aedcd8f6610eb34e373c0812c74f02f723b7cdee4b50cf21168fb1b68ea3f7",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "USE",
-        "pathExpression": "'/imports'",
-        "middleware": [
-          "payrollImportRouter"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -20659,6 +20714,156 @@
         ],
         "guardCallCandidates": [
           "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.delete '/:payRunId'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.delete '/:payRunId'",
+      "fingerprint": "1defc6b59f6cdca4c7ebd252687fcca2506008ba2f862cd7e55df2494b62bb71",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/:payRunId'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.get '/:payRunId/payslips/:employeeId'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.get '/:payRunId/payslips/:employeeId'",
+      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:payRunId/payslips/:employeeId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.post '/'",
+      "fingerprint": "1b37fdccf18f76935a71f080ddc4a15c60690c3ea31db5fb5bc10feaf9f783d3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/approve'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.post '/:payRunId/approve'",
+      "fingerprint": "0cbf5fccd22d99bd221ea3ae1e7e6088f9ebdaaba4a8de168d5b4cf4e8ad2ec1",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:payRunId/approve'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/reject'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.post '/:payRunId/reject'",
+      "fingerprint": "3e92696114aabe74fad107a32dd0f0b6a540b1782cec4151fa0480b5fca20e20",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:payRunId/reject'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.put '/approval'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.put '/approval'",
+      "fingerprint": "5f26494cb7f8dd85ceddeb019f6fff64a10bf1e289569f2d3bca7e2c887f463f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "'/approval'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.put '/posting'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.put '/posting'",
+      "fingerprint": "38c66aed50f6f4bfc27b3c1d7dbc69c0ce3fc13a2487a1dd090a07156dbcebc7",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "'/posting'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payrollImportRoutes.ts:payrollImportRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payrollImportRoutes.ts",
+      "operation": "payrollImportRouter.post '/'",
+      "fingerprint": "a07ed05694ca8b734b3f7696222251d0adad55c1e386c1a81bc11e7f28dbee65",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -26573,137 +26778,6 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.delete '/:payRunId'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.delete '/:payRunId'",
-      "fingerprint": "1defc6b59f6cdca4c7ebd252687fcca2506008ba2f862cd7e55df2494b62bb71",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "DELETE",
-        "pathExpression": "'/:payRunId'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.get '/:payRunId/payslips/:employeeId'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.get '/:payRunId/payslips/:employeeId'",
-      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/:payRunId/payslips/:employeeId'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.post '/'",
-      "fingerprint": "1b37fdccf18f76935a71f080ddc4a15c60690c3ea31db5fb5bc10feaf9f783d3",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/approve'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.post '/:payRunId/approve'",
-      "fingerprint": "0cbf5fccd22d99bd221ea3ae1e7e6088f9ebdaaba4a8de168d5b4cf4e8ad2ec1",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/:payRunId/approve'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/reject'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.post '/:payRunId/reject'",
-      "fingerprint": "3e92696114aabe74fad107a32dd0f0b6a540b1782cec4151fa0480b5fca20e20",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/:payRunId/reject'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.put '/approval'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.put '/approval'",
-      "fingerprint": "5f26494cb7f8dd85ceddeb019f6fff64a10bf1e289569f2d3bca7e2c887f463f",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PUT",
-        "pathExpression": "'/approval'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.put '/posting'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.put '/posting'",
-      "fingerprint": "38c66aed50f6f4bfc27b3c1d7dbc69c0ce3fc13a2487a1dd090a07156dbcebc7",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PUT",
-        "pathExpression": "'/posting'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
@@ -26873,25 +26947,6 @@
         "pathExpression": "'/payout-run'",
         "middleware": [],
         "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payrollImportRoutes.ts:payrollImportRouter.post '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payrollImportRoutes.ts",
-      "operation": "payrollImportRouter.post '/'",
-      "fingerprint": "a07ed05694ca8b734b3f7696222251d0adad55c1e386c1a81bc11e7f28dbee65",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },

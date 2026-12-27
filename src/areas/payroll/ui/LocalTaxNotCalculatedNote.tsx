@@ -1,6 +1,6 @@
 import React from 'react';
-import { hrWords } from '../../locales/areas/hr';
-import { useArea } from '../../locales/useArea';
+import { hrWords } from '../../../locales/areas/hr';
+import { useArea } from '../../../locales/useArea';
 
 /**
  * Review #1062 / PY-01: local taxes the payroll figures leave out because the employee's records cannot place

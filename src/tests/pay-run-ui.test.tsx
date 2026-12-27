@@ -16,7 +16,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
 import { makeChartAccount } from './fixtures';
 import type { Employee, PayRun } from '../types';
-import { computePeriodPayroll } from '../lib/payroll-engine';
+import { computePeriodPayroll } from '../areas/payroll/domain/payroll-engine';
 import { formatCurrency } from '../lib/utils';
 import { useAuthStore } from '../stores/useAuthStore';
 

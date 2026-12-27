@@ -34,8 +34,8 @@ import { assetTransferRouter } from '../server/routes/assetTransferRoutes';
 import { placeInServiceRouter } from '../server/routes/placeInServiceRoutes';
 import { landedCostRouter } from '../server/routes/landedCostRoutes';
 import { registerStockClosingRoutes } from '../areas/stock/routes/stockClosingRoutes';
-import { payRunRouter } from '../server/routes/payRunRoutes';
-import { payrollImportRouter } from '../server/routes/payrollImportRoutes';
+import { payRunRouter } from '../areas/payroll/routes/payRunRoutes';
+import { payrollImportRouter } from '../areas/payroll/routes/payrollImportRoutes';
 import { registerTransactionBulkRoutes } from '../server/routes/transactions/bulkRoutes';
 import { registerReconcileRoutes } from '../server/routes/transactions/reconcileRoutes';
 import { registerReverseRoutes } from '../server/routes/transactions/reverseRoutes';
@@ -58,7 +58,7 @@ import {
   payRunUndoCommand,
   payrollImportCommand,
   payrollPostingCommand,
-} from '../server/commands/payroll';
+} from '../areas/payroll/commands/payroll';
 import {
   inventoryLandedCostCommand,
   inventoryLandedCostUndoCommand,

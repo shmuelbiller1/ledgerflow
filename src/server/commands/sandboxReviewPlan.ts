@@ -214,6 +214,9 @@ export function classifySteps(steps: readonly StoredStep[], options: PlanOptions
       classes.set(step.id, { category: 'separateConfirmation', reason: 'high-risk', message: 'High-risk: confirm separately' });
     } else if (step.state === 'needs-recheck') {
       classes.set(step.id, { category: 'needsRecheck', reason: 'needs-recheck', message: 'Books changed: recheck' });
+    } else if (step.command === 'invoice.email') {
+      // "Accept all" would send what nobody opened: a person picks the emails they read, as many together as they like
+      classes.set(step.id, { category: 'separateConfirmation', reason: 'read-first', message: 'An email: read it, then choose it to send it' });
     } else {
       classes.set(step.id, { category: 'ready' });
     }

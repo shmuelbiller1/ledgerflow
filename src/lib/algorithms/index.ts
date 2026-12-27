@@ -53,7 +53,7 @@ import { WORKING_CAPITAL_AGING_ALGO } from './working-capital-aging';
 import { GL_DETAIL_ALGO } from './gl-detail';
 import { BUDGET_VS_ACTUAL_ALGO } from './budget-vs-actual';
 import { COMPLIANCE_1099_ALGO } from './compliance-1099';
-import { PAYROLL_SUMMARY_ALGO } from './payroll-summary';
+import { PAYROLL_SUMMARY_ALGO } from '../../areas/payroll/domain/payroll-summary';
 import { SALES_TAX_LIABILITY_ALGO } from './sales-tax-liability';
 
 // Niche Daily Tools
