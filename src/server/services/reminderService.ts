@@ -164,7 +164,7 @@ export async function runDunningReminders(db: Firestore, now = new Date(), baseU
 export async function runDailyReminders() {
   const { getDb } = await import('../db/firestore');
   const db = getDb();
-  await tellStuckEmails(db);
+  await tellStuckEmails(db).catch(err => logger.warn('stuck emails not looked for', { error: err instanceof Error ? err.message : String(err) }));
   const reminders = await runReminders(db);
   const dunning = await runDunningReminders(db);
   return { sent: reminders.sent + dunning.sent, failed: reminders.failed + dunning.failed };

@@ -494,5 +494,7 @@
   "lateFee.line": "Recargo por demora de la factura {number}",
   "lateFee.made": "{number}: {amount}, contado hasta el {to}",
   "lateFee.madeDraft": "{number}: borrador de {amount}, contado hasta el {to}",
-  "lateFee.accountWords": "demora, interés, intereses"
+  "lateFee.accountWords": "demora, interés, intereses",
+  "invoiceEmailDialog.onItsWay": "En camino",
+  "invoiceEmailDialog.notKnown": "No se sabe si salió"
 }

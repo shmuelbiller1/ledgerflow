@@ -3165,5 +3165,6 @@
   "invoiceEmail.signs": "Sending this also approves the invoice, which is over the approval limit",
   "invoiceEmail.serverStopped": "The server stopped before the email was finished",
   "invoiceEmail.linkHere": "[link to the invoice]",
-  "invoiceEmail.noPdf": "The PDF of the invoice could not be made"
+  "invoiceEmail.noPdf": "The PDF of the invoice could not be made",
+  "invoiceEmail.linkOnce": "Put the link once, and only in the text"
 }

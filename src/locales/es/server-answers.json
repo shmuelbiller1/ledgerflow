@@ -3165,5 +3165,6 @@
   "invoiceEmail.signs": "Al enviarlo también apruebas la factura, que supera el límite de aprobación",
   "invoiceEmail.serverStopped": "El servidor se detuvo antes de terminar el correo",
   "invoiceEmail.linkHere": "[enlace a la factura]",
-  "invoiceEmail.noPdf": "No se pudo crear el PDF de la factura"
+  "invoiceEmail.noPdf": "No se pudo crear el PDF de la factura",
+  "invoiceEmail.linkOnce": "Pon el enlace una sola vez y solo en el texto"
 }

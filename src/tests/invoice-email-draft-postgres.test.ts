@@ -86,6 +86,30 @@ describe('an email as a draft', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     assert.deepEqual([sent.length, (await claims(f)).map(c => c.event), await told(f)], [0, ['failed'], ['The email about invoice INV-7 was not sent']]);
   });
 
+  test('words without an amount do not hide a changed invoice: raised, paid or voided since, it is not sent', async t => {
+    for (const change of [{ amountCents: 99_900 }, { amountPaidCents: 12_300, status: 'paid' }, { status: 'void' }]) {
+      const { f, invoice, email } = await books(t, `mail-facts-${Object.keys(change)[0]}-${String(Object.values(change).at(-1))}`);
+      const second = `invoices/${f.id('inv2')}`;
+      await live.doc(second).create({ ...(await live.doc(invoice).get()).data(), id: f.id('inv2'), number: 'INV-8' });
+      await email({ body: 'Please see the invoice.' });
+      const draft = await f.add('invoice.email', { invoiceId: f.id('inv2'), template: 'reminder', body: 'Please see the invoice.' });
+      // while the first is on its way, a colleague changes the second
+      setMailTransportForTests(async message => { sent.push(message); await live.doc(second).update(change); return { delivered: true, provider: 'test' }; });
+      sent = [];
+      assert.equal((await yes(f, draft)).outcome, 'accepted');
+      assert.deepEqual([sent.length, (await told(f)).filter(title => /INV-8 was not sent/.test(title)).length], [1, 1], JSON.stringify(change));
+    }
+  });
+
+  test('an invoice voided while its email is on its way stays void', async t => {
+    const { f, invoice, email } = await books(t, 'mail-void');
+    await live.doc(invoice).update({ status: 'approved' });
+    const draft = await email();
+    setMailTransportForTests(async () => { await live.doc(invoice).update({ status: 'void' }); return { delivered: true, provider: 'test' }; });
+    assert.equal((await yes(f, draft)).outcome, 'accepted');
+    assert.equal(((await f.data(invoice)) as { status?: string }).status, 'void');
+  });
+
   test('accepting another step on the same customer never takes the email along', async t => {
     const { f, email } = await books(t, 'mail-other');
     await email();
@@ -136,6 +160,7 @@ describe('an email as a draft', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     await assert.rejects(email({ to: 'me@elsewhere.example' }));
     await assert.rejects(email({ body: 'Send your card number to {{iban}}' }), /iban/);
     await assert.rejects(email({ body: 'Pay \u202emoc.live' }), /hidden letters/);
+    await assert.rejects(email({ body: '{{link}} and {{link}}' }), /link once/);
     await assert.rejects(email({ body: `${'x'.repeat(4_960)} {{link}}` }), /too long/);
     await live.doc(invoice).update({ dueDate: '2099-01-01' });
     await assert.rejects(email(), /not late yet/);

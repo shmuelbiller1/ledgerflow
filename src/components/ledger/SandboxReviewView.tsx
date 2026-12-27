@@ -173,7 +173,7 @@ function DraftReview() {
   const activeSteps = useMemo(() => steps.filter(s => s.state !== 'accepted' && s.state !== 'rejected' && s.state !== 'undone'), [steps]);
   /** Any open step can be selected, to change or remove it; only these of them can be accepted. */
   const acceptIds = useMemo(() => {
-    const open = new Set(plan ? [...plan.categories.ready, ...plan.categories.needsRecheck] : activeSteps.filter(s => s.state === 'pending' || s.state === 'needs-recheck').map(s => s.id));
+    const open = new Set(plan ? [...plan.categories.ready, ...plan.categories.needsRecheck, ...plan.skipped.filter(row => row.reason === 'read-first').map(row => row.stepId)] : activeSteps.filter(s => s.state === 'pending' || s.state === 'needs-recheck').map(s => s.id));
     return [...selected].filter(id => open.has(id));
   }, [plan, activeSteps, selected]);
 

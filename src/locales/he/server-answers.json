@@ -3165,5 +3165,6 @@
   "invoiceEmail.signs": "השליחה גם מאשרת את החשבונית, שהיא מעל תקרת האישור",
   "invoiceEmail.serverStopped": "השרת נעצר לפני שהמייל הסתיים",
   "invoiceEmail.linkHere": "[קישור לחשבונית]",
-  "invoiceEmail.noPdf": "לא ניתן היה ליצור את קובץ ה-PDF של החשבונית"
+  "invoiceEmail.noPdf": "לא ניתן היה ליצור את קובץ ה-PDF של החשבונית",
+  "invoiceEmail.linkOnce": "שימו את הקישור פעם אחת, ורק בטקסט"
 }

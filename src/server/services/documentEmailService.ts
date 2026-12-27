@@ -31,7 +31,7 @@ import { approvalDecision } from '../../lib/invoiceApproval';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
 import { ensurePayCode } from './publicLinkCodes';
 import { assertEmailAllowance, PlanLimitError } from './planLimitEnforcement';
-import { APPROVED_LINK, bookCurrencyOf, CHANGED_SINCE, EmailSendError, emailCurrency, invoiceEmailFacts, invoiceEmailText, NOT_ISSUED, signatureForSending } from '../../areas/sales/server/invoiceEmailText';
+import { APPROVED_LINK, approvedInvoice, bookCurrencyOf, CHANGED_SINCE, EmailSendError, emailCurrency, invoiceEmailFacts, invoiceEmailText, NOT_ISSUED, signatureForSending } from '../../areas/sales/server/invoiceEmailText';
 export { EmailSendError };
 
 /**
@@ -78,7 +78,7 @@ export interface EmailInvoiceInput {
   subject?: string;
   body?: string;
   /** A draft a person approved (invoiceEmail.ts): its row in the send log, and the words they read, with `APPROVED_LINK` for the link. */
-  approved?: { claimId: string; subject: string; text: string };
+  approved?: { claimId: string; subject: string; text: string; /** `approvedInvoice` of it at that moment */ invoice: string };
   /** Scheduled reminders: no role check (the workspace's own schedule). */
   system?: boolean;
 }
@@ -163,7 +163,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     // what goes out is what was read: anything that changed the words since is for the person again
     if (input.approved) {
       const now = written(APPROVED_LINK);
-      if (now.subject !== input.approved.subject || now.text !== input.approved.text) throw new EmailSendError(409, CHANGED_SINCE);
+      if (now.subject !== input.approved.subject || now.text !== input.approved.text || approvedInvoice(invoice) !== input.approved.invoice) throw new EmailSendError(409, CHANGED_SINCE);
     }
   }
 
@@ -232,15 +232,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   else await logEmailEvent(db, { ...logBase, ...delivery }, eventId);
 
   const now = new Date().toISOString();
-  const metadata: Record<string, unknown> = {
-    lastSentAt: now,
-    sentTo: to,
-    sendCount: (Number(invoice.metadata?.sendCount) || 0) + 1,
-  };
-  if (input.template === 'reminder') {
-    metadata.lastReminderAt = now;
-    metadata.remindersSent = (Number(invoice.metadata?.remindersSent) || 0) + 1;
-  }
+  const metadata: Record<string, unknown> = { lastSentAt: now, sentTo: to };
   let nextDunningLog: DunningLogEntry[] | undefined;
   if (input.template === 'dunning' && dunningStep) {
     nextDunningLog = [
@@ -259,19 +251,20 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     metadata.lastDunningAt = now;
     metadata.lastDunningStep = dunningStep;
   }
-  // beside what others wrote on the invoice while the email was on its way
+  // from the invoice as it is now: what others wrote on it while the email was on its way stays, a void one too
   await db.runTransaction(async tx => {
-    const kept = (await tx.get(invoiceRef)).data()?.metadata as Record<string, unknown> | undefined;
+    const fresh = (await tx.get(invoiceRef)).data();
+    if (!fresh) return;
+    const kept = (fresh.metadata ?? {}) as Record<string, unknown>;
+    const sentNow = { ...metadata, sendCount: (Number(kept.sendCount) || 0) + 1, ...(input.template === 'reminder' ? { lastReminderAt: now, remindersSent: (Number(kept.remindersSent) || 0) + 1 } : {}) };
     tx.update(invoiceRef, {
-    // pending/approved → sent (all are issued, already in the books); other statuses stay
-    ...(invoice.status === 'pending' || invoice.status === 'approved' ? { status: 'sent' } : {}),
-    // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),
-    // but only when the two-person rule permits it (PR-044)
-    ...(held && approver && !input.system
-      ? { approval: approvalDecision(settings, 'approved', { uid: input.uid, now }) }
-      : {}),
-    metadata: { ...(kept ?? {}), ...metadata },
-    updatedAt: now,
+      // pending/approved → sent (all are issued, already in the books); other statuses stay
+      ...(fresh.status === 'pending' || fresh.status === 'approved' ? { status: 'sent' } : {}),
+      // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),
+      // but only when the two-person rule permits it (PR-044), and only for the invoice that went out, not one changed since
+      ...(held && approver && !input.system && approvedInvoice(fresh) === approvedInvoice(invoice) ? { approval: approvalDecision(settings, 'approved', { uid: input.uid, now }) } : {}),
+      metadata: { ...kept, ...sentNow },
+      updatedAt: now,
     });
   });
   if (input.template === 'invoice') {

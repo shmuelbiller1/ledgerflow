@@ -494,5 +494,7 @@
   "lateFee.line": "דמי פיגור על חשבונית {number}",
   "lateFee.made": "{number}: {amount}, חושב עד {to}",
   "lateFee.madeDraft": "{number}: טיוטה על {amount}, חושב עד {to}",
-  "lateFee.accountWords": "פיגור, ריבית"
+  "lateFee.accountWords": "פיגור, ריבית",
+  "invoiceEmailDialog.onItsWay": "בדרך",
+  "invoiceEmailDialog.notKnown": "לא ידוע אם יצא"
 }

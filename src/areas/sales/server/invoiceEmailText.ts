@@ -13,6 +13,7 @@ import { formatMoney as formatCurrency } from '../../../lib/moneyFormat';
 import { workspaceRole } from '../../../lib/periodLock';
 import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../../lib/twoPersonRule';
 import type { DocumentData } from '../../../server/db/firestore';
+import { requestPayloadHash } from '../../../server/utils/idempotency';
 import { documentCompany, labelBranding } from '../../../server/services/pdfService';
 import type { Language } from '../../../locales/config';
 import { askableCents, openDueDay } from '../domain/heldBack';
@@ -27,6 +28,14 @@ export class EmailSendError extends Error {
 /** Stands for the customer's own link in what a person reads and approves. */
 export const APPROVED_LINK = '[link to the invoice]';
 export const CHANGED_SINCE = 'The invoice, the customer or the words changed after you approved this email, so it was not sent. Write it again.';
+
+/** The invoice as the person knew it when they approved: its amounts, days, lines, state and approval, not the notes kept about it. */
+export function approvedInvoice(invoice: DocumentData): string {
+  const { metadata: _notes, updatedAt: _changed, paymentToken: _code, ...facts } = invoice;
+  // an email that went out turns an issued invoice to `sent`, which is no change to what it says
+  const issued = facts.status === 'pending' || facts.status === 'approved';
+  return requestPayloadHash(issued ? { ...facts, status: 'sent' } : facts);
+}
 
 export const NOT_ISSUED = new Set(['draft', 'void', 'cancelled', 'rejected']);
 

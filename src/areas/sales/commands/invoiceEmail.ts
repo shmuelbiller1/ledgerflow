@@ -17,7 +17,7 @@ import { requestPayloadHash } from '../../../server/utils/idempotency';
 import { logger } from '../../../server/utils/logger';
 import { getTrustedAppUrl } from '../../../server/utils/urlHelper';
 import { tellApprovedEmailTrouble } from '../server/approvedEmails';
-import { APPROVED_LINK, EmailSendError, invoiceEmailText, NOT_ISSUED, signatureForSending, todayOf } from '../server/invoiceEmailText';
+import { APPROVED_LINK, approvedInvoice, EmailSendError, invoiceEmailText, NOT_ISSUED, signatureForSending, todayOf } from '../server/invoiceEmailText';
 
 export const invoiceEmailInput = z.object({
   invoiceId: recordId,
@@ -29,14 +29,15 @@ type Input = z.output<typeof invoiceEmailInput>;
 type Read = { exists: boolean; data(): unknown };
 
 /** `basis`: what the person approved. Another address, amount or template is read again before it goes out. */
-type Asked = { id: string; to: string; subject: string; text: string; shown: string[]; basis: string };
+type Asked = { id: string; to: string; subject: string; text: string; shown: string[]; basis: string; invoice: string };
 
 const NOT_SET_UP = 'Email is not set up yet, so nothing can be sent. Approve this after an owner has set it up.';
 const NO_INVOICE = 'This invoice is not in the selected workspace.';
 const NO_CUSTOMER = 'The customer of this invoice is not in the selected workspace.';
 const refused = (message: string, status = 409, code = 'CONFLICT') => new CommandRefusal(message, status, code);
 /** Letters that show nothing, or turn the direction of what follows: the person would approve something else than is sent. */
-const HIDDEN = /[\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069]/;
+const HIDDEN = /[\u00ad\u061c\u200b\u2060-\u2064\u3164\ufeff\u202a-\u202e\u2066-\u2069]|[\u{e0000}-\u{e007f}]/u;
+const LINK = /\{\{\s*link\s*\}\}/gi;
 /** The real link is longer than the words that stand for it. */
 const ROOM_FOR_LINK = 300;
 
@@ -44,12 +45,14 @@ function writtenEmail(ctx: Pick<CommandContext, 'workspace' | 'actor'>, input: I
   if (NOT_ISSUED.has(String(invoice.status))) throw refused(invoice.status === 'draft' ? 'Save the invoice as final (not a draft) before sending it' : `The invoice is ${String(invoice.status)}`);
   const own = `${input.subject ?? ''} ${input.body ?? ''}`, strange = unknownPlaceholders(own).join(', ');
   if (strange) throw refused(`These words in brackets are not known: ${strange}`, 400, 'INVALID_INPUT');
-  if (HIDDEN.test(own)) throw refused('The text holds hidden letters that a person cannot see. Write it without them.', 400, 'INVALID_INPUT');
+  if (input.subject?.match(LINK) || (input.body?.match(LINK) ?? []).length > 1) throw refused('Put the link once, and only in the text.', 400, 'INVALID_INPUT');
   const to = String(customer?.email || '').trim().toLowerCase();
   if (!isEmailShape(to)) throw refused('The customer has no valid email address');
   try {
     const { held } = signatureForSending(ctx.workspace, invoice, ctx.actor);
     const { message, facts, words } = invoiceEmailText({ workspace: ctx.workspace, invoice, customer, ...input, link: APPROVED_LINK });
+    // the finished words, so a name on the record cannot hide any either
+    if (HIDDEN.test(`${message.subject} ${message.text}`)) throw refused('The text holds hidden letters that a person cannot see. Write it without them.', 400, 'INVALID_INPUT');
     if (message.text.length > MAX_BODY - ROOM_FOR_LINK) throw refused('The email is too long. Write it shorter.', 400, 'INVALID_INPUT');
     if (input.template === 'reminder') {
       if (!(facts.outstandingCents > 0)) throw refused('Nothing is open on this invoice, so there is nothing to remind of.');
@@ -58,7 +61,7 @@ function writtenEmail(ctx: Pick<CommandContext, 'workspace' | 'actor'>, input: I
       if (String(metadata?.lastReminderAt || '').slice(0, 10) === facts.today) throw refused('A reminder for this invoice already went out today.');
     }
     const { subject, text } = message;
-    return { id: input.invoiceId, to, subject, text, basis: requestPayloadHash([to, facts.outstandingCents, facts.currency, words]),
+    return { id: input.invoiceId, to, subject, text, invoice: approvedInvoice(invoice), basis: requestPayloadHash([to, facts.outstandingCents, facts.currency, words]),
       shown: [`To: ${to}`, `Subject: ${subject}`, ...text.split('\n').filter(line => line.trim()), 'The invoice comes with it as a PDF, and a button opens it',
         ...(held ? ['Sending this also approves the invoice, which is over the approval limit'] : []),
         ...(againstPreference(customer as never) ? ['This customer asked for paper, not email'] : [])] };
@@ -119,7 +122,7 @@ export const invoiceEmailCommand: CommandDefinition<typeof invoiceEmailInput, As
     }
     deferEffects(ctx.db, [{ kind: 'email', action: 'invoice', target: asked.to }], ctx.afterCommit, async () => {
       try {
-        await emailInvoice(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, baseUrl: getTrustedAppUrl(), to: asked.to, ...input, approved: { claimId, subject: asked.subject, text: asked.text } });
+        await emailInvoice(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, baseUrl: getTrustedAppUrl(), to: asked.to, ...input, approved: { claimId, subject: asked.subject, text: asked.text, invoice: asked.invoice } });
       } catch (error) {
         await afterTrouble(ctx, claimId, number, input.invoiceId, error);
       }
