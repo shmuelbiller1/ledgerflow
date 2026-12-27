@@ -451,7 +451,7 @@ export default function AnalyticalCenter() {
                 </div>
                 <button aria-label={t('intelligenceCenter.closeIntelligenceMenu')}
                   onClick={() => setMobileMenuOpen(false)} 
-                  className="p-1 border border-[var(--line)] hover:bg-[var(--surface)] rounded-lg text-[var(--muted)] cursor-pointer"
+                  className="dialog-close p-1 border border-[var(--line)] hover:bg-[var(--surface)] rounded-lg text-[var(--muted)] cursor-pointer"
                 >
                   <X aria-hidden="true" size={13} />
                 </button>

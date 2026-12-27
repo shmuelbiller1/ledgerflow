@@ -51,7 +51,7 @@ test.describe('E2E Smoke Suite', () => {
       buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
     });
 
-    const docCard = page.locator('text="scanner_test_doc.png"').first();
+    const docCard = page.getByRole('button', { name: 'Open scanner_test_doc.png', exact: true });
     await docCard.waitFor({ state: 'visible', timeout: 8000 });
     await docCard.click();
 
@@ -178,7 +178,7 @@ test.describe('E2E Smoke Suite', () => {
     // re-renders as the upload finishes, so a click could land on a node the re-render then replaced and the
     // drawer never opened). The pair "click, then the drawer's button is there" is retried as one step, so a
     // click swallowed by a re-render is repeated instead of the test then failing far away from the cause.
-    const docCard = page.getByText('fixture_shoprite_receipt.png').first();
+    const docCard = page.getByRole('button', { name: 'Open fixture_shoprite_receipt.png', exact: true });
     await expect(docCard).toBeVisible({ timeout: 8000 });
     const scanBtn = page.getByRole('button', { name: 'Deep OCR Scan' }).first();
     await expect(async () => {

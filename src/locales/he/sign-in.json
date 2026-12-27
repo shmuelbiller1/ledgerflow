@@ -9,6 +9,7 @@
   "acceptInviteView.invalidExpiredInviteToken": "קישור ההזמנה אינו תקין או שפג תוקפו",
   "acceptInviteView.invitationInvalidExpired": "ההזמנה אינה תקינה או שפג תוקפה",
   "acceptInviteView.invitedEmail": "המייל שהוזמן:",
+  "acceptInviteView.joiningWorkspace": "מצטרף לסביבת העבודה…",
   "acceptInviteView.pleaseSignAcceptWorkspaceInvite": "התחברו כדי לקבל את ההזמנה לסביבת העבודה הזו.",
   "acceptInviteView.pleaseSignOutSignAccept": "התנתקו והתחברו עם {email} כדי לקבל אותה.",
   "acceptInviteView.signCreateAccount": "התחברות / יצירת חשבון",

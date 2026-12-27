@@ -29,7 +29,7 @@ const LAYOUT_KEYS = ['lf_speed_dials', 'ledgerflow_speed_dial_tools', 'lf_flo_la
 /** "My usual currency" (personalCurrency.ts): copied to the profile like the setup, but kept by a layout reset. */
 export const PERSONAL_CURRENCY_PREFIX = 'lf_currency_default_v1:';
 /** Pages a person put together (ownPages.ts): theirs, so a layout reset leaves them. */
-const OWN_PAGES = 'ledgerflow:own-pages:v1:';
+const OWN_PAGES = ['ledgerflow:own-pages:v1:', 'ledgerflow:own-pages:v2:'] as const;
 /** What a person saved under a name of their own, and two small habits; copied since EASE P-15, and kept by a layout reset. */
 const SAVED_WORK = ['lf_saved_views_v3:', '["lf_list_filters_v1"', '["lf_report_views_v1"', '["lf_export_templates_v1"', 'lf_compare_layouts:', 'lf_document_more_options:'] as const;
 const PAPER_KEY = 'lf_print_paper';
@@ -41,7 +41,7 @@ const PAPER_KEY = 'lf_print_paper';
 const COVERS = 'lf_layout_covers:';
 export const coversKey = (uid: string): string => `${COVERS}${uid}:v1`;
 /** Families whose key names the person they belong to; another person's are never copied, put back or reset. */
-const PERSON_SCOPED = ['ledgerflow:button-order:v1:', 'ledgerflow:bookmarks:v1:', 'lf_dashboard_layout_v1:', '["lf_list_columns_v1"', 'lf_tx_layout_', 'lf_tx_hidden_columns_', 'lf_chart_kind_v1:', '["lf_report_order_v1"', '["lf_report_periods_v1"', PERSONAL_CURRENCY_PREFIX, OWN_PAGES, COVERS, ...SAVED_WORK] as const;
+const PERSON_SCOPED = ['ledgerflow:button-order:v1:', 'ledgerflow:bookmarks:v1:', 'lf_dashboard_layout_v1:', '["lf_list_columns_v1"', 'lf_tx_layout_', 'lf_tx_hidden_columns_', 'lf_chart_kind_v1:', '["lf_report_order_v1"', '["lf_report_periods_v1"', PERSONAL_CURRENCY_PREFIX, ...OWN_PAGES, COVERS, ...SAVED_WORK] as const;
 // Pinned pages are not here: they already follow the person through report preferences
 // (useReportPreferencesSync), and the reset clears them there.
 
@@ -63,9 +63,9 @@ export function isLayoutKey(key: string): boolean {
   return (LAYOUT_KEYS as readonly string[]).includes(key) || LAYOUT_PREFIXES.some(p => key.startsWith(p));
 }
 /** Saved work, which a copy made before EASE P-15 says nothing about. */
-export const isSavedWork = (key: string): boolean => key === PAPER_KEY || key.startsWith(COVERS) || SAVED_WORK.some(p => key.startsWith(p));
+export const isSavedWork = (key: string): boolean => key === PAPER_KEY || key.startsWith(COVERS) || OWN_PAGES.some(p => key.startsWith(p)) || SAVED_WORK.some(p => key.startsWith(p));
 export function isSyncedKey(key: string): boolean {
-  return isLayoutKey(key) || isSavedWork(key) || (APPEARANCE_KEYS as readonly string[]).includes(key) || key === APP_LANGUAGE_KEY || key.startsWith(PERSONAL_CURRENCY_PREFIX) || key.startsWith(OWN_PAGES);
+  return isLayoutKey(key) || isSavedWork(key) || (APPEARANCE_KEYS as readonly string[]).includes(key) || key === APP_LANGUAGE_KEY || key.startsWith(PERSONAL_CURRENCY_PREFIX) || OWN_PAGES.some(p => key.startsWith(p));
 }
 /** A person-scoped key belongs to `uid` only when it names them; unscoped keys are this browser's. */
 export function belongsTo(key: string, uid: string | undefined): boolean {
@@ -155,6 +155,8 @@ export function applyLayout(values: Record<string, string>, uid?: string, store:
     if (key === APP_LANGUAGE_KEY || key === covers) continue;
     // nor does a missing saved view mean it was deleted, until both sides kept the saved work together
     if (isSavedWork(key) && (!(joined && covers in values) || tooLarge.has(key))) continue;
+    // the live program does not know the new page key: it leaves the key out of the profile, never empty
+    if (key.startsWith('ledgerflow:own-pages:v2:')) continue;
     // only an entry the profile could have held is gone because of a reset; a full profile proves nothing
     if (!(key in values) && fits(key, store.getItem(key)) && Object.keys(values).length < MAX_LAYOUT_KEYS) { store.removeItem(key); changed = true; }
   }

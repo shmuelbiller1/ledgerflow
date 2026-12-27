@@ -19,7 +19,6 @@ import type { AddressInfo } from 'node:net';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 process.env.SUPABASE_URL ||= 'https://sec13j-test.supabase.co';
-process.env.SUPABASE_JWT_SECRET ||= 'sec13j-test-jwt-secret-at-least-32-chars!!';
 process.env.SESSION_SECRET ||= 'sec13j-test-session-secret-32-characters!!';
 process.env.CRON_SECRET ||= 'sec13j-cron-secret-32-characters-minimum!!';
 

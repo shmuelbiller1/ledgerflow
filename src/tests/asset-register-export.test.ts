@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSET_REGISTER_HEADERS, assetRegisterRows } from '../lib/assetRegisterExport';
+import { ASSET_REGISTER_HEADERS, assetRegisterRows } from '../areas/assets/reads/assetRegisterExport';
 import { toCsv } from '../lib/csvExport';
 import { makeChartAccount } from './fixtures';
 import type { FixedAsset } from '../types';

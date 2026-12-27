@@ -50,7 +50,7 @@ export default function RecoveryCodesPanel() {
       {codes ? (
         <RecoveryCodesList codes={codes} onDone={() => setCodes(null)} requireConfirm />
       ) : (
-        <button type="button" disabled={busy} className="min-h-11 px-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl" onClick={() => void make()}>
+        <button type="button" disabled={busy} aria-busy={busy || undefined} className="min-h-11 px-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl" onClick={() => void make()}>
           {busy ? t('recoveryCodesPanel.working') : left ? t('recoveryCodesPanel.makeNewRecoveryCodes') : t('recoveryCodesPanel.makeRecoveryCodes')}
         </button>
       )}

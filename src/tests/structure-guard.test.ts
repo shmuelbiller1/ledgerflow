@@ -85,8 +85,8 @@ test('the scanner reads source files in old folders and final homes (isolated fi
     fs.writeFileSync(path.join(root, 'src/lib/old.ts'), 'export const old = 1;\n');
     fs.mkdirSync(path.join(root, 'src/kernel'), { recursive: true });
     fs.writeFileSync(path.join(root, 'src/kernel/impure.ts'), "import React from 'react';\nexport const x = React;\n");
-    fs.mkdirSync(path.join(root, 'src/lib/commandSchemas.generated'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'src/lib/commandSchemas.generated/generated.ts'), "import React from 'react';\n");
+    fs.mkdirSync(path.join(root, 'src/generated/commands/schemas'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src/generated/commands/schemas/generated.ts'), "import React from 'react';\n");
     assert.equal(legacyFileCounts(root)['src/lib'], 1, 'old-folder scan counts the old source file and skips generated output');
     assert.deepEqual(scanImpureKernelFiles(root).map(entry => entry.file), ['src/kernel/impure.ts'],
       'the scan reads source files in final homes too');
@@ -104,11 +104,16 @@ test('the added-old-file rule reads the base diff correctly (not vacuous)', () =
   assert.deepEqual(addedLegacySourceFiles(renameInside), ['src/lib/b.ts'], 'a rename inside an old folder is refused');
   const split = parseGitNameStatusZ('M\0src/lib/big.ts\0A\0src/lib/bigPart.ts\0');
   assert.deepEqual(addedLegacySourceFiles(split), ['src/lib/bigPart.ts'], 'a split adding a file in an old folder is refused');
-  for (const generated of ['src/lib/commandSchemas.generated/createCustomer.ts', 'src/lib/commandManifests.generated/banking.ts']) {
-    assert.equal(isLegacySourcePathJs(generated), false, `generated command output is not old-folder source: ${generated}`);
+  const oldGenerated = ['src/lib/commandSchemas.generated/createCustomer.ts', 'src/lib/commandManifests.generated/banking.ts'];
+  for (const generated of oldGenerated) {
+    assert.equal(isLegacySourcePathJs(generated), true, `old generated command output is closed: ${generated}`);
+    assert.equal(isLegacySourcePath(generated), true);
+  }
+  assert.deepEqual(addedLegacySourceFilesJs(parseGitNameStatusZ('A\0src/lib/commandSchemas.generated/createCustomer.ts\0A\0src/lib/commandManifests.generated/banking.ts\0')), [...oldGenerated].sort());
+  for (const generated of ['src/generated/commands/schemas/createCustomer.ts', 'src/generated/commands/manifests/banking.ts']) {
+    assert.equal(isLegacySourcePathJs(generated), false, `final generated command output is allowed: ${generated}`);
     assert.equal(isLegacySourcePath(generated), false);
   }
-  assert.deepEqual(addedLegacySourceFilesJs(parseGitNameStatusZ('A\0src/lib/commandSchemas.generated/createCustomer.ts\0A\0src/lib/commandManifests.generated/banking.ts\0')), []);
   // Every old-folder path is allowed once it is empty, so a completed move does not fail the coverage check above.
 });
 

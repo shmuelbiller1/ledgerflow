@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import React, { useLayoutEffect, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useDialog } from '../hooks/useDialog';
+import { TransactionGridBody } from '../components/ledger/TransactionGridBody';
+import type { TransactionGridModel } from '../components/ledger/TransactionGrid';
 
 function Dialog({ onClose, title, children }: { onClose: () => void; title: string; children?: React.ReactNode }) {
   const { dialogProps, titleId } = useDialog(onClose);
@@ -140,6 +142,36 @@ describe('useDialog', () => {
     assert.equal(document.activeElement, opener, 'React selection restoration must not steal opener focus');
   });
 
+  test('switching from one open column filter to the next keeps focus in the new filter', () => {
+    function Harness() {
+      const [activeFilterColumn, setActiveFilterColumn] = React.useState<string | null>(null);
+      const model = {
+        naturalColumnOrder: [], columnLayout: { order: [], widths: {} }, columnOrder: [], stats: { inflowCents: 0, outflowCents: 0, count: 0 }, formId: 'use-dialog-grid',
+        filterCriteria: {}, onFilterApplied: () => {}, searchTerm: '', setSearchTerm: () => {}, viewMode: 'grid', selectedIds: new Set<string>(), setSelectedIds: () => {},
+        sortConfig: null, handleSort: () => {}, transactionsWithBalance: [], totalBalancedSum: 0, selectedMetricsResult: { sum: 0, mean: 0 },
+        activeFilterColumn, setActiveFilterColumn, columnSearchTerms: {}, setColumnSearchTerms: () => {}, show: () => true,
+        columnFilterValues: { category: [], project: [] }, toggleColumnFilter: () => {}, pivotData: [], isMobileGrid: false, isTabletGrid: false, rowHeight: 48,
+        gridCols: '1fr', itemData: {}, itemKey: () => 'empty', navigationFields: [], gridAnnouncement: '', onGridFocusChange: () => {},
+        onGridEdit: () => {}, focusedCell: null, editingCell: null,
+      } as unknown as TransactionGridModel;
+      return <TransactionGridBody model={model} />;
+    }
+    render(<Harness />);
+    const date = screen.getByRole('button', { name: 'Filter by date' });
+    date.focus();
+    fireEvent.click(date);
+    assert.ok(screen.getByRole('dialog', { name: 'Date Selection' }).contains(document.activeElement));
+    const description = screen.getByRole('button', { name: 'Filter by description' });
+    description.focus();
+    fireEvent.click(description);
+    const descriptionDialog = screen.getByRole('dialog', { name: 'Text Filters' });
+    assert.equal(screen.queryByRole('dialog', { name: 'Date Selection' }), null);
+    assert.ok(descriptionDialog.contains(document.activeElement), 'focus moves into the new filter, not back to the closing one');
+    fireEvent.keyDown(descriptionDialog, { key: 'Escape' });
+    assert.equal(screen.queryByRole('dialog'), null);
+    assert.equal(document.activeElement, description, 'Escape returns focus to the filter trigger');
+  });
+
   test('Escape in a dialog inside another closes only the inner one', () => {
     let outer = 0;
     let inner = 0;
@@ -196,7 +228,7 @@ describe('useDialog', () => {
       'src/components/ledger/JournalEntryModal.tsx', 'src/components/purchases/PurchaseOrdersView.tsx', 'src/components/finance/CreditNotesView.tsx',
       'src/areas/stock/ui/InventoryItemDialog.tsx', 'src/areas/stock/ui/StockAdjustDialog.tsx', 'src/areas/stock/ui/StockCountDialog.tsx',
       'src/areas/stock/ui/CogsDialog.tsx', 'src/components/sales/WriteOffModal.tsx', 'src/components/common/MergePartyDialog.tsx',
-      'src/components/ledger/MergeAccountDialog.tsx', 'src/components/assets/DisposeAssetDialog.tsx',
+      'src/components/ledger/MergeAccountDialog.tsx', 'src/areas/assets/ui/DisposeAssetDialog.tsx',
     ];
     for (const f of files) assert.match(fs.readFileSync(f, 'utf8'), /useDialog\(/, f);
   });

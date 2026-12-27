@@ -13,7 +13,7 @@ import { periodClosingsReady, readClosings, writeClosing } from '../services/per
 import { revaluateForeignBalances, undoRevaluation } from '../services/fxRevaluationService';
 import type { Transaction } from '../../types';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
-import { DepreciationError, runDepreciation } from '../services/depreciationService';
+import { DepreciationError, runDepreciation } from '../../areas/assets/server';
 import {
   closePeriod,
   draftsStuckBy,

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './helpers/testSignIn';
 
 test('tenant creation routes are create-only and ignore caller workspace identities', () => {
   const workspace = fs.readFileSync('src/server/routes/workspaceApiRoutes.ts', 'utf8');
@@ -58,15 +58,14 @@ describe('P0 tenant creation boundaries against live PostgreSQL', { skip: !datab
   let server: Server;
   let base: string;
 
-  const token = (uid: string) => new SignJWT({
+  const token = (uid: string) => new TestSignIn({
     role: 'authenticated', app_metadata: { provider: 'email' }, sub: uid,
     email: `${uid.slice(0, 8)}@example.com`, aal: 'aal2',
   })
-    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
     .setIssuer('https://example-project.supabase.co/auth/v1')
     .setAudience('authenticated')
     .setIssuedAt().setExpirationTime('1h')
-    .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET));
+    .sign();
 
   const post = async (uid: string, path: string, body: object, key?: string) => {
     const response = await fetch(base + path, {
@@ -79,7 +78,6 @@ describe('P0 tenant creation boundaries against live PostgreSQL', { skip: !datab
 
   before(async () => {
     process.env.SUPABASE_URL = 'https://example-project.supabase.co';
-    process.env.SUPABASE_JWT_SECRET = 'test-jwt-secret-with-at-least-32-characters-long';
     process.env.DATABASE_URL = databaseUrl;
     const { getDb } = await import('../server/db/firestore');
     db = getDb() as unknown as Db;

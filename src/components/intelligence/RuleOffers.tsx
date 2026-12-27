@@ -36,7 +36,7 @@ function Offer({ offer }: { offer: RuleOffer }) {
     <p className="text-[var(--muted)]">{t('ruleOffer.why')}</p>
     <div className="flex flex-wrap gap-2">
       <button type="button" className="btn-primary min-h-11" disabled={saving} onClick={() => void make()}>{t('ruleOffer.make')}</button>
-      <button type="button" className="min-h-11 px-3 font-semibold underline" disabled={saving} onClick={() => setAnswered('no')}>{t('ruleOffer.notNow')}</button>
+      <button type="button" className="btn-quiet min-h-11 px-3 font-semibold" disabled={saving} onClick={() => setAnswered('no')}>{t('ruleOffer.notNow')}</button>
     </div>
   </section>;
 }

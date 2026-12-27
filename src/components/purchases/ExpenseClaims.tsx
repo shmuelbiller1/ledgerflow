@@ -345,7 +345,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{draft ? t('expenseClaims.whoPaidReceipt') : t('expenseClaims.newExpenseClaim')}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('expenseClaims.closeExpenseClaim')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
+          <button type="button" onClick={requestClose} aria-label={t('expenseClaims.closeExpenseClaim')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
         </div>
         {unfinished.banner}
         <div className="p-5 space-y-4 text-sm">

@@ -180,13 +180,14 @@ export function taxChoiceFor<C>(rate: number, codes: Array<{ id: string; treatme
   const sameJurisdictions = (components: C): boolean => {
     if (!jurisdictionParts) return true;
     if (!Array.isArray(components) || components.length !== jurisdictionParts.length) return false;
-    const key = (parts: ReadonlyArray<{ name: string; rate: number; code?: string; ids?: string[] }>) => JSON.stringify(parts.map(p => [
+    const key = (parts: ReadonlyArray<{ name: string; rate: number; level?: string; code?: string; ids?: string[] }>) => JSON.stringify(parts.map(p => [
       String(p.name).trim().toLocaleLowerCase(),
       Math.round(Number(p.rate) * 1e6),
+      typeof p.level === 'string' ? p.level.trim().toLocaleLowerCase() : '',
       typeof p.code === 'string' ? p.code.trim().toLocaleLowerCase() : '',
       Array.isArray(p.ids) ? [...p.ids].map(id => String(id).trim()).sort(byCodeUnit) : [],
-    ]).sort((a, b) => String(a[0]).localeCompare(String(b[0])) || Number(a[1]) - Number(b[1])));
-    return key(components as ReadonlyArray<{ name: string; rate: number; code?: string; ids?: string[] }>) === key(jurisdictionParts);
+    ]).sort((a, b) => String(a[0]).localeCompare(String(b[0])) || Number(a[1]) - Number(b[1]) || String(a[2]).localeCompare(String(b[2]))));
+    return key(components as ReadonlyArray<{ name: string; rate: number; level?: string; code?: string; ids?: string[] }>) === key(jurisdictionParts);
   };
   const match = rate === 0
     ? codes.find(c => c.treatment === 'exempt' && sameJurisdictions(c.components)) || codes.find(c => effective(c.components) === 0 && sameJurisdictions(c.components))

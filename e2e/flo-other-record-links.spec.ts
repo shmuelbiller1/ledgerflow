@@ -8,7 +8,7 @@ for (const [name, module, collection, type, tab, label, data] of [
   ['payment', '/src/components/finance/PaymentsView.tsx', 'payments', 'payment', 'payments', 'PAY-27', { number: 'PAY-27', contactName: 'Jade' }],
   ['credit note', '/src/components/finance/CreditNotesView.tsx', 'creditNotes', 'creditNote', 'credit-notes', 'CR-27', { number: 'CR-27', customerName: 'Jade' }],
   ['vendor credit', '/src/components/finance/CreditNotesView.tsx', 'vendorCredits', 'vendorCredit', 'credit-notes', 'VC-27', { number: 'VC-27', vendorName: 'Jade' }],
-  ['asset', '/src/components/assets/FixedAssetsView.tsx', 'fixedAssets', 'asset', 'assets', 'Equipment', { name: 'Equipment', assetTag: 'AT-27' }],
+  ['asset', '/src/areas/assets/ui/FixedAssetsView.tsx', 'fixedAssets', 'asset', 'assets', 'Equipment', { name: 'Equipment', assetTag: 'AT-27' }],
   ['loan', '/src/components/finance/LoansView.tsx', 'loans', 'loan', 'loans', 'Lender', { lender: 'Lender', reference: 'LOAN-27' }],
   ['journal entry', '/src/components/ledger/TwoLensesLedger.tsx', 'journalEntries', 'journalEntry', 'ledger', 'Adjusting entry', { description: 'Adjusting entry', date: '2026-01-02' }],
   ['document', '/src/components/forensics/Vault.tsx', 'documents', 'document', 'vault', 'Receipt', { name: 'Receipt', mimeType: 'application/pdf' }],
