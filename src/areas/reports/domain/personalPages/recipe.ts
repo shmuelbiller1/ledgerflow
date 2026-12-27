@@ -520,7 +520,8 @@ export function withRecipe(raw: string | null, recipe: PageRecipe, replaces?: st
   if (order && !replaced) order.push({ recipeId: checked.id });
   const nextStore: RecipeStore = { recipes, newer: store.newer, ...(store.outer ? { outer: store.outer } : {}), ...(order ? { order } : {}) };
   const text = serializeRecipeStore(nextStore);
-  if (text.length > MAX_STORED) return { problem: 'full' };
+  // a change that makes the stored text smaller is always allowed, even when it was already over the limit
+  if (text.length > MAX_STORED && (raw === null || text.length >= raw.length)) return { problem: 'full' };
   return { text, store: nextStore };
 }
 
@@ -534,8 +535,38 @@ export function removeRecipe(raw: string | null, target: string): { text: string
   const order = store.order ? store.order.filter(e => !('recipeId' in e && e.recipeId === recipe.id)) : undefined;
   const nextStore: RecipeStore = { recipes, newer: store.newer, ...(store.outer ? { outer: store.outer } : {}), ...(order ? { order } : {}) };
   const text = serializeRecipeStore(nextStore);
-  if (text.length > MAX_STORED) return { problem: 'full' };
+  // removing a page makes the list smaller, so it is allowed even when what is left is still over the limit
+  if (text.length > MAX_STORED && (raw === null || text.length >= raw.length)) return { problem: 'full' };
   return { text, store: nextStore, recipe, index };
+}
+
+/** Put a removed page back at its place in the current list, keeping every page saved after it was removed. */
+export function restoreRecipe(raw: string | null, recipe: PageRecipe, index: number): { text: string; store: RecipeStore } | { problem: RecipeProblem } {
+  const store = parseRecipeStore(raw);
+  const checked = checkRecipe(recipe);
+  if (!checked) return { problem: 'invalid' };
+  if (store.recipes.some(r => r.id === checked.id || r.name.toLowerCase() === checked.name.toLowerCase())) return { problem: 'duplicate' };
+  if (store.newer.some(n => n.name && n.name.toLowerCase() === checked.name.toLowerCase())) return { problem: 'duplicate' };
+  if (store.recipes.length + 1 > MAX_OWN_PAGES) return { problem: 'full' };
+  const at = Math.max(0, Math.min(index, store.recipes.length));
+  const recipes = [...store.recipes.slice(0, at), checked, ...store.recipes.slice(at)];
+  let order: StoreOrder[] | undefined;
+  if (store.order) {
+    order = [...store.order];
+    const nextId = store.recipes[at]?.id;
+    const before = nextId === undefined ? -1 : order.findIndex(e => 'recipeId' in e && e.recipeId === nextId);
+    if (before >= 0) order.splice(before, 0, { recipeId: checked.id });
+    else {
+      let last = -1;
+      order.forEach((e, i) => { if ('recipeId' in e) last = i; });
+      if (last >= 0) order.splice(last + 1, 0, { recipeId: checked.id });
+      else order.unshift({ recipeId: checked.id });
+    }
+  }
+  const nextStore: RecipeStore = { recipes, newer: store.newer, ...(store.outer ? { outer: store.outer } : {}), ...(order ? { order } : {}) };
+  const text = serializeRecipeStore(nextStore);
+  if (text.length > MAX_STORED && (raw === null || text.length >= raw.length)) return { problem: 'full' };
+  return { text, store: nextStore };
 }
 
 /** A page with one brick that cannot be shown: the brick stays, the reason stays with it. */

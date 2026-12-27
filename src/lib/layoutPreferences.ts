@@ -155,6 +155,8 @@ export function applyLayout(values: Record<string, string>, uid?: string, store:
     if (key === APP_LANGUAGE_KEY || key === covers) continue;
     // nor does a missing saved view mean it was deleted, until both sides kept the saved work together
     if (isSavedWork(key) && (!(joined && covers in values) || tooLarge.has(key))) continue;
+    // the live program does not know the new page key: it leaves the key out of the profile, never empty
+    if (key.startsWith('ledgerflow:own-pages:v2:')) continue;
     // only an entry the profile could have held is gone because of a reset; a full profile proves nothing
     if (!(key in values) && fits(key, store.getItem(key)) && Object.keys(values).length < MAX_LAYOUT_KEYS) { store.removeItem(key); changed = true; }
   }

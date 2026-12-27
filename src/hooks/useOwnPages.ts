@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
 import {
-  RECIPE_VERSION, legacyOwnPagesKey, newPageId, ownPagesKey, parseRecipeStore, recipeToOwnPage, removeRecipe, withRecipe,
-  type OwnPage, type OwnPageProblem, type PageRecipe, type RecipeBrick,
+  RECIPE_VERSION, legacyOwnPagesKey, newPageId, ownPagesKey, parseRecipeStore, recipeToOwnPage, removeRecipe, restoreRecipe, withRecipe,
+  type OwnPage, type OwnPageProblem, type OwnPagePart, type PageRecipe, type RecipeBrick,
 } from '../lib/ownPages';
 
 export type OwnPagesProblem = OwnPageProblem | 'invalid';
@@ -24,10 +24,26 @@ function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): P
     };
   }
   const oldReports = old.bricks.filter((b): b is RecipeBrick => b.kind === 'report');
+  const reportKey = (b: { report?: string; period?: OwnPagePart['period']; compare?: string; labels?: string }) =>
+    JSON.stringify([b.report ?? '', b.period ?? null, b.compare && b.compare !== 'none' ? b.compare : 'none', b.labels ?? '']);
+  // 1. an unchanged report stays the same brick, wherever it now stands
+  const used = new Set<number>();
+  const matched: (number | undefined)[] = page.parts.map(() => undefined);
+  page.parts.forEach((p, i) => {
+    const key = reportKey(p);
+    const at = oldReports.findIndex((b, j) => !used.has(j) && reportKey(b) === key);
+    if (at >= 0) { used.add(at); matched[i] = at; }
+  });
+  // 2. what is left takes the place of what is left, in order
+  const leftOld = oldReports.map((_, j) => j).filter(j => !used.has(j));
+  let nextLeft = 0;
+  page.parts.forEach((_, i) => {
+    if (matched[i] === undefined && nextLeft < leftOld.length) matched[i] = leftOld[nextLeft++];
+  });
   const taken = new Set(old.bricks.map(b => b.id));
   const freshId = () => { let n = old.bricks.length + 1; while (taken.has(`r${n}`)) n += 1; const id = `r${n}`; taken.add(id); return id; };
   const nextReports: RecipeBrick[] = page.parts.map((p, i) => {
-    const before = oldReports[i];
+    const before = matched[i] === undefined ? undefined : oldReports[matched[i]!];
     return {
       ...(before?.id ? { id: before.id } : { id: freshId() }),
       kind: 'report', report: p.report, period: p.period, compare: p.compare, labels: p.labels,
@@ -44,9 +60,20 @@ function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): P
     if (next) bricks.push(next);
   }
   bricks.push(...nextReports.slice(reportIndex));
+  // a removed report must not stay in another brick's dependsOn, or the whole save is refused
+  const kept = new Set(nextReports.map(b => b.id));
+  const removed = new Set(oldReports.map(b => b.id).filter(id => !kept.has(id)));
+  const cleaned = removed.size ? bricks.map(brick => {
+    if (!brick.dependsOn?.some(name => removed.has(name))) return brick;
+    const dependsOn = brick.dependsOn.filter(name => !removed.has(name));
+    if (dependsOn.length) return { ...brick, dependsOn };
+    const without = { ...brick };
+    delete without.dependsOn;
+    return without;
+  }) : bricks;
   return {
     version: RECIPE_VERSION, id: old.id, name: page.name.trim(), layer: old.layer,
-    choices: old.choices, bricks,
+    choices: old.choices, bricks: cleaned,
   };
 }
 
@@ -102,12 +129,10 @@ export function useOwnPages(): {
     if ('problem' in result) return { ok: false, problem: result.problem };
     if (!write(result.text)) return { ok: false, problem: 'not-stored' };
     const undo = (): boolean => {
-      try {
-        if (currentText === null) localStorage.removeItem(key);
-        else localStorage.setItem(key, raw ?? '');
-      } catch { return false; }
-      setRevision(n => n + 1);
-      return true;
+      const latest = read(key);
+      const restored = restoreRecipe(latest !== null ? latest : raw, result.recipe, result.index);
+      if ('problem' in restored) return false;
+      return write(restored.text);
     };
     return { ok: true, undo };
   }, [key, oldKey, write]);

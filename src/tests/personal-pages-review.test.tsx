@@ -9,7 +9,7 @@ import {
   MAX_STORED, legacyOwnPagesKey, ownPageFromLink, ownPagesKey, pageIdFor, parseOwnPages, parseRecipeStore,
   recipeFromLink, recipeProblems, removeRecipe, withRecipe, type OwnPage, type OwnPagePart, type PageRecipe, type RecipeBrick, type RecipeChoice,
 } from '../lib/ownPages';
-import { belongsTo, isSavedWork, isSyncedKey, snapshotLayout } from '../lib/layoutPreferences';
+import { applyLayout, belongsTo, coversKey, isSavedWork, isSyncedKey, snapshotLayout } from '../lib/layoutPreferences';
 
 const authBefore = useAuthStore.getState();
 afterEach(() => { cleanup(); localStorage.clear(); useAuthStore.setState(authBefore, true); });
@@ -223,7 +223,67 @@ test('smaller points: old pages and links keep impossible requests and say why',
   assert.deepEqual(recipeProblems(recipeLink.recipe).map(p => p.problem.reason), ['labels-not-supported', 'compare-not-supported']);
 });
 
-test('smaller points: 20 pages of 8 short parts fit; an over-size remove says full and keeps the page', () => {
+test('new review 1: a profile from an older program without the new key never deletes the new pages here', () => {
+  setComponentWorkspace();
+  const { oldKey, newKey } = keys();
+  localStorage.setItem(oldKey, JSON.stringify({ version: 1, pages: [{ name: 'Old', parts: [part()] }] }));
+  seen = mount();
+  assert.deepEqual(save({ name: 'Made today', parts: [part({ report: 'balance-sheet' })] }), { ok: true });
+  localStorage.setItem(coversKey('test-user'), '1');
+  const copy = snapshotLayout('test-user')!;
+  assert.ok(newKey in copy);
+  delete copy[newKey];
+  assert.equal(applyLayout(copy, 'test-user'), false);
+  assert.ok(localStorage.getItem(newKey) !== null, 'a missing new key does not delete the pages here');
+  cleanup();
+  seen = mount();
+  assert.deepEqual(seen.pages.map(p => p.name), ['Old', 'Made today']);
+});
+
+test('new review 2: removing the first report keeps the balance sheet as r2 without house, and takes removed r1 out of dependsOn', () => {
+  setComponentWorkspace();
+  const { newKey } = keys();
+  const choices: RecipeChoice[] = [{ id: 'house', name: 'House', values: ['main', 'side'], value: 'main' }];
+  localStorage.setItem(newKey, JSON.stringify({ version: 2, pages: [recipe({
+    id: 'page-one', name: 'One', choices,
+    bricks: [
+      brick({ id: 'r1', report: 'profit-and-loss', listensTo: ['house'] }),
+      brick({ id: 'r2', report: 'balance-sheet', dependsOn: ['r1'] }),
+      { id: 'n1', kind: 'number', dependsOn: ['r1'] },
+    ],
+  })] }));
+  seen = mount();
+  assert.deepEqual(save({ name: 'One', parts: [part({ report: 'balance-sheet' })] }, 'One'), { ok: true });
+  const bricks = parseRecipeStore(localStorage.getItem(newKey)).recipes[0].bricks;
+  assert.deepEqual(bricks.map(b => [b.id, b.kind]), [['r2', 'report'], ['n1', 'number']]);
+  const r2 = bricks.find(b => b.id === 'r2');
+  assert.ok(r2?.kind === 'report' && r2.report === 'balance-sheet');
+  assert.equal(r2?.listensTo, undefined, 'the balance sheet does not take the profit and loss settings');
+  assert.equal(r2?.dependsOn, undefined, 'the removed report is taken out of dependsOn');
+  assert.equal(bricks.find(b => b.id === 'n1')?.dependsOn, undefined);
+});
+
+test('smaller points: Undo after a later save puts the removed page back and keeps the new page', () => {
+  setComponentWorkspace();
+  const { newKey } = keys();
+  seen = mount();
+  assert.deepEqual(save({ name: 'A', parts: [part()] }), { ok: true });
+  assert.deepEqual(save({ name: 'B', parts: [part({ report: 'balance-sheet' })] }), { ok: true });
+  const removed = remove('A');
+  assert.equal(removed.ok, true);
+  if (!removed.ok) return;
+  assert.deepEqual(save({ name: 'C', parts: [part({ report: 'cash-flow-statement' })] }), { ok: true });
+  cleanup();
+  seen = mount();
+  assert.deepEqual(seen.pages.map(p => p.name), ['B', 'C']);
+  assert.equal(removed.undo(), true);
+  cleanup();
+  seen = mount();
+  assert.deepEqual(seen.pages.map(p => p.name), ['A', 'B', 'C']);
+  assert.equal(parseRecipeStore(localStorage.getItem(newKey)).recipes.length, 3);
+});
+
+test('smaller points: 20 pages of 8 short parts fit; an over-size list still allows a remove that makes it smaller', () => {
   let raw: string | null = null;
   for (let i = 0; i < 20; i++) {
     const bricks = Array.from({ length: 8 }, (_, j) => brick({
@@ -244,5 +304,8 @@ test('smaller points: 20 pages of 8 short parts fit; an over-size remove says fu
   }));
   const big = JSON.stringify({ version: 2, pages: bigPages });
   assert.ok(big.length > MAX_STORED);
-  assert.deepEqual(removeRecipe(big, 'big-0'), { problem: 'full' });
+  const shrunk = removeRecipe(big, 'big-0');
+  assert.ok('text' in shrunk, 'removing a page is allowed when it makes the text smaller');
+  assert.ok(shrunk.text.length < big.length);
+  assert.ok(shrunk.text.length > MAX_STORED, 'what is left is still over the limit');
 });
