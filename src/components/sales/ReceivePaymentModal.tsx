@@ -240,6 +240,7 @@ export default function ReceivePaymentModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!currentWorkspaceId || !user) {
       toast.error(words('receivePaymentModal.workspaceUserContextMissing'));
       return;
@@ -347,10 +348,11 @@ export default function ReceivePaymentModal({
     }
   };
 
-  const requestClose = useGuardedClose(dirty, words('receivePaymentModal.payment2'), () => {
+  const guardedClose = useGuardedClose(dirty, words('receivePaymentModal.payment2'), () => {
     resetDraft();
     onClose();
   }, isOpen);
+  const requestClose = () => { if (!isSubmitting) guardedClose(); };
   const switchDirection = (next: 'received' | 'made') => {
     setDirty(true);
     setDirection(next);
@@ -362,8 +364,8 @@ export default function ReceivePaymentModal({
   if (!isOpen) return null;
 
   return (
-    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-[var(--panel)] rounded-xl shadow-xl max-w-3xl w-full border border-[var(--line)] overflow-hidden my-8">
+    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-hidden">
+      <div role="region" aria-labelledby={titleId} tabIndex={0} className="bg-[var(--panel)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)] my-8">
         <div className="flex items-center justify-between p-6 border-b border-[var(--line)] bg-[var(--surface)]/50">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-[var(--pos)]/10 text-[var(--pos)]">
@@ -382,7 +384,9 @@ export default function ReceivePaymentModal({
             type="button"
             aria-label={words('customerTaxCertificatesButton.close')}
             onClick={requestClose}
-            className="dialog-close text-[var(--muted)] hover:text-[var(--muted)] dark:hover:text-[var(--faint)] p-1 rounded-lg"
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+            className="dialog-close text-[var(--muted)] hover:text-[var(--muted)] dark:hover:text-[var(--faint)] p-1 rounded-lg disabled:opacity-50"
           >
             <X className="w-5 h-5" />
           </button>
@@ -650,13 +654,16 @@ export default function ReceivePaymentModal({
             <button
               type="button"
               onClick={requestClose}
-              className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+              className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors disabled:opacity-50"
             >
               {words('invoiceModalOptionsAndFooter.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || requestedDocumentUnavailable}
+              aria-busy={isSubmitting}
               className="px-5 py-2 text-sm font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg transition-colors disabled:opacity-50 inline-flex items-center gap-2"
             >
               {isSubmitting ? words('receivePaymentModal.postingPayment') : words('receivePaymentModal.recordPostPayment')}

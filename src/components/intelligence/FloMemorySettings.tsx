@@ -21,13 +21,14 @@ export function FloMemorySettings({ base, workspaceId }: { base: string; workspa
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState(false);
   const t = useAssistantText();
+  const loading = open && !memory && !error;
 
   // loaded only when the panel is opened: no extra call for people who never look
   useEffect(() => {
     if (!open) return;
     let live = true;
     runCommand<Memory>({ path: `${base}/memory` })
-      .then(m => { if (live && m?.settings && m.extraTokensPerQuestion) setMemory(m); })
+      .then(m => { if (live && m?.settings && m.extraTokensPerQuestion) { setMemory(m); setError(''); } })
       .catch(() => { if (live) setError(assistantTextIn(uiLanguageNow())('Memory settings could not be loaded.')); });
     return () => { live = false; };
   }, [base, tick, open]);
@@ -68,29 +69,30 @@ export function FloMemorySettings({ base, workspaceId }: { base: string; workspa
     className="rounded-lg text-sm"
   >
     <div className="space-y-3 text-[var(--muted)]">
-      {error && <p role="status" className="text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
+      {error && <p role="alert" className="text-[var(--neg)] dark:text-[var(--neg)]">{error} <button type="button" className="underline" disabled={busy} aria-busy={busy} onClick={() => { setError(''); setTick(t => t + 1); }}>{t('Try again')}</button></p>}
+      {loading && <p role="status">{t('Loading…')}</p>}
       <label className="flex min-h-11 items-center gap-3 font-semibold text-[var(--text)]">
-        <input type="checkbox" checked={!!s?.enabled} disabled={!s || busy} onChange={e => s && save({ ...s, enabled: e.target.checked })} />
+        <input type="checkbox" checked={!!s?.enabled} disabled={!s || busy} aria-busy={busy} onChange={e => s && save({ ...s, enabled: e.target.checked })} />
         {t('Remember conversations across sessions')}
       </label>
       <p>{t("Off by default. When on, your questions and Flo's answers in this workspace are saved for you only, so you can say “continue what we were doing yesterday”. Remembered messages are history, not permission: every change still needs your review. Keys and card numbers are removed before saving. Messages are kept {days} days.", { days: memory?.retentionDays ?? 365 })}</p>
       {memory && <p>{t('Cost: each question may send up to about {tokens} extra tokens of history, which uses more AI credits. Shortening old messages happens on the server without an AI call, so it costs nothing extra.', { tokens: memory.extraTokensPerQuestion.maxTokens.toLocaleString(screenLocale()) })}</p>}
       {s && <div className="flex flex-wrap gap-4">
         <label htmlFor={`${id}-days`} className="flex items-center gap-2">{t('Shorten messages older than')}
-          <select id={`${id}-days`} value={s.compressAfterDays} disabled={busy} onChange={e => save({ ...s, compressAfterDays: Number(e.target.value) as Settings['compressAfterDays'] })}
+          <select id={`${id}-days`} value={s.compressAfterDays} disabled={busy} aria-busy={busy} onChange={e => save({ ...s, compressAfterDays: Number(e.target.value) as Settings['compressAfterDays'] })}
             className="input-field min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]">
             <option value={1}>{t('1 day')}</option><option value={7}>{t('{count} days', { count: 7 })}</option><option value={30}>{t('{count} days', { count: 30 })}</option>
           </select></label>
         <label htmlFor={`${id}-budget`} className="flex items-center gap-2">{t('or when history passes')}
-          <select id={`${id}-budget`} value={s.budgetTokens} disabled={busy} onChange={e => save({ ...s, budgetTokens: Number(e.target.value) as Settings['budgetTokens'] })}
+          <select id={`${id}-budget`} value={s.budgetTokens} disabled={busy} aria-busy={busy} onChange={e => save({ ...s, budgetTokens: Number(e.target.value) as Settings['budgetTokens'] })}
             className="input-field min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]">
             {[8, 16, 32].map(k => <option key={k} value={k * 1000}>{t('{count}k tokens', { count: k })}</option>)}
           </select></label>
       </div>}
       <p>{t('Shortened messages stay saved word for word; only what Flo sees is shorter.')}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={exportAll} disabled={!memory} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold text-[var(--text)]">{t('Export saved messages')}</button>
-        <button type="button" onClick={clearAll} disabled={!memory || busy} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-4 font-semibold text-[var(--neg)] dark:text-[var(--neg)]">{t('Delete saved messages')}</button>
+        <button type="button" onClick={exportAll} disabled={!memory || busy} aria-busy={busy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold text-[var(--text)] disabled:opacity-50">{busy ? t('Saving…') : t('Export saved messages')}</button>
+        <button type="button" onClick={clearAll} disabled={!memory || busy} aria-busy={busy} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-4 font-semibold text-[var(--neg)] dark:text-[var(--neg)] disabled:opacity-50">{busy ? t('Saving…') : t('Delete saved messages')}</button>
       </div>
     </div>
   </ExpandableSection>;

@@ -49,7 +49,7 @@ export default function ApplyCreditsButton({ kind, partyId, className }: { kind:
   };
 
   return (
-    <button type="button" disabled={busy} onClick={run} title={kind === 'customer' ? t('applyCreditsButton.useOpenCreditsOpenInvoices') : t('applyCreditsButton.useOpenCreditsOpenBills')}
+    <button type="button" disabled={busy} aria-busy={busy} onClick={run} title={kind === 'customer' ? t('applyCreditsButton.useOpenCreditsOpenInvoices') : t('applyCreditsButton.useOpenCreditsOpenBills')}
       className={className || 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)] disabled:opacity-50'}>
       <Sparkles aria-hidden="true" className="w-3.5 h-3.5" /> {busy ? t('applyCreditsButton.applying') : t('applyCreditsButton.applyOpenCredits')}
     </button>

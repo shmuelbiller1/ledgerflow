@@ -498,5 +498,6 @@
   "lateFee.madeDraft": "{number}: draft of {amount}, counted to {to}",
   "lateFee.accountWords": "late fee, interest, overdue",
   "invoiceEmailDialog.onItsWay": "On its way",
-  "invoiceEmailDialog.notKnown": "Not known if it went out"
+  "invoiceEmailDialog.notKnown": "Not known if it went out",
+  "customerPortalLink.turningOff": "Turning off…"
 }

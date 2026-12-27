@@ -107,6 +107,8 @@
   "floDraftSteps.noDraftOpen": "אין טיוטה פתוחה",
   "floFeedbackDialog.report": "דוח",
   "intelligenceCenter.activeAccounts": "חשבונות פעילים",
+  "intelligenceCenter.aiChannels": "ערוצי AI",
+  "intelligenceCenter.aiWorkspace": "סביבת AI",
   "intelligenceCenter.advancedOverview": "סקירה מתקדמת",
   "intelligenceCenter.clearSearch": "ניקוי החיפוש",
   "intelligenceCenter.closeIntelligenceMenu": "סגירת התפריט",
@@ -172,5 +174,6 @@
   "ruleOffer.why": "תיקנתם את זה יותר מפעם אחת. ככלל, Flo והאפליקציות המחוברות יקבלו אותו ראשון. זו הצעה בלבד: שום דבר לא נרשם בגללו. אפשר להסיר אותו בהגדרות, תחת עוזר AI.",
   "ruleOffer.make": "להפוך לכלל",
   "ruleOffer.notNow": "לא עכשיו",
-  "ruleOffer.saved": "הכלל נשמר: {choice} עבור {name}."
+  "ruleOffer.saved": "הכלל נשמר: {choice} עבור {name}.",
+  "ruleOffer.saving": "שומרים…"
 }

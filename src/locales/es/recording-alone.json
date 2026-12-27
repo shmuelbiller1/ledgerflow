@@ -40,5 +40,6 @@
   "recorded.one": "Flo registró esto:",
   "recorded.many": "Flo registró estos {count}:",
   "recorded.see": "Verlo o deshacerlo en Quién hizo qué",
-  "switches": "Qué puede hacer {name} por su cuenta"
+  "switches": "Qué puede hacer {name} por su cuenta",
+  "wait.saving": "Guardando…"
 }

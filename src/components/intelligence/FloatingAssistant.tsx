@@ -75,7 +75,7 @@ export default function FloatingAssistant() {
         <button type="button" onClick={() => resize(80)} aria-label={t('Make assistant bigger')} title={t('Make assistant bigger')} className="flex h-11 w-11 items-center justify-center rounded hover:bg-[var(--elevated)]"><Maximize2 aria-hidden="true" size={17} /></button>
         <button type="button" onClick={close} aria-label={t('Minimize assistant')} title={t('Minimize assistant')} className="flex h-11 w-11 items-center justify-center rounded hover:bg-[var(--elevated)]"><X aria-hidden="true" size={18} /></button>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto"><Copilot preservePage /></div>
+      <div role="region" aria-label={t('Flo · your AI assistant')} tabIndex={0} className="min-h-0 flex-1 overflow-auto"><Copilot preservePage /></div>
     </aside>}
   </>;
 }

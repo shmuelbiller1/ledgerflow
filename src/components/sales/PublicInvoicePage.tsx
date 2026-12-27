@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Invoice } from '../../types';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import { CheckCircle2, AlertCircle, Building2 } from 'lucide-react';
@@ -23,6 +23,7 @@ export default function PublicInvoicePage() {
   const [payError, setPayError] = useState('');
   const [paying, setPaying] = useState<'card' | 'ach' | 'whole' | null>(null);
   const isPaying = paying !== null;
+  const payingRef = useRef(false);
   const { setSafeTimeout } = useTimeout();
 
   useEffect(() => {
@@ -53,7 +54,8 @@ export default function PublicInvoicePage() {
   }, [setSafeTimeout]);
 
   const handlePay = async (paymentMethod: 'card' | 'us_bank_account', whole = false, trigger: 'card' | 'ach' | 'whole' = 'card') => {
-    if (!invoice) return;
+    if (!invoice || payingRef.current) return;
+    payingRef.current = true;
     setPaying(trigger);
     setPayError('');
     try {
@@ -69,6 +71,7 @@ export default function PublicInvoicePage() {
         const message = serverAnswer(data.error) || t('publicInvoicePage.failedInitiatePayment');
         setPayError(message);
         toast.error(message);
+        payingRef.current = false;
         setPaying(null);
       }
     } catch (err) {
@@ -76,6 +79,7 @@ export default function PublicInvoicePage() {
       const message = err instanceof ServerCommandError ? err.message : t('publicInvoicePage.paymentError');
       setPayError(message);
       toast.error(message);
+      payingRef.current = false;
       setPaying(null);
     }
   };
