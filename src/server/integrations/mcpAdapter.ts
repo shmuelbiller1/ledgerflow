@@ -171,7 +171,7 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
   });
   if (allowed('drafts.prepare')) tools.push({
     name: 'ledgerflow_find_action',
-    description: 'Say in a few words what you want to prepare, such as "invoice" or "move an entry to another account". Answers with the actions that fit and the exact input each one needs; for something only a person may do, such as sending an email or running payroll, `doneByAPerson` says where they do it. Call this before ledgerflow_prepare.',
+    description: 'Say in a few words what you want to prepare, such as "invoice" or "move an entry to another account". Answers with the actions that fit and the exact input each one needs; for something only a person may do, such as sending an email or running payroll, `doneByAPerson` says so and where they do it: tell the person. Call this before ledgerflow_prepare.',
     inputSchema: toolSchema(partnerFindInput),
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, {

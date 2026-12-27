@@ -152,9 +152,10 @@ function pageLink(page: string): string {
 /** `record.save` takes many kinds: the one the words are about with its fields, else what each kind needs. */
 function withRecordFields(command: string, words: string, inputSchema: unknown): { inputSchema: unknown; neededByCollection?: Record<string, string[]> } {
   if (command !== 'record.save') return { inputSchema };
-  const kind = kindIn(words), schema = inputSchema as { properties?: Record<string, unknown> };
+  const kind = kindIn(words), schema = inputSchema as { properties?: Record<string, Record<string, unknown>> };
   if (!kind) return { inputSchema, neededByCollection: neededByKind() };
-  return { inputSchema: { ...schema, properties: { ...schema.properties, collection: { type: 'string', const: kind }, data: fieldsOfKind(kind) } } };
+  const { collection } = schema.properties ?? {};
+  return { inputSchema: { ...schema, properties: { ...schema.properties, collection: { ...collection, description: `${kind} for what you asked; data below is what it takes` }, data: fieldsOfKind(kind) } }, neededByCollection: { [kind]: neededByKind()[kind]! } };
 }
 
 export const partnerActionNames = (context: AgentGrantContext): string[] => commandsFor(context).map(command => command.name);
@@ -165,11 +166,13 @@ export function partnerFindAction(context: AgentGrantContext, raw: unknown): { a
   if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
   const commands = commandsFor(context);
   const own = personOnlyFor(parsed.data.words);
-  if (own) return { actions: [], doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it in LedgerFlow.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } };
+  // beside the actions, never instead of them: the words may still mean something an app can prepare
+  const person = own ? { doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it in LedgerFlow.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } } : {};
   const matches = findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3);
   // An empty answer reads as "this cannot be done": say what there is, so the app can ask again by name.
-  if (!matches.length) return { actions: [], available: commands.map(command => command.name) };
+  if (!matches.length) return { actions: [], available: commands.map(command => command.name), ...person };
   return {
+    ...person,
     actions: matches.map(({ command }) => {
       const found = commands.find(row => row.name === command)!;
       const { sentence, example, refusals } = found.describe;

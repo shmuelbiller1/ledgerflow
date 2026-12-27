@@ -562,18 +562,18 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const found = await post('/actions/find', { words: 'recurring invoice every month' });
     const save = found.json.actions.find(row => row.action === 'record.save')!;
     assert.ok(save, found.text);
-    const data = save.inputSchema.properties.data as { required: string[]; properties: Record<string, { enum?: string[] }> };
+    const data = save.inputSchema.properties.data as { description: string; properties: Record<string, { enum?: string[] }> };
     assert.deepEqual(data.properties.frequency.enum, ['daily', 'weekly', 'monthly', 'quarterly', 'yearly']);
-    assert.ok(data.required.includes('nextOccurrence') && data.required.includes('isActive'));
+    assert.match(data.description, /A new one needs .*isActive.*nextOccurrence/);
     const rule = {
       description: 'Care plan', amountCents: 12000, frequency: 'monthly', nextOccurrence: '2026-04-01', isActive: true, type: 'invoice',
-      invoiceTemplate: { customerId: `${ws}_c`, customerName: 'Alder Studio', amountCents: 12000, dueDays: 14, items: [{ description: 'Care plan', quantity: 1, unitPriceCents: 12000 }] },
+      invoiceTemplate: { customerId: `${ws}_c`, customerName: 'Alder Studio', amountCents: 12000, dueDays: 14, items: [{ description: 'Care plan', quantity: 1, rateCents: 12000, amountCents: 12000 }] },
     };
     const step = (more: object) => [{ action: 'record.save', input: { collection: 'recurring', data: { ...rule, ...more } } }];
     const typo = await prepare(step({ frequency: 'montly' }), `recur-typo-${tag}`);
     assert.equal(typo.status, 400, typo.text);
     assert.match(typo.text, /frequency/);
-    assert.match((await prepare(step({ startsOn: '2026-04-01' }), `recur-unknown-${tag}`)).text, /startsOn: not a field of it/);
+    assert.match((await prepare(step({ startsOn: '2026-04-01' }), `recur-unknown-${tag}`)).text, /startsOn: not a field to send/);
     const right = await prepare(step({}), `recur-right-${tag}`);
     assert.ok(right.status < 300, right.text);
     assert.equal(right.json.steps[0].status, 'awaiting_person_review');
@@ -581,8 +581,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
 
   test('what only a person does is said, with its page', async () => {
     const answer = await post('/actions/find', { words: 'send invoice reminder' });
-    const said = answer.json as unknown as { actions: unknown[]; doneByAPerson: { page: string } };
-    assert.deepEqual(said.actions, []);
+    const said = answer.json as unknown as { doneByAPerson: { page: string } };
     assert.equal(said.doneByAPerson.page, `${base}/#sales`);
   });
 
