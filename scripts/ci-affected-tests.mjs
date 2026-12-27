@@ -37,7 +37,7 @@ import { followedByTheGraph, guardTests, naming } from './ready.mjs';
  * Output (for $GITHUB_OUTPUT): unit_selection = all | some | none, unit_files = the test files (space separated,
  * only for `some`), unit_shards = the shard list for the matrix ([1,2,3] for all or a large subset, [1] for a
  * small one). The draft_unit_* outputs add the tests that read the whole code (ready.mjs guardTests) and the
- * tests that name a changed file, so a draft pull request's quick tier can run the changed area without
+ * tests that name a changed file, so a draft pull request's draft tier can run the changed area without
  * losing the static guards. The full tier (ready PR, main, nightly) still runs the whole suite and coverage gate.
  */
 
@@ -298,6 +298,7 @@ export function draftOutputLines(result) {
     `draft_unit_selection=${result.selection}`,
     `draft_unit_files=${result.selection === 'some' ? result.tests.join(' ') : ''}`,
     `draft_unit_shards=${shards}`,
+    `draft_unit_shard_count=${JSON.parse(shards).length}`,
   ];
 }
 

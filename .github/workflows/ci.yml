@@ -5,7 +5,7 @@ name: CI
 #  - a pull request runs it on the PR merged with the latest main (what will actually land);
 #  - a push to main checks the newest merged result; obsolete main runs cancel;
 #  - a push to a branch with no PR does NOT run it (helper AIs open a draft PR to get CI);
-#  - a DRAFT pull request runs the quick tier (owner, 9 Dec): validate, the changed-area unit tests
+#  - a DRAFT pull request runs the draft tier (owner, 9 Dec): validate, the changed-area unit tests
 #    (scripts/ci-affected-tests.mjs), the build and the browser specs it changed. Marking it ready for
 #    review starts the full tier, which runs the whole unit suite, coverage gate and all of this; GitHub
 #    cannot merge a draft, so every merge passes the full tier. Measured 8 Dec: 72 PR runs,
@@ -117,6 +117,7 @@ jobs:
       draft_unit_selection: ${{ steps.affected.outputs.draft_unit_selection || 'all' }}
       draft_unit_files: ${{ steps.affected.outputs.draft_unit_files }}
       draft_unit_shards: ${{ steps.affected.outputs.draft_unit_shards || '[1,2,3,4]' }}
+      draft_unit_shard_count: ${{ steps.affected.outputs.draft_unit_shard_count || '4' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/automation/open-registry-refresh') }}
@@ -165,7 +166,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          CI_TIER: ${{ github.event.pull_request.draft && 'quick' || (steps.mergeonly.outputs.tier == 'merge' && 'merge') || 'full' }}
+          CI_TIER: ${{ github.event.pull_request.draft && 'draft' || (steps.mergeonly.outputs.tier == 'merge' && 'merge') || 'full' }}
         run: |
           # a push to main: the quick set (validate, unit suite, build); the full tier runs nightly
           if [ "$EVENT" = push ]; then
@@ -191,11 +192,11 @@ jobs:
           git diff --name-status --no-renames "$BASE...$HEAD"
           # NUL-delimited status/path pairs preserve deletions without shell parsing.
           git diff --name-status --no-renames -z "$BASE...$HEAD" | node scripts/ci-change-scope.mjs >> "$GITHUB_OUTPUT"
-          if [ "$CI_TIER" = quick ]; then
-            echo "Draft pull request: quick tier. Time-zone, currency and full browser runs start when it is marked ready for review."
-            echo "### Draft: quick tier. Mark the pull request ready for review to run the full tier." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$CI_TIER" = draft ]; then
+            echo "Draft pull request: draft tier. Time-zone, currency and full browser runs start when it is marked ready for review."
+            echo "### Draft: draft tier. Mark the pull request ready for review to run the full tier." >> "$GITHUB_STEP_SUMMARY"
           fi
-      # Which unit tests the time-zone and currency runs need (full tier) and the draft quick tier's changed-area
+      # Which unit tests the time-zone and currency runs need (full tier) and the draft tier's changed-area
       # unit tests: scripts/ci-affected-tests.mjs. Only TypeScript is fetched here, for the parser: the exact
       # tarball package-lock.json names, checked against its integrity hash before it is unpacked. Anything that
       # fails leaves the outputs empty, which means "all".
@@ -222,7 +223,7 @@ jobs:
   # rerun the tests that ran before with no more changes?"). The draft's run of the same head commit keeps
   # going (it has its own concurrency group); this job waits for it to finish. Validate and the build report
   # that run when they passed, even if something else in it failed. Unit shards are reused only when the
-  # draft ran the full four-shard suite; a quick-tier draft's `(draft)` unit jobs never stand in for the
+  # draft ran the full four-shard suite; a draft-tier draft's `(draft)` unit jobs never stand in for the
   # ready run's full suite and coverage gate. The time-zone, currency and browser runs the draft skipped
   # do not wait for this: they start at once. Any push is a new commit and runs everything it needs.
   reuse:
@@ -517,17 +518,18 @@ jobs:
   # The unit suite in four parallel parts (audit 22 Oct, §7.1: the single run was 14 of the 16 minutes every change
   # waited for). Each part writes its coverage; the next job merges them and applies the same thresholds.
   unit:
-    # The quick tier runs only the changed-area files with 1, 2 or 4 shards; its names carry "(draft)" so the
-    # ready run never reuses a partial unit result for its full four-shard coverage gate.
-    name: Unit tests ${{ needs.changes.outputs.tier == 'quick' && '(draft) ' || '' }}${{ matrix.shard }}/4
+    # The draft tier runs only the changed-area files with 1, 2 or 4 shards; its names carry "(draft)" and the
+    # shard count of the list, so a one-shard draft says 1/1. The ready run never reuses a partial unit result
+    # for its full four-shard coverage gate. A push to main (tier=quick) still runs all four shards and the gate.
+    name: Unit tests ${{ needs.changes.outputs.tier == 'draft' && '(draft) ' || '' }}${{ matrix.shard }}/${{ needs.changes.outputs.tier == 'draft' && needs.changes.outputs.draft_unit_shard_count || 4 }}
     needs: [changes, reuse]
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.reuse.result == 'success' || needs.reuse.result == 'skipped') && needs.changes.outputs.docs_only != 'true' && needs.reuse.outputs.reuse_run == '' && (needs.changes.outputs.tier != 'quick' || needs.changes.outputs.draft_unit_selection != 'none') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.reuse.result == 'success' || needs.reuse.result == 'skipped') && needs.changes.outputs.docs_only != 'true' && needs.reuse.outputs.reuse_run == '' && (needs.changes.outputs.tier != 'draft' || needs.changes.outputs.draft_unit_selection != 'none') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.changes.outputs.tier == 'quick' && needs.changes.outputs.draft_unit_shards || '[1,2,3,4]') }}
+        shard: ${{ fromJSON(needs.changes.outputs.tier == 'draft' && needs.changes.outputs.draft_unit_shards || '[1,2,3,4]') }}
 
     services:
       postgres:
@@ -570,7 +572,7 @@ jobs:
 
       - name: Unit tests, this part (with coverage)
         env:
-          TEST_SHARD: ${{ matrix.shard }}/4
+          TEST_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.tier == 'draft' && needs.changes.outputs.draft_unit_shard_count || 4 }}
           TEST_SHARD_INDEX: ${{ matrix.shard }}
           TIER: ${{ needs.changes.outputs.tier }}
           DRAFT_UNIT_SELECTION: ${{ needs.changes.outputs.draft_unit_selection }}
@@ -581,8 +583,17 @@ jobs:
         run: |
           set +e
           set -o pipefail
-          if [ "$TIER" = quick ] && [ "$DRAFT_UNIT_SELECTION" = some ] && [ -n "$DRAFT_UNIT_FILES" ]; then
+          if [ "$TIER" = draft ] && [ "$DRAFT_UNIT_SELECTION" = some ] && [ -n "$DRAFT_UNIT_FILES" ]; then
             mkdir -p coverage
+            SHARD_NUM="${TEST_SHARD%%/*}"
+            SHARD_DEN="${TEST_SHARD##*/}"
+            total=0
+            count=0
+            for _file in $DRAFT_UNIT_FILES; do
+              [ $((total % SHARD_DEN)) -eq $((SHARD_NUM - 1)) ] && count=$((count + 1))
+              total=$((total + 1))
+            done
+            echo "ran $count of $total files (shard $TEST_SHARD)"
             # shellcheck disable=SC2086
             NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --no-concurrent-recompilation --import tsx --test --test-force-exit --test-timeout=300000 --test-shard="$TEST_SHARD" --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='src/tests/**' --test-coverage-exclude='src/**/*.test.ts' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="coverage/shard-$TEST_SHARD_INDEX.lcov" $DRAFT_UNIT_FILES 2>&1 | tee test-shard.log
           else
@@ -604,7 +615,7 @@ jobs:
 
   # One check for the whole unit suite: every part passed, and the merged coverage meets the thresholds (it only goes up).
   unit_gate:
-    name: Accounting & Security Test Suites (coverage gate)
+    name: Accounting & Security Test Suites ${{ needs.changes.outputs.tier == 'draft' && '(draft, changed area only)' || '(coverage gate)' }}
     # Run after failures/skips, but do not queue an obsolete gate after workflow cancellation.
     if: ${{ !cancelled() }}
     needs: [changes, reuse, unit, docs_checks]
@@ -625,7 +636,7 @@ jobs:
           fi
           if [ "$DOCS_ONLY" = true ]; then
             test "$DOCS_RESULT" = success
-          elif [ "$TIER" = quick ]; then
+          elif [ "$TIER" = draft ]; then
             # A draft's changed-area run does not claim the whole-suite coverage gate; ready runs it.
             test "$UNIT_RESULT" = success || test "$UNIT_RESULT" = skipped
           else
@@ -633,13 +644,13 @@ jobs:
           fi
 
       - name: Checkout repository
-        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'quick' && needs.reuse.outputs.reuse_run == '' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'draft' && needs.reuse.outputs.reuse_run == '' }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
       - name: Collect the coverage of the four parts
-        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'quick' && needs.reuse.outputs.reuse_run == '' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'draft' && needs.reuse.outputs.reuse_run == '' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: coverage-shard-*
@@ -647,18 +658,18 @@ jobs:
           merge-multiple: true
 
       - name: Coverage gate (all parts merged)
-        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'quick' && needs.reuse.outputs.reuse_run == '' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'draft' && needs.reuse.outputs.reuse_run == '' }}
         run: |
           test "$(ls coverage/shard-*.lcov | wc -l)" -eq 4
           npm run coverage:gate
 
       # D-40: coverage per folder (every folder with its own files and everything under it), on the run page and kept
       - name: Coverage per folder (summary)
-        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'quick' && needs.reuse.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'draft' && needs.reuse.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
         run: cat coverage/folders.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the coverage per folder
-        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'quick' && needs.reuse.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'draft' && needs.reuse.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-per-folder
@@ -1132,7 +1143,7 @@ jobs:
 
   # Preserve the original required check: skipped/cancelled/failed selected shards cannot pass it.
   e2e:
-    name: Playwright E2E Smoke Suite
+    name: Playwright E2E Smoke Suite${{ needs.changes.outputs.tier == 'draft' && ' (draft, changed specs only)' || '' }}
     # A superseded run must stop rather than queue this report-and-gate job.
     if: ${{ !cancelled() }}
     needs: [changes, e2e_shards, e2e_targeted]

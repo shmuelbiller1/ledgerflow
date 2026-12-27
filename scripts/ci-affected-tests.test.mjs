@@ -97,28 +97,35 @@ test('git name-status pairs, renames included, and the outputs for the workflow'
   assert.equal(outputLines({ selection: 'none', tests: [] })[0], 'unit_selection=none');
 });
 
-test('the workflow wires selection into the time-zone/currency runs and the draft quick unit tier, and nowhere else', () => {
+test('the workflow wires selection into the time-zone/currency runs and the draft unit tier, and nowhere else', () => {
   const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const job = name => { const i = ci.indexOf(`\n  ${name}:\n`); const rest = ci.slice(i + 1); const j = rest.search(/\n {2}[a-z0-9_]+:\n/); return rest.slice(0, j); };
   assert.match(job('changes'), /node scripts\/ci-affected-tests\.mjs > affected\.txt/);
   assert.match(job('changes'), /continue-on-error: true/);
   assert.match(job('changes'), /unit_selection: \$\{\{ steps\.affected\.outputs\.unit_selection \|\| 'all' \}\}/);
   assert.match(job('changes'), /draft_unit_selection: \$\{\{ steps\.affected\.outputs\.draft_unit_selection \|\| 'all' \}\}/);
+  assert.match(job('changes'), /draft_unit_shard_count: \$\{\{ steps\.affected\.outputs\.draft_unit_shard_count \|\| '4' \}\}/);
   for (const name of ['timezones', 'currencies']) {
     assert.match(job(name), /needs\.changes\.outputs\.unit_selection != 'none'/, name);
     assert.match(job(name), /shard: \$\{\{ fromJSON\(needs\.changes\.outputs\.unit_shards\) \}\}/, name);
     assert.match(job(name), /UNIT_FILES: \$\{\{ needs\.changes\.outputs\.unit_files \}\}/, name);
   }
-  // The unit job uses the draft selection only in the quick tier; ready and full still run all four shards and coverage.
+  // The unit job uses the draft selection only in the draft tier; ready, push main and full still run all four shards and coverage.
   const unit = job('unit');
-  assert.match(unit, /tier != 'quick' \|\| needs\.changes\.outputs\.draft_unit_selection != 'none'/);
-  assert.match(unit, /fromJSON\(needs\.changes\.outputs\.tier == 'quick' && needs\.changes\.outputs\.draft_unit_shards \|\| '\[1,2,3,4\]'\)/);
+  assert.match(unit, /tier != 'draft' \|\| needs\.changes\.outputs\.draft_unit_selection != 'none'/);
+  assert.match(unit, /fromJSON\(needs\.changes\.outputs\.tier == 'draft' && needs\.changes\.outputs\.draft_unit_shards \|\| '\[1,2,3,4\]'\)/);
   assert.match(unit, /DRAFT_UNIT_FILES: \$\{\{ needs\.changes\.outputs\.draft_unit_files \}\}/);
-  assert.match(unit, /\[ "\$TIER" = quick \] && \[ "\$DRAFT_UNIT_SELECTION" = some \]/);
+  assert.match(unit, /\[ "\$TIER" = draft \] && \[ "\$DRAFT_UNIT_SELECTION" = some \]/);
+  // The shard denominator comes from the list length, in the job name and in TEST_SHARD, and the log says how many files ran.
+  const shardCount = String.raw`\$\{\{ needs\.changes\.outputs\.tier == 'draft' && needs\.changes\.outputs\.draft_unit_shard_count \|\| 4 \}\}`;
+  assert.match(unit, new RegExp(String.raw`name: Unit tests \$\{\{ needs\.changes\.outputs\.tier == 'draft' && '\(draft\) ' \|\| '' \}\}\$\{\{ matrix\.shard \}\}/` + shardCount));
+  assert.match(unit, new RegExp(String.raw`TEST_SHARD: \$\{\{ matrix\.shard \}\}/` + shardCount));
+  assert.doesNotMatch(unit, /matrix\.shard \}\}\/4/, 'no hard-coded /4 in the unit job');
+  assert.match(unit, /echo "ran \$count of \$total files \(shard \$TEST_SHARD\)"/);
   for (const name of ['validate', 'build']) assert.doesNotMatch(job(name), /unit_files|unit_selection|draft_unit/, `${name} always runs everything`);
 });
 
-test('the draft quick tier adds whole-code guards and tests that name a changed file, and fails closed', () => {
+test('the draft tier adds whole-code guards and tests that name a changed file, and fails closed', () => {
   const DRAFT_FILES = {
     ...FILES,
     'src/tests/guard.test.ts': `import { readdirSync } from 'node:fs';\nreaddirSync('src');`,
@@ -144,11 +151,22 @@ test('the draft quick tier adds whole-code guards and tests that name a changed 
   assert.equal(specOnly.selection, 'some');
   assert.ok(specOnly.tests.includes('src/tests/guard.test.ts'));
   assert.ok(specOnly.tests.includes('src/tests/helper-user.test.ts'), 'a test importing a repo-scanning helper runs');
-  assert.deepEqual(draftOutputLines({ selection: 'some', tests: ['a', 'b'] }), ['draft_unit_selection=some', 'draft_unit_files=a b', 'draft_unit_shards=[1]']);
+  assert.deepEqual(draftOutputLines({ selection: 'some', tests: ['a', 'b'] }), ['draft_unit_selection=some', 'draft_unit_files=a b', 'draft_unit_shards=[1]', 'draft_unit_shard_count=1']);
   const many = Array.from({ length: ONE_SHARD_MAX + 1 }, (_, i) => `t${i}`);
   assert.equal(draftOutputLines({ selection: 'some', tests: many })[2], 'draft_unit_shards=[1,2]');
+  assert.equal(draftOutputLines({ selection: 'some', tests: many })[3], 'draft_unit_shard_count=2');
   assert.equal(draftOutputLines({ selection: 'all', tests: [] })[2], 'draft_unit_shards=[1,2,3,4]');
+  assert.equal(draftOutputLines({ selection: 'all', tests: [] })[3], 'draft_unit_shard_count=4');
   assert.equal(draftOutputLines({ selection: 'none', tests: [] })[2], 'draft_unit_shards=[1]');
+  assert.equal(draftOutputLines({ selection: 'none', tests: [] })[3], 'draft_unit_shard_count=1');
+});
+
+test('draft shard labels follow the shard list length: one shard is 1/1, two are 1/2 and 2/2', () => {
+  const label = (shard, lines) => `(draft) ${shard}/${lines.find(line => line.startsWith('draft_unit_shard_count=')).split('=')[1]}`;
+  const one = draftOutputLines({ selection: 'some', tests: ['a', 'b'] });
+  assert.deepEqual([1].map(shard => label(shard, one)), ['(draft) 1/1']);
+  const two = draftOutputLines({ selection: 'some', tests: Array.from({ length: ONE_SHARD_MAX + 1 }, (_, i) => `t${i}`) });
+  assert.deepEqual([1, 2].map(shard => label(shard, two)), ['(draft) 1/2', '(draft) 2/2']);
 });
 
 test('a data file selects the code that reads it, through its name or its folders', () => {

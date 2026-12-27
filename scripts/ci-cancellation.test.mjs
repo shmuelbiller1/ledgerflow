@@ -82,7 +82,7 @@ test('a docs-only pull request skips the long runs but still runs the tests that
   assert.match(job('e2e_targeted'), /^    if: \$\{\{ needs\.changes\.outputs\.browser_mode == 'targeted' \}\}$/m);
   assert.match(job('docs_checks'), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only == 'true' \}\}$/m);
   assert.match(job('unit_gate'), /if \[ "\$DOCS_ONLY" = true \]; then/);
-  assert.match(job('unit_gate'), /elif \[ "\$TIER" = quick \]; then/);
+  assert.match(job('unit_gate'), /elif \[ "\$TIER" = draft \]; then/);
   assert.match(job('unit_gate'), /test "\$UNIT_RESULT" = success/);
 });
 
