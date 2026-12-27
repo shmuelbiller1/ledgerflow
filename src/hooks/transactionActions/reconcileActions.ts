@@ -170,21 +170,19 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
       // A payment created from this line is voided with its match, so its invoice or bill is open again exactly.
       // Its own date is sent, not left to today: a locked month is refused and nothing changes, as in reconciliation.
       const paymentId = !reconciled ? line?.matchedPaymentId : undefined;
-      if (paymentId) {
-        try {
-          const paymentDate = String(line?.date || '').slice(0, 10);
-          const result = await runNamedCommand<{ replayed?: boolean }>('payment.void', {
-            paymentId, ...(paymentDate ? { date: paymentDate } : {}), reason: 'Bank line match undone',
-          }, { workspaceId: currentWorkspaceId || undefined });
-          // A payment already void (returned by the bank, or voided on another day) is not voided again:
-          // its line is unlinked below without reversing anything more.
-          if (!result?.replayed) {
-            toast.success(actionsWords.t('reconcileActions.matchUndoneLineBackReview'));
-            return;
-          }
-        } catch (error) {
-          // A payment inside a batch deposit is undone with its deposit first; keep the plain unlink for that case.
-          if (!/bank deposit/i.test(String(errorMessage(error) || ''))) throw error;
+      // SF-40: a payment inside a bank deposit is only unlinked here; undo its deposit first. Use the
+      // payment's deposit link, not the server's words, which are translated.
+      const paymentInDeposit = Boolean(paymentId && state.payments?.find(p => p.id === paymentId)?.depositTransactionId);
+      if (paymentId && !paymentInDeposit) {
+        const paymentDate = String(line?.date || '').slice(0, 10);
+        const result = await runNamedCommand<{ replayed?: boolean }>('payment.void', {
+          paymentId, ...(paymentDate ? { date: paymentDate } : {}), reason: 'Bank line match undone',
+        }, { workspaceId: currentWorkspaceId || undefined });
+        // A payment already void (returned by the bank, or voided on another day) is not voided again:
+        // its line is unlinked below without reversing anything more.
+        if (!result?.replayed) {
+          toast.success(actionsWords.t('reconcileActions.matchUndoneLineBackReview'));
+          return;
         }
       }
       const operations: ReconcileOperation[] = [{ type: 'updateBankLine', id: bankLineId, data: { status: 'pending', matchedTransactionId: null } }];

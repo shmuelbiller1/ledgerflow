@@ -57,7 +57,7 @@ const COUNTS: Record<string, number> = {
   'reports-more7': 93,
   'reports-more8': 22,
   'reports-more9': 50,
-  'reports-main': 472, // the label picker's six rows moved to `common`: a list screen reads them too (D-62)
+  'reports-main': 475, // the label picker's six rows moved to `common`: a list screen reads them too (D-62); three rows added: statement empty states and PDF button name (SF-38, SF-39)
   overview: 72,
   onboarding: 73, // two rows added for waiting labels (password reset, policy acceptance)
   setup: 96, // 40 added with "Let Flo set up your books"
@@ -126,7 +126,7 @@ describe('I18N-2: the folded tables', () => {
   });
 
   test('the arrays the screens import still hold every row, in the order they did', () => {
-    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4197, 'the Reports bundle: the rows it had before the move, and the ones added since');
+    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4200, 'the Reports bundle: the rows it had before the move, and the ones added since');
     assert.equal(SHARED_REPORT_STRINGS.length, 69);
     assert.equal(R11_REPORT_STRINGS.length, 40);
     assert.equal(MORE_REPORT_STRINGS.length, 3656);
