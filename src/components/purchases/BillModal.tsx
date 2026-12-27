@@ -42,6 +42,7 @@ import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/custo
 import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import DocumentLineEditor, { type BillEditorLine } from '../common/DocumentLineEditor';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import { billAccounts } from '../../areas/purchases/domain/billAccounts';
 import { billDecision, billToSave, copyBillLine } from '../../areas/purchases/domain/billEntry';
 import BillFooter from '../../areas/purchases/ui/BillFooter';
 import { purchases } from '../../locales/areas/purchases';
@@ -85,7 +86,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   // Ensure we have arrays even if props were passed as null
   // archived contacts aren't offered for new documents; one already on this document stays (I-22)
   const safeVendors = (Array.isArray(vendors) ? vendors : []).filter(c => !isArchivedParty(c) || c.id === initialBill?.vendorId);
-  const safeAccounts = Array.isArray(accounts) ? accounts.filter(a => a?.type === 'expense' || a?.type === 'cost_of_goods' || a?.type === 'asset') : [];
+  const safeAccounts = billAccounts(Array.isArray(accounts) ? accounts : [], initialBill?.splits?.map(split => split.accountId));
 
   const defaults = useDocumentDefaults(initialBill?.id, isOpen, safeAccounts);
   const storeBills = useLedgerStore(s => s.bills) || [];

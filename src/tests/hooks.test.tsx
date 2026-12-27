@@ -127,6 +127,15 @@ describe('useLedgerComputation', () => {
     assert.deepEqual(listed.map(t => t.lines[1].accountId), ['bank']);
   });
 
+  test('a what-if entry of the 31st comes back to the 31st after a shorter month', () => {
+    useScenarioStore.setState({ activeScenarioId: 's1', scenarios: [{ id: 's1', name: 'Lease', description: '', isActive: true, ghosts: [
+      { id: 'g1', description: 'Studio lease', amountCents: 500000, date: '2026-01-31', frequency: 'monthly', isActive: true, type: 'expense' },
+    ] }] });
+    const { result } = renderHook(() => useLedgerComputation([], { includeSimulations: true }, '', accounts));
+    const days = result.current.smartFilteredTransactions.map(t => t.date).sort((a, b) => a.localeCompare(b));
+    assert.deepEqual(days.slice(0, 4), ['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30']);
+  });
+
   test('a what-if scenario lists its entries when asked, but leaves the totals and checks alone', () => {
     useScenarioStore.setState({
       activeScenarioId: 's1',
