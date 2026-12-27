@@ -28,6 +28,7 @@ import { cleanupContactImportRows } from '../../../lib/contactImportCleanup';
 import { MigrationTrialBalanceProof } from './MigrationTrialBalanceProof';
 import ContactImportQualityReview from './ContactImportQualityReview';
 import XeroDocumentsImport from './XeroDocumentsImport';
+import QuickBooksImport from '../../../areas/platform/ui/QuickBooksImport';
 import EarlierEntriesCard from '../../../areas/accounting/ui/EarlierEntriesCard';
 import ImportIifPanel from './ImportIifPanel';
 import { inBackground } from '../../../lib/inBackground';
@@ -770,6 +771,7 @@ columns={[
         )}
       </section>
 
+      <QuickBooksImport key={workspaceId} workspaceId={workspaceId} canManage={canImportAccounts} />
       <MigrationTrialBalanceProof key={workspaceId} workspaceId={workspaceId} />
 
       <EarlierEntriesCard />
