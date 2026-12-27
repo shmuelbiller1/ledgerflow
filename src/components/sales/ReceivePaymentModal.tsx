@@ -609,7 +609,7 @@ export default function ReceivePaymentModal({
                         }}
                         className="input-field w-full min-w-0 px-2 py-1 bg-[var(--panel)] border border-[var(--line)] rounded-md font-mono text-right text-[var(--text)]"
                       />
-                      <span className="shrink-0 text-[11px] font-semibold text-[var(--muted)]">{docItem.currency}</span>
+                      <span className="shrink-0 text-xs font-semibold text-[var(--muted)]">{docItem.currency}</span>
                     </div>
                   </div>
                 ))}
