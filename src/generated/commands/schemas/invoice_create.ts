@@ -6,7 +6,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "invoice": {
       "type": "object",
-      "properties": COMMAND_SCHEMA_PARTS.part_c8c820ffcf2c8e7b1a53f1f51c2a6885e68d8cd54015f0a09126638fd8a4635d,
+      "properties": COMMAND_SCHEMA_PARTS.part_db2a2418ee812af15f8b36a9d85d7c54ba70210ef4ad6678172465931f9d71e6,
       "required": COMMAND_SCHEMA_PARTS.part_bf96a156ec8a05adcf328491819b37e30d9b3d23c77d355d00116fd1578a9523
     },
     "postingDay": COMMAND_SCHEMA_PARTS.part27,

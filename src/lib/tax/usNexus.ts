@@ -30,7 +30,7 @@ export interface UsNexusRow {
   note?: string;
 }
 
-const CHECKED = '2026-10-11';
+const CHECKED = '2026-12-27';
 // currency-fixed: USD (US state sales-tax thresholds)
 const usd = (dollars: number) => dollars * 100;
 const dor = (host: string) => `https://${host}/`;
@@ -45,7 +45,7 @@ export const US_NEXUS_THRESHOLDS: UsNexusRow[] = [
   simple('AK', 'Alaska', dor('tax.alaska.gov'), '2025-01-01', () => taxWords.t('usNexus.noStateSalesTaxLocal')),
   either200('AK', 'Alaska', dor('tax.alaska.gov'), '2019-01-01', () => taxWords.t('usNexus.before1Jan2025Remote'), '2024-12-31'),
   simple('AZ', 'Arizona', dor('azdor.gov'), '2019-10-01', () => taxWords.t('usNexus.revenueOnlyTransactionTestWas')),
-  either200('AR', 'Arkansas', dor('www.dfa.arkansas.gov')),
+  either200('AR', 'Arkansas', 'https://dfa.arkansas.gov/office/taxes/excise-tax-administration/sales-use-tax/'),
   { state: 'CA', stateName: 'California', salesThresholdCents: usd(500_000), transactions: null, test: 'either', validFrom: '2019-04-01', source: dor('www.cdtfa.ca.gov'), checked: CHECKED, get note() { return taxWords.t('usNexus.revenueOnly500000Marketplace'); } },
   simple('CO', 'Colorado', dor('tax.colorado.gov'), '2019-06-01'),
   { state: 'CT', stateName: 'Connecticut', salesThresholdCents: usd(100_000), transactions: 200, test: 'both', validFrom: '2019-07-01', source: dor('portal.ct.gov/DRS'), checked: CHECKED, get note() { return taxWords.t('usNexus.bothTestsMeasuredOver12'); } },
@@ -83,15 +83,15 @@ export const US_NEXUS_THRESHOLDS: UsNexusRow[] = [
   simple('NC', 'North Carolina', dor('www.ncdor.gov'), '2024-07-01', () => taxWords.t('usNexus.200TransactionTestWasRemoved5')),
   either200('NC', 'North Carolina', dor('www.ncdor.gov'), '2019-01-01', () => taxWords.t('usNexus.before1Jul2024Sales'), '2024-06-30'),
   simple('ND', 'North Dakota', dor('www.tax.nd.gov'), '2019-01-01'),
-  either200('OH', 'Ohio', dor('tax.ohio.gov'), '2019-08-01'),
-  simple('OK', 'Oklahoma', dor('oklahoma.gov/tax.html'), '2019-01-01'),
+  either200('OH', 'Ohio', 'https://tax.ohio.gov/home', '2019-08-01'),
+  simple('OK', 'Oklahoma', 'https://oklahoma.gov/tax.html', '2019-01-01'),
   { state: 'OR', stateName: 'Oregon', salesThresholdCents: null, transactions: null, test: 'either', validFrom: '2019-01-01', source: dor('www.oregon.gov/dor'), checked: CHECKED, get note() { return taxWords.t('usNexus.noGeneralSalesTax'); } },
   simple('PA', 'Pennsylvania', dor('www.revenue.pa.gov'), '2019-07-01'),
   either200('RI', 'Rhode Island', dor('tax.ri.gov'), '2019-07-01'),
   simple('SC', 'South Carolina', dor('dor.sc.gov'), '2019-11-01'),
   simple('SD', 'South Dakota', dor('dor.sd.gov'), '2023-07-01', () => taxWords.t('usNexus.200TransactionTestWasRemoved6')),
   either200('SD', 'South Dakota', dor('dor.sd.gov'), '2019-01-01', () => taxWords.t('usNexus.before2023Sales200Transactions'), '2023-06-30'),
-  simple('TN', 'Tennessee', dor('www.tn.gov/revenue.html'), '2020-10-01'),
+  simple('TN', 'Tennessee', 'https://www.tn.gov/revenue', '2020-10-01'),
   { state: 'TX', stateName: 'Texas', salesThresholdCents: usd(500_000), transactions: null, test: 'either', validFrom: '2019-10-01', source: dor('comptroller.texas.gov'), checked: CHECKED, get note() { return taxWords.t('usNexus.revenueOnly500000Based'); } },
   simple('UT', 'Utah', dor('tax.utah.gov'), '2025-07-01', () => taxWords.t('usNexus.200TransactionTestWasRemoved7')),
   either200('UT', 'Utah', dor('tax.utah.gov'), '2019-01-01', () => taxWords.t('usNexus.before1Jul2025Sales'), '2025-06-30'),
