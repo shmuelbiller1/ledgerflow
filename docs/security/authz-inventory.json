@@ -5342,7 +5342,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_invoice_email",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.email",
