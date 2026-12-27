@@ -263,6 +263,7 @@
   "payRunApprovals.whoPaid": "מי מקבלים שכר",
   "payRunApprovals.whyWhoeverPreparedTold": "למה (מי שהכין אותה יקבל הודעה)",
   "payRunApprovals.withdraw": "משיכה בחזרה",
+  "payRunApprovals.saving": "שומר…",
   "payRunApprovals.withdrawPayRunNothingWas": "למשוך בחזרה את ריצת השכר של {date}? דבר לא נרשם.",
   "payRunHistory.directDepositFile": "קובץ הפקדה ישירה",
   "payRunHistory.payRun": "של ריצת השכר של {date}",

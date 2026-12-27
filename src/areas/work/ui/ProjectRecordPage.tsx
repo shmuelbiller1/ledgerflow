@@ -21,7 +21,7 @@ export default function ProjectRecordPage({ id }: { id: string }) {
     workspaceId, sessionKey: actor });
   const project = direct.status === 'found' ? direct.record : undefined;
   return <section className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6" aria-label={t('projectRecordPage.linkedProject')}>
-    <button type="button" onClick={clear} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('projectRecordPage.allProjects')}</button>
+    <button type="button" onClick={clear} className="btn-tonal text-sm font-semibold">{t('projectRecordPage.allProjects')}</button>
     {(!workspaceId || !actor || direct.status === 'loading') && <p role="status">{t('projectRecordPage.loadingLinkedProject')}</p>}
     {direct.status === 'missing' && <p role="status">{t('projectRecordPage.projectWasNotFoundThese')}</p>}
     {direct.status === 'error' && <div role="status">{t('projectRecordPage.linkedProjectCouldNotBe')} <button type="button" onClick={direct.retry} className="min-h-11 underline">{t('projectRecordPage.tryAgain')}</button></div>}

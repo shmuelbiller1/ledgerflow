@@ -389,7 +389,7 @@ function InventoryForSession() {
               type="button"
               disabled={!canPostStock}
               onClick={() => { if (canPostStock) setIsCounting(true); }}
-              className="min-h-11 px-5 py-2.5 rounded-2xl font-bold text-xs uppercase tracking-wider border bg-[var(--surface)] text-[var(--text)] border-[var(--line)] hover:bg-[var(--elevated)] disabled:opacity-50 flex items-center gap-2"
+              className="btn-tonal font-bold text-xs uppercase tracking-wider disabled:opacity-50 flex items-center gap-2"
             >
               <ClipboardList aria-hidden="true" size={16} />
               {t('inventory.stockCount')}

@@ -12,6 +12,7 @@
   "allocationRulesSettings.nowMatches": "{name} ahora coincide con «{next}»",
   "allocationRulesSettings.ownersAccountantsKeepSplitRules": "Los propietarios y contables gestionan las reglas de reparto.",
   "allocationRulesSettings.remove": "Quitar",
+  "allocationRulesSettings.saving": "Guardando…",
   "allocationRulesSettings.removeShare": "Quitar la parte {i}",
   "allocationRulesSettings.ruleRemoved": "Regla {name} eliminada",
   "allocationRulesSettings.ruleRenamed": "Regla renombrada a {next}",

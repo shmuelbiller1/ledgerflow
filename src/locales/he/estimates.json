@@ -41,6 +41,7 @@
   "estimateLinesEditor.total": "סך הכול",
   "estimateSignLink.askCustomerSignEstimate": "בקשה מהלקוח לחתום על הצעת מחיר {number}",
   "estimateSignLink.askSign": "בקשת חתימה",
+  "estimateSignLink.sending": "שולח…",
   "estimateSignLink.privateLinkWhereCustomerReads": "קישור פרטי שבו הלקוח קורא את הצעת המחיר וחותם כדי לאשר אותה",
   "estimateSignLink.serverAcceptedRequestButReturned": "השרת קיבל את הבקשה אך לא החזיר קישור. רעננו את הצעת המחיר לפני ניסיון נוסף.",
   "estimateSignLink.signedOnline": "נחתם באינטרנט על ידי {name} בתאריך {date}",

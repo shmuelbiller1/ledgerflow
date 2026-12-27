@@ -21,6 +21,7 @@
   "accountArchive.chooseArchiveFirst": "בחרו קודם ארכיון",
   "accountArchive.couldNotConfirmWhetherImport": "לא ניתן היה לוודא אם הייבוא הסתיים. טענו מחדש ובדקו את סביבת העבודה הזו לפני ניסיון נוסף.",
   "accountArchive.downloadFullArchive": "הורדת הארכיון המלא",
+  "accountArchive.working": "בתהליך…",
   "accountArchive.fileNotFullAccountArchive": "הקובץ הזה אינו ארכיון חשבון מלא. השתמשו בקובץ מ\"הורדת הארכיון המלא\".",
   "accountArchive.fullAccountArchive": "ארכיון חשבון מלא",
   "accountArchive.import": "ייבוא",

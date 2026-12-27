@@ -234,13 +234,13 @@ export default function FreeInvoiceMaker() {
         {status && <p role="status" data-print-hide className="text-sm text-[var(--muted)]">{status}</p>}
 
         <div data-print-hide className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
-          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => window.print()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-4 font-semibold disabled:opacity-50">
+          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => window.print()} className="btn-tonal inline-flex items-center justify-center gap-2 font-semibold disabled:opacity-50">
             <Printer aria-hidden="true" size={18} /> {t('freeInvoiceMaker.printSaveAsPdf')}
           </button>
-          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => void serverAction('pdf')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-4 font-semibold disabled:opacity-50">
+          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => void serverAction('pdf')} className="btn-tonal inline-flex items-center justify-center gap-2 font-semibold disabled:opacity-50">
             <Download aria-hidden="true" size={18} /> {busy === 'pdf' ? t('freeInvoiceMaker.makingPdf') : t('freeInvoiceMaker.downloadPdfFromServer')}
           </button>
-          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => void serverAction('email')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-4 font-semibold disabled:opacity-50">
+          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => void serverAction('email')} className="btn-tonal inline-flex items-center justify-center gap-2 font-semibold disabled:opacity-50">
             <Mail aria-hidden="true" size={18} /> {busy === 'email' ? t('freeInvoiceMaker.sending') : t('freeInvoiceMaker.emailInvoice')}
           </button>
           <button type="button" disabled={busy !== null} onClick={saveAndTrack} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--text)] px-4 font-semibold text-[var(--surface)] disabled:opacity-50">

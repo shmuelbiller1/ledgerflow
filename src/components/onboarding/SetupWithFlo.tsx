@@ -130,8 +130,8 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
             {creditLine}
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={save} disabled={busy !== null}>{busy === 'save' ? t('setup.saving') : t('setup.ai.use')}</button>
-              {credits >= 1 && plan.questions.length > 0 && <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !Object.values(answers).some(a => a.trim())}>{t('setup.ai.again')}</button>}
-              <button type="button" className="btn-tonal min-h-11" onClick={startOver} disabled={busy !== null}>{t('setup.ai.startOver')}</button>
+              {credits >= 1 && plan.questions.length > 0 && <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !Object.values(answers).some(a => a.trim())}>{busy !== null ? t('setup.saving') : t('setup.ai.again')}</button>}
+              <button type="button" className="btn-tonal min-h-11" onClick={startOver} disabled={busy !== null}>{busy !== null ? t('setup.saving') : t('setup.ai.startOver')}</button>
             </div>
           </>
         )}

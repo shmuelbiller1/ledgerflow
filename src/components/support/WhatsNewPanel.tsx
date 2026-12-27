@@ -69,7 +69,7 @@ export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
           {copy.dismiss}
         </button>
         <button type="button" onClick={() => { dismiss(); requestWhatsNewHistory(); setActiveTab('help'); }}
-          className="min-h-11 px-4 py-2 rounded-xl border border-[var(--line)] text-sm font-semibold hover:bg-[var(--elevated)]">
+          className="btn-tonal text-sm font-semibold">
           {copy.all}
         </button>
       </div>

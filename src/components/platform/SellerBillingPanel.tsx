@@ -202,7 +202,7 @@ export default function SellerBillingPanel() {
         <div className="grid gap-2 sm:grid-cols-3">
           <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.newClientBook')}</span><input aria-label={t('sellerBillingPanel.newClientBookName')} value={newName} onChange={e => setNewName(e.target.value)} className={`input-field ${field}`} /></label>
           <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.currency')}</span><input aria-label={t('sellerBillingPanel.newClientCurrency')} value={newCurrency} maxLength={3} onChange={e => setNewCurrency(e.target.value.toUpperCase())} className={`input-field ${field}`} /></label>
-          <div className="flex items-end"><button type="button" onClick={() => void provisionClient()} disabled={busy} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{t('sellerBillingPanel.provisionClientBook')}</button></div>
+          <div className="flex items-end"><button type="button" onClick={() => void provisionClient()} disabled={busy} className="btn-tonal text-sm font-semibold disabled:opacity-50">{t('sellerBillingPanel.provisionClientBook')}</button></div>
         </div>
         <p className="text-xs text-[var(--muted)]">{t('sellerBillingPanel.youRemainOwnerNoPlan')}</p>
       </div>
@@ -228,8 +228,8 @@ export default function SellerBillingPanel() {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={autoRun} onChange={e => setAutoRun(e.target.checked)} /> {t('sellerBillingPanel.dailyJobSavesMeteringSnapshot')}</label>
         {'problem' in parsedPlan && <p className="text-xs text-[var(--muted)]">{parsedPlan.problem}</p>}
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void doPreview()} disabled={busy || !('plan' in parsedPlan)} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{t('sellerBillingPanel.previewUsageDraft')}</button>
-          <button type="button" onClick={() => void savePlan()} disabled={busy || !('plan' in parsedPlan)} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{t('sellerBillingPanel.saveMyRatePlan')}</button>
+          <button type="button" onClick={() => void doPreview()} disabled={busy || !('plan' in parsedPlan)} className="btn-tonal text-sm font-semibold disabled:opacity-50">{t('sellerBillingPanel.previewUsageDraft')}</button>
+          <button type="button" onClick={() => void savePlan()} disabled={busy || !('plan' in parsedPlan)} className="btn-tonal text-sm font-semibold disabled:opacity-50">{t('sellerBillingPanel.saveMyRatePlan')}</button>
           <button type="button" onClick={() => void saveSnapshot()} disabled={busy || !('plan' in parsedPlan)} className="min-h-11 rounded-xl bg-[var(--text)] px-4 text-sm font-semibold text-[var(--surface)] disabled:opacity-50">{t('sellerBillingPanel.saveMeteringSnapshot')}</button>
         </div>
       </div>

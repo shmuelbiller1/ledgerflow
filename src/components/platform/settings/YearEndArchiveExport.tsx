@@ -121,7 +121,7 @@ function YearEndArchiveExportBody() {
             className="input-field h-11 w-28 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]" />
         </div>
         <button type="button" onClick={() => void previewExport.start()} disabled={!allowed || busy}
-          className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--text)] disabled:opacity-40">
+          className="btn-tonal flex items-center justify-center gap-2 text-sm font-semibold text-[var(--text)] disabled:opacity-40">
           <FileSpreadsheet size={16} aria-hidden="true" /> {t('yearEndArchiveExport.showWhatWillBe')}
         </button>
         <button type="button" onClick={() => void download()} disabled={!allowed || busy || !plan}
@@ -130,7 +130,7 @@ function YearEndArchiveExportBody() {
         </button>
         {busy && (
           <button type="button" onClick={cancel}
-            className="flex min-h-11 items-center justify-center rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--text)]">
+            className="btn-tonal flex items-center justify-center text-sm font-semibold text-[var(--text)]">
             {t('backupExportSettings.cancel')}
           </button>
         )}

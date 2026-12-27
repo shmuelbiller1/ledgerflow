@@ -226,7 +226,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
               <p className="text-[var(--text)]">{t('paymentRun.unconfirmed', { vendors: unconfirmed.flatMap(r => r.payouts.map(p => p.vendorName)).join(', ') })}</p>
               {unconfirmed.map(run => (
                 <button key={run.payouts[0].operationId} type="button" disabled={saving} onClick={() => void sendPayoutRun(run)}
-                  className="min-h-11 px-3 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-50">
+                  className="btn-tonal text-[var(--text)] font-semibold disabled:opacity-50">
                   {t('paymentRun.checkAgain', { vendors: run.payouts.map(p => p.vendorName).join(', ') })}
                 </button>
               ))}

@@ -412,6 +412,7 @@
   "pettyCashView.recordCount": "Record the count",
   "pettyCashView.recordSpending": "Record the spending",
   "pettyCashView.recordTopUp": "Record the top-up",
+  "pettyCashView.saving": "Saving…",
   "pettyCashView.shortBooksSay": "{amount} short of the {amount2} the books say.",
   "pettyCashView.spendFromPettyCash": "Spend from petty cash",
   "pettyCashView.spentFrom": "{amount} spent from {name} on {name2}.",

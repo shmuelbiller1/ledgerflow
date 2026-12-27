@@ -160,7 +160,7 @@ export function AssistantWelcome({ onPick, canDraft }: { onPick: (question: stri
     <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{t('Try asking')}</p>
     <ul className="mt-2 flex flex-wrap gap-2">
       {examples.map(example => <li key={example}><button type="button" onClick={() => onPick(example)}
-        className="min-h-11 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-start text-sm text-[var(--text)] hover:border-[var(--brass-line)] hover:bg-[var(--elevated)]">{example}</button></li>)}
+        className="btn-tonal text-start text-sm text-[var(--text)]">{example}</button></li>)}
     </ul>
   </div>;
 }

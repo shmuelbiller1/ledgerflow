@@ -122,8 +122,8 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
             className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('customerPortalLink.copy')}</button>
             <>
               <button type="button" disabled={busy} onClick={() => { if (safeConfirm(t('customerPortalLink.makeNewLinkOldOne'))) void call('POST'); }}
-                className="btn-quiet">{t('customerPortalLink.newLink')}</button>
-              <button type="button" disabled={busy} onClick={() => void call('DELETE')} className="btn-danger">{t('customerPortalLink.turnOff')}</button>
+                className="btn-quiet">{busy ? t('customerPortalLink.working') : t('customerPortalLink.newLink')}</button>
+              <button type="button" disabled={busy} onClick={() => void call('DELETE')} className="btn-danger">{busy ? t('customerPortalLink.working') : t('customerPortalLink.turnOff')}</button>
             </>
         </div>
       ) : readError ? (
@@ -132,7 +132,7 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
         <p role="status" className="text-xs text-[var(--muted)]">{t('customerPortalLink.loadingLink')}</p>
       ) : (
         <button type="button" disabled={busy} onClick={() => void call('POST')}
-          className="btn-primary">{busy ? t('customerPortalLink.making') : t('customerPortalLink.makePortalLink')}</button>
+          className="btn-primary">{busy ? t('customerPortalLink.working') : t('customerPortalLink.makePortalLink')}</button>
       )}
     </section>
   );

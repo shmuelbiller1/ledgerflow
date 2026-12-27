@@ -74,7 +74,7 @@ export default function CookieConsent({ onOpenPrivacyPolicy }: CookieConsentProp
           <button
             type="button"
             onClick={() => handleAccept('essential')}
-            className="min-h-11 flex-1 py-2 px-3 bg-[var(--surface)] hover:bg-[var(--elevated)] border border-[var(--line)] text-[var(--text)] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+            className="btn-tonal flex-1 text-[var(--text)] text-xs font-semibold cursor-pointer"
           >
             {t('cookieConsent.essentialOnly')}
           </button>

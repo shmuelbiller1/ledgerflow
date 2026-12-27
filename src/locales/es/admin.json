@@ -550,6 +550,7 @@
   "systemUsersPanel.subscription": "suscripción: {subscriptionStatus}{value}",
   "systemUsersPanel.subscriptionPlanBeforeGrant": "suscripción: {subscriptionStatus}{value} · plan antes de la concesión: {planBeforeGrant}",
   "systemUsersPanel.suspend": "Suspender",
+  "systemUsersPanel.working": "Procesando…",
   "systemUsersPanel.suspended": "Suspendido",
   "systemUsersPanel.suspended2": "· suspendido",
   "systemUsersPanel.syncing": "Sincronizando...",

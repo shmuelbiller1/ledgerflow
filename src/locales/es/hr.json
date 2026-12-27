@@ -263,6 +263,7 @@
   "payRunApprovals.whoPaid": "A quién se paga",
   "payRunApprovals.whyWhoeverPreparedTold": "Motivo (se avisa a quien la preparó)",
   "payRunApprovals.withdraw": "Retirar",
+  "payRunApprovals.saving": "Guardando…",
   "payRunApprovals.withdrawPayRunNothingWas": "¿Retirar la nómina de {date}? No se contabilizó nada.",
   "payRunHistory.directDepositFile": "Archivo de depósito directo",
   "payRunHistory.payRun": "de la nómina de {date}",

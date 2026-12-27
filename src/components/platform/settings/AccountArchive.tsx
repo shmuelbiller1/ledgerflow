@@ -114,7 +114,7 @@ export default function AccountArchive() {
     {error && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
     <div className="flex flex-wrap gap-2">
       <button type="button" onClick={download} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">
-        <Download aria-hidden="true" size={16} /> {t('accountArchive.downloadFullArchive')}</button>
+        <Download aria-hidden="true" size={16} /> {busy ? t('accountArchive.working') : t('accountArchive.downloadFullArchive')}</button>
       {owner && <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">
         <Upload aria-hidden="true" size={16} /> {t('accountArchive.importIntoWorkspace')}
         <input type="file" accept="application/json,.json" className="sr-only" onChange={choose} disabled={busy} /></label>}
@@ -127,7 +127,7 @@ export default function AccountArchive() {
       {loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport && <p role="alert" className="text-[var(--neg)] dark:text-[var(--neg)]">
         {t('accountArchive.workspaceLargerThanOneUpload')}</p>}
       {!loaded.parsed.workspaces?.length && <p>{t('accountArchive.archiveHoldsNoWorkspacesYou')}</p>}
-      <button type="button" onClick={importNow} disabled={busy || (Boolean(loaded.parsed.workspaces?.length) && !from) || Boolean(loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport)} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('accountArchive.import')}</button>
+      <button type="button" onClick={importNow} disabled={busy || (Boolean(loaded.parsed.workspaces?.length) && !from) || Boolean(loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport)} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 font-semibold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('accountArchive.working') : t('accountArchive.import')}</button>
     </div>}
   </section>;
 }

@@ -378,7 +378,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   <Labelled labelClassName="block text-xs font-bold text-[var(--muted)]" label={t('systemTelemetryPanel.findWorkspace')}>
                     <input name="search" type="search" defaultValue={workspacesQuery.search} placeholder={t('systemTelemetryPanel.nameOrId')} className="input-field h-11 w-44 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-sm" />
                   </Labelled>
-                  <button type="submit" className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold">{t('systemTelemetryPanel.find')}</button>
+                  <button type="submit" className="btn-tonal text-xs font-bold">{t('systemTelemetryPanel.find')}</button>
                 </form>
               </div>
 
@@ -441,8 +441,8 @@ columns={[
               </div>
               {(workspacesQuery.startAfter || telemetry.nextStartAfter) && (
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <button type="button" disabled={!workspacesQuery.startAfter} onClick={() => showWorkspaces({ ...workspacesQuery, startAfter: '' })} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">{t('systemTelemetryPanel.firstPage')}</button>
-                  <button type="button" disabled={!telemetry.nextStartAfter} onClick={() => showWorkspaces({ ...workspacesQuery, startAfter: telemetry.nextStartAfter ?? '' })} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">{t('systemTelemetryPanel.nextPage')}</button>
+                  <button type="button" disabled={!workspacesQuery.startAfter} onClick={() => showWorkspaces({ ...workspacesQuery, startAfter: '' })} className="btn-tonal text-xs font-bold disabled:opacity-40">{t('systemTelemetryPanel.firstPage')}</button>
+                  <button type="button" disabled={!telemetry.nextStartAfter} onClick={() => showWorkspaces({ ...workspacesQuery, startAfter: telemetry.nextStartAfter ?? '' })} className="btn-tonal text-xs font-bold disabled:opacity-40">{t('systemTelemetryPanel.nextPage')}</button>
                 </div>
               )}
             </div>

@@ -524,7 +524,7 @@ export function GrantManagementPanel() {
             <label htmlFor={`${ids.grantDuration}-credits`} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.aiCreditsOptionalOneMonth')}
               <input id={`${ids.grantDuration}-credits`} type="number" min={1} max={10000000} step={1} value={grantAiCredits} onChange={e => setGrantAiCredits(e.target.value)} placeholder={t('grantManagementPanel.emptyNone')} className="input-field min-h-11 w-36 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
-            <button type="button" onClick={() => void submitPreview()} disabled={previewing || creating || !grantEmail} className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-[var(--text)] text-xs font-bold disabled:opacity-50">{previewing ? t('grantManagementPanel.previewing') : t('grantManagementPanel.previewEffect')}</button>
+            <button type="button" onClick={() => void submitPreview()} disabled={previewing || creating || !grantEmail} className="btn-tonal text-[var(--text)] text-xs font-bold disabled:opacity-50">{previewing ? t('grantManagementPanel.previewing') : t('grantManagementPanel.previewEffect')}</button>
             <button type="submit" disabled={creating || !grantEmail || !activePreview?.ok} title={!activePreview?.ok ? t('grantManagementPanel.previewGrantEffectFirst') : undefined} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? t('grantManagementPanel.creating') : t('grantManagementPanel.grantAccess')}</button>
           </div>
           {activePreview && (
@@ -639,9 +639,9 @@ export function GrantManagementPanel() {
                   <p className="text-[var(--muted)]">{g.reason}{g.purpose ? ` — ${g.purpose}` : ''}</p>
                   {!ended && (
                     <div className="flex gap-2">
-                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
-                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} onClick={() => void changeLaterBooks(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t(g.scope === 'all_owned_workspaces' ? 'grantManagementPanel.leaveLater' : 'grantManagementPanel.coverLater')}</button>
-                      <button type="button" disabled={isBusy} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">{t('adminOperationsPanel.revoke')}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{isBusy ? t('grantManagementPanel.saving') : t('grantManagementPanel.extend')}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} onClick={() => void changeLaterBooks(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{isBusy ? t('grantManagementPanel.saving') : t(g.scope === 'all_owned_workspaces' ? 'grantManagementPanel.leaveLater' : 'grantManagementPanel.coverLater')}</button>
+                      <button type="button" disabled={isBusy} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">{isBusy ? t('grantManagementPanel.saving') : t('adminOperationsPanel.revoke')}</button>
                     </div>
                   )}
                   {ended && g.revokeReason && <p className="text-[var(--muted)]">{t('grantManagementPanel.revoked', { revokeReason: g.revokeReason })}</p>}

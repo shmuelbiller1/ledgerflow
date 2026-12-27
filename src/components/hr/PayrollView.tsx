@@ -355,7 +355,7 @@ const PayrollViewContent: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {canRunPayroll && (
-            <button onClick={() => setImportOpen(true)} className="min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--elevated)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-lg border border-[var(--line)] cursor-pointer" id="import-payroll-btn">
+            <button onClick={() => setImportOpen(true)} className="btn-tonal text-xs font-semibold" id="import-payroll-btn">
               {t('payrollView.importFromPayrollProvider')}
             </button>
           )}

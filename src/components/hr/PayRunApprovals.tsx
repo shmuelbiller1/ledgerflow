@@ -161,7 +161,7 @@ export default function PayRunApprovals() {
                     <>
                       {mayApprove(twoPerson, uid, run.uid) ? (
                         <button type="button" disabled={busy === run.id} onClick={() => void approve(run)} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">
-                          {t('payRunApprovals.approvePost')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
+                          {busy === run.id ? t('payRunApprovals.saving') : <>{t('payRunApprovals.approvePost')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span></>}
                         </button>
                       ) : <span className="self-center text-[var(--muted)]">{t('payRunApprovals.someoneElseApprovesTwoPerson')}</span>}
                       <button type="button" disabled={busy === run.id} aria-expanded={sendingBack === run.id} onClick={() => { setSendingBack(sendingBack === run.id ? '' : run.id); setNote(''); }} className="min-h-9 px-3 rounded-lg border border-[var(--line)] font-semibold disabled:opacity-50">
@@ -171,7 +171,7 @@ export default function PayRunApprovals() {
                   )}
                   {(mine || isOwner) && (
                     <button type="button" disabled={busy === run.id} onClick={() => void withdraw(run)} className="min-h-9 px-3 rounded-lg text-[var(--muted)] hover:underline disabled:opacity-50">
-                      {t('payRunApprovals.withdraw')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
+                      {busy === run.id ? t('payRunApprovals.saving') : <>{t('payRunApprovals.withdraw')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span></>}
                     </button>
                   )}
                 </div>
@@ -180,7 +180,7 @@ export default function PayRunApprovals() {
                     <label className="block text-[var(--text)]" htmlFor={`${id}-note-${run.id}`}>{t('payRunApprovals.whyWhoeverPreparedTold')}</label>
                     <textarea id={`${id}-note-${run.id}`} maxLength={500} value={note} onChange={e => setNote(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] p-2" rows={2} />
                     <button type="button" disabled={busy === run.id} onClick={() => void sendBack(run)} className="min-h-9 px-3 rounded-lg border border-[var(--neg)]/30 text-[var(--neg)] font-semibold disabled:opacity-50">
-                      {t('payRunApprovals.sendBack2')}
+                      {busy === run.id ? t('payRunApprovals.saving') : t('payRunApprovals.sendBack2')}
                     </button>
                   </div>
                 )}

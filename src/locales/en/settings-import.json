@@ -21,6 +21,7 @@
   "accountArchive.chooseArchiveFirst": "Choose an archive first",
   "accountArchive.couldNotConfirmWhetherImport": "Could not confirm whether the import finished. Reload and check this workspace before trying again.",
   "accountArchive.downloadFullArchive": "Download full archive",
+  "accountArchive.working": "Working…",
   "accountArchive.fileNotFullAccountArchive": "This file is not a full account archive. Use the file from “Download full archive”.",
   "accountArchive.fullAccountArchive": "Full account archive",
   "accountArchive.import": "Import",

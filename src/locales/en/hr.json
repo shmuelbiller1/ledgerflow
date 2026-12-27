@@ -263,6 +263,7 @@
   "payRunApprovals.whoPaid": "Who is paid",
   "payRunApprovals.whyWhoeverPreparedTold": "Why (whoever prepared it is told)",
   "payRunApprovals.withdraw": "Withdraw",
+  "payRunApprovals.saving": "Saving…",
   "payRunApprovals.withdrawPayRunNothingWas": "Withdraw the pay run of {date}? Nothing was posted.",
   "payRunHistory.directDepositFile": "Direct deposit file",
   "payRunHistory.payRun": "of the pay run of {date}",

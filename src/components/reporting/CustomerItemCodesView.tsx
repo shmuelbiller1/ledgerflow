@@ -116,7 +116,7 @@ export default function CustomerItemCodesView() {
         <button
           type="button"
           onClick={() => downloadCsv('customer-item-codes.csv', CUSTOMER_ITEM_CODES_CSV_HEADERS, customerItemCodesCsvRows(filtered))}
-          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
+          className="btn-tonal text-sm font-semibold text-[var(--text)] inline-flex items-center gap-2"
         >
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>

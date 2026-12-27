@@ -232,7 +232,7 @@ export function GlobalDefaultsPanel() {
             {(preview.total ?? 0) > preview.workspaces.length && (
               <div className="flex flex-wrap items-center gap-3 text-sm text-[var(--muted)]">
                 <p>{words('globalDefaultsPanel.pageShows', { count: preview.workspaces.length, total: preview.total ?? preview.workspaces.length })}</p>
-                {preview.nextStartAfter && <button type="button" disabled={loading || applying} onClick={() => runPreview(preview.nextStartAfter ?? '')} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">{words('globalDefaultsPanel.nextWorkspaces')}</button>}
+                {preview.nextStartAfter && <button type="button" disabled={loading || applying} onClick={() => runPreview(preview.nextStartAfter ?? '')} className="btn-tonal text-xs font-bold disabled:opacity-40">{words('globalDefaultsPanel.nextWorkspaces')}</button>}
               </div>
             )}
             {preview.workspaces.length === 0 ? (

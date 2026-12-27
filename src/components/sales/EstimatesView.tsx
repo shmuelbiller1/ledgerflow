@@ -522,7 +522,7 @@ function EstimatesView() {
             </>
           ) : (
             <button type="button" onClick={() => changeLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}
-              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
+              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">
               {t('estimatesView.addLinesItemsQuantitiesPrices')}
             </button>
           )}
@@ -651,7 +651,7 @@ columns={[
                           </button>
                           {currentWorkspaceId && !isGuest && <EstimateSignLink workspaceId={currentWorkspaceId} estimate={est} />}
                           <button type="button" onClick={() => void declineEstimate(est)}
-                            className="px-2.5 py-1 text-xs text-[var(--muted)] hover:text-[var(--text)] hover:underline"
+                            className="px-2.5 py-1 text-xs text-[var(--muted)] hover:text-[var(--text)] link-affordance"
                             aria-label={t('estimatesView.markEstimateDeclined', { number: est.number || est.id })}>
                             {t('estimatesView.declined')}
                           </button>
@@ -700,7 +700,7 @@ columns={[
                             className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
                         </label>
                         <button type="button" onClick={() => void confirmOrder(est)} className="px-2.5 py-1 rounded-md bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] font-semibold">{t('estimatesView.makeOrder')}</button>
-                        <button type="button" onClick={() => setOrdering(null)} className="text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>
+                        <button type="button" onClick={() => setOrdering(null)} className="text-[var(--muted)] link-affordance">{t('estimateDepositDialog.cancel')}</button>
                       </div>
                     )}</>}</div>) }
 ]}

@@ -229,7 +229,7 @@ function AuditLogViewerForUser() {
             <History aria-hidden="true" size={16} className="text-[var(--muted)]" />
             <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">{t('auditLogViewer.institutionalAuditTrail')}</h2>
           </div>
-          <button type="button" onClick={() => void startExport()} disabled={exporting || !hasWorkspace} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">
+          <button type="button" onClick={() => void startExport()} disabled={exporting || !hasWorkspace} className="btn-tonal text-xs font-bold disabled:opacity-40">
             {exporting ? t('auditLogViewer.exporting') : t('auditLogViewer.exportWhoWhatWhen')}
           </button>
           {!loading && !error && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{t('auditLogViewer.showingReturnedOperationsLimitedList', { count: logs.length })}</span>}

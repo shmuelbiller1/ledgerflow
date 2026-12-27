@@ -41,6 +41,7 @@
   "estimateLinesEditor.total": "Total",
   "estimateSignLink.askCustomerSignEstimate": "Pide al cliente que firme el presupuesto {number}",
   "estimateSignLink.askSign": "Pedir firma",
+  "estimateSignLink.sending": "Enviando…",
   "estimateSignLink.privateLinkWhereCustomerReads": "Un enlace privado donde el cliente lee el presupuesto y firma para aceptarlo",
   "estimateSignLink.serverAcceptedRequestButReturned": "El servidor aceptó la solicitud pero no devolvió ningún enlace. Actualiza el presupuesto antes de volver a intentarlo.",
   "estimateSignLink.signedOnline": "Firmado en línea por {name} el {date}",

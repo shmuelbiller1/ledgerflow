@@ -21,6 +21,7 @@
   "accountArchive.chooseArchiveFirst": "Elige primero un archivo",
   "accountArchive.couldNotConfirmWhetherImport": "No se pudo confirmar si la importación terminó. Recarga y comprueba este espacio de trabajo antes de intentarlo de nuevo.",
   "accountArchive.downloadFullArchive": "Descargar archivo completo",
+  "accountArchive.working": "Procesando…",
   "accountArchive.fileNotFullAccountArchive": "Este archivo no es un archivo completo de cuenta. Usa el archivo de «Descargar archivo completo».",
   "accountArchive.fullAccountArchive": "Archivo completo de cuenta",
   "accountArchive.import": "Importar",

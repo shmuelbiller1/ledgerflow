@@ -75,7 +75,7 @@ export default function ScreenTextCoverageSection({ language, load = fetchScreen
       </div>
 
       {status.state !== 'ready' && (
-        <button type="button" onClick={run} disabled={status.state === 'loading'} className="min-h-11 px-4 rounded-lg text-sm font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)]">
+        <button type="button" onClick={run} disabled={status.state === 'loading'} className="btn-tonal text-sm font-medium text-[var(--text)]">
           {status.state === 'loading' ? supportCopyWords.t('screenTextCoverageSection.readingList', undefined, language) : supportCopyWords.t('screenTextCoverageSection.checkEveryScreen', undefined, language)}
         </button>
       )}

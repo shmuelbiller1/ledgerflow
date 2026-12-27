@@ -412,6 +412,7 @@
   "pettyCashView.recordCount": "Registrar el recuento",
   "pettyCashView.recordSpending": "Registrar el gasto",
   "pettyCashView.recordTopUp": "Registrar la recarga",
+  "pettyCashView.saving": "Guardando…",
   "pettyCashView.shortBooksSay": "{amount} por debajo de los {amount2} que dicen los libros.",
   "pettyCashView.spendFromPettyCash": "Gastar desde caja chica",
   "pettyCashView.spentFrom": "{amount} gastados desde {name} en {name2}.",

@@ -99,7 +99,7 @@ export default function SandboxStepEditor({ step, steps, currency, projects, dim
         {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{numberedLines(step.preview.lines).map(({ key, line }) => <li key={key}>{line}</li>)}</ul>}
         <p className="text-sm text-[var(--muted)]">{t('No editor is available for this step yet. Remove it, or ask the assistant to draft it again.')}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-tonal" disabled={busy} onClick={onRemove}>{t('Remove this step')}</button>
+          <button type="button" className="btn-tonal" disabled={busy} onClick={onRemove}>{busy ? t('Saving…') : t('Remove this step')}</button>
           <button type="button" className="btn-tonal" onClick={onCancel}>{t('Close')}</button>
         </div>
       </div>

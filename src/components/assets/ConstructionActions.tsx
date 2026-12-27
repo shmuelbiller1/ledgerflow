@@ -116,7 +116,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
     const undoable = !(asset.accumulatedDepreciationCents || 0) && !asset.depreciatedThrough;
     return undoable ? (
       <button type="button" disabled={busy} onClick={() => void undo()} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50">
-        {t('constructionActions.undoPlacingService')}<span className="sr-only"> {asset.name}</span>
+                {busy ? t('constructionActions.saving') : <>{t('constructionActions.undoPlacingService')}<span className="sr-only"> {asset.name}</span></>}
       </button>
     ) : null;
   }
@@ -177,7 +177,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
             <div className="flex justify-end gap-3">
               <button type="button" onClick={closeDialog} className="px-4 py-2 text-sm rounded-lg text-[var(--text)]">{t('constructionActions.cancel')}</button>
               <button type="button" disabled={busy || (mode === 'service' && !accountId)} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] disabled:opacity-50">
-                {mode === 'cost' ? t('constructionActions.add') : t('constructionActions.placeService')}
+                {busy ? t('constructionActions.saving') : mode === 'cost' ? t('constructionActions.add') : t('constructionActions.placeService')}
               </button>
             </div>
           </div>
