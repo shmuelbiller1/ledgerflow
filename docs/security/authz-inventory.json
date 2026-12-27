@@ -858,6 +858,18 @@
       "path": "/api/v1/integrations"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/integrations/quickbooks/callback"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/quickbooks/disconnect"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/quickbooks/start"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/inventory/adjust"
     },
@@ -14722,7 +14734,7 @@
       "kind": "command",
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14748,7 +14760,7 @@
       "kind": "command",
       "operation": "integration.gmailconnectrefresh",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14774,7 +14786,7 @@
       "kind": "command",
       "operation": "integration.gmailconnectstart",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14800,7 +14812,7 @@
       "kind": "command",
       "operation": "integration.gmaildisconnect",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14826,7 +14838,7 @@
       "kind": "command",
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14852,7 +14864,7 @@
       "kind": "command",
       "operation": "integration.stripeaccounts",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14878,7 +14890,7 @@
       "kind": "command",
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14904,7 +14916,7 @@
       "kind": "command",
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14929,7 +14941,7 @@
       "kind": "command",
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20865,6 +20877,63 @@
         "guardCallCandidates": [
           "executeCommand"
         ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/platform/routes.ts:app.get \"/api/v1/integrations/quickbooks/callback\"#1",
+      "kind": "express-route",
+      "source": "src/areas/platform/routes.ts",
+      "operation": "app.get \"/api/v1/integrations/quickbooks/callback\"",
+      "fingerprint": "ee7d00ac1abbda3d7ab344587fec319a78e57272c06b301ae6f49caf3158d76a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/integrations/quickbooks/callback\"",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/platform/routes.ts:app.post '/api/v1/integrations/quickbooks/disconnect'#1",
+      "kind": "express-route",
+      "source": "src/areas/platform/routes.ts",
+      "operation": "app.post '/api/v1/integrations/quickbooks/disconnect'",
+      "fingerprint": "af7bc5ea3109b11581924985fc2ffd34d663e12bf6a145cf0fa8dde4cdd3d7ff",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/integrations/quickbooks/disconnect'",
+        "middleware": [
+          "authenticate",
+          "integrationAdmins"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/platform/routes.ts:app.post '/api/v1/integrations/quickbooks/start'#1",
+      "kind": "express-route",
+      "source": "src/areas/platform/routes.ts",
+      "operation": "app.post '/api/v1/integrations/quickbooks/start'",
+      "fingerprint": "19668f92e37592311b95ee07dd0f5703982487ef2d679cdc51509010c85afa66",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/integrations/quickbooks/start'",
+        "middleware": [
+          "authenticate",
+          "integrationAdmins"
+        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -30444,6 +30513,71 @@
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/platform/server/quickBooksClient.ts",
+      "operation": "safeFetch",
+      "fingerprint": "27cf23554b7f9d1f5cf5ecd6cb6445b8de3b6454ccc8447ea69768e6df4e08e4",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/platform/server/quickBooksClient.ts",
+      "operation": "safeFetch",
+      "fingerprint": "27cf23554b7f9d1f5cf5ecd6cb6445b8de3b6454ccc8447ea69768e6df4e08e4",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#3",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/platform/server/quickBooksClient.ts",
+      "operation": "safeFetch",
+      "fingerprint": "414f3099ae196546cbaa8e03d7ce0233db0d049a56f8909095a5eb7c63122bb1",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "prefsUrl",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#4",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/platform/server/quickBooksClient.ts",
+      "operation": "safeFetch",
+      "fingerprint": "27cf23554b7f9d1f5cf5ecd6cb6445b8de3b6454ccc8447ea69768e6df4e08e4",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#5",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/platform/server/quickBooksClient.ts",
+      "operation": "safeFetch",
+      "fingerprint": "27cf23554b7f9d1f5cf5ecd6cb6445b8de3b6454ccc8447ea69768e6df4e08e4",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
     },
