@@ -11,6 +11,7 @@ import { INTRASTAT_CSV_HEADERS, intrastatCsvRows, type IntrastatResult } from '.
 import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
+import { LoadingState } from '../ui/LoadingState';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { screenLocale } from '../../lib/monthTitle';
@@ -60,7 +61,7 @@ export default function IntrastatReportView() {
       <input aria-label={reportText('r.intrastat-month', 'Intrastat month')} type="month" className={['input-field', field].filter(Boolean).join(' ')} value={month} onChange={event => setMonth(event.target.value)} />
     </label>
     {!workspaceId && <p className="text-sm text-[var(--muted)]">{reportText('r.eu-needs-workspace', 'This report is made on the server from a signed-in workspace’s saved records.')}</p>}
-    {workspaceId && valid && !current && <p className="text-sm text-[var(--muted)]">{reportText('r.loading', 'Loading…')}</p>}
+    {workspaceId && valid && !current && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
     {current?.error && <p role="alert" className="text-sm text-[var(--warn)]">{current.error}</p>}
     {report?.status === 'refused' && <p role="alert" className="text-sm text-[var(--warn)]">{report.problem === 'no-books-country'
       ? reportText('r.eu-books-no-country', 'Set the books’ country in Settings → Taxes first: the list is only for books in an EU country.')

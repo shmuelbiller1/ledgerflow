@@ -16,6 +16,7 @@ import ReportTableScroll from './ReportTableScroll';
 import { useReportText } from './useReportText';
 import { useReportDates } from './useReportDates';
 import { RowTable } from '../ui/RowTable';
+import AsyncButton from '../ui/AsyncButton';
 import ReportEmptyState from './ReportEmptyState';
 import { useUIStore } from '../../stores/useUIStore';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -98,7 +99,7 @@ function ScopedPurchaseItemTrendsView({ endDate = '', compareEndDate = '', ident
           <p>{reportText('r.item-window-scope', 'The last month stops on the selected end date. The start-date control does not shorten the twelve months. Months without item lines are omitted.')}</p>
         </ExpandableSection>
         <div className="flex flex-wrap gap-2" data-print-hide>
-          {!guest && <button type="button" className="btn-tonal min-h-11 px-3" disabled={busy || !workspaceId || !identity} onClick={() => void load()}>{busy ? reportText('r.loading', 'Loading…') : reportText('r.load-refresh-full-history', 'Load / refresh full history')}</button>}
+          {!guest && <AsyncButton variant="secondary" loading={busy} loadingText={reportText('r.loading', 'Loading…')} disabled={!workspaceId || !identity} onClick={() => void load()}>{reportText('r.load-refresh-full-history', 'Load / refresh full history')}</AsyncButton>}
           {(rows.length > 0 || !valid) && <button type="button" className="btn-tonal min-h-11 px-3" disabled={!canExport} onClick={exportItems}>{reportText('r.export-item-trends-csv', 'Export item trends CSV')}</button>}
         </div>
         <p role="status" className="text-sm text-[var(--muted)]">{history ? <>{reportText('r.full-bill-and-item-history-loaded-at', 'Full bill and item history loaded at')} <bdi><time dateTime={history.loadedAt}>{new Date(history.loadedAt).toLocaleString(dates.locale, { dateStyle: 'medium', timeStyle: 'short' })}</time></bdi>{reportText('r.refresh-to-include-later-changes', '. Refresh to include later changes.')}</>

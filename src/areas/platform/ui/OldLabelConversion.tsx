@@ -150,9 +150,11 @@ export function OldLabelConversion({ dimensions, dimensionNodes, onNodes }: {
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
         <AsyncButton
           type="button"
+          role="button"
+          variant="secondary"
           loading={isMigrating}
           onClick={handleRunBackfillOnly}
-          className="px-4 py-3 bg-[var(--surface)] border border-[var(--brass)]/40 hover:bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap"
+          className="btn-tonal px-4 py-3 border-[var(--brass)]/40 bg-[var(--surface)] hover:bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold text-xs shadow-sm whitespace-nowrap"
         >
           <Database aria-hidden="true" size={14} />
           {t('dimensionsSettings.oneTimeValueBackfill')}
@@ -160,9 +162,11 @@ export function OldLabelConversion({ dimensions, dimensionNodes, onNodes }: {
 
         <AsyncButton
           type="button"
+          role="button"
+          variant="primary"
           loading={isMigrating}
           onClick={handleRunMigration}
-          className="px-6 py-3 bg-[var(--brass)] hover:bg-[var(--brass)] text-[var(--on-brass)] font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 whitespace-nowrap"
+          className="btn-primary px-6 py-3 font-bold text-xs shadow-md whitespace-nowrap"
         >
           <RefreshCw aria-hidden="true" size={14} className={isMigrating ? "animate-spin" : ""} />
           {t('dimensionsSettings.runFullMigrationSweep')}
