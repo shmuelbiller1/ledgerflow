@@ -58,7 +58,7 @@ export function addedLegacySourceFiles(changes) {
  * The workflow decides with three outputs, because the three long families of work cannot be
  * reached from the same kinds of file:
  *
- *   docs_only    – only documentation changed: the long jobs (validate, unit, timezones, build)
+ *   docs_only    – only documentation changed: the long jobs (validate, unit, currencies, build)
  *                  are skipped and `Docs checks` runs the unit tests that read a doc.
  *   browser_mode – `full` (five browser shards), `targeted` (only the changed specs, one runner),
  *                  or `skip`.
@@ -67,7 +67,7 @@ export function addedLegacySourceFiles(changes) {
  *
  * A fourth output, `tier`, is how much of that a pull request runs now (owner, 9 Dec). A draft pull
  * request runs the `quick` tier: validate, the unit suite, the build and the browser specs it changed.
- * The time-zone and currency runs and the five browser shards wait until the pull request is marked
+ * The run on yen books and the five browser shards wait until the pull request is marked
  * ready for review, when the `full` tier runs everything. GitHub cannot merge a draft, so every merge
  * still passes the full tier; pushes to main and runs by hand are always `full`.
  *
@@ -151,8 +151,7 @@ export function classifyChangedPaths(changes) {
 
 /**
  * The quick tier of a draft pull request: the five browser shards become the specs the change
- * touched (or none); everything else is decided as for the full tier. `planJobs` and the workflow
- * leave out the time-zone and currency runs for it.
+ * touched (or none); everything else is decided as for the full tier.
  */
 export function applyTier(scope, tier) {
   if (tier !== 'quick' && tier !== 'merge') return { ...scope, tier: 'full' };
@@ -160,7 +159,7 @@ export function applyTier(scope, tier) {
   const browser_mode = scope.browser_mode === 'full' ? (specs.length ? 'targeted' : 'skip') : scope.browser_mode;
   // `merge` (owner, 10 Dec): a push that only merged main into a pull request whose previous head passed
   // all five browser shards. Everything runs as in the full tier (validate, the whole unit suite, the
-  // build, the time-zone and currency runs of the tests the change reaches) except the five browser
+  // build, the tests the change reaches on yen books) except the five browser
   // shards, which become the specs the pull request changed: its own browser surface already passed them,
   // and what main brought passed them in its own pull request and runs again in the nightly full tier.
   return { ...scope, tier: tier === 'merge' ? 'full' : 'quick', browser_mode, targeted_specs: browser_mode === 'targeted' ? specs : [] };
@@ -182,10 +181,10 @@ export function planJobs(scope) {
     { jobs: ['validate'], runs: longRuns,
       because: 'lockfile, TypeScript, ESLint, production env, database rules, npm audit, scripts tests' },
     { jobs: ['unit', 'unit_gate'], runs: longRuns,
-      because: 'the whole unit suite in four shards with the merged coverage gate' },
-    { jobs: ['timezones', 'currencies'], runs: longRuns && scope.tier !== 'quick',
+      because: 'the whole unit suite in four shards, on Los Angeles time, with the merged coverage gate (the whole suite on yen and KWD books: books-and-time-zones.yml)' },
+    { jobs: ['currencies'], runs: longRuns && scope.tier !== 'quick',
       because: scope.tier === 'quick' ? 'a draft pull request: they run once it is marked ready for review'
-        : 'the unit tests a change reaches, in two time zones and on yen and dinar books' },
+        : 'the unit tests a change reaches, on yen books' },
     { jobs: ['build'], runs: scope.build_mode === 'full',
       because: scope.build_mode === 'full' ? 'a file the bundles are built from changed'
         : 'docs, unit tests, browser specs and screenshots are not bundle inputs' },

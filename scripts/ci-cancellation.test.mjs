@@ -67,10 +67,6 @@ test('a docs-only pull request skips the long runs but still runs the tests that
   for (const name of ['validate', 'unit']) {
     assert.match(job(name), new RegExp(String.raw`^    if: \$\{\{ ${READY} && needs\.changes\.outputs\.docs_only != 'true' && needs\.reuse\.outputs\.reuse_run == '' \}\}$`, 'm'), name);
   }
-  // the time-zone and currency runs also skip when no unit test reaches the change (scripts/ci-affected-tests.mjs)
-  for (const name of ['timezones', 'currencies']) {
-    assert.match(job(name), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only != 'true' && needs\.changes\.outputs\.tier == 'full' && needs\.changes\.outputs\.unit_selection != 'none' \}\}$/m, name);
-  }
   // The build is the one long job with its own output: a documentation, unit-test, spec or
   // screenshot change cannot change dist/ or build/ (scripts/ci-build-inputs.test.mjs walks the
   // entry graphs and proves it), so it reports skipped for those changes too.

@@ -97,17 +97,15 @@ test('git name-status pairs, renames included, and the outputs for the workflow'
   assert.equal(outputLines({ selection: 'none', tests: [] })[0], 'unit_selection=none');
 });
 
-test('the workflow wires the selection into the time-zone and currency runs, and nothing else', () => {
+test('the workflow wires the selection into the run on yen books, and nothing else', () => {
   const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const job = name => { const i = ci.indexOf(`\n  ${name}:\n`); const rest = ci.slice(i + 1); const j = rest.search(/\n {2}[a-z0-9_]+:\n/); return rest.slice(0, j); };
   assert.match(job('changes'), /node scripts\/ci-affected-tests\.mjs > affected\.txt/);
   assert.match(job('changes'), /continue-on-error: true/);
   assert.match(job('changes'), /unit_selection: \$\{\{ steps\.affected\.outputs\.unit_selection \|\| 'all' \}\}/);
-  for (const name of ['timezones', 'currencies']) {
-    assert.match(job(name), /needs\.changes\.outputs\.unit_selection != 'none'/, name);
-    assert.match(job(name), /shard: \$\{\{ fromJSON\(needs\.changes\.outputs\.unit_shards\) \}\}/, name);
-    assert.match(job(name), /UNIT_FILES: \$\{\{ needs\.changes\.outputs\.unit_files \}\}/, name);
-  }
+  assert.match(job('currencies'), /needs\.changes\.outputs\.unit_selection != 'none'/);
+  assert.match(job('currencies'), /shard: \$\{\{ fromJSON\(needs\.changes\.outputs\.unit_shards\) \}\}/);
+  assert.match(job('currencies'), /UNIT_FILES: \$\{\{ needs\.changes\.outputs\.unit_files \}\}/);
   for (const name of ['unit', 'validate', 'build']) assert.doesNotMatch(job(name), /unit_files|unit_selection/, `${name} always runs everything`);
 });
 

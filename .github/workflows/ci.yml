@@ -12,11 +12,14 @@ name: CI
 #  - a push to MAIN runs the quick set too (owner, 9 Dec): validate, the whole unit suite and the build.
 #    The merged pull request already passed the full tier on itself merged with main; what main adds is
 #    only another PR that landed in between, and the unit suite catches most of those. The full tier
-#    (time zones, currencies, all browser shards, the cross-engine checks) runs on main every night
+#    (all browser shards, the cross-engine checks) runs on main every night
 #    at 02:17 UTC, and a nightly failure opens (or comments on) an issue so it is fixed first thing;
 #  - a push that only MERGED MAIN into a ready pull request whose previous head passed all five
 #    browser shards (owner, 10 Dec) runs everything but those shards, which become the specs the pull
 #    request changed (step `mergeonly`, docs/CI_STRATEGY.md "Merge-of-main tier");
+#  - a ready pull request also runs the unit tests it reaches on yen books; the whole suite on yen and KWD
+#    books, in two time zones, runs on main every six hours and by hand on any
+#    branch (owner, 27 Dec): books-and-time-zones.yml;
 #  - by hand any time (Actions → CI → "Run workflow"): the full tier.
 # Before this, every push to a helper branch with an open PR ran CI twice (push + pull_request).
 on:
@@ -123,8 +126,8 @@ jobs:
       # conflicts the whole CI should not need to rerun"). It is a merge commit whose first parent is the
       # previous head and whose other parent is in main, and the newest finished run of the previous head
       # passed all five browser shards. Then the browser shards become the specs the pull request changed
-      # (scripts/ci-change-scope.mjs `applyTier`); validate, the whole unit suite, the build and the
-      # time-zone and currency runs still test the merged result. Anything else, or any error: the full tier.
+      # (scripts/ci-change-scope.mjs `applyTier`); validate, the whole unit suite and the build still test
+      # the merged result. Anything else, or any error: the full tier.
       - id: mergeonly
         if: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && !github.event.pull_request.draft }}
         continue-on-error: true
@@ -187,11 +190,10 @@ jobs:
           # NUL-delimited status/path pairs preserve deletions without shell parsing.
           git diff --name-status --no-renames -z "$BASE...$HEAD" | node scripts/ci-change-scope.mjs >> "$GITHUB_OUTPUT"
           if [ "$CI_TIER" = quick ]; then
-            echo "Draft pull request: quick tier. Time-zone, currency and full browser runs start when it is marked ready for review."
+            echo "Draft pull request: quick tier. The yen and full browser runs start when it is marked ready for review."
             echo "### Draft: quick tier. Mark the pull request ready for review to run the full tier." >> "$GITHUB_STEP_SUMMARY"
           fi
-      # Which unit tests the time-zone and currency runs need: the ones that reach a changed file through
-      # imports (scripts/ci-affected-tests.mjs; owner, 8 Dec). Only TypeScript is fetched here, for the parser:
+      # Which unit tests the run on yen books needs: the ones that reach a changed file through imports (scripts/ci-affected-tests.mjs; owner, 8 Dec). Only TypeScript is fetched here, for the parser:
       # the exact tarball package-lock.json names, checked against its integrity hash before it is unpacked.
       # Anything that fails leaves the outputs empty, which means "all".
       - id: affected
@@ -217,7 +219,7 @@ jobs:
   # rerun the tests that ran before with no more changes?"). The draft's run of the same head commit keeps
   # going (it has its own concurrency group); this job waits for it to finish and, if its lint/typecheck,
   # all four unit shards and (when it ran) the build passed, those jobs report that run instead of running
-  # again, even if something else in it failed. The time-zone, currency and browser runs the draft skipped
+  # again, even if something else in it failed. The browser runs the draft skipped
   # do not wait for this: they start at once. Any push is a new commit and runs everything it needs.
   reuse:
     name: Reuse the draft's results
@@ -555,6 +557,9 @@ jobs:
 
       - name: Unit tests, this part (with coverage)
         env:
+          # A pull request runs them on Los Angeles time and a push to main in UTC, so a day that slips over midnight
+          # shows before the merge without a run of its own (owner, 27 Dec).
+          TZ: ${{ github.event_name == 'pull_request' && 'America/Los_Angeles' || 'UTC' }}
           TEST_SHARD: ${{ matrix.shard }}/4
           TEST_SHARD_INDEX: ${{ matrix.shard }}
           # Read-scoped run token: security-repo-settings (DEF-118) asks the API whether main is
@@ -729,100 +734,19 @@ jobs:
       - name: Bundle size per route (D-62)
         run: node scripts/route-bundle-report.mjs --markdown --top 30 >> "$GITHUB_STEP_SUMMARY"
 
-  # The whole unit suite again in a time zone ahead of and one behind UTC, in parallel with the
-  # job above (run one after the other they took the job past its time limit).
-  timezones:
-    name: Unit tests in ${{ matrix.tz }} (${{ matrix.shard }}/${{ needs.changes.outputs.unit_shards == '[1]' && '1' || '3' }})
-    needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier == 'full' && needs.changes.outputs.unit_selection != 'none' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        tz: [Pacific/Auckland, America/Los_Angeles]
-        shard: ${{ fromJSON(needs.changes.outputs.unit_shards) }}
-
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_PASSWORD: postgres # NOSONAR: S2068 — ephemeral CI test database password, not a production credential
-          POSTGRES_DB: lf_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 12
-
-    env:
-      LF_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lf_test
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 24
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-        env:
-          NODE_ENV: development
-          npm_config_production: false
-          HUSKY: 0
-
-      - name: Prepare the test database (Supabase migrations)
-        run: npm run db:test-setup
-
-      - name: Unit tests, this part
-        env:
-          TZ: ${{ matrix.tz }}
-          # H-31: a frozen shard dumps where each test process is stuck (scripts/ci-hang-snapshot.mjs)
-          NODE_OPTIONS: --report-on-signal --report-signal=SIGUSR2 --report-directory=hang-reports
-          TEST_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.unit_shards == '[1]' && '1' || '3' }}
-          UNIT_FILES: ${{ needs.changes.outputs.unit_files }}
-          GITHUB_TOKEN: ${{ github.token }} # DEF-118 pin (see the coverage shard above)
-        run: |
-          node scripts/ci-hang-snapshot.mjs 21 $$ &
-          snapshot=$!
-          set +e
-          set -o pipefail
-          if [ -n "$UNIT_FILES" ]; then
-            # only the tests that reach the changed code (job `changes`); the USD/UTC shards run them all
-            # shellcheck disable=SC2086
-            NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --no-concurrent-recompilation --import tsx --test --test-force-exit --test-timeout=300000 --test-shard="$TEST_SHARD" $UNIT_FILES 2>&1 | tee test-shard.log
-          else
-            npm run test:shard 2>&1 | tee test-shard.log
-          fi
-          status=$?
-          kill "$snapshot" 2>/dev/null
-          if [ "$status" -ne 0 ]; then
-            node scripts/ci-annotate-test-failures.mjs
-          fi
-          exit "$status"
-
-  # The whole unit suite again on yen books (no decimals) and on KWD books (three decimals), next to the
-  # normal USD run, so any "assume two decimals / assume USD" money bug fails loudly (owner, 22 Nov).
-  # Tests that fail there today are listed in src/tests/currency-known-failures.json: a new failure
-  # blocks, and a listed test that starts passing must come off the list (scripts/currency-run-check.ts).
+  # The unit tests a pull request reaches, on yen books, so any "assume two decimals / assume USD" money bug fails
+  # loudly before the merge (owner, 22 Nov and 27 Dec). Yen has no decimals; the whole suite on yen and KWD books
+  # runs every six hours on main (books-and-time-zones.yml). A new failure blocks (scripts/currency-run-check.ts).
   currencies:
     name: Unit tests on ${{ matrix.currency }} books (${{ matrix.shard }}/${{ needs.changes.outputs.unit_shards == '[1]' && '1' || '3' }})
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier == 'full' && needs.changes.outputs.unit_selection != 'none' }}
+    if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier == 'full' && needs.changes.outputs.unit_selection != 'none' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        currency: [JPY, KWD]
+        currency: [JPY]
         shard: ${{ fromJSON(needs.changes.outputs.unit_shards) }}
 
     services:
@@ -1263,7 +1187,7 @@ jobs:
   # nightly run writes, and only to issues; the text names the run and the failed jobs, nothing else.
   nightly_report:
     name: Nightly failure report
-    needs: [changes, validate, unit, unit_gate, build, timezones, currencies, e2e_shards, e2e, security_cross_engine]
+    needs: [changes, validate, unit, unit_gate, build, e2e_shards, e2e, security_cross_engine]
     if: ${{ always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1280,7 +1204,7 @@ jobs:
           set -euo pipefail
           FAILED="$(node -e 'const n=JSON.parse(process.env.RESULTS);console.log(Object.entries(n).filter(([,v])=>v.result==="failure"||v.result==="cancelled").map(([k,v])=>`- ${k}: ${v.result}`).join("\n"))')"
           TITLE="Nightly full CI failed on main"
-          BODY="$(printf 'The nightly full CI run on main (%s) did not pass:\n\n%s\n\nRun: %s\n\nFix this before new work: since 9 Dec a merge to main runs only the quick set, so this run is the first to see time-zone, currency and browser failures (docs/CI_STRATEGY.md \"Nightly full tier\").' "$SHA" "$FAILED" "$RUN_URL")"
+          BODY="$(printf 'The nightly full CI run on main (%s) did not pass:\n\n%s\n\nRun: %s\n\nFix this before new work: since 9 Dec a merge to main runs only the quick set, so this run is the first to see browser failures (docs/CI_STRATEGY.md \"Nightly full tier\").' "$SHA" "$FAILED" "$RUN_URL")"
           OPEN="$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null and .title == \"$TITLE\")][0].number // empty")"
           if [ -n "$OPEN" ]; then
             gh api -X POST "repos/$REPO/issues/$OPEN/comments" -f body="$BODY" > /dev/null
