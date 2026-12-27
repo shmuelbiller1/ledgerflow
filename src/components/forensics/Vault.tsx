@@ -4,7 +4,7 @@ import { useDialog } from '../../hooks/useDialog';
 import React, { useState, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { FileText, Upload, Search, Trash2, Download, ExternalLink, Paperclip, CheckCircle2, Clock, X, File, Brain, Sparkles } from 'lucide-react';
-import { cn, safeConfirm, formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
+import { safeConfirm, formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import AsyncButton from '../ui/AsyncButton';
 import { collection, query, where, onSnapshot } from '../../lib/db/firestore';

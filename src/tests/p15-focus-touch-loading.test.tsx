@@ -41,11 +41,11 @@ describe('P1.5 shared focus and touch contracts', () => {
     const expected = `
       src/components/system/HealthCheckModal.tsx 1
       src/components/intelligence/DiagnosticConsole.tsx 1
-      src/components/inventory/CategoryManagerDialog.tsx 1
-      src/components/inventory/CogsDialog.tsx 1
-      src/components/inventory/StockAdjustDialog.tsx 1
-      src/components/inventory/StockCountDialog.tsx 1
-      src/components/inventory/StockHistoryDialog.tsx 1
+      src/areas/stock/ui/CategoryManagerDialog.tsx 1
+      src/areas/stock/ui/CogsDialog.tsx 1
+      src/areas/stock/ui/StockAdjustDialog.tsx 1
+      src/areas/stock/ui/StockCountDialog.tsx 1
+      src/areas/stock/ui/StockHistoryDialog.tsx 1
       src/components/hr/PayrollModals.tsx 2
       src/components/banking/CashMovementDialog.tsx 1
       src/components/banking/TransferModal.tsx 1

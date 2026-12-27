@@ -305,7 +305,6 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
     if (!rolloutOn(workspace, 'jobs')) continue;
     const schedules = (grant.schedules ?? []).filter(schedule => schedule.enabled && schedule.nextRunAt <= nowIso);
     // its turn is not used up: what is due runs once after the owner's stop ends
-    const workspace = schedules.length ? (await db.collection('workspaces').doc(grant.workspaceId).get()).data() : undefined;
     if (automationStopped(workspace) || booksAtRest(workspace)) continue;
     for (const schedule of schedules) {
       let claimed: { slot: string; record?: PartnerWorkRequestRecord } | null = null;

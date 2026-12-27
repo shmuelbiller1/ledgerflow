@@ -21,7 +21,6 @@ import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedge
 import { rolloutOffCode, rolloutOffMessage, rolloutOn, type RolloutControl } from '../../areas/platform/domain/rolloutControls';
 import { writeServerAuditLog } from '../services/auditLogService';
 import type { RequestUser } from './requestUser';
-import { writeServerAuditLog } from '../services/auditLogService';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
 import { AGENT_GRANTS_COLLECTION, recordAgentGrantError, recordRevokedConnectionKey } from '../../areas/platform/server/agentGrantRefusals';
 export { AGENT_GRANTS_COLLECTION, recordAgentGrantError } from '../../areas/platform/server/agentGrantRefusals';
