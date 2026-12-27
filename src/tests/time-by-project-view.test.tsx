@@ -7,7 +7,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
-import TimeByProjectReportView from '../components/reporting/TimeByProjectReportView';
+import TimeByProjectReportView from '../areas/work/ui/TimeByProjectReportView';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetchWithBodies } from './helpers/dom';

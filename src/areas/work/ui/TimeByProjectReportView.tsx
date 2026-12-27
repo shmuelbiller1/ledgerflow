@@ -1,24 +1,24 @@
-import { isReportTimeEntry } from '../../lib/reportListRows';
-import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { useReportList } from '../../hooks/useReportList';
+import { isReportTimeEntry } from '../../../lib/reportListRows';
+import { useCurrentRole } from '../../../hooks/useCurrentRole';
+import { useReportList } from '../../../hooks/useReportList';
 import { useCallback, useMemo, useState } from 'react';
-import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
-import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { getLocalDateISO } from '../../lib/utils';
-import { downloadCsv } from '../../lib/csvExport';
-import { formatDuration, type TimeRates } from '../../lib/timeEntries';
-import { collaborationWords } from '../../locales/areas/collaboration';
-import { useArea } from '../../locales/useArea';
-import { stateWord } from '../../lib/stateWord';
-import { personLoads } from '../../areas/work/domain/capacity';
-import PeopleLoad from '../../areas/work/ui/PeopleLoad';
-import { useHandOvers } from '../collaboration/useHandOvers';
+import { useLedgerStore } from '../../../stores/useLedgerStore';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
+import { getLocalDateISO } from '../../../lib/utils';
+import { downloadCsv } from '../../../lib/csvExport';
+import { formatDuration, type TimeRates } from '../domain/timeEntries';
+import { collaborationWords } from '../../../locales/areas/collaboration';
+import { useArea } from '../../../locales/useArea';
+import { stateWord } from '../../../lib/stateWord';
+import { personLoads } from '../domain/capacity';
+import PeopleLoad from './PeopleLoad';
+import { useHandOvers } from '../../../components/collaboration/useHandOvers';
 import {
   timeByPersonProject, timeByProjectCsvRows, TIME_BY_PROJECT_CSV_HEADERS,
-} from '../../lib/timeByPersonProject';
-import ReportSchedule from './ReportSchedule';
-import { fill, useReportText } from './useReportText';
+} from '../domain/timeByPersonProject';
+import ReportSchedule from '../../../components/reporting/ReportSchedule';
+import { fill, useReportText } from '../../../components/reporting/useReportText';
 
 /**
  * A-179: who logged time on which project this month. Reads the same time entries the Time screen

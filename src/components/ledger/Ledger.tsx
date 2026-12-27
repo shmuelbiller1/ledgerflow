@@ -9,7 +9,7 @@ import React, { useId, useState, useMemo } from 'react';
 import { screenLazy as lazy } from '../../lib/screenLazy';
 import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookOpen, Plus, Search, ArrowRightLeft, Scale, ShieldCheck, AlertCircle } from 'lucide-react';
+import { BookOpen, Plus, Search, ArrowRightLeft, Scale } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ChartAccount } from '../../types';
 import type { ReconciliationResult } from './ReconciliationWizard';
@@ -37,7 +37,7 @@ const ReconciliationWizard = lazy(() => import('./ReconciliationWizard'));
 const BankFeedImport = lazy(() => import('./BankFeedImport'));
 
 type SubTab = 'coa' | 'journal' | 'trial';
-type ModalType = 'account' | 'journal' | 'recon' | 'period' | 'bank_import' | null;
+type ModalType = 'account' | 'journal' | 'recon' | 'bank_import' | null;
 
 interface LedgerSubTabConfig {
   id: SubTab;
@@ -83,6 +83,7 @@ import { kindsForType } from '../../areas/accounting/domain/accountKind';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { recordEntry } from '../../lib/recordEntries';
 import { monthTitle } from '../../lib/monthTitle';
 
 const Ledger = React.memo(() => {
@@ -163,7 +164,6 @@ const Ledger = React.memo(() => {
   useNewRecord('journalEntry', ledgerRole !== 'viewer', () => {
     setActiveSubTab('journal'); setDuplicateOf(null); setActiveModal('journal');
   });
-  const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(() => setActiveModal(null), activeModal === 'period');
   const [searchTerm, setSearchTerm] = useKeptState('accounts.search', '');
   useRecordFocus('account', { ready: false, onFocus: () => { setActiveSubTab('coa'); setSearchTerm(''); } });
   const [defaultAccountDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
@@ -611,65 +611,6 @@ const Ledger = React.memo(() => {
                   </AsyncButton>
                 </div>
               </form>
-          </ModalShell>
-        )}
-      </AnimatePresence>
-
-      {/* Period Closing Modal */}
-      <AnimatePresence>
-        {activeModal === 'period' && (
-          <ModalShell dialogProps={overlay2DialogProps} onClose={() => setActiveModal(null)}
-            panelClassName="w-full max-w-md bg-[var(--surface)] rounded-[40px] shadow-2xl border border-[var(--line)] overflow-hidden p-4 md:p-10">
-              <div className="flex items-center gap-5 mb-8">
-                <div className="w-16 h-16 bg-[var(--warn-soft)] rounded-xl flex items-center justify-center text-[var(--warn)] border border-[var(--warn-line)]">
-                  <ShieldCheck aria-hidden="true" size={32} />
-                </div>
-                <div>
-                  <h2 id={overlay2TitleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{words('ledger.closePeriod')}</h2>
-                  <p className="text-sm text-[var(--muted)]">{words('ledger.locking', { date: monthTitle(format(new Date(), 'yyyy-MM')) })}</p>
-                </div>
-              </div>
-
-              <div className="space-y-8">
-                <div className="p-4 md:p-8 bg-[var(--ink)] rounded-xl border border-[var(--line)] space-y-6">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[var(--muted)] text-sm font-medium">{words('ledger.netIncome')}</span>
-                    <span className="font-black text-[var(--text)] text-lg tabular-nums">{formatCurrency(totalProfitCents, bookCurrency)}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-[var(--muted)] text-sm font-medium">{words('ledger.unreconciledItems')}</span>
-                    <span className="font-black text-[var(--warn)]">
-                      {transactions.filter(t => !t.clearedAt).length}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-5 bg-[var(--warn-soft)] border border-[var(--warn-line)] rounded-xl flex gap-4">
-                  <AlertCircle aria-hidden="true" className="text-[var(--warn)] shrink-0" size={20} />
-                  <p className="text-xs text-[var(--warn)] leading-relaxed font-medium">
-                    {words('ledger.closingPeriodWillLockAll')}
-                  </p>
-                </div>
-
-                <div className="flex gap-4">
-                  <button 
-                    onClick={() => setActiveModal(null)}
-                    className="flex-1 py-4 bg-[var(--surface)] text-[var(--muted)] rounded-xl font-black hover:bg-[var(--elevated)] transition-all"
-                  >
-                    {words('journalEntryModal.cancel')}
-                  </button>
-                  <AsyncButton 
-                    onClick={async () => {
-                      setActiveModal(null);
-                      toast.success(words('ledger.periodClosedSuccessfully'));
-                    }}
-                    loadingText={words('ledger.closing')}
-                    className="flex-1 py-4 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-black hover:brightness-95 transition-all shadow-xl shadow-zinc-900/20"
-                  >
-                    {words('ledger.confirmClose')}
-                  </AsyncButton>
-                </div>
-              </div>
           </ModalShell>
         )}
       </AnimatePresence>

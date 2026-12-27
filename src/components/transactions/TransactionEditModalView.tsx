@@ -101,7 +101,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             ><X aria-hidden="true" size={18} /></button>
           </div>
 
-          {refreshError && <div role="status" className="px-6 py-3">{t('transactionEditModalView.couldNotRefreshEntryYour')} <button type="button" aria-label={t('transactionEditModalView.retryEntryRefresh')} onClick={onRetryRefresh}>{t('transactionEditModalView.tryAgain')}</button></div>}
+          {refreshError && <div role="status" className="px-6 py-3">{t('transactionEditModalView.couldNotRefreshEntryYour')} <button type="button" aria-label={t('transactionEditModalView.tryAgainEntryRefresh')} onClick={onRetryRefresh}>{t('transactionEditModalView.tryAgain')}</button></div>}
 
           {/* Form Content body */}
           <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-8">

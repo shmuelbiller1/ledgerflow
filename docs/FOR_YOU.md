@@ -23,14 +23,6 @@ Last updated: 2026-12-27 (P4.7 review questions shortened).
 - [ ] **Navigation boundaries:** Hidden and owner-only pages can still be opened from a saved pin, a keyboard shortcut, an action bookmark or a direct link, though the server refuses their data. Should the page itself refuse to open too, or is hiding it from discovery enough?
 
 
-## 25 Dec — May a customer see what an AI answer costs you? (#1810)
-
-A finished change shows the owner of each set of books two numbers next to each other: what the AI company charged LedgerFlow, and the
-credits the customer was charged, with the words that 20% is added. Today a customer sees credits and an estimated cost.
-
-- [ ] Should customers see your real AI cost and the 20%? *Default: no. Customers see their credits, and your cost is shown only on
-  LedgerFlow's own admin page. The change waits until this is answered or changed that way.*
-
 ## 25 Dec — Same screen, different names: three label pairs (#1747)
 
 From the P4.3 fresh-user walks. In each pair, the button or menu uses one name and the screen or dialog it opens uses another.

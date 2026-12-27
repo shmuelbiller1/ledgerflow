@@ -417,7 +417,9 @@ const PayrollViewContent: React.FC = () => {
           type="button"
           aria-pressed={activeTab === 'runs'}
           onClick={() => setActiveTab('runs')}
-          className="option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold"
+          className={`option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            activeTab === 'runs' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
+          }`}
         >
           {t('payrollView.payRunsHistory', { count: payRuns.length })}
         </button>
@@ -425,7 +427,9 @@ const PayrollViewContent: React.FC = () => {
           type="button"
           aria-pressed={activeTab === 'employees'}
           onClick={() => setActiveTab('employees')}
-          className="option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold"
+          className={`option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            activeTab === 'employees' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
+          }`}
         >
           {t('payrollView.employeeDirectory', { count: employees.length })}
         </button>

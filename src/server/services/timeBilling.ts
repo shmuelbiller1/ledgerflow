@@ -1,5 +1,5 @@
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
-import { TIME_KIND, type TimeEntry } from '../../lib/timeEntries';
+import { TIME_KIND, type TimeEntry } from '../../areas/work/domain/timeEntries';
 
 /** Raised when an invoice cannot come back because its time is on another one now. */
 export class TimeOnAnotherInvoice extends Error {}
