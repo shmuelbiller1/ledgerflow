@@ -97,8 +97,8 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
             {entry.by && <span>{fillNodes(t('maintenanceLog.by'), { by: <bdi>{entry.by}</bdi> })}</span>}
             {entry.costCents !== undefined && <bdi className="font-mono" dir="ltr">{formatCurrency(entry.costCents, currency)}</bdi>}
             {canChange && (
-              <button type="button" disabled={busy} onClick={() => void save(log.filter(item => item.id !== entry.id), {}, t('maintenanceLog.maintenanceEntryRemovedFrom', { name: asset.name }))} className="btn-danger min-h-11 px-2 text-xs hover:underline">
-                {t('maintenanceLog.remove')}<span className="sr-only"> {t('fixedAssetsView.on', { description: entry.description, date: formatDate(entry.date) })}</span>
+              <button type="button" disabled={busy} aria-busy={busy} onClick={() => void save(log.filter(item => item.id !== entry.id), {}, t('maintenanceLog.maintenanceEntryRemovedFrom', { name: asset.name }))} className="btn-danger min-h-11 px-2 text-xs hover:underline">
+                {busy ? t('maintenanceLog.saving') : t('maintenanceLog.remove')}<span className="sr-only"> {t('fixedAssetsView.on', { description: entry.description, date: formatDate(entry.date) })}</span>
               </button>
             )}
           </li>
@@ -111,9 +111,9 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
           <input type="date" aria-label={t('maintenanceLog.dayDone')} value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
           <input aria-label={t('maintenanceLog.whatWasDone')} placeholder={t('maintenanceLog.whatWasDone')} maxLength={300} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
           <input aria-label={t('maintenanceLog.by2')} placeholder={t('maintenanceLog.optional')} maxLength={120} value={draft.by} onChange={event => setDraft({ ...draft, by: event.target.value })} className={`input-field ${field} w-28`} />
-          <input inputMode="decimal" aria-label={t('fixedAssetsView.cost')} placeholder={t('maintenanceLog.costOptional')} value={draft.cost} onChange={event => setDraft({ ...draft, cost: event.target.value })} className={`input-field ${field} w-24 text-right`} />
+          <span className="inline-flex items-center gap-1"><input inputMode="decimal" aria-label={t('fixedAssetsView.cost')} placeholder={t('maintenanceLog.costOptional')} value={draft.cost} onChange={event => setDraft({ ...draft, cost: event.target.value })} className={`input-field ${field} w-24 text-right`} /><span className="text-xs text-[var(--muted)]">{currency}</span></span>
           <label className="flex flex-col">{t('assetInlineDetails.nextService')}<input type="date" value={draft.nextDue} onChange={event => setDraft({ ...draft, nextDue: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
-          <button type="button" disabled={Boolean(problem) || atLimit} onClick={() => void add()} className="btn-primary min-h-11 px-3">{busy ? t('maintenanceLog.saving') : t('maintenanceLog.note')}</button>
+          <button type="button" disabled={busy || Boolean(problem) || atLimit} aria-busy={busy} onClick={() => void add()} className="btn-primary min-h-11 px-3">{busy ? t('maintenanceLog.saving') : t('maintenanceLog.note')}</button>
           {draft.description && problem && <span role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{problem}</span>}
           {atLimit && <p role="status">{t('maintenanceLog.logHasEntriesRemoveOne', { maxMaintenance: MAX_MAINTENANCE })}</p>}
           <span className="basis-full">{t('maintenanceLog.costHereNoteServicesBill')}</span>

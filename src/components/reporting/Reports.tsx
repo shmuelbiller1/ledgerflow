@@ -88,6 +88,7 @@ const Reports = React.memo(() => {
   const activeTab = useUIStore(state => state.activeReportTab || 'pnl');
   const setActiveTab = useUIStore(state => state.setActiveReportTab);
   const fiscalYearStartMonth = useAuthStore(s => s.getCurrentWorkspace()?.fiscalYearStartMonth) || 1;
+  const workspaceName = useAuthStore(s => s.getCurrentWorkspace()?.name || '');
   // C-55/C-60: the capability badge also warns when tax-profile facts back the figures on screen.
   const taxProfiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   /** An applied saved view becomes the new explicit link state, so auto-defaults cannot replace it. */
@@ -330,6 +331,7 @@ const Reports = React.memo(() => {
       {/* Printed / PDF heading: the report and its period */}
       <div className={cn('hidden', activeTab !== 'my-pages' && 'print:block')}>
         <h1 className="text-xl font-bold">{(REPORT_TABS_REGISTRY.find(t => t.id === activeTab)?.label as Record<string, string> | undefined)?.[useUIStore.getState().language] || reportText('r.report', 'Report')}</h1>
+        {workspaceName && <p className="text-sm font-semibold"><bdi>{workspaceName}</bdi></p>}
         <p className="text-sm">{customPeriod ? reportText('r.custom-range', 'Custom range') : periodLabel}</p>
         {/* A-220: the printed period in the reader's own date format, with the comparison when there is one */}
         <ReportPeriodHeading
@@ -348,7 +350,7 @@ const Reports = React.memo(() => {
           {/* A-220: the period in the workspace's own date style, on the line the page already had
               (a second line would grow the heading past the 120 px the UI guide allows) */}
           <p className={cn('text-sm text-[var(--muted)]', activeTab === 'my-pages' && 'hidden')}>
-            {periodLabel}{' · '}
+            {workspaceName && <><bdi>{workspaceName}</bdi>{' · '}</>}{periodLabel}{' · '}
             <ReportPeriodHeading
               as="span"
               className="tabular-nums"

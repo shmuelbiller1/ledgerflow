@@ -43,7 +43,7 @@ export default function DepreciationScheduleTable({ asset, currency }: { asset: 
           { header: t('depreciationScheduleTable.depreciation'), align: 'right', className: "py-1 font-mono", headClassName: "py-1", cell: (y) => formatCurrency(y.amountCents, currency) },
           { header: t('depreciationScheduleTable.accumulated'), align: 'right', className: "py-1 font-mono", headClassName: "py-1", cell: (y) => formatCurrency(y.accumulatedCents, currency) },
           { header: t('depreciationScheduleTable.bookValue'), align: 'right', className: "py-1 font-mono", headClassName: "py-1", cell: (y) => formatCurrency(y.bookValueCents, currency) },
-          { header: t('depreciationScheduleTable.posted'), className: "py-1 pl-3 text-[var(--muted)]", headClassName: "py-1 text-left pl-3", cell: (y) => y.posted ? 'yes' : t('depreciationScheduleTable.notYet') },
+          { header: t('depreciationScheduleTable.posted'), className: "py-1 pl-3 text-[var(--muted)]", headClassName: "py-1 text-left pl-3", cell: (y) => y.posted ? t('depreciationScheduleTable.posted') : t('depreciationScheduleTable.notYet') },
         ]}
       />
     </div>

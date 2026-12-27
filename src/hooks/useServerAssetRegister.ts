@@ -81,6 +81,6 @@ const parseLedger = (b: Record<string, unknown>): { rows: DepreciationLedgerRow[
  * depreciation before the period needs every earlier run, which a capped list may not hold.
  */
 export function useServerDepreciationLedger(from: string, to: string, enabled: boolean): { rows: DepreciationLedgerRow[]; source: Source; pending: boolean } | null {
-  const compute = useCallback((assets: FixedAsset[], _accounts: ChartAccount[], transactions: Transaction[]) => ({ rows: depreciationLedger(assets, transactions, from, to) }), [from, to]);
+  const compute = useCallback((assets: FixedAsset[], _accounts: ChartAccount[], transactions: Transaction[], workspaceId: string) => ({ rows: depreciationLedger(inWorkspace(assets, workspaceId), inWorkspace(transactions, workspaceId), from, to) }), [from, to]);
   return useServerAssetReport('depreciation-ledger', useMemo(() => ({ from, to }), [from, to]), enabled, compute, parseLedger);
 }

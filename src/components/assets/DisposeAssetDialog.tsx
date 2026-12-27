@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -7,7 +7,7 @@ import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { depreciationThrough } from '../../areas/assets/domain/depreciationEngine';
 import { disposalGainLoss, partialDisposalInput, portionOf, portionProblem, retainedCostAdditions } from '../../areas/assets/domain/assetDisposal';
 import { isCashAccount } from '../../lib/txFilters';
-import { formatCurrency, isAmountText, parseAmountToCents } from '../../lib/utils';
+import { formatCurrency, formatDate, isAmountText, parseAmountToCents } from '../../lib/utils';
 import type { ChartAccount, FixedAsset } from '../../types';
 import { assetsWords } from '../../locales/areas/assets';
 import { useArea } from '../../locales/useArea';
@@ -48,6 +48,7 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
   const [howMuch, setHowMuch] = useState<'all' | 'part'>('all');
   const [percentText, setPercentText] = useState('');
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const dirty = date !== today
     || received !== '0'
     || proceedsAccountId !== defaultProceedsAccountId
@@ -55,7 +56,8 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
     || assetAccountId !== ''
     || howMuch !== 'all'
     || percentText !== '';
-  const requestClose = useGuardedClose(dirty, t('disposeAssetDialog.assetDisposal'), onClose, true);
+  const guardedClose = useGuardedClose(dirty, t('disposeAssetDialog.assetDisposal'), onClose, true);
+  const requestClose = () => { if (saving || savingRef.current) return; guardedClose(); };
   const { dialogProps, titleId } = useDialog(requestClose, true);
 
   // a typo is not 'scrapped for nothing': the button stays off until the amount reads as one
@@ -74,8 +76,18 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
   const gainLoss = share
     ? disposalGainLoss(partialDisposalInput(share.costPartCents, shareDepreciation, depreciation - posted, proceedsCents))
     : disposalGainLoss({ costCents: asset.purchasePriceCents || 0, postedDepreciationCents: posted, catchUpCents: depreciation - posted, proceedsCents });
+  const dateNotFuture = date <= today;
+  const dateNotBeforePurchase = !asset.purchaseDate || date >= asset.purchaseDate.slice(0, 10);
+  const validation = !validDate ? t('disposeAssetDialog.chooseDate')
+    : !dateNotFuture ? t('disposeAssetDialog.dateInFuture')
+      : !dateNotBeforePurchase ? t('disposeAssetDialog.dateBeforePurchase', { date: formatDate(asset.purchaseDate) })
+        : proceedsCents > 0 && !proceedsAccountId ? t('disposeAssetDialog.chooseMoneyAccount')
+          : gainLoss !== 0 && !gainLossAccountId ? t('disposeAssetDialog.chooseGainLossAccount')
+            : !asset.assetAccountId && !assetAccountId ? t('disposeAssetDialog.chooseAssetAccount') : '';
 
   const submit = async () => {
+    if (savingRef.current || validation) return;
+    savingRef.current = true;
     setSaving(true);
     try {
       const data = await runCommand<{ gainLossCents?: number }>({
@@ -89,11 +101,18 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
           ...(share ? { portionPercent: percent } : {}),
         },
       });
-      toast.success(`${share ? `${percent}% of ` : ''}${asset.name} ${proceedsCents > 0 ? 'sold' : 'scrapped'}${data.gainLossCents ? `: ${data.gainLossCents > 0 ? 'gain' : 'loss'} of ${formatCurrency(Math.abs(data.gainLossCents), currency)}` : ''}`);
+      const base = share
+        ? t(proceedsCents > 0 ? 'disposeAssetDialog.partOfSold' : 'disposeAssetDialog.partOfScrapped', { percent, name: asset.name })
+        : t(proceedsCents > 0 ? 'disposeAssetDialog.soldName' : 'disposeAssetDialog.scrappedName', { name: asset.name });
+      const outcome = data.gainLossCents
+        ? ` ${t(data.gainLossCents > 0 ? 'disposeAssetDialog.gainDisposal' : 'disposeAssetDialog.lossDisposal', { amount: formatCurrency(Math.abs(data.gainLossCents), currency) })}`
+        : '';
+      toast.success(`${base}${outcome}`);
       onClose();
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -103,7 +122,7 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('disposeAssetDialog.sellScrap', { name: asset.name })}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('assetLabels.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} aria-label={t('assetLabels.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -115,7 +134,10 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
             </div>
             <div>
               <label htmlFor="dispose-received" className="block font-semibold text-[var(--text)] mb-1">{t('disposeAssetDialog.amountReceived0IfScrapped')}</label>
-              <input id="dispose-received" inputMode="decimal" value={received} onChange={e => setReceived(e.target.value)} className={`input-field ${field} font-mono`} />
+              <div className="flex items-center gap-1">
+                <input id="dispose-received" inputMode="decimal" value={received} onChange={e => setReceived(e.target.value)} className={`input-field ${field} font-mono`} />
+                <span className="text-xs text-[var(--muted)]">{currency}</span>
+              </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -166,9 +188,10 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
             <>{gainLoss === 0 ? t('disposeAssetDialog.noGainLoss') : t(gainLoss > 0 ? 'disposeAssetDialog.gainDisposal' : 'disposeAssetDialog.lossDisposal', { amount: formatCurrency(Math.abs(gainLoss), currency) })}</>
             {share && <> {t('disposeAssetDialog.costStaysRegister', { amount: formatCurrency(share.remainingCostCents, currency) })}</>}
           </p>
+          {validation && <p role="alert" className="text-[var(--neg)]">{validation}</p>}
           <div className="flex justify-end gap-3 pt-1">
-            <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('constructionActions.cancel')}</button>
-            <button type="button" disabled={saving || !validDate || Boolean(partProblem) || receivedProblem} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-50">
+            <button type="button" disabled={saving} aria-busy={saving} onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('constructionActions.cancel')}</button>
+            <button type="button" disabled={saving || Boolean(validation) || Boolean(partProblem) || receivedProblem} aria-busy={saving} onClick={() => void submit()} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-50">
               {saving ? t('disposeAssetDialog.posting') : proceedsCents > 0 ? t('disposeAssetDialog.recordSale') : t('disposeAssetDialog.recordAsScrapped')}
             </button>
           </div>

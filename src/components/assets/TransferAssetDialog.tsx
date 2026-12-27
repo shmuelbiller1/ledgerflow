@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -10,7 +10,7 @@ import { ensureDimensionNodesInMap } from '../../lib/dimensionNodeActions';
 import { displayDimensionName, resolveDimensionLabel } from '../../lib/dimensionUtils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { LineLabels } from '../common/LineLabels';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import type { ChartAccount, FixedAsset } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -69,12 +69,14 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
     return `${named ? displayDimensionName(named) : axis}: ${resolveDimensionLabel(nodes, axis, v)}`;
   }).join(', ');
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const dirty = date !== today
     || location !== initialLocation
     || assetAccountId !== initialAssetAccountId
     || accumulatedAccountId !== accumulatedNow
     || relabelled;
-  const requestClose = useGuardedClose(dirty, t('transferAssetDialog.assetTransfer'), onClose, true);
+  const guardedClose = useGuardedClose(dirty, t('transferAssetDialog.assetTransfer'), onClose, true);
+  const requestClose = () => { if (saving || savingRef.current) return; guardedClose(); };
   const { dialogProps, titleId } = useDialog(requestClose, true);
 
   const ref = (id: string) => { const a = byId.get(id); return a ? { id: a.id, name: a.name } : undefined; };
@@ -87,8 +89,20 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
   const summary = describeTransfer(asset.name, change);
   const lines = transferLines(asset.purchasePriceCents || 0, asset.accumulatedDepreciationCents || 0,
     { asset: change.fromAsset, accumulated: change.fromAccumulated }, { asset: change.toAsset, accumulated: change.toAccumulated });
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const dateNotFuture = date <= today;
+  const dateNotBeforePurchase = !asset.purchaseDate || date >= asset.purchaseDate.slice(0, 10);
+  const toAssetId = assetAccountId || asset.assetAccountId || '';
+  const toAccumulatedId = accumulatedAccountId || accumulatedNow;
+  const sameAccounts = Boolean(toAssetId && toAccumulatedId && toAssetId === toAccumulatedId);
+  const validation = !validDate ? t('transferAssetDialog.chooseDay')
+    : !dateNotFuture ? t('transferAssetDialog.dateInFuture')
+      : !dateNotBeforePurchase ? t('transferAssetDialog.dateBeforePurchase', { date: formatDate(asset.purchaseDate) })
+        : sameAccounts ? t('transferAssetDialog.sameAccounts') : '';
 
   const submit = async () => {
+    if (savingRef.current || validation) return;
+    savingRef.current = true;
     setSaving(true);
     try {
       const dimensions = relabelled ? (await ensureDimensionNodesInMap(labels)) || {} : undefined;
@@ -108,6 +122,7 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -117,7 +132,7 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('transferAssetDialog.move', { name: asset.name })}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('assetLabels.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} aria-label={t('assetLabels.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -166,9 +181,10 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
           <p role="status" className="text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">
             {!summary ? t('transferAssetDialog.nothingChangesYet') : relabelled ? t('transferAssetDialog.postedLabels', { summary }) : t(lines.length ? 'transferAssetDialog.postedDay' : 'transferAssetDialog.nothingPostedOnlyPlaceChanges', { summary, filter: andList(lines.filter(l => l.amountCents > 0).map(l => t('transferAssetDialog.into', { amount: formatCurrency(l.amountCents, currency), accountName: l.accountName }))) })}
           </p>
+          {validation && <p role="alert" className="text-[var(--neg)]">{validation}</p>}
           <div className="flex justify-end gap-3 pt-1">
-            <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('constructionActions.cancel')}</button>
-            <button type="button" disabled={saving || !summary || !/^\d{4}-\d{2}-\d{2}$/.test(date)} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--text)] text-[var(--ink)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
+            <button type="button" disabled={saving} aria-busy={saving} onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('constructionActions.cancel')}</button>
+            <button type="button" disabled={saving || !summary || Boolean(validation)} aria-busy={saving} onClick={() => void submit()} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--text)] text-[var(--ink)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('transferAssetDialog.moving') : t('transferAssetDialog.move2')}
             </button>
           </div>

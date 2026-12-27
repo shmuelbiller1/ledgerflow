@@ -18,11 +18,11 @@ import { getSupabase } from '../lib/db/client';
 import type { FixedAsset, Transaction } from '../types';
 
 const asset = (id: string, name: string, extra: Partial<FixedAsset>) => ({
-  id, uid: 'u', workspaceId: 'w', name, purchaseDate: '2025-01-01', purchasePriceCents: 1_200_000, salvageValueCents: 0, usefulLifeYears: 5,
+  id, uid: 'u', workspaceId: 'component-workspace', name, purchaseDate: '2025-01-01', purchasePriceCents: 1_200_000, salvageValueCents: 0, usefulLifeYears: 5,
   depreciationMethod: 'straight-line', accumulatedDepreciationCents: 0, status: 'active', createdAt: '2025-01-01', ...extra,
 }) as FixedAsset;
 const run = (id: string, month: string, assets: Array<[string, number]>, extra: Partial<Transaction> = {}) => ({
-  id, date: `${month}-28`, status: 'completed', type: 'actual', lines: [],
+  id, workspaceId: 'component-workspace', date: `${month}-28`, status: 'completed', type: 'actual', lines: [],
   metadata: { type: 'depreciation-run', month, assets: assets.map(([assetId, amountCents]) => ({ assetId, amountCents })) }, ...extra,
 }) as unknown as Transaction;
 // the van came with 1,000.00 already depreciated; three runs, one of them undone

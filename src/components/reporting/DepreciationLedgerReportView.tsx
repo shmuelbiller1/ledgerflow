@@ -6,6 +6,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { useServerDepreciationLedger } from '../../hooks/useServerAssetRegister';
+import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { RangeReportSourceNote } from './RangeReportSourceNote';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -38,8 +39,9 @@ export default function DepreciationLedgerReportView() {
   const ready = current && health.ready;
   const [from, setFrom] = useState(`${getLocalDateISO().slice(0, 4)}-01-01`);
   const [to, setTo] = useState(getLocalDateISO());
+  const valid = validCustomReportPeriod({ startDate: from, endDate: to });
   // L-123 step 4h: with the loaded assets or entries capped, the ledger comes from the server (every asset and run)
-  const ledger = useServerDepreciationLedger(from, to, ready && from <= to);
+  const ledger = useServerDepreciationLedger(from, to, ready && valid);
   const rows = ledger?.rows || [];
   const sum = (k: 'costCents' | 'openingCents' | 'periodCents' | 'soldCents' | 'closingCents' | 'bookValueCents') => rows.reduce((s, r) => s + r[k], 0);
   const partsSold = rows.some(r => r.soldCents); // the column only appears when there is something in it
@@ -55,15 +57,16 @@ export default function DepreciationLedgerReportView() {
       </div>
       {ledger && !ledger.pending && <RangeReportSourceNote source={ledger.source} testId="depreciation-ledger-source" what={reportText('r.these-figures', 'these figures')} />}
       {ready && ledger?.source !== 'server' && <CappedCollectionsNote testId="depreciation-ledger-capped" keys={['assets', 'transactions']} what={reportText('r.this-ledger', 'this ledger')} />}
-      {from > to && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
+      {!valid && <p role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.choose-a-valid-date', 'Choose a valid date.')}</p>}
+      {valid && from > to && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
       {current && <ScreenDataNotice failedKeys={health.failedKeys} message={health.message} onRetry={health.retry} what={reportText('r.this-ledger', 'this ledger')} />}
       {(!current || (!health.failedKeys.length && (loading || !health.ready || ledger?.pending))) && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
-      {ready && from <= to && !ledger?.pending && ledger?.source !== 'loaded-incomplete' && rows.length === 0 && <ReportEmptyState
+      {ready && valid && !ledger?.pending && ledger?.source !== 'loaded-incomplete' && rows.length === 0 && <ReportEmptyState
         title={reportText('r.no-fixed-assets-in-this-period', 'No fixed assets in this period.')}
         description={reportText('r.add-a-fixed-asset-in-fixed-assets-and-its-mon', 'Add a fixed asset in Fixed Assets; its monthly depreciation runs then appear here for the period you choose.')}
       />}
-      {ready && from <= to && !ledger?.pending && rows.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
+      {ready && valid && !ledger?.pending && rows.length > 0 && (
+        <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3" role="region" tabIndex={0} aria-label={reportText('r.asset-depreciation-ledger', 'Asset depreciation ledger')}>
           <RowTable
             rowClassName="border-b border-[var(--line)]/50"
             caption={(<>{reportText('r.depreciation-posted-by-the-monthly-runs-in-force', 'Depreciation posted by the monthly runs (in force), and what each asset came with before its first run.')}</>)}
