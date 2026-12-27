@@ -60,6 +60,8 @@ export interface IntegrationSyncAdapter {
     pageSize: number;
     /** The books' currency (upper case), or '' when the workspace never set one. */
     bookCurrency?: string;
+    /** True during a preview: writes nothing, so an adapter may show records that depend on earlier records of the same pass. */
+    dryRun?: boolean;
   }): Promise<IntegrationSyncPage>;
   fetchEntity?(params: {
     db: Firestore;
@@ -378,7 +380,7 @@ export async function previewIntegrationConnectionSync(
   for (let p = 0; p < maxPages; p++) {
     let page: Awaited<ReturnType<IntegrationSyncAdapter['pullPage']>>;
     try {
-      page = await adapter.pullPage({ db, connection: decrypted.connection, credentials: decrypted.credentials, cursor, pageSize, bookCurrency });
+      page = await adapter.pullPage({ db, connection: decrypted.connection, credentials: decrypted.credentials, cursor, pageSize, bookCurrency, dryRun: true });
     } catch (err) {
       if (isOAuthReauthError(err)) return { kind: 'reauth_required', connection: decrypted.connection };
       throw err;

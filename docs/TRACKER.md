@@ -437,7 +437,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] BJ-01 SOC 2 evidence export
 - [ ] BJ-07 Breach notification
 - [ ] BJ-10 ISO 27001 mapping
-- [ ] BK-02 QBO API import
+- [x] BK-02 QBO API import — **27 Dec (SteadyEntry, second agent)**: QuickBooks Online API import (accounts, customers, vendors, items, invoices, bills, payments; preview first; second import skips everything linked). See `docs/QUICKBOOKS_ONLINE_IMPORT.md`.
 - [x] BK-03 Wave import — **10 Oct (Claude)**: Wave's customers, vendors, items and chart of accounts exports import with their columns and account types recognised (CE-09). Its transactions: fixed in #1935 (1a4138ae5); no real file of this program was at hand, so its column names come from what is known of them.
 - [x] BK-04 FreshBooks import — 22 Dec check (AI #1): clients, vendors and items import (95619267, 11 Oct). Its transactions: fixed in #1935 (1a4138ae5); no real file of this program was at hand, so its column names come from what is known of them.
 - [x] BL-02 Spam complaints — 22 Dec check (AI #1): built: complaints from the provider are logged and that address is skipped (`emailRoutes.ts`, `documentEmailService.ts`)

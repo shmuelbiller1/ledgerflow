@@ -14,6 +14,27 @@ removed from this list.
 
 Last updated: 2026-12-27 (your twelve answers of 27 Dec; finished sections moved to the archive).
 
+## 27 Dec — QuickBooks Online API import (OPEN-1209): what only you can decide
+
+The import is built and connects through Intuit's sign-in. These parts are left as questions instead of guesses:
+
+- [ ] Set up the Intuit Developer app (keys `QUICKBOOKS_CLIENT_ID`, `QUICKBOOKS_CLIENT_SECRET`, redirect URI
+  `<app>/api/v1/integrations/quickbooks/callback`, environment `production` or `sandbox`) in the server
+  settings. Intuit's accounting scope (`com.intuit.quickbooks.accounting`) also allows writes in QuickBooks;
+  this app only reads, but the scope itself cannot be made read-only. Is that acceptable?
+- [ ] Invoices in QuickBooks name items, not income accounts. Imported invoice lines post to the books' default
+  revenue account. Should each QuickBooks item be mapped to the income account it sells under instead?
+  *Default: default revenue account.*
+- [ ] QuickBooks tax codes and rates are not mapped. Any invoice or bill that carries tax is set aside for
+  review (`UNMAPPED_TAX_RATE`) and never posted with a guessed rate. Which rule should map QuickBooks tax codes
+  to LedgerFlow tax rates? *Default: refuse taxed documents until you say.*
+- [ ] The QuickBooks company's home currency must equal the books' currency; otherwise items, invoices, bills and
+  payments are refused and never converted. Is that the rule you want, or should the import use exchange rates?
+  *Default: same currency only.*
+- [ ] Item-based bill lines, unapplied or partly applied payments, opening stock quantities and credits/refunds
+  are not imported yet. Say if any of them is needed for the pilot.
+
+
 ## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
 
 - [ ] **Finding estimates:** Estimates is now in Sales, in the daily rail and on its own page. Does that settle the "could not find estimates" complaint, or do you want another way in?

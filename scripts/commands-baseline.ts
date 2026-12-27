@@ -236,6 +236,14 @@ export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
  * protocol whose local journal must follow the processor outcome, one vendor at a time. */
 export const PROVIDER_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
   {
+    file: 'src/areas/platform/routes.ts', route: '/api/v1/integrations/quickbooks/start',
+    why: 'OPEN-1209 starts an Intuit OAuth2 sign-in: stores a pending connection with a one-time hashed state and answers the Intuit sign-in address. It changes no book record, needs the owner or accountant role (checked by the route middleware), and no book command can own the external provider handshake.',
+  },
+  {
+    file: 'src/areas/platform/routes.ts', route: '/api/v1/integrations/quickbooks/disconnect',
+    why: 'OPEN-1209 disconnects a QuickBooks connection: tries a best-effort token revoke at Intuit, then deletes the stored tokens in the connection vault, keeping already imported records. This is an external integration consent lifecycle change, not a book record, and needs the owner or accountant role.',
+  },
+  {
     file: 'src/server/routes/publicFreeInvoiceRoutes.ts', route: '/',
     why: 'Public capability save for /make-invoice (job 1): an account-less person saves one detached free-invoice record behind a high-entropy token. There is no workspace, book, or signed-in actor for a command to run as, no posting or numbering, and the record expires. The route is rate-limited, hash-stores only the token, and never writes a workspace collection.',
   },
