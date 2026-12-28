@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T14:13:24.424Z",
+  "generatedAt": "2026-12-28T14:56:52.522Z",
   "issues": [
     {
       "number": 150,
@@ -3855,6 +3855,11 @@
           "id": "SF-56",
           "checked": false,
           "text": "SF-56 [P2] On the Tasks page and in Watching, \"Lead\" and \"Deal\" can be chosen but the list of records stays empty: `src/components/collaboration/recordChoices.ts` does not load them. Found in #2031. For AI #3."
+        },
+        {
+          "id": "SF-57",
+          "checked": false,
+          "text": "SF-57 [P3] Search finds nothing for words in alphabets other than Latin and Hebrew (Russian, Arabic, Japanese): `lf_search_fold` and `foldSearchText` keep only those letters. Found in #2026. For AI #3."
         }
       ]
     },
