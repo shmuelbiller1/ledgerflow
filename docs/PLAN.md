@@ -819,6 +819,8 @@ the last 1% and needs no spreadsheet.** So the screens are first for seeing, dec
 - **What is measured:** the share of bank lines and bills nobody had to touch (`computeNoTouchRate` counts bank lines today), how many entries of an
   agent a person changed afterwards, questions a week, and whether a tester can say after ten seconds how the business stands.
 - **Always a person:** moving money, sending tax forms, closing a year, giving access (§21). An agent may prepare them.
+- **The outside agent can do all of it, on the customer's own AI plan** (owner, 28 Dec): setting up the company and its labels first, then handing in files and the daily
+  round. No AI credits are taken for what it does. Flo does the same for people without an AI of their own (`docs/prompts/SETUP-FILES-ROUND.md`).
 - **One connection may reach several companies** (owner, 27 Dec). The person ticks them one by one on the sign-in page. Each keeps its own level,
   limits, drafts and stop button, a company added later is not included by itself, and an answer never mixes two.
 
