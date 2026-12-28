@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { runCommand } from '../../../lib/runCommand';
 import { formatDate, workspaceToday } from '../../../lib/utils';
-import { accountFamily, entriesRequests, type OwnPagePart } from '../../../lib/ownPages';
+import { entriesRequests, figureAccounts, type OwnPagePart } from '../../../lib/ownPages';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import type { ReportColumnSpec, ReportOutput, ReportRow } from '../../../server/reports/registry';
@@ -24,8 +24,7 @@ export function OwnPageEntriesPanel({ part, accountId, workspaceId, fiscalStart,
   const page = useArea(ownPagesWords);
   const accounts = useLedgerStore(s => s.accounts);
   const requests = useMemo(() => {
-    const family = accountFamily(accounts, accountId);
-    return entriesRequests(part, family, workspaceId, workspaceToday(), fiscalStart || 1);
+    return entriesRequests(part, figureAccounts(part.report, accountId, accounts), workspaceId, workspaceToday(), fiscalStart || 1);
   }, [part, accountId, accounts, workspaceId, fiscalStart]);
   const [round, setRound] = useState(0);
   const key = `${requests.map(request => request.path).join('|')}|${round}`;

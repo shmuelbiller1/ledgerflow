@@ -83,7 +83,7 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
     toast(t('ownPages.removed', { name: gone.name }), { action: { label: t('ownPages.undo'), onClick: () => { if (!result.undo()) setError(t('ownPages.notStored')); } } });
   };
   const copy = async (shown: OwnPage) => {
-    // a link carries the choices as they are on screen: the chosen house goes into the labels of every part that listens
+    // a link carries the choices as they are on screen: the chosen shop goes into the labels of every part that listens
     const linked = recipe ? linkedOwnPage(recipe, picks, nodes) : shown;
     try { await navigator.clipboard.writeText(ownPageLink(linked, workspaceId, window.location.href)); setNotice(t('ownPages.linkCopied')); }
     catch { setNotice(t('ownPages.linkNotCopied')); }

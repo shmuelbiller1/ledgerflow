@@ -1,40 +1,40 @@
 /**
- * Personal pages, step 6 ("Keep this"): one small fictional business with five houses, for the tests.
+ * Personal pages, step 6 ("Keep this"): one small fictional business with five shops, for the tests.
  *
- * Five Property values, one Electricity account, rent and electricity for last year and this year, two unpaid
- * contractor bills, and one split electricity entry shared between two houses. The second business uses Project
- * instead of Property. Nothing here touches a real workspace: the tests seed it into the test database only.
+ * Five Location values, one Electricity account, sales and electricity for last year and this year, two unpaid
+ * contractor bills, and one split electricity entry shared between two shops. The second business uses Project
+ * instead of Location. Nothing here touches a real workspace: the tests seed it into the test database only.
  */
 import type { Bill, ChartAccount, DimensionNode, Transaction, Vendor } from '../../types';
 
-export interface FiveHouse {
+export interface FiveShop {
   id: string;
   name: string;
 }
 
-export const FIVE_HOUSES: readonly FiveHouse[] = [
-  { id: 'alder', name: 'Alder House' },
-  { id: 'birch', name: 'Birch House' },
-  { id: 'cedar', name: 'Cedar House' },
-  { id: 'dogwood', name: 'Dogwood House' },
-  { id: 'elm', name: 'Elm House' },
+export const FIVE_SHOPS: readonly FiveShop[] = [
+  { id: 'alder', name: 'Alder Shop' },
+  { id: 'birch', name: 'Birch Shop' },
+  { id: 'cedar', name: 'Cedar Shop' },
+  { id: 'dogwood', name: 'Dogwood Shop' },
+  { id: 'elm', name: 'Elm Shop' },
 ];
 
-/** Two units under Alder House, used by the real-report hierarchy test. */
-export const ALDER_UNITS: readonly FiveHouse[] = [
+/** Two units under Alder Shop, used by the real-report hierarchy test. */
+export const ALDER_UNITS: readonly FiveShop[] = [
   { id: 'alder-unit-1', name: 'Unit 1' },
   { id: 'alder-unit-2', name: 'Unit 2' },
 ];
 
-/** Monthly rent and electricity per house, in the books' minor units (cents / fils / yen). */
-const RENT: Record<string, number> = { alder: 210_000, birch: 245_000, cedar: 185_000, dogwood: 310_000, elm: 275_000 };
+/** Monthly sales and electricity per shop, in the books' minor units (cents / fils / yen). */
+const SALES: Record<string, number> = { alder: 210_000, birch: 245_000, cedar: 185_000, dogwood: 310_000, elm: 275_000 };
 const ELECTRICITY: Record<string, number> = { alder: 15_400, birch: 21_200, cedar: 11_800, dogwood: 26_300, elm: 18_600 };
 
-const PROPERTY_ACCOUNTS: ChartAccount[] = [
-  { id: 'house-bank', code: '1000', name: 'Bank', type: 'asset', subtype: 'bank', balanceCents: 0 },
-  { id: 'house-income', code: '4000', name: 'Rent income', type: 'income', subtype: 'sales', balanceCents: 0 },
-  { id: 'house-electricity', code: '5100', name: 'Electricity', type: 'expense', subtype: 'utilities', balanceCents: 0 },
-  { id: 'house-repairs', code: '5200', name: 'Repairs', type: 'expense', subtype: 'maintenance', balanceCents: 0 },
+const SHOP_ACCOUNTS: ChartAccount[] = [
+  { id: 'shop-bank', code: '1000', name: 'Bank', type: 'asset', subtype: 'bank', balanceCents: 0 },
+  { id: 'shop-income', code: '4000', name: 'Sales income', type: 'income', subtype: 'sales', balanceCents: 0 },
+  { id: 'shop-electricity', code: '5100', name: 'Electricity', type: 'expense', subtype: 'utilities', balanceCents: 0 },
+  { id: 'shop-repairs', code: '5200', name: 'Repairs', type: 'expense', subtype: 'maintenance', balanceCents: 0 },
 ] as unknown as ChartAccount[];
 
 const PROJECT_ACCOUNTS: ChartAccount[] = [
@@ -63,7 +63,7 @@ function entry(workspaceId: string, id: string, date: string, description: strin
   } as unknown as Transaction;
 }
 
-export interface FiveHousesBooks {
+export interface FiveShopsBooks {
   workspaceId: string;
   currency: string;
   accounts: ChartAccount[];
@@ -81,62 +81,62 @@ export interface FiveHousesBooks {
   };
 }
 
-/** Rent and electricity for five houses in last year and this year, two unpaid contractor bills, one split entry. */
-export function fiveHousesBooks(currency: string, workspaceId = 'five-houses', withUnits = false): FiveHousesBooks {
+/** Sales and electricity for five shops in last year and this year, two unpaid contractor bills, one split entry. */
+export function fiveShopsBooks(currency: string, workspaceId = 'five-shops', withUnits = false): FiveShopsBooks {
   const transactions: Transaction[] = [];
   let seq = 1;
   for (const year of [2025, 2026]) {
     for (let month = 1; month <= 12; month++) {
       const date = `${monthOf(year, month)}-05`;
-      for (const house of FIVE_HOUSES) {
+      for (const shop of FIVE_SHOPS) {
         if (year === 2026 && month === 12) continue;
         const id = `fh-${seq++}`;
-        transactions.push(entry(workspaceId, id, date, `Rent ${house.name} ${monthOf(year, month)}`, currency, [
-          { accountId: 'house-bank', amountCents: RENT[house.id] },
-          { accountId: 'house-income', amountCents: -RENT[house.id], dimensions: { property: house.id }, description: `Rent ${house.name}` },
+        transactions.push(entry(workspaceId, id, date, `Sales ${shop.name} ${monthOf(year, month)}`, currency, [
+          { accountId: 'shop-bank', amountCents: SALES[shop.id] },
+          { accountId: 'shop-income', amountCents: -SALES[shop.id], dimensions: { location: shop.id }, description: `Sales ${shop.name}` },
         ]));
       }
-      // Electricity for each house, paid from the bank. In March 2026 one bill is shared between two houses.
-      for (const house of FIVE_HOUSES) {
+      // Electricity for each shop, paid from the bank. In March 2026 one bill is shared between two shops.
+      for (const shop of FIVE_SHOPS) {
         if (year === 2026 && (month === 3 || month === 12)) continue;
         const id = `fh-${seq++}`;
-        transactions.push(entry(workspaceId, id, `${monthOf(year, month)}-12`, `Electricity ${house.name} ${monthOf(year, month)}`, currency, [
-          { accountId: 'house-electricity', amountCents: ELECTRICITY[house.id], dimensions: { property: house.id }, description: `Electricity ${house.name}` },
-          { accountId: 'house-bank', amountCents: -ELECTRICITY[house.id] },
+        transactions.push(entry(workspaceId, id, `${monthOf(year, month)}-12`, `Electricity ${shop.name} ${monthOf(year, month)}`, currency, [
+          { accountId: 'shop-electricity', amountCents: ELECTRICITY[shop.id], dimensions: { location: shop.id }, description: `Electricity ${shop.name}` },
+          { accountId: 'shop-bank', amountCents: -ELECTRICITY[shop.id] },
         ]));
       }
       if (month === 3) {
-        // one split electricity entry shared 3:2 between Alder House and Cedar House
+        // one split electricity entry shared 3:2 between Alder Shop and Cedar Shop
         const total = 42_000;
         transactions.push(entry(workspaceId, `fh-split-${year}`, `${monthOf(year, month)}-14`, `Electricity shared ${monthOf(year, month)}`, currency, [
-          { accountId: 'house-electricity', amountCents: total, dimensions: { property: 'alder' },
-            splitAllocations: [{ dimensions: { property: 'alder' }, weight: 0.6 }, { dimensions: { property: 'cedar' }, weight: 0.4 }],
+          { accountId: 'shop-electricity', amountCents: total, dimensions: { location: 'alder' },
+            splitAllocations: [{ dimensions: { location: 'alder' }, weight: 0.6 }, { dimensions: { location: 'cedar' }, weight: 0.4 }],
             description: 'Electricity shared Alder/Cedar' },
-          { accountId: 'house-bank', amountCents: -total },
+          { accountId: 'shop-bank', amountCents: -total },
         ]));
       }
     }
   }
-  // One repair paid in 2025 per house, so repairs have last-year figures too.
-  for (const house of FIVE_HOUSES) {
-    const amount = 40_000 + house.id.length * 5_000;
-    transactions.push(entry(workspaceId, `fh-repair-${house.id}`, '2025-06-18', `Repair ${house.name}`, currency, [
-      { accountId: 'house-repairs', amountCents: amount, dimensions: { property: house.id }, description: `Repair ${house.name}` },
-      { accountId: 'house-bank', amountCents: -amount },
+  // One repair paid in 2025 per shop, so repairs have last-year figures too.
+  for (const shop of FIVE_SHOPS) {
+    const amount = 40_000 + shop.id.length * 5_000;
+    transactions.push(entry(workspaceId, `fh-repair-${shop.id}`, '2025-06-18', `Repair ${shop.name}`, currency, [
+      { accountId: 'shop-repairs', amountCents: amount, dimensions: { location: shop.id }, description: `Repair ${shop.name}` },
+      { accountId: 'shop-bank', amountCents: -amount },
     ]));
   }
   if (withUnits) {
     for (const year of [2025, 2026]) {
       for (const [index, unit] of ALDER_UNITS.entries()) {
-        const rent = index === 0 ? 55_000 : 70_000;
+        const sale = index === 0 ? 55_000 : 70_000;
         const electricity = index === 0 ? 4_500 : 6_200;
-        transactions.push(entry(workspaceId, `fh-unit-rent-${unit.id}-${year}`, `${year}-07-15`, `Rent ${unit.name} ${year}`, currency, [
-          { accountId: 'house-bank', amountCents: rent },
-          { accountId: 'house-income', amountCents: -rent, dimensions: { property: unit.id }, description: `Rent ${unit.name}` },
+        transactions.push(entry(workspaceId, `fh-unit-sale-${unit.id}-${year}`, `${year}-07-15`, `Sales ${unit.name} ${year}`, currency, [
+          { accountId: 'shop-bank', amountCents: sale },
+          { accountId: 'shop-income', amountCents: -sale, dimensions: { location: unit.id }, description: `Sales ${unit.name}` },
         ]));
         transactions.push(entry(workspaceId, `fh-unit-power-${unit.id}-${year}`, `${year}-08-15`, `Electricity ${unit.name} ${year}`, currency, [
-          { accountId: 'house-electricity', amountCents: electricity, dimensions: { property: unit.id }, description: `Electricity ${unit.name}` },
-          { accountId: 'house-bank', amountCents: -electricity },
+          { accountId: 'shop-electricity', amountCents: electricity, dimensions: { location: unit.id }, description: `Electricity ${unit.name}` },
+          { accountId: 'shop-bank', amountCents: -electricity },
         ]));
       }
     }
@@ -159,11 +159,11 @@ export function fiveHousesBooks(currency: string, workspaceId = 'five-houses', w
   const secondId = 'second-business';
   const secondTx: Transaction[] = [];
   let projectSeq = 1;
-  const projectRent: Record<string, number> = { 'p-alpha': 320_000, 'p-beta': 175_000 };
+  const projectSales: Record<string, number> = { 'p-alpha': 320_000, 'p-beta': 175_000 };
   for (const year of [2025, 2026]) {
     for (let month = 1; month <= 12; month++) {
       for (const project of ['p-alpha', 'p-beta']) {
-        const amount = projectRent[project];
+        const amount = projectSales[project];
         secondTx.push(entry(secondId, `b2-${projectSeq++}`, `${monthOf(year, month)}-09`, `Project fee ${project} ${monthOf(year, month)}`, currency, [
           { accountId: 'proj-bank', amountCents: amount },
           { accountId: 'proj-income', amountCents: -amount, dimensions: { project }, description: `Project fee ${project}` },
@@ -178,9 +178,9 @@ export function fiveHousesBooks(currency: string, workspaceId = 'five-houses', w
   }
 
   return {
-    workspaceId, currency, accounts: PROPERTY_ACCOUNTS, dimensionNodes: [
-      ...FIVE_HOUSES.map(house => ({ id: house.id, dimensionId: 'property', description: house.name, status: 'active' as const })),
-      ...(withUnits ? ALDER_UNITS.map(unit => ({ id: unit.id, dimensionId: 'property', description: unit.name, status: 'active' as const, parentId: 'alder' })) : []),
+    workspaceId, currency, accounts: SHOP_ACCOUNTS, dimensionNodes: [
+      ...FIVE_SHOPS.map(shop => ({ id: shop.id, dimensionId: 'location', description: shop.name, status: 'active' as const })),
+      ...(withUnits ? ALDER_UNITS.map(unit => ({ id: unit.id, dimensionId: 'location', description: unit.name, status: 'active' as const, parentId: 'alder' })) : []),
     ],
     transactions, vendors: [vendor], bills,
     secondBusiness: {
@@ -194,23 +194,23 @@ export function fiveHousesBooks(currency: string, workspaceId = 'five-houses', w
   };
 }
 
-/** The page Flo offers for the houses: electricity, income and profit (compared with last year) and unpaid contractors. */
-export const FIVE_HOUSES_PAGE = {
-  name: 'My houses',
+/** The page Flo offers for the shops: electricity, income and profit (compared with last year) and unpaid contractors. */
+export const FIVE_SHOPS_PAGE = {
+  name: 'My shops',
   choices: [
-    { id: 'house', name: 'House', value: 'alder', sets: 'label', label: 'property' },
+    { id: 'shop', name: 'Shop', value: 'alder', sets: 'label', label: 'location' },
     { id: 'when', name: 'When', values: ['this-year', 'this-month', 'last-year'], value: 'this-year', sets: 'period' },
     { id: 'against', name: 'Compare with', values: ['none', 'previous', 'lastYear'], value: 'lastYear', sets: 'compare' },
   ],
   bricks: [
-    { id: 'electricity', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: 'house-electricity', listensTo: ['house', 'when', 'against'] },
-    { id: 'income', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: 'house-income', listensTo: ['house', 'when', 'against'] },
-    { id: 'profit', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', listensTo: ['house', 'when', 'against'] },
+    { id: 'electricity', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: 'shop-electricity', listensTo: ['shop', 'when', 'against'] },
+    { id: 'income', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: 'shop-income', listensTo: ['shop', 'when', 'against'] },
+    { id: 'profit', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', listensTo: ['shop', 'when', 'against'] },
     { id: 'bills', report: 'ap-aging-summary', period: 'this-year', vendor: 'vendor-contractor', listensTo: ['when'] },
   ],
 } as const;
 
-/** The same page for the second business, with Project in place of Property. */
+/** The same page for the second business, with Project in place of Location. */
 export const PROJECT_PAGE = {
   name: 'My projects',
   choices: [

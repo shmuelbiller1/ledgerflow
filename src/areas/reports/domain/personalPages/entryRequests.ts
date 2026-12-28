@@ -21,6 +21,23 @@ export function accountFamily(accounts: ReadonlyArray<{ id: string; parentId?: s
   return out;
 }
 
+/** Reports whose account row adds the accounts under it to its figure. Checked against every account-row report; none today:
+ * profit-and-loss, balance-sheet, trial-balance, general-ledger and budget-vs-actual each hold the account's own postings. */
+export const ACCOUNT_FAMILY_ROW_REPORTS: readonly string[] = [];
+/** The accounts behind one account row: only the account itself unless that report really adds the accounts under it. */
+export function figureAccounts(report: string, accountId: string, accounts: ReadonlyArray<{ id: string; parentId?: string }>): string[] {
+  return ACCOUNT_FAMILY_ROW_REPORTS.includes(report) ? accountFamily(accounts, accountId) : [accountId];
+}
+
+/** Reports whose party rows are customers, and reports whose party rows are vendors. A list, never a pattern on the name. */
+export const CUSTOMER_PARTY_REPORTS: readonly string[] = ['ar-aging-summary', 'open-invoices', 'sales-by-customer'];
+export const VENDOR_PARTY_REPORTS: readonly string[] = ['ap-aging-summary', 'open-bills', 'expenses-by-vendor'];
+export function partyRecordType(report: string): 'customer' | 'vendor' | null {
+  if (CUSTOMER_PARTY_REPORTS.includes(report)) return 'customer';
+  if (VENDOR_PARTY_REPORTS.includes(report)) return 'vendor';
+  return null;
+}
+
 export interface EntryPeriod { startDate?: string; endDate: string }
 export interface OwnPageEntryRequest { path: string; period: EntryPeriod; accountId: string; which: 'now' | 'earlier' }
 
@@ -42,7 +59,7 @@ export function entriesRequest(part: OwnPagePart, accountId: string, workspaceId
   return { path: entriesPath(part, accountId, period, workspaceId), period };
 }
 
-/** The entries behind a figure: every account in its family, now and (with a comparison) in the earlier period. */
+/** The entries behind a figure: the requested accounts, now and (with a comparison) in the earlier period. */
 export function entriesRequests(part: OwnPagePart, accountIds: readonly string[], workspaceId: string, today: string, fiscalStart = 1): OwnPageEntryRequest[] {
   const report = OWN_PAGE_REPORTS[part.report];
   const full = ownPagePeriod(part.period, today, fiscalStart);

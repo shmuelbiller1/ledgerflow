@@ -20,7 +20,7 @@ export {
   brickPartWithChoices, checkChoice, choiceLabelConflict, labelChoiceProblem, labelChoiceValues, pickedChoiceValue,
 } from './choices';
 export type { LabelTreeNode } from './choices';
-export { accountFamily, entriesRequest, entriesRequests } from './entryRequests';
+export { accountFamily, ACCOUNT_FAMILY_ROW_REPORTS, CUSTOMER_PARTY_REPORTS, figureAccounts, partyRecordType, VENDOR_PARTY_REPORTS, entriesRequest, entriesRequests } from './entryRequests';
 export type { EntryPeriod, OwnPageEntryRequest } from './entryRequests';
 
 // --- what a report can do
@@ -650,7 +650,7 @@ export function recipeProblems(recipe: PageRecipe, context?: RecipeContext): { b
   return recipe.bricks.flatMap(brick => { const problem = brickProblem(brick, context); return problem ? [{ brick, problem }] : []; });
 }
 
-/** The old page form with the choices as they are on screen, so a link carries the chosen house in its labels. */
+/** The old page form with the choices as they are on screen, so a link carries the chosen shop in its labels. */
 export function linkedOwnPage(recipe: PageRecipe, picks: Readonly<Record<string, string>> = {}, nodes?: Parameters<typeof brickPartWithChoices>[3]): OwnPage {
   const parts = recipe.bricks.flatMap((brick): OwnPagePart[] => {
     const part = brickPartWithChoices(brick, recipe.choices, picks, nodes);

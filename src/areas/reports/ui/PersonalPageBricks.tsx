@@ -3,9 +3,10 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { useUIStore } from '../../../stores/useUIStore';
 import { useOwnPageWords } from '../../../components/reporting/ownPages/useOwnPageWords';
 import {
-  brickPartWithChoices, choiceLabelConflict, LABEL_ALL_VALUE, labelChoiceProblem, labelChoiceValues, pickedChoiceValue,
+  brickPartWithChoices, choiceLabelConflict, LABEL_ALL_VALUE, labelChoiceProblem, labelChoiceValues, partyRecordType, pickedChoiceValue,
   type MovingPeriod, type PageRecipe, type RecipeBrick, type RecipeChoice,
 } from '../../../lib/ownPages';
+import { reportFilterLabels } from '../../../lib/dimensionUtils';
 import { OwnPagePartView } from '../../../components/reporting/ownPages/OwnPagePartView';
 import { OwnPageEntriesPanel } from './OwnPageEntriesPanel';
 import { useValuesWithProjects } from './useLabelValues';
@@ -44,7 +45,7 @@ function Brick({ brick, recipe, picks, workspaceId }: {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const nodes = useValuesWithProjects(true);
   const [entries, setEntries] = useState<{ part: NonNullable<ReturnType<typeof brickPartWithChoices>>; accountId: string } | null>(null);
-  const dimensions = (Array.isArray(workspace?.dimensions) ? workspace.dimensions : []) as Array<{ id: string }>;
+  const dimensions: ReadonlyArray<{ id: string }> = reportFilterLabels(Array.isArray(workspace?.dimensions) ? workspace.dimensions : undefined);
   const listened = (brick.listensTo ?? []).map(id => recipe.choices.find(choice => choice.id === id)).filter((choice): choice is RecipeChoice => Boolean(choice));
   const choiceProblem = listened.map(choice => ({ choice, problem: labelChoiceProblem(choice, dimensions, nodes, picks) }))
     .find((item): item is { choice: RecipeChoice; problem: 'unknown-label' | 'missing-value' } => item.problem !== null);
@@ -76,7 +77,10 @@ function Brick({ brick, recipe, picks, workspaceId }: {
             return;
           }
           if (target.kind === 'transaction') openRecord({ type: 'transaction', id: target.targetId });
-          else if (target.kind === 'party') openRecord({ type: /(^|-)ar-|open-invoices|receivable/.test(part.report) ? 'customer' : 'vendor', id: target.targetId });
+          else if (target.kind === 'party') {
+            const partyType = partyRecordType(part.report);
+            if (partyType) openRecord({ type: partyType, id: target.targetId });
+          }
           else if (target.kind === 'document') openRecord({ type: 'document', id: target.targetId });
         }}
       />
@@ -86,7 +90,7 @@ function Brick({ brick, recipe, picks, workspaceId }: {
 }
 
 /**
- * A whole recipe as the person sees it: its named choices (House, When, Compare with) over the bricks that listen to
+ * A whole recipe as the person sees it: its named choices (Shop, When, Compare with) over the bricks that listen to
  * them. Used by My pages and by the offer preview so both show the same page and the same requests.
  */
 export function PersonalPageBricks({ recipe, workspaceId, picks: controlledPicks, onPick, choicesEnabled = true }: PersonalPageBricksProps) {
@@ -97,7 +101,7 @@ export function PersonalPageBricks({ recipe, workspaceId, picks: controlledPicks
   const [ownPicks, setOwnPicks] = useState<Record<string, string>>({});
   const picks = controlledPicks ?? ownPicks;
   const visibleChoices = useMemo(() => recipe.choices.filter(choice => recipe.bricks.some(brick => brick.listensTo?.includes(choice.id))), [recipe]);
-  const dimensions = (Array.isArray(workspace?.dimensions) ? workspace.dimensions : []) as Array<{ id: string }>;
+  const dimensions: ReadonlyArray<{ id: string }> = reportFilterLabels(Array.isArray(workspace?.dimensions) ? workspace.dimensions : undefined);
   const choose = (choiceId: string, value: string) => {
     if (onPick) onPick(choiceId, value);
     else setOwnPicks(previous => ({ ...previous, [choiceId]: value }));

@@ -11,6 +11,7 @@ import {
   type MovingPeriod, type PageRecipe, type RecipeBrick, type RecipeChoice, type RecipeContext,
 } from '../../../lib/ownPages';
 import { formatDate } from '../../../lib/utils';
+import { reportFilterLabels } from '../../../lib/dimensionUtils';
 import { PersonalPageBricks } from './PersonalPageBricks';
 import { useArea } from '../../../locales/useArea';
 import { ownPagesWords } from '../../../locales/areas/own-pages';
@@ -58,7 +59,7 @@ export function FloOwnPageOffer({ recipe, workspaceId }: { recipe: PageRecipe; w
   if (dismissed) return null;
   if (kept) return <p role="status" className="mt-3 rounded-lg border border-[var(--pos)]/30 p-3 text-sm text-[var(--text)]">{page('offerKept')}</p>;
 
-  const dimensions = (Array.isArray(workspace?.dimensions) ? workspace.dimensions : []) as Array<{ id: string }>;
+  const dimensions: ReadonlyArray<{ id: string }> = reportFilterLabels(Array.isArray(workspace?.dimensions) ? workspace.dimensions : undefined);
   const labelValues = nodes.length ? (() => {
     const values: Record<string, string[]> = {};
     for (const node of nodes) {
@@ -157,7 +158,7 @@ export function FloOwnPageOffer({ recipe, workspaceId }: { recipe: PageRecipe; w
                   }}
                   className="input-field mt-1 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
                   {!periodChoice && customPeriod && <option value="__custom__">{formatDate(customPeriod.startDate)} – {formatDate(customPeriod.endDate)}</option>}
-                  {OWN_PAGE_PERIODS.map(period => <option key={period} value={period}>{periodName(period)}</option>)}
+                  {(periodChoice ? periodChoice.values : OWN_PAGE_PERIODS).map(period => <option key={period} value={period}>{periodName(period as MovingPeriod)}</option>)}
                 </select>
               </label>
               {report?.compare && (
@@ -168,9 +169,9 @@ export function FloOwnPageOffer({ recipe, workspaceId }: { recipe: PageRecipe; w
                       else setBrick(brick.id, { compare: event.target.value as 'none' | 'previous' | 'lastYear' });
                     }}
                     className="input-field mt-1 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
-                    <option value="none">{page('compareNone')}</option>
-                    <option value="previous">{page('comparePrevious')}</option>
-                    <option value="lastYear">{page('compareLastYear')}</option>
+                    {(compareChoice ? compareChoice.values : ['none', 'previous', 'lastYear']).map(value => (
+                      <option key={value} value={value}>{value === 'previous' ? page('comparePrevious') : value === 'lastYear' ? page('compareLastYear') : page('compareNone')}</option>
+                    ))}
                   </select>
                 </label>
               )}

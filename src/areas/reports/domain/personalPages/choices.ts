@@ -136,7 +136,7 @@ function clauseValues(nodes: ReadonlyArray<LabelTreeNode> | undefined, labelId: 
 /**
  * Add a label choice to a brick's own labels, keeping both conditions. A picked value with values under it asks for
  * `A*`; a leaf stays `A`. The result is never wider than the brick's own filter: when the brick leaves out something
- * beneath the pick (`property!=A1`, pick `A`), both clauses stay; when one filter cannot say both, it does not fit.
+ * beneath the pick (`location!=A1`, pick `A`), both clauses stay; when one filter cannot say both, it does not fit.
  */
 function applyLabelChoice(labels: string, labelId: string, value: string, nodes?: ReadonlyArray<LabelTreeNode>): { labels: string } | null {
   if (value === LABEL_ALL_VALUE) return { labels };

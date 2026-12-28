@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useValuesWithProjects } from '../areas/reports/ui/useLabelValues';
+import { reportFilterLabels } from '../lib/dimensionUtils';
 import {
   ACCOUNT_ROW_REPORTS, OWN_PAGE_REPORTS, VENDOR_ROW_REPORTS, checkRecipe, legacyOwnPagesKey,
   newPageId, ownPagesKey, parseRecipeStore, recipeToOwnPage, recipeVersionFor, removeRecipe, restoreRecipe, withRecipe,
@@ -17,9 +18,10 @@ function recipeContextFor(workspaceId: string, nodes: ReturnType<typeof useValue
   const ledger = useLedgerStore.getState();
   const guest = Boolean(auth.isGuest && !auth.user);
   const ready = (key: 'accounts' | 'vendors') => guest || (needs.loadedWorkspaceId === workspaceId && needs.loaded[key] === true);
-  const dimensions = Array.isArray(workspace?.dimensions)
-    ? workspace!.dimensions.filter((d): d is { id: string } => typeof d?.id === 'string' && Boolean(d.id)).map(d => d.id)
+  const ownDimensions = Array.isArray(workspace?.dimensions)
+    ? workspace!.dimensions.filter((d): d is { id: string } => typeof d?.id === 'string' && Boolean(d.id))
     : undefined;
+  const dimensions = reportFilterLabels(ownDimensions).map(d => d.id);
   let labelValues: Record<string, string[]> | undefined;
   if (nodes.length) {
     labelValues = {};
@@ -144,6 +146,16 @@ export function useOwnPages(booksId?: string): {
   const key = ownPagesKey(uid, workspaceId);
   const oldKey = legacyOwnPagesKey(uid, workspaceId);
   const [revision, setRevision] = useState(0);
+  const ownPagesEvent = 'ledgerflow:own-pages-changed';
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const changed = (event: Event) => {
+      const detail = (event as CustomEvent<{ key?: string }>).detail;
+      if (!detail?.key || detail.key === key) setRevision(n => n + 1);
+    };
+    window.addEventListener(ownPagesEvent, changed);
+    return () => window.removeEventListener(ownPagesEvent, changed);
+  }, [key]);
   const store = useMemo(() => {
     void revision;
     const current = read(key);
@@ -155,6 +167,7 @@ export function useOwnPages(booksId?: string): {
   const write = useCallback((text: string): boolean => {
     try { localStorage.setItem(key, text); } catch { return false; }
     setRevision(n => n + 1);
+    if (typeof window !== 'undefined') window.dispatchEvent(new window.CustomEvent(ownPagesEvent, { detail: { key } }));
     return true;
   }, [key]);
   /** false: the browser refused it or the page does not pass the checks, so nothing was kept */
