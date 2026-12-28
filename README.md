@@ -1,32 +1,32 @@
-# 358,804 lines of live code
+# 359,516 lines of live code
 
-Counted after the last merge: 2026-12-28 21:09 UTC, [`2c3c018238`](https://github.com/shmuelbiller1/ledgerflow/commit/2c3c0182384a17891260d9327753ff001f389578). This page renews itself; reload it to see the newest figure.
+Counted after the last merge: 2026-12-28 23:54 UTC, [`e428a79381`](https://github.com/shmuelbiller1/ledgerflow/commit/e428a79381d12abd0fe5754d1352ea7bdcf7fb46). This page renews itself; reload it to see the newest figure.
 
-**Live** is the code the app really runs, in 2,719 files. Not in it: tests, documents, translations, data, tools, code written by a tool, comments and empty lines.
+**Live** is the code the app really runs, in 2,721 files. Not in it: tests, documents, translations, data, tools, code written by a tool, comments and empty lines.
 
 ![Live lines of code by day](chart.svg)
 
 | | Lines now | 1 day | 7 days | 30 days |
 |---|---:|---:|---:|---:|
-| **Live code** | 358,804 | +15,635 | +53,129 | +108,969 |
+| **Live code** | 359,516 | +11,150 | +43,484 | +109,681 |
 
 ## What the live code is
 
 | Part | Lines | Share |
 |---|---:|---:|
-| Screens | 147,282 | 41% |
-| Bookkeeping rules and shared code | 106,772 | 30% |
-| Server | 104,750 | 29% |
+| Screens | 147,580 | 41% |
+| Bookkeeping rules and shared code | 106,773 | 30% |
+| Server | 105,163 | 29% |
 
 ## Beside it, not in the figure
 
 | | Lines now | 1 day | 7 days | 30 days |
 |---|---:|---:|---:|---:|
-| Database (all updates since the start) | 7,430 | +590 | +2,078 | +3,962 |
-| Tests | 335,145 | +18,175 | +81,399 | +172,910 |
-| Tools and checks | 25,738 | +400 | +10,772 | +16,084 |
-| Written by a tool | 8,658 | +333 | +7,987 | +8,051 |
-| App code that nothing uses | 1,588 | +212 | +255 | +1,090 |
+| Database (all updates since the start) | 7,472 | +507 | +1,863 | +4,004 |
+| Tests | 336,070 | +9,005 | +74,717 | +173,835 |
+| Tools and checks | 25,738 | +236 | +10,024 | +16,084 |
+| Written by a tool | 8,688 | +304 | +8,005 | +8,081 |
+| App code that nothing uses | 1,588 | −88 | +385 | +1,090 |
 
 <details><summary>App code that nothing uses: 16 files</summary>
 
