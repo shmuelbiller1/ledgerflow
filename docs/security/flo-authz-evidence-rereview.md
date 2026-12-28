@@ -34,7 +34,7 @@ The records of four source files went stale. What changed in each, read line by 
 
 - `src/server/services/agentOperations.ts`: one more refused step, `autorule.recordalone`. Flo and a connected app cannot approve a
   rule; nothing else was added to or taken from what they may draft.
-- `src/server/commands/reconciliations.ts`: a part of a split bank line may carry labels. Roles, scope and risk are the same.
+- `src/areas/banking/commands/reconciliations.ts`: a part of a split bank line may carry labels. Roles, scope and risk are the same.
 - `src/server/commands/journalReverse.ts`: reversing an entry made from a bank line, on its own day, puts that line of the same
   workspace back to waiting. Roles, scope and risk are the same.
 - the command barrel: `autorule.recordalone` is new. Owners only, never by an API key (`peopleOnly`).

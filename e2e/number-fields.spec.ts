@@ -9,7 +9,7 @@ test('a typed amount survives the mouse wheel; a pasted one is read, not mangled
       { id: 'bank', workspaceId: 'ws-number', code: '1000', name: 'Bank', type: 'asset', category: 'Cash' },
       { id: 'till', workspaceId: 'ws-number', code: '1010', name: 'Till', type: 'asset', category: 'Cash' },
     ] },
-    mounts: [{ module: '/src/components/banking/TransferModal.tsx', props: { isOpen: true } }],
+    mounts: [{ module: '/src/areas/banking/ui/TransferModal.tsx', props: { isOpen: true } }],
   });
   await page.evaluate(async () => { (await import('/src/lib/numberFields.ts' as string)).guardNumberFields(); (await import('/src/areas/platform/ui/typingKeys.ts' as string)).installTypingKeys(); });
   const amount = page.getByLabel('Amount', { exact: true });
@@ -50,7 +50,7 @@ test('date keys and Ctrl+Enter in a real browser', async ({ page }) => {
       { id: 'bank', workspaceId: 'ws-keys', code: '1000', name: 'Bank', type: 'asset', category: 'Cash' },
       { id: 'till', workspaceId: 'ws-keys', code: '1010', name: 'Till', type: 'asset', category: 'Cash' },
     ] },
-    mounts: [{ module: '/src/components/banking/TransferModal.tsx', props: { isOpen: true } }],
+    mounts: [{ module: '/src/areas/banking/ui/TransferModal.tsx', props: { isOpen: true } }],
   });
   await page.evaluate(async () => { (await import('/src/areas/platform/ui/typingKeys.ts' as string)).installTypingKeys(); });
   const day = page.locator('input[type=date]').first();

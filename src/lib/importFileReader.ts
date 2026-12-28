@@ -7,7 +7,7 @@
 import { db } from '../firebase';
 import { collection, getDocs, limit, orderBy, query, where } from './db/firestore';
 import { parseCsvChecked } from './csv';
-import { assertReadableText } from './bankCsvRows';
+import { assertReadableText } from '../areas/banking/domain/bankCsvRows';
 import { parseExcelToRows } from './excelExport';
 import { IMPORT_DEFINITIONS, type ImportIssue, type ImportKind } from './recordImport';
 import { downloadCsv } from './csvExport';

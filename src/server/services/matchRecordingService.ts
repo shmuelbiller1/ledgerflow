@@ -13,20 +13,20 @@
  */
 import crypto from 'node:crypto';
 import { getDb, type Firestore, type Transaction } from '../db/firestore';
-import { mayRecordByRule, type RuledBankLine } from '../../lib/bankLineRules';
-import type { BankLineMatch, WaitingBankLine } from '../../lib/bankLineMatches';
+import { mayRecordByRule, type RuledBankLine } from '../../areas/banking/domain/bankLineRules';
+import type { BankLineMatch, WaitingBankLine } from '../../areas/banking/domain/bankLineMatches';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { workspaceRole } from '../../lib/periodLock';
 import { automationStopped, booksAtRest, RECORD_MATCHES, recordMatchesOn, type RecordMatchesSwitch } from '../../lib/scheduledWork';
 import type { BankStatementLine } from '../../types';
-import { bankLinePayCommand, bankLineSplitCommand } from '../commands/reconciliations';
+import { bankLinePayCommand, bankLineSplitCommand } from '../../areas/banking/commands/reconciliations';
 import { OWNERS, type CommandContext } from '../commands/types';
 import { CommandRefusal, runRegisteredCommand } from '../utils/commandExecutor';
 import { withEntryOrigin } from '../utils/entryOriginContext';
 import { syntheticReq } from './agentRunWorkerSupport';
-import { findBankLineMatches, type ReadRates } from './bankLineMatchService';
-import { prepareSplitBankLineBudget, splitBankLineInTransaction } from './bankLineService';
+import { findBankLineMatches, type ReadRates } from '../../areas/banking/server/bankLineMatchService';
+import { prepareSplitBankLineBudget, splitBankLineInTransaction } from '../../areas/banking/server/bankLineService';
 import { notify } from './notificationService';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 

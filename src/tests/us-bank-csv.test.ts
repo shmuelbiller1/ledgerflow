@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseUsBankCsv, type UsBankCsvFormat } from '../lib/usBankCsv';
+import { parseUsBankCsv, type UsBankCsvFormat } from '../areas/banking/domain/usBankCsv';
 
 const fixture = (name: string) => readFileSync(new URL('./fixtures/bank-statements/' + name, import.meta.url), 'utf8');
 

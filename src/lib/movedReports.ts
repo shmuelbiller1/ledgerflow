@@ -1,7 +1,7 @@
 /** Reports saved by another program (P2-6): the file itself, the day written on it, and dates as people write them. */
 import { parseCsvChecked } from './csv';
 import { parseExcelToRows } from './excelExport';
-import { bankStatementDate } from './bankStatementDate';
+import { bankStatementDate } from '../areas/banking/domain/bankStatementDate';
 
 /** A sum Excel worked out can be stored as 1234.5600000000001; its own 15 digits are the amount it shows. */
 const cellText = (cell: unknown): string => {

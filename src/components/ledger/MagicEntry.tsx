@@ -12,7 +12,7 @@ import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits, formatDecim
 import { DOLLAR_BOOKS, SIGN_CURRENCIES, typedAmountText } from '../../lib/currencySign';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
-import { useBankRules } from '../../hooks/useBankRules';
+import { useBankRules } from '../../areas/banking/ui/useBankRules';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { getIsoCurrency } from '../../lib/isoCurrencyReference';
 import VoiceInputButton from '../intelligence/VoiceInputButton';

@@ -1,7 +1,7 @@
 /**
  * EU-C3: make a rule at the moment of deciding. "Always do this for Shell" turns the decision just made — this
  * merchant goes to this account, with these labels — into a bank rule the import, the review list and the server
- * all run (src/lib/bankRules.ts). The merchant is the first real word of the payee or description, so "SHELL 0042"
+ * all run (src/areas/banking/domain/bankRules.ts). The merchant is the first real word of the payee or description, so "SHELL 0042"
  * and "Shell 1187 Main St" are the same rule.
  */
 import type { AutoRule } from '../types';
