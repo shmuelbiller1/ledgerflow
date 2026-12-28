@@ -81,6 +81,30 @@ test('an uncertain line gives its reasons and no way to record it in one press',
   assert.ok(await screen.findByRole('dialog', { name: /Pay invoices with this deposit/ }));
 });
 
+test('while matches are checked, the panel says what is waiting and marks busy', async () => {
+  setComponentWorkspace('owner');
+  markComponentCollectionsLoaded('bankLines', 'transactions', 'accounts', 'invoices', 'bills');
+  const m = match('a');
+  answer = { matches: [m] };
+  let release!: (response: Response) => void;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes('/bank-lines/matches')) return new Promise<Response>(resolve => { release = resolve; });
+    return new Response(JSON.stringify({ status: 'ok' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  useLedgerStore.setState({
+    transactions: [], invoices: [], bills: [], accounts: [makeChartAccount({ id: 'bank', name: 'Business Checking', type: 'asset', category: 'Cash' })],
+    bankLines: [{ ...m.line, workspaceId: 'component-workspace', status: 'pending' } as BankStatementLine],
+  });
+  render(<Reconciliation />);
+  const loading = await screen.findByRole('status', { name: TITLE });
+  assert.match(loading.textContent || '', /Checking for matches/);
+  assert.equal(loading.getAttribute('aria-busy'), 'true');
+  assert.match(loading.className, /\bsr-only\b/, 'the loading message is for screen readers, with no visible card to appear and disappear');
+  await act(async () => { release(new Response(JSON.stringify(answer), { status: 200, headers: { 'Content-Type': 'application/json' } })); });
+  await waitFor(() => assert.match(screen.getByRole('region', { name: TITLE }).textContent || '', /1 is ready to record/));
+});
+
 test('a viewer sees the matches and no buttons; no match shows nothing', async () => {
   open([match('a')], 'viewer');
   const panel = await screen.findByRole('region', { name: TITLE });
@@ -88,5 +112,5 @@ test('a viewer sees the matches and no buttons; no match shows nothing', async (
   cleanup(); calls.length = 0;
   open([match('z')]); answer = { matches: [] };
   await waitFor(() => assert.ok(calls.some(call => call.url.includes('/matches'))));
-  assert.equal(screen.queryByRole('region', { name: TITLE }), null);
+  await waitFor(() => assert.equal(screen.queryByRole('region', { name: TITLE }), null));
 });

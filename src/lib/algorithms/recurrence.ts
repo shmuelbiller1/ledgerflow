@@ -1,3 +1,5 @@
+import { takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
+import { normalizeSearchText } from '../textNormalization';
 import { baseAbsoluteTotal } from '../txFilters';
 import { minorToMajor } from '../currencyMinorUnits';
 import { Transaction } from '../../types';
@@ -9,11 +11,14 @@ import { shellWords } from '../../locales/areas/shell-words';
 
 export function detectRecurrences(transactions: readonly Transaction[], homeCurrency: string | undefined, minOccurrences = 2) {
     // 1. Group by entity/vendor (using description or simple hash)
-    const groups: Record<string, Transaction[]> = {};
+    const groups: Record<string, Transaction[]> = Object.create(null);
+    const takenBack = takenBackEntries(transactions);
     transactions.forEach(t => {
-        if (!isPostable(t)) return;
+        if (!isPostable(t) || takenBack.has(t.id)) return;
         // Simple normalization
-        const vendor = t.description?.toLowerCase().replace(/[^a-z]/g, '').substring(0, 15) || 'unknown';
+        // the letters of any alphabet; an entry without a word in its description is like no other
+        const vendor = normalizeSearchText(t.description).replace(/[^\p{L}\p{M}]/gu, '').substring(0, 15);
+        if (!vendor) return;
         if (!groups[vendor]) groups[vendor] = [];
         groups[vendor].push(t);
     });

@@ -164,6 +164,13 @@ export function taxCodeFromRate(rate: { id: string; name: string; rate?: number;
 export function customRateCode(percent: number, parts?: Array<TaxComponent> | null): TaxCode | null {
   if (!(percent > 0)) return null;
   const rate = percent > 0 && percent <= 1 ? percent * 100 : percent;
+  const clean = (parts || []).filter(p => p && typeof p.name === 'string' && p.name && Number.isFinite(p.rate) && p.rate >= 0);
+  const sum = clean.reduce((s, p) => s + p.rate, 0);
+  // A provider may hand us an explicit percent of 1 or less (for example 1%): when its parts add up to
+  // that explicit percent rather than its fraction reading, keep the parts and their rate as given.
+  if (clean.length && Math.abs(sum - percent) < 1e-6 && Math.abs(sum - rate) >= 1e-6) {
+    return { id: 'custom', name: `Tax ${percent}%`, treatment: 'standard', components: clean.map(p => ({ ...p })) };
+  }
   return percentRateCode(rate, parts, `Tax ${percent}%`);
 }
 

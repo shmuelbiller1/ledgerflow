@@ -10,8 +10,6 @@ import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import fs from 'node:fs';
-import { join } from 'node:path';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import ReportEmptyState from '../components/reporting/ReportEmptyState';
 import ReportPackDialog from '../components/reporting/reportPack/ReportPackDialog';
@@ -20,17 +18,8 @@ import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSupabase } from '../lib/db/client';
 import type { ReportUrlState } from '../lib/reportPermalink';
+import { hasShared, noOld, source } from './helpers/p19SourceControls';
 
-const source = (relativePath: string) => fs.readFileSync(join(process.cwd(), relativePath), 'utf8');
-const hasShared = (relativePath: string, ...classes: string[]) => {
-  const text = source(relativePath);
-  for (const cls of classes) assert.match(text, new RegExp(`\\b${cls}\\b`), `${relativePath} must render ${cls}`);
-  return text;
-};
-const noOld = (relativePath: string, ...fragments: string[]) => {
-  const text = source(relativePath);
-  for (const fragment of fragments) assert.equal(text.includes(fragment), false, `${relativePath} still contains ${fragment}`);
-};
 const selectedPair = (relativePath: string) => {
   const text = hasShared(relativePath, 'option-state');
   assert.match(text, /option-state btn-(primary|tonal|quiet|danger|icon)\b/,
@@ -42,7 +31,9 @@ test('P1.9 source: Settings navigation, appearance and email selected controls u
   noOld('src/components/platform/Settings.tsx', 'min-h-11 px-3 underline');
   hasShared('src/components/platform/settings/AppearanceSettings.tsx', 'btn-quiet');
   noOld('src/components/platform/settings/AppearanceSettings.tsx', '"option-state p-3.5 rounded-xl', '"option-state p-5 rounded-xl');
-  hasShared('src/components/platform/settings/EmailSettings.tsx', 'btn-primary', 'btn-tonal');
+  const emailControls = hasShared('src/components/platform/settings/EmailSettings.tsx', 'btn-primary', 'btn-tonal');
+  assert.doesNotMatch(emailControls, /className="btn-(?:primary|tonal|quiet|danger)\b[^"]*\bborder-0\b/,
+    'shared buttons in Email settings keep their shared border edge');
   noOld('src/components/platform/settings/EmailSettings.tsx', 'px-4 py-2 rounded-lg bg-[var(--brass)]', 'min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)]');
   for (const file of [
     'src/components/platform/Settings.tsx',

@@ -306,7 +306,7 @@ columns={[
             </div>
 
             {/* Document list */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div role="region" aria-label={`${reportText('r.outstanding-ledger', 'Outstanding Ledger: ')}${selectedParty.name}`} tabIndex={0} className="flex-1 overflow-y-auto p-6 space-y-4">{/* NOSONAR: S6845 — focusable scrollable drawer document list */}
               {selectedPartyDocs.map(doc => {
                 const docTotal = doc.amountCents || 0;
                 const owed = calculateAmountDue(doc);

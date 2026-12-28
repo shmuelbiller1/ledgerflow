@@ -75,6 +75,9 @@
   "appearanceSettings.normal": "רגיל",
   "appearanceSettings.oceanTeal": "טורקיז אוקיינוס",
   "appearanceSettings.operatingCashFlowGenerated142": "תזרים המזומנים מפעילות שוטפת הניב החודש {amount} בכל החשבונות הפעילים. כל הרישומים עומדים בכללי האיזון של הנהלת חשבונות כפולה.",
+  "appearanceSettings.ownersAccountantsChangeFiscalYear": "רק בעלים ורואי חשבון יכולים לשנות את תחילת שנת הכספים.",
+  "appearanceSettings.ownersAccountantsChangeTaxRounding": "רק בעלים ורואי חשבון יכולים לשנות את עיגול המס.",
+  "appearanceSettings.ownersAccountantsChangeTimeZone": "רק בעלים ורואי חשבון יכולים לשנות את אזור הזמן.",
   "appearanceSettings.precisionGeometricSans": "גופן גאומטרי מדויק ללא סריפים",
   "appearanceSettings.reducedMotion": "הפחתת תנועה",
   "appearanceSettings.reduceMotion": "הפחתת תנועה",
@@ -625,6 +628,7 @@
   "importIifClasses.readingLabelsBooks": "קורא את התגיות שבספרים…",
   "importIifClasses.add1MissingClassValue": "הוספת ערך סיווג חסר אחד",
   "importIifClasses.addMissingClassValues": "הוספת {missing} ערכי סיווג חסרים",
+  "importIifClasses.adding": "מוסיף סיווגים...",
   "importIifClasses.classesCannotAddedNow": "אי אפשר להוסיף את הסיווגים עכשיו",
   "importIifClasses.everyClassFileAlreadyBooks2": "כל הסיווגים שבקובץ כבר נמצאים בספרים",
   "importIifClasses.classLabelsAddedBooksOnce": "תגיות הסיווג נוספות לספרים פעם אחת. את התנועות שבקובץ רושם החלק שלמטה, שלא קורא את חלק הסיווגים.",
@@ -644,5 +648,8 @@
   "withholdingRates.remove": "הסרת {name}",
   "withholdingRates.removed": "{name} הוסר. לספקים שהשתמשו בו אין עכשיו שיעור.",
   "withholdingRates.saved": "{name} נשמר.",
-  "withholdingRates.notSaved": "השיעורים לא נשמרו. נסה שוב."
+  "withholdingRates.notSaved": "השיעורים לא נשמרו. נסה שוב.",
+  "emailSettings.saving": "שומרים…",
+  "withholdingRates.adding": "מוסיף…",
+  "withholdingRates.removing": "מסיר {name}…"
 }

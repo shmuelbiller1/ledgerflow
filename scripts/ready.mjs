@@ -18,29 +18,13 @@ import { fileURLToPath } from 'node:url';
 import { isDocumentationPath, isUnitTestPath } from './ci-change-scope.mjs';
 import { allUnitTestFiles } from './source-sets.mjs';
 import { addedLegacySourceFiles, parseGitNameStatusZ } from './structure-old-folders.mjs';
+import { followedByTheGraph, guardTests, naming } from './ci-test-selection.mjs';
+export { followedByTheGraph, guardTests, naming };
 
 /** Above this many reached test files a change is in the middle of the program; CI runs the rest. */
 export const LIMIT = 60;
 /** Test files this command can run: the unit tests and the ones of the scripts. */
 export const isTestFile = file => isUnitTestPath(file) || /^scripts\/[^/]+\.test\.mjs$/.test(file);
-const READS_THE_CODE = /readdirSync|globSync|ls-files|git grep|import\.meta\.glob|collectAuthzInventory|commandRegistry\.list|REGISTERED_COMMAND|['"]\.\.\/\.\.\/scripts\/|-baseline\.json|spawnSync|execFileSync|EXPECTED_JOBS|every write route/;
-/** Slow ones that time screens or need the built program: CI runs them. */
-const NOT_HERE = /LF_REQUIRE_BUILT_DIST|-speed|report-loading/;
-/** Guards that name a test database only for a part of what they do. */
-const ALSO = /(?:ci-doc-tests\.test\.mjs|(?:security-sweep|aud05-job-registry|flo-quality-versions|sandbox-assistant-token-routes|schema-drift|allowed-fields-guard)\.test\.tsx?)$/;
-
-/** The tests that compare the whole code with a list or a baseline: any change can break them. */
-export function guardTests(files, readText, hasDatabase = false, includeSlow = false) {
-  return files.filter(file => {
-    if (/^scripts\//.test(file) && !ALSO.test(file)) return false; // those of a script run when it changes
-    if (ALSO.test(file)) return true;
-    const text = readText(file);
-    return READS_THE_CODE.test(text)
-      && (includeSlow || (!NOT_HERE.test(file) && !NOT_HERE.test(text)))
-      && (hasDatabase || !text.includes('LF_TEST_DATABASE_URL'));
-  }).sort();
-}
-
 /** What to do about a failure, by the test file it is in. The first that fits. */
 export const WHAT_TO_DO = [
   [/commands-generated|command-generator/, 'A generated file is older than the commands: run `npm run commands:generate` and commit.'],
@@ -83,12 +67,6 @@ export function withoutUnmerged(manifest, onMain) {
 /** Which numbers of the quality baseline are looser than the ones on main. */
 export const looser = (main, now) => Object.keys(main).filter(key => !(typeof now[key] === 'number' && now[key] <= main[key]));
 
-/** The tests that name one of these files, for what the import graph does not follow (deleted files, data, settings). */
-export function naming(files, tests, readText) {
-  const names = files.map(file => file.split('/').at(-1)).filter(name => name.length > 5);
-  return names.length ? tests.filter(test => { const text = readText(test); return names.some(name => text.includes(name)); }) : [];
-}
-
 const env = { ...process.env, NODE_ENV: 'test', ENCRYPTION_SECRET: 'test-ledgerflow-encr-secret-32ch', SYSTEM_SALT: 'test-ledgerflow-salt-32b-deterministic' };
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 26 }); // NOSONAR: S4036 — a tool run by hand with the developer's own PATH, as code-atlas.mjs
 const lines = text => text.split('\0').filter(Boolean);
@@ -101,9 +79,6 @@ const run = (command, args) => new Promise(done => {
   child.on('close', code => done({ code: code ?? 1, out, err }));
 });
 const cut = (text, most) => { const all = text.trim().split('\n'); return all.length > most ? [...all.slice(0, most), `… ${all.length - most} more lines`] : all; };
-
-/** What the import graph is asked about. A changed package or compiler setting can change any test: it answers `all`. */
-export const followedByTheGraph = file => /^(?:src|scripts|server|api)|^(?:package(?:-lock)?|tsconfig[^/]*)\.json$/.test(file);
 
 async function runTests(files, concurrency) {
   if (!files.length) return { passed: 0, failed: 0, skipped: 0, failures: [] };
@@ -199,4 +174,5 @@ async function main() {
   return problems.length === 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main().then(ok => process.exit(ok ? 0 : 1), error => { console.error(error); process.exit(1); });
+// Not awaited: ci-affected-tests.mjs reads this file too, and would wait for it while main() waits for that import.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) void main().then(ok => process.exit(ok ? 0 : 1), error => { console.error(error); process.exit(1); });

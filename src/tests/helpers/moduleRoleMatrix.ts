@@ -77,14 +77,14 @@ export const WALK_MODULES: WalkModule[] = [
   walkModule('purchase-orders', '/src/components/purchases/PurchaseOrdersView.tsx', 'Purchase orders', 'record.save', [['New purchase order']]),
   walkModule('payroll', '/src/components/hr/PayrollView.tsx', 'Payroll', 'payroll.run', [
     ['Add Employee'],
-    ['Generate Pay Run'],
+    ['Generate Pay Run', ['owner', 'accountant']],
     ['Import from payroll provider', ['owner', 'accountant']],
   ], {
     commandRoles: ['owner', 'accountant'],
     allowed: ['owner', 'accountant'],
     blockedText: 'Payroll records are restricted to book writers. Ask an authorized person for payroll details.',
   }),
-  walkModule('fixed-assets', '/src/components/assets/FixedAssetsView.tsx', 'Fixed Asset Register', 'asset.dispose', [['Add asset']]),
+  walkModule('fixed-assets', '/src/areas/assets/ui/FixedAssetsView.tsx', 'Fixed Asset Register', 'asset.dispose', [['Add asset']]),
   walkModule('loans', '/src/components/finance/LoansView.tsx', 'Loans', 'loan.payment', [['Add a loan']]),
   // Petty cash posts through the shared ledger writer gate (src/server/middleware/requireLedgerWriter.ts).
   walkModule('petty-cash', '/src/components/finance/PettyCashView.tsx', 'Petty cash', 'journal.create', [['Record the count']]),

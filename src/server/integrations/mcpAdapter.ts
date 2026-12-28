@@ -171,7 +171,7 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
   });
   if (allowed('drafts.prepare')) tools.push({
     name: 'ledgerflow_find_action',
-    description: 'Say in a few words what you want to prepare, such as "invoice" or "move an entry to another account". Answers with the actions that fit and the exact input each one needs. Call this before ledgerflow_prepare.',
+    description: 'Say in a few words what you want to prepare, such as "invoice" or "move an entry to another account". Answers with the actions that fit and the exact input each one needs; for something only a person may do, such as sending an email or running payroll, `doneByAPerson` says so and where they do it: tell the person. Call this before ledgerflow_prepare.',
     inputSchema: toolSchema(partnerFindInput),
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, {
@@ -359,9 +359,7 @@ export function createMcpHandler(getDb: () => Firestore): express.RequestHandler
         } catch (error) {
           const normalized = normalizeAgentError(error);
           const body = errorEnvelope(normalized, correlationId);
-          if (context && normalized.code !== 'AGENT_GRANT_REVOKED' && normalized.code !== 'AGENT_GRANT_EXPIRED') {
-            await recordAgentGrantError(db, context.grant.id, context.workspaceId, normalized.code, normalized.message);
-          }
+          await recordAgentGrantError(db, context.grant.id, context.workspaceId, normalized.code, normalized.message);
           return {
             isError: true,
             content: [{ type: 'text' as const, text: JSON.stringify(body) }],

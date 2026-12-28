@@ -45,6 +45,7 @@
   "customerQuotesReportView.customerQuotesCsvCouldNot": "לא ניתן היה לייצא את ה־CSV של הצעות המחיר ללקוח.",
   "customerQuotesReportView.estimateWillRepeat": "הצעת המחיר {number} תחזור {frequency}",
   "customerQuotesReportView.next": "{dueDate} ← הבא {nextOccurrence}",
+  "customerQuotesReportView.repeating": "יוצר חזרה…",
   "customerTaxCertificatesView.couldNotLoadCompleteCustomer": "לא ניתן היה לטעון את רשימת הלקוחות המלאה. התצוגה המקדימה שלכם נשמרה; נסו שוב לפני הייצוא.",
   "cycleCountReportView.ledgerPutsNothingPlaceTick": "לפי הספרים אין דבר במקום הזה — סמנו \"כל פריט\" לספירה מלאה.",
   "cycleCountReportView.moreThanOneItemUses": "ליותר מפריט אחד יש הברקוד \"{code}\" ({items}) — הזינו את הספירה בשורה שלו.",
@@ -217,6 +218,7 @@
   "pickPackShipPanel.youDoNotHavePermission": "אין לכם הרשאה לרשום מעקב משלוחים.",
   "purchasePriceVarianceReportView.noPeerBaseline": "אין בסיס השוואה",
   "quoteVersionsReportView.nothingChanged": "דבר לא השתנה",
+  "quoteVersionsReportView.recordingVersion": "רושם…",
   "quoteVersionsReportView.versionRecorded": "גרסה {count} של {number} נרשמה",
   "rangeReportSourceNote.everyEntry": "כל רישום",
   "rangeReportSourceNote.theseTotals": "הסיכומים האלה",
@@ -414,6 +416,7 @@
   "financialRatiosReportView.undefined": "לא מוגדר",
   "form856ReportView.chooseWorkspaceBeforeDownloading": "בחרו סביבת עבודה לפני ההורדה.",
   "form856ReportView.demoDataCannotBeExported": "אי אפשר לייצא נתוני הדגמה כרשומה שנתית מאומתת.",
+  "form856ReportView.fullTaxNumbersNeedEditor": "הקובץ הזה דורש את מספרי המס המלאים של הספקים. יש לבקש ממי שיכול לערוך את הספרים להוריד אותו.",
   "form856ReportView.paymentCacheContainsRecordsFrom": "התשלומים השמורים בדפדפן כוללים רשומות מסביבת עבודה אחרת.",
   "form856ReportView.paymentListHasNotFinished": "רשימת התשלומים של סביבת העבודה הזו עדיין נטענת.",
   "form856ReportView.paymentsListHitItsLimit": "רשימת התשלומים הגיעה לגבול; ייתכן שחסרים תשלומים ישנים יותר.",
@@ -557,5 +560,6 @@
   "groupSummaryExport.salesDifference": "ההפרש בין שני אלה (נשאר ברווח הנקי)",
   "groupSummaryExport.eliminatedInvestment": "הוצא: השקעת חברת האם בחברות",
   "groupSummaryExport.goodwill": "מוניטין שנשאר בסכום (הערכה לפי ערך בספרים)",
-  "groupSummaryExport.belowBookValue": "שולם פחות מהחלק בערך בספרים (נשאר בהון)"
+  "groupSummaryExport.belowBookValue": "שולם פחות מהחלק בערך בספרים (נשאר בהון)",
+  "emailMeMondays.saving": "שומרים…"
 }

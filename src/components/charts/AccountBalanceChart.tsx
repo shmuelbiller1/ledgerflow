@@ -46,7 +46,7 @@ function ScopedBalanceChart({ endDate, currency }: { endDate: string; currency?:
   const members = report.accounts.map(row => ({ ...row, parentId: byId.get(row.id)?.parentId }));
   return <div className="space-y-2 min-w-0"><p>{t('accountBalanceChart.accountClosingBalancesAsIncluding', { endDate: formatDate(endDate) })}</p>
     {!current?.report && <p role="status">{!workspace && !guest ? t('accountBalanceChart.chooseWorkspaceReadAccountBalances') : guest ? t('accountBalanceChart.guestDemonstrationUsingLoadedHistory') : current?.error ? t('accountBalanceChart.accountBalancesUnavailable', { error: current.error }) : t('accountBalanceChart.loadingFullAccountBalances')}</p>}
-    {!guest && workspace && <button type="button" disabled={!current} aria-busy={!current} className="min-h-11 px-3 border rounded disabled:opacity-50" onClick={() => { setResult(undefined); setRefresh(value => value + 1); }}>{t('accountBalanceChart.refreshAccountBalances')}</button>}
+    {!guest && workspace && <button type="button" disabled={!current} aria-busy={!current} className="min-h-11 px-3 border rounded disabled:opacity-50" onClick={() => { setResult(undefined); setRefresh(value => value + 1); }}>{!current ? t('accountBalanceChart.loadingFullAccountBalances') : t('accountBalanceChart.refreshAccountBalances')}</button>}
     {(guest || current?.report) && <AccountIcicle key={endDate} members={members} currency={currency} />}
   </div>;
 }

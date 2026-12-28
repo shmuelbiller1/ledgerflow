@@ -169,7 +169,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                         <label htmlFor={`${formId}-idempotency`} className="text-xs font-black uppercase text-[var(--muted)]">{t('apiHubSandbox.idempotencyCrypticKey')}</label>
                         <button
                           onClick={() => setFieldIdempotencyKey("lf_idem_" + crypto.randomUUID())}
-                          className="text-xs font-bold text-[var(--brass-text)] hover:underline bg-transparent border-0 cursor-pointer"
+                          className="text-xs font-bold text-[var(--brass-text)] link-affordance bg-transparent border-0 cursor-pointer"
                         >
                           {t('apiHubSandbox.regenerate')}
                         </button>

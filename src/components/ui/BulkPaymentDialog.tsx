@@ -40,14 +40,15 @@ export default function BulkPaymentDialog({ side, documents, onClose, onDone }: 
   const [saving, setSaving] = useState(false);
   const operationIds = useRef(new Map<string, string>());
   const dirty = cashAccountId !== defaultCashAccountId || date !== initialDate || method !== 'bank_transfer' || remittance;
-  const requestClose = useGuardedClose(dirty, t('bulkPaymentDialog.payment'), onClose, true);
+  const guardedClose = useGuardedClose(dirty, t('bulkPaymentDialog.payment'), onClose, true);
+  const requestClose = () => { if (!saving) guardedClose(); };
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const { payments, skipped } = useMemo(() => paymentPlan(documents, side, currency), [documents, side, currency]);
   const total = payments.reduce((sum, p) => sum + p.amountCents, 0);
   const field = 'w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
   const submit = async () => {
-    if (!cashAccountId || payments.length === 0) return;
+    if (saving || !cashAccountId || payments.length === 0) return;
     setSaving(true);
     try {
       const { done, failed, remittancesSent } = await recordPayments(payments, { workspaceId, side, cashAccountId, date, method, sendRemittance: remittance, operationIds: operationIds.current });
@@ -67,7 +68,7 @@ export default function BulkPaymentDialog({ side, documents, onClose, onDone }: 
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{side === 'invoice' ? documents.length === 1 ? t('bulkPaymentDialog.receivePayment1Invoice') : t('bulkPaymentDialog.receivePaymentInvoices', { count: documents.length }) : documents.length === 1 ? t('bulkPaymentDialog.pay1Bill') : t('bulkPaymentDialog.payBills', { count: documents.length })}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('bulkPaymentDialog.closePayment')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} aria-label={t('bulkPaymentDialog.closePayment')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -114,8 +115,8 @@ export default function BulkPaymentDialog({ side, documents, onClose, onDone }: 
           <div className="flex items-center justify-between gap-3">
             <span className="font-semibold text-[var(--text)]">{t('bulkPaymentDialog.total', { amount: formatCurrency(total, currency) })}</span>
             <div className="flex gap-3">
-              <button type="button" onClick={requestClose} className="px-4 py-2 rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('bulkPaymentDialog.cancel')}</button>
-              <button type="button" disabled={saving || !cashAccountId || payments.length === 0} onClick={submit} className="px-4 py-2 font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
+              <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} className="px-4 py-2 rounded-lg text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('bulkPaymentDialog.cancel')}</button>
+              <button type="button" disabled={saving || !cashAccountId || payments.length === 0} aria-busy={saving} onClick={submit} className="px-4 py-2 font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
                 {saving ? t('bulkPaymentDialog.recording') : payments.length === 1 ? t('bulkPaymentDialog.record1Payment') : t('bulkPaymentDialog.recordPayments', { count: payments.length })}
               </button>
             </div>

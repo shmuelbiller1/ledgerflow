@@ -43,6 +43,10 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
     onSelect(id);
     triggerRef.current?.focus();
   };
+  useEffect(() => {
+    if (!open || !rows[active]) return;
+    document.getElementById(`ws-opt-${rows[active].id}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, active, rows]);
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive(i => Math.min(i + 1, rows.length - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(i => Math.max(i - 1, 0)); }
@@ -89,7 +93,7 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
             onChange={e => { setQuery(e.target.value); setActive(0); }} onKeyDown={onKey}
             aria-controls="workspace-switcher-list" aria-activedescendant={rows[active] ? `ws-opt-${rows[active].id}` : undefined}
             className="input-field w-full" />
-          <ul id="workspace-switcher-list" role="listbox" aria-label={t('workspaceSwitcher.workspaces')} className="max-h-72 overflow-y-auto">
+          <ul id="workspace-switcher-list" role="listbox" tabIndex={0} onKeyDown={onKey} aria-label={t('workspaceSwitcher.workspaces')} className="max-h-72 overflow-y-auto">
             {rows.map((w, i) => (
               <li key={w.id} id={`ws-opt-${w.id}`} role="option" aria-selected={i === active}
                 onMouseDown={e => { e.preventDefault(); choose(w.id); }} onMouseEnter={() => setActive(i)}

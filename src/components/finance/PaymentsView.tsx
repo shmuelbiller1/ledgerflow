@@ -70,7 +70,7 @@ function PaymentsView() {
   const [searchTerm, setSearchTerm] = useKeptState('payments.search', '');
 
   const filteredPayments = useMemo(() => {
-    const term = searchTerm.toLowerCase();
+    const term = searchTerm.trim().toLowerCase();
     // #642: each date is parsed once, not twice per comparison (a parse builds a time-zone formatter)
     return payments.filter(p => !term || `${p.contactName || p.contactId} ${p.method} ${p.reference || ''}`.toLowerCase().includes(term))
       .map(p => ({ p, t: parseLocalDate(p.date).getTime() }))
@@ -248,7 +248,7 @@ columns={[
                 type="button"
                 aria-label={t('paymentsView.closePaymentFiles')}
                 onClick={() => setFilesPayment(null)}
-                className="p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
+                className="dialog-close p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
               >
                 <X aria-hidden="true" size={16} />
               </button>

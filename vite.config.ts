@@ -341,6 +341,10 @@ export default defineConfig({
             if (/src[/\\]lib[/\\](?:bookCurrency|currencySign|currencyMinorUnits|businessKinds|standardCostSettings|singleChoice|draftToReview|entryOrigin|percentBar|focusOnMount)\.ts$/.test(id)) {
               return 'small-rules';
             }
+            // Which line of an entry is its account, and what else it could be: the entries' list and its saving read both.
+            if (/src[/\\]lib[/\\]accountChoices\.ts$|src[/\\]areas[/\\]accounting[/\\]domain[/\\]accountForEntry\.ts$|src[/\\]areas[/\\]reports[/\\]domain[/\\]entryFacts\.ts$/.test(id)) {
+              return 'account-of-entry';
+            }
             return undefined;
           }
           if (/[/\\]node_modules[/\\](?:react|react-dom|scheduler)[/\\]/.test(id)) {

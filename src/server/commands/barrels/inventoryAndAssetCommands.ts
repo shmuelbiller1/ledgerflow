@@ -1,5 +1,5 @@
 import type { AnyCommandDefinition } from '../types';
-import { ASSET_COMMANDS, assetCostAdditionCommand } from '../assets';
+import { ASSET_COMMANDS, assetCostAdditionCommand } from '../../../areas/assets/commands/assets';
 import {
   inventoryAdjustCommand,
   inventoryCogsCommand,

@@ -41,6 +41,7 @@
   "estimateLinesEditor.total": "Total",
   "estimateSignLink.askCustomerSignEstimate": "Pide al cliente que firme el presupuesto {number}",
   "estimateSignLink.askSign": "Pedir firma",
+  "estimateSignLink.sending": "Enviando…",
   "estimateSignLink.privateLinkWhereCustomerReads": "Un enlace privado donde el cliente lee el presupuesto y firma para aceptarlo",
   "estimateSignLink.serverAcceptedRequestButReturned": "El servidor aceptó la solicitud pero no devolvió ningún enlace. Actualiza el presupuesto antes de volver a intentarlo.",
   "estimateSignLink.signedOnline": "Firmado en línea por {name} el {date}",
@@ -215,5 +216,13 @@
   "estimatesView.customerAdded": "Cliente \"{name}\" añadido",
   "estimatesView.severalCustomersCalled": "Hay más de un cliente llamado \"{name}\" con distintas mayúsculas. Elija el cliente de la lista.",
   "shippingNote.free": "Gratis: el pedido es de {from} o más.",
-  "shippingNote.pricedIn": "Este precio de envío está en {own}. Escríbalo en {currency}."
+  "shippingNote.pricedIn": "Este precio de envío está en {own}. Escríbalo en {currency}.",
+  "estimatesView.quoteEndedAcceptAnyway": "Este presupuesto terminó el {date}. ¿Aceptarlo de todos modos?",
+  "estimatesView.quoteEndedConvertAnyway": "Este presupuesto terminó el {date}. ¿Convertirlo de todos modos?",
+  "estimatesView.quoteEndedDepositAnyway": "Este presupuesto terminó el {date}. ¿Tomar un depósito de todos modos?",
+  "estimateSignLink.making": "Creando…",
+  "estimateSignLink.asking": "Solicitando…",
+  "milestoneSchedule.saving": "Guardando…",
+  "orderDeliveryDialog.delivering": "Entregando…",
+  "orderDeliveryDialog.undoing": "Deshaciendo…"
 }

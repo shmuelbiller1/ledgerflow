@@ -2,8 +2,10 @@ import { Transaction, ChartAccount } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../txFilters';
+import { entryFacts } from '../../areas/reports/domain/entryFacts';
 import { resultKind } from '../../areas/reports/domain/resultKind';
 import { workspaceYearMonth } from '../utils';
+import { monthTitle } from '../monthTitle';
 import { insightWords } from '../../locales/areas/insight-words';
 import { shellWords } from '../../locales/areas/shell-words';
 
@@ -69,15 +71,11 @@ export function explainNetProfit(transactions: readonly Transaction[], month: st
     let biggestExp = { payee: '', amt: 0 };
     expenseMap.forEach((amt, payee) => { if (amt > biggestExp.amt) biggestExp = { payee, amt }; });
 
-    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    const monthIndex = Number.parseInt(month.split('-')[1], 10) - 1;
-    const monthStr = monthNames[monthIndex] || month;
-
-    let sentence = insightWords.t('numberExplainer.youGeneratedNetEarningsOperating', { amount: formatCurrency(netProfit, homeCurrency), monthStr, amount2: formatCurrency(revenue, homeCurrency) });
+    let sentence = insightWords.t('numberExplainer.youGeneratedNetEarningsOperating', { amount: formatCurrency(netProfit, homeCurrency), monthStr: /^\d{4}-\d{2}$/.test(month) ? monthTitle(month) : month, amount2: formatCurrency(revenue, homeCurrency) });
     if (biggestRev.amt > 0) sentence += ` ${insightWords.t('numberExplainer.topDriver', { payee: biggestRev.payee, amount: formatCurrency(biggestRev.amt, homeCurrency) })}`;
     
     sentence += ` ${insightWords.t('numberExplainer.minusExpenses', { amount: formatCurrency(expenses, homeCurrency) })}`;
-    if (biggestExp.amt > 0) sentence += ` (largest: ${biggestExp.payee}, ${formatCurrency(biggestExp.amt, homeCurrency)}).`;
+    if (biggestExp.amt > 0) sentence += ` ${insightWords.t('numberExplainer.largestExpense', { payee: biggestExp.payee, amount: formatCurrency(biggestExp.amt, homeCurrency) })}`;
 
     return { sentence, netProfit, revenue, expenses };
 }
@@ -98,7 +96,7 @@ export const NUMBER_EXPLAINER_ALGO: AlgorithmDefinition = {
     const targetMonth = Number(inputs?.targetMonth) || (workspaceYearMonth().month + 1);
     const monthStr = `${year}-${targetMonth.toString().padStart(2, '0')}`;
     
-    const result = explainNetProfit(transactions, monthStr, accounts, ctx.reportingCurrency);
+    const result = explainNetProfit(transactions, monthStr, accounts, ctx.reportingCurrency, entryFacts(ctx.entities, transactions).who);
     const ms = performance.now() - start;
 
     return {

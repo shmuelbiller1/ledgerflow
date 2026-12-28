@@ -26,6 +26,7 @@ test('every sales-tax state and DC has a nexus row, and the no-tax states say so
     const row = nexusThreshold(state, DATE);
     assert.ok(row, `${state} has a row`);
     assert.match(row.source, /^https:\/\//, state);
+    assert.equal(row.checked, DATE, `${state}: threshold numbers last read on 11 Oct 2026`);
     if (row.salesThresholdCents !== null) assert.ok(row.salesThresholdCents >= 100_000_00, `${state} threshold in cents`);
   }
   for (const state of ['DE', 'MT', 'NH', 'OR']) {

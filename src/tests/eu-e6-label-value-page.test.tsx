@@ -64,3 +64,17 @@ test('EU-E6: the page opens on the value in the address and shows the server pro
   assert.ok(screen.getByText(/Open invoices \(1\)/));
   assert.ok(screen.getByText(/Open bills \(1\)/));
 });
+
+test('a project is a value of the Project label on the page, as in the reports', async () => {
+  setComponentWorkspace('owner');
+  markComponentCollectionsLoaded('invoices', 'bills', 'transactions', 'projects');
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({ workspaces: [{ ...ws, dimensions: [{ id: 'project', name: 'Project' }] }] as never });
+  useLedgerStore.setState({ transactions: [entry('beam', '2026-03-01', { project: 'p1' })], invoices: [], bills: [], dimensionNodes: [], projects: [{ id: 'p1', name: 'Roof job' }] as never });
+  globalThis.fetch = (async () => new Response(JSON.stringify({ columns: [{ value: 'p1', netIncome: 4200 }] }), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+  window.history.pushState({}, '', '/?report=label-value&label=project&value=p1#reports');
+  render(<LabelValuePageView />);
+  assert.ok(screen.getByRole('heading', { name: 'Roof job' }));
+  await waitFor(() => assert.equal(screen.getByTestId('label-value-profit').textContent, formatCurrency(4200, ws.currency || 'USD')));
+  assert.ok(screen.getByText(/beam/));
+});

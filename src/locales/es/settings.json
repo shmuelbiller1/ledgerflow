@@ -75,6 +75,9 @@
   "appearanceSettings.normal": "Normal",
   "appearanceSettings.oceanTeal": "Verde azulado océano",
   "appearanceSettings.operatingCashFlowGenerated142": "El flujo de caja operativo generado este mes es de {amount} en todas las cuentas activas. Todas las transacciones de partida doble cumplen las restricciones de equilibrio de la partida doble.",
+  "appearanceSettings.ownersAccountantsChangeFiscalYear": "Solo los propietarios y contables pueden cambiar el inicio del ejercicio.",
+  "appearanceSettings.ownersAccountantsChangeTaxRounding": "Solo los propietarios y contables pueden cambiar el redondeo de impuestos.",
+  "appearanceSettings.ownersAccountantsChangeTimeZone": "Solo los propietarios y contables pueden cambiar la zona horaria.",
   "appearanceSettings.precisionGeometricSans": "Limpia y geométrica",
   "appearanceSettings.reducedMotion": "Movimiento reducido",
   "appearanceSettings.reduceMotion": "Reducir movimiento",
@@ -625,6 +628,7 @@
   "importIifClasses.readingLabelsBooks": "Leyendo las etiquetas de los libros…",
   "importIifClasses.add1MissingClassValue": "Añadir 1 valor de clase que falta",
   "importIifClasses.addMissingClassValues": "Añadir {missing} valores de clase que faltan",
+  "importIifClasses.adding": "Añadiendo clases...",
   "importIifClasses.classesCannotAddedNow": "Las clases no se pueden añadir ahora",
   "importIifClasses.everyClassFileAlreadyBooks2": "Todas las clases del archivo ya están en los libros",
   "importIifClasses.classLabelsAddedBooksOnce": "Las etiquetas de clase se añaden a los libros una vez; las transacciones del archivo las contabiliza la sección siguiente, que nunca lee la sección Clase.",
@@ -644,5 +648,8 @@
   "withholdingRates.remove": "Quitar {name}",
   "withholdingRates.removed": "{name} quitada. Los proveedores que la usaban ya no tienen retención.",
   "withholdingRates.saved": "{name} guardada.",
-  "withholdingRates.notSaved": "No se guardaron las retenciones. Inténtelo de nuevo."
+  "withholdingRates.notSaved": "No se guardaron las retenciones. Inténtelo de nuevo.",
+  "emailSettings.saving": "Guardando…",
+  "withholdingRates.adding": "Añadiendo…",
+  "withholdingRates.removing": "Quitando {name}…"
 }

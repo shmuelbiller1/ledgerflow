@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { labelsDiffer } from '../../areas/assets/domain/assetTransfer';
@@ -21,11 +21,15 @@ export function EmployeeLabelsCell({ employee, canWrite }: { employee: Employee;
   const [labels, setLabels] = useState<Record<string, string>>(employee.dimensions || {});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const close = useGuardedClose(labelsDiffer(labels, employee.dimensions), t('employeeLabelsCell.labels'), () => setOpen(false), open);
+  const guardedClose = useGuardedClose(labelsDiffer(labels, employee.dimensions), t('employeeLabelsCell.labels'), () => setOpen(false), open);
+  const close = () => { if (!busy) guardedClose(); };
   const { dialogProps, titleId } = useDialog(close, open);
+  const savePending = useRef(false);
   const named = Object.entries(employee.dimensions || {}).filter(([, v]) => v).map(([axis, v]) => resolveDimensionLabel(nodes, axis, v)).join(' · ');
 
   const save = async () => {
+    if (savePending.current || busy) return;
+    savePending.current = true;
     setBusy(true);
     try {
       const dimensions = (await ensureDimensionNodesInMap(labels)) || {};
@@ -33,13 +37,13 @@ export function EmployeeLabelsCell({ employee, canWrite }: { employee: Employee;
       // the list as it is now: other books may have been opened while this was saved
       setEmployees(useLedgerStore.getState().employees.map(e => (e.id === employee.id ? { ...e, dimensions, updatedAt: new Date().toISOString() } : e)));
       setOpen(false);
-    } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { savePending.current = false; setBusy(false); }
   };
 
   return (
     <>
       <button type="button" disabled={!canWrite} onClick={() => { setLabels(employee.dimensions || {}); setError(''); setOpen(true); }}
-        className="text-xs font-normal text-[var(--muted)] hover:underline disabled:no-underline">
+        className="btn-quiet min-h-0 min-w-0 px-0 py-0 text-xs font-normal text-[var(--muted)] link-affordance disabled:no-underline">
         {named || t('employeeLabelsCell.noLabels')}<span className="sr-only">{t('employeeLabelsCell.whereTheirPayIsPosted', { name: employee.name })}</span>
       </button>
       {open && (
@@ -50,8 +54,8 @@ export function EmployeeLabelsCell({ employee, canWrite }: { employee: Employee;
             <LineLabels value={labels} onChange={setLabels} />
             {error && <p role="alert" className="text-[var(--neg)]">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={close} className="text-[var(--muted)] hover:underline">{t('directDepositDialog.cancel')}</button>
-              <button type="button" disabled={busy} onClick={() => void save()} className="px-3 py-1.5 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{t('hourlyPayCell.save')}</button>
+              <button type="button" onClick={close} disabled={busy} aria-busy={false} className="btn-quiet text-xs font-semibold">{t('directDepositDialog.cancel')}</button>
+              <button type="button" disabled={busy} aria-busy={busy} onClick={() => void save()} className="btn-primary px-3 font-semibold">{busy ? t('payroll.saving') : t('hourlyPayCell.save')}</button>
             </div>
           </div>
         </div>

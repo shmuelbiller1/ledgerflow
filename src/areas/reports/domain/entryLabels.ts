@@ -2,11 +2,11 @@
  * One label of the entries in a list: what each entry carries, on any of its lines or a line's shares, and which entries
  * carry a chosen value. A value is known by its code, so its name, its other names and its code are one choice.
  */
+import { resolveAccountName } from '../../../lib/accountUtils';
 import { labelIn, labelKey } from '../../../lib/canonicalLineDimensions';
 import { storedLineDimension } from '../../../lib/dimensionUtils';
 import { labelValueReader, UNLABELLED } from '../../../lib/labelShares';
 import { lineAmount } from '../../../lib/txFilters';
-import { resolveAccountName } from '../../../lib/utils';
 import type { ChartAccount, DimensionNode, Transaction, TransactionLine } from '../../../types';
 import { accountKeys, labelTitles } from './labelTitles';
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assetRegisterReport } from '../lib/assetRegisterReport';
+import { assetRegisterReport } from '../areas/assets/reads/assetRegisterReport';
 import type { FixedAsset } from '../types';
 import { makeChartAccount, makeTransaction } from './fixtures';
 

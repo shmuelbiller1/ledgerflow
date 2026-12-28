@@ -1,4 +1,6 @@
 import { listsWords } from '../../locales/both/lists';
+import { commonWords } from '../../locales/areas/common';
+
 import type { ColumnDef } from '@tanstack/react-table';
 /**
  * The pay runs on Payroll (U-02): each run's date, people, cost and status (posted, undone, waiting
@@ -16,7 +18,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import type { PayRun } from '../../types';
 import { DirectDepositDialog } from './DirectDepositDialog';
-import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
+import { LocalTaxNotCalculatedNote } from '../../areas/payroll/ui/LocalTaxNotCalculatedNote';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -37,13 +39,15 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setPayRuns = useLedgerStore(s => s.setPayRuns);
   const [undoingRun, setUndoingRun] = useState('');
+  const [payslipBusy, setPayslipBusy] = useState('');
   // U-01: the run whose payslips are listed
   const listText = useArea(listsWords);
   const [slipsOf, setSlipsOf] = useState('');
   // U-09: the run whose direct deposit file is being made
   const [depositOf, setDepositOf] = useState<PayRun | null>(null);
   const downloadPayslip = async (run: PayRun, employeeId: string, name: string) => {
-    if (!workspace?.id) return;
+    if (!workspace?.id || payslipBusy === `${run.id}:${employeeId}`) return;
+    setPayslipBusy(`${run.id}:${employeeId}`);
     try {
       const res = await fetch(`/api/v1/workspaces/${encodeURIComponent(workspace.id)}/pay-runs/${encodeURIComponent(run.id)}/payslips/${encodeURIComponent(employeeId)}`, {
         headers: { Authorization: `Bearer ${await getIdToken()}` },
@@ -60,11 +64,13 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     } catch (err) {
       onError(commandErrorMessage(err, uiLanguageNow()));
+    } finally {
+      setPayslipBusy('');
     }
   };
 
   const undoRun = async (run: PayRun) => {
-    if (!workspace?.id || !window.confirm(t('payRunHistory.undoPayRunItsLedger', { date: formatDate(run.date) }))) return;
+    if (undoingRun === run.id || !workspace?.id || !window.confirm(t('payRunHistory.undoPayRunItsLedger', { date: formatDate(run.date) }))) return;
     setUndoingRun(run.id);
     try {
       await runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/pay-runs/${encodeURIComponent(run.id)}`, method: 'DELETE' });
@@ -103,9 +109,11 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                     <button
                       type="button"
                       onClick={() => void downloadPayslip(run, e.employeeId, e.name)}
-                      className="px-2.5 py-1 rounded-md border border-[var(--line)] text-xs text-[var(--text)] hover:bg-[var(--surface)]"
-                    >
-                      {t('payRunHistory.payslipPdf', { name: e.name })}
+                      disabled={payslipBusy === `${run.id}:${e.employeeId}`}
+                      aria-busy={payslipBusy === `${run.id}:${e.employeeId}`}
+                      className="min-h-11 btn-tonal px-2.5 text-xs font-semibold"
+                     title={payslipBusy === `${run.id}:${e.employeeId}` ? commonWords.t('loading') : undefined}>
+                      {payslipBusy === `${run.id}:${e.employeeId}` ? t('payroll.makingPayslip') : t('payRunHistory.payslipPdf', { name: e.name })}
                     </button>
                   </li>
                 ))}
@@ -159,13 +167,13 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             type="button"
                             aria-expanded={slipsOf === run.id}
                             onClick={() => setSlipsOf(slipsOf === run.id ? '' : run.id)}
-                            className="mr-3 text-xs font-semibold text-[var(--text)] hover:underline"
+                            className="btn-quiet mr-3 inline-flex min-h-11 items-center px-1 text-xs font-semibold text-[var(--text)] link-affordance"
                           >
                             {t('payRunHistory.payslips')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                         {run.status === 'processed' && (run.employees || []).length > 0 && (
-                          <button type="button" onClick={() => setDepositOf(run)} className="mr-3 text-xs font-semibold text-[var(--text)] hover:underline">
+                          <button type="button" onClick={() => setDepositOf(run)} className="btn-quiet mr-3 inline-flex min-h-11 items-center px-1 text-xs font-semibold text-[var(--text)] link-affordance">
                             {t('payRunHistory.directDepositFile')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
@@ -173,10 +181,11 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                           <button
                             type="button"
                             disabled={undoingRun === run.id}
+                            aria-busy={undoingRun === run.id}
                             onClick={() => void undoRun(run)}
-                            className="text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50"
-                          >
-                            {t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
+                            className="btn-quiet inline-flex min-h-11 items-center px-1 text-xs font-semibold link-affordance disabled:opacity-50"
+                           title={undoingRun === run.id ? commonWords.t('loading') : undefined}>
+                            {undoingRun === run.id ? t('payroll.undoing') : t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                       </>

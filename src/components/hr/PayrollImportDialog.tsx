@@ -11,7 +11,7 @@ import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/r
 import {
   PAYROLL_ACCOUNT_ROLES, PAYROLL_COLUMN_SETS, payrollEntries, readPayrollCsv,
   type PayrollAccountRole, type PayrollAccounts, type PayrollProvider,
-} from '../../lib/payrollProviderImport';
+} from '../../areas/payroll/domain/payrollProviderImport';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
 
@@ -42,8 +42,10 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
   const [labelDimensionId, setLabelDimensionId] = useState('');
   const [saving, setSaving] = useState(false);
   const dirty = provider !== 'gusto' || Boolean(csv || fileName || labelDimensionId) || Object.values(chosen).some(Boolean);
-  const guardedClose = useGuardedClose(dirty && !saving, t('payrollImportDialog.payrollImport'), onClose);
-  const { dialogProps, titleId } = useDialog(guardedClose, true);
+  const guardedClose = useGuardedClose(dirty, t('payrollImportDialog.payrollImport'), onClose);
+  const requestClose = () => { if (saving) return; guardedClose(); };
+  const { dialogProps, titleId } = useDialog(requestClose, true);
+  const submitBusy = useRef(false);
   const [serverProblems, setServerProblems] = useState<string[]>([]);
   // a new file or a second click makes an earlier answer stale: only the latest request's answer is shown
   const requestSeq = useRef(0);
@@ -63,6 +65,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
   const problems = [...read.problems, ...(read.problems.length ? [] : preview.problems)];
 
   const loadFile = async (file: File | undefined) => {
+    if (saving) return;
     const mine = ++requestSeq.current;
     setServerProblems([]);
     if (!file) return;
@@ -74,7 +77,8 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (problems.length || !preview.payDates.length) return;
+    if (saving || submitBusy.current || problems.length || !preview.payDates.length) return;
+    submitBusy.current = true;
     const mine = ++requestSeq.current;
     setSaving(true);
     setServerProblems([]);
@@ -101,19 +105,20 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
     } catch (err) {
       if (mine === requestSeq.current) setServerProblems([(err as Error).message]);
     } finally {
-      if (mine === requestSeq.current) setSaving(false);
+      submitBusy.current = false;
+      setSaving(false);
     }
   };
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
+      <div role="region" aria-label={t('payrollImportDialog.payrollImport')} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <div>
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('payrollImportDialog.importPayrollFromProvider')}</h2>
             <p className="text-xs text-[var(--muted)]">{t('payrollImportDialog.recordsWhatYourPayrollProvider')}</p>
           </div>
-          <button type="button" onClick={guardedClose} aria-label={t('payrollImportDialog.closePayrollImport')} className="min-h-11 min-w-11 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} aria-label={t('payrollImportDialog.closePayrollImport')} className="btn-quiet min-h-11 btn-icon">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -128,6 +133,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
             <div>
               <label htmlFor="payroll-import-file" className={label}>{t('payrollImportDialog.csvFile')}</label>
               <input id="payroll-import-file" type="file" accept=".csv,text/csv" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void loadFile(file); }} className={field} />
+              {fileName && <p role="status" className="text-xs text-[var(--muted)] mt-1"><bdi>{fileName}</bdi></p>}
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="payroll-import-label" className={label}>{t('payrollImportDialog.splitCostsLabelOptional')}</label>
@@ -200,8 +206,8 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
 
           <p className="text-xs text-[var(--muted)]">{t('payrollImportDialog.sameFileRefusedSecondTime')}</p>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--elevated)]">{t('directDepositDialog.cancel')}</button>
-            <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] disabled:opacity-50">
+            <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} className="btn-quiet min-h-11">{saving ? t('payroll.importing') : t('directDepositDialog.cancel')}</button>
+            <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} aria-busy={saving} className="btn-primary min-h-11 font-semibold">
               {saving ? t('payrollImportDialog.recording') : !preview.payDates.length ? t('payrollImportDialog.recordNoEntries') : t(preview.payDates.length === 1 ? 'payrollImportDialog.recordOneEntry' : 'payrollImportDialog.recordEntries', { count: preview.payDates.length })}
             </button>
           </div>

@@ -163,7 +163,7 @@
   "inboxView.ask": "שאלה",
   "inboxView.autoPostCalibrated99": "רישום {count} התאמות ברורות (99% ומעלה)",
   "inboxView.checkTheseGuesses": "בדקו את הניחושים האלה ({count})",
-  "inboxView.decideOnceApplyManyMerchant": "החלטה אחת להרבה שורות ({count} קבוצות של בתי עסק)",
+  "inboxView.decideOnceApplyManyMerchant": "החלטה אחת להרבה שורות (קבוצות: {count})",
   "inboxView.eachLineSaysWhyAccept": "בכל שורה כתוב למה. אשרו הכול בבת אחת, או פתחו אחת כדי לשנות אותה.",
   "inboxView.entriesWaitingYouEachOne": "רישומים שמחכים לכם. בכל אחד כתוב למה הוא מציע חשבון: כלל, אותו מוטב בעבר, או ניחוש.",
   "inboxView.entryWasAcceptedButRule": "הרישום אושר, אך הכלל לא נשמר",
@@ -280,7 +280,7 @@
   "journalView.reverse3": "היפוך הרישום",
   "journalView.reversed": "הופך",
   "journalView.reverses": "יתהפך ב־{autoReverseOn}",
-  "journalView.searchDescriptionReferenceAccount": "חיפוש תיאור, אסמכתה, חשבון",
+  "journalView.searchDescriptionReferenceAccount": "חיפוש מילים, לקוח, חשבון, תגית, סכום",
   "journalView.searchJournal": "חיפוש ביומן",
   "journalView.showLines": "הצגת השורות של {description} מיום {date}",
   "journalView.showMore": "הצגת עוד {min} מתוך {count}",
@@ -638,5 +638,7 @@
   "accountKind.customer_deposits": "מקדמות מלקוחות",
   "accountKind.other_liability": "חוב אחר",
   "accountKind.cost_of_goods": "עלות המכר",
-  "accountKind.operating_expense": "הוצאה שוטפת"
+  "accountKind.operating_expense": "הוצאה שוטפת",
+  "journalEntryModal.savingTemplate": "שומרים…",
+  "journalView.reversing": "מבטלים…"
 }

@@ -153,7 +153,7 @@ test('W2 browser: Customer statement shows INV-001 $1,180.00, payment -$600.00, 
   const errors = await mountScreen(page, statementOptions());
 
   await expect(page.getByRole('heading', { name: 'Account Statement', exact: true })).toBeVisible();
-  await page.getByLabel('Customer').selectOption('Test Customer');
+  await page.getByLabel('Select Customer').selectOption('Test Customer');
 
   // The statement's own table carries the invoice, the payment and the ending balance once each;
   // the summary card above repeats 580.00, so the row is asserted inside the table.

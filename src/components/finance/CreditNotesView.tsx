@@ -242,12 +242,13 @@ function CreditNotesView() {
     Object.values(returned).some(v => v.trim() !== '') ||
     Object.values(sentBack).some(v => v.trim() !== ''),
   );
-  const closeCreateModal = useGuardedClose(
+  const guardedCreateClose = useGuardedClose(
     createDirty,
     activeTab === 'customer' ? t('creditNotesView.creditNote') : t('creditNotesView.vendorCredit'),
     resetForm,
     showCreateModal,
   );
+  const closeCreateModal = () => { if (!saving) guardedCreateClose(); };
 
   const { dialogProps, titleId } = useDialog(closeCreateModal, showCreateModal);
 
@@ -363,7 +364,7 @@ columns={[
                               {t('creditNotesView.issue')}
                             </button>
                           )}
-                          {usable(cn) && (
+                          {canEdit && usable(cn) && (
                             <>
                               <button type="button" onClick={() => setCreditAction({ kind: 'customer', mode: 'apply', id: cn.id, number: cn.number, partyId: cn.customerId, partyName: cn.customerName, remainingCents: cn.remainingCents, currency: cn.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.apply')}</button>
                               <button type="button" onClick={() => setCreditAction({ kind: 'customer', mode: 'refund', id: cn.id, number: cn.number, partyId: cn.customerId, partyName: cn.customerName, remainingCents: cn.remainingCents, currency: cn.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.refund')}</button>
@@ -436,7 +437,7 @@ columns={[
                             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title={t('creditNotesView.files')}>
                             <Paperclip className="w-4 h-4" aria-hidden="true" />
                           </button>
-                          {usable(vc) && (<>
+                          {canEdit && usable(vc) && (<>
                             <button type="button" onClick={() => setCreditAction({ kind: 'vendor', mode: 'apply', id: vc.id, number: vc.number, partyId: vc.vendorId, partyName: vc.vendorName, remainingCents: vc.remainingCents, currency: vc.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.apply')}</button>
                             <button type="button" onClick={() => setCreditAction({ kind: 'vendor', mode: 'refund', id: vc.id, number: vc.number, partyId: vc.vendorId, partyName: vc.vendorName, remainingCents: vc.remainingCents, currency: vc.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.refund')}</button>
                           </>)}
@@ -589,7 +590,9 @@ columns={[
                 <button
                   type="button"
                   onClick={closeCreateModal}
-                  className="px-4 py-2 text-sm text-[var(--muted)] dark:text-[var(--faint)] hover:text-[var(--text)]"
+                  disabled={saving}
+                  aria-busy={saving}
+                  className="px-4 py-2 text-sm text-[var(--muted)] dark:text-[var(--faint)] hover:text-[var(--text)] disabled:opacity-50"
                 >
                   {t('accountRegisterView.cancel')}
                 </button>
@@ -597,14 +600,15 @@ columns={[
                   <button
                     type="button"
                     disabled={saving}
+                    aria-busy={saving}
                     onClick={e => void once(async () => submitCustomerCreditNote('draft'))(e as unknown as React.FormEvent)}
                     className="px-4 py-2 border border-[var(--line)] dark:border-[var(--line)] text-[var(--text)] dark:text-[var(--faint)] font-medium text-sm rounded-lg hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] transition disabled:opacity-50"
                   >
-                    {t('creditNotesView.saveAsDraft')}
+                    {saving ? t('creditActionDialog.saving') : t('creditNotesView.saveAsDraft')}
                   </button>
                 )}
                 <button
-                  type="submit" disabled={saving}
+                  type="submit" disabled={saving} aria-busy={saving}
                   className="px-4 py-2 btn-tonal font-medium text-sm rounded-lg transition disabled:opacity-50"
                 >
                   {saving ? t('creditActionDialog.saving') : t('creditNotesView.savePost')}

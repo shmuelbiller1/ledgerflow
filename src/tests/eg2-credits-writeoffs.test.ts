@@ -225,6 +225,19 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.equal((await live('B-G')).length, 1);
   });
 
+  test('auto-apply keeps a zero cleared base instead of converting the whole paid amount', async () => {
+    // Worked figure: INV-ZZ €0.03 at 0.40 USD/EUR holds 1 USD cent. Two €0.01 credits each clear 0 cents.
+    await db.collection('invoices').doc(id('INV-ZZ')).set({ workspaceId: ws, uid: 'owner-1', customerId: 'zed', customerName: 'zed', number: 'INV-ZZ', date: '2026-10-01', dueDate: '2026-10-31', status: 'sent', currency: 'EUR', exchangeRate: 0.4, amountCents: 3, amountPaidCents: 0, arAccountId: id('ar') });
+    await setCredit(db, 'creditNotes', id('CN-Z1'), { workspaceId: ws, uid: 'owner-1', customerId: 'zed', number: 'CN-Z1', date: '2026-10-01', status: 'open', currency: 'EUR', exchangeRate: 0.4, amountCents: 1, remainingCents: 1 });
+    await setCredit(db, 'creditNotes', id('CN-Z2'), { workspaceId: ws, uid: 'owner-1', customerId: 'zed', number: 'CN-Z2', date: '2026-10-02', status: 'open', currency: 'EUR', exchangeRate: 0.4, amountCents: 1, remainingCents: 1 });
+    const result = await credits.autoApplyCredits(db, { workspaceId: ws, kind: 'customer', partyId: 'zed', uid: 'owner-1' });
+    assert.equal(result.totalCents, 2);
+    const rows = await live('INV-ZZ');
+    assert.deepEqual(rows.map(r => r.baseClearedCents), [0, 0]);
+    const inv = (await db.collection('invoices').doc(id('INV-ZZ')).get()).data()!;
+    assert.deepEqual([inv.amountPaidCents, inv.settledByRecordsCents, inv.settledByRecordsBaseCents], [2, 2, 0], 'no fallback conversion of the 2 cents to 1');
+  });
+
   test('EG-10 control-balance: A/R equals the open documents with the FX entries, not without', async () => {
     const load = async (c: string) => (await db.collection(c).where('workspaceId', '==', ws).get()).docs.map(d => ({ ...d.data(), id: d.id }));
     const [allInvoices, allocations, accounts] = await Promise.all([load('invoices'), load('paymentAllocations'), load('chartAccounts')]);

@@ -361,5 +361,7 @@
   "notice.appNewIfAllowed": "{clientName} can do something new, if you allow it",
   "notice.appNew": "{clientName} can do something new",
   "notice.appNewChoose": "It stays off until you choose. Look at the app in Settings, under Developer",
-  "notice.appNewSafe": "It is safe: it changes nothing in your books. You can turn it off in Settings, under Developer"
+  "notice.appNewSafe": "It is safe: it changes nothing in your books. You can turn it off in Settings, under Developer",
+  "notice.emailNotSent": "The email about invoice {number} was not sent",
+  "notice.emailUnknown": "It is not known if the email about invoice {number} went out"
 }

@@ -91,6 +91,14 @@ export interface QueryEngineOptions<T extends NormalizedTransaction = Normalized
   parties?: { customer: (tx: Transaction) => string; vendor: (tx: Transaction) => string };
 }
 
+/** What "above average" and "top 10%" mean among these entries. */
+export function searchThresholds(normalized: ReadonlyArray<{ _normalized: { absAmount: number } }>): QueryEngineOptions['thresholds'] {
+  if (normalized.length === 0) return { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } };
+  const totalVolume = normalized.reduce((acc, t) => acc + t._normalized.absAmount, 0);
+  const amounts = normalized.map(t => t._normalized.absAmount).sort((a, b) => b - a), at = (share: number) => amounts[Math.floor(amounts.length * share)] || 0;
+  return { avg: totalVolume / normalized.length, totalVolume, percentiles: { top10: at(0.1), top25: at(0.25), bottom10: at(0.9) } };
+}
+
 export class TransactionQueryEngine {
   static query<T extends NormalizedTransaction>(options: QueryEngineOptions<T>): T[] {
     const {
@@ -177,8 +185,12 @@ export class TransactionQueryEngine {
     const isOnAccount = (t: NormalizedTransaction, word: string) => Boolean(t.lines?.some(l => accountsNamed(word).has(l.accountId)));
     /** entries that hold the typed text as it stands; the words below add to them, never take them away */
     let holdText = new Set<string>();
+    // Only a number with decimals (45.50, 45,50) is an exact amount query, the same as "= 45.50".
+    // A whole number (1042, 2026) keeps the old text and year search; a comma with three digits (1,042)
+    // is a grouped whole number too, so it stays with the old way.
+    const bareAmountText = /^\d[\d,]*[.,]\d{1,3}$/.test(lowerSearch) && !/,\d{3}$/.test(lowerSearch) ? lowerSearch : '';
     // Fast path N-gram token search for single word queries
-    if (lowerSearch && !labelAsks.length && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
+    if (!bareAmountText && lowerSearch && !labelAsks.length && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
       const fastMatches = searchTransactions(normalized as Transaction[], lowerSearch);
       holdText = new Set(fastMatches.map(t => t.id));
       // found by its text alone only when no label, party or account answers its words, or those entries would be left out;
@@ -212,10 +224,13 @@ export class TransactionQueryEngine {
     const rangeMatch = queryText.match(PATTERNS.RANGE);
     if (rangeMatch) queryText = queryText.replace(PATTERNS.RANGE, ' ');
 
+    // A bare decimal amount is an amount only: clear the text so the year/date parsers and word matching do not use it.
+    if (bareAmountText) queryText = ' ';
+
     // Money filters have no meaning until the caller supplies the books' currency. Do not silently
     // interpret typed bounds or saved-view bounds as USD while the workspace is still loading.
     const hasSavedAmountBounds = activeView?.filter?.minAmountCents !== undefined || activeView?.filter?.maxAmountCents !== undefined;
-    if (!hasCurrency && (opMatch || textOpMatch || rangeMatch || keyValues.min || keyValues.max || hasSavedAmountBounds)) return [];
+    if (!hasCurrency && (bareAmountText || opMatch || textOpMatch || rangeMatch || keyValues.min || keyValues.max || hasSavedAmountBounds)) return [];
 
     const percentileMatch = queryText.match(PATTERNS.PERCENTILE);
     if (percentileMatch) queryText = queryText.replace(PATTERNS.PERCENTILE, ' ');
@@ -315,6 +330,7 @@ export class TransactionQueryEngine {
       if (normalizeSearchText((t.description || '')).includes(kw)) return true;
       if (normalizeSearchText(t._normalized?.sanitizedDescription).includes(kw)) return true;
       if (normalizeSearchText((t.payee || '')).includes(kw) || isWith(t, kw)) return true;
+      if (normalizeSearchText(t.reference || '').includes(kw) || normalizeSearchText(t.notes || '').includes(kw)) return true;
       if (t.project && labelTextMatches(t.project, kw)) return true;
       if (normalizeSearchText((t.id || '')).includes(kw)) return true;
       if (normalizeSearchText((t.type || '')).includes(kw)) return true;
@@ -343,7 +359,9 @@ export class TransactionQueryEngine {
     };
 
     // Intent Resolution & Sub-Hot-Loop Pre-computation (CRITICAL FOR PERFORMANCE AT 100k RECORDS)
-    const opVal = opMatch ? { op: opMatch[1], val: boundFor(opMatch[1], opMatch[2]) } : null;
+    const opVal = bareAmountText
+      ? { op: '=', val: typedAmount(bareAmountText) }
+      : opMatch ? { op: opMatch[1], val: boundFor(opMatch[1], opMatch[2]) } : null;
     let textOp = null;
     if (textOpMatch) {
       const phrase = textOpMatch[1];

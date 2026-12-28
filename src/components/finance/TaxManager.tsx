@@ -2,7 +2,7 @@ import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import React, { useEffect, useState, useMemo } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { GroupedRowTable } from '../ui/RowTable';
 import { User } from '../../lib/db/auth';
 import { ChartAccount, TaxRate } from '../../types';
@@ -66,8 +66,10 @@ const fieldClass = 'w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)]
  * (taxed, zero-rated, exempt, reverse charge, out of scope). `rate` keeps the total as a fraction
  * for older screens.
  */
-function TaxRateForm({ initial, onSave, onCancel, onDirtyChange }: { initial: TaxRate | null; onSave: (data: Partial<TaxRate>) => Promise<void>; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void }) {
+function TaxRateForm({ initial, onSave, onCancel, onDirtyChange, onSavingChange }: { initial: TaxRate | null; onSave: (data: Partial<TaxRate>) => Promise<void>; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void; onSavingChange?: (saving: boolean) => void }) {
   const words = useArea(taxesWords);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const initialParts = useMemo<TaxComponent[]>(
     () => (initial?.components?.length ? initial.components : [{ name: initial?.name || 'Tax', rate: Math.round((initial?.rate ?? 0) * 100 * 1000) / 1000 }]),
     [initial],
@@ -97,10 +99,19 @@ function TaxRateForm({ initial, onSave, onCancel, onDirtyChange }: { initial: Ta
       className="space-y-4 text-sm"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!name.trim() || clean.length === 0) return;
-        await onSave(type === 'Sales'
-          ? { name: name.trim(), type, treatment, appliesTo, components: clean, rate: Math.round(total * 100000) / 100000 }
-          : { name: name.trim(), type, rate: (clean[0]?.rate || 0) / 100 });
+        if (savingRef.current || !name.trim() || clean.length === 0) return;
+        savingRef.current = true;
+        setSaving(true);
+        onSavingChange?.(true);
+        try {
+          await onSave(type === 'Sales'
+            ? { name: name.trim(), type, treatment, appliesTo, components: clean, rate: Math.round(total * 100000) / 100000 }
+            : { name: name.trim(), type, rate: (clean[0]?.rate || 0) / 100 });
+        } finally {
+          savingRef.current = false;
+          setSaving(false);
+          onSavingChange?.(false);
+        }
       }}
     >
       <div className="grid grid-cols-2 gap-4">
@@ -161,7 +172,7 @@ function TaxRateForm({ initial, onSave, onCancel, onDirtyChange }: { initial: Ta
       </fieldset>
       <div className="pt-4 flex gap-3 border-t border-[var(--line)]">
         <button type="button" onClick={onCancel} className="flex-1 py-3 border border-[var(--line)] rounded-xl font-semibold">{words('taxManager.cancel')}</button>
-        <AsyncButton type="submit" loadingText={words('taxManager.saving')} className="flex-[2] py-3 bg-[var(--brass)] hover:bg-[var(--brass)] hover:opacity-90 text-[var(--ink)] rounded-xl font-bold">{words('taxManager.save')}</AsyncButton>
+        <AsyncButton type="submit" loading={saving} loadingText={words('taxManager.saving')} className="flex-[2] py-3 bg-[var(--brass)] hover:bg-[var(--brass)] hover:opacity-90 text-[var(--ink)] rounded-xl font-bold">{words('taxManager.save')}</AsyncButton>
       </div>
     </form>
   );
@@ -217,7 +228,9 @@ function TaxManager({
   const [selectedYear, setSelectedYear] = useState(workspaceYearMonth().year);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [taxFormDirty, setTaxFormDirty] = useState(false);
-  const requestCloseTaxModal = useGuardedClose(
+  const [taxFormSaving, setTaxFormSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const guardedCloseTaxModal = useGuardedClose(
     isModalOpen && taxFormDirty,
     words('taxManager.taxRate'),
     () => {
@@ -226,7 +239,13 @@ function TaxManager({
     },
     isModalOpen,
   );
+  const requestCloseTaxModal = () => { if (taxFormSaving) return; guardedCloseTaxModal(); };
   const { dialogProps: taxDialogProps } = useDialog(requestCloseTaxModal, isModalOpen);
+  const deleteTax = async (id: string) => {
+    if (deletingId) return;
+    setDeletingId(id);
+    try { await onDeleteTaxRate(id); } finally { setDeletingId(null); }
+  };
   const [editingRate, setEditingRate] = useState<TaxRate | null>(null);
   const [activeTab, setActiveTab] = useState<'rates' | 'contractors' | 'reporting'>('rates');
   const [includeSE, setIncludeSE] = useState(false);
@@ -447,7 +466,7 @@ function TaxManager({
                     {rate.treatment && rate.treatment !== 'standard' && <p className="text-xs text-[var(--muted)]">{TAX_TREATMENTS[rate.treatment]}</p>}
                     <div className="flex items-center justify-end gap-3 mt-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
                       {canEdit && <button type="button" aria-label={words('taxManager.editTax', { name: rate.name })} onClick={() => { setEditingRate(rate); setIsModalOpen(true); }} className="text-[var(--muted)] hover:text-[var(--text)] transition-colors"><Edit2 aria-hidden="true" size={14} /></button>}
-                      {canEdit && <button type="button" aria-label={words('taxManager.deleteTax', { name: rate.name })} onClick={() => { void onDeleteTaxRate(rate.id); }} className="text-[var(--muted)] hover:text-[var(--neg)] transition-colors"><Trash2 aria-hidden="true" size={14} /></button>}
+                      {canEdit && <button type="button" disabled={deletingId !== null} aria-busy={deletingId === rate.id || undefined} aria-label={deletingId === rate.id ? words('taxManager.deletingTax', { name: rate.name }) : words('taxManager.deleteTax', { name: rate.name })} onClick={() => { void deleteTax(rate.id); }} className="text-[var(--muted)] hover:text-[var(--neg)] transition-colors"><Trash2 aria-hidden="true" size={14} /></button>}
                     </div>
                   </div>
                 </div>
@@ -521,17 +540,18 @@ function TaxManager({
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-xl bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden p-8 md:p-12"
+              tabIndex={0} className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--line)] p-8 md:p-12"
             >
               <div className="flex items-center justify-between mb-6">
                  <h2 id="tax-rate-form-title" className="text-xl font-bold text-[var(--text)]">{editingRate ? words('taxManager.editTax2') : words('taxManager.newTax')}</h2>
-                 <button type="button" aria-label={words('taxManager.close')} onClick={requestCloseTaxModal} className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--muted)] border border-[var(--line)]">
+                 <button type="button" aria-label={words('taxManager.close')} onClick={requestCloseTaxModal} className="dialog-close w-10 h-10 rounded-full flex items-center justify-center text-[var(--muted)] border border-[var(--line)]">
                     <Plus size={20} className="rotate-45" aria-hidden="true" />
                  </button>
               </div>
               <TaxRateForm
                 initial={editingRate}
                 onDirtyChange={setTaxFormDirty}
+                onSavingChange={setTaxFormSaving}
                 onCancel={requestCloseTaxModal}
                 onSave={async (data) => {
                   if (editingRate) await onUpdateTaxRate(editingRate.id, data, editingRate);

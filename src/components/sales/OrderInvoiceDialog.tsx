@@ -48,7 +48,8 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
   const [retryLocked, setRetryLocked] = useState(Boolean(pendingAttempt));
   // I-07: leaving with a part chosen but not made asks first, like the invoice and bill forms.
   const [dirty, setDirty] = useState(Boolean(pendingAttempt));
-  const close = useGuardedClose(dirty, t('orderInvoiceDialog.orderInvoice'), onClose);
+  const guardedClose = useGuardedClose(dirty, t('orderInvoiceDialog.orderInvoice'), onClose);
+  const close = () => { if (saving) return; guardedClose(); };
   // V-09: the order's milestone schedule, and the milestone being invoiced now
   const [milestones, setMilestones] = useState<Milestone[]>(() => estimate.milestones || []);
   const [milestone, setMilestone] = useState<Milestone | null>(null);
@@ -95,7 +96,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('orderInvoiceDialog.invoiceOrder', { number: estimate.number || '' })}</h2>
-          <button type="button" onClick={close} aria-label={t('orderDeliveryDialog.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={close} aria-label={t('orderDeliveryDialog.close')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -182,8 +183,8 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
           {error && <p role="alert" className="text-xs font-semibold text-[var(--neg)]">{error}</p>}
           <p className="text-xs text-[var(--muted)]">{t('orderInvoiceDialog.savedAsDraftReviewSales')}</p>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={close} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>
-            <button type="button" onClick={() => void create()} disabled={Boolean(problem) || saving}
+            <button type="button" onClick={close} className="px-3 py-2 text-[var(--muted)] link-affordance">{t('estimateDepositDialog.cancel')}</button>
+            <button type="button" onClick={() => void create()} disabled={Boolean(problem) || saving} aria-busy={saving || undefined}
               className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
               {saving ? t('orderInvoiceDialog.creating') : t('orderInvoiceDialog.createInvoice', { amount: money(cents) })}
             </button>

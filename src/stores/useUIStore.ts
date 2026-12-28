@@ -585,7 +585,7 @@ if (typeof window !== 'undefined') {
     const parts = hash.replace(/^#/, '').split('/');
     const sub = (tab === 'reports' || tab === 'settings') && parts.length === 2 && parts[0] === tab && !parts[1].includes('=') ? (() => { try { return decodeURIComponent(parts[1]); } catch { return ''; } })() : '';
     const subState = sub ? (tab === 'reports' ? { activeReportTab: sub } : { activeSettingsTab: sub }) : {};
-    if (tab && (state.activeTab !== tab || record || create || state.newRecord || sub)) {
+    if (tab && (state.activeTab !== tab || record || create || state.newRecord || state.focusRecord || sub)) {
       useUIStore.setState({ activeTab: tab as AppTab, focusRecord: record || null, newRecord: create || null, ...subState });
     }
   });

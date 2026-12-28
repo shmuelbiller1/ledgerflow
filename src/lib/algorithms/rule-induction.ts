@@ -1,20 +1,24 @@
 import { normalizeSearchText } from '../textNormalization';
-import { Transaction } from '../../types';
+import { saysWhatFor, takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
+import { ChartAccount, Transaction } from '../../types';
 import { AlgorithmDefinition } from './types';
 import { shellWords } from '../../locales/areas/shell-words';
 
 // Association Rule Mining (Apriori-lite) to convert manual/probabilistic choices into deterministic rules
-export function induceRules(transactions: readonly Transaction[], minSupport: number = 3, minConfidence: number = 0.85) {
+export function induceRules(transactions: readonly Transaction[], minSupport: number = 3, minConfidence: number = 0.85, accounts: readonly ChartAccount[] = []) {
+    // the bank's side of an entry says nothing about its words: counted, it kept every rule at half its confidence
+    const chart = new Map(accounts.map(account => [account.id, account])), takenBack = takenBackEntries(transactions);
     const patternCounts = new Map<string, number>();
     const patternAccountCounts = new Map<string, Map<string, number>>();
 
     transactions.forEach(t => {
         // Skip unverified or unknown
-        if (!t.verification || t.verification.status !== 'verified') return;
+        if (!t.verification || t.verification.status !== 'verified' || takenBack.has(t.id)) return;
         
         t.lines?.forEach(line => {
-            const accName = line.accountName;
-            if (!accName || accName === 'Uncategorized') return;
+            const account = chart.get(line.accountId);
+            const accName = account?.name || line.accountName;
+            if (!saysWhatFor(account) || !accName || accName === 'Uncategorized') return;
             
             // Extract the vendor or description prefix
             const desc = normalizeSearchText(line.description || t.description);
@@ -89,7 +93,7 @@ export const RULE_INDUCTION_ALGO: AlgorithmDefinition = {
         verification: { status: 'verified' as const, method: 'manual' as const, hash: '', timestamp: '' }
     }));
     
-    const rules = induceRules(targetDataset, inputs.minSupport, inputs.minConfidence / 100);
+    const rules = induceRules(targetDataset, inputs.minSupport, inputs.minConfidence / 100, ctx.accounts);
     const ms = performance.now() - start;
 
     return {

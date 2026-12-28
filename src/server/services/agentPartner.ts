@@ -16,9 +16,10 @@ import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxRev
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
 import type express from 'express';
 import { agentGrantKey } from '../auth/agentSecrets';
+import { personBehindGrant } from '../auth/requestUser';
 import {
   AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentGrantContext, agentRequestUser,
-  assertAgentGrantUsable, consumeAgentGrantBudget, recordAgentGrantError, requireAgentOperation,
+  assertAgentGrantUsable, consumeAgentGrantBudget, requireAgentOperation,
   type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { parseIdempotencyKey, requirePartnerWriter, type AgentEvidenceRecord } from './agentPartnerEvidence';
@@ -131,8 +132,10 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
       maxRequestBytes: 1_000_000,
       rateLimitPerMinute: Number(process.env.LF_AGENT_RATE_LIMIT_PER_MIN || PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE),
     },
-    mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] },
+    mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'],
+      ifToolsDiffer: 'If your tools offer fewer reports, kinds of records or parameters than this answer, your app kept an old copy of them. Tell the person to refresh the tools of this connection in the app, or to disconnect and connect again.' },
     prohibited: PARTNER_PROHIBITED_OPERATIONS,
+    prohibitedMeans: 'No tool here does these by itself. Many can still be prepared for a person to accept, such as reversing an entry: ask ledgerflow_find_action.',
   };
 }
 
@@ -143,23 +146,15 @@ export async function runPartnerOperation<T>(
   context: AgentGrantContext,
   operation: Parameters<typeof requireAgentOperation>[1],
   fn: () => Promise<T>,
-  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number; recordErrors?: boolean } = {},
+  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number } = {},
 ): Promise<T> {
   const now = options.now ?? Date.now();
   // Re-check live grant state before any work: a request that started before revocation must stop.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   requireAgentOperation(context, operation);
   await consumeAgentGrantBudget(db, { grantId: context.grant.id, workspaceId: context.workspaceId, kind: options.budgetKind ?? 'request', now });
-  try {
-    return await fn();
-  } catch (error) {
-    if (options.recordErrors !== false) {
-      const code = error instanceof AgentGrantRefused ? error.code : 'INTERNAL_ERROR';
-      const message = error instanceof Error ? error.message : String(error);
-      await recordAgentGrantError(db, context.grant.id, context.workspaceId, code, message, now);
-    }
-    throw error;
-  }
+  // Refusals are recorded once at the request boundary (HTTP error handler or MCP tool handler).
+  return fn();
 }
 
 // ── One report: profit-and-loss through C's tool surface ────────────────────────────────────
@@ -530,11 +525,7 @@ export async function proposePartnerBill(
       });
     }
 
-    const personReq = {
-      user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false },
-      headers: {},
-    } as unknown as express.Request;
-    const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personReq, at);
+    const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personBehindGrant(liveGrant), at);
     const partnerReq = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
     const sourceRef = `${evidence.canonicalSourceId ?? `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`}`;
     const billInput = {

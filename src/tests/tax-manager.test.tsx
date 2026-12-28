@@ -100,3 +100,39 @@ test('silent-catch: the estimate says when it uses a rate the person did not set
   render(<TaxManager />);
   assert.equal(screen.queryByRole('note'), null);
 });
+
+test('saving a tax code says it is saving, ignores a second submit, and cannot be closed until it answers', async () => {
+  stubFetchWithBodies(200, null);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let saves = 0;
+  render(<TaxManager onAddTaxRate={async () => { saves++; await pending; }} />);
+  fireEvent.click(screen.getByRole('button', { name: 'New tax' }));
+  fireEvent.change(document.getElementById('tax-name')!, { target: { value: 'VAT 2' } });
+  const form = screen.getByRole('button', { name: 'Save' }).closest('form')!;
+  await act(async () => { fireEvent.submit(form); fireEvent.submit(form); });
+  assert.equal(saves, 1, 'a second submit before the first answers is ignored');
+  const saveButton = screen.getByRole('button', { name: 'Saving…' }) as HTMLButtonElement;
+  assert.equal(saveButton.getAttribute('aria-busy'), 'true');
+  assert.equal(saveButton.disabled, true);
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+  assert.ok(screen.getByRole('heading', { name: 'New tax' }), 'Escape cannot close the dialog while saving');
+  await act(async () => { release(); await pending; });
+  await waitFor(() => assert.equal(screen.queryByRole('heading', { name: 'New tax' }), null));
+});
+
+test('deleting a tax code says it is deleting and ignores a second request', async () => {
+  stubFetchWithBodies(200, null);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let deletes = 0;
+  render(<TaxManager onDeleteTaxRate={async () => { deletes++; await pending; }} />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Delete tax VAT' })); });
+  const deleting = screen.getByRole('button', { name: 'Deleting tax VAT…' }) as HTMLButtonElement;
+  assert.equal(deleting.getAttribute('aria-busy'), 'true');
+  assert.equal(deleting.disabled, true);
+  fireEvent.click(deleting);
+  assert.equal(deletes, 1);
+  await act(async () => { release(); await pending; });
+  await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Delete tax VAT' }).getAttribute('aria-busy'), null));
+});

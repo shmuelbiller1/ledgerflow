@@ -37,7 +37,7 @@ export default function AgedInventoryByLotReportView({
   const inventory = useLedgerStore(s => s.inventory);
   const invoices = useLedgerStore(s => s.invoices);
   const { loading } = useLedgerCollections('inventory', 'invoices');
-  const { data: loadedOrders, loading: ordersLoading } = useCollection<PurchaseOrder>('purchaseOrders', {
+  const { data: loadedOrders, loading: ordersLoading, error: ordersError } = useCollection<PurchaseOrder>('purchaseOrders', {
     orderByField: 'createdAt',
     orderDirection: 'desc',
     limit: 500,
@@ -112,11 +112,12 @@ export default function AgedInventoryByLotReportView({
         <button
           type="button"
           onClick={() => downloadCsv(`aged-inventory-by-lot-${asOfDate}.csv`, AGED_INVENTORY_BY_LOT_CSV_HEADERS, agedInventoryByLotCsvRows(visible))}
-          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
+          className="btn-tonal"
         >
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>
       </div>
+      {ordersError && <p role="alert" className="text-sm text-[var(--neg)]">{reportText('r.could-not-read-purchase-orders', 'Could not read purchase orders.')}</p>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[var(--panel)] border border-[var(--line)] rounded-xl p-4">
         <div>

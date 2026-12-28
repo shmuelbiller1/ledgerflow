@@ -1,4 +1,6 @@
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
+import { commonWords } from '../../locales/areas/common';
+
 import ExpandableSection from '../ui/ExpandableSection';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useUIStore } from '../../stores/useUIStore';
@@ -127,14 +129,14 @@ export default function ConnectedBanks({ refresh = 0, syncingId = null, onSync }
             </span>
             <span className="flex items-center gap-2">
               {onSync && bank.status !== 'login_required' && (
-                <button type="button" disabled={syncingId !== null} onClick={() => onSync(bank)} className="btn-tonal min-h-11 inline-flex items-center gap-1.5 text-xs disabled:opacity-50">
+                <button type="button" disabled={syncingId !== null} aria-busy={syncingId !== null} onClick={() => onSync(bank)} className="btn-tonal min-h-11 inline-flex items-center gap-1.5 text-xs disabled:opacity-50">
                   <RefreshCw aria-hidden="true" className={`w-3.5 h-3.5 ${syncingId === bank.id ? 'animate-spin' : ''}`} />
                   {syncingId === bank.id ? bankText('status.syncing', 'Syncing...') : bankText('action.syncFeed', 'Sync Feed')}<span className="sr-only"> {bank.institutionName}</span>
                 </button>
               )}
               {bank.status === 'login_required' && role !== 'viewer' && <PlaidConnectButton bankId={bank.id} label={bankText('connected.reconnect', 'Reconnect')} onSuccessSync={() => setReload(n => n + 1)} />}
               {(role === 'owner' || role === 'accountant') && (
-                <button type="button" disabled={busy !== ''} onClick={() => void disconnect(bank)} className="btn-quiet text-[var(--neg)]">
+                <button type="button" disabled={busy !== ''} aria-busy={busy !== ''} onClick={() => void disconnect(bank)} className="btn-quiet text-[var(--neg)]" title={busy !== '' ? commonWords.t('loading') : undefined}>
                   {bankText('connected.disconnect', 'Disconnect')}<span className="sr-only"> {bank.institutionName}</span>
                 </button>
               )}

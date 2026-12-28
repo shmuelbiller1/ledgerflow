@@ -13,6 +13,8 @@
  * the server backup and so are not here either.
  */
 import { useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { Archive, Download, FileSpreadsheet } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -120,17 +122,17 @@ function YearEndArchiveExportBody() {
             onChange={event => { setYear(Number(event.target.value)); setPlan(null); }}
             className="input-field h-11 w-28 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]" />
         </div>
-        <button type="button" onClick={() => void previewExport.start()} disabled={!allowed || busy}
-          className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--text)] disabled:opacity-40">
-          <FileSpreadsheet size={16} aria-hidden="true" /> {t('yearEndArchiveExport.showWhatWillBe')}
+        <button type="button" onClick={() => void previewExport.start()} disabled={!allowed || busy} aria-busy={busy || undefined}
+          className="btn-tonal flex items-center justify-center gap-2 text-sm font-semibold text-[var(--text)] disabled:opacity-40" title={busy ? commonWords.t('loading') : undefined}>
+          <FileSpreadsheet size={16} aria-hidden="true" /> {busy ? t('yearEndArchiveExport.preparing') : t('yearEndArchiveExport.showWhatWillBe')}
         </button>
-        <button type="button" onClick={() => void download()} disabled={!allowed || busy || !plan}
-          className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass)] disabled:opacity-40">
+        <button type="button" onClick={() => void download()} disabled={!allowed || busy || !plan} aria-busy={busy || undefined}
+          className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass)] disabled:opacity-40" title={busy ? commonWords.t('loading') : undefined}>
           <Download size={16} aria-hidden="true" /> {busy ? t('yearEndArchiveExport.preparing') : t('yearEndArchiveExport.downloadEverything', { year })}
         </button>
         {busy && (
           <button type="button" onClick={cancel}
-            className="flex min-h-11 items-center justify-center rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--text)]">
+            className="btn-tonal flex items-center justify-center text-sm font-semibold text-[var(--text)]">
             {t('backupExportSettings.cancel')}
           </button>
         )}
@@ -142,7 +144,7 @@ function YearEndArchiveExportBody() {
       {plan && (
         <div className="space-y-2" aria-live="polite">
           <h4 className="text-xs font-bold text-[var(--text)]">{plan.files.length === 1 ? t('yearEndArchiveExport.1FilePlanned', { year: plan.year }) : t('yearEndArchiveExport.filesPlanned', { count: plan.files.length, year: plan.year })}</h4>
-          <ul className="max-h-56 space-y-0.5 overflow-auto text-xs text-[var(--muted)]">
+          <ul className="max-h-56 space-y-0.5 overflow-auto text-xs text-[var(--muted)]" role="region" aria-label={t('yearEndArchiveExport.everythingYear')} tabIndex={0}>
             {plan.files.map(file => (
               <li key={file.path} className="font-mono">
                 {file.path}

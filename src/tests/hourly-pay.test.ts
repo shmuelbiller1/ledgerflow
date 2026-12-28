@@ -10,9 +10,9 @@ import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
-import { asPaidFor, hourlyGrossCents, hourlyProblem, hoursToPay } from '../lib/hourlyPay';
-import { payRunTotals } from '../lib/payRunPosting';
-import { computePeriodPayroll } from '../lib/payroll-engine';
+import { asPaidFor, hourlyGrossCents, hourlyProblem, hoursToPay } from '../areas/payroll/domain/hourlyPay';
+import { payRunTotals } from '../areas/payroll/domain/payRunPosting';
+import { computePeriodPayroll } from '../areas/payroll/domain/payroll-engine';
 import type { Employee } from '../types';
 
 const hourly = (extra: Partial<Employee> = {}): Employee => ({

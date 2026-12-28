@@ -12,7 +12,7 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { assetRegisterAsOf, depreciationLedgerOver } from '../server/services/assetRegisterService';
+import { assetRegisterAsOf, depreciationLedgerOver } from '../areas/assets/server/assetRegisterService';
 import { heldByBranch } from './helpers/heldByBranch';
 import { startCompanies, type Companies, type Row } from './helpers/companyJourney';
 

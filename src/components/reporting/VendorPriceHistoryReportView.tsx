@@ -87,7 +87,7 @@ export function VendorPriceHistoryPanel({ from = '', to = '' }: { from?: string;
       <label className="flex flex-col gap-1 text-sm">{reportText('r.item-or-sku', 'Item or SKU')}
         <input aria-label={reportText('r.item-or-sku', 'Item or SKU')} className={['input-field', field].filter(Boolean).join(' ')} value={itemFilter} onChange={event => setItemFilter(event.target.value)} placeholder={reportText('r.search-items', 'Search items')} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('vendor-price-history', VENDOR_PRICE_HISTORY_CSV_HEADERS, vendorPriceHistoryCsvRows(rows))} disabled={!rows.length}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" onClick={() => downloadCsv('vendor-price-history', VENDOR_PRICE_HISTORY_CSV_HEADERS, vendorPriceHistoryCsvRows(rows))} disabled={!rows.length}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {!valid && <p role="alert">{reportText('r.choose-a-valid-report-period', 'Choose a valid report period.')}</p>}

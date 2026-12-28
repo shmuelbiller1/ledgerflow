@@ -24,6 +24,7 @@ export default function NewPasswordScreen({ email, onSave, onSignOut }: { email:
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const code = passwordProblemCode(password, email);
     // Both languages fill {min}: English keeps the exact sentence it always showed.
     const problem = code
@@ -60,8 +61,8 @@ export default function NewPasswordScreen({ email, onSave, onSignOut }: { email:
           <input id={`${id}-again`} type="password" autoComplete="new-password" value={again} onChange={e => setAgain(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} dir="ltr" />
         </div>
         {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
-        <button type="submit" disabled={busy} className="w-full min-h-11 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{busy ? t('signIn.new.saving') : t('signIn.new.save')}</button>
-        <button type="button" onClick={onSignOut} className="w-full min-h-11 rounded-lg text-sm text-[var(--muted)] underline underline-offset-2 hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">{t('signIn.new.signOut')}</button>
+        <button type="submit" disabled={busy} aria-busy={busy || undefined} className="w-full min-h-11 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{busy ? t('signIn.new.saving') : t('signIn.new.save')}</button>
+        <button type="button" onClick={onSignOut} disabled={busy} aria-busy={busy || undefined} className="w-full min-h-11 rounded-lg text-sm text-[var(--muted)] underline underline-offset-2 hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:opacity-50">{t('signIn.new.signOut')}</button>
       </form>
     </main>
   );

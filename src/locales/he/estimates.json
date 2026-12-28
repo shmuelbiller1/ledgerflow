@@ -41,6 +41,7 @@
   "estimateLinesEditor.total": "סך הכול",
   "estimateSignLink.askCustomerSignEstimate": "בקשה מהלקוח לחתום על הצעת מחיר {number}",
   "estimateSignLink.askSign": "בקשת חתימה",
+  "estimateSignLink.sending": "שולח…",
   "estimateSignLink.privateLinkWhereCustomerReads": "קישור פרטי שבו הלקוח קורא את הצעת המחיר וחותם כדי לאשר אותה",
   "estimateSignLink.serverAcceptedRequestButReturned": "השרת קיבל את הבקשה אך לא החזיר קישור. רעננו את הצעת המחיר לפני ניסיון נוסף.",
   "estimateSignLink.signedOnline": "נחתם באינטרנט על ידי {name} בתאריך {date}",
@@ -215,5 +216,13 @@
   "estimatesView.customerAdded": "הלקוח \"{name}\" נוסף",
   "estimatesView.severalCustomersCalled": "יש יותר מלקוח אחד בשם \"{name}\". בחרו את הלקוח מהרשימה.",
   "shippingNote.free": "חינם: ההזמנה היא {from} או יותר.",
-  "shippingNote.pricedIn": "מחיר המשלוח הזה הוא ב-{own}. יש להקליד אותו ב-{currency}."
+  "shippingNote.pricedIn": "מחיר המשלוח הזה הוא ב-{own}. יש להקליד אותו ב-{currency}.",
+  "estimatesView.quoteEndedAcceptAnyway": "הצעת המחיר הסתיימה ב-{date}. לקבל אותה בכל זאת?",
+  "estimatesView.quoteEndedConvertAnyway": "הצעת המחיר הסתיימה ב-{date}. להמיר אותה בכל זאת?",
+  "estimatesView.quoteEndedDepositAnyway": "הצעת המחיר הסתיימה ב-{date}. לקבל מקדמה בכל זאת?",
+  "estimateSignLink.making": "יוצרים…",
+  "estimateSignLink.asking": "מבקש…",
+  "milestoneSchedule.saving": "שומר…",
+  "orderDeliveryDialog.delivering": "מוסר…",
+  "orderDeliveryDialog.undoing": "מבטל…"
 }

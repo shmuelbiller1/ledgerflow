@@ -17,7 +17,7 @@ import { getSupabase } from '../lib/db/client';
 import { useAuthStore } from '../stores/useAuthStore';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { paymentDepositCommand } from '../server/commands/payments';
-import { payRunUndoCommand } from '../server/commands/payroll';
+import { payRunUndoCommand } from '../areas/payroll/commands/payroll';
 import { setWebhookCommandRuntimeOverridesForTests, webhookReplayCommand, webhookUpdateCommand } from '../server/commands/webhooks';
 import type { Firestore } from '../server/db/firestore';
 import { DOMAIN_EVENT_TYPES, deriveCommandDomainEvents } from '../server/events/domainEvents';

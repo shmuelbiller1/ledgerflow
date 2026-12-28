@@ -259,6 +259,8 @@ export function IsraelVatReportPanel({
           </button>
           <button
             type="button"
+            aria-busy={loading || undefined}
+            aria-label={reportText('r.export-csv', 'Export CSV')}
             disabled={!report || loading || partial || failedKeys.length > 0 || missingRegistration}
             onClick={() => {
               if (report) {
@@ -268,7 +270,7 @@ export function IsraelVatReportPanel({
             className="min-h-11 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--panel)] text-sm flex items-center gap-2 disabled:opacity-50"
           >
             <Download size={16} aria-hidden="true" />
-            <span>{reportText('r.export-csv', 'Export CSV')}</span>
+            <span>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</span>
           </button>
         </div>
       </div>
@@ -337,7 +339,7 @@ export function IsraelVatReportPanel({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="inline-flex min-h-11 items-center rounded-lg border border-[var(--line)] bg-[var(--panel)] px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)]"
+                className="btn-tonal inline-flex items-center text-xs font-semibold text-[var(--text)]"
               >
                 {reportText('r.open-settings', 'Open Settings')}
               </button>
@@ -381,7 +383,7 @@ export function IsraelVatReportPanel({
                 <button
                   type="button"
                   onClick={onOpenInvoices}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--panel)] px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)]"
+                  className="btn-tonal inline-flex shrink-0 items-center justify-center text-xs font-semibold text-[var(--text)]"
                 >
                   {reportText('r.open-invoices', 'Open Invoices')}
                 </button>

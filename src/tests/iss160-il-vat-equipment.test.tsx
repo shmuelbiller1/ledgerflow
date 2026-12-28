@@ -73,7 +73,7 @@ test('the September report: equipment 16,200, other inputs 51,300, to pay 121,50
   const j = journey(true);
   const r = vatReturn(j);
   assert.deepEqual([r.outputVatCents, r.fixedAssetInputVatCents, r.otherInputVatCents, r.toPayCents], [189_000, 16_200, 51_300, 121_500]);
-  assert.ok(j.problems.some(p => /^Bill 9003 \(2026-09-24\) has both equipment and other purchases: its input VAT is reported as other input VAT/.test(p)), j.problems.join(' | '));
+  assert.ok(j.problems.some(p => /^Bill 9003 \(Sep 24, 2026\) has both equipment and other purchases: its input VAT is reported as other input VAT/.test(p)), j.problems.join(' | '));
 });
 
 test('without the chart (as before), nothing is equipment — the gap #160 named; what is owed does not change', () => {
@@ -90,5 +90,5 @@ test('the Israel month screen says it: input VAT 675.00 (equipment 162.00), and 
   const text = document.body.textContent || '';
   assert.ok(text.includes('input VAT ILS 675.00 (equipment ILS 162.00), to pay ILS 1,215.00'), text.slice(Math.max(0, text.indexOf('Periodic VAT report')), text.indexOf('Periodic VAT report') + 600));
   assert.ok(text.includes(formatCurrency(16_200, 'ILS')), 'the equipment column');
-  assert.ok(screen.getAllByText(/Bill 9003 \(2026-09-24\) has both equipment and other purchases/).length >= 1);
+  assert.ok(screen.getAllByText(/Bill 9003 \(Sep 24, 2026\) has both equipment and other purchases/).length >= 1);
 });

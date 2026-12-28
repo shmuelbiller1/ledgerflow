@@ -195,21 +195,17 @@ export interface OwedAsked {
 /** What is owed: on the overview, in the lists a person downloads and in the packs. */
 export function owedFilesAgree({ books, day, today, from, screen, settlements, payments, owed, now, documents, vendorBalances, say }: OwedAsked): void {
   const { accounts, transactions, invoices, bills, customers, vendors } = screen;
-  // Every part paid in another currency is rounded by itself and a document does not say how many parts it was paid in, so
-  // figures worked out from the documents alone may be off by the smallest unit for each part after the first; never by more.
-  const parts = new Map<string, number>();
-  for (const event of settlements ?? []) parts.set(event.documentId, (parts.get(event.documentId) ?? 0) + 1);
-  const room = (docs: ReadonlyArray<Invoice | Bill>) => total(docs.filter(d => d.currency && d.currency !== books), d => Math.max(0, (parts.get(d.id) ?? 0) - 1));
-  const near = (got: number, cents: number, docs: ReadonlyArray<Invoice | Bill>, what: string) => assert.ok(Math.abs(got - cents) <= room(docs), say(`${what}: ${got} where the books hold ${cents}, and rounding explains ${room(docs)}`));
+  // The documents say what each settlement cleared in the books, so every figure agrees to the cent.
+  const exact = (got: number, cents: number, what: string) => assert.equal(got, cents, say(`${what}: ${got} where the books hold ${cents}`));
   for (const [side, parties, docs, cents] of [['customer', customers, invoices, now.invoices], ['vendor', vendors, bills, now.bills]] as const) {
-    near(partyStats(docs, [], side, today, books).outstandingCents, cents, docs, `the ${side} card of the overview`);
-    near(total(dashboardAging(parties, docs, side, today, books).rows, row => row.total), cents, docs, `the ages of the ${side} card`);
+    exact(partyStats(docs, [], side, today, books).outstandingCents, cents, `the ${side} card of the overview`);
+    exact(total(dashboardAging(parties, docs, side, today, books).rows, row => row.total), cents, `the ages of the ${side} card`);
   }
   // every bill of the play is due on one day: a week before it all of them are in the card, and eight days before it none is
   const open = documents.filter(d => d.side === 'bills' && d.left > 0).length, due = addDaysYMD(today, 30);
   const week = billsDueThisWeek(bills, addDaysYMD(due, -7), books), early = billsDueThisWeek(bills, addDaysYMD(due, -8), books);
   assert.deepEqual([week.count, early.count, early.totalCents], [open, 0, 0], say('the bills due this week'));
-  near(week.totalCents, now.bills, bills, 'the bills due this week');
+  exact(week.totalCents, now.bills, 'the bills due this week');
 
   const known = (side: string) => Object.fromEntries(documents.filter(d => d.side === side).map(d => [d.number, [d.currency, d.amount, d.left]]));
   const listed = (rows: Array<Record<string, string>>, number: string, left: string) => Object.fromEntries(rows.map(r => [r[number], [r.Currency, ...[r.Amount, r[left]].map(text => amountIn(r.Currency, text, say('a downloaded list')))]]));
@@ -220,12 +216,12 @@ export function owedFilesAgree({ books, day, today, from, screen, settlements, p
 
   const pack = buildAccountantPack({ books: null, workspaceName: 'Lark', currency: books, startDate: from, endDate: today, asOfDate: today, generatedAt: `${today}T12:00:00Z`, accounts, transactions, invoices, bills, customers, vendors });
   const files = new Map(packCsvFiles(pack).map(file => [file.path.split('/')[1], file.content]));
-  for (const [name, cents, docs] of [['accounts-receivable.csv', now.invoices, invoices], ['accounts-payable.csv', now.bills, bills]] as const) {
+  for (const [name, cents] of [['accounts-receivable.csv', now.invoices], ['accounts-payable.csv', now.bills]] as const) {
     const rows = readBack(files.get(name)!), last = rows.pop()!, money = (r: Record<string, string>) => amountIn(books, r[`Total (${books})`], say(name));
     assert.equal(total(rows, money), money(last), say(`${name} of the accountant's pack adds up`));
-    near(money(last), cents, docs, `${name} of the accountant's pack`);
+    exact(money(last), cents, `${name} of the accountant's pack`);
   }
   const { summary } = buildLenderReadyPackage({ workspace: { id: 'w', name: 'Lark', currency: books }, period: { from, to: day }, generatedAt: `${today}T12:00:00Z`, accounts, transactions, invoices, bills, payments, settlementAllocations: settlements, auditLogs: [] });
-  near(summary.openReceivablesCents, owed.invoices, invoices, `what customers owe on ${day} in the lender's package`);
-  near(summary.openPayablesCents, owed.bills, bills, `what suppliers are owed on ${day} in the lender's package`);
+  exact(summary.openReceivablesCents, owed.invoices, `what customers owe on ${day} in the lender's package`);
+  exact(summary.openPayablesCents, owed.bills, `what suppliers are owed on ${day} in the lender's package`);
 }

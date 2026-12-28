@@ -12,8 +12,94 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-27 (your twelve answers of 27 Dec; finished sections moved to the archive).
+Last updated: 2026-12-28 (CRM plan questions added).
 
+## 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md)
+
+- [ ] **One company per person:** today LedgerFlow limits assistants to one company (`assistantWorldScope`), but no per-person company limit exists. The CRM uses **one central company filter on the deals' company label** and enforces the existing assistant scope now. It is designed so a per-person company limit can be added later without a rewrite. Should a person limited to one company (a partner, an outside accountant, an auditor) use a per-person company label limit saved on the membership, or separate books? **Safe default used now:** keep the one central filter and do not build a new per-person limit in the CRM pull request.
+- [ ] **Plans, limits, price and keeping leads/deals:** which plans include the CRM, are there limits on leads or deals, does it change the price, and how long are leads and deals kept? **Safe defaults used now:** the CRM is on for every workspace; no lead or deal count limit; no price change; leads and deals are kept with the workspace until the workspace is purged, with no automatic deletion.
+
+## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
+
+- [ ] **Finding estimates:** Estimates is now in Sales, in the daily rail and on its own page. Does that settle the "could not find estimates" complaint, or do you want another way in?
+- [ ] **Selected options:** Are selected choices easy to read in light, dark and Hebrew? Do you want a measured contrast check?
+- [ ] **Text actions:** Many faint text actions only underline when the pointer is on them. Should they all be underlined at rest, or only the main screen actions?
+- [ ] **Feedback upload:** You can attach a screenshot from a phone, see a preview, and replace or remove it. Does that settle the upload complaint?
+- [ ] **Navigation boundaries:** Hidden and owner-only pages can still be opened from a saved pin, a keyboard shortcut, an action bookmark or a direct link, though the server refuses their data. Should the page itself refuse to open too, or is hiding it from discovery enough?
+
+
+## 25 Dec — Same screen, different names: three label pairs (#1747)
+
+From the P4.3 fresh-user walks. In each pair, the button or menu uses one name and the screen or dialog it opens uses another.
+Wording is yours, so nothing changes until you answer.
+
+- [ ] **“Record a payment” opens “Receive Customer Payment”.**
+- [ ] **Sidebar “Recurring Items” opens the heading “Recurring Transactions”.**
+- [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
+
+*Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
+
+## 26 Dec — H09 closing tracker: three decisions before #1470 can close
+
+The closing list is in `docs/H09-CLOSING-LIST.md`. These are the open items that need your decision; the rest are done or waiting on the named pull requests or issues.
+
+- [ ] **E09 — ChatGPT and Cursor.** Claude Code and Claude on the web are tested; ChatGPT and Cursor are not. Do you want live host-level tests for them before the compatibility matrix claims support? *Default: leave them untested and mark them unsupported.*
+- [ ] **D13 — watched daily run.** One watched daily preparation run on the live site is still left. Which workspace should it use, and when should it be watched? *Default: record D13 as not done and leave the live run for after testers.*
+- [ ] **Independent review.** H09 asks for independent review before closing. No separate independent sign-off for the whole H set is in `main`. Do you want an independent review pass before closing, or accept the per-PR tests and reviews as the review? *Default: do not close until independent review signs off.*
+
+H04 and D14, asked here in the older draft #1807, are ticked done in #1470 after #1780 and #1802.
+
+## 27 Dec — Task 5: US sales tax verification (OPEN-1453, OPEN-1467)
+
+- **Which states may be marked supported?** `US_SUPPORTED_STATES` still has only TX, CA, NY, WA and CO. OPEN-1467/A-290 needs one real published address per state checked against the state's own lookup and its published combined rate; I did not add states without that check, because a wrong rate is a money/tax rule. Please confirm which states have approved address/rate evidence, or ask for a separate verified pass with the state lookups.
+
+## 27 Dec — QuickBooks Online API import (OPEN-1209): what only you can decide
+
+The import is built and connects through Intuit's sign-in. These parts are left as questions instead of guesses:
+
+- [ ] Set up the Intuit Developer app (keys `QUICKBOOKS_CLIENT_ID`, `QUICKBOOKS_CLIENT_SECRET`, redirect URI
+  `<app>/api/v1/integrations/quickbooks/callback`, environment `production` or `sandbox`) in the server
+  settings. Intuit's accounting scope (`com.intuit.quickbooks.accounting`) also allows writes in QuickBooks;
+  this app only reads, but the scope itself cannot be made read-only. Is that acceptable?
+- [ ] Invoices in QuickBooks name items, not income accounts. Imported invoice lines post to the books' default
+  revenue account. Should each QuickBooks item be mapped to the income account it sells under instead?
+  *Default: default revenue account.*
+- [ ] QuickBooks tax codes and rates are not mapped. Any invoice or bill that carries tax is set aside for
+  review (`UNMAPPED_TAX_RATE`) and never posted with a guessed rate. Which rule should map QuickBooks tax codes
+  to LedgerFlow tax rates? *Default: refuse taxed documents until you say.*
+- [ ] The QuickBooks company's home currency must equal the books' currency; otherwise items, invoices, bills and
+  payments are refused and never converted. Is that the rule you want, or should the import use exchange rates?
+  *Default: same currency only.*
+- [ ] Item-based bill lines, unapplied or partly applied payments, opening stock quantities and credits/refunds
+  are not imported yet. Say if any of them is needed for the pilot.
+- [ ] **Sandbox check still open:** the importer now skips the invoice `SubTotalLineDetail` line, treats
+  `NON`/`NONE` as untaxed, reads the home currency from `Preferences.CurrencyPrefs.HomeCurrency.value`
+  and asks list queries for inactive records (`Active in (true, false)`), based on Intuit's public docs
+  and PHP SDK models (recorded in `docs/QUICKBOOKS_ONLINE_IMPORT.md`). No sandbox company was available
+  here, so a first live sandbox import should confirm those four shapes and the invoice `TotalAmt` check.
+  The code handles both the documented shape and the older fallbacks, and refuses any other tax code or
+  non-zero tax instead of guessing.
+
+
+## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
+
+- [ ] **Finding estimates:** Estimates is now in Sales, in the daily rail and on its own page. Does that settle the "could not find estimates" complaint, or do you want another way in?
+- [ ] **Selected options:** Are selected choices easy to read in light, dark and Hebrew? Do you want a measured contrast check?
+- [ ] **Text actions:** Many faint text actions only underline when the pointer is on them. Should they all be underlined at rest, or only the main screen actions?
+- [ ] **Feedback upload:** You can attach a screenshot from a phone, see a preview, and replace or remove it. Does that settle the upload complaint?
+- [ ] **Navigation boundaries:** Hidden and owner-only pages can still be opened from a saved pin, a keyboard shortcut, an action bookmark or a direct link, though the server refuses their data. Should the page itself refuse to open too, or is hiding it from discovery enough?
+
+
+## 25 Dec — Same screen, different names: three label pairs (#1747)
+
+From the P4.3 fresh-user walks. In each pair, the button or menu uses one name and the screen or dialog it opens uses another.
+Wording is yours, so nothing changes until you answer.
+
+- [ ] **“Record a payment” opens “Receive Customer Payment”.**
+- [ ] **Sidebar “Recurring Items” opens the heading “Recurring Transactions”.**
+- [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
+
+*Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
@@ -68,6 +154,8 @@ If the invoice of an order's milestone is voided or cancelled, the milestone sta
 
 You said on 23 Dec: AI #1 checks each merged database update and runs it without asking you, also when you are away.
 
+- [x] `supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql` (from #1964) applied to the live database on 27 Dec.
+- [x] `supabase/migrations/20261227020000_document_settled_base_cents.sql` (from #1961) applied to the live database on 27 Dec.
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
@@ -102,6 +190,20 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
   direct save of the books' own row from a browser would be refused for books that have the new field, and no screen was found that does that.
 
+## 27 Dec — #1029 / OPEN-479 (what Flo sends to the AI company): one question
+
+The safety test now checks the exact request Flo sends to the AI provider for every role (owner, accountant,
+bookkeeper and view-only). Hidden fields (pay, bank, tax identity, portal links, stored files, scanned text and
+unreviewed metadata) stay out for every role, and view-only cannot draft. Two limits remain:
+
+- **Text a person typed on a record** (an invoice's notes or description, a line's description) is sent to the AI
+  company as data when Flo reads the record through its sandbox tools. It is never turned into a step. Should typed
+  notes and descriptions be hidden from Flo too? Default until you answer: unchanged.
+- **The field allowlist** is complete for people and parties (employees, suppliers, customers). Other record types
+  still use the sensitive-key denylist plus the reviewed `metadata` allowlist, not their own full allowlist.
+
+**Question:** should Flo hide text a person typed on a record (notes, descriptions), or keep sending it as data?
+
 ## 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question
 
 Until now a view-only member could read a supplier's full bank account number straight from the database; the screen only
@@ -109,7 +211,7 @@ hid it. `supabase/migrations/20261222210000_vendor_bank_details_view_only.sql` g
 instead. It changes no saved data and is safe to run twice. Owners, accountants and bookkeepers see everything as before.
 
 - [x] Applied to the live database on 22 Dec (`vendor_bank_details_view_only`), after #1532 merged.
-- [x] **Answered 27 Dec: as suggested** (last four characters; those exports only for people who can edit the books). AI #1 builds it. **May a view-only member see suppliers' tax numbers?** They still can. Tax reports they export (1099, VAT lists)
+- [x] **Answered 27 Dec: as suggested** (last four characters; those exports only for people who can edit the books). Built in #1964 (77fc9524b); its database update is in the list above. **May a view-only member see suppliers' tax numbers?** They still can. Tax reports they export (1099, VAT lists)
   need the number, but in the US it can be a person's Social Security number. Default until you answer: unchanged.
   **Suggested:** show the last four there too, and leave those exports to people who can edit the books.
 
@@ -215,15 +317,18 @@ Plaid's free sandbox, which has made-up banks.
 
 `docs/FIRST_TESTERS_GATE.md` lists the exact checks (G-01, G-02, G-05, G-06). While signed in as owner, also create and rename a label, edit a customer, save a setting, and upload and remove an attachment. If anything says "permission denied", tell Claude what you clicked.
 
-## Old sign-in path (PQ-3): may Claude remove it?
+## Old sign-in path (PQ-3): removed
 
-The old HS256 sign-in should be unused, but Vercel keeps logs for only 1 hour, so a full day cannot be checked. **Answered 27 Dec: remove it** if nothing uses it. AI #1 checks that first and opens the pull request.
+Done in #1987 on 27 Dec, as you decided. What is left for you:
+
+- [x] Sign out and in once on the live site. Done on 27 Dec at 16:27 UTC, on the version with #1987: it works, two-step sign-in too.
+- [ ] Delete `SUPABASE_JWT_SECRET` in Vercel (Settings, Environment Variables). Nothing reads it any more. Do **not** revoke the old secret in Supabase: the site's own keys may still be signed with it.
 
 ## Free and tester access: six short questions (#1335 A4, A6, A7, C6)
 
 Everything works today with the defaults below. Answer with the number and a word, e.g. "1 yes, 4 only me".
 
-- [x] **1. New books.** **Answered 27 Dec: a choice of its own, yes or no, when access is given, and it can be changed later.** AI #1 builds it. Until then: yes.
+- [x] **1. New books.** **Answered 27 Dec: a choice of its own, yes or no, when access is given, and it can be changed later.** Built in #1964 (77fc9524b).
 - [ ] **2. Limits.** Free access lifts the normal plan limits, but not the AI spending and request limits (`docs/QUOTA_LIMIT_INVENTORY.md`). Keep it so? **Default: yes.**
 - [ ] **3. Free access and a paid subscription together.** The Billing screen shows the free plan first and says under it that Stripe still charges. Good? A tester who pays sees the same, with the word "tester". **Default: yes.**
 - [ ] **4. Changing someone's plan by hand.** Who may do it? **Default: every platform admin, after a fresh two-step sign-in, and it is written in the audit trail.**

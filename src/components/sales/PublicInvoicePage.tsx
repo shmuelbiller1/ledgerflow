@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Invoice } from '../../types';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import { CheckCircle2, AlertCircle, Building2 } from 'lucide-react';
@@ -21,7 +21,9 @@ export default function PublicInvoicePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [payError, setPayError] = useState('');
-  const [isPaying, setIsPaying] = useState(false);
+  const [paying, setPaying] = useState<'card' | 'ach' | 'whole' | null>(null);
+  const isPaying = paying !== null;
+  const payingRef = useRef(false);
   const { setSafeTimeout } = useTimeout();
 
   useEffect(() => {
@@ -51,9 +53,10 @@ export default function PublicInvoicePage() {
       });
   }, [setSafeTimeout]);
 
-  const handlePay = async (paymentMethod: 'card' | 'us_bank_account', whole = false) => {
-    if (!invoice) return;
-    setIsPaying(true);
+  const handlePay = async (paymentMethod: 'card' | 'us_bank_account', whole = false, trigger: 'card' | 'ach' | 'whole' = 'card') => {
+    if (!invoice || payingRef.current) return;
+    payingRef.current = true;
+    setPaying(trigger);
     setPayError('');
     try {
       const data = await runCommand<{ url?: string; error?: string }>({
@@ -68,19 +71,21 @@ export default function PublicInvoicePage() {
         const message = serverAnswer(data.error) || t('publicInvoicePage.failedInitiatePayment');
         setPayError(message);
         toast.error(message);
-        setIsPaying(false);
+        payingRef.current = false;
+        setPaying(null);
       }
     } catch (err) {
       console.error(err);
       const message = err instanceof ServerCommandError ? err.message : t('publicInvoicePage.paymentError');
       setPayError(message);
       toast.error(message);
-      setIsPaying(false);
+      payingRef.current = false;
+      setPaying(null);
     }
   };
 
   if (loading) {
-    return <main className="min-h-screen flex items-center justify-center bg-[var(--surface)]"><div role="status" aria-label={t('publicInvoicePage.loadingInvoice')}><div className="animate-spin w-8 h-8 border-4 border-[var(--pos)]/30 border-t-transparent rounded-full" aria-hidden="true" /></div></main>;
+    return <main className="min-h-screen flex items-center justify-center bg-[var(--surface)]"><div role="status" aria-label={t('publicInvoicePage.loadingInvoice')} className="flex flex-col items-center gap-3"><div className="animate-spin w-8 h-8 border-4 border-[var(--pos)]/30 border-t-transparent rounded-full" aria-hidden="true" /><p className="text-sm text-[var(--muted)]">{t('publicInvoicePage.loadingInvoice')}</p></div></main>;
   }
 
   if (error || !invoice) {
@@ -134,23 +139,25 @@ export default function PublicInvoicePage() {
                 {currency.toUpperCase() === 'USD' && (
                   <button
                     type="button"
-                    onClick={() => void handlePay('us_bank_account', payAll)}
+                    onClick={() => void handlePay('us_bank_account', payAll, 'ach')}
                     disabled={isPaying}
+                    aria-busy={paying === 'ach'}
                     className="btn-tonal"
                   >
-                    {t('publicInvoicePage.bankTransferAch')}
+                    {paying === 'ach' ? t('publicInvoicePage.processing') : t('publicInvoicePage.bankTransferAch')}
                   </button>
                 )}
                 <button
-                  onClick={() => void handlePay('card', payAll)}
+                  onClick={() => void handlePay('card', payAll, 'card')}
                   disabled={isPaying}
+                  aria-busy={paying === 'card'}
                   className="btn-primary tabular-nums"
                 >
-                  {isPaying ? t('publicInvoicePage.processing') : t('publicInvoicePage.payCard', { amount: formatCurrency(buttonCents, currency) })}
+                  {paying === 'card' ? t('publicInvoicePage.processing') : t('publicInvoicePage.payCard', { amount: formatCurrency(buttonCents, currency) })}
                 </button>
                 {buttonCents < dueCents && (
-                  <button type="button" onClick={() => void handlePay('card', true)} disabled={isPaying} className="btn-quiet">
-                    {t('publicInvoicePage.payWhole', { amount: formatCurrency(dueCents, currency) })}
+                  <button type="button" onClick={() => void handlePay('card', true, 'whole')} disabled={isPaying} aria-busy={paying === 'whole'} className="btn-quiet">
+                    {paying === 'whole' ? t('publicInvoicePage.processing') : t('publicInvoicePage.payWhole', { amount: formatCurrency(dueCents, currency) })}
                   </button>
                 )}
               </div>

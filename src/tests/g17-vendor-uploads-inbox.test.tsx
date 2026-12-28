@@ -24,7 +24,7 @@ beforeEach(() => { setComponentWorkspace(); calls = []; });
 afterEach(async () => { cleanup(); globalThis.fetch = realFetch; getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
 /** reads answer with `rows`; a command answers with `command(name)` */
-function serve(rows: unknown[] | 'fail', command: (name: string) => Response = () => json({ status: 'ok', data: {} })) {
+function serve(rows: unknown[] | 'fail', command: (name: string) => Response | Promise<Response> = () => json({ status: 'ok', data: {} })) {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.includes('/commands/')) {
@@ -45,6 +45,18 @@ test('pendingVendorUploads keeps pending rows with an id and vendor, oldest firs
     { vendorId: 'v', status: 'pending' },
   ]);
   assert.deepEqual(rows.map(row => row.id), ['a', 'b']);
+});
+
+test('shows nothing while the list is read, then the files when they arrive', async () => {
+  let release!: (response: Response) => void;
+  const waiting = new Promise<Response>(resolve => { release = resolve; });
+  globalThis.fetch = (async () => waiting) as typeof fetch;
+  const { container } = render(<VendorUploadsInbox workspaceId="component-workspace" vendors={[{ id: 'v1', name: 'Acme' }]} purchasesText={text} onOpenBill={() => {}} />);
+  assert.equal(container.textContent, '');
+  assert.equal(screen.queryByRole('status'), null);
+  release(json([upload('u1')]));
+  await screen.findByTestId('vendor-uploads-inbox');
+  assert.ok(screen.getByText('u1.pdf'));
 });
 
 test('pending files are listed with the vendor name and what the vendor typed, as text', async () => {
@@ -89,10 +101,24 @@ test('accept sends vendorupload.accept for this workspace, removes the row and o
   assert.ok(screen.getByText('u2.pdf'));
 });
 
+test('accept shows a waiting label and busy state until the command answers', async () => {
+  let release!: (response: Response) => void;
+  serve([upload('u1')], () => new Promise<Response>(resolve => { release = resolve; }));
+  render(<VendorUploadsInbox workspaceId="component-workspace" vendors={[{ id: 'v1', name: 'Acme' }]} purchasesText={text} onOpenBill={() => {}} />);
+  const accept = await screen.findByRole('button', { name: 'Accept as draft bill: u1.pdf' }) as HTMLButtonElement;
+  fireEvent.click(accept);
+  await waitFor(() => assert.equal(accept.textContent, 'Accepting…'));
+  assert.equal(accept.getAttribute('aria-busy'), 'true');
+  assert.equal(accept.disabled, true);
+  release(json({ status: 'ok', data: {} }));
+  await waitFor(() => assert.equal(screen.queryByText('u1.pdf'), null));
+});
+
 test('reject needs a reason before anything is sent, then sends it and removes the row', async () => {
   serve([upload('u1'), upload('u2', { receivedAt: '2026-12-02T10:00:00.000Z' })]);
   render(<VendorUploadsInbox workspaceId="component-workspace" vendors={[{ id: 'v1', name: 'Acme' }]} purchasesText={text} onOpenBill={() => {}} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Reject: u1.pdf' }));
+  assert.equal(document.activeElement, screen.getByPlaceholderText('Why is it rejected?'), 'the reason field takes focus when it opens');
   const confirm = screen.getByRole('button', { name: 'Reject' }) as HTMLButtonElement;
   assert.equal(confirm.disabled, true);
   fireEvent.change(screen.getByPlaceholderText('Why is it rejected?'), { target: { value: '   ' } });

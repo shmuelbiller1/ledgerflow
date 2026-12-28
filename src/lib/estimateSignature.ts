@@ -27,6 +27,14 @@ export function signState(est: { status?: string; orderedAt?: string; signature?
   return 'open';
 }
 
+/** Whether a quote is past its expiry date; an estimate that became an order is never expired. */
+export function isQuoteExpired(est: { status?: string; orderedAt?: string; expiryDate?: string }, today: string): boolean {
+  if (est.orderedAt) return false;
+  if (est.status === 'expired') return true;
+  if (est.status === 'converted' || est.status === 'declined') return false;
+  return Boolean(est.expiryDate && String(est.expiryDate).slice(0, 10) < today);
+}
+
 /** What the customer sent, checked; null when it is fine. */
 export function signatureProblem(input: { name?: unknown; agree?: unknown }): string | null {
   const name = typeof input.name === 'string' ? input.name.trim() : '';

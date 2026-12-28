@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { monthTitle } from '../../lib/monthTitle';
 import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -65,7 +66,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
           <option value="completed">{reportText('r.stopped', 'Stopped')}</option>
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('subscription-plans', SUBSCRIPTION_PLANS_CSV_HEADERS, subscriptionPlansCsvRows(report))} disabled={!report.rows.length}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" onClick={() => downloadCsv('subscription-plans', SUBSCRIPTION_PLANS_CSV_HEADERS, subscriptionPlansCsvRows(report))} disabled={!report.rows.length}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-recurring-rules', 'Loading recurring rules…')}</p>}
@@ -154,13 +155,13 @@ function MonthlyChart({ report }: { report: SubscriptionPlansReport }) {
         </select>
       </label>
     </div>
-    <svg role="img" aria-label={fill(reportText('r.mrr-chart-aria', 'Monthly value running each month in {currency}, from {from} to {to}'), { currency, from: report.months[0].month, to: report.months[report.months.length - 1].month })}
+    <svg role="img" aria-label={fill(reportText('r.mrr-chart-aria', 'Monthly value running each month in {currency}, from {from} to {to}'), { currency, from: monthTitle(report.months[0].month), to: monthTitle(report.months[report.months.length - 1].month) })}
       viewBox={`0 0 ${Math.max(report.months.length * 40, 120)} 160`} className="w-full max-w-[40rem] h-auto border border-[var(--line)] rounded bg-[var(--panel)]">
       {report.months.map((month, index) => {
         const barHeight = Math.round((chosen[index].cents / peak) * 100);
         return <g key={month.month}>
           <rect x={index * 40 + 8} y={130 - barHeight} width={24} height={barHeight} fill="currentColor" fillOpacity="0.75">
-            <title>{fill(reportText('r.mrr-bar-title', '{month}: {amount} a month, {plans} plans'), { month: month.month, amount: formatCurrency(chosen[index].cents, currency), plans: month.activePlans })}</title>
+            <title>{fill(reportText('r.mrr-bar-title', '{month}: {amount} a month, {plans} plans'), { month: monthTitle(month.month), amount: formatCurrency(chosen[index].cents, currency), plans: month.activePlans })}</title>
           </rect>
           <text x={index * 40 + 20} y={146} fontSize="9" textAnchor="middle" fill="currentColor">{month.month.slice(2)}</text>
           <text x={index * 40 + 20} y={122 - barHeight} fontSize="9" textAnchor="middle" fill="currentColor">{month.startedPlans ? `+${month.startedPlans}` : ''}{month.stoppedPlans ? ` −${month.stoppedPlans}` : ''}</text>

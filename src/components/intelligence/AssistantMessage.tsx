@@ -82,6 +82,7 @@ export function AssistantMessage({ message, question, previousMessages, workspac
   } : undefined;
   // C04: this answer's links belong to this chat's books
   const openHere = () => { if (workspaceId) openNewTabsIn(workspaceId); };
+  const scrollAnswer = message.text.length > LONG_ANSWER || hasTable(message.text);
   if (message.role === 'user') {
     return <div className="flex justify-end">
       <div className="max-w-[85%] rounded-2xl rounded-ee-sm bg-[var(--brass)] px-4 py-2.5 text-[var(--on-brass)] shadow-sm">
@@ -100,7 +101,7 @@ export function AssistantMessage({ message, question, previousMessages, workspac
     <div className="min-w-0 max-w-[90%] rounded-2xl rounded-es-sm border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-sm">
       <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
       <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)] [&_table]:my-2 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto" data-testid="answer-body"
-        {...(message.text.length > LONG_ANSWER || hasTable(message.text) ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
+        {...(scrollAnswer ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
         {message.page && <a className="link-affordance" href={`${window.location.pathname}#${message.page}${message.pageSub ? `/${encodeURIComponent(message.pageSub)}` : ''}`} onClick={openHere} onAuxClick={openHere} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}
         {message.links?.map(l => <a key={`${l.type}:${l.id}`} href={`${window.location.pathname}${answerLinkHash(l)}`} onClick={openHere} onAuxClick={openHere} target="_blank" rel="noopener noreferrer" className="block">{(() => { const [before, after] = t('Open {record} in a new tab').split('{record}'); return <>{before}<bdi>{l.label}</bdi>{after}</>; })()}</a>)}</div>
       {Boolean(message.recording?.recorded.length) && <FloRecorded recorded={message.recording!.recorded} />}
@@ -110,16 +111,16 @@ export function AssistantMessage({ message, question, previousMessages, workspac
         <div className="flex items-center gap-1">
           {message.executionId && workspaceId && <>
             <button type="button" onClick={() => setFeedback('up')} aria-label={t('Helpful')} title={t('Helpful')} aria-pressed={rating === 'up'}
-              className={`option-state mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)] ${rating === 'up' ? 'text-[var(--pos)]' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}>
+              className="option-state btn-quiet btn-icon mt-2">
               <ThumbsUp aria-hidden="true" size={16} />
             </button>
             <button type="button" onClick={() => setFeedback('down')} aria-label={t('Not helpful')} title={t('Not helpful')} aria-pressed={rating === 'down'}
-              className={`option-state mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)] ${rating === 'down' ? 'text-[var(--neg)]' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}>
+              className="option-state btn-quiet btn-icon mt-2">
               <ThumbsDown aria-hidden="true" size={16} />
             </button>
           </>}
           <button type="button" onClick={() => void copy()} aria-label={t('Copy this answer')} title={t('Copy this answer')}
-            className="mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]">
+            className="btn-quiet btn-icon mt-2">
             {copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}
             <span className="sr-only" aria-live="polite">{copied ? t('Copied') : ''}</span>
           </button>
@@ -160,7 +161,7 @@ export function AssistantWelcome({ onPick, canDraft }: { onPick: (question: stri
     <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{t('Try asking')}</p>
     <ul className="mt-2 flex flex-wrap gap-2">
       {examples.map(example => <li key={example}><button type="button" onClick={() => onPick(example)}
-        className="min-h-11 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-start text-sm text-[var(--text)] hover:border-[var(--brass-line)] hover:bg-[var(--elevated)]">{example}</button></li>)}
+        className="btn-tonal min-h-11 rounded-full px-4 text-start text-sm whitespace-normal">{example}</button></li>)}
     </ul>
   </div>;
 }

@@ -6,6 +6,7 @@ import { runNamedCommand } from '../../lib/commandByName';
 import { commandErrorMessage } from '../../lib/runCommand';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
 import { intelligenceWords } from '../../locales/areas/intelligence';
 import { useArea } from '../../locales/useArea';
 
@@ -20,10 +21,11 @@ export default function RuleOffers({ offers }: { offers: readonly RuleOffer[] | 
 function Offer({ offer }: { offer: RuleOffer }) {
   const t = useArea(intelligenceWords);
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
+  const canWrite = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
   const { command, subject, field, value, subjectName, valueName } = offer;
   const [answered, setAnswered] = useKeptState(`make-rule:${JSON.stringify([command, subject, field, value])}`, '');
   const [saving, setSaving] = useState(false);
-  if (answered === 'no' || !workspaceId) return null;
+  if (!canWrite || answered === 'no' || !workspaceId) return null;
   if (answered === 'yes') return <p role="status" className="text-sm text-[var(--text)]">{t('ruleOffer.saved', { name: subjectName, choice: valueName })}</p>;
   const make = async () => {
     setSaving(true);
@@ -35,8 +37,8 @@ function Offer({ offer }: { offer: RuleOffer }) {
     <p className="font-semibold">{t('ruleOffer.question', { name: subjectName, choice: valueName })}</p>
     <p className="text-[var(--muted)]">{t('ruleOffer.why')}</p>
     <div className="flex flex-wrap gap-2">
-      <button type="button" className="btn-primary min-h-11" disabled={saving} onClick={() => void make()}>{t('ruleOffer.make')}</button>
-      <button type="button" className="min-h-11 px-3 font-semibold underline" disabled={saving} onClick={() => setAnswered('no')}>{t('ruleOffer.notNow')}</button>
+      <button type="button" className="btn-primary min-h-11" disabled={saving} aria-busy={saving} onClick={() => void make()}>{saving ? t('ruleOffer.saving') : t('ruleOffer.make')}</button>
+      <button type="button" className="btn-quiet min-h-11 px-3 font-semibold" disabled={saving} aria-busy={saving} onClick={() => setAnswered('no')}>{saving ? t('ruleOffer.saving') : t('ruleOffer.notNow')}</button>
     </div>
   </section>;
 }

@@ -96,5 +96,6 @@
   "taxReserveWidget.youAreShortBy": "You are short by",
   "taxReserveWidget.youCanSpend": "You can spend",
   "taxManager.between0100": "Between 0 and 100",
-  "taxManager.componentOnTop": "{name} {rate}% (on top)"
+  "taxManager.componentOnTop": "{name} {rate}% (on top)",
+  "taxManager.deletingTax": "Deleting tax {name}…"
 }

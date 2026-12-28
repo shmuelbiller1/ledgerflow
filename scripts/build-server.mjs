@@ -111,6 +111,16 @@ function serverAnswerColumnsPlugin() {
           loader: 'js',
         };
       });
+      // Hebrew notices are server-only (email text). Ship them compressed like the answer columns.
+      build.onLoad({ filter: /[\\/]src[\\/]locales[\\/]he[\\/]notices\.json$/ }, args => {
+        const compressed = zlib.brotliCompressSync(fs.readFileSync(args.path), {
+          params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },
+        }).toString('base64');
+        return {
+          contents: `import { brotliDecompressSync } from 'node:zlib';\nexport default JSON.parse(brotliDecompressSync(Buffer.from(${JSON.stringify(compressed)}, 'base64')).toString('utf8'));`,
+          loader: 'js',
+        };
+      });
     },
   };
 }

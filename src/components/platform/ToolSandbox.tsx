@@ -189,7 +189,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                 </p>
              </div>
           </div>
-          <button aria-label={t('toolSandbox.close')} onClick={onClose} className="p-3 bg-[var(--surface)] dark:bg-[var(--surface)] text-[var(--muted)] rounded-xl transition-all cursor-pointer hover:bg-[var(--elevated)]"><X aria-hidden="true" size={16} /></button>
+          <button aria-label={t('toolSandbox.close')} onClick={onClose} className="dialog-close p-3 bg-[var(--surface)] dark:bg-[var(--surface)] text-[var(--muted)] rounded-xl transition-all cursor-pointer hover:bg-[var(--elevated)]"><X aria-hidden="true" size={16} /></button>
         </div>
 
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
@@ -382,7 +382,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                              onClose();
                              setActiveTab('transactions');
                            }}
-                           className="text-xs font-bold text-[var(--brass-text)] hover:underline flex items-center gap-1 cursor-pointer ml-2"
+                           className="text-xs font-bold text-[var(--brass-text)] link-affordance flex items-center gap-1 cursor-pointer ml-2"
                          >
                            {t('toolSandbox.viewLedgerGrid')} <ArrowUpRight aria-hidden="true" size={14} />
                          </button>

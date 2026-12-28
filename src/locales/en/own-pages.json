@@ -1,0 +1,8 @@
+{
+  "notPossible": "Not possible here",
+  "whyCompare": "This report cannot be compared with another period.",
+  "whyLabels": "This report cannot be filtered by labels.",
+  "whyUnknown": "This report is not known here.",
+  "newerReadOnly": "These pages were made by a newer version of this program. They cannot be opened here yet and are not changed here.",
+  "tooLarge": "The pages are too large to keep here. Remove a page or make one smaller."
+}

@@ -29,6 +29,30 @@ describe('public invoice page', () => {
     assert.ok(screen.getByRole('button', { name: 'Pay €250.00 by card' }));
   });
 
+  test('shows a loading sentence while the invoice is read and a processing label while a payment starts', async () => {
+    let releaseInvoice!: (response: Response) => void;
+    const invoiceResponse = new Promise<Response>(resolve => { releaseInvoice = resolve; });
+    const originalFetch = globalThis.fetch;
+    let releasePay!: (response: Response) => void;
+    const payResponse = new Promise<Response>(resolve => { releasePay = resolve; });
+    globalThis.fetch = (async (input: RequestInfo | URL, _init?: RequestInit) => {
+      if (String(input).endsWith('/pay')) return payResponse;
+      return invoiceResponse;
+    }) as typeof fetch;
+    open('/i/slow');
+    render(<PublicInvoicePage />);
+    assert.match(screen.getByRole('status').textContent || '', /Loading the invoice/);
+    releaseInvoice(new Response(JSON.stringify({ invoice: { ...makeInvoice({ currency: 'USD', number: 'INV-SLOW', amountCents: 10000, status: 'sent', paymentToken: 'slow' }), payOnline: true } }), { status: 200, headers: { 'content-type': 'application/json' } }));
+    const ach = await screen.findByRole('button', { name: 'Bank transfer (ACH)' }) as HTMLButtonElement;
+    fireEvent.click(ach);
+    await waitFor(() => assert.equal(ach.textContent, 'Processing...'));
+    assert.equal(ach.getAttribute('aria-busy'), 'true');
+    assert.equal(ach.disabled, true);
+    releasePay(new Response(JSON.stringify({}), { status: 200, headers: { 'content-type': 'application/json' } }));
+    await waitFor(() => assert.equal(ach.getAttribute('aria-busy'), 'false'));
+    globalThis.fetch = originalFetch;
+  });
+
   test('Pay asks the server for the checkout page', async () => {
     const calls = stubFetchWithBodies(200, { invoice: { ...makeInvoice({ currency: 'USD', number: 'INV-8', amountCents: 10000, status: 'sent', paymentToken: 'tok2' }), payOnline: true } });
     open('/i/tok2');

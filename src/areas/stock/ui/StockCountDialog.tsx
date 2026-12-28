@@ -43,8 +43,9 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
     || offsetAccountId !== initialOffsetId
     || date !== initialDate
     || Boolean(note.trim());
-  const guardedClose = useGuardedClose(dirty && !saving, t('stockCountDialog.stockCount'), onClose);
-  const { dialogProps, titleId } = useDialog(guardedClose, true);
+  const guardedClose = useGuardedClose(dirty, t('stockCountDialog.stockCount'), onClose);
+  const requestClose = () => { if (saving) return; guardedClose(); };
+  const { dialogProps, titleId } = useDialog(requestClose, true);
 
   const differences = useMemo(() => countDifferences(items, counted), [items, counted]);
   const totalCents = differences.reduce((s, r) => s + r.valueCents, 0);
@@ -56,7 +57,7 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (problem) return;
+    if (saving || problem) return;
     setSaving(true);
     try {
       const result = await countStockRequest({
@@ -81,11 +82,12 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('inventory.stockCount')}</h2>
             <p className="text-xs text-[var(--muted)]">{t('stockCountDialog.enterWhatYouCountedLeave')}</p>
           </div>
-          <button type="button" onClick={guardedClose} aria-label={t('stockCountDialog.closeStockCount')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} aria-label={t('stockCountDialog.closeStockCount')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
-        <form onSubmit={submit} className="p-5 space-y-4 overflow-y-auto">
+        <form onSubmit={submit} className="min-h-0 flex-1 flex flex-col">
+          <div role="region" aria-labelledby={titleId} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto p-5 space-y-4">{/* NOSONAR: S6845 — focusable scrollable dialog body */}
           <input aria-label={t('stockCountDialog.filterItemsCount')} placeholder={t('stockCountDialog.filterNameSkuCategory')} value={filter} onChange={e => setFilter(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
           <ReportSchedule
             caption={t('stockCountDialog.itemsCount')}
@@ -111,7 +113,7 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
                   </>
                 ),
               },
-              { header: t('stockCountDialog.books'), headClassName: 'py-2 text-right', className: 'py-1.5 text-right tabular-nums', cell: ({ item }) => item.quantityAtHand },
+              { header: t('stockCountDialog.books'), headClassName: 'py-2 text-right', className: 'py-1.5 text-right tabular-nums', cell: ({ item }) => <>{item.quantityAtHand}{item.measurementUnit ? ` ${item.measurementUnit}` : ''}</> },
               {
                 header: t('stockCountDialog.counted'),
                 headClassName: 'py-2 text-right', className: 'py-1.5 text-right',
@@ -130,7 +132,7 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
               {
                 header: t('stockCountDialog.difference'),
                 headClassName: 'py-2 text-right', className: 'py-1.5 text-right tabular-nums',
-                cell: ({ row }) => (row ? `${row.difference > 0 ? '+' : ''}${row.difference}` : ''),
+                cell: ({ row }) => (row ? `${row.difference > 0 ? '+' : ''}${row.difference}${row.item.measurementUnit ? ` ${row.item.measurementUnit}` : ''}` : ''),
               },
               {
                 header: t('stockCountDialog.value'),
@@ -139,6 +141,7 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
               },
             ]}
           />
+          {shown.length === 0 && items.length > 0 && <p role="status" className="text-xs text-[var(--muted)]">{t('stockCountDialog.noItemsMatchFilter')}</p>}
           <StockAccountFields
             inventoryChoices={inventoryChoices} offsetChoices={offsetChoices}
             inventoryAccountId={inventoryAccountId} offsetAccountId={offsetAccountId}
@@ -150,9 +153,10 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
             <span className="font-mono tabular-nums text-[var(--text)]" data-testid="stock-count-total">{formatCurrency(totalCents, currency)}</span>
           </div>
           {problem && Object.keys(counted).length > 0 && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
-          <div className="flex justify-end gap-3">
-            <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('stockAdjustDialog.cancel')}</button>
-            <button type="submit" disabled={saving || !!problem} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
+          </div>
+          <div className="flex justify-end gap-3 p-5 pt-3 border-t border-[var(--line)]">
+            <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('stockAdjustDialog.cancel')}</button>
+            <button type="submit" disabled={saving || !!problem} aria-busy={saving} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('itemImagePanel.saving') : t('stockCountDialog.saveCount')}
             </button>
           </div>

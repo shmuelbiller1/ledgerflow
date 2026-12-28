@@ -5,17 +5,17 @@ import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/r
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { EmployeeInlineDetails } from './EmployeeInlineDetails';
+import { EmployeeInlineDetails } from '../../areas/payroll/ui/EmployeeInlineDetails';
 import { AddEmployeeModal, ExecutePayRunModal } from './PayrollModals';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { ChartAccount, Employee, PayRun } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { computePeriodPayroll, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
+import { computePeriodPayroll, REGIONAL_TAX_LOOKUPS } from '../../areas/payroll/domain/payroll-engine';
 import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
-import { contractorsToReport, necThresholdCents, yearToDate, ytdFicaWages } from '../../lib/payRunPosting';
+import { contractorsToReport, necThresholdCents, yearToDate, ytdFicaWages } from '../../areas/payroll/domain/payRunPosting';
 import { useTimeout } from '../../hooks/useTimeout';
 import { 
   Users, 
@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import PayRunApprovals from './PayRunApprovals';
 import { TimeOffCell } from './TimeOffCell';
 import { DeductionsCell } from './DeductionsCell';
@@ -34,10 +35,10 @@ import { PayRunHistory } from './PayRunHistory';
 import { IsraelForm102Review } from './IsraelForm102Review';
 import { UsW2Review } from './UsW2Review';
 import PayrollImportDialog from './PayrollImportDialog';
-import { paidOn } from '../../lib/payFrequency';
+import { paidOn } from '../../areas/payroll/domain/payFrequency';
 import { EmployeeLabelsCell } from './EmployeeLabelsCell';
 import { HourlyPayCell } from './HourlyPayCell';
-import { asPaidFor, hoursToPay, isHourly, type PayableTime } from '../../lib/hourlyPay';
+import { asPaidFor, hoursToPay, isHourly, type PayableTime } from '../../areas/payroll/domain/hourlyPay';
 import { isEmailShape } from '../../lib/textShape';
 import { secureId } from '../../lib/secureId';
 import { addEmployee } from '../../lib/recordWrites';
@@ -57,7 +58,11 @@ const PayrollViewContent: React.FC = () => {
   const setPayRuns = useLedgerStore(s => s.setPayRuns);
   const accounts = useLedgerStore(s => s.accounts) as ChartAccount[];
   const baseCurrency = useLedgerStore(s => s.baseCurrency) || openBooksCurrency();
-  useLedgerCollections('employees', 'payRuns');
+  const { loading: payrollLoadingRaw } = useLedgerCollections('employees', 'payRuns');
+  const payrollLoading = payrollLoadingRaw && employees.length === 0 && payRuns.length === 0;
+  const failedNeeds = useDataNeedsStore(s => s.failed);
+  const retryNeed = useDataNeedsStore(s => s.retry);
+  const payrollLoadError = failedNeeds.employees || failedNeeds.payRuns || '';
   const getCurrentWorkspace = useAuthStore(s => s.getCurrentWorkspace);
   const user = useAuthStore(s => s.user);
   const currentWorkspace = getCurrentWorkspace();
@@ -142,6 +147,7 @@ const PayrollViewContent: React.FC = () => {
   const [taxExpenseAccountId, setTaxExpenseAccountId] = useState('');
   const [liabilitiesAccountId, setLiabilitiesAccountId] = useState('');
   const [posting, setPosting] = useState(false);
+  const postingRef = useRef(false);
   const [importOpen, setImportOpen] = useState(false);
   const [postError, setPostError] = useState('');
   const [runBaseline, setRunBaseline] = useState(() => ({
@@ -206,15 +212,17 @@ const PayrollViewContent: React.FC = () => {
   // U-11: approved time not paid yet, for hourly employees (read when there are any)
   const anyHourly = employees.some(isHourly);
   const [payableTime, setPayableTime] = useState<PayableTime[]>([]);
+  const [payableTimeError, setPayableTimeError] = useState('');
+  const [payableTimeRetry, setPayableTimeRetry] = useState(0);
   useEffect(() => {
     if (!anyHourly || !currentWorkspace?.id || !canRunPayroll) return;
     let live = true;
     (async () => {
       const answer = await runCommand<{ entries?: PayableTime[] }>({ path: `/api/v1/workspaces/${encodeURIComponent(currentWorkspace.id)}/time` });
       return answer.entries || [];
-    })().then(list => { if (live) setPayableTime(list); }).catch((err) => { console.warn('[PayrollView] Could not load payable time entries:', err); });
+    })().then(list => { if (live) { setPayableTime(list); setPayableTimeError(''); } }).catch(() => { if (live) setPayableTimeError(hrWords.t('payrollView.couldNotLoadApprovedTime')); });
     return () => { live = false; };
-  }, [anyHourly, currentWorkspace?.id, canRunPayroll]);
+  }, [anyHourly, currentWorkspace?.id, canRunPayroll, payableTimeRetry]);
 
   // Auto-calculated pay run preview
   const calculatedPayRun = useMemo(() => {
@@ -298,11 +306,13 @@ const PayrollViewContent: React.FC = () => {
   };
 
   const handlePostPayRunToLedger = async (again = false) => {
-    if (calculatedPayRun.items.length === 0 || !currentWorkspace?.id) return;
+    if (postingRef.current || calculatedPayRun.items.length === 0 || !currentWorkspace?.id) return;
+    if (payableTimeError) { setPostError(payableTimeError); return; }
     if (!selectedBankAccountId || !wagesAccountId || !taxExpenseAccountId || !liabilitiesAccountId) {
       setPostError(t('payrollView.chooseBankAccountWagesPayroll'));
       return;
     }
+    postingRef.current = true;
     setPosting(true);
     setPostError('');
     try {
@@ -317,7 +327,11 @@ const PayrollViewContent: React.FC = () => {
         // posted or waiting, and asking whether a second one is really wanted. That question keeps
         // its own wording, so it is caught before the generic message.
         if (err instanceof ServerCommandError && err.status === 409 && !again && /already (posted|waiting)/.test(serverWords(err.message))) {
-          if (window.confirm(needsApproval ? t('payrollView.prepareAnotherPayRun', { reason: err.message, runPayDate: formatDate(runPayDate) }) : t('payrollView.postAnotherPayRun', { reason: err.message, runPayDate: formatDate(runPayDate) }))) { setPosting(false); await handlePostPayRunToLedger(true); }
+          if (window.confirm(needsApproval ? t('payrollView.prepareAnotherPayRun', { reason: err.message, runPayDate: formatDate(runPayDate) }) : t('payrollView.postAnotherPayRun', { reason: err.message, runPayDate: formatDate(runPayDate) }))) {
+            // The confirmed call is the same pending operation; release the guard just before it
+            // starts so it can send, and let that call set it again before its first await.
+            postingRef.current = false; setPosting(false); await handlePostPayRunToLedger(true);
+          }
           return;
         }
         throw err;
@@ -336,6 +350,7 @@ const PayrollViewContent: React.FC = () => {
     } catch (err) {
       setPostError(commandErrorMessage(err, uiLanguageNow()));
     } finally {
+      postingRef.current = false;
       setPosting(false);
     }
   };
@@ -355,30 +370,36 @@ const PayrollViewContent: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {canRunPayroll && (
-            <button onClick={() => setImportOpen(true)} className="min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--elevated)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-lg border border-[var(--line)] cursor-pointer" id="import-payroll-btn">
+            <button onClick={() => setImportOpen(true)} className="btn-tonal min-h-11 bg-[var(--elevated)] hover:bg-[var(--elevated)] px-3.5 gap-1.5 text-xs font-semibold" id="import-payroll-btn">
               {t('payrollView.importFromPayrollProvider')}
             </button>
           )}
           <button
             disabled={!canWrite}
             onClick={() => { setEmployeeError(''); setIsAddingEmployee(true); }}
-            className="px-3.5 py-2 text-xs font-semibold bg-[var(--elevated)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-lg flex items-center gap-1.5 transition-colors border border-[var(--line)] cursor-pointer"
+            className="min-h-11 btn-tonal bg-[var(--elevated)] hover:bg-[var(--elevated)] px-3.5 gap-1.5 text-xs font-semibold"
             id="add-employee-btn"
           >
             <Plus aria-hidden="true" className="w-3.5 h-3.5" />
             {t('payrollView.addEmployee')}
           </button>
-          <button
-            onClick={openRun}
-            disabled={employees.length === 0}
-            className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
-            id="create-pay-run-btn"
-          >
-            <Play aria-hidden="true" className="w-3.5 h-3.5" />
-            {t('payrollView.generatePayRun')}
-          </button>
+          {canRunPayroll && (
+            <button
+              onClick={openRun}
+              disabled={employees.length === 0}
+              className="min-h-11 btn-primary px-4 gap-1.5 text-xs font-semibold shadow-sm disabled:opacity-50"
+              id="create-pay-run-btn"
+            >
+              <Play aria-hidden="true" className="w-3.5 h-3.5" />
+              {t('payrollView.generatePayRun')}
+            </button>
+          )}
         </div>
       </div>
+
+      {!canRunPayroll && (
+        <p className="text-sm text-[var(--muted)]">{t('payrollView.ownersAccountantsRunPayroll')}</p>
+      )}
 
       {importOpen && currentWorkspace && (
         <PayrollImportDialog workspaceId={currentWorkspace.id} accounts={usable} dimensions={currentWorkspace.dimensions || []} currency={currentWorkspace.currency} onClose={() => setImportOpen(false)} />
@@ -393,13 +414,17 @@ const PayrollViewContent: React.FC = () => {
         </div>
       </div>
 
+      {payrollLoadError && <div role="alert" className="rounded-lg border border-[var(--neg)]/40 bg-[var(--neg)]/10 p-3 text-sm text-[var(--neg)]">{t('payrollView.couldNotLoadPayroll')} <button type="button" className="min-h-11 underline font-semibold" onClick={() => { if (failedNeeds.employees) retryNeed('employees'); if (failedNeeds.payRuns) retryNeed('payRuns'); }}>{t('payrollView.tryAgain')}</button></div>}
+
+      {anyHourly && canRunPayroll && payableTimeError && <p role="alert" className="text-sm text-[var(--neg)]">{payableTimeError} <button type="button" className="min-h-11 underline font-semibold" onClick={() => setPayableTimeRetry(n => n + 1)}>{t('payrollView.tryAgain')}</button></p>}
+
       {successMessage && (
-        <div className="p-4 bg-[var(--pos)]/10 border border-[var(--pos)]/30 rounded-lg text-[var(--pos)] text-sm flex items-center justify-between">
+        <div role="status" className="p-4 bg-[var(--pos)]/10 border border-[var(--pos)]/30 rounded-lg text-[var(--pos)] text-sm flex items-center justify-between">
           <div className="flex items-center gap-2">
             <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-[var(--pos)]" />
             <span>{successMessage}</span>
           </div>
-          <button aria-label={t('payrollView.dismissPayrollConfirmation')} onClick={() => setSuccessMessage(null)} className="text-[var(--pos)] hover:text-[var(--pos)]">
+          <button aria-label={t('payrollView.dismissPayrollConfirmation')} onClick={() => setSuccessMessage(null)} className="min-w-11 min-h-11 btn-quiet btn-icon text-[var(--pos)] hover:text-[var(--pos)]">
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
@@ -411,7 +436,7 @@ const PayrollViewContent: React.FC = () => {
           type="button"
           aria-pressed={activeTab === 'runs'}
           onClick={() => setActiveTab('runs')}
-          className={`option-state px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+          className={`min-h-11 option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'runs' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
@@ -421,7 +446,7 @@ const PayrollViewContent: React.FC = () => {
           type="button"
           aria-pressed={activeTab === 'employees'}
           onClick={() => setActiveTab('employees')}
-          className={`option-state px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+          className={`min-h-11 option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'employees' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
@@ -433,21 +458,25 @@ const PayrollViewContent: React.FC = () => {
 
       {/* Main Content */}
       {activeTab === 'runs' ? (
-        payRuns.length === 0 ? (
+        payrollLoading ? (
+          <p role="status" className="text-sm text-[var(--muted)] py-8 text-center">{t('payrollView.loadingPayroll')}</p>
+        ) : payRuns.length === 0 ? (
           <div className="text-center py-12 bg-[var(--surface)] rounded-lg border border-[var(--line)] p-6">
             <Briefcase aria-hidden="true" className="w-8 h-8 text-[var(--faint)] mx-auto mb-3" />
             <h2 className="text-sm font-semibold text-[var(--text)]">{t('payrollView.noPayRunsProcessedYet')}</h2>
             <p className="text-xs text-[var(--muted)] mt-1 max-w-md mx-auto">
               {t('payrollView.addEmployeesYourRosterExecute')}
             </p>
-            <button
-              onClick={openRun}
-              disabled={employees.length === 0}
-              className="mt-4 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-            >
-              <Play aria-hidden="true" className="w-3.5 h-3.5" />
-              {t('payrollView.generateFirstPayRun')}
-            </button>
+            {canRunPayroll && (
+              <button
+                onClick={openRun}
+                disabled={employees.length === 0}
+                className="min-h-11 btn-tonal mt-4 gap-1.5 text-xs font-semibold disabled:opacity-50"
+              >
+                <Play aria-hidden="true" className="w-3.5 h-3.5" />
+                {t('payrollView.generateFirstPayRun')}
+              </button>
+            )}
           </div>
         ) : (
           <PayRunHistory payRuns={payRuns} canRunPayroll={canRunPayroll}
@@ -455,7 +484,9 @@ const PayrollViewContent: React.FC = () => {
             onError={message => { setSuccessMessage(null); setPostError(message); }} />
         )
       ) : (
-        employees.length === 0 ? (
+        payrollLoading ? (
+          <p role="status" className="text-sm text-[var(--muted)] py-8 text-center">{t('payrollView.loadingPayroll')}</p>
+        ) : employees.length === 0 ? (
           <div className="text-center py-12 bg-[var(--surface)] rounded-lg border border-[var(--line)] p-6">
             <Users aria-hidden="true" className="w-8 h-8 text-[var(--faint)] mx-auto mb-3" />
             <h2 className="text-sm font-semibold text-[var(--text)]">{t('payrollView.noEmployeesDirectory')}</h2>
@@ -465,7 +496,7 @@ const PayrollViewContent: React.FC = () => {
             <button
               disabled={!canWrite}
             onClick={() => { setEmployeeError(''); setIsAddingEmployee(true); }}
-              className="mt-4 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-11 btn-tonal mt-4 gap-1.5 text-xs font-semibold disabled:opacity-50"
             >
               <Plus aria-hidden="true" className="w-3.5 h-3.5" />
               {t('payrollView.addEmployee')}
@@ -518,7 +549,7 @@ const PayrollViewContent: React.FC = () => {
                       <>
                         {isHourly(emp) ? '' : formatCurrency(emp.salaryCents || 0, bookCurrency)}
                         <div className="flex flex-col items-end gap-1">
-                          <HourlyPayCell employee={emp} canWrite={canWrite} />
+                          <HourlyPayCell employee={emp} canWrite={role === 'owner' || role === 'accountant'} />
                           <EmployeeLabelsCell employee={emp} canWrite={canWrite} />
                         </div>
                       </>

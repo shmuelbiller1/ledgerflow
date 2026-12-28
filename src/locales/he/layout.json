@@ -48,6 +48,8 @@
   "commandPalette.opened": "{label} נפתח",
   "commandPalette.paidFrom": "שולם מ־",
   "commandPalette.paidInto": "הופקד אל",
+  "commandPalette.results": "תוצאות",
+  "commandPalette.running": "מריץ…",
   "commandPalette.searchCommandsEnterTransaction": "חיפוש פקודות או הזנת תנועה",
   "commandPalette.switch": "מעבר אל {name}",
   "commandPalette.trySearchingTagsUnitsCategories": "נסו לחפש לפי תגים, יחידות, קטגוריות או סכומים.",

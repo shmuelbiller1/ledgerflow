@@ -9,7 +9,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { expenseByEmployee, expenseByEmployeeCsvRows } from '../lib/expenseByEmployee';
+import { expenseByEmployee, expenseByEmployeeCsvRows } from '../areas/payroll/reads/expenseByEmployee';
 
 const claimBill = (over: Record<string, unknown>) => ({
   id: 'b', number: 'B-1', vendorId: 'v1', vendorName: 'Noa Levi', date: '2026-09-05',

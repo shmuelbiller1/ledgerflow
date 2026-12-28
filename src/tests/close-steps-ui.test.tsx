@@ -119,6 +119,29 @@ describe('Month-End Close: this client\'s own steps', () => {
       'the May sign-off must not appear in December while December is loading');
   });
 
+  test('while a sign-off saves, only that button says it is working and close keeps its name', async () => {
+    open('owner');
+    const signOff = await screen.findByRole('button', { name: 'Sign off: Get the payroll report' });
+    const close = screen.getByRole('button', { name: 'Close May 2026' }) as HTMLButtonElement;
+    const realFetch = globalThis.fetch;
+    let release: (() => void) | undefined;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/sign-off')) await new Promise<void>(resolve => { release = resolve; });
+      return realFetch(input, init);
+    }) as typeof fetch;
+    try {
+      fireEvent.click(signOff);
+      const signing = await screen.findByText('Signing…');
+      assert.equal(signing.closest('button'), signOff, 'only the pressed sign-off button says it is signing');
+      assert.equal(close.textContent?.includes('Close May 2026'), true, 'close keeps its name');
+      assert.equal(close.disabled, true, 'close waits while the sign-off saves');
+      assert.equal(screen.queryByText('Closing…'), null, 'close does not claim it is closing');
+    } finally {
+      release?.();
+      globalThis.fetch = realFetch;
+    }
+  });
+
   test('a failed period read does not mean there are no sign-offs; retry reads the chosen month', async () => {
     refusePeriods = true;
     open('owner');

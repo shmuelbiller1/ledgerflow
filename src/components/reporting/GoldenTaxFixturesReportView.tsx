@@ -65,7 +65,7 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
           <option value="US">{reportText('r.united-states-only', 'United States only')}</option>
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]"
+      <button type="button" className="btn-tonal"
         onClick={() => downloadCsv('golden-tax-fixtures', [...GOLDEN_CSV_HEADERS, 'Capability'], goldenCsvRows().map(row => [...row, taxCapabilityCsvValue('golden-tax-fixtures')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
