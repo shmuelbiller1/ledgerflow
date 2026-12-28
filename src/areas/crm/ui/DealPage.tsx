@@ -8,13 +8,15 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useUIStore } from '../../../stores/useUIStore';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
+import { useDialog } from '../../../hooks/useDialog';
 import { crmWords } from '../../../locales/areas/crm';
 import { useArea } from '../../../locales/useArea';
-import { MoneyInput } from '../../../components/ui/MoneyInput';
+import InlineEdit from '../../../components/ui/InlineEdit';
+import { ModalShell } from '../../../components/ui/ModalShell';
 import RecordNotesPanel from '../../../components/common/RecordNotesPanel';
-import type { Deal, Lead } from '../model';
-import { changedFields, dealFormOf, followDeal, type DealForm } from './dealFormState';
+import { isRealDay, type Deal, type Lead } from '../model';
 import { docStatusLabel, expectedText, memberIds, personLabel, stageTitle, stagesWithClosed, type CrmPerson } from './crmUi';
+import { dealFormOf } from './dealFormState';
 
 interface Row { [key: string]: unknown }
 interface Detail {
@@ -40,14 +42,16 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   const [detail, setDetail] = useState<Detail | null>(null);
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState('');
-  const [problem, setProblem] = useState('');
   const [made, setMade] = useState<MadeDocument | null>(null);
+  const [lostOpen, setLostOpen] = useState(false);
+  const [lostReason, setLostReason] = useState('');
+  const [lostProblem, setLostProblem] = useState('');
+  const { dialogProps: lostDialogProps, titleId: lostTitleId } = useDialog(() => { setLostOpen(false); setLostReason(''); setLostProblem(''); }, lostOpen);
   const deal = detail?.deal || storeDeal;
   const stages = useMemo(() => stagesWithClosed(workspace), [workspace]);
   const owners = useMemo(() => memberIds(workspace), [workspace]);
   const people = detail?.people || [];
   const dimensions = useMemo(() => (Array.isArray(workspace?.dimensions) ? (workspace.dimensions as Array<Record<string, unknown>>) : []).filter(dim => typeof dim.id === 'string' && nodes.some(node => node.dimensionId === dim.id && node.status !== 'archived')), [workspace, nodes]);
-  const [form, setForm] = useState<DealForm>({ title: '', amountCents: 0, closeDate: '', ownerUid: '', stage: '', lostReason: '', leadId: '', customerId: '', labels: {} });
 
   const fetchDetail = useCallback(async () => runCommand<Detail>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/crm/deals/${encodeURIComponent(dealId)}`, method: 'GET' }), [workspaceId, dealId]);
   const load = useCallback(async () => {
@@ -63,18 +67,6 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     return () => { active = false; };
   }, [fetchDetail, storeDeal?.updatedAt]);
 
-  // the deal can change while somebody types (a document was made, a colleague saved): see followDeal
-  const [opened, setOpened] = useState<Deal | null>(null);
-  const [formFor, setFormFor] = useState('');
-  const formKeyOf = (row: Deal | undefined) => `${row?.id || ''}|${row?.updatedAt || ''}`;
-  const formKey = formKeyOf(deal);
-  if (deal && formFor !== formKey) {
-    const next = opened && opened.id === deal.id ? followDeal(form, opened, deal) : { form: dealFormOf(deal), opened: deal };
-    setFormFor(formKey);
-    setForm(next.form);
-    setOpened(next.opened);
-  }
-
   if (!deal) {
     return (
       <div className="p-6 space-y-3">
@@ -84,49 +76,44 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     );
   }
 
-  const dirty = changedFields(form, deal).length > 0;
-
-  const save = async () => {
-    if (!canWrite) return;
-    setProblem('');
-    const title = form.title.trim();
-    if (!title) { setProblem(t('titleRequired')); return; }
-    if (!Number.isSafeInteger(form.amountCents) || form.amountCents < 0) { setProblem(t('amountInvalid')); return; }
-    if (form.stage === 'lost' && !form.lostReason.trim()) { setProblem(t('lostReasonRequired')); return; }
-    const cents = form.amountCents;
-    setBusy('save');
+  const saveFields = async (data: Record<string, unknown>) => {
     try {
-      const labels = Object.fromEntries(Object.entries(form.labels).filter(([, value]) => Boolean(value)));
-      const changed = changedFields(form, deal);
-      const moved = changed.includes('stage') || changed.includes('lostReason');
       // `opened` carries the copy the screen showed, so a colleague's newer change is not put back unseen.
-      const answer = await runNamedCommand<{ deal?: Deal }>('crm.dealupdate', { id: deal.id, opened: opened ?? deal, data: {
-        title, expectedAmountCents: cents, expectedCloseDate: form.closeDate, ownerUid: form.ownerUid,
-        leadId: form.leadId || null, customerId: form.customerId || null, labels,
-        // the stage goes in the same save: all of it is written, or nothing
-        ...(moved ? { stage: form.stage, ...(form.stage === 'lost' ? { lostReason: form.lostReason.trim() } : {}) } : {}),
-      } }, { workspaceId });
+      const answer = await runNamedCommand<{ deal?: Deal }>('crm.dealupdate', { id: deal.id, opened: deal, data }, { workspaceId });
       if (answer.deal) {
-        // what was just saved is the new starting point; something typed meanwhile still counts as a change
         const saved = answer.deal;
         setDetail(shown => (shown ? { ...shown, deal: saved } : shown));
-        setOpened(saved); setFormFor(formKeyOf(saved));
       }
       toast.success(t('dealSaved'));
       await load();
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error)); toast.error(error instanceof Error ? error.message : String(error));
-      await load(); // show what is saved now; what was typed stays (followDeal)
-    } finally { setBusy(''); }
+      await load(); // show what is saved now; what was typed stays in the inline field
+      throw error;
+    }
+  };
+
+  const saveStage = async (value: string | number) => {
+    const stage = String(value);
+    if (stage === 'lost') {
+      setLostReason('');
+      setLostProblem('');
+      setLostOpen(true);
+      return;
+    }
+    await saveFields({ stage });
+  };
+
+  const confirmLost = async () => {
+    const reason = lostReason.trim();
+    if (!reason) { setLostProblem(t('lostReasonRequired')); return; }
+    setLostProblem('');
+    try {
+      await saveFields({ stage: 'lost', lostReason: reason });
+      setLostOpen(false); setLostReason('');
+    } catch (error) { setLostProblem(error instanceof Error ? error.message : String(error)); }
   };
 
   const makeDocument = async (kind: 'estimate' | 'invoice') => {
-    setProblem('');
-    if (dirty) {
-      setProblem(t('saveFirst'));
-      toast.error(t('saveFirst'));
-      return;
-    }
     setBusy(kind);
     try {
       const result = await runNamedCommand<{ estimateId?: string; invoiceId?: string; number?: string; customerName?: string; customerCreated?: boolean; created?: boolean }>(
@@ -150,10 +137,18 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     } catch (error) { toast.error(error instanceof Error ? error.message : String(error)); }
   };
 
-  const ownerChoices = [...new Set([form.ownerUid, ...owners, ...people.map(person => person.uid)])].filter(Boolean);
+  const ownerChoices = [...new Set([deal.ownerUid, ...owners, ...people.map(person => person.uid)])].filter(Boolean);
+  const leadChoices = deal.leadId && !leads.some(lead => lead.id === deal.leadId)
+    ? [{ id: deal.leadId, name: deal.leadId }, ...leads]
+    : leads;
+  const customerChoices = deal.customerId && !customers.some(customer => customer.id === deal.customerId)
+    ? [{ id: deal.customerId, name: deal.customerId }, ...customers]
+    : customers;
+  const stageLabel = (id: string) => stageTitle(stages.find(stage => stage.id === id) || { id }, t as never);
   const openLinked = (kind: 'estimate' | 'invoice', id: string) => openRecord({ type: kind, id });
 
   return (
+    <>
     <div role="region" aria-label={deal.title} className="h-full overflow-auto p-4 md:p-6">
       <div className="max-w-4xl mx-auto space-y-5">
         <div className="flex flex-wrap items-center gap-2">
@@ -165,58 +160,81 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
         {failed && <p role="alert" className="text-sm text-[var(--neg)]">{failed}</p>}
         <section aria-label={t('details')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
           <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-xs text-[var(--muted)] flex-1 min-w-48">{t('titleField')}<input className="input-field text-sm" value={form.title} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, title: event.target.value }))} /></label>
-            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('amount')}
-              <MoneyInput value={form.amountCents} currency={deal.currency} disabled={!canWrite} onChange={amountCents => setForm(f => ({ ...f, amountCents }))} className="input-field text-sm" />
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('currency')}<input className="input-field text-sm" value={deal.currency} readOnly disabled /></label>
-            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('closeDate')}<input className="input-field text-sm" type="date" value={form.closeDate} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, closeDate: event.target.value }))} /></label>
+            <div className="flex flex-col gap-1 text-xs text-[var(--muted)] flex-1 min-w-48">{t('titleField')}
+              <InlineEdit value={deal.title} label={t('titleField')} canEdit={canWrite}
+                validate={value => String(value).trim() ? null : t('titleRequired')}
+                onSave={value => saveFields({ title: String(value).trim() })} className="text-base font-semibold text-[var(--text)]" />
+            </div>
+            <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('amount')}
+              <InlineEdit kind="money" currency={deal.currency} value={deal.expectedAmountCents} display={formatMoney(deal.expectedAmountCents, deal.currency)}
+                label={t('amount')} canEdit={canWrite}
+                validate={value => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? null : t('amountInvalid')}
+                onSave={value => saveFields({ expectedAmountCents: Number(value) })} />
+            </div>
+            <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('currency')}
+              <span className="px-0.5 py-1 text-sm text-[var(--text)]">{deal.currency}</span>
+            </div>
+            <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('closeDate')}
+              <InlineEdit kind="date" value={deal.expectedCloseDate} display={deal.expectedCloseDate ? formatDate(deal.expectedCloseDate) : t('noDate')}
+                label={t('closeDate')} canEdit={canWrite}
+                validate={value => isRealDay(String(value)) ? null : t('closeDateInvalid')}
+                onSave={value => saveFields({ expectedCloseDate: String(value) })} />
+            </div>
           </div>
           <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('ownerField')}
-              <select className="input-field text-sm" value={form.ownerUid} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, ownerUid: event.target.value }))}>
-                {ownerChoices.map(uid => <option key={uid} value={uid}>{personLabel(people, uid)}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('stageField')}
-              <select className="input-field text-sm" value={form.stage} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, stage: event.target.value }))}>
-                {stages.map(stage => <option key={stage.id} value={stage.id}>{stageTitle(stage, t as never)}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lead')}
-              <select className="input-field text-sm" value={form.leadId} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, leadId: event.target.value }))}>
-                <option value="">{t('selectLead')}</option>
-                {leads.map(lead => <option key={lead.id} value={lead.id}>{lead.name}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('customer')}
-              <select className="input-field text-sm" value={form.customerId} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, customerId: event.target.value }))}>
-                <option value="">{t('selectCustomer')}</option>
-                {customers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
-              </select>
-            </label>
+            <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('ownerField')}
+              <InlineEdit kind="select" value={deal.ownerUid} display={personLabel(people, deal.ownerUid)} label={t('ownerField')} canEdit={canWrite}
+                options={ownerChoices.map(uid => ({ value: uid, label: personLabel(people, uid) }))}
+                onSave={value => saveFields({ ownerUid: String(value) })} />
+            </div>
+            <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('stageField')}
+              <InlineEdit kind="select" value={deal.stage} display={stageLabel(deal.stage)} label={t('stageField')} canEdit={canWrite}
+                options={stages.map(stage => ({ value: stage.id, label: stageTitle(stage, t as never) }))}
+                onSave={saveStage} />
+            </div>
+            <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lead')}
+              <InlineEdit kind="select" value={deal.leadId || ''} display={leadChoices.find(lead => lead.id === deal.leadId)?.name || t('selectLead')}
+                label={t('lead')} canEdit={canWrite}
+                options={[{ value: '', label: t('selectLead') }, ...leadChoices.map(lead => ({ value: lead.id, label: lead.name }))]}
+                onSave={value => saveFields({ leadId: String(value) || null })} />
+            </div>
+            <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('customer')}
+              <InlineEdit kind="select" value={deal.customerId || ''} display={customerChoices.find(customer => customer.id === deal.customerId)?.name || t('selectCustomer')}
+                label={t('customer')} canEdit={canWrite}
+                options={[{ value: '', label: t('selectCustomer') }, ...customerChoices.map(customer => ({ value: customer.id, label: customer.name }))]}
+                onSave={value => saveFields({ customerId: String(value) || null })} />
+            </div>
           </div>
-          {form.stage === 'lost' && <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lostReason')}<input className="input-field text-sm" maxLength={500} value={form.lostReason} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, lostReason: event.target.value }))} /></label>}
+          {deal.stage === 'lost' && <div className="flex flex-col gap-1 text-xs text-[var(--muted)] max-w-md">{t('lostReason')}
+            <InlineEdit value={deal.lostReason || ''} label={t('lostReason')} canEdit={canWrite}
+              validate={value => String(value).trim() ? null : t('lostReasonRequired')}
+              onSave={value => saveFields({ stage: 'lost', lostReason: String(value).trim() })} />
+          </div>}
           {dimensions.length > 0 && <fieldset className="flex flex-wrap gap-3">
             <legend className="text-xs text-[var(--muted)]">{t('otherLabels')}</legend>
             {dimensions.map(dim => {
               const axisId = String(dim.id);
               const options = nodes.filter(node => node.dimensionId === axisId && node.status !== 'archived');
               if (!options.length) return null;
+              const current = options.find(node => node.id === deal.labels?.[axisId]);
+              const label = String(dim.name || axisId);
               return (
-                <label key={axisId} className="flex flex-col gap-1 text-xs text-[var(--muted)]">{String(dim.name || axisId)}
-                  <select className="input-field text-sm" value={form.labels[axisId] || ''} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, labels: { ...f.labels, [axisId]: event.target.value } }))}>
-                    <option value="">{t('selectCompany')}</option>
-                    {options.map(node => <option key={node.id} value={node.id}>{node.description || node.id}</option>)}
-                  </select>
-                </label>
+                <div key={axisId} className="flex flex-col gap-1 text-xs text-[var(--muted)]">{label}
+                  <InlineEdit kind="select" value={deal.labels?.[axisId] || ''} display={current?.description || deal.labels?.[axisId] || t('selectCompany')}
+                    label={label} canEdit={canWrite}
+                    options={[{ value: '', label: t('selectCompany') }, ...options.map(node => ({ value: node.id, label: node.description || node.id }))]}
+                    onSave={value => {
+                      const next = dealFormOf(deal).labels;
+                      const id = String(value);
+                      if (id) next[axisId] = id; else delete next[axisId];
+                      return saveFields({ labels: next });
+                    }} />
+                </div>
               );
             })}
           </fieldset>}
-          {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
           {canWrite && (
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy !== ''} aria-busy={busy === 'save' || undefined} onClick={() => void save()} className="btn-primary">{busy === 'save' ? t('saving') : t('save')}</button>
               <button type="button" disabled={busy !== ''} aria-busy={busy === 'estimate' || undefined} onClick={() => void makeDocument('estimate')} className="btn-tonal">{busy === 'estimate' ? t('creatingEstimate') : t('makeEstimate')}</button>
               <button type="button" disabled={busy !== ''} aria-busy={busy === 'invoice' || undefined} onClick={() => void makeDocument('invoice')} className="btn-tonal">{busy === 'invoice' ? t('creatingInvoice') : t('makeInvoice')}</button>
             </div>
@@ -285,5 +303,21 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
         </section>
       </div>
     </div>
+    {lostOpen && (
+      <ModalShell dialogProps={lostDialogProps} onClose={() => { setLostOpen(false); setLostReason(''); setLostProblem(''); }}
+        panelClassName="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4 text-sm">
+        <h2 id={lostTitleId} className="text-base font-semibold text-[var(--text)]">{t('lostReason')}</h2>
+        <p className="text-xs text-[var(--muted)]"><bdi>{deal.title}</bdi></p>
+        <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lostReason')}
+          <textarea className="input-field text-sm" rows={3} maxLength={500} value={lostReason} onChange={event => setLostReason(event.target.value)} />
+        </label>
+        {lostProblem && <p role="alert" className="text-sm text-[var(--neg)]">{lostProblem}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="btn-quiet" onClick={() => { setLostOpen(false); setLostReason(''); setLostProblem(''); }}>{t('cancel')}</button>
+          <button type="button" className="btn-tonal" onClick={() => void confirmLost()}>{t('save')}</button>
+        </div>
+      </ModalShell>
+    )}
+    </>
   );
 }

@@ -91,6 +91,20 @@ async function planCustomer(ctx: CommandContext, tx: Transaction, workspace: Rec
     const picked = await pick(deal.customerId);
     return { resolved: { ...picked, dealPatch: { customerId: picked.customerId }, leadPatch: lead && !lead.convertedCustomerId ? { convertedCustomerId: picked.customerId } : {} } };
   }
+  // The lead already became a customer: reuse that customer when it is still in this workspace,
+  // before looking for a match by e-mail, phone or tax number again.
+  const convertedId = lead?.convertedCustomerId;
+  if (convertedId) {
+    const snapshot = await tx.get(ctx.db.collection('customers').doc(convertedId));
+    const data = snapshot.data() as Record<string, unknown> | undefined;
+    if (snapshot.exists && data && data.workspaceId === ctx.workspaceId) {
+      const customerName = String(data.name || deal.title);
+      return { resolved: {
+        customerId: convertedId, customerName, customerCreated: false,
+        dealPatch: { customerId: convertedId }, leadPatch: lead ? { convertedCustomerId: convertedId } : {},
+      } };
+    }
+  }
   const snapshot = await tx.get(ctx.db.collection('customers').where('workspaceId', '==', ctx.workspaceId));
   const email = normalizeEmail(lead?.email);
   const phoneDigits = normalizeDigits(lead?.phone);

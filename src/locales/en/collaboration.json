@@ -11,6 +11,8 @@
   "recordChoices.entry": "Entry {date} · {description}",
   "recordChoices.invoice": "Invoice {number} · {customerName} · {amount}",
   "recordChoices.item": "Item {name}",
+  "recordChoices.lead": "Lead {name}",
+  "recordChoices.deal": "Deal {title}",
   "stageChip.noStage": "No stage",
   "stageChip.stage": "Stage of {label}",
   "stageStore.sampleCompanyClosed": "The sample company is closed.",
