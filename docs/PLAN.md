@@ -937,15 +937,19 @@ in the test version, and get its file and page for the person or agent who fixes
 
 **The order**
 
+**The name and domain come last** (owner, 28 Dec). Every step before that is built and tried with test accounts, test mail and made-up banks, and none of them
+waits for the domain.
+
 | Step | What | Needs from the owner |
 |---|---|---|
 | 1 | Company setup by an AI (`docs/prompts/SETUP-FILES-ROUND.md` part 1) | nothing |
 | 2 | Handing in files (part 2). From then on a customer's own AI can bring papers from whatever it is already connected to | nothing |
-| 3 | The email inbox (#1965), tried with test mail | the name and domain, for real mail |
+| 3 | The email inbox (#1965), tried with test mail | nothing now |
 | 4 | A short trial: the same Gmail receipts job with Composio (built) and with Nango; compare what works, approval by Google, price and safety; keep one | a test mailbox and a key for each |
 | 5 | The daily round (part 3), with whatever is connected | nothing |
-| 6 | Real connections: Gmail, then Drive and Microsoft, then banks (Plaid) and Stripe | name and domain, provider approvals |
+| 6 | Gmail, then Drive and Microsoft, banks (Plaid) and Stripe, built and tried with test accounts | test keys |
 | 7 | Calendar, Shopify and others, when customers ask | |
+| 8 | **Last: the name and domain,** then the providers' approvals, then real mail, banks and customers | the name, the domain |
 
 **The test that shows it works** (fictional): five rental houses. A utility bill arrives by email, the same bill lies in Drive, the bank pays it. LedgerFlow
 records it once, on the right house and account, asks only what is unclear, and a second round goes on where the first stopped.
