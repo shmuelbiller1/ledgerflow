@@ -1,31 +1,31 @@
-# 356,558 lines of live code
+# 357,172 lines of live code
 
-Counted after the last merge: 2026-12-28 18:42 UTC, [`899efe4266`](https://github.com/shmuelbiller1/ledgerflow/commit/899efe42662db4b178a01f256184ec291e0cc442). This page renews itself; reload it to see the newest figure.
+Counted after the last merge: 2026-12-28 18:52 UTC, [`0574c62e15`](https://github.com/shmuelbiller1/ledgerflow/commit/0574c62e15118cfdfe6a29c0209f77a985436552). This page renews itself; reload it to see the newest figure.
 
-**Live** is the code the app really runs, in 2,709 files. Not in it: tests, documents, translations, data, tools, code written by a tool, comments and empty lines.
+**Live** is the code the app really runs, in 2,715 files. Not in it: tests, documents, translations, data, tools, code written by a tool, comments and empty lines.
 
 ![Live lines of code by day](chart.svg)
 
 | | Lines now | 1 day | 7 days | 30 days |
 |---|---:|---:|---:|---:|
-| **Live code** | 356,558 | +13,389 | +50,883 | +106,723 |
+| **Live code** | 357,172 | +14,003 | +51,497 | +107,337 |
 
 ## What the live code is
 
 | Part | Lines | Share |
 |---|---:|---:|
-| Screens | 146,651 | 41% |
-| Bookkeeping rules and shared code | 106,695 | 30% |
-| Server | 103,212 | 29% |
+| Screens | 147,162 | 41% |
+| Bookkeeping rules and shared code | 106,716 | 30% |
+| Server | 103,294 | 29% |
 
 ## Beside it, not in the figure
 
 | | Lines now | 1 day | 7 days | 30 days |
 |---|---:|---:|---:|---:|
-| Database (all updates since the start) | 7,391 | +551 | +2,039 | +3,923 |
-| Tests | 333,585 | +16,615 | +79,839 | +171,350 |
-| Tools and checks | 25,736 | +398 | +10,770 | +16,082 |
-| Written by a tool | 8,646 | +321 | +7,975 | +8,039 |
+| Database (all updates since the start) | 7,430 | +590 | +2,078 | +3,962 |
+| Tests | 334,083 | +17,113 | +80,337 | +171,848 |
+| Tools and checks | 25,738 | +400 | +10,772 | +16,084 |
+| Written by a tool | 8,658 | +333 | +7,987 | +8,051 |
 | App code that nothing uses | 1,588 | +212 | +255 | +1,090 |
 
 <details><summary>App code that nothing uses: 16 files</summary>
