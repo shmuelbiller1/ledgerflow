@@ -4,6 +4,7 @@
  * Only platform administrators may call this. Customer answers never include these fields.
  */
 import type { Firestore } from '../../../server/db/firestore';
+import { SETUP_TRACE } from '../../../server/services/setupCredit';
 import { creditsForCostCents, markupFor } from '../../../lib/aiCredits';
 
 export interface AdminAiCostRow {
@@ -44,10 +45,13 @@ export async function buildAdminAiCosts(db: Firestore, month: string, now = new 
                 coalesce(sum((data->'assistantTurn'->>'costCents')::numeric) filter (where not data ? 'aiCredits'
                   and coalesce((data->'assistantTurn'->>'ok')::boolean, true)), 0) as legacy_cents,
                 count(*)::int as turns,
+                -- no cost at all, or a cost for only some of the calls: the sum is then too low, and the page says so
                 count(*) filter (where coalesce((data->'assistantTurn'->>'modelCalls')::int, 0) > 0
-                  and jsonb_typeof(data->'assistantTurn'->'providerCostCents') is distinct from 'number')::int as unpriced
+                  and (jsonb_typeof(data->'assistantTurn'->'providerCostCents') is distinct from 'number'
+                    or coalesce((data->'assistantTurn'->>'providerCostCalls')::int, (data->'assistantTurn'->>'modelCalls')::int)
+                      < (data->'assistantTurn'->>'modelCalls')::int))::int as unpriced
            from ${db.tableSource('billingLedgerTraces')}
-          where data->>'algorithmName' = 'ASSISTANT_TURN'
+          where data->>'algorithmName' in ('ASSISTANT_TURN', '${SETUP_TRACE}')
             and left(data->>'timestamp', 7) = $1
             and data->'assistantTurn'->>'reserved' is distinct from 'true'
           group by workspace_id
