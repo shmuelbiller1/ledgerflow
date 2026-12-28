@@ -423,12 +423,6 @@ These are built with the default shown. Say so if you want one changed. The full
 - `SYSTEM_SALT` stays as it is and is backed up; this replaces the old advice to change it.
 - The 22 Oct ERPNext list is built: credit limits, repost, payment ledger, year-end record, landed cost, stock closing, server bank rules, open-invoice import and budget checks.
 
-## SF-47 stored-file check (AI #21)
-
-- The byte checks run on uploaded files (`data:` addresses). A stored `https://` link cannot be read without fetching it, so a link named `.pdf` is kept by its name and declared type; say if you want links refused or fetched.
-- Pictures are checked for a sound start, a complete end and no extra bytes behind them, except the small tails that Samsung (`SEFT`) and Pixel (`ftyp`) phones add. They are not saved again as a new picture, because the server has no image encoder; say if you want one added.
-- Owner decision (28 Dec 2026): a locked PDF (`/Encrypt` in the trailer or the cross-reference stream dictionary, read by the server) is kept with a warning instead of being refused: “This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.” The server saves the mark (`pdfLocked: true`) in the document row JSON; the browser never sets it. The warning shows in the Vault list and preview, the files panel list and preview, and the supplier and receipt-follow-up review lists and preview. Everything visible without opening the lock is still checked: the start, the true end, a file behind it, the text outside packed parts and the names in it. A script or program start found there is still refused.
-
 ## Personal pages part 2b: guest sample books (AI #21)
 
 - The five-shops sample book is the same made-up test data used by the part 2 five-shops page tests: five values of the label **Location** (Alder, Birch, Cedar, Dogwood, Elm shops), one Electricity account, sales and electricity for last year and this year, a split electricity entry and unpaid contractor bills. Nothing is typed in for the example; the normal report code reads it.
@@ -436,3 +430,9 @@ These are built with the default shown. Say so if you want one changed. The full
 - Flo's offer in guest mode is a fixed example: the five-shops page (Electricity, Sales income, Profit compared with last year, and unpaid contractors). A guest can try it, change its choices and keep it in this browser.
 - The complex sample book keeps USD as its home currency, with some EUR entries at 1.1 and split entries, part payments, unpaid bills and two years. Home amounts round the same on both sides of an entry so the ledger balances exactly.
 - Say if you want different sample amounts, another fixed Flo example, or a different home currency for the complex book.
+
+## SF-47 stored-file check (AI #21)
+
+- The byte checks run on uploaded files (`data:` addresses). A stored `https://` link cannot be read without fetching it, so a link named `.pdf` is kept by its name and declared type; say if you want links refused or fetched.
+- Pictures are checked for a sound start, a complete end and no extra bytes behind them, except the small tails that Samsung (`SEFT`) and Pixel (`ftyp`) phones add. They are not saved again as a new picture, because the server has no image encoder; say if you want one added.
+- Owner decision (28 Dec 2026): a locked PDF (`/Encrypt` in the trailer or the cross-reference stream dictionary, read by the server) is kept with a warning instead of being refused: “This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.” The server saves the mark (`pdfLocked: true`) in the document row JSON; the browser never sets it. The warning shows in the Vault list and preview, the files panel list and preview, and the supplier and receipt-follow-up review lists and preview. Everything visible without opening the lock is still checked: the start, the true end, a file behind it, the text outside packed parts and the names in it. A script or program start found there is still refused.
