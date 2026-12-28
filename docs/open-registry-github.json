@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T15:48:07.640Z",
+  "generatedAt": "2026-12-28T16:47:50.094Z",
   "issues": [
     {
       "number": 150,
@@ -3865,6 +3865,16 @@
           "id": "SF-58",
           "checked": false,
           "text": "SF-58 [P3] `leads` and `deals` keep the table grants that Supabase gives by default (insert, update, delete for signed-in people). No rule allows such a write, so it is refused, but take the grants away as for `invoices`, in the next migration, and test it in `rls.test.sql`. For AI #3."
+        },
+        {
+          "id": "SF-59",
+          "checked": false,
+          "text": "SF-59 [P2] A person who reports a problem with Flo gets a support case, and its text (shown to them in Support, `SupportView.tsx`) holds the technical line with our real AI cost and the name of the model (`costCents=…`, `model=…`: `summarizeDiagnostics` in `src/server/services/floQualityService.ts`, put into the case by `buildFeedbackReport`; the server's answer to \"Preview\" carries it too, unseen on the screen). Owner's rule of 27 Dec: customers see AI credits only. Leave both out of the case a"
+        },
+        {
+          "id": "SF-60",
+          "checked": false,
+          "text": "SF-60 [P3] In the same report every \"the\" became `[CUSTOMER_1]`, so the text cannot be read: `replaceKnown` in `src/lib/floQuality/cleaner.ts` replaces a book name also when it is a common word (it looks like a customer called \"The\"). Do not replace a name that is only a common word, or only when it is written exactly like the record. Found by the owner. For AI #3."
         }
       ]
     },
