@@ -50,6 +50,8 @@
   "history": "Historial",
   "historyEmpty": "Aún no hay historial.",
   "documentExists": "Esta oportunidad ya tiene {number}. No se creó nada nuevo.",
+  "leadNotHere": "Este contacto ya no está aquí.",
+  "forecastFailed": "No se pudo leer la previsión. Vuelva a cargar la página para intentarlo de nuevo.",
   "invoiceMade": "Factura borrador creada {number}",
   "invoices": "Facturas",
   "lead": "Cliente potencial",

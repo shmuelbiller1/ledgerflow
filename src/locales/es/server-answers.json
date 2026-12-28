@@ -3253,6 +3253,7 @@
   "quickBooks.connectionIdentityMismatch": "Esta conexión de QuickBooks es para otra empresa. Desconéctala antes de conectar una empresa diferente",
   "crm.madeDraft": "Borrador {docName} {id} creado para {customerName}",
   "crm.returnedDoc": "Se abrió {docName} {id}, que ya existía, para {customerName}",
+  "crm.alreadyInvoiced": "Esta oportunidad ya tiene la factura {number}. Cambie esa factura o anúlela antes de hacer un presupuesto",
   "crm.makeInvoice": "Crear una factura",
   "crm.moveDeal": "Mover la oportunidad",
   "crm.realDate": "Usa una fecha real como AAAA-MM-DD",

@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { runCommand } from '../../../lib/runCommand';
+import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { formatMoney } from '../../../lib/moneyFormat';
 import { RowTable } from '../../../components/ui/RowTable';
 import { downloadCsv } from '../../../lib/csvExport';
 import { crmWords } from '../../../locales/areas/crm';
 import { useArea } from '../../../locales/useArea';
 import { companyScopeFor } from '../domain/companyScope';
-import { forecastRows, type ForecastRate } from '../domain/forecast';
+import { forecastRows, type ForecastRate, type ForecastRow } from '../domain/forecast';
 import type { CrmStage, Deal } from '../model';
 import { monthOffset, stageTitle } from './crmUi';
 
@@ -22,7 +24,25 @@ export default function CrmForecastView({ deals, stages, workspace }: { deals: D
   const [rateTo, setRateTo] = useState('');
   const [rate, setRate] = useState('');
 
-  const rows = useMemo(() => {
+  // the browser holds at most a part of a long list; then the server, which reads all deals, works the figures out
+  const cut = useLedgerStore(s => s.truncatedCollections.deals === true);
+  const workspaceId = String(workspace?.id || '');
+  const target3 = /^[A-Z]{3}$/.test(targetCurrency) ? targetCurrency : '';
+  const path = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/crm/forecast?${new URLSearchParams({
+    from, to, ...(target3 ? { targetCurrency: target3, ...(rateFrom ? { rateFrom } : {}), ...(rateTo ? { rateTo } : {}), ...(rate ? { rate } : {}) } : {}),
+  })}`;
+  const [whole, setWhole] = useState<{ path: string; rows?: ForecastRow[]; failed?: boolean } | null>(null);
+  useEffect(() => {
+    if (!cut || !workspaceId) return undefined;
+    const stop = new AbortController();
+    void runCommand<{ rows: ForecastRow[] }>({ path, method: 'GET', signal: stop.signal })
+      .then(answer => { if (!stop.signal.aborted) setWhole({ path, rows: answer.rows }); })
+      .catch(() => { if (!stop.signal.aborted) setWhole({ path, failed: true }); });
+    return () => stop.abort();
+  }, [cut, path, workspaceId]);
+  const answered = whole?.path === path ? whole : null;
+
+  const held = useMemo(() => {
     const target = targetCurrency.trim().toUpperCase();
     const rateValue = Number(rate);
     const rates: ForecastRate[] = target && Number.isFinite(rateValue) && rateValue > 0 && rateFrom.trim()
@@ -32,6 +52,9 @@ export default function CrmForecastView({ deals, stages, workspace }: { deals: D
       ...(target ? { conversion: { targetCurrency: target, rates } } : {}),
     });
   }, [deals, stages, workspace, from, to, targetCurrency, rateFrom, rateTo, rate]);
+
+  const rows = cut ? answered?.rows ?? [] : held;
+  const waiting = cut && !answered?.rows;
 
   const expectedLabel = (cents: number, currency: string) => `${t('expected')} ${formatMoney(cents, currency)}`;
   const exportCsv = () => {
@@ -58,10 +81,10 @@ export default function CrmForecastView({ deals, stages, workspace }: { deals: D
         <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('rateFrom')}<input className="input-field text-sm" maxLength={3} value={rateFrom} onChange={event => setRateFrom(event.target.value.toUpperCase())} /></label>
         <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('rateTo')}<input className="input-field text-sm" maxLength={3} value={rateTo} onChange={event => setRateTo(event.target.value.toUpperCase())} /></label>
         <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('rate')}<input className="input-field text-sm" type="number" min="0" step="any" value={rate} onChange={event => setRate(event.target.value)} /></label>
-        <button type="button" onClick={exportCsv} className="btn-tonal">{t('exportCsv')}</button>
+        <button type="button" onClick={exportCsv} disabled={waiting} className="btn-tonal">{t('exportCsv')}</button>
       </div>
       <p className="text-xs text-[var(--muted)]">{t('conversionHint')}</p>
-      {rows.length === 0 ? <p className="text-[var(--muted)]">{t('emptyDeals')}</p> : (
+      {waiting ? <p role={answered?.failed ? 'alert' : 'status'} className="text-[var(--muted)]">{t(answered?.failed ? 'forecastFailed' : 'loading')}</p> : rows.length === 0 ? <p className="text-[var(--muted)]">{t('emptyDeals')}</p> : (
         <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
           <RowTable
             rows={rows}

@@ -82,9 +82,17 @@ export function compact(fields: Record<string, unknown>): Record<string, unknown
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
 }
 
-/** Selector for the central company filter on write. People see all companies today. */
-export function dealScope(workspace: Record<string, unknown>, caller: 'person' | 'assistant' = 'person'): CompanyScope {
-  return companyScopeFor(workspace, caller);
+/**
+ * The central company filter on a write. A step in a draft session is the assistant's, so it stays inside the company the
+ * assistant is kept to; what a person does, and a draft a person accepted, is not limited today.
+ */
+export function dealScope(ctx: { db: { sandboxId?: string } }, workspace: Record<string, unknown>): CompanyScope {
+  return companyScopeFor(workspace, ctx.db.sandboxId ? 'assistant' : 'person');
+}
+
+/** A lead has no company, so an assistant kept to one company cannot change one that is there: it looks missing. */
+export function leadScopeOrMissing(ctx: { db: { sandboxId?: string } }, workspace: Record<string, unknown>): void {
+  if (dealScope(ctx, workspace)) notFound('lead');
 }
 
 /** Linked lead or customer must exist in this workspace; a missing id and a foreign id look the same. */

@@ -11767,7 +11767,7 @@
       "kind": "command",
       "operation": "crm.dealcreate",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "7f29468f5c98b074c09bd03c8a36763e48850a3f0717c798542f22b32de7690f",
+      "fingerprint": "dae35de7ccf258ba0ef59362226080e98a6c622103fc3fbd43a2e4c90c2dedc1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11794,7 +11794,7 @@
       "kind": "command",
       "operation": "crm.dealremove",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "7f29468f5c98b074c09bd03c8a36763e48850a3f0717c798542f22b32de7690f",
+      "fingerprint": "dae35de7ccf258ba0ef59362226080e98a6c622103fc3fbd43a2e4c90c2dedc1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11821,7 +11821,7 @@
       "kind": "command",
       "operation": "crm.dealstage",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "7f29468f5c98b074c09bd03c8a36763e48850a3f0717c798542f22b32de7690f",
+      "fingerprint": "dae35de7ccf258ba0ef59362226080e98a6c622103fc3fbd43a2e4c90c2dedc1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11848,7 +11848,7 @@
       "kind": "command",
       "operation": "crm.dealupdate",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "7f29468f5c98b074c09bd03c8a36763e48850a3f0717c798542f22b32de7690f",
+      "fingerprint": "dae35de7ccf258ba0ef59362226080e98a6c622103fc3fbd43a2e4c90c2dedc1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11875,7 +11875,7 @@
       "kind": "command",
       "operation": "crm.leadcreate",
       "source": "src/areas/crm/commands/leads.ts",
-      "fingerprint": "48cd278ec90d652cdaa655e5368ad0ac6b46b6e00f3c4e55716a1ee6efedda53",
+      "fingerprint": "398a13778663277a7e71dcfb5cf22249cc46e31d018422143c8e1a5d83024dbf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11902,7 +11902,7 @@
       "kind": "command",
       "operation": "crm.leadremove",
       "source": "src/areas/crm/commands/leads.ts",
-      "fingerprint": "48cd278ec90d652cdaa655e5368ad0ac6b46b6e00f3c4e55716a1ee6efedda53",
+      "fingerprint": "398a13778663277a7e71dcfb5cf22249cc46e31d018422143c8e1a5d83024dbf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11929,7 +11929,7 @@
       "kind": "command",
       "operation": "crm.leadupdate",
       "source": "src/areas/crm/commands/leads.ts",
-      "fingerprint": "48cd278ec90d652cdaa655e5368ad0ac6b46b6e00f3c4e55716a1ee6efedda53",
+      "fingerprint": "398a13778663277a7e71dcfb5cf22249cc46e31d018422143c8e1a5d83024dbf",
       "policy": "command-workspace",
       "details": {
         "roles": [

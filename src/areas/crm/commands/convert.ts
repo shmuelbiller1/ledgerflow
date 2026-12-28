@@ -31,7 +31,7 @@ function convertCommand(kind: ConvertKind, name: `crm.${string}`) {
       const data = snapshot.data() as { workspaceId?: unknown; labels?: Record<string, string>; title?: unknown; expectedAmountCents?: unknown; currency?: unknown; customerId?: unknown } | undefined;
       if (!snapshot.exists || !data || data.workspaceId !== ctx.workspaceId) return { title: 'Make draft', lines: ['The deal is not in this workspace.'] };
       const deal = { id: input.dealId, title: String(data.title || ''), expectedAmountCents: Number(data.expectedAmountCents) || 0, currency: String(data.currency || ''), customerId: data.customerId, labels: data.labels || {} };
-      if (!dealInScope({ labels: deal.labels }, dealScope(workspace as Record<string, unknown>))) return { title: 'Make draft', lines: ['The deal is not in this workspace.'] };
+      if (!dealInScope({ labels: deal.labels }, dealScope(ctx, workspace as Record<string, unknown>))) return { title: 'Make draft', lines: ['The deal is not in this workspace.'] };
       const customerId = input.customerId || (typeof deal.customerId === 'string' ? deal.customerId : '');
       const customerSnap = customerId ? await ctx.db.collection('customers').doc(customerId).get() : undefined;
       const customerData = customerSnap?.data() as { workspaceId?: unknown; name?: unknown } | undefined;

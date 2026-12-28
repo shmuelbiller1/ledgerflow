@@ -3253,6 +3253,7 @@
   "quickBooks.connectionIdentityMismatch": "This QuickBooks connection is for another company. Disconnect it before connecting a different company",
   "crm.madeDraft": "Made draft {docName} {id} for {customerName}",
   "crm.returnedDoc": "Opened the existing {docName} {id} for {customerName}",
+  "crm.alreadyInvoiced": "This deal already has invoice {number}. Change that invoice, or void it before you make an estimate",
   "crm.makeInvoice": "Make an invoice",
   "crm.moveDeal": "Move the deal",
   "crm.realDate": "Use a real date as YYYY-MM-DD",

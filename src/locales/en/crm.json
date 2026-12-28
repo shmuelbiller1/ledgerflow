@@ -50,6 +50,8 @@
   "history": "History",
   "historyEmpty": "No history yet.",
   "documentExists": "This deal already has {number}. Nothing new was made.",
+  "leadNotHere": "This lead is not here any more.",
+  "forecastFailed": "The forecast could not be read. Reload the page to try again.",
   "invoiceMade": "Made draft invoice {number}",
   "invoices": "Invoices",
   "lead": "Lead",

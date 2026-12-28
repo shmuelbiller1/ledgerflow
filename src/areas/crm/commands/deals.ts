@@ -54,8 +54,8 @@ async function checkedLabels(ctx: Pick<CommandContext, 'db' | 'workspaceId'>, tx
   if (problem) refuse(problem, 400, 'INVALID_INPUT');
 }
 
-function scopedOrRefuse(workspace: Record<string, unknown>, labels: Record<string, string>): void {
-  if (!dealInScope({ labels }, dealScope(workspace))) notFound('deal');
+function scopedOrRefuse(ctx: Pick<CommandContext, 'db'>, workspace: Record<string, unknown>, labels: Record<string, string>): void {
+  if (!dealInScope({ labels }, dealScope(ctx, workspace))) notFound('deal');
 }
 
 export const crmDealCreateCommand: CommandDefinition<typeof crmDealCreateInput, DealResult> = {
@@ -77,7 +77,7 @@ export const crmDealCreateCommand: CommandDefinition<typeof crmDealCreateInput, 
     if (!currency) refuse(BOOK_CURRENCY_MISSING, 409, 'BOOK_CURRENCY_MISSING');
     const labels = fields.labels || {};
     await checkedLabels(ctx, tx, workspace, labels);
-    scopedOrRefuse(workspace, labels);
+    scopedOrRefuse(ctx, workspace, labels);
     const leadId = fields.leadId || undefined;
     const customerId = fields.customerId || undefined;
     if (leadId) await assertInWorkspace(ctx, tx, 'leads', leadId, 'lead');
@@ -125,7 +125,7 @@ export const crmDealUpdateCommand: CommandDefinition<typeof crmDealUpdateInput, 
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx: CommandContext, tx, input) {
     const workspace = await workspaceOf(ctx, tx);
-    const current = await scopedDeal(ctx, tx, input.id, dealScope(workspace));
+    const current = await scopedDeal(ctx, tx, input.id, dealScope(ctx, workspace));
     const data = input.data;
     const problem = metadataProblem(data.metadata);
     if (problem) refuse(problem, 400, 'INVALID_INPUT');
@@ -137,7 +137,7 @@ export const crmDealUpdateCommand: CommandDefinition<typeof crmDealUpdateInput, 
     const labels = data.labels !== undefined ? data.labels : current.labels;
     if (data.labels !== undefined) {
       await checkedLabels(ctx, tx, workspace, labels);
-      scopedOrRefuse(workspace, labels);
+      scopedOrRefuse(ctx, workspace, labels);
     }
     if (data.leadId) await assertInWorkspace(ctx, tx, 'leads', data.leadId, 'lead');
     if (data.customerId) await assertInWorkspace(ctx, tx, 'customers', data.customerId, 'customer');
@@ -185,7 +185,7 @@ export const crmDealStageCommand: CommandDefinition<typeof crmDealStageInput, De
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx: CommandContext, tx, input) {
     const workspace = await workspaceOf(ctx, tx);
-    const current = await scopedDeal(ctx, tx, input.dealId, dealScope(workspace));
+    const current = await scopedDeal(ctx, tx, input.dealId, dealScope(ctx, workspace));
     const stages = stagesOf(workspace);
     if (!stageAllowed(input.stage, stages)) refuse(`"${input.stage}" is not an open stage of this workspace.`, 400, 'INVALID_INPUT');
     const lostReason = optionalText(input.lostReason);
@@ -233,7 +233,7 @@ export const crmDealRemoveCommand: CommandDefinition<typeof crmDealRemoveInput, 
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input) {
     const workspace = await workspaceOf(ctx, tx);
-    const current = await scopedDeal(ctx, tx, input.dealId, dealScope(workspace));
+    const current = await scopedDeal(ctx, tx, input.dealId, dealScope(ctx, workspace));
     tx.delete(ctx.db.collection('deals').doc(current.id));
     return { dealId: input.dealId };
   },

@@ -260,7 +260,7 @@ async function linkInvoicesToDeal(
 
 export async function convertDealToDocument(ctx: CommandContext, tx: Transaction, kind: ConvertKind, dealId: string, chosenCustomerId: string | undefined): Promise<ConvertResult> {
   const workspace = await workspaceOf(ctx, tx);
-  const deal = await scopedDeal(ctx, tx, dealId, dealScope(workspace));
+  const deal = await scopedDeal(ctx, tx, dealId, dealScope(ctx, workspace));
   const linkedIds = kind === 'estimate' ? deal.estimateIds ?? [] : deal.invoiceIds ?? [];
   const alive = await findLiveLinked(ctx, tx, kind, linkedIds);
   if (alive) {
@@ -283,6 +283,11 @@ export async function convertDealToDocument(ctx: CommandContext, tx: Transaction
       number: alive.number,
       created: false,
     };
+  }
+  if (kind === 'estimate') {
+    // an estimate made after the invoice could become a second invoice for the same work
+    const billed = await findLiveLinked(ctx, tx, 'invoice', deal.invoiceIds ?? []);
+    if (billed) refuse(`This deal already has invoice ${billed.number}. Change that invoice, or void it before you make an estimate.`, 409, 'CONFLICT');
   }
   const lead = await leadOf(ctx, tx, deal);
   const now = new Date().toISOString();

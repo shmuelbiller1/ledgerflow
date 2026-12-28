@@ -50,6 +50,8 @@
   "history": "היסטוריה",
   "historyEmpty": "אין עדיין היסטוריה.",
   "documentExists": "לעסקה הזאת כבר יש {number}. לא נוצר דבר חדש.",
+  "leadNotHere": "הליד הזה כבר לא כאן.",
+  "forecastFailed": "לא ניתן היה לקרוא את התחזית. טענו את הדף מחדש כדי לנסות שוב.",
   "invoiceMade": "נוצרה חשבונית בטיוטה {number}",
   "invoices": "חשבוניות",
   "lead": "ליד",

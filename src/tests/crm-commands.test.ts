@@ -275,6 +275,7 @@ test('a voided linked document is skipped: void the first invoice, make one, pre
   assert.equal(db.entries('invoices').length, 2, 'never a third invoice');
   assert.deepEqual(db.read(`deals/${deal.deal.id}`)?.invoiceIds, [first.invoiceId, second.invoiceId]);
 
+  db.seed(`invoices/${second.invoiceId}`, { ...db.read(`invoices/${second.invoiceId}`), status: 'void' }); // no estimate while an invoice lives
   // Same rule for estimates: void the first estimate, the next call makes one more, then returns it.
   const est1 = ok(await run(db, crmDealEstimateCommand, { dealId: deal.deal.id }), 'first estimate');
   db.seed(`estimates/${est1.estimateId}`, { ...db.read(`estimates/${est1.estimateId}`), status: 'void' });
@@ -510,4 +511,45 @@ test('an assistant kept to one company reads only the deals of that company, by 
   assert.deepEqual(found.matches.map(match => match.id), ['mine']);
   await assert.doesNotReject(getRecord(db as never, workspaceId, { collection: 'deals', id: 'mine' }, 'live-assistant', 'north'));
   for (const id of ['other', 'none']) await assert.rejects(getRecord(db as never, workspaceId, { collection: 'deals', id }, 'live-assistant', 'north'), /No such record/);
+});
+
+test('no estimate after the invoice: it could become a second invoice for the same work', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const deal = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Invoice first', expectedAmountCents: 5000, expectedCloseDate: '2027-01-31', labels: {} } }), 'deal').deal;
+  const invoice = ok(await run(db, crmDealInvoiceCommand, { dealId: deal.id }), 'invoice');
+  const answer = await run(db, crmDealEstimateCommand, { dealId: deal.id });
+  refused(answer, 409, 'CONFLICT', 'estimate after the invoice');
+  assert.match(answer.message ?? '', new RegExp(String(invoice.number)));
+  assert.equal(db.entries('estimates').length, 0);
+  const stored = db.read(`invoices/${invoice.invoiceId}`)!;
+  db.seed(`invoices/${invoice.invoiceId}`, { ...stored, status: 'void' });
+  ok(await run(db, crmDealEstimateCommand, { dealId: deal.id }), 'after the invoice is voided an estimate is fine');
+});
+
+test('a draft step of an assistant kept to one company touches only the deals of that company, and no lead that is there', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  for (const id of ['north', 'south']) db.seed(`dimensionNodes/${id}`, { id, workspaceId, dimensionId: 'entity', description: id, status: 'active' });
+  seedWorkspace(db, workspaceId, { ...(db.read(`workspaces/${workspaceId}`) || {}), currency: 'USD', assistantWorldScope: 'north', dimensions: [{ id: 'entity', name: 'Company', isWorld: true }] });
+  const make = async (title: string, place: string) => ok(await run(db, crmDealCreateCommand, { deal: { title, expectedAmountCents: 5000, expectedCloseDate: '2027-01-31', labels: { entity: place } } }), title).deal.id;
+  const mine = await make('Mine', 'north'), other = await make('Other', 'south');
+  const lead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Dana Levi' } }), 'lead').lead.id;
+  const workspace = db.read(`workspaces/${workspaceId}`)!;
+  // the way a draft step runs a command: its own handler, over the draft session's database
+  const draft = Object.assign(Object.create(db) as MemoryDb, { sandboxId: 'draft-1' });
+  const step = (definition: { handler: unknown }, input: Record<string, unknown>) => db.runTransaction(async tx =>
+    (definition.handler as (ctx: unknown, tx: unknown, input: unknown) => Promise<unknown>)(
+      { db: draft, workspaceId, workspace, actor: owner.uid, user: owner, role: 'owner', afterCommit() {} }, tx, input));
+  const missing = (definition: { handler: unknown }, input: Record<string, unknown>, label: string) =>
+    assert.rejects(step(definition, input), (error: { code?: string }) => error.code === 'NOT_FOUND', label);
+  const { dealScope, leadScopeOrMissing } = await import('../areas/crm/server/shared');
+  assert.deepEqual(dealScope({ db: draft as never }, workspace), { dimensionId: 'entity', value: 'north' });
+  await assert.doesNotReject(step(crmDealUpdateCommand, { id: mine, data: { title: 'Mine 2' } }));
+  await missing(crmDealUpdateCommand, { id: other, data: { title: 'x' } }, 'another company');
+  await missing(crmDealUpdateCommand, { id: mine, data: { labels: { entity: 'south' } } }, 'moving it to another company');
+  await missing(crmDealEstimateCommand, { dealId: other }, 'making a document of it');
+  await missing(crmLeadUpdateCommand, { id: lead, data: { source: 'x' } }, 'a lead has no company');
+  assert.doesNotThrow(() => leadScopeOrMissing({ db: db as never }, workspace));
+  ok(await run(db, crmDealUpdateCommand, { id: other, data: { title: 'A person may' } }), 'a person');
 });

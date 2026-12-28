@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useRef } from 'react';
 import { toast } from 'sonner';
+import { operationIdFor } from '../../../lib/serverAction';
 import { runNamedCommand } from '../../../lib/commandByName';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
@@ -34,6 +35,7 @@ export default function CrmDealForm({ leadId, lead: handedLead, onDone, canWrite
   });
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
+  const saves = useRef(new Map<string, string>());
 
   const save = async () => {
     if (!canWrite) return;
@@ -48,10 +50,13 @@ export default function CrmDealForm({ leadId, lead: handedLead, onDone, canWrite
     if (world && !labels[world]) { setProblem(t('selectCompany')); return; }
     setBusy(true);
     try {
-      await runNamedCommand('crm.dealcreate', { deal: {
+      const deal = {
         title, expectedAmountCents: cents, currency: code, expectedCloseDate: form.expectedCloseDate, stage: form.stage,
         ownerUid: form.ownerUid, labels, ...(form.leadId ? { leadId: form.leadId } : {}), ...(form.customerId ? { customerId: form.customerId } : {}),
-      } }, { workspaceId });
+      };
+      // the same deal sent again after a lost answer is the same save, not a second deal
+      const operationId = operationIdFor(saves.current, `${workspaceId} ${JSON.stringify(deal)}`);
+      await runNamedCommand('crm.dealcreate', { deal }, { workspaceId, operationId });
       toast.success(t('dealSaved'));
       onDone();
     } catch (error) { setProblem(error instanceof Error ? error.message : String(error)); toast.error(error instanceof Error ? error.message : String(error)); } finally { setBusy(false); }

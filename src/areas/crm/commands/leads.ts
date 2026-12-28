@@ -8,7 +8,7 @@ import { refuseIfChangedSinceOpened } from '../../../server/services/documentCha
 import { optionalDict, recordId, z } from '../../../lib/validation';
 import { leadDuplicateWarnings, type LeadWarning } from '../domain/rules';
 import type { Lead } from '../model';
-import { compact, memberOrRefuse, mergeRecordMetadata, metadataProblem, notFound, optionalText, refuse, workspaceOf } from '../server/shared';
+import { compact, memberOrRefuse, mergeRecordMetadata, metadataProblem, notFound, optionalText, refuse, workspaceOf, leadScopeOrMissing } from '../server/shared';
 
 const optionalShort = (max: number) => z.string().trim().max(max).optional();
 const leadFields = {
@@ -101,6 +101,7 @@ export const crmLeadUpdateCommand: CommandDefinition<typeof leadUpdateSchema, Le
     const current = snapshot.data() as Lead | undefined;
     if (!snapshot.exists || !current || current.workspaceId !== ctx.workspaceId) return notFound('lead');
     const workspace = await workspaceOf(ctx, tx);
+    leadScopeOrMissing(ctx, workspace);
     const problem = metadataProblem(input.data.metadata);
     if (problem) refuse(problem, 400, 'INVALID_INPUT');
     refuseIfChangedSinceOpened(input.opened, current as unknown as Record<string, unknown>, input.data as Record<string, unknown>);
@@ -155,6 +156,7 @@ export const crmLeadRemoveCommand: CommandDefinition<typeof leadRemoveSchema, { 
     const snapshot = await tx.get(ref);
     const current = snapshot.data() as Lead | undefined;
     if (!snapshot.exists || !current || current.workspaceId !== ctx.workspaceId) return notFound('lead');
+    leadScopeOrMissing(ctx, await workspaceOf(ctx, tx));
     tx.delete(ref);
     return { id: input.id };
   },

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { operationIdFor } from '../../../lib/serverAction';
 import { runNamedCommand } from '../../../lib/commandByName';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
@@ -10,8 +11,24 @@ import type { Lead } from '../model';
 
 interface LeadWarning { type: string; id: string; name: string; matchedOn: string }
 
+interface LeadFormProps { leadId?: string; onDone: () => void; onMakeDeal: (lead: Lead) => void; canWrite: boolean }
+
+/** An existing lead is drawn only when it is here: an empty form over a lead that arrives later would clear it at Save. */
+export default function CrmLeadForm(props: LeadFormProps) {
+  const t = useArea(crmWords);
+  const { loading } = useLedgerCollections('leads');
+  const here = useLedgerStore(s => !props.leadId || s.leads.some(lead => lead.id === props.leadId));
+  if (here) return <LeadForm key={props.leadId || 'new'} {...props} />;
+  return (
+    <div className="p-6 space-y-3">
+      <button type="button" onClick={props.onDone} className="btn-quiet">{t('back')}</button>
+      <p role="status" className="text-sm text-[var(--muted)]">{t(loading ? 'loading' : 'leadNotHere')}</p>
+    </div>
+  );
+}
+
 /** Add or edit a lead: duplicate warning with the known match, notes and "Make deal". */
-export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { leadId?: string; onDone: () => void; onMakeDeal: (lead: Lead) => void; canWrite: boolean }) {
+function LeadForm({ leadId, onDone, onMakeDeal, canWrite }: LeadFormProps) {
   const t = useArea(crmWords);
   const workspaceId = String(useAuthStore(s => s.currentWorkspaceId) || '');
   useLedgerCollections('leads');
@@ -24,6 +41,7 @@ export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { 
   const [warnings, setWarnings] = useState<LeadWarning[]>([]);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
+  const saves = useRef(new Map<string, string>());
 
   const save = async () => {
     if (!canWrite) return;
@@ -39,7 +57,10 @@ export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { 
       const id = leadId || saved?.id;
       const result = id
         ? await runNamedCommand<{ lead: Lead; warnings?: LeadWarning[] }>('crm.leadupdate', { id, data, ...(saved ? { opened: saved } : {}) }, { workspaceId })
-        : await runNamedCommand<{ lead: Lead; warnings?: LeadWarning[] }>('crm.leadcreate', { lead: data }, { workspaceId });
+        : await runNamedCommand<{ lead: Lead; warnings?: LeadWarning[] }>('crm.leadcreate', { lead: data }, {
+          // the same lead sent again after a lost answer is the same save, not a second lead
+          workspaceId, operationId: operationIdFor(saves.current, `${workspaceId} ${JSON.stringify(data)}`),
+        });
       setSaved(result.lead);
       setWarnings(result.warnings || []);
       toast.success(t('leadSaved'));

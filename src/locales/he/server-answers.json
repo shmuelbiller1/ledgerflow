@@ -3253,6 +3253,7 @@
   "quickBooks.connectionIdentityMismatch": "חיבור QuickBooks הזה מיועד לחברה אחרת. נתק אותו לפני חיבור חברה אחרת.",
   "crm.madeDraft": "נוצרה טיוטה {docName} {id} עבור {customerName}",
   "crm.returnedDoc": "נפתח המסמך הקיים {docName} {id} עבור {customerName}",
+  "crm.alreadyInvoiced": "לעסקה הזאת כבר יש חשבונית {number}. שנו את החשבונית הזאת, או בטלו אותה לפני שתכינו הצעת מחיר",
   "crm.makeInvoice": "יצירת חשבונית",
   "crm.moveDeal": "העברת העסקה",
   "crm.realDate": "יש להשתמש בתאריך אמיתי בפורמט YYYY-MM-DD",
