@@ -1,4 +1,5 @@
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
+import { useValuesWithProjects } from '../../areas/reports/ui/useLabelValues';
 import React, { useEffect, useMemo, useState } from 'react';
 import { MessageSquareText } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -30,7 +31,7 @@ export default function AskBooksView() {
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const accounts = useLedgerStore(s => s.accounts);
-  const nodes = useLedgerStore(s => s.dimensionNodes);
+  const nodes = useValuesWithProjects(true);
   const openRecord = useUIStore(s => s.openRecord);
   const [question, setQuestion] = useState('');
   const [reading, setReading] = useState<AskReading | null>(null);
@@ -92,7 +93,7 @@ export default function AskBooksView() {
       </form>
       {!reading && (
         <p className="text-xs text-[var(--muted)]">{reportText('r.for-example', 'For example:')} {EXAMPLES.map((ex, i) => (
-          <React.Fragment key={ex}>{i > 0 && ' · '}<button type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => ask(ex)}>{ex}</button></React.Fragment>
+          <React.Fragment key={ex}>{i > 0 && ' · '}<button type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance" onClick={() => ask(ex)}>{ex}</button></React.Fragment>
         ))}</p>
       )}
       {reading && (
@@ -112,7 +113,7 @@ export default function AskBooksView() {
                   {filter && filter.accountIds.length > 1 && <span className="text-[var(--muted)]"> ({filter.accountIds.length} {reportText('r.accounts-2', 'accounts)')}</span>}
                 </>}
               >
-                <div role="group" aria-label={reportText('r.accounts-asked-about', 'Accounts asked about')} className="mt-2 grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-2">
+                <div role="region" aria-label={reportText('r.accounts-asked-about', 'Accounts asked about')} tabIndex={0} className="mt-2 grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-2">{/* NOSONAR: S6845 — focusable scrollable account checklist */}
                   {live.map(a => (
                     <label key={a.id} className="flex items-center gap-2 text-xs text-[var(--text)]">
                       <input type="checkbox" checked={Boolean(filter?.accountIds.includes(a.id))}
@@ -183,7 +184,7 @@ export default function AskBooksView() {
               columns={[
                 { header: reportText('r.date-2', 'Date'), className: "py-1 font-mono text-xs", headClassName: "text-left font-semibold py-1", cell: (l) => l.date ? formatDate(l.date) : '' },
                 { header: reportText('r.entry', 'Entry'), className: "py-1", headClassName: "text-left font-semibold py-1", cell: (l) => (<>{l.document ? (
-                        <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => openRecord({ type: l.document!.type, id: l.document!.id })}>
+                        <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance" onClick={() => openRecord({ type: l.document!.type, id: l.document!.id })}>
                           <bdi>{l.description || l.payee || reportText('r.entry', 'Entry')}</bdi><span className="sr-only"> {reportText('r.open-the', '(open the')} {l.document.type === 'transaction' ? reportText('r.entry-2', 'entry') : l.document.type})</span>
                         </button>
                       ) : <bdi>{l.description}</bdi>}

@@ -4,6 +4,15 @@ Each recipe names the files in the order you change them, a merged change to cop
 forgotten. Read the example first: `git show <commit>`. When a step does not fit what you find in the code, the code is right:
 follow it and correct this page. The background is in [`DEVELOPER_WORKFLOWS.md`](DEVELOPER_WORKFLOWS.md).
 
+**New code goes to the final homes** ([`STRUCTURE.md`](design/STRUCTURE.md), from AI #21 Step 2): `src/areas/<area>/` (`domain/`, `reads/`, `commands/`, `server/`, `ui/`, `routes.ts`, `model.ts`, `public.ts`, `server.ts`), `src/kernel/`, `src/ui/` or `src/generated/`. The old folders are closed: in a pull request the structure guard compares the changed files with the base and refuses any source file added to an old folder (`src/tests/structure-guard.test.ts`). No old-folder count is stored in `structure-baseline.json`, so two pull requests never conflict over a number and moving or removing files needs no refresh. Until Step 3 moves a folder, edit the existing registration files (command barrels, `src/config/registry.tsx`, route mounts) in place; do not add new files to old folders.
+
+**Renames and splits inside an old folder.** Both add a source path inside an old folder, so the pull-request guard refuses them. A person does this instead:
+
+- **Rename inside an old folder:** do not rename in place. Move the file to its final home under the new name in the same pull request (a move is a delete in the old folder plus an add in a final home, which the guard allows), or keep the old name until the folder's move step.
+- **Split of a big old file:** if the split adds a piece in the old folder, the guard refuses it. Do the split as part of the folder's move (the old file is deleted, the pieces live in the final home), or extract the reusable part into its final home now and keep the old file as a thin re-export until the folder moves.
+
+`structure-baseline.json` holds only the two allowed import-exception lists. After removing an exception, lower them with `npm run structure:scan -- --write-baseline`; never raise them by hand.
+
 **Before every push**, whatever the recipe: `npm run ready` (it comes with [#1623](https://github.com/shmuelbiller1/ledgerflow/pull/1623);
 until that is merged, the steps in [`AGENTS.md`](../AGENTS.md) "Fewer test runs, and review comments"). It makes the generated files,
 runs what your change reaches and says for each failure what to do. `npm run pins` (same pull request) refreshes the lists of who
@@ -56,7 +65,7 @@ A saved record that has no such field yet must still work: say in the code what 
 
 ## 4. A new screen, settings page or report page
 
-1. The component in `src/components/<area>/`. Start from the most similar screen and the shared parts in `src/components/ui/`;
+1. The component in `src/areas/<area>/ui/`. Start from the most similar screen and the shared parts in `src/ui/`;
    [`UI_GUIDE.md`](UI_GUIDE.md) and [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) say which.
 2. `src/config/registry.tsx`: a main page in `VIEW_COMPONENTS` and `APP_TABS`; a report in `REPORT_COMPONENTS` and
    `REPORT_TABS_REGISTRY`; a settings page in `SETTINGS_COMPONENTS` and `SETTINGS_TABS_REGISTRY`.

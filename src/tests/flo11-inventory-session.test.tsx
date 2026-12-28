@@ -116,6 +116,15 @@ test('signing in again as the same user closes an item editor and reloads', asyn
   assert.ok(await screen.findByText('That item was not found in these books.'));
 });
 
+test('the phone card delete button renders its trash icon inside the button', async () => {
+  setComponentWorkspace('owner', 'USD');
+  window.innerWidth = 390; // Exercise the mobile card, not the desktop table.
+  records = [row('Chair')];
+  render(<Inventory />);
+  const remove = await screen.findByRole('button', { name: 'Delete Chair' });
+  assert.ok(remove.querySelector('svg'), 'the delete button must render a visible icon, not an empty button');
+});
+
 test('item card prices use the open book currency, including zero-decimal books', async () => {
   setComponentWorkspace('viewer', 'JPY');
   window.innerWidth = 390; // Exercise the mobile card, not the desktop table.

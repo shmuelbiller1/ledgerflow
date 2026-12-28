@@ -7,10 +7,10 @@
  * and an answer to an earlier request (or for another workspace) is ignored.
  */
 import React, { useMemo, useRef, useState } from 'react';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { LandedCostRequestError, landedCostRequest, undoLandedCostRequest, type LandedCostPostResult } from '../../services/stockRequests';
-import type { SpreadBasis } from '../../lib/landedCostPreview';
+import type { SpreadBasis } from '../../areas/stock/domain/landedCostPreview';
 import type { Bill, ChartAccount } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
@@ -83,7 +83,7 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
       if (!dryRun) {
         setPostedId(result.entryId);
         setAllocationId(newAllocationId());
-        setNotice(result.replayed ? t('landedCostPostPanel.alreadyPostedAsNothingWas', { entryId: result.entryId }) : result.movedToOpenDay ? t('landedCostPostPanel.postedDayAskedLockedSo', { entryId: result.entryId, date: result.date }) : t('landedCostPostPanel.posted', { entryId: result.entryId, date: result.date }));
+        setNotice(result.replayed ? t('landedCostPostPanel.alreadyPostedAsNothingWas', { entryId: result.entryId }) : result.movedToOpenDay ? t('landedCostPostPanel.postedDayAskedLockedSo', { entryId: result.entryId, date: formatDate(result.date) }) : t('landedCostPostPanel.posted', { entryId: result.entryId, date: formatDate(result.date) }));
       }
     }, e => {
       // what would post changed since the review: show the new plan to review, post nothing
@@ -99,7 +99,7 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
       if (mine !== request.current) return;
       setPostedId(null);
       setPlan(null);
-      setNotice(t('landedCostPostPanel.undoneReversesItsStockMoves', { undoEntryId: result.undoEntryId, date: result.date, entryId: result.entryId }));
+      setNotice(t('landedCostPostPanel.undoneReversesItsStockMoves', { undoEntryId: result.undoEntryId, date: formatDate(result.date), entryId: result.entryId }));
     });
   };
   const change = (fn: () => void) => { fn(); request.current++; setBusy(false); setPlan(null); setNotice(null); setPostedId(null); };
@@ -149,14 +149,14 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
       </fieldset>
       {problem && <p className="text-sm text-[var(--muted)]">{problem}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={Boolean(problem) || busy} onClick={() => send(true)} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{reportText('r.review-what-will-post', 'Review what will post')}</button>
-        <button type="button" disabled={!plan || plan.replayed || !plan.dryRun || busy} onClick={() => send(false)} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{reportText('r.post-landed-cost', 'Post landed cost')}</button>
-        {postedId && <button type="button" disabled={busy} onClick={undo} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{reportText('r.undo-landed-cost', 'Undo landed cost')}</button>}
+        <button type="button" disabled={Boolean(problem) || busy} aria-busy={busy} onClick={() => send(true)} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{busy ? reportText('r.loading', 'Loading…') : reportText('r.review-what-will-post', 'Review what will post')}</button>
+        <button type="button" disabled={!plan || plan.replayed || !plan.dryRun || busy} aria-busy={busy} onClick={() => send(false)} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{busy ? reportText('r.loading', 'Loading…') : reportText('r.post-landed-cost', 'Post landed cost')}</button>
+        {postedId && <button type="button" disabled={busy} aria-busy={busy} onClick={undo} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{busy ? reportText('r.loading', 'Loading…') : reportText('r.undo-landed-cost', 'Undo landed cost')}</button>}
       </div>
       {notice && <p role="status" className="text-sm">{notice}</p>}
       {plan && (
         <div className="space-y-2 overflow-x-auto">
-          <p className="text-sm">{plan.dryRun ? reportText('r.will-post', 'Will post') : reportText('r.posted', 'Posted')} {reportText('r.on-2', 'on')} {plan.date}{plan.movedToOpenDay ? ` ${reportText('r.today-the-day-asked-for-is-locked', '(today: the day asked for is locked)')}` : ''}:</p>
+          <p className="text-sm">{plan.dryRun ? reportText('r.will-post', 'Will post') : reportText('r.posted', 'Posted')} {reportText('r.on-2', 'on')} {formatDate(plan.date)}{plan.movedToOpenDay ? ` ${reportText('r.today-the-day-asked-for-is-locked', '(today: the day asked for is locked)')}` : ''}:</p>
           <RowTable
             rowHeaderColumn={false}
             rowClassName="border-b"

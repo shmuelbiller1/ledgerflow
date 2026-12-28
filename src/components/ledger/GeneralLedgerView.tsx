@@ -9,6 +9,7 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { computeGeneralLedger } from '../../server/reports/computeReports';
 import { useServerGeneralLedger } from '../../hooks/useServerGeneralLedger';
 import { RangeReportSourceNote } from '../reporting/RangeReportSourceNote';
+import ReportEmptyState from '../reporting/ReportEmptyState';
 import { Search, BookOpen, Printer } from 'lucide-react';
 import { Labelled } from '../ui/Labelled';
 import { usePagedRows } from '../../hooks/usePagedRows';
@@ -65,7 +66,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
             {acc.accountName}
           </span>
           <span className="text-xs text-[var(--muted)] ml-2 capitalize">
-            ({stateWord(acc.type)} • {acc.category})
+            ({stateWord(acc.type)}{acc.category ? ` • ${acc.category}` : ''})
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs font-mono">
@@ -167,6 +168,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
 
 export default function GeneralLedgerView({ startDate: pageStartDate, endDate: pageEndDate, embedded = false }: { startDate?: string; endDate?: string; embedded?: boolean } = {}) {
   const reportText = useReportText();
+  const words = useArea(ledgerWords);
   const accounts = useLedgerStore(s => s.accounts);
   const reportDates = useReportDates();
 
@@ -180,9 +182,8 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
   const { ledger: wholeLedger, source } = useServerGeneralLedger(startDate, endDate);
   // EU-E4: one label's lines only. Built from the loaded entries, so it is offered only when none are left out
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
-  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter({ several: true });
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions, nodes } = useReportLabelFilter({ several: true });
   const allTransactions = useLedgerStore(s => s.transactions);
-  const nodes = useLedgerStore(s => s.dimensionNodes);
   // the books' currency: an entry with no stored home amount is converted (and a split line split) in it, as the server does
   const booksCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   // RCC-1: the filter is resolved and applied as the server's general ledger does (labelExpression.ts), so a value
@@ -194,7 +195,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
       // entries up to the end date (earlier ones make the opening balance), as the server's ledger loads them: a later
       // entry cannot change this ledger, so its label is not checked (Codex P2 on #1349: an April "Twin" refused March)
       const through = (allTransactions || []).filter(t => !endDate || isTransactionInDateRange(t, undefined, endDate));
-      return { transactions: scopeTransactionsToExpression(through, resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [], homeCurrency: booksCurrency })) };
+      return { transactions: scopeTransactionsToExpression(through, resolveLabelExpression(expr, { dimensions: labelDimensions, nodes, homeCurrency: booksCurrency })) };
     } catch (err) {
       if (err instanceof LabelExpressionError) return { refusal: err.message };
       throw err;
@@ -249,7 +250,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
         <button
           type="button"
           onClick={() => embedded ? window.print() : printElementById('general-ledger-sheet')}
-          className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 dark:bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] dark:text-[var(--contrast-fg)] rounded-lg transition-colors print:hidden"
+          className="btn-tonal print:hidden"
         >
           <Printer aria-hidden="true" className="w-4 h-4" />
           {reportText('r.print-ledger', 'Print Ledger')}
@@ -318,6 +319,14 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
       )}
       {/* Account Ledgers List */}
       <div className="min-w-0 space-y-6">
+        {!labelRefusal && filteredAccounts.length === 0 && (
+          <ReportEmptyState
+            title={searchTerm.trim() ? words('chartOfAccountsView.noAccountsMatchSearch') : reportText('r.no-accounts-found', 'No accounts found')}
+            description={searchTerm.trim() ? words('chartOfAccountsView.tryAnotherAccountNameCode') : reportText('r.set-up-the-chart-of-accounts-then-add-an-entry-o', 'Set up the chart of accounts, then add an entry or choose another date.')}
+            actionLabel={searchTerm.trim() ? words('chartOfAccountsView.clearSearch') : undefined}
+            onAction={searchTerm.trim() ? () => setSearchTerm('') : undefined}
+          />
+        )}
         {!labelRefusal && filteredAccounts.map(acc => <AccountLedgerCard key={acc.accountId} acc={acc} resetKey={paginationKey} dateText={reportDates.dateText} />)}
       </div>
       </div>

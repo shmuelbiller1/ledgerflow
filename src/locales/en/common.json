@@ -53,6 +53,7 @@
   "documentLineEditor.actions": "Actions",
   "documentLineEditor.addItem": "Add Item",
   "documentLineEditor.addLine": "Add Line",
+  "documentLineEditor.enterValidAmount": "Enter a valid amount",
   "documentLineEditor.addSplit": "Add Split",
   "documentLineEditor.addSplitExpense": "Add Split Expense",
   "documentLineEditor.amount": "Amount ({currency})",
@@ -66,6 +67,7 @@
   "documentLineEditor.entryLines": "Entry Lines",
   "documentLineEditor.expenseAccount": "Expense Account",
   "documentLineEditor.expenseAllocation": "Expense Allocation",
+  "documentLineEditor.fromPriceList": "Price list:",
   "documentLineEditor.incomeAccount": "Income Account",
   "documentLineEditor.itemDescription": "Item / Description",
   "documentLineEditor.journalEntryLines": "Journal Entry Lines",
@@ -161,5 +163,6 @@
   "labelFilterTexts.add": "Add another label",
   "labelFilterTexts.remove": "Remove label {n}",
   "recordPage.copy": "Copy {value}",
-  "recordPage.copied": "Copied"
+  "recordPage.copied": "Copied",
+  "loading": "Loading…"
 }

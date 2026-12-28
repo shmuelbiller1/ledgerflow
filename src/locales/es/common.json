@@ -53,6 +53,7 @@
   "documentLineEditor.actions": "Acciones",
   "documentLineEditor.addItem": "Añadir artículo",
   "documentLineEditor.addLine": "Añadir línea",
+  "documentLineEditor.enterValidAmount": "Introduce un importe válido",
   "documentLineEditor.addSplit": "Añadir reparto",
   "documentLineEditor.addSplitExpense": "Añadir gasto repartido",
   "documentLineEditor.amount": "Importe ({currency})",
@@ -66,6 +67,7 @@
   "documentLineEditor.entryLines": "Líneas de asiento",
   "documentLineEditor.expenseAccount": "Cuenta de gasto",
   "documentLineEditor.expenseAllocation": "Reparto del gasto",
+  "documentLineEditor.fromPriceList": "Lista de precios:",
   "documentLineEditor.incomeAccount": "Cuenta de ingresos",
   "documentLineEditor.itemDescription": "Artículo / Descripción",
   "documentLineEditor.journalEntryLines": "Líneas del asiento contable",
@@ -161,5 +163,6 @@
   "labelFilterTexts.add": "Añadir otra etiqueta",
   "labelFilterTexts.remove": "Quitar la etiqueta {n}",
   "recordPage.copy": "Copiar {value}",
-  "recordPage.copied": "Copiado"
+  "recordPage.copied": "Copiado",
+  "loading": "Cargando…"
 }

@@ -1,3 +1,5 @@
+import { takenBackEntries } from '../areas/reports/domain/partyOfEntry';
+import { namedParty, type Papers } from '../areas/reports/domain/partyOfEntry';
 import { Transaction, ChartAccount } from '../types';
 import { isPostable, isExpenseAccount, isRevenueAccount, lineAmount, isTransactionInDateRange, isTransferTransaction } from './txFilters';
 import { calculateDocumentTax, calculateDocumentNet, calculateAmountDue } from './documentMath';
@@ -51,23 +53,6 @@ export interface TagBreakdown {
   count: number;
 }
 
-/**
- * Entries that cancel out: every reversal and the entry it reverses. Lists of single items (top
- * expenses) leave both out; totals simply add every line with its sign, so a reversal cancels
- * what it reverses and a refund reduces the total (L-157).
- */
-function reversalPairIds(transactions: Transaction[]): Set<string> {
-  const ids = new Set<string>();
-  for (const tx of transactions) {
-    const reversed = tx.metadata?.reversesTxId || tx.metadata?.reversedTransactionId;
-    if (tx.metadata?.isReversal && typeof reversed === 'string') {
-      ids.add(tx.id);
-      ids.add(reversed);
-    }
-  }
-  return ids;
-}
-
 /** The lines of one kind of account added up under a name, each with its share of the whole, largest first. */
 function totalsByName(
   accounts: ChartAccount[],
@@ -82,13 +67,15 @@ function totalsByName(
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by text from entries (a line's category, a payee): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
   const totals: Record<string, { total: number; count: number }> = Object.create(null);
-  const paired = reversalPairIds(transactions);
+  const paired = takenBackEntries(transactions);
   let grandTotal = 0;
 
   for (const tx of transactions) {
     if (!isPostable(tx) || isTransferTransaction(tx)) continue;
     if (!isTransactionInDateRange(tx, startDate, endDate)) continue;
 
+    /** an entry of several lines on one name is one entry */
+    const counted = new Set<string>();
     tx.lines?.forEach(line => {
       if (line.isTransfer) return;
       const acc = accountMap.get(line.accountId);
@@ -98,7 +85,8 @@ function totalsByName(
       const name = nameOf(tx, line, acc);
       if (!totals[name]) totals[name] = { total: 0, count: 0 };
       totals[name].total += amt;
-      if (!paired.has(tx.id)) totals[name].count += 1;
+      if (!paired.has(tx.id) && !counted.has(name)) totals[name].count += 1;
+      counted.add(name);
       grandTotal += amt;
     });
   }
@@ -126,15 +114,18 @@ export function computeExpenseByCategory(
     (_tx, line, acc) => line.category || acc?.category || acc?.name || 'General Expense').map(({ name, ...row }) => ({ category: name, ...row }));
 }
 
+/** Income by who it came from: the customer the entry or its document names, else the payee, else the line's words, else the account. */
 export function computeIncomeBySource(
   accounts: ChartAccount[],
   transactions: Transaction[],
   startDate: string | undefined,
   endDate: string | undefined,
-  homeCurrency: string | undefined
+  homeCurrency: string | undefined,
+  papers?: Papers,
 ): IncomeBySourceBreakdown[] {
+  const customerOf = namedParty('customer', papers, transactions);
   return totalsByName(accounts, transactions, startDate, endDate, homeCurrency, isRevenueAccount, -1,
-    (tx, line, acc) => tx.payee || line.description || acc?.name || 'Direct Revenue').map(({ name, ...row }) => ({ source: name, ...row }));
+    (tx, line, acc) => customerOf(tx) || tx.payee || line.description || acc?.name || 'Direct Revenue').map(({ name, ...row }) => ({ source: name, ...row }));
 }
 
 export function computeTopExpensesAndIncome(
@@ -148,7 +139,7 @@ export function computeTopExpensesAndIncome(
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   const expenses: TopLineItem[] = [];
   const income: TopLineItem[] = [];
-  const paired = reversalPairIds(transactions);
+  const paired = takenBackEntries(transactions);
 
   for (const tx of transactions) {
     if (!isPostable(tx) || isTransferTransaction(tx) || paired.has(tx.id)) continue;
@@ -166,7 +157,7 @@ export function computeTopExpensesAndIncome(
           description: tx.description || line.description || 'Expense',
           payee: tx.payee,
           category: line.category || acc?.category,
-          accountName: line.accountName || acc?.name || 'Expense Account',
+          accountName: acc?.name || line.accountName || 'Expense Account',
           amountCents: amt
         });
       } else if (isRevenueAccount(acc) && amt < 0) {
@@ -176,7 +167,7 @@ export function computeTopExpensesAndIncome(
           description: tx.description || line.description || 'Revenue',
           payee: tx.payee,
           category: line.category || acc?.category,
-          accountName: line.accountName || acc?.name || 'Revenue Account',
+          accountName: acc?.name || line.accountName || 'Revenue Account',
           amountCents: -amt
         });
       }
@@ -274,7 +265,7 @@ export function computeTagReport(
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by tags typed on entries and lines: no prototype, so "__proto__" is an ordinary tag (as for #496)
   const tagMap: Record<string, { income: number; expense: number; count: number }> = Object.create(null);
-  const paired = reversalPairIds(transactions);
+  const paired = takenBackEntries(transactions);
 
   for (const tx of transactions) {
     if (!isPostable(tx) || isTransferTransaction(tx)) continue;

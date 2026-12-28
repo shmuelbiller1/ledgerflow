@@ -11,7 +11,7 @@ import {
   quoteVersionsCsvRows, quoteVersionsFromMetadata, quoteVersionsToMetadata, recordQuoteVersion, snapshotQuote,
   type QuoteChange,
 } from '../../lib/quoteVersions';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import type { Estimate } from '../../types';
@@ -134,8 +134,8 @@ export default function QuoteVersionsReportView() {
         <h3 className="text-base font-semibold"><bdi>{chosen.estimate.number || chosen.estimate.id}</bdi> — {formatCurrency(chosen.estimate.amountCents || 0, (chosen.estimate as Estimate & { currency?: string }).currency || homeCurrency)} {reportText('r.now-2', 'now')}</h3>
 
         <div className="flex flex-wrap items-end gap-3" data-print-hide>
-          <button type="button" className="btn-tonal min-h-11 px-3" disabled={!canEdit || busy} onClick={record}>
-            {reportText('r.record-the-current-version', 'Record the current version')}
+          <button type="button" className="btn-tonal min-h-11 px-3" disabled={!canEdit || busy} aria-busy={busy} onClick={record}>
+            {busy ? t('quoteVersionsReportView.recordingVersion') : reportText('r.record-the-current-version', 'Record the current version')}
           </button>
           {!canEdit && <p className="text-xs text-[var(--muted)]">{reportText('r.a-viewer-or-a-guest-workspace-reads-the-history', 'A viewer or a guest workspace reads the history but cannot record a version.')}</p>}
           <button type="button" className="btn-tonal min-h-11 px-3" disabled={!chosen.versions.length} onClick={() => downloadCsv(
@@ -194,7 +194,7 @@ export default function QuoteVersionsReportView() {
               headClassName: 'text-right', className: 'text-right tabular-nums',
               cell: ({ version }) => formatCurrency(version.snapshot.amountCents, (chosen.estimate as Estimate & { currency?: string }).currency || homeCurrency),
             },
-            { header: reportText('r.valid-until', 'Valid until'), headClassName: '', className: 'tabular-nums', cell: ({ version }) => version.snapshot.expiryDate || '—' },
+            { header: reportText('r.valid-until', 'Valid until'), headClassName: '', className: 'tabular-nums', cell: ({ version }) => formatDate(version.snapshot.expiryDate) || '—' },
             {
               header: reportText('r.what-changed', 'What changed'),
               headClassName: '', className: 'text-xs',
@@ -211,7 +211,7 @@ export default function QuoteVersionsReportView() {
                 <option value="">{reportText('r.choose-a-version', 'Choose a version')}</option>
                 {chosen.versions.map(version => {
                   const idx = chosen.versions.indexOf(version);
-                  return <option key={`from-${idx}-${version.at}`} value={String(idx)}>{reportText('r.version', 'Version')} {idx + 1} ({version.at.slice(0, 10)})</option>;
+                  return <option key={`from-${idx}-${version.at}`} value={String(idx)}>{reportText('r.version', 'Version')} {idx + 1} ({formatDate(version.at.slice(0, 10))})</option>;
                 })}
               </select>
             </label>
@@ -220,7 +220,7 @@ export default function QuoteVersionsReportView() {
                 <option value={CURRENT}>{reportText('r.current-content', 'Current content')}</option>
                 {chosen.versions.map(version => {
                   const idx = chosen.versions.indexOf(version);
-                  return <option key={`to-${idx}-${version.at}`} value={String(idx)}>{reportText('r.version', 'Version')} {idx + 1} ({version.at.slice(0, 10)})</option>;
+                  return <option key={`to-${idx}-${version.at}`} value={String(idx)}>{reportText('r.version', 'Version')} {idx + 1} ({formatDate(version.at.slice(0, 10))})</option>;
                 })}
               </select>
             </label>

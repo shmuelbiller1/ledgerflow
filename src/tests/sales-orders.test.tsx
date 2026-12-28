@@ -83,6 +83,13 @@ describe('The rules', () => {
     assert.equal(orderStage(order({ status: 'declined' }), orderProgress(est, [])), 'declined');
   });
 
+  test('a quote past its expiry date is expired; an accepted order keeps its stage', () => {
+    const est = order();
+    assert.equal(orderStage(order({ orderedAt: undefined, status: 'sent', expiryDate: '2026-12-26' }), orderProgress(est, []), '2026-12-27'), 'expired');
+    assert.equal(orderStage(order({ orderedAt: undefined, status: 'sent', expiryDate: '2026-12-27' }), orderProgress(est, []), '2026-12-27'), 'quote');
+    assert.equal(orderStage(order({ status: 'accepted', orderedAt: '2026-09-02T10:00:00Z', expiryDate: '2026-12-26' }), orderProgress(est, []), '2026-12-27'), 'order');
+  });
+
   test('how much a part is, and when it is refused', () => {
     const progress = orderProgress(order({ amountCents: 100001 }), [invoice('inv-1', 40000)]);
     assert.equal(partCents({ mode: 'rest' }, progress), 60001);
@@ -181,12 +188,35 @@ describe('On the estimates screen', () => {
     const calls = stubServer();
     render(<EstimatesView />);
     assert.ok(screen.getByText('quote'));
-    fireEvent.click(screen.getByRole('button', { name: 'Make estimate EST-12 an order' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make it an order: estimate EST-12' }));
     fireEvent.change(screen.getByLabelText(/Customer's reference/), { target: { value: 'PO-77' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Make it an order' })); });
     await waitFor(() => assert.ok(written(calls, 'estimates').some(d => d.orderedAt)));
     const saved = written(calls, 'estimates').find(d => d.orderedAt)!;
     assert.deepEqual([saved.status, saved.customerReference], ['accepted', 'PO-77']);
+  });
+
+  test('a sent quote past its expiry date warns before Order, Deposit or Convert, and keeps the signing link closed', () => {
+    setComponentWorkspace('owner', 'USD');
+    useLedgerStore.setState({ estimates: [order({ orderedAt: undefined, status: 'sent', expiryDate: '2020-01-01' })], invoices: [], payments: [], customers: [] });
+    const asked: string[] = [];
+    const realConfirm = window.confirm;
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return false; };
+    try {
+      stubServer();
+      render(<EstimatesView />);
+      assert.match(document.body.textContent || '', /expired/i);
+      assert.equal(screen.queryByRole('button', { name: /Ask the customer to sign/ }), null);
+      fireEvent.click(screen.getByRole('button', { name: /Convert to invoice/ }));
+      assert.match(asked.at(-1) || '', /This quote ended on .*Convert it anyway/);
+      fireEvent.click(screen.getByRole('button', { name: 'Make it an order: estimate EST-12' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Make it an order' }));
+      assert.match(asked.at(-1) || '', /This quote ended on .*Accept it anyway/);
+      fireEvent.click(screen.getByRole('button', { name: 'Take a deposit for estimate EST-12' }));
+      assert.match(asked.at(-1) || '', /This quote ended on .*Take a deposit anyway/);
+    } finally {
+      window.confirm = realConfirm;
+    }
   });
 
   test('an order shows what is invoiced and left; a part becomes a draft invoice', async () => {
@@ -364,12 +394,12 @@ describe('On the estimates screen', () => {
     stubServer();
     const view = render(<EstimatesView />);
     assert.equal(screen.queryByRole('button', { name: /^Invoice order/ }), null);
-    assert.equal(screen.queryByRole('button', { name: /^Make estimate/ }), null);
+    assert.equal(screen.queryByRole('button', { name: /^Make it an order/ }), null);
     view.unmount();
     setComponentWorkspace('accountant');
     const calls = stubServer();
     render(<EstimatesView />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark estimate EST-13 declined' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark as declined: estimate EST-13' })); });
     await waitFor(() => assert.ok(written(calls, 'estimates').some(d => d.status === 'declined')));
     fireEvent.click(screen.getByRole('button', { name: 'Quotes (1)' }));
     assert.doesNotMatch(document.body.textContent || '', /#EST-12/);

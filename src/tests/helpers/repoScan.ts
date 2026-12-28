@@ -7,6 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { sourceFilesForLegacyRoots } from '../../../scripts/source-sets.mjs';
 
 /**
  * Every `.ts`/`.tsx` source file under `dir`, recursively, excluding test files.
@@ -14,6 +15,12 @@ import path from 'node:path';
  * own "the scan saw something" assertion instead of throwing here.
  */
 export function filesIn(dir: string): string[] {
+  const rel = path.relative(process.cwd(), path.resolve(dir)).split(path.sep).join('/');
+  if (rel === 'src' || rel.startsWith('src/')) {
+    return sourceFilesForLegacyRoots(process.cwd(), [rel], { includeTests: true, includeGenerated: true, includeDeclarations: true })
+      .filter(file => /\.(ts|tsx)$/.test(file) && !file.includes('.test.'))
+      .map(file => path.join(dir.startsWith('.') ? path.relative(process.cwd(), path.resolve(dir)).split(path.sep).join('/') : dir, path.relative(rel, file)));
+  }
   const out: string[] = [];
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

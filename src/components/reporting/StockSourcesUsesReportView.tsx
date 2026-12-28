@@ -6,7 +6,7 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { resolveDimensionLabel } from '../../lib/dimensionUtils';
 import type { ItemDetails } from '../../lib/stockMoves';
-import { stockSourcesUses, stockSourcesUsesCsv, type FlowLine, type ItemSourcesUses } from '../../lib/stockSourcesUses';
+import { stockSourcesUses, stockSourcesUsesCsv, type FlowLine, type ItemSourcesUses } from '../../areas/stock/reads/stockSourcesUses';
 import { runCommand } from '../../lib/runCommand';
 import { GroupedRowTable } from '../ui/RowTable';
 import type { BandRow } from '../../lib/tableBands';
@@ -78,7 +78,7 @@ export default function StockSourcesUsesReportView() {
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
-        <button type="button" onClick={exportCsv} disabled={!rows || rows.length === 0} className="min-h-11 rounded-lg border border-[var(--line)] px-3 py-2 font-semibold text-[var(--text)] disabled:opacity-50">{reportText('r.export-csv', 'Export CSV')}</button>
+        <button type="button" onClick={exportCsv} disabled={!rows || rows.length === 0} className="btn-tonal font-semibold text-[var(--text)] disabled:opacity-50">{reportText('r.export-csv', 'Export CSV')}</button>
       </div>
       {startDate > endDate && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
       {key && !shown && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}

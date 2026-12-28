@@ -1,5 +1,5 @@
 import type { AnyCommandDefinition } from '../types';
-import { ASSET_COMMANDS, assetCostAdditionCommand } from '../assets';
+import { ASSET_COMMANDS, assetCostAdditionCommand } from '../../../areas/assets/commands/assets';
 import {
   inventoryAdjustCommand,
   inventoryCogsCommand,
@@ -14,13 +14,13 @@ import {
   inventoryStockPolicyCommand,
   inventoryTransferCommand,
   inventoryUndoDeliveryCommand,
-} from '../inventory';
+} from '../../../areas/stock/commands/inventory';
 import {
   inventoryCategoryRenameCommand,
   inventoryItemDeleteCommand,
   inventoryItemFieldCommand,
   inventoryItemSaveCommand,
-} from '../inventoryItems';
+} from '../../../areas/stock/commands/inventoryItems';
 
 /** Inventory items, stock movements, landed cost, and fixed-asset lifecycle commands. */
 export const INVENTORY_AND_ASSET_COMMANDS: readonly AnyCommandDefinition[] = [

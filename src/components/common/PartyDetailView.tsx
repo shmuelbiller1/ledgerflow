@@ -9,7 +9,7 @@ import { calculateAmountDue } from '../../lib/documentMath';
 import { offeredSteps } from '../../hooks/useCommand';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { roleMayRun } from '../../lib/paletteRoleFilter';
-import { COMMAND_MANIFEST } from '../../lib/commands.generated';
+import { COMMAND_MANIFEST } from '../../generated/commands';
 import { isArchivedParty } from '../../lib/contacts';
 import { useUIStore } from '../../stores/useUIStore';
 import { RecordPage, type RecordMetric } from './RecordPage';
@@ -17,7 +17,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -34,6 +34,8 @@ import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { stateWord } from '../../lib/stateWord';
+import { STATEMENT_CONTACT, STATEMENT_SIDE } from '../../lib/keptLists';
+import { useKeptState } from '../../hooks/useKeptState';
 
 export interface PartyDetailViewProps {
   partyId: string;
@@ -59,6 +61,8 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
   const bills = useLedgerStore(s => s.bills);
   const payments = useLedgerStore(s => s.payments);
   const baseCurrency = useBookCurrency();
+  const [, setStatementSide] = useKeptState<PartySide>(STATEMENT_SIDE, 'customer');
+  const [, setStatementContact] = useKeptState(STATEMENT_CONTACT, '');
   // Literal keys keep the collection-loading guard able to audit this shared, two-sided screen.
   const { loading } = useLedgerCollections('bills', 'customers', 'invoices', 'payments', 'vendors');
   const dataHealth = useScreenDataHealth(['bills', 'customers', 'invoices', 'payments', 'vendors']);
@@ -161,7 +165,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
               {config.documentPlural} ({documents.length})
             </h2>
           </div>
-          <div className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
+          <div role="region" aria-label={config.documentPlural} tabIndex={0} className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
             {documents.map(document => {
               const isOverdue = outstandingBaseCents(document, side, baseCurrency) > 0 && daysOverdue(document, today) > 0;
               // calculateAmountDue is in the document's own currency; the cards above use base currency.
@@ -184,7 +188,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
                       </span>
                     </div>
                     <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1">
-                      {t('partyDetailView.dateDue', { date: document.date?.slice(0, 10) ?? '', dueDate: document.dueDate?.slice(0, 10) || 'N/A' })}
+                      {t('partyDetailView.dateDue', { date: formatDate(document.date?.slice(0, 10)), dueDate: formatDate(document.dueDate?.slice(0, 10)) || 'N/A' })}
                     </div>
                   </div>
                   <div className="text-right">
@@ -211,7 +215,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
               {config.detail.paymentsHeading} ({partyPayments.length})
             </h2>
           </div>
-          <div className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
+          <div role="region" aria-label={config.detail.paymentsHeading} tabIndex={0} className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
             {partyPayments.map(payment => (
               <div key={payment.id} className="p-4 hover:bg-[var(--elevated)]/30 transition-colors flex items-center justify-between">
                 <div>
@@ -219,7 +223,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
                     {payment.reference ? t('partyDetailView.ref', { reference: payment.reference }) : t('partyDetailView.payment', { id: payment.id.slice(0, 8).toUpperCase() })}
                   </div>
                   <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1">
-                    {t('partyDetailView.dateMethod', { date: payment.date?.slice(0, 10), method: payment.method.replace('_', ' ') })}
+                    {t('partyDetailView.dateMethod', { date: formatDate(payment.date?.slice(0, 10)), method: payment.method ? payment.method.replace('_', ' ') : t('partyDetailView.notRecorded') })}
                   </div>
                 </div>
                 <div className="text-right">
@@ -238,6 +242,13 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
       }
       attachments={<AttachmentsPanel target={{ collection: side === 'customer' ? 'customers' : 'vendors', id: partyId, label: party.name }} />}
     >
+      {/* the statement's list is the loaded one: a party read on its own is not in it, and another's statement must not open instead */}
+      {listedParty && (
+        <button type="button" className="btn-tonal min-h-11 inline-flex items-center gap-2"
+          onClick={() => { setStatementSide(side); setStatementContact(partyId); useUIStore.getState().goToPage({ tab: 'reports', sub: 'statement' }); }}>
+          <FileText aria-hidden="true" size={16} />{t('partyDetailView.openStatement')}
+        </button>
+      )}
       {side === 'customer' ? <CustomerTaxCertificatesButton /> : <VendorTaxRecordsButton />}
       <PartyProfilePanel side={side} party={party} />
       <PartyLinkPanel side={side} partyId={partyId} directParty={!listedParty ? party : undefined} scopedWorkspaceId={scopedLink ? workspaceId : undefined} />

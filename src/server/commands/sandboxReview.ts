@@ -4,7 +4,7 @@ import { markTurnDraft, type TurnExecution } from '../services/assistantTurnExec
 import { decisionsIn, recordCorrections, recordOutcome, type RuleOffer } from '../services/rememberedDecisions';
 import type { Request } from 'express';
 import { assistantClaims } from '../auth/assistantToken';
-import { requestUser, type RequestUser } from '../auth/requestUser';
+import { meetsTwoStep, requestUser, type RequestUser } from '../auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { sandboxBatch, type SandboxBatch } from '../db/pg/sandboxBatch';
@@ -34,6 +34,13 @@ export interface SandboxReviewOptions {
   recording?: Pick<EntryOrigin, 'app' | 'appId' | 'through' | 'switchedOnBy'> & { via: 'app_record' | 'flo_record'; recordedAlone?: boolean };
   /** Runs in the same transaction only after the selected steps are saved, so bookkeeping such as the day total stays with saved work. */
   afterAccepted?: (runner: Runner, acceptedIds: readonly string[]) => Promise<void>;
+  /** An app's `add-batch` that is only tried: everything runs, a draft is opened when there is none, and the transaction is undone. */
+  tryOut?: boolean;
+}
+
+/** Ends a try-out: thrown inside the transaction, so nothing of it stays, and caught by `trySteps`. */
+class TriedOut extends Error {
+  constructor(readonly steps: StoredStep[]) { super('Tried out'); }
 }
 
 export interface SandboxReview extends Omit<ReviewResponse, 'steps'> {
@@ -180,7 +187,7 @@ async function requireLiveAccess(batch: SandboxBatch, user: RequestUser, workspa
   if (!workspace || !isWorkspaceMemberData(workspace, user, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid))) {
     throw new CommandRefusal('You do not have write access to these books', 403, 'ROLE_REQUIRED');
   }
-  if (workspace.requireTwoStep === true && user.aal !== 'aal2') {
+  if (!meetsTwoStep(workspace, user)) {
     throw new CommandRefusal('Sign in with two-step verification for these books', 403, 'TWO_STEP_REQUIRED');
   }
   assertWorkspaceActiveForCommand(workspace, 'sandbox.review');
@@ -281,7 +288,7 @@ export async function previewSandboxSelection(req: Request, scope: Scope,
   if (!workspace || !isWorkspaceMemberData(workspace, user, scope.workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid))) {
     throw new CommandRefusal('You do not have write access to these books', 403, 'ROLE_REQUIRED');
   }
-  if (workspace.requireTwoStep === true && user.aal !== 'aal2') {
+  if (!meetsTwoStep(workspace, user)) {
     throw new CommandRefusal('Sign in with two-step verification for these books', 403, 'TWO_STEP_REQUIRED');
   }
   assertWorkspaceActiveForCommand(workspace, 'sandbox.review');
@@ -333,7 +340,7 @@ async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewA
     // exactly the tables the reviewed draft wrote; `expectedLive` then holds the replay to the same records
     // the gate's own record (`quotaMeters`, QT1) is bookkeeping written by the server beside the reviewed
     // writes, as the audit trail is — never a record of the step's own posting
-    const writable = new Set([...step.dependencies.filter(ref => ref.written).map(ref => ref.collectionId), 'auditLogs', 'outboxEvents', 'quotaMeters']);
+    const writable = new Set([...step.dependencies.filter(ref => ref.written).map(ref => ref.collectionId), 'auditLogs', 'outboxEvents', 'quotaMeters', 'emailEvents']);
     try {
       const { value } = await batch.live({ ids: new Map(Object.entries(step.preview.allocatedIds)), writable,
         expectedLive: { workspaceId: actor.workspaceId, writes: step.dependencies.filter(ref => ref.written), creates: step.recordIds } },
@@ -545,7 +552,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     const workspace = await requireLiveAccess(batch, user, binding.workspaceId);
     rememberPlanAccounts(workspace, await planAccountsOf(db, binding.workspaceId, batch.runner));
     const actor = { user, workspace, workspaceId: binding.workspaceId, sandboxId: id };
-    if (!await lockBinding(batch.runner, binding)) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
+    if (!await lockBinding(batch.runner, binding) && !(options?.tryOut && await createBinding(batch.runner, binding, true) === 'created')) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
     // Inside this transaction: a switch turned off, a limit lowered or a grant revoked meanwhile stops the record.
     if (options?.guard) await options.guard(batch.runner);
     if (execution) {
@@ -590,9 +597,16 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       // one overlay transaction for the whole batch: a step that cannot draft refuses the call and leaves
       // nothing behind, exactly like a single add
       await batch.draft(id, async phase => {
+        // Positions stay contiguous even when an entry is skipped as a duplicate: the old
+        // `base + index + 1` counted skipped entries, leaving gaps in the review order.
+        let nextPosition = all.at(-1)?.position ?? 0;
+        const seenIds = new Set(all.map(existing => existing.id));
         for (const [index, entry] of intent.steps.entries()) {
-          if (entry.stepId && all.some(existing => existing.id === entry.stepId)) continue;
-          const step = { id: entry.stepId ?? randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
+          if (entry.stepId && seenIds.has(entry.stepId)) continue;
+          const assignedId = entry.stepId ?? randomUUID();
+          seenIds.add(assignedId);
+          nextPosition += 1;
+          const step = { id: assignedId, position: nextPosition, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
           // each entry allocates its own new record ids: the slot map is per step, so two entries of the
           // same command never propose the same new document id
           try {
@@ -606,6 +620,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
           }
         }
       });
+      if (options?.tryOut) throw new TriedOut((await stepsOf(batch.runner, id)).filter(step => step.preview.submittedDraft === draftId));
       result = response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
     } else if (intent.kind === 'review') {
       await rebuild(batch, actor, active, false);
@@ -635,6 +650,17 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     if (!committed) await handoff.restoreHandoffClaims(db, handoffGuard).catch(() => { /* the claim expires on its own */ });
     throw error;
   }
+}
+
+/** What an app's steps would be as a draft, in order, each seeing the ones before it. Refuses as the real call does; keeps nothing. */
+export async function trySteps(req: Request, scope: Scope, intent: Extract<SandboxReviewIntent, { kind: 'add-batch' }> & { draftId: string }, db: Firestore): Promise<StoredStep[]> {
+  try {
+    await reviewSandbox(req, scope, intent, db, undefined, { tryOut: true });
+  } catch (error) {
+    if (error instanceof TriedOut) return error.steps;
+    throw error;
+  }
+  return []; // not reached: a try-out always ends above
 }
 
 /**

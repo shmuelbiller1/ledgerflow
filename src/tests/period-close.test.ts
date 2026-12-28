@@ -12,7 +12,7 @@ import type { Server } from 'node:http';
 import { dayBefore, effectiveLockDate, isLockedDate, monthCloseState, monthEnd, postingLock } from '../lib/periodLock';
 import { buildCloseChecklist, readyToClose } from '../lib/closeChecklist';
 import { TransactionValidator } from '../kernel/validation/TransactionValidator';
-import { depreciationThrough } from '../lib/depreciationEngine';
+import { depreciationThrough } from '../areas/assets/domain/depreciationEngine';
 import type { FixedAsset } from '../types';
 import { makeBill, makeInvoice, makeTransaction } from './fixtures';
 import type { DocumentData, Firestore } from '../server/db/pgFirestore';

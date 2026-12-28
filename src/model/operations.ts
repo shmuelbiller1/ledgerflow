@@ -1,6 +1,6 @@
 import type { EntityMetadata } from './ledger';
-import type { PayRunEmployeeLine } from '../lib/payRunPosting';
-import type { EmployeeDeduction } from '../lib/payrollDeductions';
+import type { PayRunEmployeeLine } from '../areas/payroll/domain/payRunPosting';
+import type { EmployeeDeduction } from '../areas/payroll/domain/payrollDeductions';
 
 // Running the business: projects, inventory, fixed assets, payroll, documents, expense claims, support.
 // Part of src/types.ts (F-10): import from '../types' as before; it re-exports this file.
@@ -16,7 +16,8 @@ export interface Project {
   pipelineStage?: 'planning' | 'in_progress' | 'review' | 'completed' | 'archived';
   budgetCents: number;
   costCodes?: Array<{ id: string, name: string, budgetCents: number }>;
-  laborBuckets?: Array<{ id: string, name: string, rateCents: number, estimatedHours: number }>;
+  /** CF-02: the kinds of work of the project; read them with `activitiesOf` */
+  laborBuckets?: Array<{ id: string, name: string, rateCents?: number, estimatedHours?: number }>;
   materialsBuckets?: Array<{ id: string, name: string, budgetCents: number }>;
   subcontractCosts?: Array<{ id: string, vendorId: string, description: string, amountCents: number }>;
   dimensions: string[];
@@ -143,7 +144,7 @@ export interface FixedAsset {
   /** Last month (YYYY-MM) the depreciation run covered, and its ledger entry. */
   depreciatedThrough?: string;
   lastDepreciationTransactionId?: string;
-  /** Sold or scrapped (X-03, src/server/services/assetDisposalService.ts): the day, the money received, the gain (+) or loss (−) and its entry. */
+  /** Sold or scrapped (X-03, src/areas/assets/server/assetDisposalService.ts): the day, the money received, the gain (+) or loss (−) and its entry. */
   disposedOn?: string;
   disposalProceedsCents?: number;
   disposalGainLossCents?: number;

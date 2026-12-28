@@ -8,11 +8,12 @@
 import './helpers/dom';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import React from 'react';
 import ExpensePolicyReportView from '../components/reporting/ExpensePolicyReportView';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { formatCurrency } from '../lib/utils';
 
 const previousAuth = useAuthStore.getState();
 const previousLedger = useLedgerStore.getState();
@@ -32,7 +33,7 @@ const HOTEL = {
   note: 'Hotel: up to $250.00 a night', validFrom: '2026-01-01',
 };
 
-const claimBill = (input: { id: string; date: string; amountCents: number; description: string }) => ({
+const claimBill = (input: { id: string; date: string; amountCents: number; description: string; currency?: string }) => ({
   id: input.id,
   workspaceId: 'ws-1',
   number: `BILL-${input.id}`,
@@ -40,7 +41,7 @@ const claimBill = (input: { id: string; date: string; amountCents: number; descr
   date: input.date,
   dueDate: input.date,
   status: 'draft',
-  currency: 'USD',
+  currency: input.currency || 'USD',
   exchangeRate: 1,
   amountCents: input.amountCents,
   splits: [{ accountId: 'exp-travel', amountCents: input.amountCents, description: input.description }],
@@ -95,6 +96,44 @@ test('a corrupt stored policy row is reported, not silently dropped', () => {
   });
   render(<ExpensePolicyReportView endDate="2026-06-30" />);
   assert.ok(screen.getByText(/1 stored policy row\(s\) could not be read and were ignored/));
+});
+
+  test('the exported file names each amount\'s currency and keeps the claim\'s own minor units', async () => {
+  setup({
+    policy: { rows: [] },
+    bills: [
+      claimBill({ id: 'usd', date: '2026-05-05', amountCents: 12_345, currency: 'USD', description: 'Taxi' }),
+      claimBill({ id: 'kwd', date: '2026-05-06', amountCents: 12_345, currency: 'KWD', description: 'Taxi' }),
+    ],
+  });
+  render(<ExpensePolicyReportView endDate="2026-06-30" />);
+  let captured: Blob | null = null;
+  const originalUrl = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = ((file: Blob) => { captured = file; return 'blob:expense-policy-csv'; }) as typeof URL.createObjectURL;
+  URL.revokeObjectURL = (() => {}) as typeof URL.revokeObjectURL;
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+  } finally {
+    URL.createObjectURL = originalUrl;
+    URL.revokeObjectURL = originalRevoke;
+  }
+  assert.ok(captured, 'Export CSV writes a file');
+  const csv = await (captured as Blob).text();
+  assert.match(csv, /"Amount","Currency","Finding"/);
+  assert.match(csv, /"123\.45","USD"/);
+  assert.match(csv, /"12\.345","KWD"/, 'three-decimal dinars keep three decimals');
+  assert.equal((csv.match(/"Currency"/g) || []).length, 1, 'Currency is a column heading, not repeated on rows');
+});
+
+test('a claim in another currency is shown in its own currency, not the books currency', () => {
+  setup({
+    policy: { rows: [] },
+    bills: [claimBill({ id: 'eur', date: '2026-05-05', amountCents: 12_500, currency: 'EUR', description: 'Hotel night' })],
+  });
+  render(<ExpensePolicyReportView endDate="2026-06-30" />);
+  assert.ok(screen.getByText(formatCurrency(12_500, 'EUR')));
+  assert.equal(screen.queryByText(formatCurrency(12_500, 'USD')), null);
 });
 
 test('a bill that is not an expense claim is not checked here', () => {

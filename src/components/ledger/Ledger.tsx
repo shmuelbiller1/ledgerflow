@@ -1,3 +1,4 @@
+import { journalList, linesToCopy } from '../../areas/accounting/domain/journalList';
 import { useKeptState } from '../../hooks/useKeptState';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/runCommand';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -8,13 +9,12 @@ import React, { useId, useState, useMemo } from 'react';
 import { screenLazy as lazy } from '../../lib/screenLazy';
 import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookOpen, Plus, Search, ArrowRightLeft, Scale, ShieldCheck, AlertCircle } from 'lucide-react';
+import { BookOpen, Plus, Search, ArrowRightLeft, Scale } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ChartAccount } from '../../types';
 import type { ReconciliationResult } from './ReconciliationWizard';
-import { cn, reportError, OperationType, formatCurrency, readAmountCents } from '../../lib/utils';
+import { cn, reportError, OperationType, formatCurrency, readAmountCents, formatDate } from '../../lib/utils';
 import { amountStep, minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
-import { isPostable, lineAmount } from '../../lib/txFilters';
 import { accountParentProblem, allowedParentAccounts } from '../../lib/accountGroups';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -37,7 +37,7 @@ const ReconciliationWizard = lazy(() => import('./ReconciliationWizard'));
 const BankFeedImport = lazy(() => import('./BankFeedImport'));
 
 type SubTab = 'coa' | 'journal' | 'trial';
-type ModalType = 'account' | 'journal' | 'recon' | 'period' | 'bank_import' | null;
+type ModalType = 'account' | 'journal' | 'recon' | 'bank_import' | null;
 
 interface LedgerSubTabConfig {
   id: SubTab;
@@ -68,17 +68,21 @@ const TabButton = ({ label, icon: Icon, active, onClick }: { id: SubTab, label: 
 
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useEntityOperations } from '../../hooks/useEntityOperations';
+import { repeatingEntry } from '../../areas/accounting/domain/scheduleEnd';
+import type { EntryRepeat } from '../../areas/accounting/ui/RepeatEntryForm';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { Labelled } from '../ui/Labelled';
 import { useServerOpening } from '../../hooks/useServerOpening';
 import { entriesAfter, withServerOpening } from '../../lib/serverBalances';
+import { kindsForType } from '../../areas/accounting/domain/accountKind';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { recordEntry } from '../../lib/recordEntries';
-import { monthTitle } from '../../lib/monthTitle';
 
 const Ledger = React.memo(() => {
   const words = useArea(ledgerWords);
@@ -97,35 +101,9 @@ const Ledger = React.memo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   }, [computedAccounts, rawAccounts, serverOpening, transactions, bookCurrency]);
   const balancesNote = serverOpening
-    ? words('ledger.balancesEveryEntryThroughAs', { asOf: serverOpening.asOf, count: entriesAfter(transactions || [], serverOpening.asOf).length })
+    ? words('ledger.balancesEveryEntryThroughAs', { asOf: formatDate(serverOpening.asOf), count: entriesAfter(transactions || [], serverOpening.asOf).length })
     : words('ledger.balancesLoadedEntriesOnlyServer');
-  const journalEntries = React.useMemo<JournalListEntry[]>(() => (transactions || []).filter(isPostable).map(tx => ({
-    id: tx.id,
-    kind: tx.type,
-    isReversal: Boolean(tx.metadata?.isReversal),
-    deposit: (tx.metadata as { type?: unknown } | undefined)?.type === 'bank-deposit',
-    refund: (tx.metadata as { type?: unknown } | undefined)?.type === 'credit-refund',
-    undoneElsewhere: Boolean(recordEntry(tx) && !recordEntry(tx)?.reverse),
-    reversedBy: (tx as { reversalEventId?: string }).reversalEventId || undefined,
-    autoReverseOn: typeof tx.metadata?.autoReverseOn === 'string' ? tx.metadata.autoReverseOn : undefined,
-    adjusting: tx.metadata?.adjusting === true,
-    uid: tx.uid || 'system',
-    workspaceId: tx.workspaceId || '',
-    date: tx.date || '',
-    description: tx.description || '',
-    reference: tx.reference || tx.id,
-    lines: (tx.lines || []).map(l => {
-      const amt = lineAmount(l, tx, bookCurrency);
-      return {
-        accountId: l.accountId,
-        accountName: l.accountName || '',
-        debit: amt > 0 ? amt : 0,
-        credit: amt < 0 ? Math.abs(amt) : 0,
-        description: l.description
-      };
-    }),
-    createdAt: tx.createdAt || new Date().toISOString()
-  })), [transactions, bookCurrency]);
+  const journalEntries = React.useMemo(() => journalList(transactions || [], rawAccounts, bookCurrency), [transactions, rawAccounts, bookCurrency]);
   useLedgerStore(s => s.reconciliations);
   useLedgerStore(s => s.bankLines || []);
   useLedgerStore(s => s.partners);
@@ -134,8 +112,15 @@ const Ledger = React.memo(() => {
   useLedgerStore(s => s.taxRates);
   useLedgerCollections('auditLogs', 'bankLines', 'budgets', 'reconciliations');
   const { loading: transactionsLoading } = useLedgerCollections('transactions');
+  const dataHealth = useScreenDataHealth(['accounts', 'transactions']);
+  const transactionsFailed = dataHealth.failedKeys.includes('transactions');
   const { handleAction: onAction } = useCommandDispatcher();
   const txActions = useTransactionActions();
+  const { addEntity } = useEntityOperations();
+  const repeatEntry = async (entry: JournalListEntry, repeat: EntryRepeat) => {
+    const recorded = transactions.find(tx => tx.id === entry.id);
+    return Boolean(recorded && await addEntity('recurring', repeatingEntry(recorded, repeat), words('repeatEntry.saved', { date: repeat.first })));
+  };
 
   const onCompleteReconciliation = async (data: ReconciliationResult) => {
     if (!workspaceId) throw new Error(words('ledger.workspaceContextRequired'));
@@ -177,7 +162,6 @@ const Ledger = React.memo(() => {
   useNewRecord('journalEntry', ledgerRole !== 'viewer', () => {
     setActiveSubTab('journal'); setDuplicateOf(null); setActiveModal('journal');
   });
-  const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(() => setActiveModal(null), activeModal === 'period');
   const [searchTerm, setSearchTerm] = useKeptState('accounts.search', '');
   useRecordFocus('account', { ready: false, onFocus: () => { setActiveSubTab('coa'); setSearchTerm(''); } });
   const [defaultAccountDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
@@ -185,6 +169,7 @@ const Ledger = React.memo(() => {
     code: '',
     name: '',
     type: 'asset' as ChartAccount['type'],
+    subtype: '',
     category: '',
     description: '',
     parentId: '',
@@ -195,6 +180,7 @@ const Ledger = React.memo(() => {
     newAccount.code.trim() ||
     newAccount.name.trim() ||
     newAccount.type !== 'asset' ||
+    newAccount.subtype !== '' ||
     newAccount.category.trim() ||
     newAccount.description.trim() ||
     newAccount.parentId.trim() ||
@@ -210,6 +196,7 @@ const Ledger = React.memo(() => {
         code: '',
         name: '',
         type: 'asset',
+        subtype: '',
         category: '',
         description: '',
         parentId: '',
@@ -243,6 +230,7 @@ const Ledger = React.memo(() => {
         code: newAccount.code,
         name: newAccount.name,
         type: newAccount.type,
+        ...(newAccount.subtype ? { subtype: newAccount.subtype } : {}),
         category: newAccount.category || newAccount.type,
         description: newAccount.description || "",
         parentId: newAccount.parentId || null,
@@ -302,7 +290,8 @@ const Ledger = React.memo(() => {
         code: '', 
         name: '', 
         type: 'asset', 
-        category: '', 
+        subtype: '',
+        category: '',
         description: '',
         parentId: '',
         openingBalanceCents: 0,
@@ -321,6 +310,7 @@ const Ledger = React.memo(() => {
 
   return (
     <div className="space-y-6 pb-12">
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={words('ledger.pageTitle')} />
       {/* Page heading */}
       <div className="relative overflow-hidden bg-gradient-to-r from-[var(--brass-soft)] via-[var(--surface)]/40 to-[var(--panel)] p-6 rounded-2xl border border-[var(--brass-line)]/50 shadow-sm">
         <div className="absolute -top-16 -left-16 w-56 h-56 bg-[var(--brass)] opacity-10 rounded-full blur-3xl hidden md:block pointer-events-none" />
@@ -416,23 +406,25 @@ const Ledger = React.memo(() => {
               accounts={accounts}
               searchTerm={searchTerm}
               formatCurrency={formatCurrency}
-              onDrillDown={(name) => onAction('drill-down', { account: name })}
+              onDrillDown={(id) => onAction('drill-down', { account: id })}
               onAddAccount={ledgerRole !== 'viewer' ? () => setActiveModal('account') : undefined}
               onDeleteAccount={onDeleteAccount}
+              onClearSearch={() => setSearchTerm('')}
             />
           )}
           {activeSubTab === 'journal' && (
-            <JournalView journalEntries={journalEntries} formatCurrency={formatCurrency} loading={transactionsLoading}
+            <JournalView journalEntries={journalEntries} formatCurrency={formatCurrency} loading={transactionsLoading && !transactionsFailed} failed={transactionsFailed}
               canEdit={ledgerRole !== 'viewer'}
               onAddEntry={() => setActiveModal('journal')}
               onReverse={(entry, date, reason) => txActions.handleReverseTransaction(entry.id, date, reason)}
+              onRepeat={repeatEntry}
               onDuplicate={entry => { setDuplicateOf(entry); setActiveModal('journal'); }} />
           )}
           {activeSubTab === 'trial' && (
             <TrialBalanceView 
               accounts={accounts} 
               formatCurrency={formatCurrency} 
-              onDrillDown={(id) => onAction('drill-down', { account: accounts.find(a => a.id === id)?.name || "" || "" })}
+              onDrillDown={(id, figure) => onAction('drill-down', { account: figure?.accountIds ? undefined : id, endDate: figure?.asOfDate })}
             />
           )}
         </React.Suspense>
@@ -460,7 +452,7 @@ const Ledger = React.memo(() => {
             panelClassName="w-full max-w-lg bg-[var(--ink)] rounded-[40px] shadow-2xl border border-[var(--line)] overflow-hidden p-4 md:p-10">
               <div className="flex items-center justify-between mb-8">
                 <h2 id={overlay1TitleId} className="text-3xl font-black text-[var(--text)] tracking-tight uppercase italic">{words('ledger.addNewAccount')}</h2>
-                <button aria-label={words('ledger.closeAddAccount')} onClick={closeAccountModal} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
+                <button aria-label={words('ledger.closeAddAccount')} onClick={closeAccountModal} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
                   <Plus aria-hidden="true" className="rotate-45 text-[var(--muted)]" size={24} />
                 </button>
               </div>
@@ -483,7 +475,7 @@ const Ledger = React.memo(() => {
                     <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.accountType')}>
                       <select 
                         value={newAccount.type}
-                        onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value as ChartAccount['type'] })}
+                        onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value as ChartAccount['type'], subtype: '' })}
                         className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)] appearance-none cursor-pointer"
                       >
                         <option value="asset">{words('ledger.asset')}</option>
@@ -508,6 +500,21 @@ const Ledger = React.memo(() => {
                     />
                   </Labelled>
                 </div>
+
+                {kindsForType(newAccount.type).length > 0 && <div className="space-y-2">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('accountKind.label')}>
+                    <select
+                      value={newAccount.subtype}
+                      onChange={(e) => setNewAccount({ ...newAccount, subtype: e.target.value })}
+                      aria-describedby={`${formId}-kind-help`}
+                      className="input-field w-full px-5 py-3.5 rounded-xl font-bold cursor-pointer"
+                    >
+                      <option value="">{words('accountKind.byName')}</option>
+                      {kindsForType(newAccount.type).map(kind => <option key={kind} value={kind}>{words(`accountKind.${kind}`)}</option>)}
+                    </select>
+                  </Labelled>
+                  <p id={`${formId}-kind-help`} className="text-xs text-[var(--muted)]">{words('accountKind.help')}</p>
+                </div>}
 
                 <div className="space-y-2">
                   <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.categoryOptional')}>
@@ -606,65 +613,6 @@ const Ledger = React.memo(() => {
         )}
       </AnimatePresence>
 
-      {/* Period Closing Modal */}
-      <AnimatePresence>
-        {activeModal === 'period' && (
-          <ModalShell dialogProps={overlay2DialogProps} onClose={() => setActiveModal(null)}
-            panelClassName="w-full max-w-md bg-[var(--surface)] rounded-[40px] shadow-2xl border border-[var(--line)] overflow-hidden p-4 md:p-10">
-              <div className="flex items-center gap-5 mb-8">
-                <div className="w-16 h-16 bg-[var(--warn-soft)] rounded-xl flex items-center justify-center text-[var(--warn)] border border-[var(--warn-line)]">
-                  <ShieldCheck aria-hidden="true" size={32} />
-                </div>
-                <div>
-                  <h2 id={overlay2TitleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{words('ledger.closePeriod')}</h2>
-                  <p className="text-sm text-[var(--muted)]">{words('ledger.locking', { date: monthTitle(format(new Date(), 'yyyy-MM')) })}</p>
-                </div>
-              </div>
-
-              <div className="space-y-8">
-                <div className="p-4 md:p-8 bg-[var(--ink)] rounded-xl border border-[var(--line)] space-y-6">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[var(--muted)] text-sm font-medium">{words('ledger.netIncome')}</span>
-                    <span className="font-black text-[var(--text)] text-lg tabular-nums">{formatCurrency(totalProfitCents, bookCurrency)}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-[var(--muted)] text-sm font-medium">{words('ledger.unreconciledItems')}</span>
-                    <span className="font-black text-[var(--warn)]">
-                      {transactions.filter(t => !t.clearedAt).length}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-5 bg-[var(--warn-soft)] border border-[var(--warn-line)] rounded-xl flex gap-4">
-                  <AlertCircle aria-hidden="true" className="text-[var(--warn)] shrink-0" size={20} />
-                  <p className="text-xs text-[var(--warn)] leading-relaxed font-medium">
-                    {words('ledger.closingPeriodWillLockAll')}
-                  </p>
-                </div>
-
-                <div className="flex gap-4">
-                  <button 
-                    onClick={() => setActiveModal(null)}
-                    className="flex-1 py-4 bg-[var(--surface)] text-[var(--muted)] rounded-xl font-black hover:bg-[var(--elevated)] transition-all"
-                  >
-                    {words('journalEntryModal.cancel')}
-                  </button>
-                  <AsyncButton 
-                    onClick={async () => {
-                      setActiveModal(null);
-                      toast.success(words('ledger.periodClosedSuccessfully'));
-                    }}
-                    loadingText={words('ledger.closing')}
-                    className="flex-1 py-4 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-black hover:brightness-95 transition-all shadow-xl shadow-zinc-900/20"
-                  >
-                    {words('ledger.confirmClose')}
-                  </AsyncButton>
-                </div>
-              </div>
-          </ModalShell>
-        )}
-      </AnimatePresence>
-
       {/* Reconciliation Modal */}
       <ReconciliationWizard 
         isOpen={activeModal === 'recon'}
@@ -678,7 +626,7 @@ const Ledger = React.memo(() => {
       {user && <JournalEntryModal 
         key={duplicateOf?.id || 'new'}
         isOpen={activeModal === 'journal'}
-        initialEntry={duplicateOf ? { description: duplicateOf.description, reference: '', lines: duplicateOf.lines, adjusting: duplicateOf.adjusting } : undefined}
+        initialEntry={duplicateOf ? { description: duplicateOf.description, reference: '', lines: linesToCopy(duplicateOf.lines, useLedgerStore.getState().dimensionNodes || [], useLedgerStore.getState().projects || []), adjusting: duplicateOf.adjusting } : undefined}
         onClose={() => { setActiveModal(null); setDuplicateOf(null); }}
         user={user}
         accounts={accounts}

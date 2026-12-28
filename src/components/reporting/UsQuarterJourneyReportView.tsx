@@ -14,7 +14,7 @@ import type { ReadinessPayment, ReadinessVendor } from '../../lib/vendor1099Read
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { monthCloseState } from '../../lib/periodLock';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { JourneyNotices, JourneySteps } from './JourneySteps';
 import { stepStatusLabel } from './journeyStatus';
@@ -145,15 +145,15 @@ export function UsQuarterJourneyPanel({ journey, currency = openBooksCurrency(),
       <label className="flex flex-col gap-1 text-sm">{reportText('r.quarter', 'Quarter')}
         <input aria-label={reportText('r.quarter', 'Quarter')} className={['input-field', field].filter(Boolean).join(' ')} value={quarterText} onChange={event => onQuarterChange(event.target.value)} placeholder={CODE_NAMES.c0} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!journey || loading}
-        onClick={() => journey && downloadCsv(`us-quarter-journey-${journey.quarter}`, [...US_QUARTER_JOURNEY_CSV_HEADERS, 'Capability'], usQuarterJourneyCsvRows(journey, currency).map(row => [...row, taxCapabilityCsvValue('us-quarter-journey')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={!journey || loading} aria-busy={loading}
+        onClick={() => journey && downloadCsv(`us-quarter-journey-${journey.quarter}`, [...US_QUARTER_JOURNEY_CSV_HEADERS, 'Capability'], usQuarterJourneyCsvRows(journey, currency).map(row => [...row, taxCapabilityCsvValue('us-quarter-journey')]))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <JourneyNotices problem={problem} loading={loading} partial={partial} problems={journey?.problems}
       loadingText={reportText('r.loading-quarter-docs', 'Loading the quarter’s documents and the returns recorded for it…')} />
 
     {journey && <p className="text-sm">
-      <b>{journey.quarter}</b> ({journey.startDate} {reportText('r.to-2', 'to')} {journey.endDate}) · {journey.done} {reportText('r.of', 'of')} {journey.steps.length} {reportText('r.steps-done', 'steps done')}
+      <b>{journey.quarter}</b> ({formatDate(journey.startDate)} {reportText('r.to-2', 'to')} {formatDate(journey.endDate)}) · {journey.done} {reportText('r.of', 'of')} {journey.steps.length} {reportText('r.steps-done', 'steps done')}
       {journey.readyToClose
         ? ` ${reportText('r.quarter-work-complete', '· the quarter’s recorded work is complete.')}`
         : journey.nextStep ? ` ${fill(reportText('r.next-0', '· next: {0}.'), { 0: journey.steps.find(s => s.id === journey.nextStep)?.title ?? '' })}` : ''}
@@ -161,7 +161,7 @@ export function UsQuarterJourneyPanel({ journey, currency = openBooksCurrency(),
 
     {journey && <JourneySteps steps={journey.steps} currency={currency} formatCurrency={formatCurrency} statusLabel={stepStatusLabel('quarter', reportText)}
       afterFigures={step => step.returns.length > 0 ? <StateReturnTable returns={step.returns} currency={currency} /> : null}
-      openScreen={step => <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] text-sm"
+      openScreen={step => <button type="button" className="btn-tonal"
         onClick={() => goToPage({ tab: step.tab, sub: step.screen })}>{reportText('r.open', 'Open')} {step.screenLabel}</button>} />}
   </section>;
 }
@@ -187,7 +187,7 @@ function StateReturnTable({ returns, currency }: { returns: UsQuarter['steps'][n
         { header: reportText('r.taxable', 'Taxable'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.taxableSalesCents, currency) },
         { header: reportText('r.tax-collected', 'Tax collected'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.taxCollectedCents, currency) },
         { header: reportText('r.by-jurisdiction', 'By jurisdiction'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => [...r.byJurisdiction, ...(r.byJurisdiction.length && r.unsplitTaxCents ? [{ name: words('taxReturnsByRegistrationView.notSplitByJurisdiction'), taxCents: r.unsplitTaxCents }] : [])].map(part => `${part.name} ${formatCurrency(part.taxCents, currency)}`).join(', ') || '—' },
-        { header: reportText('r.planning-due-date', 'Planning due date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => (<>{r.dueDate || reportText('r.not-in-the-planning-calendar', 'not in the planning calendar')}{r.dueNote ? <div className="text-xs text-[var(--muted)]">{r.dueNote}</div> : null}</>) },
+        { header: reportText('r.planning-due-date', 'Planning due date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => (<>{formatDate(r.dueDate) || reportText('r.not-in-the-planning-calendar', 'not in the planning calendar')}{r.dueNote ? <div className="text-xs text-[var(--muted)]">{r.dueNote}</div> : null}</>) },
         { header: reportText('r.recorded-as-filed', 'Recorded as filed'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => r.filed ? reportText('r.yes', 'Yes') : r.recordedForDates ? reportText('r.period-record-only', 'Period record only (not per state)') : reportText('r.not-recorded-here', 'Not recorded here') },
         // T-08: the box-by-box differences against the filed copy, or the fact that nothing changed
         { header: reportText('r.since-filed', 'Since filed'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => (<FilledChangesCell changes={r.changes} currency={currency} reportText={reportText} />) },

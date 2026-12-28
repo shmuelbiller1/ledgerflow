@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSupabase } from '../lib/db/client';
 import { setComponentWorkspace } from './helpers/componentFixtures';
+import { answerQuestion } from './helpers/answerQuestion';
 
 afterEach(async () => {
   cleanup();
@@ -140,6 +141,37 @@ describe('B3: GrantManagementPanel grant ledger', () => {
     } finally { restore(); }
   });
 
+  it('asks whether books opened later are covered, and lets a running grant change its answer', async () => {
+    setComponentWorkspace('owner');
+    let scope = 'all_owned_workspaces';
+    const sent: Array<{ url: string; body: Record<string, unknown> }> = [];
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        sent.push({ url: String(url), body });
+        if ('laterBooks' in body && String(url).endsWith('/extend')) scope = body.laterBooks ? 'all_owned_workspaces' : 'selected_workspaces';
+      }
+      const data = String(url).endsWith('/preview') ? null : [grant({ scope, ...(scope === 'selected_workspaces' ? { workspaceIds: ['ws-1', 'ws-2'] } : {}) })];
+      return new Response(JSON.stringify({ status: 'success', data, users: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    render(<GrantManagementPanel />);
+    fireEvent.change(screen.getAllByLabelText(/^Email$/i)[0], { target: { value: 'bob@example.com' } });
+    fireEvent.change(screen.getByLabelText('Also workspaces opened later'), { target: { value: 'no' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview effect' }));
+    await waitFor(() => assert.deepEqual([sent[0]?.body.scope, sent[0]?.body.laterBooks], ['all_owned_workspaces', false]));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave later ones out' }));
+    assert.match(await answerQuestion('Only the shops of today'), /alice@example\.com owns today/);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cover all, also later ones' }));
+    await answerQuestion('A new shop opens soon');
+    await screen.findByRole('button', { name: 'Leave later ones out' });
+    const changes = sent.filter(one => one.url.endsWith('/grant-1/extend')).map(one => [one.body.laterBooks, one.body.reason, one.body.expiresAt]);
+    assert.deepEqual(changes, [[false, 'Only the shops of today', undefined], [true, 'A new shop opens soon', undefined]]);
+    // choosing workspaces by hand leaves nothing to ask
+    fireEvent.change(screen.getByLabelText(/^Scope$/i), { target: { value: 'selected_workspaces' } });
+    assert.equal(screen.queryByLabelText('Also workspaces opened later'), null);
+  });
+
   it('creates a selected-workspace Growth grant and reuses the operation id on an unchanged retry', async () => {
     setComponentWorkspace('owner');
     useAuthStore.setState(state => ({ user: state.user ? { ...state.user, uid: 'admin-self' } : state.user }));
@@ -227,11 +259,6 @@ describe('B3: GrantManagementPanel grant ledger', () => {
     setComponentWorkspace('owner');
     useAuthStore.setState(state => ({ user: state.user ? { ...state.user, uid: 'admin-self' } : state.user }));
     let grants = [grant()];
-    const prompts: string[] = [];
-    const origConfirm = window.confirm;
-    const origPrompt = window.prompt;
-    window.confirm = () => true;
-    window.prompt = ((msg: string) => { prompts.push(msg); return 'Ran out of scope'; }) as typeof window.prompt;
 
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -260,12 +287,12 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       await waitFor(() => { assert.ok(screen.getByText('alice@example.com')); });
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+      assert.match(await answerQuestion('Ran out of scope'), /^Revoke the .* grant for/);
       await waitFor(() => {
-        assert.ok(prompts.length >= 1, 'a reason is requested');
         assert.ok(said.some(m => m.startsWith('ok: ') && m.includes('Acme')));
         assert.ok(said.some(m => m.startsWith('warn: ') && m.includes('ws-3')), 'still-bypassed is surfaced');
       });
-    } finally { restore(); window.confirm = origConfirm; window.prompt = origPrompt; }
+    } finally { restore(); }
   });
 
   it('extends a grant with a new future expiry', async () => {

@@ -25,7 +25,7 @@ import { strictPostingRefusal } from '../../kernel/validation/TransactionValidat
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { checkLedgerEntry } from './ledgerDoor';
-import { revaluationEntryLock } from './stockRevaluationService';
+import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
 import { writeServerAuditLog } from './auditLogService';
 import { auditSnapshot, recordEntryEditRefusal, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
 import { settlesUnpostedRefusal } from './reconciliationAudit';

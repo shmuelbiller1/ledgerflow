@@ -19,7 +19,7 @@ import './helpers/dom';
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import {
   consigneeLocationCsvRows,
   consigneeLocationHoldings,
@@ -30,9 +30,10 @@ import { stockByLocation, type StockMove } from '../lib/stockMoves';
 import { planInvoiceCogs } from '../services/invoiceCogs';
 import { dimensionNodeCommand } from '../server/commands/dimensions';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
-import ConsignmentStockPanel from '../components/inventory/ConsignmentStockPanel';
+import ConsignmentStockPanel from '../areas/stock/ui/ConsignmentStockPanel';
 import { ConsigneeInvoiceWarning } from '../components/sales/ConsigneeInvoiceWarning';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useUIStore } from '../stores/useUIStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 import { makeInvoice } from './fixtures';
@@ -56,6 +57,7 @@ const mkMove = (over: Partial<StockMove>): StockMove => ({
 
 afterEach(() => {
   cleanup();
+  useUIStore.setState({ language: 'en' });
 });
 
 describe('BF-05 phase 1: Worked consignee location figures (USD, JPY, KWD) & COGS only on invoice', () => {
@@ -399,5 +401,43 @@ describe('BF-05 phase 1: workspace.dimensionnode consignee guards & UI warning/r
     assert.ok(screen.getAllByText('Atelier Lyon').length >= 1);
     assert.ok(screen.getAllByText('$144.00').length >= 1);
     assert.ok(screen.getByText(/You can still save if the consignee sold to their own buyer/i));
+  });
+
+  it('loads stock moves once per open, and words arriving does not load them again', async () => {
+    setComponentWorkspace('owner');
+    const nodes: DimensionNode[] = [{
+      id: 'LOC-LYON',
+      dimensionId: 'location',
+      description: 'Showroom — Atelier Lyon',
+      status: 'active',
+      consignment: { kind: 'at-customer', customerId: 'cust-lyon' },
+    }];
+    const customers = [{ id: 'cust-lyon', name: 'Atelier Lyon' }];
+    const urls: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      urls.push(url);
+      const body = url.includes('/rest/v1/') ? [] : { status: 'ok' };
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    const stockReads = () => urls.filter(url => url.includes('/rest/v1/stockMoves')).length;
+    render(
+      <ConsignmentStockPanel
+        items={[{ id: 'chair-1', name: 'Oak Chair', sku: 'CH-1', quantityAtHand: 95, unitCostCents: 1_200 }]}
+        currency="USD"
+        nodes={nodes}
+        customers={customers}
+        transactions={[]}
+        bills={[]}
+        vendors={[]}
+      />,
+    );
+    await waitFor(() => assert.ok(stockReads() >= 1, 'the panel asks for stock moves on open'));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 250)); });
+    const before = stockReads();
+    await act(async () => { useUIStore.setState({ language: 'he' }); });
+    assert.ok(await screen.findByRole('heading', { name: 'מלאי בקונסיגנציה' }), 'the Hebrew words arrived');
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 300)); });
+    assert.equal(stockReads(), before, 'words arriving did not load the stock moves again');
   });
 });

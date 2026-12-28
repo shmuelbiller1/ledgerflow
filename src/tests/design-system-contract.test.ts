@@ -9,8 +9,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { readScreenSource } from './helpers/screenSource';
+import { allScreenFiles } from '../../scripts/source-sets.mjs';
 
 const read = (path: string) => readScreenSource(path);
 const css = read('src/index.css');
@@ -121,18 +121,8 @@ test('dashboard layout follows proportion and hierarchy without forced equal hei
   assert.ok(trend.includes('fontSize={10}') && trend.includes('fontSize={11}'));
 });
 
-function componentFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) out.push(...componentFiles(full));
-    else if (/\.(ts|tsx)$/.test(entry.name)) out.push(full);
-  }
-  return out;
-}
-
 test('legacy conventions stay retired across all components', () => {
-  const files = componentFiles('src/components');
+  const files = [...allScreenFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => /\.(ts|tsx)$/.test(f)), 'src/components/ui/LoadingState.tsx'].filter((file, index, all) => all.indexOf(file) === index);
   const sources = files.map(file => ({ file, text: read(file) }));
   assert.deepEqual(sources.filter(({ text }) => /\bbtn-secondary\b/.test(text)).map(({ file }) => file), [],
     'btn-secondary is undefined; secondary buttons use btn-tonal');
@@ -181,7 +171,7 @@ test('phone quick-create keeps the primary accent and shared controls keep seman
 test('filled semantic badges keep paired foregrounds and saved-view swatches stay distinct', () => {
   const why = read('src/components/common/CategoryWhyPopover.tsx');
   const pnl = read('src/components/ledger/ProfitAndLossView.tsx');
-  const barcode = read('src/components/assets/AssetBarcode.tsx');
+  const barcode = read('src/areas/assets/ui/AssetBarcode.tsx');
   const manager = read('src/components/ui/SavedViewsManagerModal.tsx');
   const grid = read('src/components/ledger/TransactionGrid.tsx');
   const rowHeightLib = read('src/lib/transactionColumns.ts');

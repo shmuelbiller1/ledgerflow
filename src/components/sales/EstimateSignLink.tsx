@@ -1,4 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { toast } from 'sonner';
 import { formatDate } from '../../lib/utils';
 import type { EstimateSignature } from '../../lib/estimateSignature';
@@ -55,11 +57,10 @@ export function EstimateSignLink({ workspaceId, estimate }: { workspaceId: strin
   };
   return (
     <>
-      <button type="button" disabled={busy} onClick={() => void ask()}
-        className="px-2.5 py-1 text-xs font-semibold border border-[var(--line)] text-[var(--text)] rounded-md hover:bg-[var(--elevated)] disabled:opacity-50"
-        aria-label={t('estimateSignLink.askCustomerSignEstimate', { number: estimate.number || estimate.id })} title={t('estimateSignLink.privateLinkWhereCustomerReads')}>
-        {t('estimateSignLink.askSign')}
-      </button>
+      <button type="button" disabled={busy} onClick={() => void ask()} aria-busy={busy || undefined}
+        className="btn-tonal"
+        aria-label={t('estimateSignLink.askCustomerSignEstimate', { number: estimate.number || estimate.id })} title={busy ? commonWords.t('loading') : t('estimateSignLink.privateLinkWhereCustomerReads')}>
+        {busy ? t('estimateSignLink.asking') : t('estimateSignLink.askSign')}</button>
       {link && <input readOnly value={link} aria-label={t('estimateSignLink.signingLink')} onFocus={e => e.target.select()} className="input-field w-56 px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />}
     </>
   );

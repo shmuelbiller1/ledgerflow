@@ -15,7 +15,7 @@ import { bookCurrencyFrom } from '../lib/bookCurrency';
 import { MoneyInput } from './ui/MoneyInput';
 import WorkKindChoices from './platform/settings/WorkKindChoices';
 import {
-  PARTNER_ALWAYS_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_OPERATION_NAMES, PARTNER_TICKED_OPERATIONS, PARTNER_WORK_KINDS, withNeededOperations,
+  PARTNER_ALWAYS_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_OPERATION_NAMES, PARTNER_TICKED_OPERATIONS, PARTNER_WORK_KINDS, offeredOperations,
   type PartnerOAuthClientMetadata, type PartnerOperation, type PartnerWorkKind,
 } from '../lib/agentPartnerContract';
 
@@ -59,13 +59,13 @@ export default function OAuthAuthorizePage() {
   // An app that registered for less is only offered that: the server refuses the rest.
   const offered = useMemo(() => {
     const registered = (client?.scope ?? '').split(/\s+/);
-    const known = PARTNER_OPERATION_NAMES.filter(name => registered.includes(name));
-    return known.length ? withNeededOperations(known) : PARTNER_OPERATION_NAMES;
+    return offeredOperations(PARTNER_OPERATION_NAMES.filter(name => registered.includes(name)));
   }, [client]);
   const [picked, setPicked] = useState('');
   const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_TICKED_OPERATIONS]);
   const [work, setWork] = useState<PartnerWorkKind[]>([...PARTNER_WORK_KINDS]);
   const [days, setDays] = useState<number>(PARTNER_GRANT_DEFAULT_DAYS);
+  const [addSafe, setAddSafe] = useState(true);
   const [purpose, setPurpose] = useState('');
   const [typedName, setTypedName] = useState<string | null>(null);
   const name = typedName ?? client?.client_name ?? '';
@@ -121,7 +121,7 @@ export default function OAuthAuthorizePage() {
         path: '/api/v1/agent/v1/oauth/authorize',
         method: 'POST',
         body: {
-          workspaceId, clientId, redirectUri, responseType: 'code', codeChallenge, codeChallengeMethod: 'S256', expiresInDays: days,
+          workspaceId, clientId, redirectUri, responseType: 'code', codeChallenge, codeChallengeMethod: 'S256', expiresInDays: days, addSafe,
           scope: operations.filter(operation => offered.includes(operation)).join(' '),
           ...(prepares && work.length < PARTNER_WORK_KINDS.length ? { work } : {}), ...(state ? { state } : {}), ...(name.trim() ? { name: name.trim() } : {}), ...(purpose.trim().length >= 3 ? { purpose: purpose.trim() } : {}),
         },
@@ -156,9 +156,9 @@ export default function OAuthAuthorizePage() {
           {client ? <p className="text-sm">{t('asks', { name: client.client_name })}</p> : !notice && <p className="text-sm text-[var(--muted)]">{t('checking')}</p>}
         </div>
         {notice && <p role="alert" className="text-sm text-[var(--neg)]">{notice}</p>}
-        {isGuest && <button type="button" className="btn-tonal text-sm min-h-11 px-4" onClick={() => useAuthStore.getState().setIsGuest(false)}>{t('signIn')}</button>}
+        {isGuest && <button type="button" className="btn-tonal" onClick={() => useAuthStore.getState().setIsGuest(false)}>{t('signIn')}</button>}
         {client && redirectUrl && (
-          <p role="status" className="text-sm">{t('back')} <a className="underline" href={redirectUrl}>{t('continue')}</a></p>
+          <p role="status" className="text-sm">{t('back')} <a className="link-affordance" href={redirectUrl}>{t('continue')}</a></p>
         )}
         {client && !redirectUrl && (
           <form onSubmit={approve} className="space-y-5">
@@ -195,6 +195,10 @@ export default function OAuthAuthorizePage() {
               )}
               {prepares && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
             </fieldset>
+            <label className="flex min-h-11 items-center gap-3 text-sm">
+              <input type="checkbox" checked={addSafe} disabled={busy} onChange={e => setAddSafe(e.target.checked)} className="h-5 w-5 shrink-0" />
+              <span>{t('safe.label')} <span className="text-[var(--muted)]">{t('safe.note')}</span></span>
+            </label>
             <label className={fieldLabel}><span>{t('until')}</span>
               <select className="input-field w-full text-sm" value={days} onChange={e => setDays(Number(e.target.value))}>
                 {DAY_CHOICES.map(n => <option key={n} value={n}>{t('days', { n })}</option>)}
@@ -209,10 +213,10 @@ export default function OAuthAuthorizePage() {
               <input className="input-field w-full text-sm" value={purpose} onChange={e => setPurpose(e.target.value)} maxLength={200} />
             </label>
             <div className="flex flex-wrap gap-2">
-              <button type="submit" disabled={busy || !workspaceId} className="btn-primary text-sm min-h-11 px-4 disabled:opacity-50">
+              <button type="submit" disabled={busy || !workspaceId} className="btn-primary">
                 {busy ? t('allowing') : t('allow')}
               </button>
-              <button type="button" className="btn-tonal text-sm min-h-11 px-4" onClick={() => window.location.assign(refusalAddress(redirectUri, state))}>{t('cancel')}</button>
+              <button type="button" className="btn-tonal" onClick={() => window.location.assign(refusalAddress(redirectUri, state))}>{t('cancel')}</button>
             </div>
           </form>
         )}

@@ -7,7 +7,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import InlineEdit from '../ui/InlineEdit';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportSchedule from './ReportSchedule';
 import {
@@ -73,7 +73,7 @@ export default function CustomerCreditLimitReportView() {
           <option value="not-limited">{reportText('r.no-limit-recorded-only', 'No limit recorded only')}</option>
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report.length}
+      <button type="button" className="btn-tonal" disabled={!report.length}
         onClick={() => downloadCsv('customer-credit-limits', CREDIT_LIMITS_CSV_HEADERS, customerCreditLimitsCsvRows(report, home))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
@@ -110,7 +110,7 @@ export default function CustomerCreditLimitReportView() {
         { header: reportText('r.headroom', 'Headroom'), align: 'right', cell: row => row.headroomCents === undefined ? '—' : formatCurrency(row.headroomCents, home) },
         { header: reportText('r.used-2', 'Used'), align: 'right', cell: row => row.utilizationPct === undefined ? '—' : `${row.utilizationPct.toFixed(2)}%` },
         { header: reportText('r.open-invoices-2', 'Open invoices'), align: 'right', cell: row => <>{row.openInvoices}{row.openInvoices !== row.invoices ? <span className="text-[var(--muted)]"> {reportText('r.of', 'of')} {row.invoices}</span> : null}</> },
-        { header: reportText('r.oldest-due', 'Oldest due'), cell: row => row.oldestDueDate || '—' },
+        { header: reportText('r.oldest-due', 'Oldest due'), cell: row => formatDate(row.oldestDueDate) || '—' },
         { header: reportText('r.other-currencies', 'Other currencies'), cell: row => row.otherCurrencies.length
                 ? row.otherCurrencies.map(currency => <span key={currency.currency} className="inline-block me-2"><bdi>{currency.currency} {formatCurrency(currency.openCents, currency.currency)}</bdi></span>)
                 : '—' },

@@ -78,7 +78,7 @@ export default function MergeAccountDialog({ account, accounts, onClose }: Props
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('mergeAccountDialog.mergeIntoAnotherAccount', { label: label(account) })}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('mergeAccountDialog.closeMerge')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} aria-label={t('mergeAccountDialog.closeMerge')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -99,7 +99,7 @@ export default function MergeAccountDialog({ account, accounts, onClose }: Props
           )}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('journalEntryModal.cancel')}</button>
-            <button type="button" disabled={!preview || saving} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-50">
+            <button type="button" disabled={!preview || saving} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-100 disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:cursor-not-allowed">
               {saving ? t('mergeAccountDialog.merging') : t('mergeAccountDialog.merge')}
             </button>
           </div>

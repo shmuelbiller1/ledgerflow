@@ -32,19 +32,19 @@ describe('Sign-up', () => {
     const signups: string[] = [];
     render(<AuthScreen onLogin={() => {}} onEmailLogin={async () => {}} onEmailSignup={async (e) => { signups.push(e); }} onPasswordReset={async () => {}} onGuest={() => {}} language="en" />);
     fireEvent.click(screen.getByRole('button', { name: 'Switch to Sign up' }));
-    await screen.findByRole('button', { name: 'Submit Registration' });
+    await screen.findByRole('button', { name: 'Sign up with Email' });
     fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'dana@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Submit Registration' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign up with Email' })); });
     assert.match(screen.getByRole('alert').textContent || '', /most used/);
     assert.deepEqual(signups, []);
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'blue-harbor-41-lantern' } });
     // A strong password is still not enough: the Terms and Privacy Policy box must be ticked.
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Submit Registration' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign up with Email' })); });
     assert.match(screen.getByRole('alert').textContent || '', /Terms of Service and Privacy Policy/);
     assert.deepEqual(signups, []);
     fireEvent.click(screen.getByRole('checkbox', { name: /I have read and agree to the/ }));
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Submit Registration' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign up with Email' })); });
     await waitFor(() => assert.deepEqual(signups, ['dana@example.com']));
   });
 });

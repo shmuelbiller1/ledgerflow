@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { startCompanies, type Company } from './helpers/companyJourney';
-import { listForCustomer, type PriceList } from '../lib/priceLists';
+import { listsFor, type PriceList } from '../lib/priceLists';
 import { mergeSavedList } from '../server/services/savedListMerge';
 
 const skip = process.env.LF_TEST_DATABASE_URL ? false : 'LF_TEST_DATABASE_URL is not set (CI provides PostgreSQL)';
@@ -54,8 +54,8 @@ describe('one settings list kept by two people', { skip, concurrency: false }, (
     await c.run('savedlist.pricelists', { lists: [{ name: 'Europe', currency: 'EUR', prices: { chair: 4500 }, customerIds: ['cust'] }] });
     const lists = await saved('priceLists') as unknown as PriceList[];
     assert.equal(lists[0].currency, 'EUR');
-    assert.equal(listForCustomer(lists, 'cust', 'USD', 'USD'), undefined, '45.00 euros is not the price on a dollar invoice');
-    assert.equal(listForCustomer(lists, 'cust', 'EUR', 'USD')?.name, 'Europe');
+    assert.equal(listsFor(lists, { customerId: 'cust', currency: 'USD', home: 'USD' })[0], undefined, '45.00 euros is not the price on a dollar invoice');
+    assert.equal(listsFor(lists, { customerId: 'cust', currency: 'EUR', home: 'USD' })[0]?.name, 'Europe');
   });
 
   test('hourly rates and month-end steps: what two people each add stays', async () => {
@@ -68,6 +68,14 @@ describe('one settings list kept by two people', { skip, concurrency: false }, (
     await c.refused('time.rates', { rates: { projects: { bridge: 9900, tower: 8000 } }, opened: shown });
     await c.run('time.rates', { rates: { projects: { bridge: 9500 } }, opened: await rates() });
     assert.deepEqual(await rates(), { projects: { bridge: 9500 }, customers: {}, people: {} }, 'a rate that was taken out is gone');
+    // CF-04: the hours a week are kept with the rates
+    const before = await rates();
+    await c.run('time.rates', { rates: { ...before, weekMinutes: { ann: 2_400 } }, opened: before });
+    await c.run('time.rates', { rates: { ...before, weekMinutes: { ben: 1_200 } }, opened: before });
+    assert.deepEqual((await rates()).weekMinutes, { ann: 2_400, ben: 1_200 }, 'hours two people each typed both stay');
+    await c.run('time.rates', { rates: { projects: { bridge: 9_900 } } });
+    assert.deepEqual(await rates(), { weekMinutes: { ann: 2_400, ben: 1_200 }, projects: { bridge: 9_900 } }, 'an app that sends rates alone does not wipe the hours');
+    await c.refused('time.rates', { rates: { weekMinutes: { ann: 10_081 } } });
 
     await c.run('period.closesteps', { steps: [{ title: 'Count the stock', frequency: 'monthly' }], opened: [] });
     const steps = await saved('closeSteps');

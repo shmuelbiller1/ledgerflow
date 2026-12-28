@@ -20,6 +20,7 @@
 import ts from 'typescript';
 import fs from 'fs';
 import path from 'path';
+import { allServerFiles, sourceFilesForLegacyRoots } from './source-sets.mjs';
 
 export type Kind = 'swallowing-action' | 'success-after-call' | 'unchecked-write' | 'write-in-loop' | 'stale-async' | 'silent-catch' | 'effect-before-write';
 export interface Finding { kind: Kind; file: string; line: number; name: string; }
@@ -31,11 +32,11 @@ const WRITE_NAME = /^(post|put|patch|del|apiPost|apiPut|apiDelete|handle[A-Z]\w*
 const GUARD = /cancel|abort|aborted|alive|mounted|stale|ignore|isCurrent|current(Request|Id|Workspace)|\bcurrent\(\)|sameScope\(|inScope\(|requestId|generation|latest|signal|seq\b|token\s*!==|workspaceId\s*!==|!==\s*workspaceId|stillSame|scoped/i;
 const SUCCESS = /toast\.success\(|setSuccess\w*\(|toast\.info\(|onSuccess\??\.?\(|onSaved\??\.?\(/;
 
-function files(dir: string): string[] {
+function _files(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) return files(p);
+    if (e.isDirectory()) return _files(p);
     return /\.(ts|tsx)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [p] : [];
   });
 }
@@ -81,7 +82,9 @@ const nearestFn = (n: ts.Node): ts.Node | undefined => { let p = n.parent; while
 
 export function scan(root = process.cwd()): Finding[] {
   const out: Finding[] = [];
-  const all = ROOTS.flatMap(r => files(path.join(root, r)));
+  const all = sourceFilesForLegacyRoots(root, ROOTS, { includeTests: true, includeGenerated: false, includeDeclarations: true })
+    .filter(file => /\.(ts|tsx)$/.test(file) && !/\.test\.tsx?$/.test(file))
+    .map(file => path.join(root, file));
   const sources = all.map(f => ({ f, sf: ts.createSourceFile(f, fs.readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true) }));
   const rel = (f: string) => path.relative(root, f).split(path.sep).join('/');
   const lineOf = (sf: ts.SourceFile, n: ts.Node) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
@@ -184,7 +187,9 @@ export interface FinancialFinding { kind: string; file: string; line: number; na
 
 export function scanFinancialIntegrity(root = process.cwd()): FinancialFinding[] {
   const findings: FinancialFinding[] = [];
-  const serverFiles = files(path.join(root, 'src/server'));
+  const serverFiles = allServerFiles(root, { includeTests: true, includeGenerated: false, includeDeclarations: true })
+    .filter(file => /\.(ts|tsx)$/.test(file) && !/\.test\.tsx?$/.test(file))
+    .map(file => path.join(root, file));
   for (const file of serverFiles) {
     const sf = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     const relative = path.relative(root, file).split(path.sep).join('/');

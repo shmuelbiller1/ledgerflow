@@ -103,7 +103,7 @@ test('#800: Reconcile help starts in the UI language and describes matching, not
 test('#828: the label and Israeli month how-tos open the promised report', async ({ page }) => {
   const main = page.locator('#main-content');
   for (const [title, name] of [
-    ['Tag lines with labels (property, project, location)', 'Profit by Label'],
+    ['Tag lines with labels (project, location, department)', 'Profit by Label'],
     ['Review an Israeli VAT month and PCN874 draft', 'Israel Month Journey'],
   ]) {
     await page.goto('/#help');

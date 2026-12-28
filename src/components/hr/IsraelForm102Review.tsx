@@ -4,9 +4,10 @@
  * Historical PayRun has no Israel-specific breakdown: each displayed field
  * must be entered from independently reviewed payroll documentation.
  */
+import { monthTitle } from '../../lib/monthTitle';
 import { useMemo, useState } from 'react';
 import type { PayRun } from '../../types';
-import { getLocalDateISO, formatCurrency } from '../../lib/utils';
+import { getLocalDateISO, formatCurrency, formatDate, formatDecimal } from '../../lib/utils';
 import { exactIlsCents, israel102Review, type Israel102ReviewRun } from '../../lib/tax/israel102Review';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
@@ -66,7 +67,7 @@ export function IsraelForm102Review({
         </div>
         <button type="button" aria-expanded={expanded} aria-controls="il102-review-body"
           onClick={() => setExpanded(value => !value)}
-          className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold">
+          className="btn-tonal min-h-11 px-3 text-xs font-semibold">
           {expanded ? t('israelForm102Review.closeReview') : t('israelForm102Review.reviewMonthlyTotals')}
         </button>
       </div>
@@ -87,12 +88,12 @@ export function IsraelForm102Review({
             </p>
           )}
           {posted.length === 0 && (
-            <p className="text-xs text-[var(--muted)]">{t('israelForm102Review.noProcessedPayRunsWere', { month })}</p>
+            <p className="text-xs text-[var(--muted)]">{t('israelForm102Review.noProcessedPayRunsWere', { month: monthTitle(month) })}</p>
           )}
           {posted.map(run => (
             <fieldset key={run.id} className="rounded-lg border border-[var(--line)] p-3 space-y-3">
               <legend className="px-1 font-semibold text-[var(--text)]">
-                {run.employeeCount === 1 ? fillNodes(t('israelForm102Review.1EmployeeOccurrence'), { date: <bdi>{run.date}</bdi> }) : fillNodes(t('israelForm102Review.employeeOccurrences'), { date: <bdi>{run.date}</bdi>, employeeCount: run.employeeCount })}
+                {run.employeeCount === 1 ? fillNodes(t('israelForm102Review.1EmployeeOccurrence'), { date: <bdi>{formatDate(run.date)}</bdi> }) : fillNodes(t('israelForm102Review.employeeOccurrences'), { date: <bdi>{formatDate(run.date)}</bdi>, employeeCount: run.employeeCount })}
               </legend>
               <p className="text-xs text-[var(--muted)]">{t('israelForm102Review.fourExactIlsAmountsTaken')}</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -100,9 +101,9 @@ export function IsraelForm102Review({
                   <label key={field.key} className="text-xs text-[var(--text)] space-y-1">
                     <span className="block">{field.label} (₪)</span>
                     <input type="text" inputMode="decimal"
-                      aria-label={t('israelForm102Review.payRun', { label: field.label, date: run.date })}
+                      aria-label={t('israelForm102Review.payRun', { label: field.label, date: formatDate(run.date) })}
                       value={drafts[run.id]?.[field.key] || ''}
-                      placeholder="0.00"
+                      placeholder={formatDecimal(0, 'ILS')}
                       onChange={event => update(run.id, field.key, event.target.value)}
                       className="input-field block w-full min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-mono" />
                   </label>

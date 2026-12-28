@@ -126,8 +126,7 @@ test('Support: a status that was not saved goes back to what it was', async t =>
   const ticket = { id: 'ticket-1', workspaceId: workspace.id, uid: 'test-user', subject: 'Question', status: 'open', createdAt: '2026-12-01T00:00:00Z', lastMessageAt: '2026-12-01T00:00:00Z' } as unknown as SupportTicket;
   useSupportStore.setState({ tickets: [ticket], messages: [], selectedTicketId: ticket.id });
   const said: string[] = [];
-  const realAlert = globalThis.alert;
-  globalThis.alert = window.alert = (m?: unknown) => { said.push(String(m)); };
+  t.mock.method(toast, 'error', (m?: unknown) => { said.push(String(m)); return ''; });
   t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes('/commands/support.status')) return json({ ok: false, message: 'not allowed' }, 403);
@@ -145,7 +144,6 @@ test('Support: a status that was not saved goes back to what it was', async t =>
     await waitFor(() => assert.equal(said.length, 3));
     assert.equal(status(), 'open');
   } finally {
-    globalThis.alert = window.alert = realAlert;
     useAuthStore.setState({ isAdmin: false });
     cleanup();
     await getSupabase().removeAllChannels();

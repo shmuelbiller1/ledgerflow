@@ -5,7 +5,7 @@ import type { Firestore } from '../db/firestore';
 import { logger } from '../utils/logger';
 import { fingerprintIngestInput, ingestExternalRecordViaCommand, type IngestExternalRecordInput } from './commandIngestion';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
-import { automationStopped } from '../../lib/scheduledWork';
+import { automationStopped, booksAtRest } from '../../lib/scheduledWork';
 import {
   getIntegrationCredentials,
   markConnectionReauthRequired,
@@ -60,6 +60,10 @@ export interface IntegrationSyncAdapter {
     pageSize: number;
     /** The books' currency (upper case), or '' when the workspace never set one. */
     bookCurrency?: string;
+    /** True during a preview: writes nothing, so an adapter may show records that depend on earlier records of the same pass. */
+    dryRun?: boolean;
+    /** Per-preview-call memory for adapters: created and dropped with one preview, never kept in module state. */
+    previewContext?: Map<string, unknown>;
   }): Promise<IntegrationSyncPage>;
   fetchEntity?(params: {
     db: Firestore;
@@ -236,9 +240,17 @@ async function refreshIfExpired(
   | { ok: false; connection: PublicIntegrationConnection }
 > {
   if (!decrypted.expired) return { ok: true, connection: decrypted.connection, credentials: decrypted.credentials };
-  const refreshed = adapter?.refreshCredentials
-    ? await adapter.refreshCredentials({ connection: decrypted.connection, credentials: decrypted.credentials }).catch(() => null)
-    : null;
+  let refreshed: IntegrationCredentialMaterial | null = null;
+  if (adapter?.refreshCredentials) {
+    try {
+      refreshed = await adapter.refreshCredentials({ connection: decrypted.connection, credentials: decrypted.credentials });
+    } catch (err) {
+      // Only a refused/revoked grant needs the person. A timeout, 5xx or network error is temporary:
+      // let the sync run fail and be retried later instead of marking the connection reauth_required.
+      if (!isOAuthReauthError(err)) throw err;
+      refreshed = null;
+    }
+  }
   if (!refreshed) {
     const connection = await markConnectionReauthRequired(db, wsId, connId, reauthReason, nowFn);
     return { ok: false, connection };
@@ -375,10 +387,12 @@ export async function previewIntegrationConnectionSync(
   let cursor = decrypted.connection.syncCursor;
   let pages = 0;
   let hasMore = false;
+  // One preview call owns this memory; it is dropped when the call returns, so no server keeps stale entries.
+  const previewContext = new Map<string, unknown>();
   for (let p = 0; p < maxPages; p++) {
     let page: Awaited<ReturnType<IntegrationSyncAdapter['pullPage']>>;
     try {
-      page = await adapter.pullPage({ db, connection: decrypted.connection, credentials: decrypted.credentials, cursor, pageSize, bookCurrency });
+      page = await adapter.pullPage({ db, connection: decrypted.connection, credentials: decrypted.credentials, cursor, pageSize, bookCurrency, dryRun: true, previewContext });
     } catch (err) {
       if (isOAuthReauthError(err)) return { kind: 'reauth_required', connection: decrypted.connection };
       throw err;
@@ -707,7 +721,8 @@ export async function sweepScheduledIntegrationSyncs(
       summary.scanned++;
       try {
         // only this nightly round waits while the owner stopped automatic work; a person can still collect by hand
-        if (automationStopped((await db.collection('workspaces').doc(conn.workspaceId).get()).data())) { summary.stopped++; continue; }
+        const workspace = (await db.collection('workspaces').doc(conn.workspaceId).get()).data();
+        if (automationStopped(workspace) || booksAtRest(workspace)) { summary.stopped++; continue; }
         const out = await runIntegrationConnectionSync(db, { workspaceId: conn.workspaceId, connectionId: conn.id, now: options.now });
         if (out.kind === 'completed') summary.synced++;
         else if (out.kind === 'busy') summary.busy++;

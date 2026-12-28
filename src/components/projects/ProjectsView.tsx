@@ -8,18 +8,18 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { RecordInlineField } from '../ui/RecordInlineField';
-import { ProjectInlineDetails } from './ProjectInlineDetails';
+import ProjectActivities from '../../areas/work/ui/ProjectActivities';
+import { ProjectInlineDetails } from '../../areas/work/ui/ProjectInlineDetails';
 import { BrainCircuit, Pencil, Plus, Search, FolderKanban, Trash2, Target, Users, BookOpen, DollarSign, BarChart3, Calendar, LayoutDashboard, List } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, minorToMajor, parseAmountToCents, formatCurrency } from '../../lib/utils';
-import { baseAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import AsyncButton from '../ui/AsyncButton';
-import ProjectPipeline from './ProjectPipeline';
+import ProjectPipeline from '../../areas/work/ui/ProjectPipeline';
 import { Labelled } from '../ui/Labelled';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
-import { projectTasksFromProject } from '../../lib/projectTemplates';
-import { splitRuleProblems, splitRulesSaveProblem, formatSplitPercentage } from '../../lib/projectSplitRules';
+import { projectTasksFromProject } from '../../areas/work/domain/projectTemplates';
+import { splitRuleProblems, splitRulesSaveProblem, formatSplitPercentage } from '../../areas/work/domain/projectSplitRules';
 import type { ProjectsModel } from './Projects';
 import { inBackground } from '../../lib/inBackground';
 import { percentWidthStyle, percentOf } from '../../lib/percentBar';
@@ -28,7 +28,7 @@ import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { stateWord } from '../../lib/stateWord';
 
-const ProjectProfitability = lazy(() => import('../ledger/ProjectProfitabilityView'));
+const ProjectProfitability = lazy(() => import('../../areas/work/ui/ProjectProfitabilityView'));
 function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>) {
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.currentWorkspaceId);
@@ -42,10 +42,10 @@ function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>)
   if (!health.ready) return pending;
   return <Suspense fallback={pending}>
     {partial && <p role="alert">{reportText('r.project-capped', 'Only part of the journal is loaded. Project figures and rankings are provisional.')}</p>}
-    <ProjectProfitability transactions={transactions.filter(t => t.workspaceId === workspace)} formatCurrency={formatCurrency} /></Suspense>;
+    <ProjectProfitability transactions={transactions.filter(t => t.workspaceId === workspace)} partial={partial} formatCurrency={formatCurrency} /></Suspense>;
 }
 
-export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors }: ProjectsModel) {
+export function ProjectsView({ canWrite, withOccurrenceKeys, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors }: ProjectsModel) {
   const words = useArea(projectsWords);
   const reportText = useReportText();
   const projectCurrency = useBookCurrency();
@@ -118,7 +118,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
       {activeSubTab !== 'profitability' && resultsState !== 'complete' && (
         <p role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text)]">
           {words(resultsState === 'waiting' ? 'projectsView.olderEntriesBeingAdded' : 'projectsView.olderEntriesMissing')}
-          {resultsState === 'partial' && <button type="button" onClick={retryResults} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold hover:bg-[var(--panel)]">{words('projectsView.tryAgain')}</button>}
+          {resultsState === 'partial' && <button type="button" onClick={retryResults} className="btn-tonal text-xs font-bold">{words('projectsView.tryAgain')}</button>}
         </p>
       )}
 
@@ -277,7 +277,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
                   </div>
 
                   <div className="space-y-2">
-                    {projectVendors.length > 0 ? projectVendors.map(vendor => (
+                    {projectVendors.length > 0 ? projectVendors.map(({ vendor, costCents }) => (
                       <div key={vendor.id} className="flex items-center justify-between p-3 bg-[var(--ink)] rounded-xl border border-[var(--line)]/60 hover:border-[var(--line)] transition-all">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-lg bg-[var(--contrast-bg)] flex items-center justify-center text-[var(--contrast-fg)] font-black text-xs shadow-3xs">
@@ -290,14 +290,9 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
                         </div>
                         <div className="text-right">
                           <p className="text-xs font-bold font-mono text-[var(--text)] col-span-1 tabular-nums">
-                            {formatCurrency(
-                              transactions.filter(t =>
-                                isPostable(t) && selectedProject && isProjectTx(t, selectedProject) &&
-                                (t.metadata?.vendorId === vendor.id || t.payee?.toLowerCase() === vendor.name.toLowerCase())
-                              ).reduce((sum, t) => sum + baseAbsoluteTotal(t, projectCurrency), 0), projectCurrency
-                            )}
+                            {formatCurrency(costCents, projectCurrency)}
                           </p>
-                          <p className="text-xs text-[var(--muted)] uppercase tracking-wider">{words('projectsView.settled')}</p>
+                          <p className="text-xs text-[var(--muted)] uppercase tracking-wider">{words('projectPipeline.spent')}</p>
                         </div>
                       </div>
                     )) : (
@@ -351,7 +346,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
                       {canWrite && <button
                         type="button"
                         onClick={() => { if (canWrite) void handleSaveProjectTemplate(selectedProject).catch(() => toast.error(words('projects.failedUpdateProject'))); }}
-                        className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                        className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                       >
                         {words('projectsView.saveAsTemplate')}
                       </button>}
@@ -382,6 +377,8 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
                       </ul>
                     )}
                   </div>
+
+                  <ProjectActivities project={selectedProject} canWrite={canWrite} onSave={onUpdate} />
 
                   <div className="mt-6 pt-4 border-t border-[var(--line)]">
                     <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 w-full min-h-11 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-xl font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-2 shadow-3xs cursor-pointer" type="button" disabled aria-describedby="brief-help" title={words('projectsView.projectBriefGenerationNotAvailable')} aria-label={words('projectsView.generateBrief')}>
@@ -424,7 +421,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
               <button
                 aria-label={words('projectsView.closeNewProjectDialog')}
                 onClick={closeNewProjectModal}
-                className="p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+                className="dialog-close p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
               >
                 <Plus aria-hidden="true" size={24} className="rotate-45" />
               </button>
@@ -537,7 +534,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
               <button
                 aria-label={words('projectsView.closeProjectConfigurationDialog')}
                 onClick={closeEditProjectModal}
-                className="p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+                className="dialog-close p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
               >
                 <Plus aria-hidden="true" size={24} className="rotate-45" />
               </button>

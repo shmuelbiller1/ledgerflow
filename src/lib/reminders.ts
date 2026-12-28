@@ -4,7 +4,7 @@
  * (src/server/services/reminderService.ts) emails each open invoice the next reminder it is due
  * for, at most one per invoice per day. Customers (or single invoices) can be excluded.
  */
-import { calculateAmountDue } from './documentMath';
+import { askableCents, openDueDay } from '../areas/sales/domain/heldBack';
 import { dayNumber } from './fiscalCalendar';
 import { parseDunningSchedule, type DunningStep } from './dunningLetters';
 
@@ -56,6 +56,8 @@ export interface ReminderInvoice {
   dueDate?: string;
   amountCents?: number;
   amountPaidCents?: number;
+  /** what the customer holds back until the work is done is not chased before its day (BI-07) */
+  retainageCents?: number;
   customerId?: string;
   /** read by the daily job to name the invoice it tells the team about (Y-27); no amounts are changed */
   number?: string;
@@ -82,10 +84,10 @@ export function remindersDue(
   if (!settings.enabled) return [];
   const out: ReminderDue[] = [];
   for (const inv of invoices) {
-    if (!OPEN.has(String(inv.status)) || !inv.dueDate || !/^\d{4}-\d{2}-\d{2}/.test(inv.dueDate)) continue;
+    if (!OPEN.has(String(inv.status)) || !inv.dueDate || !/^\d{4}-\d{2}-\d{2}$/.test(openDueDay(inv))) continue;
     if (inv.metadata?.noReminders || (inv.customerId && excludedCustomers.has(inv.customerId))) continue;
-    if (calculateAmountDue(inv) <= 0) continue;
-    const daysOverdue = dayNumber(today) - dayNumber(inv.dueDate.slice(0, 10));
+    if (askableCents(inv, today) <= 0) continue;
+    const daysOverdue = dayNumber(today) - dayNumber(openDueDay(inv));
     const sent = Number(inv.metadata?.remindersSent) || 0;
     if (sent >= settings.daysAfterDue.length || daysOverdue < settings.daysAfterDue[sent]) continue;
     if (typeof inv.metadata?.lastReminderAt === 'string' && inv.metadata.lastReminderAt.slice(0, 10) === today) continue;

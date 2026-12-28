@@ -6,7 +6,7 @@ import { X, Calendar, FileText, Building2, Trash2, Plus, ShieldAlert, Hash, Slid
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import { auth } from '../../firebase';
-import { amountStep, formatCurrency, formatDecimal, getLocalDateISO, parseAmountToCents, cn } from '../../lib/utils';
+import { formatDate, amountStep, formatCurrency, formatDecimal, getLocalDateISO, parseAmountToCents, cn } from '../../lib/utils';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { DimensionValueActions, InlineAddDimensionAxis } from '../common/DimensionValueActions';
 import { getLineDimension, extractUniqueDimensionPaths } from '../../lib/dimensionUtils';
@@ -25,10 +25,17 @@ import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import { fillNodes } from '../../locales/fillNodes';
 import { useArea } from '../../locales/useArea';
 import { transactionsWords } from '../../locales/areas/transactions';
+import { useUIStore } from '../../stores/useUIStore';
+import { entrySource } from '../../lib/entrySource';
+
+const OPEN_SOURCE = {
+  invoice: 'transactionEditModalView.openInvoice', bill: 'transactionEditModalView.openBill', payment: 'transactionEditModalView.openPayment',
+} as const;
 
 /** Presentation modal for editing or reversing a multi-line ledger transaction and its dimension labels. */
-export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
+export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, guessedPayee, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
   const t = useArea(transactionsWords);
+  const source = entrySource(transaction);
   const workspaceProjects = useLedgerStore(s => s.projects || []);
   const { label: enteredLabel, originText } = useEntryOriginText();
   // Manual journals created by JournalEntryModal store already-converted home
@@ -53,7 +60,12 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
     <AnimatePresence>
       <div {...dialogProps} className="fixed inset-0 z-[210] flex items-center justify-center p-4">
         {/* Backdrop overlay */}
-        <motion.div 
+        <motion.button
+          type="button"
+          role="button"
+          aria-label={t('splitEditor.close')}
+          aria-hidden="true"
+          tabIndex={-1}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -89,12 +101,13 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             </div>
 
             <button aria-label={t('splitEditor.close')} 
+              type="button"
               onClick={onClose} 
-              className="p-2 hover:bg-[var(--surface)] rounded-full transition-all text-[var(--faint)] hover:text-[var(--text)]"
+              className="dialog-close btn-quiet btn-icon min-h-0 min-w-0 p-2 rounded-full text-[var(--faint)] hover:text-[var(--text)]"
             ><X aria-hidden="true" size={18} /></button>
           </div>
 
-          {refreshError && <div role="status" className="px-6 py-3">{t('transactionEditModalView.couldNotRefreshEntryYour')} <button type="button" aria-label={t('transactionEditModalView.retryEntryRefresh')} onClick={onRetryRefresh}>{t('transactionEditModalView.tryAgain')}</button></div>}
+          {refreshError && <div role="status" className="px-6 py-3">{t('transactionEditModalView.couldNotRefreshEntryYour')} <button type="button" aria-label={t('transactionEditModalView.tryAgainEntryRefresh')} onClick={onRetryRefresh}>{t('transactionEditModalView.tryAgain')}</button></div>}
 
           {/* Form Content body */}
           <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-8">
@@ -121,6 +134,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   <p className="text-[var(--warn)]/90 leading-relaxed">
                     {t('transactionEditModalView.voidCreditInvoiceBillPayment')}
                   </p>
+                  {source && <button type="button" className="btn-tonal min-h-11" onClick={() => { onClose(); useUIStore.getState().openRecord(source); }}>
+                    {t(OPEN_SOURCE[source.type])}
+                  </button>}
                 </div>
               </div>
             )}
@@ -133,7 +149,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   <div className="text-xs space-y-1">
                     <p className="font-bold">{t('transactionEditModalView.periodLockedAbsoluteIntegrityPrinciple')}</p>
                     <p className="text-[var(--warn)]/90 leading-relaxed">
-                      {t('transactionEditModalView.transactionDatePriorLockDate', { date, lockDate: lockDate ?? '' })}
+                      {t('transactionEditModalView.transactionDatePriorLockDate', { date: formatDate(date), lockDate: formatDate(lockDate) })}
                     </p>
                   </div>
                 </div>
@@ -141,7 +157,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   <button
                     type="button"
                     onClick={() => setIsReverseMode(true)}
-                    className="px-3 py-1.5 bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] rounded-lg text-xs font-bold shrink-0 transition-colors shadow-sm"
+                    className="btn-quiet bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] border-[var(--warn)] px-3 py-1.5 text-xs font-bold shrink-0 shadow-sm"
                   >
                     {t('transactionEditModalView.reverseCorrect')}
                   </button>
@@ -231,7 +247,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   placeholder={t('transactionEditModalView.eGAmazonWebServices')}
                   className="input-field w-full px-4 py-2 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-[var(--line)]/10 focus:border-[var(--line)] focus:bg-[var(--surface)] outline-none transition-all text-xs font-semibold text-[var(--text)]"
                 />
-                <datalist id={`${formId}-payee-list`}>{payeeChoices.map(p => <option key={p} value={p} />)}</datalist>
+                <datalist id={`${formId}-payee-list`}>{payeeChoices.map(p => <option key={p} value={p} data-suggested={p.toLocaleLowerCase() === guessedPayee?.toLocaleLowerCase() ? 'true' : undefined} />)}</datalist>
               </div>
 
               <div className="space-y-1.5">
@@ -345,7 +361,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                           setIsFetchingRate(false);
                         }
                       }}
-                      className="text-xs font-bold text-[var(--pos)] hover:text-[var(--pos)] disabled:opacity-50 flex items-center gap-1"
+                      className="btn-quiet min-h-0 px-0 text-xs font-bold text-[var(--pos)] hover:text-[var(--pos)] disabled:opacity-50"
                     >
                       <RefreshCcw aria-hidden="true" size={12} className={isFetchingRate ? 'animate-spin' : ''} />
                       {t('transactionEditModalView.syncFromMarket')}
@@ -395,14 +411,14 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                            }
                         }
                       }}
-                      className="flex items-center gap-1 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] hover:bg-[var(--pos)]/10 border border-[var(--pos)]/30 text-xs uppercase tracking-widest font-black rounded-lg transition-all"
+                      className="btn-tonal min-h-0 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] hover:bg-[var(--pos)]/20 border border-[var(--pos)]/30 text-xs uppercase tracking-widest font-black"
                     >
                       {t('transactionEditModalView.convertTransfer')}
                     </button>
                     <button
                       type="button"
                       onClick={handleAddLine}
-                      className="flex items-center gap-1 px-3 py-1 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] text-xs font-bold rounded-lg transition-all"
+                      className="btn-primary min-h-0 px-3 py-1 text-xs font-bold"
                      aria-label={t('transactionEditModalView.addSplitVector')}>
                       <Plus aria-hidden="true" size={12} />
                       <span>{t('transactionEditModalView.addSplitVector')}</span>
@@ -474,7 +490,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                           aria-label={t('transactionEditModalView.removeDistributionLine', { idx: idx + 1 })}
                           type="button"
                           onClick={() => handleRemoveLine(idx)}
-                          className="p-1 px-2.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 hover:text-[var(--neg)] rounded-lg transition-all"
+                          className="btn-quiet btn-icon min-h-0 min-w-0 p-1 px-2.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 hover:text-[var(--neg)]"
                           title={t('transactionEditModalView.removeDistributionVector')}
                         >
                           <Trash2 aria-hidden="true" size={14} />
@@ -697,7 +713,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                       {!isLocked && (
                         <button aria-label={t('transactionEditModalView.removeAttachedDocument')}
                           onClick={() => setFileUrls(prev => prev.filter((_, index) => index !== i))}
-                          className="absolute top-1 right-1 p-1 bg-[var(--neg)]/80 hover:bg-[var(--neg)] text-[var(--on-neg)] rounded-md opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
+                          className="btn-danger btn-icon absolute top-1 right-1 min-h-0 min-w-0 bg-[var(--neg)]/80 hover:bg-[var(--neg)] text-[var(--on-neg)] rounded-md p-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                         >
                           <Trash2 aria-hidden="true" size={12} />
                         </button>
@@ -732,16 +748,18 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             <button
               onClick={onClose}
               type="button"
-              className="px-4 py-2 hover:bg-[var(--surface)] rounded-xl text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+              className="btn-quiet min-h-0 px-4 py-2 text-xs font-semibold"
              aria-label={t('entryLinks.cancel')}>
               {t('entryLinks.cancel')}
             </button>
             <AsyncButton
+              role="button"
+              variant={isReverseMode ? 'primary' : 'secondary'}
               onClick={handleSave}
               disabled={isLocked}
               loadingText={isReverseMode ? t('transactionEditModalView.postingReversalCorrection') : t('transactionEditModalView.recording')}
               className={cn(
-                "px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-50",
+                "px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:shadow-none",
                 isReverseMode 
                   ? "bg-[var(--brass)] text-[var(--on-brass)] hover:bg-[var(--brass-hover)] shadow-indigo-600/20" 
                   : "bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface)] shadow-zinc-800/15"

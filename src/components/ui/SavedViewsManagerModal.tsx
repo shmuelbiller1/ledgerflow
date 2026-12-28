@@ -230,7 +230,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
   return (
     <div {...overlayDialogProps} className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[90vh] bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-[var(--text)]">
+      <div className="relative w-full max-w-4xl max-h-[90vh] bg-[var(--panel)] border border-[var(--line)] rounded-xl shadow-2xl flex flex-col overflow-hidden text-[var(--text)]">
         
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)] bg-[var(--elevated)]/50">
@@ -249,7 +249,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
           <button
             type="button"
             onClick={requestClose}
-            className="p-2 text-[var(--muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--line)] transition-colors cursor-pointer"
+            className="dialog-close p-2 text-[var(--muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--line)] transition-colors cursor-pointer"
            aria-label={t('savedViewsManagerModal.closeSavedViewsDialog')}>
             <X aria-hidden="true" size={18} />
           </button>
@@ -726,7 +726,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
           <button
             type="button"
             onClick={requestClose}
-            className="px-4 py-1.5 font-semibold bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl hover:bg-[var(--line)]/50 transition-all cursor-pointer"
+            className="dialog-close px-4 py-1.5 font-semibold bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl hover:bg-[var(--line)]/50 transition-all cursor-pointer"
            aria-label={t('deepSearchBar.close')}>
             {t('deepSearchBar.close')}
           </button>

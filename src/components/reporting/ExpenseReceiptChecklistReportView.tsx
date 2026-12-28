@@ -9,7 +9,7 @@ import { LoadingState } from '../ui/LoadingState';
 import { loadAttachmentLinkIndex, type AttachmentLinkIndexRow } from '../../services/attachmentActions';
 import { receiptChecklist, receiptChecklistCsvRows, RECEIPT_CHECKLIST_CSV_HEADERS, type ReceiptChecklistSummary } from '../../lib/receiptChecklist';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
@@ -139,7 +139,7 @@ export function ExpenseReceiptChecklistPanel({
     {!periodValid && <p role="alert">{reportText('r.choose-a-valid-report-period', 'Choose a valid report period.')}</p>}
     {loading && <p role="status">{reportText('r.loading-expense-claims-and-linked-file-metadata', 'Loading expense claims and linked-file metadata…')}</p>}
     {partial && <p role="alert">{reportText('r.claim-or-attachment-history-is-capped-or-failed', 'Claim or attachment history is capped or failed to load. Results may be incomplete; attachment absence is marked missing only when linked-file metadata is complete, and CSV is unavailable until the loaded history is complete.')}</p>}
-    {attachmentError && onRetryAttachment && <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={onRetryAttachment}>{reportText('r.retry-attachment-metadata', 'Retry loading linked-file metadata')}</button>}
+    {attachmentError && onRetryAttachment && <button type="button" className="btn-tonal" onClick={onRetryAttachment}>{reportText('r.retry-attachment-metadata', 'Retry loading linked-file metadata')}</button>}
     {!attachmentIndexAvailable && !loading && <p role="note">{reportText('r.the-attachment-index-is-not-available-in-demo-of', 'The attachment index is not available in demo/offline mode. A receipt URL can still be shown, but no file is assumed missing.')}</p>}
 
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm" aria-label={reportText('r.receipt-checklist-summary', 'Receipt checklist summary')}>
@@ -156,13 +156,13 @@ export function ExpenseReceiptChecklistPanel({
     </div>}
 
     <div data-print-hide>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={exportRows} disabled={!report.rows.length || loading || partial || !attachmentIndexAvailable}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" onClick={exportRows} disabled={!report.rows.length || loading || partial || !attachmentIndexAvailable} aria-busy={loading}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50 align-top"
-        caption={(<>{reportText('r.expense-claims', 'Expense claims')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || t('expenseByEmployeeReportView.anyDate'), 1: to || t('expenseByEmployeeReportView.anyDate') })}` : ` ${reportText('r.in-the-loaded-history', 'in the loaded history')}`}{reportText('r.receipt-evidence-is-not-verified', '; receipt evidence is not verified')}</>)}
+        caption={(<>{reportText('r.expense-claims', 'Expense claims')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: formatDate(from) || t('expenseByEmployeeReportView.anyDate'), 1: formatDate(to) || t('expenseByEmployeeReportView.anyDate') })}` : ` ${reportText('r.in-the-loaded-history', 'in the loaded history')}`}{reportText('r.receipt-evidence-is-not-verified', '; receipt evidence is not verified')}</>)}
         rows={report.rows}
         rowKey={row => row.billId}
         captionClassName=""
@@ -172,7 +172,7 @@ export function ExpenseReceiptChecklistPanel({
         columns={[
           { header: reportText('r.employee', 'Employee'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.employeeName}</bdi> },
           { header: reportText('r.submitted-by', 'Submitted by'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.submittedBy || '—'}</bdi> },
-          { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.date || '—' },
+          { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.date) || '—' },
           { header: reportText('r.claim', 'Claim'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.billNumber}</bdi> },
           { header: reportText('r.claim-state', 'Claim state'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.state },
           { header: reportText('r.amount', 'Amount'), className: "py-1 px-2 text-right tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.amountCents, row.currency) },

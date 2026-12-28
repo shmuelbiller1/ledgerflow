@@ -5,7 +5,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { collection, getDocs, query, where } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import { discountMismatches } from '../../lib/discountMismatch';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv, csvMoneyForBook } from '../../lib/csvExport';
 import { useUIStore } from '../../stores/useUIStore';
 import type { InventoryItem, Invoice } from '../../types';
@@ -51,11 +51,11 @@ function ScopedDiscountMismatch({startDate='',endDate=''}: Props) {
   const moneyCell = csvMoneyForBook(currency);
   const exportCsv=()=>downloadCsv('Current_price_mismatches.csv',['Date','Invoice','Customer','Item','Currency','Invoice unit price','Expected unit price','Difference per unit','Comparison source'],report.rows.map(row=>[row.date,row.number,row.customer,row.item,row.currency,moneyCell(row.actualCents),moneyCell(row.expectedCents),moneyCell(row.differenceCents),row.source]));
   return <section aria-label={reportText('r.discount-mismatch-review', 'Discount mismatch review')} className="p-4 space-y-4 min-w-0"><h2>{reportText('r.discount-mismatch-review', 'Discount mismatch review')}</h2>
-    <p>{reportText('r.issued-invoice-unit-prices-for', 'Issued invoice unit prices for')} {startDate} {reportText('r.through-2', 'through')} {endDate}{reportText('r.compared-with-the-customer-s-current-price-list', ', compared with the customer’s current price list or the item’s current catalogue price. The existing list-price helper supplies the expected rate. Difference = invoice unit price − expected unit price; negative means the invoice price is lower.')}</p>
+    <p>{reportText('r.issued-invoice-unit-prices-for', 'Issued invoice unit prices for')} {formatDate(startDate)} {reportText('r.through-2', 'through')} {formatDate(endDate)}{reportText('r.compared-with-the-customer-s-current-price-list', ', compared with the customer’s current price list or the item’s current catalogue price. The existing list-price helper supplies the expected rate. Difference = invoice unit price − expected unit price; negative means the invoice price is lower.')}</p>
     <p>{reportText('r.this-is-a-current-price-review-not-proof-of-the', 'This is a current-price review, not proof of the discount agreed on the invoice date. Historical lists, separate item discount rules and document-wide discounts are not stored here. Credits, opening balances, drafts, voids and foreign-currency lines are outside this comparison. No prices, amounts or postings are changed.')}</p>
     {!snapshot&&<p role="status">{reportText('r.loaded-records-are-a-provisional-preview-refresh', 'Loaded records are a provisional preview. Refresh complete history before exporting.')}</p>}{snapshot&&<p>{reportText('r.complete-invoice-item-reads-retrieved', 'Complete invoice/item reads retrieved')} {snapshot.loadedAt}{reportText('r.current-price-lists-copied-when-refresh-started', '; current price lists copied when refresh started. These separate reads are not an atomic historical snapshot.')}</p>}
     {loading&&!snapshot&&<p role="status">{reportText('r.loading-preview', 'Loading preview…')}</p>}{report.problem&&<p role="alert">{report.problem}</p>}{error&&<p role="alert">{error}</p>}
-    <div className="flex flex-wrap gap-2"><button type="button" disabled={busy||!uid||guest||!workspaceId} onClick={()=>void refresh()} className="min-h-11 border rounded px-3">{busy?reportText('r.refreshing', 'Refreshing…'):reportText('r.refresh-complete-history', 'Refresh complete history')}</button><button type="button" disabled={!snapshot||busy||Boolean(error||report.problem)} onClick={exportCsv} className="min-h-11 border rounded px-3">{reportText('r.export-csv', 'Export CSV')}</button></div>
+    <div className="flex flex-wrap gap-2"><button type="button" disabled={busy||!uid||guest||!workspaceId} aria-busy={busy} onClick={()=>void refresh()} className="min-h-11 border rounded px-3">{busy?reportText('r.refreshing', 'Refreshing…'):reportText('r.refresh-complete-history', 'Refresh complete history')}</button><button type="button" disabled={!snapshot||busy||Boolean(error||report.problem)} aria-busy={busy} onClick={exportCsv} className="min-h-11 border rounded px-3">{busy?reportText('r.loading', 'Loading…'):reportText('r.export-csv', 'Export CSV')}</button></div>
     <p>{report.uncomparableLines} {reportText('r.issued-lines-cannot-be-compared-because-their-cu', 'issued lines cannot be compared because their currency, item reference or price is unavailable or invalid.')}</p>
     <ReportTableScroll><RowTable
         caption={reportText('r.current-price-mismatch-review', 'Current price mismatch review')}
@@ -65,7 +65,7 @@ function ScopedDiscountMismatch({startDate='',endDate=''}: Props) {
         rows={report.rows}
         rowKey={row => JSON.stringify([row.invoiceId, row.line])}
         columns={[
-          { header: reportText('r.date-2', 'Date'), headClassName: "", cell: row => row.date },
+          { header: reportText('r.date-2', 'Date'), headClassName: "", cell: row => formatDate(row.date) },
           { rowHeader: true, header: reportText('r.invoice-2', 'Invoice'), headClassName: "", cell: row => (
             <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'invoice', id: row.invoiceId })} className="min-h-11 underline"><bdi>{row.number}</bdi></button>
           ) },

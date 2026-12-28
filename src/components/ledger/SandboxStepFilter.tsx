@@ -20,7 +20,9 @@ export function StepFilterBar({ filter, steps, selected, disabled, onSelect }: {
   const rechecks = new Set(steps.filter(step => step.state === 'needs-recheck').map(step => step.id));
   const single = filter.matching.filter(step => rechecks.has(step)).length;
   const page = filter.shown.filter(step => selectable.has(step));
-  const all = filter.matching.filter(step => selectable.has(step));
+  // an email is sent as it was read, so those on other pages are left for their own page
+  const emails = new Set(steps.filter(step => step.command === 'invoice.email').map(step => step.id));
+  const all = filter.matching.filter(step => selectable.has(step) && (!emails.has(step) || filter.shown.includes(step)));
   const found = new Set(filter.matching);
   const hidden = [...selected].filter(step => !found.has(step)).length;
   const add = (ids: string[]) => onSelect([...new Set([...selected, ...ids])]);

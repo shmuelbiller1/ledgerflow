@@ -1,5 +1,7 @@
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
@@ -16,6 +18,7 @@ import {
 } from '../../../lib/priceListImport';
 import type { PriceList } from '../../../lib/priceLists';
 import { RowTable } from '../../ui/RowTable';
+import { importWords } from '../../../locales/areas/import-words';
 import { settingsImportWords } from '../../../locales/areas/settings-import';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
@@ -37,18 +40,27 @@ export default function PriceListImportView() {
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const isGuest = useAuthStore(s => s.isGuest);
   const localSample = isGuest && workspace?.id === SAMPLE_WORKSPACE_ID && guestReady();
-  const items = useLedgerStore(s => s.inventory) || [];
+  const inventory = useLedgerStore(s => s.inventory);
+  const items = useMemo(() => inventory || [], [inventory]);
   const failed = useDataNeedsStore(s => s.failed);
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant';
   const [text, setText] = useState('');
-  const [read, setRead] = useState<PriceListImportReadResult | null>(null);
+  // what was asked to be read; its answer is worked out again when the words of its problems arrive in the person's language
+  const [asked, setAsked] = useState<string | null>(null);
+  const problemWords = useArea(importWords);
   const [undoPlan, setUndoPlan] = useState<PriceListImportPlan | null>(null);
   const [busy, setBusy] = useState(false);
+  const savePending = useRef(false);
 
   const lists = useMemo(() => workspace?.priceLists || [], [workspace?.priceLists]);
   const home = workspace?.currency || openBooksCurrency();
   const itemName = (id: string) => items.find(i => i.id === id)?.name || id;
+
+  const read = useMemo<PriceListImportReadResult | null>(() => {
+    void problemWords; // the problems are sentences, written while reading
+    return asked === null ? null : readPriceListCsv(asked, items.filter(i => i.sku).map(i => ({ id: i.id, sku: i.sku })), home);
+  }, [asked, items, home, problemWords]);
 
   const plan = useMemo(() => {
     if (!read || !read.rows.length) return null;
@@ -70,10 +82,12 @@ export default function PriceListImportView() {
 
   const runRead = () => {
     setUndoPlan(null);
-    setRead(readPriceListCsv(text, items.filter(i => i.sku).map(i => ({ id: i.id, sku: i.sku })), home));
+    setAsked(text);
   };
 
   const save = async (next: PriceList[], done: string, undo?: PriceListImportPlan) => {
+    if (savePending.current) return;
+    savePending.current = true;
     const workspaceWroteTo = workspace.id;
     setBusy(true);
     try {
@@ -85,10 +99,11 @@ export default function PriceListImportView() {
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspaceWroteTo ? { ...w, priceLists: saved } : w)));
       toast.success(done);
       if (undo) setUndoPlan(undo);
-      if (undo) setRead(null); else setUndoPlan(null);
+      if (undo) setAsked(null); else setUndoPlan(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
+      savePending.current = false;
       setBusy(false);
     }
   };
@@ -108,7 +123,7 @@ export default function PriceListImportView() {
     <div className="space-y-2">
       <label className="flex flex-col gap-1 text-sm">{t('priceListImportView.csvTextChooseFileBelow')}
         <textarea aria-label={t('priceListImportView.csvImport')} rows={7} className="input-field border rounded p-2 bg-[var(--panel)] text-[var(--text)] font-mono text-xs"
-          placeholder={example} value={text} onChange={event => { setText(event.target.value); setRead(null); setUndoPlan(null); }} />
+          placeholder={example} value={text} onChange={event => { setText(event.target.value); setAsked(null); setUndoPlan(null); }} />
       </label>
       <input type="file" accept=".csv,text/csv,text/plain" aria-label={t('priceListImportView.chooseCsvFile')}
         className="text-sm" data-print-hide
@@ -120,13 +135,13 @@ export default function PriceListImportView() {
           const text = await file.text();
           if (!input.isConnected) return;
           setText(text);
-          setRead(null);
+          setAsked(null);
           setUndoPlan(null);
         }} />
       <div className="flex flex-wrap gap-3" data-print-hide>
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!text.trim() || busy}
-          onClick={runRead}>{t('priceListImportView.readFile')}</button>
-        {read?.problems.length ? <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]"
+        <button type="button" className="btn-tonal min-h-11" disabled={!text.trim() || busy} aria-busy={busy || undefined}
+          onClick={runRead} title={busy ? commonWords.t('loading') : undefined}>{t('priceListImportView.readFile')}</button>
+        {read?.problems.length ? <button type="button" className="btn-tonal"
           onClick={() => downloadCsv('price-list-import-problems', PROBLEM_CSV_HEADERS, read.problems.map(p => [p.line, p.message]))}>
           {t('priceListImportView.exportProblemsCsv')}</button> : null}
       </div>
@@ -179,7 +194,7 @@ export default function PriceListImportView() {
               ]}
             />
           </ReportTableScroll>
-          <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={busy || !canChange || (isGuest && !localSample)}
+          <button type="button" className="btn-tonal min-h-11" disabled={busy || !canChange || (isGuest && !localSample)} aria-busy={busy || undefined}
             onClick={() => plan && save(plan.lists, plan.createdLists ? t('priceListImportView.priceListsImportedPriceS', { pricesSet: plan.pricesSet, createdLists: plan.createdLists }) : t('priceListImportView.priceListsImportedPriceS2', { pricesSet: plan.pricesSet }), plan)}>
             {busy ? t('priceListImportView.saving') : t('priceListImportView.saveImport')}</button>
         </>}
@@ -187,7 +202,7 @@ export default function PriceListImportView() {
 
     {undoPlan && <div className="border rounded p-3 border-[var(--line)] space-y-2">
       <p className="text-sm">{undoPlan.createdLists ? t('priceListImportView.importSavedPriceSCreated', { pricesSet: undoPlan.pricesSet, createdLists: undoPlan.createdLists }) : t('priceListImportView.importSavedPriceSUndo', { pricesSet: undoPlan.pricesSet })}</p>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={busy || !canChange || (isGuest && !localSample)}
+      <button type="button" className="btn-tonal min-h-11" disabled={busy || !canChange || (isGuest && !localSample)} aria-busy={busy || undefined}
         onClick={() => save(undoPlan.previous, t('priceListImportView.importWasUndonePriceLists'))}>
         {busy ? t('priceListImportView.saving') : t('priceListImportView.undoImport')}</button>
     </div>}

@@ -10,8 +10,8 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
-import { assetRemindersDue, reminderText } from '../lib/assetReminders';
-import FixedAssetsView from '../components/assets/FixedAssetsView';
+import { assetRemindersDue, reminderText } from '../areas/assets/reads/assetReminders';
+import FixedAssetsView from '../areas/assets/ui/FixedAssetsView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getLocalDateISO } from '../lib/utils';
@@ -37,12 +37,12 @@ describe('When an asset is reminded about', () => {
 describe('The nightly reminders (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
   const ws = `ws_assetrem_${crypto.randomBytes(4).toString('hex')}`;
   let db: Firestore;
-  let job: typeof import('../server/services/assetReminderService');
+  let job: typeof import('../areas/assets/server/assetReminderService');
 
   before(async () => {
     process.env.DATABASE_URL = url;
     db = (await import('../server/db/firestore')).getDb();
-    job = await import('../server/services/assetReminderService');
+    job = await import('../areas/assets/server/assetReminderService');
     await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Reminder Co', timezone: 'UTC', members: ['owner-1', 'book-1', 'view-1'], roles: { 'book-1': 'bookkeeper', 'view-1': 'viewer' } });
     const asset = (id: string, fields: Record<string, unknown>) => db.collection('assets').doc(`${ws}_${id}`).set({ workspaceId: ws, uid: 'owner-1', status: 'active', purchasePriceCents: 100_000, ...fields });
     await asset('van', { name: 'Van', warrantyExpires: '2026-10-17' });

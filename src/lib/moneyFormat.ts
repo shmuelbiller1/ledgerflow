@@ -1,5 +1,6 @@
 import Decimal from 'decimal.js';
 import { currencyDigits, openBooksCurrency, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
+import { getIsoCurrency } from './isoCurrencyReference';
 import { readBrowserWorkspacePrefs } from './workspacePrefs';
 import { isPlainDecimal } from './textShape';
 import { startupWords } from '../locales/areas/startup';
@@ -160,7 +161,7 @@ function plainAmountText(val: string): string {
 }
 
 /** Whether the books' money locale (or the browser's) writes the decimal with a comma, as de-DE and fr-FR do. */
-function localeWritesDecimalComma(localeOverride?: string): boolean {
+export function localeWritesDecimalComma(localeOverride?: string): boolean {
   try {
     const wanted = localeOverride !== undefined ? localeOverride : readBrowserWorkspacePrefs()?.moneyDisplay?.locale;
     const locale = wanted && wanted.length <= 64 ? Intl.getCanonicalLocales(wanted)[0] : undefined;
@@ -237,7 +238,7 @@ export function readAmountCents(val: string | null | undefined, opts: { locale?:
   const text = val == null ? '' : String(val);
   if (!text.trim() || !isAmountText(text, { complete: true, locale: opts.locale, currency: opts.currency })) return null;
   const letters = plainAmountText(text).replace(/[A-Za-z]{1,3}(?=\s*\p{Sc})/gu, '').match(/[A-Za-z]+/g) || [];
-  if (letters.some(w => w.length !== 3)) return null;
+  if (letters.some(w => w.length !== 3 || !getIsoCurrency(w))) return null;
   try {
     // currency-fixed: the caller's, in opts
     return parseAmountToCents(text, opts);

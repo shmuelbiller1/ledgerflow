@@ -1,12 +1,16 @@
 import { AccountChoice } from '../ui/AccountChoice';
+import ExchangeRateInput from '../common/ExchangeRateInput';
 import React, { useRef, useMemo, useState } from 'react';
 import { operationIdFor } from '../../lib/serverAction';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { fitsPaymentAccount } from '../../lib/accountDefaults';
 import { advanceAccount } from '../../lib/advancePayments';
 import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import type { Estimate } from '../../types';
@@ -31,23 +35,32 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const currency = estimate.currency || workspace?.currency || openBooksCurrency();
   const accounts = useLedgerStore(s => s.accounts);
-  const bankAccounts = useMemo(() => (accounts || []).filter(a => !a.isArchived && resolveAccountRole(a) === 'cash'), [accounts]);
+  const bankAccounts = useMemo(() => (accounts || []).filter(a => !a.isArchived && fitsPaymentAccount(a)), [accounts]);
+  // a quote in another currency: the deposit is that money, at the rate of the day it came in
+  const home = workspace?.currency || openBooksCurrency(), foreign = currency !== home;
+  const [rate, setRate] = useState<number | undefined>();
+  const [rateSource, setRateSource] = useState<'typed' | 'last-used' | 'live' | 'books-on-date'>('typed');
+  const [rateTyped, setRateTyped] = useState(false);
+  useLedgerCollections('invoices');
+  const invoices = useLedgerStore(s => s.invoices);
   const depositsAccount = useMemo(() => advanceAccount(accounts || [], 'received', workspace?.defaultAccountMappings), [accounts, workspace]);
   // #114: the same payment retried after a lost reply is recorded once (server idempotency)
   const paymentOps = useRef(new Map<string, string>());
   const initialAmount = formatDecimal(Math.round(estimate.amountCents * 0.5), currency);
   const [initialDate] = useState(getLocalDateISO);
-  const defaultCashAccountId = bankAccounts[0]?.id || '';
+  const defaultCashAccountId = (bankAccounts.find(a => resolveAccountRole(a) === 'cash') || bankAccounts[0])?.id || '';
   const [amount, setAmount] = useState(initialAmount);
   const [date, setDate] = useState(initialDate);
   const [cashAccountId, setCashAccountId] = useState(defaultCashAccountId);
   const [method, setMethod] = useState('bank_transfer');
   const [saving, setSaving] = useState(false);
-  const dirty = amount !== initialAmount || date !== initialDate || cashAccountId !== defaultCashAccountId || method !== 'bank_transfer';
-  const requestClose = useGuardedClose(dirty, t('estimateDepositDialog.deposit'), onClose, true);
+  const dirty = rateTyped || amount !== initialAmount || date !== initialDate || cashAccountId !== defaultCashAccountId || method !== 'bank_transfer';
+  const guardedClose = useGuardedClose(dirty, t('estimateDepositDialog.deposit'), onClose, true);
+  const requestClose = () => { if (saving) return; guardedClose(); };
+  const rateNote = useSuggestedRate({ currency, homeCurrency: home, enabled: foreign && !rateTyped, docs: invoices || [], date, onRate: (found, from) => { setRate(found); setRateSource(from.source); } });
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const cents = readAmountCents(amount, { currency }) ?? 0; // MU-01: the estimate's minor units
-  const problem = cents <= 0 ? t('estimateDepositDialog.enterDeposit') : cents > estimate.amountCents ? t('estimateDepositDialog.moreThanEstimate') : !cashAccountId ? t('estimateDepositDialog.chooseBankAccountCameInto') : null;
+  const problem = cents <= 0 ? t('estimateDepositDialog.enterDeposit') : cents > estimate.amountCents ? t('estimateDepositDialog.moreThanEstimate') : !cashAccountId ? t('estimateDepositDialog.chooseBankAccountCameInto') : foreign && !rate ? t('estimateDepositDialog.enterRate') : null;
 
   const save = async () => {
     if (problem || saving) return;
@@ -56,6 +69,7 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
       const paymentBody = JSON.stringify({
           workspaceId, amountCents: cents, paymentDate: date, cashAccountId, paymentMethod: method,
           customerId: estimate.customerId, entityName: estimate.customerName || '', estimateId: estimate.id,
+          ...(foreign ? { paymentExchangeRate: rate, paymentRateSource: rateSource } : {}),
           // kept in the books, so the same words whatever language the screen is in
           memo: `Deposit for estimate ${estimate.number || estimate.id}`, allocations: [],
         });
@@ -81,7 +95,7 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('estimateDepositDialog.depositEstimate', { number: estimate.number || '' })}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('estimateDepositDialog.closeDeposit')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} aria-label={t('estimateDepositDialog.closeDeposit')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -101,6 +115,13 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
               ))}
             </div>
           </div>
+          {foreign && (
+            <div>
+              <label htmlFor="deposit-rate" className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('estimateDepositDialog.rate', { currency, home })}</label>
+              <ExchangeRateInput id="deposit-rate" rate={rate} onRate={typed => { setRateTyped(true); setRateSource('typed'); setRate(typed); }} size={`${field} font-mono text-right`} />
+              {rateNote && <p className="mt-1 text-xs text-[var(--muted)]">{rateNote}</p>}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('estimateDepositDialog.received')}</span>
@@ -123,8 +144,8 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
           </label>
           {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>
-            <button type="button" onClick={() => void save()} disabled={Boolean(problem) || saving}
+            <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving || undefined} className="px-3 py-2 text-[var(--muted)] link-affordance disabled:opacity-50">{t('estimateDepositDialog.cancel')}</button>
+            <button type="button" onClick={() => void save()} disabled={Boolean(problem) || saving} aria-busy={saving || undefined}
               className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
               {saving ? t('estimateDepositDialog.recording') : t('estimateDepositDialog.recordDeposit', { amount: formatCurrency(cents > 0 ? cents : 0, currency) })}
             </button>

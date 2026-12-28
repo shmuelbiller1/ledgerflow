@@ -7,6 +7,7 @@ import { algorithmPurpose } from '../../lib/algorithmPurpose';
 import { motion } from 'motion/react';
 import { X, Play, CheckCircle2, ListFilter, ArrowUpRight, Download, FileSpreadsheet, RotateCcw } from 'lucide-react';
 import AlgorithmChart from '../charts/AlgorithmChart';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { FINANCIAL_ALGORITHMS } from '../../lib/financial-algorithms';
@@ -62,6 +63,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
   const customers = useLedgerStore(state => state.customers || []);
   const projects = useLedgerStore(state => state.projects || []);
   const dimensionNodes = useLedgerStore(state => state.dimensionNodes || []);
+  const accountMappings = useAuthStore(state => state.getCurrentWorkspace()?.defaultAccountMappings);
   const baseCurrency = useLedgerStore(state => state.baseCurrency || openBooksCurrency());
   useLedgerCollections('bills', 'budgets', 'customers', 'employees', 'invoices', 'payments', 'projects', 'vendors');
   const reportingCurrency = baseCurrency;
@@ -106,11 +108,11 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
       reportPeriod.asOfDate,
       reportPeriod.period,
       reportingCurrency,
-      { invoices, bills, payments, vendors, employees, budgets, customers, projects, dimensionNodes }
+      { invoices, bills, payments, vendors, employees, budgets, customers, projects, dimensionNodes, accountMappings }
     );
 
     return algorithm.compute(ctx, params);
-  }, [algorithm, transactions, accounts, params, reportPeriod, invoices, bills, payments, vendors, employees, budgets, customers, projects, dimensionNodes, reportingCurrency]);
+  }, [algorithm, transactions, accounts, params, reportPeriod, invoices, bills, payments, vendors, employees, budgets, customers, projects, dimensionNodes, accountMappings, reportingCurrency]);
 
   // Derive dynamic table columns from rows
   const tableColumns = useMemo(() => {
@@ -187,7 +189,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                 </p>
              </div>
           </div>
-          <button aria-label={t('toolSandbox.close')} onClick={onClose} className="p-3 bg-[var(--surface)] dark:bg-[var(--surface)] text-[var(--muted)] rounded-xl transition-all cursor-pointer hover:bg-[var(--elevated)]"><X aria-hidden="true" size={16} /></button>
+          <button aria-label={t('toolSandbox.close')} onClick={onClose} className="dialog-close p-3 bg-[var(--surface)] dark:bg-[var(--surface)] text-[var(--muted)] rounded-xl transition-all cursor-pointer hover:bg-[var(--elevated)]"><X aria-hidden="true" size={16} /></button>
         </div>
 
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
@@ -380,7 +382,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                              onClose();
                              setActiveTab('transactions');
                            }}
-                           className="text-xs font-bold text-[var(--brass-text)] hover:underline flex items-center gap-1 cursor-pointer ml-2"
+                           className="text-xs font-bold text-[var(--brass-text)] link-affordance flex items-center gap-1 cursor-pointer ml-2"
                          >
                            {t('toolSandbox.viewLedgerGrid')} <ArrowUpRight aria-hidden="true" size={14} />
                          </button>

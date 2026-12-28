@@ -28,5 +28,6 @@ export function factSources(profiles: TaxProfiles | null | undefined, facts?: Fa
   return {
     books: [...(facts?.books || []), ...(profiles?.books ? profileFacts(profiles.books) : [])],
     labels,
+    ...(profiles?.family ? { family: profiles.family } : {}),
   };
 }

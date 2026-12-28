@@ -8,7 +8,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
-import StockHistoryDialog from '../components/inventory/StockHistoryDialog';
+import StockHistoryDialog from '../areas/stock/ui/StockHistoryDialog';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
 import { useLedgerStore } from '../stores/useLedgerStore';

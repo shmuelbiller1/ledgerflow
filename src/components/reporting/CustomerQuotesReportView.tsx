@@ -40,7 +40,7 @@ import {
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { runCommand } from '../../lib/runCommand';
 import { workspaceActionScope } from '../../lib/workspaceActionScope';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { EstimateSignLink } from '../sales/EstimateSignLink';
 import type { Customer, Estimate, RecurringTransaction } from '../../types';
 import { fill, useReportText } from './useReportText';
@@ -278,9 +278,10 @@ function CustomerQuotesContent() {
           type="button"
           onClick={() => { void exportCsv(); }}
           disabled={!quoteRows.length || loading || partial || exportingCsv}
+          aria-busy={loading || exportingCsv}
           className="min-h-11 px-3 py-1.5 rounded border text-sm disabled:opacity-50"
         >
-          {exportingCsv ? reportText('r.preparing-csv', 'Preparing CSV…') : reportText('r.download-csv', 'Download CSV')}
+          {loading ? reportText('r.loading', 'Loading…') : exportingCsv ? reportText('r.preparing-csv', 'Preparing CSV…') : reportText('r.download-csv', 'Download CSV')}
         </button>
       </div>
 
@@ -360,11 +361,11 @@ function CustomerQuotesContent() {
               },
               {
                 id: 'date', header: reportText('r.date-2', 'Date'), accessorFn: ({ r }) => r.date,
-                cell: ({ row: { original: { r } } }) => <div className="tabular-nums">{r.date}</div>,
+                cell: ({ row: { original: { r } } }) => <div className="tabular-nums">{formatDate(r.date)}</div>,
               },
               {
                 id: 'expiry', header: reportText('r.valid-until-2', 'Valid Until'), accessorFn: ({ r }) => r.expiryDate,
-                cell: ({ row: { original: { r } } }) => <div className="tabular-nums">{r.expiryDate || '—'}</div>,
+                cell: ({ row: { original: { r } } }) => <div className="tabular-nums">{formatDate(r.expiryDate) || '—'}</div>,
               },
               {
                 id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: ({ r }) => r.amountCents,
@@ -407,7 +408,7 @@ function CustomerQuotesContent() {
                           rows={6}
                           onFocus={(event) => event.currentTarget.select()}
                           className="input-field block min-h-11 w-64 max-w-full border rounded p-2 bg-[var(--panel)] text-[var(--text)]"
-                          value={`Hello ${r.customerName},\n\nFollowing up on quote ${r.number}.${r.state === 'expired' ? ` Its recorded validity ended${r.expiryDate ? ` on ${r.expiryDate}` : ''}; please contact us for an updated quote before accepting.` : r.expiryDate ? ` Its recorded validity runs through ${r.expiryDate}.` : ''}\n\nWould you like to discuss next steps?`}
+                          value={`Hello ${r.customerName},\n\nFollowing up on quote ${r.number}.${r.state === 'expired' ? ` Its recorded validity ended${r.expiryDate ? ` on ${r.expiryDate}` : ''}; please contact us for an updated quote before accepting.` : r.expiryDate ? ` Its recorded validity runs through ${formatDate(r.expiryDate)}.` : ''}\n\nWould you like to discuss next steps?`}
                         />
                       </label>
                     </ExpandableSection>
@@ -495,7 +496,7 @@ function CustomerQuotesContent() {
             <div className="border border-[var(--line)] rounded p-4 space-y-3 bg-[var(--panel)]">
               <h3 className="font-semibold text-base">{reportText('r.recurring-estimate-schedule', 'Recurring estimate schedule (')}{selectedEstimate.number})</h3>
               <p className="text-xs text-[var(--muted)]">
-                {reportText('r.each-repeat-is-a-new-draft-estimate-with-the-nex', 'Each repeat is a new draft estimate with the next number, made by the daily job on its date; nothing is sent. Shown: drafts due on or before')} {today} {reportText('r.validity-window', '(validity window:')} {recurringInfo.validityDays} {reportText('r.days', 'days).')}
+                {reportText('r.each-repeat-is-a-new-draft-estimate-with-the-nex', 'Each repeat is a new draft estimate with the next number, made by the daily job on its date; nothing is sent. Shown: drafts due on or before')} {formatDate(today)} {reportText('r.validity-window', '(validity window:')} {recurringInfo.validityDays} {reportText('r.days', 'days).')}
               </p>
               <div className="flex flex-wrap gap-3">
                 <label className="flex flex-col gap-1 text-sm">
@@ -514,7 +515,7 @@ function CustomerQuotesContent() {
                 {canRepeat && (
                   <button type="button" onClick={repeat} disabled={repeating || alreadyRepeating || schedulesUnknown || Boolean(recurringInfo.problem)} aria-busy={repeating}
                     className="self-end min-h-11 px-3 rounded border text-sm disabled:opacity-50">
-                    {alreadyRepeating ? reportText('r.already-repeating', 'Already repeating') : reportText('r.repeat-this-estimate', 'Repeat this estimate')}
+                    {repeating ? t('customerQuotesReportView.repeating') : alreadyRepeating ? reportText('r.already-repeating', 'Already repeating') : reportText('r.repeat-this-estimate', 'Repeat this estimate')}
                   </button>
                 )}
               </div>
@@ -523,14 +524,14 @@ function CustomerQuotesContent() {
               ) : (
                 <div className="space-y-2 text-sm">
                   <div>
-                    {reportText('r.first-draft-if-it-had-been-set-to-repeat-on', 'First draft if it had been set to repeat on')} {today} {reportText('r.a-schedule-saved-now-starts-from-today-s-date', '(a schedule saved now starts from today\'s date):')}{' '}
-                    <strong>{recurringInfo.nextOccurrence || reportText('r.none', 'None')}</strong>
+                    {reportText('r.first-draft-if-it-had-been-set-to-repeat-on', 'First draft if it had been set to repeat on')} {formatDate(today)} {reportText('r.a-schedule-saved-now-starts-from-today-s-date', '(a schedule saved now starts from today\'s date):')}{' '}
+                    <strong>{formatDate(recurringInfo.nextOccurrence) || reportText('r.none', 'None')}</strong>
                   </div>
                   <div>
                     {reportText('r.draft-quotes-due-now', 'Draft quotes due now:')} <strong>{recurringInfo.drafts.length}</strong>
                     {recurringInfo.drafts.length > 0 && (
                       <span className="text-[var(--muted)]">
-                        {' '}({recurringInfo.drafts.map(d => t('customerQuotesReportView.next', { dueDate: d.dueDate, nextOccurrence: d.nextOccurrence })).join('; ')})
+                        {' '}({recurringInfo.drafts.map(d => t('customerQuotesReportView.next', { dueDate: formatDate(d.dueDate), nextOccurrence: formatDate(d.nextOccurrence) })).join('; ')})
                       </span>
                     )}
                   </div>

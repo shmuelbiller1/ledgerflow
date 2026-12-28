@@ -18,7 +18,7 @@ function command(name: `${string}.${string}`, input: z.ZodType) {
   } };
 }
 const render = (commands: ReturnType<typeof command>[]) => renderCommandArtifacts({ registry: { list: () => commands } });
-const schemaFile = (name: string) => `src/lib/commandSchemas.generated/${name.replace('.', '_')}.ts`;
+const schemaFile = (name: string) => `src/generated/commands/schemas/${name.replace('.', '_')}.ts`;
 
 /** Evaluate the generated modules themselves, including their generated shared references. */
 function expandedSchema(artifacts: Record<string, string>, name: string): unknown {
@@ -33,7 +33,7 @@ function expandedSchema(artifacts: Record<string, string>, name: string): unknow
     });
     return module.exports;
   }
-  const shared = load(artifacts['src/lib/commandSchemas.generated/shared.ts']);
+  const shared = load(artifacts['src/generated/commands/schemas/shared.ts']);
   return JSON.parse(JSON.stringify(load(artifacts[schemaFile(name)], shared.COMMAND_SCHEMA_PARTS).COMMAND_INPUT_SCHEMA));
 }
 
@@ -68,9 +68,9 @@ test('legacy shared fragments remain shared when command removal leaves only one
   assert.notEqual(id, undefined, 'the independently chosen leaf has a compatibility ID');
   assert.ok(alone[schemaFile(first.name)].includes(`COMMAND_SCHEMA_PARTS.part${id}`));
   assert.equal(alone[schemaFile(first.name)], both[schemaFile(first.name)]);
-  assert.equal(alone['src/lib/commandManifests.generated/singleowner.ts'], both['src/lib/commandManifests.generated/singleowner.ts']);
+  assert.equal(alone['src/generated/commands/manifests/singleowner.ts'], both['src/generated/commands/manifests/singleowner.ts']);
   assert.equal(alone[schemaFile(second.name)], undefined);
-  assert.equal(alone['src/lib/commandManifests.generated/secondowner.ts'], undefined);
+  assert.equal(alone['src/generated/commands/manifests/secondowner.ts'], undefined);
   assertSchema(alone, first);
 });
 
@@ -85,7 +85,7 @@ test('new unique-to-shared promotion and removal preserve schema meaning and unr
   for (const definition of [first, second, unrelated]) assertSchema(shared, definition);
   for (const definition of [first, unrelated]) assertSchema(unique, definition);
   assert.equal(shared[schemaFile(unrelated.name)], unique[schemaFile(unrelated.name)]);
-  assert.equal(shared['src/lib/commandManifests.generated/untouched.ts'], unique['src/lib/commandManifests.generated/untouched.ts']);
+  assert.equal(shared['src/generated/commands/manifests/untouched.ts'], unique['src/generated/commands/manifests/untouched.ts']);
   assert.deepEqual(render([unrelated, first]), unique, 'removal and reversed insertion order exactly reconstruct unique output');
 });
 

@@ -10,6 +10,7 @@ import type { StatementChangeRow, StatementChangeSet } from '../../lib/statement
 import { changePercent } from '../../lib/statementChange';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import type { ReportLabelFilterValue } from '../../lib/reportLabelScope';
+import { formatDate } from '../../lib/utils';
 
 /** Where the entries behind a change come from. */
 export type ChangeEntrySource =
@@ -229,7 +230,7 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
                 {
                   header: reportText('r.entry-date', 'Date'),
                   className: 'py-1 font-mono whitespace-nowrap',
-                  cell: line => line.date,
+                  cell: line => formatDate(line.date),
                 },
                 {
                   header: reportText('r.entry', 'Entry'),
@@ -239,7 +240,7 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
                       {line.document ? (
                         <button
                           type="button"
-                          className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                          className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                           onClick={() => openRecord({ type: line.document!.type, id: line.document!.id })}
                         >
                           <bdi>{line.description || line.payee || reportText('r.entry-lower', 'entry')}</bdi>

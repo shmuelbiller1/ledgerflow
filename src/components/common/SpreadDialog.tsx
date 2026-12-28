@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency, minorToMajor, readAmountCents } from '../../lib/utils';
+import { formatCurrency, minorToMajor, readAmountCents, formatDate } from '../../lib/utils';
 import { convertMinorUnits, currencyDigits, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { DEFAULT_ACCOUNT_SLOTS, accountInUse } from '../../lib/accountDefaults';
 import { deferredRevenueAccount, documentLine, prepaidAccount, spreadPlan, spreadProblem } from '../../lib/prepaidSchedule';
@@ -50,7 +50,7 @@ const SIDE = {
     accountField: 'expenseAccountId', holdField: 'prepaidAccountId', path: 'bills',
     holdFits: (a: ChartAccount) => resolveAccountRole(a) === 'asset',
     findHold: prepaidAccount,
-    intro: (date: string) => contactsWords.t('spreadDialog.costGoesPrepaidBackExpense', { date }),
+    intro: (date: string) => contactsWords.t('spreadDialog.costGoesPrepaidBackExpense', { date: formatDate(date) }),
     get missing() { return contactsWords.t('spreadDialog.noPrepaidExpensesAccountYet'); },
   },
   invoice: {
@@ -58,7 +58,7 @@ const SIDE = {
     accountField: 'revenueAccountId', holdField: 'deferredAccountId', path: 'invoices',
     holdFits: (a: ChartAccount) => resolveAccountRole(a) === 'liability',
     findHold: deferredRevenueAccount,
-    intro: (date: string) => contactsWords.t('spreadDialog.incomeGoesDeferredRevenueEarned', { date }),
+    intro: (date: string) => contactsWords.t('spreadDialog.incomeGoesDeferredRevenueEarned', { date: formatDate(date) }),
     get missing() { return contactsWords.t('spreadDialog.noDeferredRevenueAccountYet'); },
   },
 };
@@ -144,7 +144,7 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
   const party = kind === 'bill' ? (doc.vendorName ? t('spreadDialog.from', { vendorName: doc.vendorName }) : '') : (doc.customerName ? t('spreadDialog.to', { customerName: doc.customerName }) : '');
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <form onSubmit={submit} className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
+      <form onSubmit={submit} className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
         <div>
           <h2 id={titleId} className="text-lg font-bold">{t('spreadDialog.spreadOverMonths2')}</h2>
           <p className="text-xs text-[var(--muted)]">
@@ -184,12 +184,12 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
           <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>
         ) : (
           <p className="text-sm" aria-live="polite">
-            {t(plan[plan.length - 1].amountCents !== plan[0].amountCents ? 'spreadDialog.monthLast' : 'spreadDialog.month', { amount: formatCurrency(plan[0].amountCents, currency), date: plan[0].date, date2: plan[plan.length - 1].date, amount2: formatCurrency(plan[plan.length - 1].amountCents, currency) })}
+            {t(plan[plan.length - 1].amountCents !== plan[0].amountCents ? 'spreadDialog.monthLast' : 'spreadDialog.month', { amount: formatCurrency(plan[0].amountCents, currency), date: formatDate(plan[0].date), date2: formatDate(plan[plan.length - 1].date), amount2: formatCurrency(plan[plan.length - 1].amountCents, currency) })}
           </p>
         )}
         <div className="flex justify-end gap-3">
-          <button type="button" onClick={guardedClose} className="px-3 py-2 text-sm text-[var(--muted)] hover:underline">{t('mergePartyDialog.cancel')}</button>
-          <button type="submit" disabled={Boolean(problem) || busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">
+          <button type="button" onClick={guardedClose} className="px-3 py-2 text-sm text-[var(--muted)] link-affordance">{t('mergePartyDialog.cancel')}</button>
+          <button type="submit" disabled={Boolean(problem) || busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
             {busy ? t('spreadDialog.spreading') : t('spreadDialog.spread')}
           </button>
         </div>

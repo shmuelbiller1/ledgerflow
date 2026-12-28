@@ -8,7 +8,7 @@
  * entries on the caller's transaction — re-checking the role and the period lock at commit, because the
  * prepare read only answers quickly and the workspace may have changed in between.
  */
-import { keepLockNames } from './lockedCompanyNames';
+import { keepLabelNames } from './lockedCompanyNames';
 import { workspaceIn } from '../db/oneSaving';
 import { FieldValue } from '../db/firestore';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
@@ -99,7 +99,7 @@ export async function migrateDimensionsInTransaction(
     : [];
   const freshById = new Map(freshDocs.map(snap => [snap.id, snap.data() as Record<string, unknown> | undefined]));
 
-  await keepLockNames(db, t, workspaceId, prepared.updatedNodes);
+  await keepLabelNames(db, t, workspaceId, prepared.updatedNodes);
   // then the writes
   for (const node of prepared.updatedNodes) {
     const docId = `${workspaceId}_${node.dimensionId}_${node.id}`;

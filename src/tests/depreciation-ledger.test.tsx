@@ -9,7 +9,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { depreciationLedger } from '../lib/depreciationLedger';
+import { depreciationLedger } from '../areas/assets/reads/depreciationLedger';
 import DepreciationLedgerReportView from '../components/reporting/DepreciationLedgerReportView';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
@@ -18,11 +18,11 @@ import { getSupabase } from '../lib/db/client';
 import type { FixedAsset, Transaction } from '../types';
 
 const asset = (id: string, name: string, extra: Partial<FixedAsset>) => ({
-  id, uid: 'u', workspaceId: 'w', name, purchaseDate: '2025-01-01', purchasePriceCents: 1_200_000, salvageValueCents: 0, usefulLifeYears: 5,
+  id, uid: 'u', workspaceId: 'component-workspace', name, purchaseDate: '2025-01-01', purchasePriceCents: 1_200_000, salvageValueCents: 0, usefulLifeYears: 5,
   depreciationMethod: 'straight-line', accumulatedDepreciationCents: 0, status: 'active', createdAt: '2025-01-01', ...extra,
 }) as FixedAsset;
 const run = (id: string, month: string, assets: Array<[string, number]>, extra: Partial<Transaction> = {}) => ({
-  id, date: `${month}-28`, status: 'completed', type: 'actual', lines: [],
+  id, workspaceId: 'component-workspace', date: `${month}-28`, status: 'completed', type: 'actual', lines: [],
   metadata: { type: 'depreciation-run', month, assets: assets.map(([assetId, amountCents]) => ({ assetId, amountCents })) }, ...extra,
 }) as unknown as Transaction;
 // the van came with 1,000.00 already depreciated; three runs, one of them undone
@@ -59,7 +59,7 @@ describe('Asset depreciation ledger', () => {
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-03-31' } });
     assert.match(screen.getByRole('rowheader', { name: /^Van/ }).parentElement!.textContent || '', new RegExp(String.raw`${moneyPattern(1200000)}${moneyPattern(120000)}${moneyPattern(40000)}${moneyPattern(160000)}${moneyPattern(1040000)}`));
     assert.match(screen.getByRole('rowheader', { name: 'Total' }).parentElement!.textContent || '', new RegExp(String.raw`${moneyPattern(1440000)}${moneyPattern(130000)}${moneyPattern(50000)}${moneyPattern(180000)}${moneyPattern(1260000)}`));
-    assert.match(screen.getByRole('rowheader', { name: /^Computer/ }).textContent || '', /disposed 2026-03-15/);
+    assert.match(screen.getByRole('rowheader', { name: /^Computer/ }).textContent || '', /disposed Mar 15, 2026/);
   });
 });
 

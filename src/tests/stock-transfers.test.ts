@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   STOCK_TRANSFERS_CSV_HEADERS, stockTransfersCsvRows, transferPairs,
-} from '../lib/stockTransfers';
+} from '../areas/stock/reads/stockTransfers';
 
 const stamp = '2026-10-05T10:00:00.000Z';
 const moves = [

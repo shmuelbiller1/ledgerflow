@@ -8,7 +8,7 @@ import React, { useState, useMemo, useId, useRef } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { createAccountTransfer, detectPotentialTransfers, TransferMatchCandidate } from '../../lib/transferEngine';
-import { amountStep, getLocalDateISO, formatCurrency, formatDecimal } from '../../lib/utils';
+import { amountStep, getLocalDateISO, formatCurrency, formatDecimal, formatDate } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
 import { useTimeout } from '../../hooks/useTimeout';
 import { ArrowRightLeft, Check, X, Sparkles, HelpCircle } from 'lucide-react';
@@ -53,6 +53,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   const [description, setDescription] = useState<string>('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [linking, setLinking] = useState<string | null>(null);
   const retryRef = useRef<{ fingerprint: string; operationId: string } | null>(null);
   const { setSafeTimeout } = useTimeout();
   const isDirty = !successMessage && (
@@ -78,16 +79,14 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
   if (!isOpen) return null;
 
+  const sameAccount = Boolean(fromAccountId) && fromAccountId === toAccountId;
   const handleCreateTransfer = async () => {
     if (saving) return;
     if (!fromAccountId || !toAccountId || !amount || Number.parseFloat(amount) <= 0) {
       return;
     }
 
-    if (fromAccountId === toAccountId) {
-      alert(t('transferModal.sourceDestinationAccountsMustBe'));
-      return;
-    }
+    if (sameAccount) return; // said under the field
 
     const fromAcc = accounts.find(a => a.id === fromAccountId);
     const toAcc = accounts.find(a => a.id === toAccountId);
@@ -144,9 +143,14 @@ export const TransferModal: React.FC<TransferModalProps> = ({
    * nets to zero, so the expense and the income they were booked to disappear. Saved through the
    * server (it only changed the screen before, and left the expense and income in place; L-181).
    */
+  const candidateKey = (candidate: TransferMatchCandidate) => JSON.stringify([candidate.outflowTx.id, candidate.inflowTx.id]);
   const handleMergeCandidate = async (candidate: TransferMatchCandidate) => {
-    const clearing = await transferClearingAccount();
-    if (!clearing) return false;
+    const key = candidateKey(candidate);
+    if (linking) return false;
+    setLinking(key);
+    try {
+      const clearing = await transferClearingAccount();
+      if (!clearing) return false;
     const transferDetails = { fromAccountId: candidate.fromAccount.id, toAccountId: candidate.toAccount.id };
     // #106: both halves in ONE server request, saved together or not at all (the batch route checks
     // every line, keeps totals and writes in a single transaction)
@@ -155,7 +159,6 @@ export const TransferModal: React.FC<TransferModalProps> = ({
       expectedUpdatedAt: tx.updatedAt,
       data: { lines: (tx.lines || []).map(l => (isCashAccount(accounts.find(a => a.id === l.accountId)) ? l : { ...l, accountId: clearing.id, accountName: clearing.name })), isTransfer: true, transferDetails },
     }));
-    try {
       await runCommand({
         path: '/api/v1/transactions/batch',
         method: 'POST',
@@ -166,6 +169,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
       return false;
+    } finally {
+      setLinking(null);
     }
   };
 
@@ -186,7 +191,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
             <ArrowRightLeft aria-hidden="true" className="w-4 h-4 text-[var(--text)]" />
             <h2 id={overlayTitleId} className="text-sm font-bold text-[var(--text)]">{bankText('transfer.title', 'Inter-Account Transfer')}</h2>
           </div>
-          <button onClick={requestClose} aria-label={bankText('transfer.close', 'Close transfer dialog')} className="p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
+          <button onClick={requestClose} aria-label={bankText('transfer.close', 'Close transfer dialog')} className="dialog-close p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
@@ -243,6 +248,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={bankText('transfer.to', 'To Account (Destination)')}>
                   <select
                     value={toAccountId}
+                    aria-invalid={sameAccount || undefined}
+                    aria-describedby={sameAccount ? 'transfer-same-account' : undefined}
                     onChange={e => setToAccountId(e.target.value)}
                     className="input-field w-full p-2.5 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-xs focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                   >
@@ -254,6 +261,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                     ))}
                   </select>
                 </Labelled>
+                {sameAccount && <p id="transfer-same-account" role="alert" className="text-xs text-[var(--neg)] mt-1">{t('transferModal.sourceDestinationAccountsMustBe')}</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -315,6 +323,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                   type="button"
                   onClick={handleCreateTransfer}
                   disabled={saving || !fromAccountId || !toAccountId || !amount || Number.parseFloat(amount) <= 0}
+                  aria-busy={saving}
                   className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
                 >
                   <Check aria-hidden="true" className="w-3.5 h-3.5" />
@@ -333,9 +342,9 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                   {bankText('transfer.none', 'No unmatched inter-account transfer pairs detected in the current ledger.')}
                 </div>
               ) : (
-                <div className="space-y-2 max-h-72 overflow-y-auto pe-1">
+                <div role="region" aria-label={bankText('transfer.tabSuggestions', 'Transfer Suggestions')} tabIndex={0} className="space-y-2 max-h-72 overflow-y-auto pe-1">{/* NOSONAR: S6845 — focusable scrollable candidate list */}
                   {candidates.map(cand => (
-                    <div key={JSON.stringify([cand.outflowTx.id, cand.inflowTx.id])} className="p-3 bg-[var(--surface)] border border-[var(--line)] rounded-lg flex items-center justify-between gap-3 text-xs">
+                    <div key={candidateKey(cand)} className="p-3 bg-[var(--surface)] border border-[var(--line)] rounded-lg flex items-center justify-between gap-3 text-xs">
                       <div>
                         <div className="font-semibold text-[var(--text)] flex items-center gap-1.5">
                           <span>{cand.fromAccount.name}</span>
@@ -343,15 +352,17 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                           <span>{cand.toAccount.name}</span>
                         </div>
                         <div className="text-xs text-[var(--muted)] mt-0.5">
-                          {formatCurrency(cand.amountCents, currentWorkspace?.currency)} • {cand.outflowTx.date}
+                          {formatCurrency(cand.amountCents, currentWorkspace?.currency)} • {formatDate(cand.outflowTx.date)}
                           {cand.dateDiffDays > 0 ? ` (+${cand.dateDiffDays} ${bankText('transfer.days', 'days')})` : ''}
                         </div>
                       </div>
                       <button
                         onClick={() => handleMergeCandidate(cand)}
-                        className="px-3 py-1.5 text-xs font-semibold bg-[var(--panel)] border border-[var(--line)] hover:bg-[var(--surface)] text-[var(--text)] rounded-md transition-colors whitespace-nowrap"
+                        disabled={linking === candidateKey(cand)}
+                        aria-busy={linking === candidateKey(cand)}
+                        className="px-3 py-1.5 text-xs font-semibold bg-[var(--panel)] border border-[var(--line)] hover:bg-[var(--surface)] text-[var(--text)] rounded-md transition-colors whitespace-nowrap disabled:opacity-50"
                       >
-                        {bankText('transfer.link', 'Link as Transfer')}
+                        {linking === candidateKey(cand) ? bankText('transfer.recording', 'Recording…') : bankText('transfer.link', 'Link as Transfer')}
                       </button>
                     </div>
                   ))}

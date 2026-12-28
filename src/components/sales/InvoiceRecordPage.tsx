@@ -1,14 +1,21 @@
 import { directionOf } from '../../lib/i18n/uiLanguage';
+import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useShownRecord } from '../../hooks/useShownRecord';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { Download, Eye, Mail, Pencil, RotateCcw, Trash2, ExternalLink } from 'lucide-react';
 import type { Customer, Invoice, Payment, Transaction } from '../../types';
 import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
 import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { daysOverdue } from '../../lib/aging';
+import { AskForPart } from '../../areas/sales/ui/AskForPart';
+import { LateFeeOffer } from '../../areas/sales/ui/LateFeeOffer';
+import { askableCents, HELD_BACK_DAY, heldBackCents, heldBackDay } from '../../areas/sales/domain/heldBack';
+import { emailReconcileWaited } from '../../areas/sales/domain/emailReconcile';
 import { calculateDueDate, isFixedTerm } from '../../lib/paymentTerms';
-import { formatCurrency, formatDate, getLocalDateISO, parseLocalDate, safeConfirm } from '../../lib/utils';
-import { differenceInDays } from 'date-fns/differenceInDays';
+import { formatCurrency, formatDate, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { approvalDetail, approvalStatus, holdsSending } from '../../lib/invoiceApproval';
 import { isPostable } from '../../lib/txFilters';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -41,6 +48,8 @@ interface InvoiceRecordPageProps {
   scopedLink?: boolean;
   onBack: () => void;
   onEdit: (invoice: Invoice) => void;
+  /** opens the form with a new invoice filled in, such as a late fee */
+  onPrepare?: (draft: Partial<Invoice>) => void;
   onSendEmail: (invoice: Invoice) => void;
   onReceivePayment: (invoice: Invoice) => void;
   onPreviewPdf: (invoice: Invoice) => void;
@@ -51,11 +60,23 @@ interface InvoiceRecordPageProps {
 
 type InvoiceWithOptionalNotes = Invoice & { notes?: string; transactionId?: string };
 
+interface EmailLogTrouble {
+  invoiceId: string;
+  id: string;
+  event: string;
+  recipient: string | null;
+  error: string | null;
+  timestamp: string | null;
+}
+
+type EmailLogEvent = { id?: string | null; event?: string; recipient?: string | null; error?: string | null; timestamp?: string | null };
+
 export default function InvoiceRecordPage({
   invoiceId,
   scopedLink = false,
   onBack,
   onEdit,
+  onPrepare,
   onSendEmail,
   onReceivePayment,
   onPreviewPdf,
@@ -85,7 +106,16 @@ export default function InvoiceRecordPage({
   const openRecord = useUIStore(s => s.openRecord);
   const approvalSettings = useAuthStore(s => s.getCurrentWorkspace()?.invoiceApproval);
   const homeCurrency = useBookCurrency();
-  const canEdit = useCurrentRole() !== 'viewer';
+  const role = useCurrentRole();
+  const canEdit = role !== 'viewer';
+  const canReconcileEmail = role === 'owner';
+  const [emailTrouble, setEmailTrouble] = useState<EmailLogTrouble | null>(null);
+  const [reconcileEvidence, setReconcileEvidence] = useState('');
+  const [reconcileError, setReconcileError] = useState('');
+  const [reconcileChoice, setReconcileChoice] = useState<'retry' | 'arrived' | null>(null);
+  const reconcileBusy = reconcileChoice !== null;
+  const [reconcileDoneFor, setReconcileDoneFor] = useState<string | null>(null);
+  const [emailLogVersion, setEmailLogVersion] = useState(0);
   const { updateEntity } = useEntityOperations();
   const draftCreditNoteFromInvoice = useDraftCreditNoteFromInvoice();
 
@@ -101,6 +131,31 @@ export default function InvoiceRecordPage({
     () => (invoice?.customerId ? (customers || []).find(c => c.id === invoice.customerId && (!scopedLink || c.workspaceId === workspaceId)) : undefined),
     [customers, invoice, scopedLink, workspaceId],
   );
+
+  const invoiceEmailLogId = invoice && invoice.status !== 'draft' && invoice.status !== 'void' ? invoice.id : '';
+  useEffect(() => {
+    if (!canReconcileEmail || !invoiceEmailLogId || !workspaceId || isGuest) return;
+    let cancelled = false;
+    runCommand<{ events?: EmailLogEvent[] }>({
+      path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/emails/log/${encodeURIComponent(invoiceEmailLogId)}`,
+      method: 'GET',
+    })
+      .then(data => {
+        if (cancelled) return;
+        const events = Array.isArray(data?.events) ? data.events : [];
+        const found = events.find((item): item is EmailLogEvent & { id: string; event: string } =>
+          typeof item.id === 'string' && item.id.startsWith('approved-')
+          && (item.event === 'ambiguous' || (item.event === 'sending' && emailReconcileWaited(item.timestamp, Date.now()))));
+        if (found) {
+          setEmailTrouble({ invoiceId: invoiceEmailLogId, id: found.id, event: found.event, recipient: found.recipient || null, error: found.error || null, timestamp: found.timestamp || null });
+          setReconcileDoneFor(null);
+        } else {
+          setEmailTrouble(null);
+        }
+      })
+      .catch(() => { if (!cancelled) setEmailTrouble(null); });
+    return () => { cancelled = true; };
+  }, [canReconcileEmail, invoiceEmailLogId, workspaceId, isGuest, emailLogVersion]);
 
   const relatedPayments = useMemo<Payment[]>(() => {
     if (!invoice) return [];
@@ -173,7 +228,7 @@ export default function InvoiceRecordPage({
   }
 
   if (!invoice && scopedLink && direct.status === 'loading') return <div className="p-4 sm:p-6"><LoadingState what={words('invoiceModal.invoice')} /></div>;
-  if (!invoice && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={words('invoiceRecordPage.invoiceUnavailable')} description={words('invoiceRecordPage.invoiceCouldNotBeChecked')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /><button type="button" onClick={direct.retry}>{words('invoiceRecordPage.tryAgain')}</button></div>;
+  if (!invoice && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={words('invoiceRecordPage.invoiceUnavailable')} description={words('invoiceRecordPage.invoiceCouldNotBeChecked')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /><button type="button" className="btn-tonal" onClick={direct.retry}>{words('invoiceRecordPage.tryAgain')}</button></div>;
   if (!invoice && scopedLink && capped && direct.status === 'idle') return <div className="p-4 sm:p-6"><EmptyState title={words('invoiceRecordPage.invoiceNotLoadedList')} description={words('invoiceRecordPage.invoiceListIncompleteSoRecord')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /></div>;
 
   if (!invoice) {
@@ -192,13 +247,38 @@ export default function InvoiceRecordPage({
   const invLabel = invoice.number ? words('invoiceModal.invoice2', { number: invoice.number }) : words('invoiceRecordPage.invoice2', { id: invoice.id });
   const currency = invoice.currency || homeCurrency;
   const amountDue = calculateAmountDue(invoice);
+  const held = heldBackCents(invoice);
   const isSettled = invoice.status === 'paid' || amountDue <= 0;
   const isDraft = invoice.status === 'draft';
   const isClosed = invoice.status === 'void' || invoice.status === 'cancelled' || (invoice.writtenOffCents || 0) > 0;
   const isSentOrOpen = !isDraft && !isClosed;
-  const isOverdue = isSentOrOpen && !isSettled && (invoice.status === 'overdue' || differenceInDays(parseLocalDate(getLocalDateISO()), parseLocalDate(invoice.dueDate)) > 0);
+  const isOverdue = isSentOrOpen && !isSettled && (daysOverdue(invoice, getLocalDateISO()) > 0 || (invoice.status === 'overdue' && askableCents(invoice, getLocalDateISO()) > 0));
   const apprState = approvalStatus(invoice, approvalSettings, homeCurrency);
   const blockedFromSending = holdsSending(invoice, approvalSettings, homeCurrency);
+
+  const reconcileEmail = async (sent: boolean) => {
+    if (!emailTrouble || !workspaceId || !invoice || reconcileBusy) return;
+    const evidence = reconcileEvidence.trim();
+    if (!evidence) return;
+    setReconcileChoice(sent ? 'arrived' : 'retry');
+    setReconcileError('');
+    try {
+      await runCommand({
+        path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/emails/invoices/${encodeURIComponent(invoice.id)}`,
+        method: 'POST',
+        body: { reconciliation: { claimId: emailTrouble.id, sent, evidence } },
+      });
+      setEmailTrouble(null);
+      setReconcileEvidence('');
+      setReconcileDoneFor(invoice.id);
+      setEmailLogVersion(v => v + 1);
+      toast.success(words('invoiceRecordPage.emailUnknownCleared'));
+    } catch (error) {
+      setReconcileError(commandErrorMessage(error, uiLanguageNow()) || words('invoiceRecordPage.emailUnknownFailed'));
+    } finally {
+      setReconcileChoice(null);
+    }
+  };
 
   // U-9 Step Path: Draft → Sent → Paid
   const steps: RecordStep[] = [
@@ -216,8 +296,9 @@ export default function InvoiceRecordPage({
   if (canEdit && !isClosed) {
     if (isDraft) {
       nextStepAction = {
-        label: words('invoiceRecordPage.sendInvoice'),
-        onClick: () => onSendEmail(invoice),
+        // a draft is not in the books and cannot be emailed: the editor makes it final and sends it in one step
+        label: words('invoiceRecordPage.checkAndSend'),
+        onClick: () => onEdit(invoice),
       };
     } else if (!isSettled) {
       nextStepAction = {
@@ -249,7 +330,7 @@ export default function InvoiceRecordPage({
     {
       id: 'status',
       label: words('invoiceModalOptionsAndFooter.status'),
-      value: invoice.status,
+      value: stateWord(invoice.status),
       tone: invoice.status === 'paid' ? 'positive' : isOverdue ? 'danger' : 'default',
     },
   ];
@@ -266,6 +347,58 @@ export default function InvoiceRecordPage({
   };
   const referenceSuggestions = pool(i => i.milestone);
   const memoSuggestions = pool(i => (i as Invoice & { notes?: string }).notes);
+  const activeTrouble = invoiceEmailLogId && emailTrouble?.invoiceId === invoiceEmailLogId ? emailTrouble : null;
+  const emailReconcileBanner = canReconcileEmail && activeTrouble ? (
+    <section role="alert" aria-labelledby="invoice-email-reconcile-title" className="p-4 rounded-xl border border-[var(--warn-line)] bg-[var(--warn-soft)] text-xs text-[var(--text)] space-y-3">
+      <div className="space-y-1">
+        <h2 id="invoice-email-reconcile-title" className="text-sm font-bold">{words('invoiceRecordPage.emailUnknownTitle')}</h2>
+        <p>
+          {words(activeTrouble.event === 'sending' ? 'invoiceRecordPage.emailUnknownSending' : 'invoiceRecordPage.emailUnknownAmbiguous', {
+            recipient: activeTrouble.recipient || words('invoiceModal.customer'),
+            date: formatDate(activeTrouble.timestamp ? activeTrouble.timestamp.slice(0, 10) : '') || words('invoiceRecordPage.system'),
+          })}
+        </p>
+        {activeTrouble.error && <p className="text-[var(--muted)]">{activeTrouble.error}</p>}
+      </div>
+      <div className="space-y-2">
+        <label htmlFor="invoice-email-reconcile-evidence" className="block font-semibold">{words('invoiceRecordPage.emailUnknownEvidence')}</label>
+        <textarea
+          id="invoice-email-reconcile-evidence"
+          value={reconcileEvidence}
+          maxLength={1000}
+          rows={2}
+          placeholder={words('invoiceRecordPage.emailUnknownEvidencePlaceholder')}
+          onChange={event => { setReconcileEvidence(event.target.value); setReconcileError(''); }}
+          className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]"
+        />
+        {reconcileError && <p role="alert" className="text-[var(--neg)]">{reconcileError}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn-tonal"
+            disabled={reconcileBusy || !reconcileEvidence.trim()}
+            aria-busy={reconcileChoice === 'retry' || undefined}
+            onClick={() => void reconcileEmail(false)}
+          >
+            {reconcileChoice === 'retry' ? words('invoiceRecordPage.emailUnknownWorking') : words('invoiceRecordPage.emailUnknownTryAgain')}
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={reconcileBusy || !reconcileEvidence.trim()}
+            aria-busy={reconcileChoice === 'arrived' || undefined}
+            onClick={() => void reconcileEmail(true)}
+          >
+            {reconcileChoice === 'arrived' ? words('invoiceRecordPage.emailUnknownWorking') : words('invoiceRecordPage.emailUnknownItArrived')}
+          </button>
+        </div>
+      </div>
+    </section>
+  ) : canReconcileEmail && reconcileDoneFor === invoice.id ? (
+    <div role="status" className="p-3 rounded-xl border border-[var(--pos-line)] bg-[var(--pos-soft)] text-xs text-[var(--text)]">
+      {words('invoiceRecordPage.emailUnknownCleared')}
+    </div>
+  ) : null;
 
   return (
     <RecordPage
@@ -294,11 +427,17 @@ export default function InvoiceRecordPage({
       }
       steps={isClosed ? undefined : steps}
       nextStepAction={nextStepAction}
-      banner={<>{dataNotice}{apprState !== 'off' && apprState !== 'not_needed' && (
-        <div role="status" className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-xs text-[var(--text)]">
-          {approvalDetail(apprState, approvalSettings, invoice.approval, currency)}
+      banner={
+        <div className="space-y-3">
+          {dataNotice}
+          {emailReconcileBanner}
+          {apprState !== 'off' && apprState !== 'not_needed' && (
+            <div role="status" className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-xs text-[var(--text)]">
+              {approvalDetail(apprState, approvalSettings, invoice.approval, currency)}
+            </div>
+          )}
         </div>
-      )}</>}
+      }
       metrics={metrics}
       secondaryActions={
         <>
@@ -306,7 +445,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => onEdit(invoice)}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+              className="btn-tonal"
             >
               <Pencil aria-hidden="true" size={14} />
               <span>{words('invoiceRecordPage.editInvoice')}</span>
@@ -316,7 +455,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => onSendEmail(invoice)}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+              className="btn-tonal"
             >
               <Mail aria-hidden="true" size={14} />
               <span>{words('invoiceEmailDialog.email2')}</span>
@@ -325,7 +464,7 @@ export default function InvoiceRecordPage({
           <button
             type="button"
             onClick={() => onPreviewPdf(invoice)}
-            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+            className="btn-tonal"
           >
             <Eye aria-hidden="true" size={14} />
             <span>{words('invoiceModalOptionsAndFooter.previewPdf')}</span>
@@ -333,7 +472,7 @@ export default function InvoiceRecordPage({
           <button
             type="button"
             onClick={() => onDownloadPdf(invoice)}
-            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+            className="btn-tonal"
           >
             <Download aria-hidden="true" size={14} />
             <span>{words('invoiceModalOptionsAndFooter.downloadPdf')}</span>
@@ -342,7 +481,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => void draftCreditNoteFromInvoice(invoice)}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+              className="btn-tonal"
             >
               <RotateCcw aria-hidden="true" size={14} />
               <span>{words('invoiceRecordPage.draftCreditNote')}</span>
@@ -356,7 +495,7 @@ export default function InvoiceRecordPage({
                   onVoid(invoice);
                 }
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30"
+              className="btn-danger"
             >
               <Trash2 aria-hidden="true" size={14} />
               <span>{words('invoiceRecordPage.void')}</span>
@@ -399,6 +538,21 @@ export default function InvoiceRecordPage({
                 className="font-semibold text-[var(--text)]"
               />
             </div>
+            {held > 0 && <div>
+              <p className="text-xs text-[var(--muted)] mb-1">{words('heldBack.onInvoice', { amount: formatCurrency(held, currency) })}</p>
+              <InlineEdit
+                kind="date"
+                value={heldBackDay(invoice)}
+                display={heldBackDay(invoice) ? words('heldBack.dueOn', { date: formatDate(heldBackDay(invoice)) }) : words('heldBack.setDay')}
+                label={words('heldBack.dayOf', { invLabel })}
+                canEdit={canEditDue}
+                validate={v => (invoice.date && v && String(v) < invoice.date.slice(0, 10) ? words('invoiceRecordPage.dueDateBeforeInvoiceDate') : null)}
+                onSave={v => updateEntity('invoices', invoice.id, { metadata: { ...invoice.metadata, [HELD_BACK_DAY]: String(v) } }, words('heldBack.daySaved'))}
+                className="font-semibold text-[var(--text)]"
+              />
+            </div>}
+            {isSentOrOpen && !isSettled && <AskForPart invoice={invoice} invLabel={invLabel} currency={currency} canEdit={canEditDue} />}
+            {onPrepare && <LateFeeOffer invoice={invoice} currency={currency} canEdit={canEdit} onPrepare={onPrepare} />}
             <div>
               <p className="text-xs text-[var(--muted)] mb-1">{words('invoiceRecordPage.milestoneReference')}</p>
               <InlineEdit
@@ -437,7 +591,7 @@ export default function InvoiceRecordPage({
                   <button
                     type="button"
                     onClick={() => onOpenCustomer(customer.id)}
-                    className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                    className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                   >
                     <bdi>{customer.name}</bdi>
                     <ExternalLink aria-hidden="true" size={12} />
@@ -452,7 +606,7 @@ export default function InvoiceRecordPage({
                   <button
                     type="button"
                     onClick={() => openRecord({ type: 'transaction', id: linkedTx.id })}
-                    className="inline-flex min-h-11 items-center gap-1 font-mono font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                    className="inline-flex min-h-11 items-center gap-1 font-mono font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                   >
                     <span>{linkedTx.description || linkedTx.id}</span>
                     <ExternalLink aria-hidden="true" size={12} />
@@ -528,7 +682,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => onEdit(invoice)}
-              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
             >
               {words('invoiceRecordPage.editLinesTax')}
             </button>

@@ -74,7 +74,7 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
           {COVERAGE_KINDS.map(k => <option key={k} value={k}>{kindName[k]}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
+      <button type="button" className="btn-tonal" disabled={!rows.length}
         onClick={() => downloadCsv(`rule-coverage-${asOf || 'all-dates'}`, [...RULE_COVERAGE_CSV_HEADERS, 'Capability'], ruleCoverageCsvRows(shown).map(row => [...row, taxCapabilityCsvValue('rule-pack-coverage')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
@@ -126,7 +126,7 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
         </li>)}
       </ul>
       <p className="text-xs text-[var(--muted)]">
-        {reportText('r.read-the-same-way-this-screen-reads-them-on', 'Read the same way this screen reads them on')} {asOf}: {'אילת, Eilat, eilat, Tel Aviv'.split(', ').map(name => <span key={name} className="me-3"><bdi>{name}</bdi> → <code>{ilVatAreaKeyFor(name) || reportText('r.ordinary', 'ordinary')}</code></span>)}
+        {reportText('r.read-the-same-way-this-screen-reads-them-on', 'Read the same way this screen reads them on')} {formatDate(asOf)}: {'אילת, Eilat, eilat, Tel Aviv'.split(', ').map(name => <span key={name} className="me-3"><bdi>{name}</bdi> → <code>{ilVatAreaKeyFor(name) || reportText('r.ordinary', 'ordinary')}</code></span>)}
       </p>
     </ExpandableSection>
 

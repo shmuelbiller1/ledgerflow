@@ -33,6 +33,7 @@ export function MilestoneSchedule({ estimate, milestones, canWrite, onPick, onSa
   const problem = editing ? milestonesProblem(draft) : null;
 
   const save = async () => {
+    if (busy || problem) return;
     setBusy(true);
     try {
       const list = draft.map(m => ({ id: m.id, label: m.label.trim(), percent: m.percent, ...(m.due ? { due: m.due } : {}), ...(m.invoicedAt ? { invoicedAt: m.invoicedAt } : {}) }));
@@ -52,14 +53,14 @@ export function MilestoneSchedule({ estimate, milestones, canWrite, onPick, onSa
             <input aria-label={t('milestoneSchedule.milestoneName', { i: i + 1 })} value={m.label} disabled={Boolean(m.invoicedAt)} onChange={e => set(i, { label: e.target.value })} placeholder={t('milestoneSchedule.halfway')} className={['input-field', field].filter(Boolean).join(' ')} />
             <input aria-label={t('milestoneSchedule.milestonePercentage', { i: i + 1 })} inputMode="decimal" value={m.percentText} disabled={Boolean(m.invoicedAt)} onChange={e => set(i, { percentText: e.target.value })} className={`input-field ${field} w-16 text-right`} />%
             <input aria-label={t('milestoneSchedule.milestoneDate', { i: i + 1 })} type="date" value={m.due || ''} disabled={Boolean(m.invoicedAt)} onChange={e => set(i, { due: e.target.value || undefined })} className={['input-field', field].filter(Boolean).join(' ')} />
-            {m.invoicedAt ? <span className="text-xs text-[var(--muted)]">{t('milestoneSchedule.invoiced')}</span> : <button type="button" onClick={() => setEditing(list => list && list.filter((_, j) => j !== i))} className="text-xs text-[var(--neg)] hover:underline">{t('milestoneSchedule.removeMilestone', { i: i + 1 })}</button>}
+            {m.invoicedAt ? <span className="text-xs text-[var(--muted)]">{t('milestoneSchedule.invoiced')}</span> : <button type="button" onClick={() => setEditing(list => list && list.filter((_, j) => j !== i))} className="text-xs text-[var(--neg)] link-affordance">{t('milestoneSchedule.removeMilestone', { i: i + 1 })}</button>}
           </div>
         ))}
-        <button type="button" onClick={() => setEditing(list => [...(list || []), { id: newId(), label: '', percent: 0, percentText: '' }])} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('milestoneSchedule.addMilestone')}</button>
+        <button type="button" onClick={() => setEditing(list => [...(list || []), { id: newId(), label: '', percent: 0, percentText: '' }])} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">{t('milestoneSchedule.addMilestone')}</button>
         {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
         <div className="flex gap-2">
-          <button type="button" disabled={Boolean(problem)} onClick={() => void save()} className="rounded bg-[var(--brass)] px-2.5 py-1 text-xs font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('milestoneSchedule.saveMilestones')}</button>
-          <button type="button" onClick={() => setEditing(null)} className="text-xs text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>
+          <button type="button" disabled={Boolean(problem) || busy} aria-busy={busy || undefined} onClick={() => void save()} className="btn-primary">{busy ? t('milestoneSchedule.saving') : t('milestoneSchedule.saveMilestones')}</button>
+          <button type="button" onClick={() => setEditing(null)} className="btn-quiet">{t('estimateDepositDialog.cancel')}</button>
         </div>
       </fieldset>
     );
@@ -73,8 +74,8 @@ export function MilestoneSchedule({ estimate, milestones, canWrite, onPick, onSa
         </ul>
       )}
       <div className="flex flex-wrap gap-3">
-        {next && <button type="button" onClick={() => onPick(next)} className="font-semibold text-[var(--pos)] hover:underline">{fillNodes(t('milestoneSchedule.invoiceNextMilestone'), { label: <bdi>{next.label}</bdi>, percent: next.percent })}</button>}
-        {canWrite && <button type="button" onClick={() => setEditing(milestones.map(m => ({ ...m, percentText: String(m.percent) })))} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{milestones.length ? t('milestoneSchedule.changeMilestones') : t('milestoneSchedule.setMilestones')}</button>}
+        {next && <button type="button" onClick={() => onPick(next)} className="font-semibold text-[var(--pos)] link-affordance">{fillNodes(t('milestoneSchedule.invoiceNextMilestone'), { label: <bdi>{next.label}</bdi>, percent: next.percent })}</button>}
+        {canWrite && <button type="button" onClick={() => setEditing(milestones.map(m => ({ ...m, percentText: String(m.percent) })))} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">{milestones.length ? t('milestoneSchedule.changeMilestones') : t('milestoneSchedule.setMilestones')}</button>}
       </div>
     </div>
   );

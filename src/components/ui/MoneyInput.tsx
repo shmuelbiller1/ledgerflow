@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { amountStep, minorToMajor, readAmountCents } from '../../lib/utils';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
+import { isSum, sumCents } from '../../lib/amountExpression';
 
 interface MoneyInputProps {
   /** The amount in minor units of `currency` (cents, yen units, fils). */
@@ -18,6 +19,8 @@ interface MoneyInputProps {
   ariaLabel?: string;
   /** Called after a finished amount is accepted (Enter or leaving the field). */
   onCommit?: () => void;
+  /** Enter on a finished amount: where a list of rows goes on. */
+  onEnter?: () => void;
   className?: string;
   disabled?: boolean;
   /** An invalid state coming from outside the field (a form's own validation). */
@@ -26,6 +29,8 @@ interface MoneyInputProps {
   ariaDescribedBy?: string;
   /** Show an empty box (and `placeholder`) when the amount is zero, e.g. journal debit/credit cells. */
   emptyWhenZero?: boolean;
+  /** Called when the typed text stops or starts being a finished, accepted amount. */
+  onInvalidChange?: (invalid: boolean) => void;
 }
 
 /**
@@ -58,17 +63,22 @@ export function MoneyInput({
   min,
   ariaLabel,
   onCommit,
+  onEnter,
   className,
   disabled,
   invalid,
   ariaDescribedBy,
   emptyWhenZero = false,
+  onInvalidChange,
 }: MoneyInputProps) {
   const [text, setText] = useState(() => editText(value, currency, emptyWhenZero));
   const [accepted, setAccepted] = useState(() => editText(value, currency, emptyWhenZero));
   const [badText, setBadText] = useState(false);
   const [prevProps, setPrevProps] = useState({ value, currency, emptyWhenZero });
   const [lastEmitted, setLastEmitted] = useState<number | null>(null);
+  const onInvalidRef = useRef(onInvalidChange);
+  useEffect(() => { onInvalidRef.current = onInvalidChange; }, [onInvalidChange]);
+  useEffect(() => { onInvalidRef.current?.(badText); }, [badText]);
 
   // An external change (an item picked, a template loaded, the currency switched) refreshes the
   // field, while a prop update echoing the value this input just emitted leaves the typed text
@@ -102,7 +112,8 @@ export function MoneyInput({
     }
     // "12." is still being typed: not a finished amount
     if (/[.,]$/.test(raw)) return false;
-    const minorUnits = readAmountCents(raw, { currency });
+    // "1200/12" counts as its answer (P-1): the total follows as it is typed, the box shows it when it is left
+    const minorUnits = readAmountCents(raw, { currency }) ?? sumCents(raw, currency);
     if (minorUnits === null) return false;
     if (min !== undefined && minorUnits < min) return false;
     if (raw === accepted) return true; // already committed: don't commit twice
@@ -111,6 +122,14 @@ export function MoneyInput({
     onChange(minorUnits);
     onCommit?.();
     return true;
+  };
+
+  const showAnswer = () => {
+    const cents = isSum(text) ? sumCents(text, currency) : null;
+    if (cents === null) return;
+    const answer = editText(cents, currency, emptyWhenZero);
+    setText(answer);
+    setAccepted(answer);
   };
 
   return (
@@ -135,22 +154,27 @@ export function MoneyInput({
         setText(next);
         // A finished amount is committed as it is typed (the line totals follow immediately);
         // a partial or malformed text is left alone and committed — or reverted — on leave.
-        if (!accept(next)) setBadText(readAmountCents(next, { currency }) === null && next !== '');
+        if (!accept(next)) {
+          const parsed = readAmountCents(next, { currency }) ?? sumCents(next, currency);
+          setBadText(next !== '' && !isSum(`${next}1`) && (parsed === null || (min !== undefined && parsed < min)));
+        }
       }}
       onBlur={() => {
         if (!accept(text)) {
           // a partial or malformed amount is not committed: show the last good value
           setText(editText(value, currency, emptyWhenZero));
           setBadText(true);
-        }
+        } else showAnswer();
       }}
       onKeyDown={event => {
         if (event.key === 'Enter') {
-          event.preventDefault();
+          // Ctrl/⌘+Enter goes on to save the dialog
+          if (!event.ctrlKey && !event.metaKey) event.preventDefault();
           if (!accept(text)) {
             setText(editText(value, currency, emptyWhenZero));
             setBadText(true);
-          }
+          } else if (isSum(text)) showAnswer(); // a sum shows its answer first; the next Enter goes on
+          else if (!event.ctrlKey && !event.metaKey) onEnter?.();
         }
       }}
     />

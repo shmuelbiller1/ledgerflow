@@ -38,12 +38,12 @@ export default function ProductTour() {
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-[90] flex items-end justify-center bg-black/30 p-4 sm:items-center">
-      <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-xl space-y-3">
+      <div className="w-full max-w-md rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-xl space-y-3">
         <p className="text-xs text-[var(--muted)]">{t('productTour.step', { step: step + 1, count: TOUR_STEPS.length })}</p>
         <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{current.title}</h2>
         <p className="text-sm text-[var(--text)]">{current.text}</p>
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-          <button type="button" onClick={close} className="text-sm text-[var(--muted)] hover:underline">{t('productTour.skipTour')}</button>
+          <button type="button" onClick={close} className="text-sm text-[var(--muted)] link-affordance">{t('productTour.skipTour')}</button>
           <div className="flex gap-2">
             {current.page && (
               <button type="button" onClick={() => goToPage(current.page!)} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)]">{t('productTour.showMe')}</button>

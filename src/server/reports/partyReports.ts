@@ -1,8 +1,9 @@
 import type { Invoice, Bill, Payment, CreditNote, VendorCredit, Customer, Vendor } from "../../types";
 import { getDateInTimezoneISO, getLocalDateISO } from "../../lib/calendarDate";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
-import { calculateAmountDue } from "../../lib/documentMath";
+import { calculateAmountDue, depositAppliedCents } from "../../lib/documentMath";
 import { creditsTaken, paymentCounted, paymentsTaken, type PartySettlements } from "../../lib/partySettlements";
+import { partyTitles } from '../../areas/reports/domain/partyOfEntry';
 
 /** Invoice statuses treated as issued for customer balance and party statement reporting. */
 export const INVOICE_IS_ISSUED = new Set<Invoice['status']>([
@@ -39,15 +40,35 @@ export function toBaseCents(
 /**
  * What is open on a document, in the books' currency, as the books hold it: a payment takes its converted part off the
  * converted total, so the rest is the total less the settled part and not the rest converted by itself (a cent apart).
- * `openCents` is the open amount in the document's own currency, when it is another than today's.
+ * When the document says what its payment records cleared in the books (`settledByRecordsBaseCents`), that figure is
+ * used, so a foreign document paid in several parts agrees with the books to the cent instead of one per extra part.
+ * `openCents` is the open amount in the document's own currency, when it is another than today's; `clearedBaseCents`
+ * is what the books cleared of it for that open amount, when the caller has the settlement rows (a pack on a past day).
  */
 export function openBaseCents(
-  doc: { amountCents?: number; amountPaidCents?: number; depositCents?: number; exchangeRate?: number; currency?: string | null },
+  doc: {
+    amountCents?: number; amountPaidCents?: number; depositCents?: number; exchangeRate?: number; currency?: string | null;
+    settledByRecordsCents?: number; settledByRecordsBaseCents?: number;
+  },
   baseCurrency: string | null | undefined,
   openCents = calculateAmountDue(doc),
+  clearedBaseCents?: number,
 ): number {
   const total = doc.amountCents || 0;
-  return toBaseCents(total, doc.exchangeRate, doc.currency, baseCurrency) - toBaseCents(total - openCents, doc.exchangeRate, doc.currency, baseCurrency);
+  // nothing is open in the document's own currency: never a smallest unit left over from rounding
+  if (openCents === 0 && clearedBaseCents === undefined) return 0;
+  const totalBase = toBaseCents(total, doc.exchangeRate, doc.currency, baseCurrency);
+  if (clearedBaseCents !== undefined) return totalBase - clearedBaseCents;
+  if (openCents === calculateAmountDue(doc) && typeof doc.settledByRecordsBaseCents === 'number' && Number.isFinite(doc.settledByRecordsBaseCents)) {
+    const paid = Math.max(0, doc.amountPaidCents || 0);
+    const records = Math.max(0, Math.min(paid, doc.settledByRecordsCents ?? 0));
+    const withDocument = Math.max(0, paid - records);
+    const cleared = toBaseCents(depositAppliedCents(doc), doc.exchangeRate, doc.currency, baseCurrency)
+      + toBaseCents(withDocument, doc.exchangeRate, doc.currency, baseCurrency)
+      + Math.max(0, doc.settledByRecordsBaseCents);
+    return totalBase - cleared;
+  }
+  return totalBase - toBaseCents(total - openCents, doc.exchangeRate, doc.currency, baseCurrency);
 }
 
 export interface CustomerBalanceSummaryRow {
@@ -226,7 +247,7 @@ export function computeTransactionsByCustomer(
   const base = requireBaseCurrency(baseCurrency);
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
-  const customerMap = new Map(customers.map(c => [c.id, c.name]));
+  const customerMap = partyTitles(customers);
   const list: PartyTransactionRow[] = [];
 
   // 1. Invoices (issued only, non-draft, non-void)
@@ -234,7 +255,7 @@ export function computeTransactionsByCustomer(
     if (!INVOICE_IS_ISSUED.has(inv.status)) continue;
     const docDate = inv.date || '';
     if (docDate && (docDate < start || docDate > end)) continue;
-    const customerName = inv.customerName || customerMap.get(inv.customerId) || 'Unknown Customer';
+    const customerName = customerMap.get(inv.customerId) || inv.customerName || 'Unknown Customer';
     list.push({
       id: inv.id,
       date: docDate,
@@ -251,7 +272,7 @@ export function computeTransactionsByCustomer(
     if (cn.status === 'void' || cn.status === 'draft') continue;
     const docDate = cn.date || '';
     if (docDate && (docDate < start || docDate > end)) continue;
-    const customerName = cn.customerName || customerMap.get(cn.customerId) || 'Unknown Customer';
+    const customerName = customerMap.get(cn.customerId) || cn.customerName || 'Unknown Customer';
     list.push({
       id: cn.id,
       date: docDate,
@@ -268,7 +289,7 @@ export function computeTransactionsByCustomer(
     if (pay.status === 'void' || pay.status === 'draft' || pay.direction === 'made') continue;
     const docDate = pay.date || '';
     if (docDate && (docDate < start || docDate > end)) continue;
-    const customerName = pay.contactName || customerMap.get(pay.contactId) || 'Customer Payment';
+    const customerName = customerMap.get(pay.contactId) || pay.contactName || 'Customer Payment';
     list.push({
       id: pay.id,
       date: docDate,
@@ -295,7 +316,7 @@ export function computeTransactionsByVendor(
   const base = requireBaseCurrency(baseCurrency);
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
-  const vendorMap = new Map(vendors.map(v => [v.id, v.name]));
+  const vendorMap = partyTitles(vendors);
   const list: PartyTransactionRow[] = [];
 
   // 1. Bills (issued only, non-draft, non-void)
@@ -303,7 +324,7 @@ export function computeTransactionsByVendor(
     if (!BILL_IS_ISSUED.has(bill.status)) continue;
     const docDate = bill.date || '';
     if (docDate && (docDate < start || docDate > end)) continue;
-    const vendorName = bill.vendorName || vendorMap.get(bill.vendorId) || 'Unknown Vendor';
+    const vendorName = vendorMap.get(bill.vendorId) || bill.vendorName || 'Unknown Vendor';
     list.push({
       id: bill.id,
       date: docDate,
@@ -320,7 +341,7 @@ export function computeTransactionsByVendor(
     if (vc.status === 'void' || vc.status === 'draft') continue;
     const docDate = vc.date || '';
     if (docDate && (docDate < start || docDate > end)) continue;
-    const vendorName = vc.vendorName || vendorMap.get(vc.vendorId) || 'Unknown Vendor';
+    const vendorName = vendorMap.get(vc.vendorId) || vc.vendorName || 'Unknown Vendor';
     list.push({
       id: vc.id,
       date: docDate,
@@ -337,7 +358,7 @@ export function computeTransactionsByVendor(
     if (pay.status === 'void' || pay.status === 'draft' || pay.direction === 'received') continue;
     const docDate = pay.date || '';
     if (docDate && (docDate < start || docDate > end)) continue;
-    const vendorName = pay.contactName || vendorMap.get(pay.contactId) || 'Supplier Payment';
+    const vendorName = vendorMap.get(pay.contactId) || pay.contactName || 'Supplier Payment';
     list.push({
       id: pay.id,
       date: docDate,

@@ -1,5 +1,5 @@
 import { roundConverted } from '../../lib/currencyMinorUnits';
-import { isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { isPurchaseTaxAccount, isSalesTaxAccount, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { Bill } from '../../types';
@@ -120,7 +120,12 @@ export async function postBillLedger(
   // BM-04: minor units of the document's currency → minor units of the books' (¥ has none, KWD three)
   const rate = documentMinorRate(billData, workspaceId, context);
   const amount = roundConverted(rawAmount * rate);
-  if (amount <= 0) { if (entityMutation) { await postTxsServerApi([], workspaceId, entityMutation, context); } return; }
+  if (amount <= 0) {
+    // corrected down to nothing: what stood in the books for it is taken back, as for a void
+    if (billData.prepaidSchedule?.id) throw new Error('This bill is spread over months: undo the spread first (Purchases → Undo spread)');
+    if (txsToPost.length > 0 || entityMutation) await postTxsServerApi(txsToPost, workspaceId, entityMutation, context);
+    return;
+  }
 
   const billNum = billData.number || billId;
   const vendor = billData.vendorName || 'Vendor';
@@ -135,7 +140,7 @@ export async function postBillLedger(
     accounts,
     mappings,
     ['tax paid', 'input tax', 'tax asset', 'tax', 'tax expense'],
-    a => (a.type === 'asset' || a.type === 'expense' || a.type === 'liability') && a.name.toLowerCase().includes('tax'),
+    isPurchaseTaxAccount,
     'Tax Paid'
   ) : null;
 
@@ -208,7 +213,7 @@ export async function postBillLedger(
         accounts,
         mappings,
         ['tax payable', 'sales tax', 'tax liability'],
-        a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes'),
+        isSalesTaxAccount,
       ) || taxAccount;
       settlementLines.push(
         { ...ownTaxLine(taxAccount), amountCents: selfAssessed, exchangeRate: rate },
@@ -395,7 +400,7 @@ export async function postBillLedger(
       accounts,
       mappings,
       ['tax payable', 'sales tax', 'tax liability'],
-      a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes')
+      isSalesTaxAccount
     ) || taxAccount;
     // BUG-05: both sides are shared over the bill's labels, like its other tax. The accounts are left out of the weights:
     // tax that is part of the cost may post to an account the bill's own lines use, and would then be passed over.

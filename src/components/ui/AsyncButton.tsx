@@ -85,7 +85,8 @@ export default function AsyncButton({
       ) : null}
       
       {size !== 'icon' && (
-        <span>{isPending && loadingText ? loadingText : children}</span>
+        // callers may put an icon beside the words: it stays on the same line, with the button's own gap
+        <span className="inline-flex items-center gap-[inherit]">{isPending && loadingText ? loadingText : children}</span>
       )}
     </button>
   );

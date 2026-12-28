@@ -184,3 +184,22 @@ describe('each branch gets its own part of a credit back, to the cent', () => {
     assert.equal(out.locationId, 'South');
   });
 });
+
+describe('an account that is said to be a loan or equipment never takes the tax or a deposit its name mentions (CE-01)', () => {
+  const chart = [
+    { ...account('loan', 'Tax loan', 'liability', 'Debt'), subtype: 'loan' }, { ...account('till', 'Tax printer', 'asset', 'Other'), subtype: 'fixed_asset' },
+    { ...account('advance', 'Bank advance', 'liability', 'Debt'), subtype: 'loan' }, account('held', 'Customer deposits', 'liability', 'Other'), ...accounts];
+  const on = async (post: (context: LedgerPostContext) => Promise<unknown>) => (await lines(async c => { await post(c); }, { accounts: chart })).map(([id]) => id);
+
+  test('an invoice, a bill and both credits, and Settings names the same accounts', async () => {
+    const sold = { number: 'I-5', date: '2026-09-10', status: 'pending', currency: 'EUR', amountCents: 110_00, taxVersion: 2, taxAmountCents: 10_00, items: [{ id: 'a', description: 'Goods', quantity: 1, amountCents: 100_00, accountId: 'sales' }] } as unknown as Invoice;
+    const bought = { number: 'B-5', date: '2026-09-10', status: 'pending', currency: 'EUR', amountCents: 110_00, taxVersion: 2, taxAmountCents: 10_00, splits: [{ accountId: 'fuel', amountCents: 100_00 }] } as unknown as Bill;
+    assert.ok((await on(c => postInvoiceLedger('i5', sold, ws, 'u1', undefined, c))).includes('tax'));
+    assert.ok((await on(c => postCreditNoteLedger('c5', { ...note, invoiceId: undefined }, ws, 'u1', undefined, c))).includes('tax'));
+    const bill = await on(c => postBillLedger('b5', bought, ws, 'u1', undefined, c));
+    const back = await on(c => postVendorCreditLedger('v5', { date: '2026-09-20', status: 'open', currency: 'EUR', amountCents: 44_00, taxVersion: 2, taxAmountCents: 4_00 } as Partial<VendorCredit>, ws, 'u1', undefined, c));
+    const named = (key: string) => DEFAULT_ACCOUNT_SLOTS.find(slot => slot.key === key)!.automatic(chart)?.id;
+    assert.deepEqual([named('tax payable'), named('customer deposits')], ['tax', 'held']);
+    for (const ids of [bill, back]) assert.ok(ids.includes(named('tax paid')!) && !ids.includes('loan') && !ids.includes('till'), String(ids));
+  });
+});

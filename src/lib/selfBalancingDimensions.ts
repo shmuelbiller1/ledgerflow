@@ -4,6 +4,7 @@ import { canonicalJson, sha256Hex } from './auditHashChain';
 import { getLineDimension } from './dimensionUtils';
 import { labelRole } from './labelRoles';
 import { isPostable, lineAmount } from './txFilters';
+import { clearingLine, halfId, otherHalfId } from '../areas/reports/domain/intercompanyDeal';
 import { convertMinorUnits } from './currencyMinorUnits';
 
 /**
@@ -288,7 +289,7 @@ export function buildSelfProvingEliminations(
       const day = String(tx.date || '').slice(0, 10);
       if (day && day > cutoff) continue;
       if (reversedAsOf(tx)) continue;
-      txById.set(tx.id, { workspaceId: bucket.workspaceId, bucketCurrency: bucket.currency, tx });
+      txById.set(halfId(tx), { workspaceId: bucket.workspaceId, bucketCurrency: bucket.currency, tx });
       if (tx.metadata?.isIntercompany) {
         intercompanyTxs.push({ workspaceId: bucket.workspaceId, bucketCurrency: bucket.currency, tx });
       }
@@ -300,9 +301,7 @@ export function buildSelfProvingEliminations(
 
   const clearingLineOf = (entry: { bucketCurrency?: string; tx: Transaction }): { accountId: string; accountName: string; amountCents: number } => {
     const { tx } = entry;
-    const line =
-      (tx.lines || []).find(l => (l.accountName || '').toLowerCase().includes('intercompany') || (l.description || '').toLowerCase().includes('due ')) ||
-      tx.lines?.[0];
+    const line = clearingLine(tx);
     return {
       accountId: String(line?.accountId || 'intercompany_clearing'),
       accountName: String(line?.accountName || 'Intercompany Clearing'),
@@ -327,7 +326,7 @@ export function buildSelfProvingEliminations(
   for (const item of intercompanyTxs) {
     if (visited.has(item.tx.id)) continue;
     const meta = (item.tx.metadata || {}) as Record<string, unknown>;
-    const partnerId = String(meta.targetTxId || meta.sourceTxId || '');
+    const partnerId = otherHalfId(item.tx);
     const partner = partnerId ? txById.get(partnerId) : undefined;
 
     visited.add(item.tx.id);
@@ -353,8 +352,14 @@ export function buildSelfProvingEliminations(
     let status: SelfProvingEliminationPair['status'] = 'matched_balanced';
 
     if (!partner) {
-      status = 'unmatched_counterparty';
-      discrepancyCents = nativeDueFromCents + nativeDueToCents;
+      // one half alone: what it holds, in the currency everything here is added up in
+      const rate = resolveRate(sourceCurrency, reportingCurrency);
+      status = rate === null ? 'unsupported_translation' : 'unmatched_counterparty';
+      if (rate !== null) {
+        dueFromCents = convertMinorUnits(nativeDueFromCents, rate, sourceCurrency, reportingCurrency);
+        dueToCents = convertMinorUnits(nativeDueToCents, rate, sourceCurrency, reportingCurrency);
+        discrepancyCents = dueFromCents + dueToCents;
+      }
     } else if (sourceCurrency === targetCurrency && sourceCurrency === reportingCurrency) {
       discrepancyCents = nativeDueFromCents + nativeDueToCents;
       if (discrepancyCents !== 0) status = 'amount_mismatch';

@@ -26,7 +26,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { recordLoanPayment } from '../../lib/recordWrites';
 import { secureId } from '../../lib/secureId';
-import { addToDateISO, cn, formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { addToDateISO, cn, formatCurrency, getLocalDateISO, readAmountCents, formatDate } from '../../lib/utils';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
@@ -425,7 +425,7 @@ function LoansView() {
                     <h2 className="text-lg font-medium text-[var(--text)]">{loan.lender}</h2>
                     <p className="text-sm text-[var(--muted)]">{loanSummary(loan, scheduleOwed, money)}</p>
                     <p className="text-xs text-[var(--muted)] mt-1">
-                      {loan.startDate} {words('loansView.firstPayment2', { firstPaymentDate: loan.firstPaymentDate, value: loan.reference ? ` · ${loan.reference}` : '', value2: loan.note ? ` · ${loan.note}` : '' })}
+                      {formatDate(loan.startDate)} {words('loansView.firstPayment2', { firstPaymentDate: formatDate(loan.firstPaymentDate), value: loan.reference ? ` · ${loan.reference}` : '', value2: loan.note ? ` · ${loan.note}` : '' })}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -433,7 +433,7 @@ function LoansView() {
                       ? <span className="text-xs font-semibold text-[var(--pos)] inline-flex items-center gap-1"><BadgeCheck className="w-4 h-4" aria-hidden="true" /> {words('loansView.books')}</span>
                       : older.state === 'complete' && <span className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)] inline-flex items-center gap-1"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> {words('loansView.notBooksYet')}</span>}
                     {!isOpen && (
-                      <button type="button" onClick={() => setOpenLoanId(loan.id)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
+                      <button type="button" onClick={() => setOpenLoanId(loan.id)} className="text-xs font-semibold text-[var(--brass-text)] link-affordance">
                         {words('loansView.openSchedule')}
                       </button>
                     )}
@@ -488,7 +488,7 @@ function LoansView() {
                               </>
                             ),
                             headClassName: 'p-3 text-left whitespace-nowrap', className: 'p-3 whitespace-nowrap',
-                            cell: ({ installment }) => installment.dueDate,
+                            cell: ({ installment }) => formatDate(installment.dueDate),
                           },
                           { header: reportText('r.payment', 'Payment'), headClassName: 'p-3 text-right', className: 'p-3 text-right whitespace-nowrap', cell: ({ installment }) => money(installment.paymentCents) },
                           {
@@ -512,14 +512,14 @@ function LoansView() {
                             cell: ({ installment, record }) =>
                               record ? (
                                 <span className="inline-flex items-center gap-1 text-[var(--pos)]">
-                                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {record.date}
+                                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {formatDate(record.date)}
                                 </span>
                               ) : canWrite && older.state === 'complete' && next?.number === installment.number ? (
                                 <button
                                   type="button"
                                   disabled={busy}
                                   onClick={() => recordPayment(loan, installment)}
-                                  className="text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50"
+                                  className="text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50"
                                 >
                                   {words('loansView.recordPayment')}
                                 </button>
@@ -533,7 +533,7 @@ function LoansView() {
 
                     <div className="flex items-end justify-between gap-4 flex-wrap text-sm">
                       <p className="text-[var(--muted)]">
-                        {paidCount ? words('loansView.recordedInterestSoFar', { paidCount, termMonths: loan.termMonths, amount: money(interestPaid) }) : words('loansView.nothingRecordedYet')}{next ? ` ${words('loansView.nextPaymentDue', { number: next.number, dueDate: next.dueDate })}` : ` ${words('loansView.loanRepaid')}`}
+                        {paidCount ? words('loansView.recordedInterestSoFar', { paidCount, termMonths: loan.termMonths, amount: money(interestPaid) }) : words('loansView.nothingRecordedYet')}{next ? ` ${words('loansView.nextPaymentDue', { number: next.number, dueDate: formatDate(next.dueDate) })}` : ` ${words('loansView.loanRepaid')}`}
                       </p>
                       {canWrite && next && (
                         <div className="flex items-end gap-2">

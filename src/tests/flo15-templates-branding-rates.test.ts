@@ -149,13 +149,14 @@ describe('template, rates and branding sandbox with PostgreSQL', { skip: !url &&
   test('rates accept the exact reviewed replacement and cannot undo a stale snapshot', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-rates-accept', tables: ['documents'] });
     const path = `documents/${f.workspaceId}_timeRates`;
-    await live.doc(path).create({ workspaceId: f.workspaceId, kind: 'timeRates', rates: { customers: { old: 100 } } });
+    await live.doc(path).create({ workspaceId: f.workspaceId, kind: 'timeRates', rates: { customers: { old: 100 }, weekMinutes: { person1: 2_400 } } });
     const rates = { projects: { project1: 9000 }, people: { person1: 7500 } };
     const draft = await f.add('time.rates', { rates });
+    assert.doesNotMatch(draft.steps[0].preview.lines.join(' '), /2400/, 'hours a week are not an amount of money');
     const done = await f.change({ kind: 'accept', revision: draft.revision });
     assert.equal(done.outcome, 'accepted');
     assert.equal(done.steps[0].inverse, null);
-    assert.deepEqual((await f.data(path))?.rates, rates);
+    assert.deepEqual((await f.data(path))?.rates, { ...rates, weekMinutes: { person1: 2_400 } }, 'the hours a week stay');
     assert.equal((await live.pool.query(`select count(*)::int as n from public."auditLogs" where workspace_id=$1 and data->>'action'='TIME_RATES_SET'`, [f.workspaceId])).rows[0].n, 1);
   });
 
@@ -191,6 +192,25 @@ describe('template, rates and branding sandbox with PostgreSQL', { skip: !url &&
     assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.brandingProfiles, { labels: { 'property:north': { footer: 'New north' }, 'property:south': { footer: 'Keep south' } } });
   });
 
+  test('a company name stays as a person wrote it, and Flo can still change the rest', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-brand-name', workspace: { branding: { footer: 'Old', companyName: 'Copper Kite Ltd' }, brandingProfiles: { labels: { 'brand:north': { companyName: 'North Kite' } } } } });
+    await f.add('workspace.branding', { branding: { footer: 'New' } });
+    const draft = await f.add('workspace.brandingprofiles', { label: 'brand:north', branding: { footer: 'North' } });
+    assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
+    const saved = await f.data(`workspaces/${f.workspaceId}`);
+    assert.deepEqual(saved?.branding, { footer: 'New', companyName: 'Copper Kite Ltd' });
+    assert.deepEqual(saved?.brandingProfiles, { labels: { 'brand:north': { footer: 'North', companyName: 'North Kite' } } });
+  });
+
+  test('payment details stay as the owner wrote them, and Flo is not shown them', async t => {
+    const howToPay = { text: 'Kite Bank 12-345' };
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-brand-pay', workspace: { branding: { footer: 'Old', howToPay } } });
+    const draft = await f.add('workspace.branding', { branding: { footer: 'New' } });
+    assert.match(JSON.stringify(draft), /payment details on invoices stay/);
+    assert.doesNotMatch(JSON.stringify(draft), /Kite Bank/);
+    assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
+    assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.branding, { footer: 'New', howToPay });
+  });
   test('unknown branding, images, unsupported rates and unauthorized users are refused', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-brand-guard', tables: ['documents'], workspace: { branding: { logoDataUrl: 'data:image/png;base64,AAAA' } } });
     await assert.rejects(f.add('workspace.branding', { branding: { footer: 'No' } }), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });

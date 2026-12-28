@@ -5,7 +5,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { loadAttachmentLinkIndex, type AttachmentLinkIndexRow } from '../../services/attachmentActions';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import { normalizeSearchText } from '../../lib/textNormalization';
 import { downloadCsv } from '../../lib/csvExport';
 import { retentionReview, retentionReviewCsvRows, RECORD_RETENTION_REVIEW_PERIODS, RETENTION_REVIEW_CSV_HEADERS, type RetentionReviewReport, type RetentionSourceRecord } from '../../lib/retentionReview';
@@ -236,8 +236,8 @@ export function RetentionReviewPanel({ report, asOfDate, loading = false, partia
       <label className="flex flex-col gap-1 text-sm">{reportText('r.find-a-record', 'Find a record')}
         <input aria-label={reportText('r.find-a-retained-record', 'Find a retained record')} className={['input-field', field].filter(Boolean).join(' ')} value={search} onChange={event => setSearch(event.target.value)} placeholder={reportText('r.number-entity-or-country', 'Number, entity or country')} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length || loading || partial || !report}
-        onClick={() => report && downloadCsv('record-retention-review', RETENTION_REVIEW_CSV_HEADERS, retentionReviewCsvRows(rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={!rows.length || loading || partial || !report} aria-busy={loading}
+        onClick={() => report && downloadCsv('record-retention-review', RETENTION_REVIEW_CSV_HEADERS, retentionReviewCsvRows(rows))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {!validAsOf && <p role="alert">{reportText('r.choose-a-valid-as-of-date', 'Choose a valid as-of date.')}</p>}
@@ -248,7 +248,7 @@ export function RetentionReviewPanel({ report, asOfDate, loading = false, partia
 
     {report && <>
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-sm" aria-label={reportText('r.retention-review-summary', 'Retention review summary')}>
-        <p><b>{reportText('r.as-of', 'As of:')}</b> {report.asOfDate}</p>
+        <p><b>{reportText('r.as-of', 'As of:')}</b> {formatDate(report.asOfDate)}</p>
         <p><b>{reportText('r.due-for-review-2', 'Due for review:')}</b> {report.dueCount}</p>
         <p><b>{reportText('r.not-yet-due-2', 'Not yet due:')}</b> {report.notDueCount}</p>
         <p><b>{reportText('r.unclassified-2', 'Unclassified:')}</b> {report.unclassifiedCount}</p>
@@ -256,7 +256,7 @@ export function RetentionReviewPanel({ report, asOfDate, loading = false, partia
       <ReportTableScroll>
         <RowTable
           rowClassName="border-b border-[var(--line)]/50 align-top"
-          caption={(<>{reportText('r.document-review-status-as-of', 'Document review status as of')} {report.asOfDate}{reportText('r.no-deletion-action-is-available-here', '; no deletion action is available here')}</>)}
+          caption={(<>{reportText('r.document-review-status-as-of', 'Document review status as of')} {formatDate(report.asOfDate)}{reportText('r.no-deletion-action-is-available-here', '; no deletion action is available here')}</>)}
           rows={rows}
           rowKey={row => row.key}
           captionClassName=""
@@ -266,12 +266,12 @@ export function RetentionReviewPanel({ report, asOfDate, loading = false, partia
           columns={[
             { header: reportText('r.type', 'Type'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.recordType },
             { header: reportText('r.document-file', 'Document / file'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<><bdi>{row.recordNumber}</bdi><div className="text-xs text-[var(--muted)]"><code>{row.recordId}</code></div></>) },
-            { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.recordDate || '—' },
+            { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.recordDate) || '—' },
             { header: reportText('r.status', 'Status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.recordStatus || '—' },
             { header: reportText('r.entity-2', 'Entity'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<><bdi>{row.entity}</bdi><div className="text-xs text-[var(--muted)]">{row.profileSource}</div></>) },
             { header: reportText('r.country', 'Country'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{row.countryName}{row.countryCode && row.countryName !== row.countryCode ? ` (${row.countryCode === 'GB' ? 'UK' : row.countryCode})` : ''}</>) },
             { header: reportText('r.col-period', 'Period'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.periodYears === undefined ? '—' : t('retentionReviewReportView.years', { periodYears: row.periodYears }) },
-            { header: reportText('r.review-due', 'Review due'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.reviewDueOn || '—' },
+            { header: reportText('r.review-due', 'Review due'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.reviewDueOn) || '—' },
             { header: reportText('r.review-status', 'Review status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.reviewState === 'due' ? t('retentionReviewReportView.dueReview') : row.reviewState === 'not-due' ? t('retentionReviewReportView.notYetDue') : t('retentionReviewReportView.unclassified') },
             { header: reportText('r.reason', 'Reason'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.reason || '—' },
             { header: reportText('r.source-record', 'Source record'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.relatedRecord || '—'}</bdi> },

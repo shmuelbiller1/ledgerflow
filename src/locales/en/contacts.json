@@ -81,6 +81,7 @@
   "partyDetailView.noPaymentsLoadedPreview": "No payments in the loaded preview.",
   "partyDetailView.noPhone": "No phone",
   "partyDetailView.notFound": "{partySingular} not found",
+  "partyDetailView.notRecorded": "not recorded",
   "partyDetailView.open": "Open: {amount}",
   "partyDetailView.payment": "Payment {id}",
   "partyDetailView.pending": "Pending",
@@ -161,6 +162,9 @@
   "partyModal.wholesalePriority": "wholesale, priority",
   "partyModal.withholdingCertificate": "Withholding certificate",
   "partyModal.withholdingCertificateGoodUntil": "Withholding certificate good until",
+  "partyModal.withholdingRateList": "Withholding rate from your list (when there is no certificate)",
+  "partyModal.noRate": "No rate",
+  "partyModal.removedRate": "A rate that was removed",
   "partyModal.workspacesSettingsBranding": "The workspace's (Settings → Branding)",
   "partyOpeningBalance.add": "Add",
   "partyOpeningBalance.cannotAddOpeningBalanceWhile": "Cannot add an opening balance while the account list is incomplete.",
@@ -288,5 +292,6 @@
   "openingDocumentsDialog.chooseDateOrder": "Choose, then the lines appear below",
   "openingDocumentsDialog.monthFirst": "Month first (12/31/2026)",
   "openingDocumentsDialog.dayFirst": "Day first (31/12/2026)",
-  "openingDocumentsDialog.creditsLeftOut": "Lines with a credit left out: {count}. Enter them as credit notes, or the totals will differ by that amount."
+  "openingDocumentsDialog.creditsLeftOut": "Lines with a credit left out: {count}. Enter them as credit notes, or the totals will differ by that amount.",
+  "partyDetailView.openStatement": "Open statement"
 }

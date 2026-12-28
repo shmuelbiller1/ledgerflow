@@ -2,12 +2,63 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
 /**
+ * Old folders are closed (AI #21, Step 2). This rule lives here, with no local import, because the
+ * `changes` job and the docs-only job run this file without `npm ci` or a copy of other scripts.
+ * `scripts/structure-old-folders.mjs` re-exports it for `npm run ready` and tests; the full
+ * TypeScript scanner is `scripts/structure-baseline.ts`.
+ */
+export const LEGACY_ROOTS = [
+  'src', // source files directly in src/ (app shell files today)
+  'src/accounting',
+  'src/components',
+  'src/config',
+  'src/constants',
+  'src/content',
+  'src/core',
+  'src/domain',
+  'src/hooks',
+  'src/lib',
+  'src/model',
+  'src/modules',
+  'src/plugins',
+  'src/server',
+  'src/services',
+  'src/stores',
+];
+export const GENERATED_PREFIXES = ['src/generated/'];
+export function isGeneratedFile(file) {
+  return GENERATED_PREFIXES.some(prefix => file.startsWith(prefix)) || file.includes('.generated.');
+}
+const LEGACY_SOURCE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/;
+const compareLegacyPaths = (a, b) => (a === b ? a.localeCompare(b) : a < b ? -1 : 1);
+export function isLegacySourcePath(file) {
+  if (!LEGACY_SOURCE_EXT.test(file)) return false;
+  if (isGeneratedFile(file)) return false;
+  if (/^src\/[^/]+$/.test(file)) return true;
+  return LEGACY_ROOTS.some(root => root !== 'src' && file.startsWith(`${root}/`));
+}
+export function parseGitNameStatusZ(raw) {
+  const parts = raw.split('\0');
+  if (parts.at(-1) === '') parts.pop();
+  const out = [];
+  for (let i = 0; i < parts.length;) {
+    const status = parts[i++];
+    const count = /^[RC]/.test(status) ? 2 : 1;
+    for (let k = 0; k < count && i < parts.length; k++) out.push({ status: status[0], path: parts[i++] });
+  }
+  return out;
+}
+export function addedLegacySourceFiles(changes) {
+  return changes.filter(change => change.status === 'A' && isLegacySourcePath(change.path)).map(change => change.path).sort(compareLegacyPaths);
+}
+
+/**
  * Which CI work a pull request needs (`.github/workflows/ci.yml`, job `changes`).
  *
  * The workflow decides with three outputs, because the three long families of work cannot be
  * reached from the same kinds of file:
  *
- *   docs_only    – only documentation changed: the long jobs (validate, unit, timezones, build)
+ *   docs_only    – only documentation changed: the long jobs (validate, unit, currencies, build)
  *                  are skipped and `Docs checks` runs the unit tests that read a doc.
  *   browser_mode – `full` (five browser shards), `targeted` (only the changed specs, one runner),
  *                  or `skip`.
@@ -15,10 +66,12 @@ import { resolve } from 'node:path';
  *                  from changed; `skip` for docs, unit tests, browser specs and screenshots.
  *
  * A fourth output, `tier`, is how much of that a pull request runs now (owner, 9 Dec). A draft pull
- * request runs the `quick` tier: validate, the unit suite, the build and the browser specs it changed.
- * The time-zone and currency runs and the five browser shards wait until the pull request is marked
- * ready for review, when the `full` tier runs everything. GitHub cannot merge a draft, so every merge
- * still passes the full tier; pushes to main and runs by hand are always `full`.
+ * request runs the `draft` tier: validate, the changed-area unit tests (scripts/ci-affected-tests.mjs:
+ * import-reached tests, whole-code guards and tests that name a changed file), the build and the
+ * browser specs it changed. The run on yen books, the full four-shard unit suite with its
+ * coverage gate, and the five browser shards wait until the pull request is marked ready for review,
+ * when the `full` tier runs everything. GitHub cannot merge a draft, so every merge still passes the
+ * full tier; pushes to main and runs by hand are always `full`.
  *
  * A documentation file is Markdown anywhere, or a non-code asset inside `docs/` or `audit/`.
  * Both trees are excluded from the deployment (`.vercelignore`: `/docs/`, `/audit/`), so nothing
@@ -99,20 +152,21 @@ export function classifyChangedPaths(changes) {
 }
 
 /**
- * The quick tier of a draft pull request: the five browser shards become the specs the change
+ * The draft tier of a draft pull request: the five browser shards become the specs the change
  * touched (or none); everything else is decided as for the full tier. `planJobs` and the workflow
- * leave out the time-zone and currency runs for it.
+ * leave out the run on yen books for it. A push to main has `tier=quick` (the full unit
+ * suite and coverage gate, no time zones, currencies or browsers) and is not a draft.
  */
 export function applyTier(scope, tier) {
-  if (tier !== 'quick' && tier !== 'merge') return { ...scope, tier: 'full' };
+  if (tier !== 'draft' && tier !== 'merge') return { ...scope, tier: 'full' };
   const specs = scope.changed_specs ?? scope.targeted_specs;
   const browser_mode = scope.browser_mode === 'full' ? (specs.length ? 'targeted' : 'skip') : scope.browser_mode;
   // `merge` (owner, 10 Dec): a push that only merged main into a pull request whose previous head passed
   // all five browser shards. Everything runs as in the full tier (validate, the whole unit suite, the
-  // build, the time-zone and currency runs of the tests the change reaches) except the five browser
+  // build, the tests the change reaches on yen books) except the five browser
   // shards, which become the specs the pull request changed: its own browser surface already passed them,
   // and what main brought passed them in its own pull request and runs again in the nightly full tier.
-  return { ...scope, tier: tier === 'merge' ? 'full' : 'quick', browser_mode, targeted_specs: browser_mode === 'targeted' ? specs : [] };
+  return { ...scope, tier: tier === 'merge' ? 'full' : 'draft', browser_mode, targeted_specs: browser_mode === 'targeted' ? specs : [] };
 }
 export const isDocsOnlyChangedPaths = files => classifyChangedPaths(files).docs_only;
 
@@ -131,18 +185,19 @@ export function planJobs(scope) {
     { jobs: ['validate'], runs: longRuns,
       because: 'lockfile, TypeScript, ESLint, production env, database rules, npm audit, scripts tests' },
     { jobs: ['unit', 'unit_gate'], runs: longRuns,
-      because: 'the whole unit suite in four shards with the merged coverage gate' },
-    { jobs: ['timezones', 'currencies'], runs: longRuns && scope.tier !== 'quick',
-      because: scope.tier === 'quick' ? 'a draft pull request: they run once it is marked ready for review'
-        : 'the unit tests a change reaches, in two time zones and on yen and dinar books' },
+      because: scope.tier === 'draft' ? 'a draft pull request: the changed-area unit tests (1, 2 or 4 shards); the whole suite and coverage gate run when it is ready'
+        : 'the whole unit suite in four shards with the merged coverage gate' },
+    { jobs: ['currencies'], runs: longRuns && scope.tier === 'full',
+      because: scope.tier === 'draft' ? 'a draft pull request: they run once it is marked ready for review'
+        : 'the unit tests a change reaches, on yen books (the whole suite on yen and KWD books: books-and-time-zones.yml)' },
     { jobs: ['build'], runs: scope.build_mode === 'full',
       because: scope.build_mode === 'full' ? 'a file the bundles are built from changed'
         : 'docs, unit tests, browser specs and screenshots are not bundle inputs' },
     { jobs: ['e2e_shards'], runs: scope.browser_mode === 'full',
-      because: scope.tier === 'quick' ? 'a draft pull request: all five shards run once it is marked ready for review'
+      because: scope.tier === 'draft' ? 'a draft pull request: all five shards run once it is marked ready for review'
         : 'application, configuration or migration change: all five browser shards' },
     { jobs: ['e2e_targeted'], runs: scope.browser_mode === 'targeted',
-      because: scope.tier === 'quick' ? 'a draft pull request: just the specs it changed, on one runner'
+      because: scope.tier === 'draft' ? 'a draft pull request: just the specs it changed, on one runner'
         : 'only browser specs changed: just those specs, on one runner' },
     { jobs: ['security_cross_engine'],
       runs: scope.browser_mode === 'full' || scope.targeted_specs.includes('e2e/cross-engine-security.spec.ts') || scope.targeted_specs.includes('e2e/cross-engine-excel.spec.ts'),
@@ -181,7 +236,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     changes = [];
     for (let i = 0; i < parts.length; i += 2) changes.push({ status: parts[i], path: parts[i + 1] });
   }
-  // CI_TIER=quick for a draft pull request, CI_TIER=merge for a push that only merged main into a pull
+  const addedLegacy = addedLegacySourceFiles(changes);
+  if (addedLegacy.length) {
+    console.error(`Old folders are closed; these source files were added to an old folder: ${addedLegacy.join(', ')}. Move them to src/areas, src/kernel, src/ui, src/generated, src/locales, src/tests or src/extensions, or split during the folder move (docs/RECIPES.md).`);
+    process.exit(1);
+  }
+  // CI_TIER=draft for a draft pull request, CI_TIER=merge for a push that only merged main into a pull
   // request that already passed the browser shards (both set by the workflow); anything else is the full tier.
   const scope = applyTier(classifyChangedPaths(changes), process.env.CI_TIER);
   if (explain) {

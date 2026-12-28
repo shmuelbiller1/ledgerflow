@@ -7,7 +7,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { purchasePriceVariance, purchasePriceVarianceCsvRows, PURCHASE_PRICE_VARIANCE_CSV_HEADERS, type PurchasePriceVarianceRow } from '../../lib/purchasePriceVariance';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { normalizeSearchText } from '../../lib/textNormalization';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
@@ -82,8 +82,8 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
       <label className="flex flex-col gap-1 text-sm">{reportText('r.item-or-sku', 'Item or SKU')}
         <input aria-label={reportText('r.variance-item', 'Variance item')} className={['input-field', field].filter(Boolean).join(' ')} value={itemSearch} onChange={event => setItemSearch(event.target.value)} placeholder={reportText('r.search-items', 'Search items')} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!visible.length || loading || partial || !validPeriod}
-        onClick={() => downloadCsv('purchase-price-variance', PURCHASE_PRICE_VARIANCE_CSV_HEADERS, purchasePriceVarianceCsvRows(visible))}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={!visible.length || loading || partial || !validPeriod} aria-busy={loading}
+        onClick={() => downloadCsv('purchase-price-variance', PURCHASE_PRICE_VARIANCE_CSV_HEADERS, purchasePriceVarianceCsvRows(visible))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {!validPeriod && <p role="alert">{reportText('r.choose-a-valid-report-period', 'Choose a valid report period.')}</p>}
@@ -94,7 +94,7 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50"
-        caption={(<>{reportText('r.purchase-price-variance', 'Purchase-price variance')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || t('expenseByEmployeeReportView.anyDate'), 1: to || t('expenseByEmployeeReportView.anyDate') })}` : ` ${reportText('r.in-the-loaded-bill-history', 'in the loaded bill history')}`}{reportText('r.peer-comparisons-remain-within-currency', '; peer comparisons remain within currency')}</>)}
+        caption={(<>{reportText('r.purchase-price-variance', 'Purchase-price variance')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: formatDate(from) || t('expenseByEmployeeReportView.anyDate'), 1: formatDate(to) || t('expenseByEmployeeReportView.anyDate') })}` : ` ${reportText('r.in-the-loaded-bill-history', 'in the loaded bill history')}`}{reportText('r.peer-comparisons-remain-within-currency', '; peer comparisons remain within currency')}</>)}
         rows={visible}
         rowKey={row => `${row.vendorId}:${row.itemId}:${row.currency}`}
         captionClassName=""

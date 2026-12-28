@@ -116,7 +116,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          className="bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[85vh]"
+          className="bg-[var(--panel)] border border-[var(--line)] rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[85vh]"
         >
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-[var(--line)] bg-[var(--surface)]/50">
@@ -167,7 +167,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
           </div>
 
           {/* Content Body */}
-          <div className="p-6 overflow-y-auto space-y-6 text-sm text-[var(--muted)] leading-relaxed font-sans">
+          <div className="p-6 overflow-y-auto space-y-6 text-sm text-[var(--muted)] leading-relaxed font-sans" role="region" aria-labelledby={overlayTitleId} tabIndex={0}>
             <p className="text-xs text-[var(--muted)]">{t('legalModal.lastUpdatedVersion', { policyUpdatedLabel: POLICY_UPDATED_LABEL, policyVersion: POLICY_VERSION })}</p>
             {(activeTab === 'terms' ? TERMS : PRIVACY).map(section => (
               <section key={section.title}>
@@ -185,7 +185,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
             </div>
             <button
               onClick={onClose}
-              className="px-5 py-2 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] hover:brightness-95 rounded-xl font-bold text-xs transition-colors"
+              className="dialog-close px-5 py-2 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] hover:brightness-95 rounded-xl font-bold text-xs transition-colors"
               aria-label={t('legalModal.close')}>
               {t('legalModal.close')}
             </button>

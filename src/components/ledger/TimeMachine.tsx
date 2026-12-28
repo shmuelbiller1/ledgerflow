@@ -149,7 +149,7 @@ export default function TimeMachine() {
                     <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider mb-3 flex justify-between items-center">
                       {fillNodes(t('timeMachine.scenarioProjectionEntries'), { link: <button 
                         onClick={() => setShowNewGhostModal(scenario.id)}
-                        className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline flex items-center gap-1"
+                        className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance flex items-center gap-1"
                       >
                         <Plus aria-hidden="true" size={12} /> {t('timeMachine.add')}
                       </button> })}
@@ -271,7 +271,7 @@ export default function TimeMachine() {
                     {day.txs.length > 3 && (
                       <button 
                         onClick={() => setOpenDay(openDay === day.date ? null : day.date)}
-                        className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold mt-2 pt-3 border-t border-[var(--line)] cursor-pointer hover:underline block w-full text-left"
+                        className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold mt-2 pt-3 border-t border-[var(--line)] cursor-pointer link-affordance block w-full text-left"
                       >
                         {openDay === day.date ? t('timeMachine.showLess') : t('timeMachine.viewMoreEntries', { count: day.txs.length - 3 })}
                       </button>

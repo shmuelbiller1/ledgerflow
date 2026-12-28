@@ -577,7 +577,7 @@ describe('On screen', () => {
     await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'Dealings between the companies' })));
     assert.match(document.body.textContent || '', /2 matched on both sides; 1 without a match/);
     assert.ok(screen.getByText(/\$400\.00 in Daughter/));
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /2026-06-01: Loan/ })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Jun 01, 2026: Loan/ })); });
     assert.equal(useAuthStore.getState().currentWorkspaceId, 'ws-a');
     assert.deepEqual(useUIStore.getState().focusRecord, { type: 'transaction', id: 'tx-9' });
   });
@@ -592,5 +592,22 @@ describe('On screen', () => {
     await waitFor(() => assert.ok(screen.getByText(/No group total: these books are in USD, EUR. Choose one currency/)));
     assert.equal(screen.queryByRole('columnheader', { name: 'Group total' }), null);
     assert.match(screen.getByRole('alert').textContent || '', /balance sheet of Euro Co does not balance/);
+  });
+
+  test('changing a date keeps the members\' currencies and their rate fields', async () => {
+    setComponentWorkspace('owner');
+    const members = [
+      { workspaceId: 'ws-a', name: 'Holding', currency: 'USD', isBalanced: true, ...figures(1000) },
+      { workspaceId: 'ws-b', name: 'Euro Co', currency: 'EUR', isBalanced: true, ...figures(2000) },
+    ];
+    const asked = answer(members, null);
+    render(<GroupSummaryReportView />);
+    await waitFor(() => assert.ok(screen.getByLabelText('In one currency')));
+    fireEvent.change(screen.getByLabelText('In one currency'), { target: { value: 'USD' } });
+    await waitFor(() => assert.ok(screen.getByText('1 EUR in USD')));
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2025-02-01' } });
+    await waitFor(() => assert.ok(asked.some(u => u.includes('startDate=2025-02-01'))));
+    assert.ok(screen.getByText('1 EUR in USD'), 'the EUR rate fields stay after a new date');
+    assert.match(screen.getByRole('status').textContent || '', /Enter the closing, average and historical rates for EUR/);
   });
 });

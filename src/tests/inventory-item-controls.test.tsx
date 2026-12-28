@@ -3,7 +3,7 @@ import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import InventoryItemDialog from '../components/inventory/InventoryItemDialog';
+import InventoryItemDialog from '../areas/stock/ui/InventoryItemDialog';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { BUNDLE_MAX_QUANTITY } from '../lib/itemBundles';
@@ -49,4 +49,19 @@ test('self and nested bundles are absent from part choices; help does not promis
  mount();const options=Array.from((screen.getByLabelText('Item to add as a bundle part') as HTMLSelectElement).options).map(option=>option.value);
  assert.ok(!options.includes('kit'));assert.ok(!options.includes('nested'));assert.ok(options.includes('part'));
  assert.match(document.body.textContent||'',/Automatic expansion into invoice lines is not available here/);
+});
+test('a failed save keeps the unsaved-changes guard and the edited draft until a later save closes the dialog',()=>{
+ setComponentWorkspace();
+ let closed=0; const asked:string[]=[]; const before=window.confirm;
+ window.confirm=(message?:string)=>{asked.push(String(message??''));return false;};
+ try {
+  render(<InventoryItemDialog open currency="USD" editingItem={part} allItems={[part]} categories={[]} canChangeStock onAdjust={()=>{}} onClose={()=>{closed++;}} onSubmit={event=>{event.preventDefault();}}/>);
+  fireEvent.change(screen.getByLabelText('Item Name'),{target:{value:'Changed widget'}});
+  fireEvent.submit(screen.getByRole('button',{name:'Update Item'}).closest('form')!);
+  fireEvent.click(screen.getByRole('button',{name:'Close item dialog'}));
+  assert.equal(closed,0,'closing after a failed save asks before throwing the draft away');
+  assert.equal(asked.length,1);
+  assert.match(asked[0],/discard your changes/i);
+  assert.equal((screen.getByLabelText('Item Name') as HTMLInputElement).value,'Changed widget');
+ } finally { window.confirm=before; }
 });

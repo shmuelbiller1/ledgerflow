@@ -8,6 +8,8 @@ import { inTransaction } from '../db/inTransaction';
 import { workspaceRole } from '../../lib/periodLock';
 import { taxProfilesProblem, type TaxProfiles } from '../../lib/tax/profile';
 import { writeServerAuditLog } from './auditLogService';
+import { withholdingRatesOf } from '../../areas/purchases/domain/withholdingRates';
+import { withLabelFamily } from '../../areas/accounting/server/labelFamilies';
 
 export class TaxProfileError extends Error {
   constructor(readonly status: number, message: string) {
@@ -20,7 +22,7 @@ export async function setTaxProfiles(db: Firestore, input: { workspaceId: string
   const problem = taxProfilesProblem(input.profiles);
   if (problem) throw new TaxProfileError(400, problem);
   const sent = input.profiles as TaxProfiles;
-  const profiles: TaxProfiles = {
+  const asked: TaxProfiles = {
     ...(sent.books ? { books: sent.books } : {}),
     ...(sent.labels && Object.keys(sent.labels).length ? { labels: sent.labels } : {}),
   };
@@ -31,6 +33,10 @@ export async function setTaxProfiles(db: Firestore, input: { workspaceId: string
     if (!workspace) throw new TaxProfileError(404, 'Workspace not found');
     const role = workspaceRole(workspace, input.uid);
     if (role !== 'owner' && role !== 'accountant') throw new TaxProfileError(403, 'Only owners and accountants keep the tax profiles');
+    // the named withholding rates stand beside the profiles and have a save of their own: this one never removes them
+    const withholdingRates = withholdingRatesOf(workspace.taxProfiles as TaxProfiles | undefined);
+    const chosen: TaxProfiles = { ...asked, ...(withholdingRates.length ? { withholdingRates } : {}) };
+    const profiles = await withLabelFamily(db, t, input.workspaceId, { ...workspace, taxProfiles: chosen }) ?? chosen;
     t.update(ref, { taxProfiles: profiles, updatedAt: new Date().toISOString() });
     const labels = Object.keys(profiles.labels || {});
     await writeServerAuditLog({

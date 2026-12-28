@@ -4,7 +4,7 @@
  * server services); when it is not set, the posting picks an account by itself, and `automatic`
  * says which one (the same rule), so the page shows what will really happen.
  */
-import { automaticTaxPayable, inChartOrder, isCustomersAccount, isSuppliersAccount, isUndepositedFundsAccount, resolveAccountRole, tradeFirst } from './accountUtils';
+import { automaticTaxPayable, inChartOrder, isCustomersAccount, isPurchaseTaxAccount, isSuppliersAccount, isUndepositedFundsAccount, resolveAccountRole, tradeFirst } from './accountUtils';
 import { isStockMovesAccount } from './stockMoves';
 import { advanceAccount } from './advancePayments';
 import { deferredRevenueAccount, prepaidAccount } from './prepaidSchedule';
@@ -26,7 +26,6 @@ export interface DefaultAccountSlot {
 /** #1319 ANY-17: the slot of the account that holds what branches (or other labels) owe each other. */
 export const BETWEEN_LABELS_KEY = 'between labels';
 
-const name = (a: ChartAccount) => (a.name || '').toLowerCase();
 const role = resolveAccountRole;
 
 /**
@@ -88,7 +87,7 @@ export const DEFAULT_ACCOUNT_SLOTS: DefaultAccountSlot[] = [
   {
     key: 'tax paid', get label() { return booksShared.t('accountDefaults.taxPaidPurchases'); }, get hint() { return booksShared.t('accountDefaults.taxBillsYouCanClaim'); },
     fits: a => a.type === 'asset' || a.type === 'expense' || a.type === 'liability',
-    automatic: accounts => accounts.find(a => (a.type === 'asset' || a.type === 'expense' || a.type === 'liability') && name(a).includes('tax')),
+    automatic: accounts => accounts.find(isPurchaseTaxAccount),
   },
   {
     key: 'customer deposits', get label() { return booksShared.t('accountDefaults.customerDeposits'); }, get hint() { return booksShared.t('accountDefaults.moneyReceivedBeforeInvoiceApplied'); },

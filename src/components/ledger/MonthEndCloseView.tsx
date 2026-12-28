@@ -1,4 +1,6 @@
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { commonWords } from '../../locales/areas/common';
+
 import { runCommand } from '../../lib/runCommand';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -10,11 +12,11 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { db } from '../../firebase';
 import { collection, doc, getDoc, getDocs, limit, query, where } from '../../lib/db/firestore';
-import { cn, formatCurrency, getCurrencyFractionDigits, getLocalDateISO } from '../../lib/utils';
+import { formatDate, cn, formatCurrency, getCurrencyFractionDigits, getLocalDateISO } from '../../lib/utils';
 import { downloadWorkbook, createWorkbook } from '../../lib/excelExport';
 import { buildCloseChecklist, postingMismatchesThrough, readyToClose } from '../../lib/closeChecklist';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
-import type { CloseItem } from '../../lib/closeChecklist';
+import type { CloseAgreement, CloseItem, CloseRates } from '../../lib/closeChecklist';
 import { useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { identityScope } from '../../lib/serverAction';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
@@ -53,7 +55,10 @@ const ITEM_TABS: Partial<Record<CloseItem['id'], AppTab>> = {
   reconcile: 'reconciliation',
   anomalies: 'audit-trail',
   depreciation: 'assets',
+  rates: 'settings',
 };
+
+const AGREEMENT_REPORTS: Record<CloseAgreement['id'], string> = { receivables: 'ar-aging', payables: 'ap-aging', stock: 'inventory-valuation' };
 
 const STATE_LABEL = {
   open: { get text() { return closeWords.t('groupCloseStatus.open'); }, tone: 'text-[var(--muted)]' },
@@ -116,6 +121,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const [periodRead, setPeriodRead] = useState<{ month: string; period: PeriodStatus | null; failed?: true }>();
   const [periodRetry, setPeriodRetry] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
   const yearCloseOperation = useRef<{ fingerprint: string; id: string } | null>(null);
   const [blockedDrafts, setBlockedDrafts] = useState<Array<{ collection: string; id: string; date: string; label: string }>>([]);
   const [reopenReason, setReopenReason] = useState('');
@@ -156,9 +162,28 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   });
 
   const baseCurrency = useBookCurrency();
+  // what was open on a past day needs every settlement since, so the server compares it with the accounts
+  const [agreed, setAgreed] = useState<{ source: object; agreements?: CloseAgreement[]; rates?: CloseRates; failed?: true }>();
+  const [agreementsRetry, setAgreementsRetry] = useState(0);
+  // a new object whenever something it was worked out from changes: an answer to an older one is not shown
+  const agreementsSource = useMemo(() => [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits], [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits]);
+  useEffect(() => {
+    if (!workspaceId || isGuest || !dataReady) return;
+    let live = true;
+    // many changes in a row (posting again in bulk) ask once
+    const wait = setTimeout(() => {
+      runCommand<{ metadata?: { agreements?: CloseAgreement[]; rates?: CloseRates } }>({ path: `/api/v1/reports/registry/month-end-checklist?${new URLSearchParams({ workspaceId, asOfDate: monthEnd(month), _read: String(Date.now()) })}` })
+        .then(report => { if (live) setAgreed(Array.isArray(report?.metadata?.agreements) ? { source: agreementsSource, agreements: report.metadata.agreements, rates: report.metadata.rates } : { source: agreementsSource, failed: true }); })
+        .catch(() => { if (live) setAgreed({ source: agreementsSource, failed: true }); });
+    }, 400);
+    return () => { live = false; clearTimeout(wait); };
+  }, [workspaceId, isGuest, dataReady, month, agreementsSource]);
+  const { agreements, rates } = agreed?.source === agreementsSource ? agreed : {};
+  // a month is not closed over a difference that is still being looked for
+  const comparing = Boolean(workspaceId) && !isGuest && dataReady && agreed?.source !== agreementsSource;
   const items = useMemo(() => buildCloseChecklist({
-    month, baseCurrency, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
-  }), [month, baseCurrency, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
+    month, baseCurrency, agreements, rates, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
+  }), [month, baseCurrency, agreements, rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
   const mismatches = useMemo(() => postingMismatchesThrough({ invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], transactions: transactions || [], baseCurrency }, monthEnd(month)), [invoices, bills, creditNotes, vendorCredits, transactions, baseCurrency, month]);
   const stepItems = useMemo(() => closeStepItems(workspace?.closeSteps, month, workspace?.fiscalYearStartMonth || 1), [workspace?.closeSteps, workspace?.fiscalYearStartMonth, month]);
   const signOffs = period?.signOffs || {};
@@ -190,10 +215,11 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const captureScope = () => identityScope(() => useAuthStore.getState().user?.uid, () => useAuthStore.getState().currentWorkspaceId);
   const base = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/periods`;
 
-  const run = async <T,>(work: () => Promise<T>, success: string, after?: (result: T) => void) => {
+  const run = async <T,>(work: () => Promise<T>, success: string, after?: (result: T) => void, action = '') => {
     if (busy) return;
     const scope = captureScope();
     setBusy(true);
+    setBusyAction(action);
     setBlockedDrafts([]);
     try {
       const result = await work();
@@ -208,12 +234,13 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
       toast.error(err instanceof Error ? err.message : t('monthEndCloseView.didNotWork'));
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const close = (mode: 'soft' | 'hard') => run(
     () => post<{ lockDate: string | null; softLockDate: string; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/close`, { mode, ...scope }),
-    mode === 'hard' ? (activeWorld ? t('monthEndCloseView.closed', { month, activeWorld }) : t('monthEndCloseView.closed2', { month })) : activeWorld ? t('monthEndCloseView.softClosed', { month, activeWorld }) : t('monthEndCloseView.softClosed2', { month }),
+    mode === 'hard' ? (activeWorld ? t('monthEndCloseView.closed', { month: monthTitle(month), activeWorld }) : t('monthEndCloseView.closed2', { month: monthTitle(month) })) : activeWorld ? t('monthEndCloseView.softClosed', { month: monthTitle(month), activeWorld }) : t('monthEndCloseView.softClosed2', { month: monthTitle(month) }),
     r => {
       if (activeWorld) {
         patchWorkspace({ worldPeriodLocks: r.worldPeriodLocks } as Partial<Workspace>);
@@ -222,22 +249,25 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
         updatePeriod({ status: mode === 'hard' ? 'closed' : 'soft_closed', closeMode: mode });
       }
     },
+    `close:${mode}`,
   );
 
   const reopen = () => run(
     () => post<{ lockDate: string | null; softLockDate: string | null; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/reopen`, { reason: reopenReason, ...scope }),
-    activeWorld ? t('monthEndCloseView.openAgain', { month, activeWorld }) : t('monthEndCloseView.openAgain2', { month }),
+    activeWorld ? t('monthEndCloseView.openAgain', { month: monthTitle(month), activeWorld }) : t('monthEndCloseView.openAgain2', { month: monthTitle(month) }),
     r => {
       if (activeWorld) patchWorkspace({ worldPeriodLocks: r.worldPeriodLocks } as Partial<Workspace>);
       else patchWorkspace({ lockDate: r.lockDate, softLockDate: r.softLockDate });
       setReopenReason('');
     },
+    'reopen',
   );
 
   const sign = (itemId: string, remove: boolean) => run(
     () => post<{ signOffs: PeriodStatus['signOffs'] }>(`${base}/${month}/sign-off`, { itemId, remove }),
     remove ? t('monthEndCloseView.signOffRemoved') : t('monthEndCloseView.signedOff'),
     r => updatePeriod({ signOffs: r.signOffs }),
+    `sign:${itemId}`,
   );
 
   const doUnlock = () => run(
@@ -248,20 +278,23 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
       else patchWorkspace({ lockException: r.lockException });
       setUnlock({ fromDate: '', toDate: '', reason: '' });
     },
+    'unlock',
   );
 
   const relock = () => run(
     () => post<{ worldPeriodLocks?: Record<string, unknown> }>(`${base}/relock`, activeWorld ? { world: activeWorld } : {}),
     t('monthEndCloseView.closedAgain'),
     r => { if (activeWorld) patchWorkspace({ worldPeriodLocks: r.worldPeriodLocks } as Partial<Workspace>); else patchWorkspace({ lockException: null }); },
+    'relock',
   );
 
   // Reposting reverses what the ledger has for the document and posts it again from the document
   // (LedgerPostService), which fixes missing, doubled, left-over and wrong-amount entries.
-  const repost = async (items: typeof mismatches) => {
+  const repost = async (items: typeof mismatches, actionKey: string) => {
     if (busy || !dataReady || partial) return;
     const scope = captureScope();
     setBusy(true);
+    setBusyAction(actionKey);
     let done = 0;
     for (const m of items) {
       if (!scope.isCurrent()) break;
@@ -272,6 +305,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
       }
     }
     setBusy(false);
+    setBusyAction(null);
     if (scope.isCurrent() && done) toast.success(done === 1 ? t('monthEndCloseView.reposted1Document') : t('monthEndCloseView.repostedDocuments', { done }));
   };
 
@@ -292,6 +326,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
         { 'Idempotency-Key': operationId }),
       t('monthEndCloseView.yearClosedItsProfitStays'),
       () => { yearCloseOperation.current = null; },
+      'year-end',
     );
   };
 
@@ -299,6 +334,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
     if (busy || !checklistReady || partial) return;
     const scope = captureScope();
     setBusy(true);
+    setBusyAction('export');
     const toastId = toast.loading(t('monthEndCloseView.buildingClosePackage'));
     try {
       // R-11: the month's questions about entries go in too (read once, not kept live here)
@@ -335,6 +371,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
       else toast.dismiss(toastId);
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -358,8 +395,8 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
               <input id="close-month" type="month" value={month} disabled={busy} onChange={e => chooseMonth(e.target.value)}
                 className="input-field px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]" />
             </div>
-            <button type="button" onClick={exportPackage} disabled={busy || !checklistReady || partial} className="px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)] inline-flex items-center gap-2 disabled:opacity-50">
-              <BookOpen className="w-4 h-4" aria-hidden="true" /> {t('monthEndCloseView.closePackageXlsx')}
+            <button type="button" onClick={exportPackage} disabled={busy || !checklistReady || partial || comparing} aria-busy={busyAction === 'export'} className="px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)] inline-flex items-center gap-2 disabled:opacity-50">
+              <BookOpen className="w-4 h-4" aria-hidden="true" /> {busyAction === 'export' ? t('monthEndCloseView.exporting') : t('monthEndCloseView.closePackageXlsx')}
             </button>
           </div>
         </div>
@@ -373,7 +410,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                 {STATE_LABEL[state].text}
               </p>
               <p className="text-xs text-[var(--muted)] mt-1">
-                {workspace?.lockDate ? t('monthEndCloseView.closedThrough', { lockDate: workspace.lockDate }) : t('monthEndCloseView.nothingClosed')}{workspace?.softLockDate && workspace.softLockDate > (workspace.lockDate || '') ? ` ${t('monthEndCloseView.softClosedThrough', { softLockDate: workspace.softLockDate })}` : ''}{lockException ? ` ${t('monthEndCloseView.unlocked', { fromDate: lockException.fromDate, toDate: lockException.toDate })}` : ''}{dataReady && noTouchMonth.ratePercent !== null ? ` ${t('monthEndCloseView.noTouchBankRate', { ratePercent: noTouchMonth.ratePercent, noTouchCount: noTouchMonth.noTouchCount, totalBankLines: noTouchMonth.totalBankLines })}` : ''}
+                {workspace?.lockDate ? t('monthEndCloseView.closedThrough', { lockDate: formatDate(workspace.lockDate) }) : t('monthEndCloseView.nothingClosed')}{workspace?.softLockDate && workspace.softLockDate > (workspace.lockDate || '') ? ` ${t('monthEndCloseView.softClosedThrough', { softLockDate: formatDate(workspace.softLockDate) })}` : ''}{lockException ? ` ${t('monthEndCloseView.unlocked', { fromDate: formatDate(lockException.fromDate), toDate: formatDate(lockException.toDate) })}` : ''}{dataReady && noTouchMonth.ratePercent !== null ? ` ${t('monthEndCloseView.noTouchBankRate', { ratePercent: noTouchMonth.ratePercent, noTouchCount: noTouchMonth.noTouchCount, totalBankLines: noTouchMonth.totalBankLines })}` : ''}
               </p>
             </div>
             {checklistReady && <div className="text-sm text-[var(--muted)]">{partial ? t('monthEndCloseView.checkedLoadedDataOnly', { doneCount, count: items.length + stepItems.length }) : t('monthEndCloseView.checked', { doneCount, count: items.length + stepItems.length })}</div>}
@@ -382,9 +419,13 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
           <div className="px-4 pt-2 space-y-2 text-sm">
             {currentData && <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={t('monthEndCloseView.closeChecklist')} />}
             {(!currentData || dataHealth.loadingKeys.length > 0) && <p role="status">{t('monthEndCloseView.loadingEntriesDocumentsCloseChecklist')}</p>}
-            {!currentPeriod && <p role="status">{t('monthEndCloseView.loadingSignOffs', { month })}</p>}
-            {currentPeriod?.failed && <p role="status">{t('monthEndCloseView.couldntLoadSignOffs', { month })}{' '}
+            {!currentPeriod && <p role="status">{t('monthEndCloseView.loadingSignOffs', { month: monthTitle(month) })}</p>}
+            {currentPeriod?.failed && <p role="status">{t('monthEndCloseView.couldntLoadSignOffs', { month: monthTitle(month) })}{' '}
               <button type="button" className="underline min-h-11" onClick={() => { setPeriodRead(undefined); setPeriodRetry(attempt => attempt + 1); }}>{t('monthEndCloseView.retrySignOffs')}</button>
+            </p>}
+            {comparing && <p role="status">{t('monthEndCloseView.comparingAccounts')}</p>}
+            {dataReady && agreed?.source === agreementsSource && agreed.failed && <p role="status">{t('monthEndCloseView.couldntCompareAccounts')}{' '}
+              <button type="button" className="underline min-h-11" onClick={() => setAgreementsRetry(attempt => attempt + 1)}>{t('monthEndCloseView.compareAgain')}</button>
             </p>}
             {dataReady && partial && <p role="status">{t('monthEndCloseView.loadedRecordsOmitSomeHistory')}</p>}
           </div>
@@ -402,19 +443,20 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-[var(--text)]">{item.title}</p>
                     <p className={cn('text-sm mt-0.5', item.status === 'blocker' ? 'text-[var(--neg)]' : 'text-[var(--muted)]')}>{item.detail}</p>
-                    {signed && <p className="text-xs text-[var(--muted)] mt-1">{t('monthEndCloseView.signedOff2', { by: signed.by, at: signed.at.slice(0, 10), value: signed.note ? `: ${signed.note}` : '' })}</p>}
+                    {signed && <p className="text-xs text-[var(--muted)] mt-1">{t('monthEndCloseView.signedOff2', { by: signed.by, at: formatDate(signed.at.slice(0, 10)), value: signed.note ? `: ${signed.note}` : '' })}</p>}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {item.status !== 'done' && tab && (
-                      <button type="button" onClick={() => setActiveTab(tab)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline inline-flex items-center gap-1">
+                      <button type="button" onClick={() => { if (item.id === 'rates') useUIStore.getState().setActiveSettingsTab('currencies'); setActiveTab(tab); }} className="text-xs font-semibold text-[var(--brass-text)] link-affordance inline-flex items-center gap-1">
                         {t('groupCloseStatus.open')} <ArrowRight className="w-3 h-3" aria-hidden="true" />
                       </button>
                     )}
+                    {item.status !== 'done' && item.id in AGREEMENT_REPORTS && <CloseReportLink report={AGREEMENT_REPORTS[item.id as CloseAgreement['id']]} label={t('groupCloseStatus.open')} endDate={end} />}
                     {item.status !== 'done' && item.id === 'trial-balance' && <CloseReportLink report="trial-balance" label={t('monthEndCloseView.openTrialBalance')} endDate={end} />}
                     {item.status === 'attention' && checklistReady && canSign && state !== 'hard' && (
-                      <button type="button" disabled={busy} onClick={() => sign(item.id, !!signed)}
-                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">
-                        {signed ? t('monthEndCloseView.removeSignOff') : t('monthEndCloseView.signOff')}
+                      <button type="button" disabled={busy} aria-busy={busyAction === `sign:${item.id}`} onClick={() => sign(item.id, !!signed)}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50" title={busyAction === `sign:${item.id}` ? commonWords.t('loading') : undefined}>
+                        {busyAction === `sign:${item.id}` ? t('monthEndCloseView.signing') : signed ? t('monthEndCloseView.removeSignOff') : t('monthEndCloseView.signOff')}
                       </button>
                     )}
                   </div>
@@ -431,12 +473,12 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-[var(--text)]"><bdi>{item.title}</bdi></p>
                     <p className="text-sm mt-0.5 text-[var(--muted)]">{item.detail}</p>
-                    {signed && <p className="text-xs text-[var(--muted)] mt-1">{t('monthEndCloseView.signedOff2', { by: signed.by, at: signed.at.slice(0, 10), value: signed.note ? `: ${signed.note}` : '' })}</p>}
+                    {signed && <p className="text-xs text-[var(--muted)] mt-1">{t('monthEndCloseView.signedOff2', { by: signed.by, at: formatDate(signed.at.slice(0, 10)), value: signed.note ? `: ${signed.note}` : '' })}</p>}
                   </div>
                   {checklistReady && canSign && state !== 'hard' && (
-                    <button type="button" disabled={busy} onClick={() => sign(item.id, !!signed)} aria-label={t(signed ? 'monthEndCloseView.removeSignOffFrom' : 'monthEndCloseView.signOffFor', { title: item.title })}
-                      className="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">
-                      {signed ? t('monthEndCloseView.removeSignOff') : t('monthEndCloseView.signOff')}
+                    <button type="button" disabled={busy} aria-busy={busyAction === `sign:${item.id}`} onClick={() => sign(item.id, !!signed)} aria-label={t(signed ? 'monthEndCloseView.removeSignOffFrom' : 'monthEndCloseView.signOffFor', { title: item.title })}
+                      className="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50" title={busyAction === `sign:${item.id}` ? commonWords.t('loading') : undefined}>
+                      {busyAction === `sign:${item.id}` ? t('monthEndCloseView.signing') : signed ? t('monthEndCloseView.removeSignOff') : t('monthEndCloseView.signOff')}
                     </button>
                   )}
                 </li>
@@ -453,8 +495,8 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <p className="text-sm font-medium text-[var(--text)]">{t('monthEndCloseView.documentsRepost')}</p>
                 {canSign && (
-                  <button type="button" disabled={busy} onClick={() => repost(mismatches)} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--text)] disabled:opacity-50">
-                    {t('monthEndCloseView.repostAll', { count: mismatches.length })}
+                  <button type="button" disabled={busy} aria-busy={busyAction === 'repost-all'} onClick={() => repost(mismatches, 'repost-all')} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--text)] disabled:opacity-50" title={busyAction === 'repost-all' ? commonWords.t('loading') : undefined}>
+                    {busyAction === 'repost-all' ? t('monthEndCloseView.reposting') : t('monthEndCloseView.repostAll', { count: mismatches.length })}
                   </button>
                 )}
               </div>
@@ -466,7 +508,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                       <span className="block text-xs text-[var(--muted)]">{m.detail}{m.issue === 'amount' ? ` ${t('monthEndCloseView.documentLedger', { amount: formatCurrency(m.expectedCents, baseCurrency), amount2: formatCurrency(m.postedCents, baseCurrency) })}` : ''}</span>
                     </span>
                     {canSign && (
-                      <button type="button" disabled={busy} onClick={() => repost([m])} className="text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">{t('monthEndCloseView.repost')}</button>
+                      <button type="button" disabled={busy} aria-busy={busyAction === `repost:${m.kind}:${m.id}`} onClick={() => repost([m], `repost:${m.kind}:${m.id}`)} className="text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50" title={busyAction === `repost:${m.kind}:${m.id}` ? commonWords.t('loading') : undefined}>{busyAction === `repost:${m.kind}:${m.id}` ? t('monthEndCloseView.reposting') : t('monthEndCloseView.repost')}</button>
                     )}
                   </li>
                 ))}
@@ -478,7 +520,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
             <div className="p-4 border-t border-[var(--line)] text-sm text-[var(--text)]" role="alert">
               <p className="font-medium text-[var(--neg)]">{t('monthEndCloseView.draftsDatedPeriodBeingClosed')}</p>
               <ul className="mt-1 list-disc pl-5 text-[var(--muted)]">
-                {blockedDrafts.map(d => <li key={`${d.collection}:${d.id}`}>{d.label} ({d.collection}, {d.date})</li>)}
+                {blockedDrafts.map(d => <li key={`${d.collection}:${d.id}`}>{d.label} ({d.collection}, {formatDate(d.date)})</li>)}
               </ul>
             </div>
           )}
@@ -510,18 +552,18 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                 {checklistReady && !readiness.ready && <p className="text-sm text-[var(--muted)]">{readiness.reason}</p>}
                 {isFutureMonth && <p className="text-sm text-[var(--muted)]">{t('monthEndCloseView.monthHasntEndedYet')}</p>}
                 <div className="flex gap-3 flex-wrap">
-                  <button type="button" disabled={busy || !checklistReady || isFutureMonth || items.some(i => i.status === 'blocker')} onClick={() => close('soft')}
-                    className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
-                    {t('monthEndCloseView.softCloseAccountantsCanStill')}
+                  <button type="button" disabled={busy || !checklistReady || isFutureMonth || items.some(i => i.status === 'blocker')} aria-busy={busyAction === 'close:soft'} onClick={() => close('soft')}
+                    className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50" title={busyAction === 'close:soft' ? commonWords.t('loading') : undefined}>
+                    {busyAction === 'close:soft' ? t('monthEndCloseView.closing') : t('monthEndCloseView.softCloseAccountantsCanStill')}
                   </button>
-                  <button type="button" disabled={busy || !checklistReady || isFutureMonth || !readiness.ready} onClick={() => close('hard')}
-                    className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2">
-                    <Lock className="w-4 h-4" aria-hidden="true" /> {t('monthEndCloseView.close2', { month })}
+                  <button type="button" disabled={busy || !checklistReady || isFutureMonth || comparing || !readiness.ready} aria-busy={busyAction === 'close:hard'} onClick={() => close('hard')}
+                    className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2" title={busyAction === 'close:hard' ? commonWords.t('loading') : undefined}>
+                    <Lock className="w-4 h-4" aria-hidden="true" /> {busyAction === 'close:hard' ? t('monthEndCloseView.closing') : t('monthEndCloseView.close2', { month: monthTitle(month) })}
                   </button>
                   {isFiscalYearEnd && role === 'owner' && (
-                    <button type="button" disabled={busy || isFutureMonth} onClick={postYearEnd}
+                    <button type="button" disabled={busy || isFutureMonth} aria-busy={busyAction === 'year-end'} onClick={postYearEnd}
                       className="px-4 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
-                      {t('monthEndCloseView.recordYearAsClosed')}
+                      {busyAction === 'year-end' ? t('monthEndCloseView.recording') : t('monthEndCloseView.recordYearAsClosed')}
                     </button>
                   )}
                 </div>
@@ -530,9 +572,9 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
             ) : (
               <div className="space-y-3">
                 {state === 'soft' && (
-                  <button type="button" disabled={busy || !checklistReady || !readiness.ready} onClick={() => close('hard')}
-                    className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2">
-                    <Lock className="w-4 h-4" aria-hidden="true" /> {t('monthEndCloseView.closeGood')}
+                  <button type="button" disabled={busy || !checklistReady || comparing || !readiness.ready} aria-busy={busyAction === 'close:hard'} onClick={() => close('hard')}
+                    className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2" title={busyAction === 'close:hard' ? commonWords.t('loading') : undefined}>
+                    <Lock className="w-4 h-4" aria-hidden="true" /> {busyAction === 'close:hard' ? t('monthEndCloseView.closing') : t('monthEndCloseView.closeGood')}
                   </button>
                 )}
                 <div className="flex items-end gap-2 flex-wrap">
@@ -541,11 +583,10 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                     <input id="reopen-reason" value={reopenReason} onChange={e => setReopenReason(e.target.value)} placeholder={t('monthEndCloseView.eGSupplierBillArrived')}
                       className="input-field w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]" />
                   </div>
-                  <button type="button" disabled={busy || reopenReason.trim().length < 5 || (state !== 'soft' && role !== 'owner')} onClick={reopen}
+                  <button type="button" disabled={busy || reopenReason.trim().length < 5 || (state !== 'soft' && role !== 'owner')} aria-busy={busyAction === 'reopen'} onClick={reopen}
                     className="px-4 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50 inline-flex items-center gap-2"
-                    title={state !== 'soft' && role !== 'owner' ? t('monthEndCloseView.onlyOwnerCanReopenClosed') : undefined}>
-                    <Undo2 className="w-4 h-4" aria-hidden="true" /> {activeWorld ? t('monthEndCloseView.reopen', { month, activeWorld }) : t('monthEndCloseView.reopenLaterMonths', { month })}
-                  </button>
+                    title={busyAction === 'reopen' ? commonWords.t('loading') : state !== 'soft' && role !== 'owner' ? t('monthEndCloseView.onlyOwnerCanReopenClosed') : undefined}>
+                    <Undo2 className="w-4 h-4" aria-hidden="true" /> {busyAction === 'reopen' ? t('monthEndCloseView.reopening') : activeWorld ? t('monthEndCloseView.reopen', { month: monthTitle(month), activeWorld }) : t('monthEndCloseView.reopenLaterMonths', { month: monthTitle(month) })}</button>
                 </div>
               </div>
             )}
@@ -577,8 +618,8 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
             <p className="text-xs text-[var(--muted)]">{t('monthEndCloseView.openDateRangeInsideClosed')}</p>
             {lockException ? (
               <div className="flex items-center justify-between gap-3 flex-wrap text-sm text-[var(--text)]">
-                <span>{t('monthEndCloseView.unlocked2', { fromDate: lockException.fromDate, toDate: lockException.toDate, value: lockException.reason ? `: ${lockException.reason}` : '' })}</span>
-                <button type="button" disabled={busy} onClick={relock} className="px-3 py-1.5 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{t('monthEndCloseView.closeAgain')}</button>
+                <span>{t('monthEndCloseView.unlocked2', { fromDate: formatDate(lockException.fromDate), toDate: formatDate(lockException.toDate), value: lockException.reason ? `: ${lockException.reason}` : '' })}</span>
+                <button type="button" disabled={busy} aria-busy={busyAction === 'relock'} onClick={relock} className="px-3 py-1.5 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-xs font-bold disabled:opacity-50" title={busyAction === 'relock' ? commonWords.t('loading') : undefined}>{busyAction === 'relock' ? t('monthEndCloseView.closing') : t('monthEndCloseView.closeAgain')}</button>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
@@ -594,8 +635,8 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   <label htmlFor="unlock-reason" className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('monthEndCloseView.reason')}</label>
                   <input id="unlock-reason" value={unlock.reason} onChange={e => setUnlock({ ...unlock, reason: e.target.value })} className="input-field w-full px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]" />
                 </div>
-                <button type="button" disabled={busy || !unlock.fromDate || !unlock.toDate || unlock.reason.trim().length < 5} onClick={doUnlock}
-                  className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">{t('monthEndCloseView.unlock')}</button>
+                <button type="button" disabled={busy || !unlock.fromDate || !unlock.toDate || unlock.reason.trim().length < 5} aria-busy={busyAction === 'unlock'} onClick={doUnlock}
+                  className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50" title={busyAction === 'unlock' ? commonWords.t('loading') : undefined}>{busyAction === 'unlock' ? t('monthEndCloseView.unlocking') : t('monthEndCloseView.unlock')}</button>
               </div>
             )}
           </section>

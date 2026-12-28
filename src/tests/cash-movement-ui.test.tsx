@@ -119,6 +119,14 @@ describe('Money In / Money Out on the banking page', () => {
     assert.equal(calls.filter(c => c.url === '/api/v1/transactions').length, 0);
   });
 
+  test('the amount placeholder follows the books currency instead of always showing 0.00', () => {
+    setComponentWorkspace('owner', 'JPY');
+    open('in');
+    const amount = screen.getByLabelText('Amount') as HTMLInputElement;
+    assert.match(amount.placeholder, /JPY/);
+    assert.ok(!amount.placeholder.includes('0.00'), 'yen has no decimals');
+  });
+
   test('a word the workspace has used before is offered, and what is typed wins', async () => {
     useLedgerStore.setState({ transactions: [{ id: 'old', date: '2026-09-01', description: 'October workshop', totalAmountCents: 100, status: 'completed', lines: [] }] } as never);
     open('in');

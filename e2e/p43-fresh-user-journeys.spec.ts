@@ -345,7 +345,7 @@ journey('P4.3 fresh user: customer statement shows the open balance', async ({ p
   await main.locator('summary').filter({ hasText: 'Report:' }).click();
   await main.getByLabel('Search reports').fill('Account Statement');
   await main.locator('#report-picker-select').selectOption('statement');
-  await expect(main.getByRole('group', { name: 'Statement activity' })).toBeVisible();
+  await expect(main.getByRole('region', { name: 'Statement activity' })).toBeVisible();
   await main.getByLabel('Select Customer').selectOption({ label: 'Acme' });
   await expect(main.getByText('STATEMENT OF ACCOUNT')).toBeVisible();
   await expect(main.getByText('Ending Outstanding Balance')).toBeVisible();
@@ -371,9 +371,9 @@ journey('P4.3 fresh user: find an old transaction by search', async ({ page, ser
   await expect(oldCheck).toBeVisible();
   await expect(main.getByRole('checkbox', { name: 'Select transaction Recent courier' })).toHaveCount(0);
 
-  // Finding: a bare amount returns no rows; the amount needs an operator, as in = 45.50.
+  // A bare decimal amount finds the entry, the same as = 45.50.
   await search.fill('45.50');
-  await expect(main.getByText('No entries match your search and filters.')).toBeVisible();
+  await expect(oldCheck).toBeVisible();
   await search.fill('= 45.50');
   await expect(oldCheck).toBeVisible();
   await main.getByRole('button', { name: 'Edit Transaction Details' }).first().click();
@@ -407,4 +407,37 @@ journey('P4.3 fresh user: report a missing feature', async ({ page, server }) =>
   expect(messages).toHaveLength(1);
   expect(String(messages[0].body)).toContain('Type: Missing tool');
   expect(String(messages[0].body)).toContain('bicycle courier run');
+});
+
+journey('P3.7 feedback: a misspelt wish finds the tool, the words stay until the person says that was it', async ({ page, main, server }) => {
+  const open = page.getByRole('button', { name: 'Send feedback', exact: true }).first();
+  const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+  const words = 'Where is a way to send estimtes to a customer';
+  const typed = dialog.getByLabel('What tool or feature do you need, and what would you use it for?');
+  const found = dialog.getByRole('listitem').filter({ hasText: 'Estimates & Quotes' });
+
+  await open.click();
+  await dialog.getByLabel('A tool or feature is missing').check();
+  await typed.fill(words);
+  await expect(found).toBeVisible();
+  await found.getByRole('button', { name: 'Add to my shortcuts' }).click();
+  await expect(found.getByRole('button', { name: 'Add to my shortcuts' })).toHaveCount(0);
+  await found.getByRole('button', { name: 'Open feature' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'Estimates & Quotes' })).toBeVisible();
+
+  await open.click();
+  await expect(typed).toHaveValue(words);
+  const saved = await waitResponse(page, server, 'POST', '/commands/support.ticket', () => button('That was it', found).click());
+  expect(saved.status()).toBe(200);
+  await expect(dialog).toHaveCount(0);
+  await open.click();
+  await expect(dialog.getByLabel('What happened?')).toHaveValue('');
+
+  const tickets = await server.all('supportTickets' as never) as Array<Record<string, unknown>>;
+  expect(tickets).toHaveLength(1);
+  expect(tickets[0]).toMatchObject({ status: 'resolved', unreadForAdmin: false });
+  expect(String(tickets[0].subject)).toContain('Estimates & Quotes');
+  const messages = await server.all('supportMessages' as never) as Array<Record<string, unknown>>;
+  expect(JSON.stringify(messages)).not.toContain('estimtes');
 });

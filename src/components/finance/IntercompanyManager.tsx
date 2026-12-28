@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { amountStep, UNNAMED_BOOKS_CURRENCY } from '../../lib/currencyMinorUnits';
 import { typedMinorUnits } from '../../lib/typedMinorUnits';
 import { toast } from 'sonner';
@@ -34,6 +35,8 @@ export default function IntercompanyManager() {
   useAuthStore(s => s.user);
   const workspaces = useAuthStore(s => s.workspaces || []);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const role = useCurrentRole();
+  const canWrite = role !== 'viewer';
   const older = useOlderEntries(BETWEEN_COMPANIES);
   const transactions = older.entries;
   useLedgerStore(s => s.accounts || []);
@@ -145,26 +148,29 @@ export default function IntercompanyManager() {
           <p className="text-[var(--muted)] font-medium mt-2 italic">{words('intercompanyManager.manageCrossEntityTransfersReciprocal')}</p>
         </div>
 
-        <button 
-          onClick={() => {
-            const today = getLocalDateISO();
-            setBaseDate(today);
-            setFormData({
-              targetWorkspaceId: '',
-              amountText: '',
-              description: '',
-              date: today,
-              sourceAccountId: '',
-              targetAccountId: '',
-              targetAmountText: '',
-            });
-            setIsAdding(true);
-          }}
-          className="h-12 px-8 bg-[var(--brass)] text-[var(--on-brass)] rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-[var(--brass-hover)] transition-all shadow-xl"
-        >
-          <Plus aria-hidden="true" size={18} />
-          {words('intercompanyManager.initiateTransfer')}
-        </button>
+        {canWrite && (
+          <button 
+            type="button"
+            onClick={() => {
+              const today = getLocalDateISO();
+              setBaseDate(today);
+              setFormData({
+                targetWorkspaceId: '',
+                amountText: '',
+                description: '',
+                date: today,
+                sourceAccountId: '',
+                targetAccountId: '',
+                targetAmountText: '',
+              });
+              setIsAdding(true);
+            }}
+            className="btn-primary h-12 px-8 rounded-2xl font-bold text-sm shadow-xl"
+          >
+            <Plus aria-hidden="true" size={18} />
+            {words('intercompanyManager.initiateTransfer')}
+          </button>
+        )}
       </div>
 
       {/* Stats / Status */}
@@ -231,7 +237,7 @@ export default function IntercompanyManager() {
                   </td>
                 </tr>}
             columns={[
-              { header: words('creditActionDialog.date'), className: "px-6 py-4 text-sm font-bold text-[var(--muted)]", headClassName: "px-6 py-4 text-left", cell: (t) => t.date },
+              { header: words('creditActionDialog.date'), className: "px-6 py-4 text-sm font-bold text-[var(--muted)]", headClassName: "px-6 py-4 text-left", cell: (t) => formatDate(t.date) },
               { header: words('intercompanyManager.sourceEntity'), className: "px-6 py-4", headClassName: "px-6 py-4 text-left", cell: (t) => <span className="text-sm font-black text-[var(--text)] uppercase tracking-tight">
                          {workspaces.find(w => w.id === t.workspaceId)?.name || words('intercompanyManager.unknown')}
                        </span> },
@@ -255,14 +261,20 @@ export default function IntercompanyManager() {
 
       {/* Initiation Modal */}
       <AnimatePresence>
-        {isAdding && (
-          <div {...overlayDialogProps} className="fixed inset-0 z-[600] flex items-center justify-center p-4">
-            <motion.div 
+        {canWrite && isAdding && (
+          <section className="fixed inset-0 z-[600] flex items-center justify-center p-4">
+            <motion.button
+              type="button"
+              role="button"
+              aria-label={words('accountRegisterView.cancel')}
+              aria-hidden="true"
+              tabIndex={-1}
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={closeTransferModal}
-              className="absolute inset-0 bg-[var(--surface)]/40 backdrop-blur-sm"
+              className="absolute inset-0 border-0 bg-[var(--surface)]/40 p-0 backdrop-blur-sm"
             />
             <motion.div 
+              {...overlayDialogProps}
               initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }}
               className="relative w-full max-w-2xl bg-[var(--panel)] rounded-[40px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
@@ -367,20 +379,23 @@ export default function IntercompanyManager() {
 
               <div className="p-10 bg-[var(--surface)] dark:bg-[var(--elevated)] border-t border-[var(--line)] flex gap-4">
                 <button 
+                  type="button"
                   onClick={closeTransferModal}
-                  className="flex-1 h-14 rounded-2xl border-2 border-[var(--line)] font-bold text-[var(--muted)] hover:bg-[var(--panel)] transition-all"
+                  className="btn-tonal flex-1 h-14 rounded-2xl font-bold"
                 >
                   {words('accountRegisterView.cancel')}
                 </button>
                 <AsyncButton 
+                  role="button"
+                  variant="primary"
                   onClick={handlePostIntercompany}
-                  className="flex-[2] h-14 bg-[var(--brass)] text-[var(--on-brass)] rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-[var(--brass-hover)] transition-all shadow-lg"
+                  className="flex-[2] h-14 rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg"
                 >
                   {words('intercompanyManager.authorizeTransfer')}
                 </AsyncButton>
               </div>
             </motion.div>
-          </div>
+          </section>
         )}
       </AnimatePresence>
     </div>

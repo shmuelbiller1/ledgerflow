@@ -1,10 +1,11 @@
 import { RowTable } from '../ui/RowTable';
 import { useKeptState } from '../../hooks/useKeptState';
+import { STATEMENT_CONTACT, STATEMENT_SIDE } from '../../lib/keptLists';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, workspaceYearMonth, formatDate } from '../../lib/utils';
 import { computeStatement } from '../../server/reports/computeReports';
 import { FileText, Printer, Eye, Download } from 'lucide-react';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
@@ -49,15 +50,15 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   const payments = useLedgerStore(s => s.payments);
   const creditNotes = useLedgerStore(s => s.creditNotes);
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
-  useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
+  const { loading: collectionsLoading } = useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
 
-  const [type, setType] = useKeptState<'customer' | 'vendor'>('report.statement.type', 'customer');
+  const [type, setType] = useKeptState<'customer' | 'vendor'>(STATEMENT_SIDE, 'customer');
   /** A-72: which entity label the statement is for ('' = the whole account). */
   const [entity, setEntity] = useState<string>('');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   // C-78: the same entity dimension the server statement, the PDF and e-mailed statements read
   const entityDimensionId = statementEntityDimension(workspace);
-  const [contactId, setContactId] = useState<string>('');
+  const [contactId, setContactId] = useKeptState(STATEMENT_CONTACT, '');
   const [startDate, setStartDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageStartDate || undefined, `${workspaceYearMonth().year}-01-01`);
   const [endDate, setEndDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageEndDate || undefined, getLocalDateISO());
   // Follow the Reports page period when it gives one
@@ -73,6 +74,10 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
       return vendors.find(v => v.id === contactId) || vendors[0] || null;
     }
   }, [type, contactId, customers, vendors]);
+
+  const contacts = type === 'customer' ? customers : vendors;
+  /** SF-38: after the lists have loaded, no contacts of this side means there is no statement to pick. */
+  const noContactsYet = !collectionsLoading && contacts.length === 0;
 
   const scopeStart = scope?.startDate;
   const scopeEnd = scope?.endDate;
@@ -168,6 +173,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
               </button>
               <button
                 onClick={() => downloadDocumentPdf('statement', selectedContact.id, currentWorkspaceId || 'default', `statement_${selectedContact.name || selectedContact.id}.pdf`, pdfScope)}
+                aria-label={fill(reportText('r.download-statement-pdf-for', 'Download PDF: Account Statement for {name}'), { name: selectedContact.name || selectedContact.id })}
                 className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Download className="w-4 h-4" />
@@ -198,44 +204,48 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
         <div className="flex flex-wrap items-center gap-1 p-1 bg-[var(--elevated)] dark:bg-[var(--surface)] rounded-lg">
           <button
             type="button"
+            aria-pressed={type === 'customer'}
             onClick={() => {
               setType('customer');
               setContactId('');
             }}
-            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'customer' ? 'bg-[var(--panel)] text-[var(--brass-text)] dark:text-[var(--brass-text)] shadow-xs' : 'text-[var(--muted)]'}`}
+            className={`option-state min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'customer' ? 'shadow-xs' : 'text-[var(--muted)]'}`}
           >
             {reportText('r.customer-statement', 'Customer Statement')}
           </button>
           <button
             type="button"
+            aria-pressed={type === 'vendor'}
             onClick={() => {
               setType('vendor');
               setContactId('');
             }}
-            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'vendor' ? 'bg-[var(--panel)] text-[var(--brass-text)] dark:text-[var(--brass-text)] shadow-xs' : 'text-[var(--muted)]'}`}
+            className={`option-state min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'vendor' ? 'shadow-xs' : 'text-[var(--muted)]'}`}
           >
             {reportText('r.vendor-statement', 'Vendor Statement')}
           </button>
         </div>
 
-        <div>
-          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={<>{reportText('r.select', 'Select')} {type === 'customer' ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor')}</>}>
-            <select
-              value={selectedContact?.id || ''}
-              onChange={e => setContactId(e.target.value)}
-              className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[200px]"
-            >
-              {type === 'customer' ? (
-                customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)
-              ) : (
-                vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)
-              )}
-            </select>
-          </Labelled>
-        </div>
+        {!noContactsYet && (
+          <div className="min-w-0 max-w-full">
+            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={<>{reportText('r.select', 'Select')} {type === 'customer' ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor')}</>}>
+              <select
+                value={selectedContact?.id || ''}
+                onChange={e => setContactId(e.target.value)}
+                className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[200px] max-w-full"
+              >
+                {type === 'customer' ? (
+                  customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)
+                ) : (
+                  vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)
+                )}
+              </select>
+            </Labelled>
+          </div>
+        )}
 
         {entityChoices.length > 0 && (
-          <div>
+          <div className="min-w-0 max-w-full">
             {/* A-72: one entity label of this contact's documents, or the whole account */}
             <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.entity-label', 'Entity label')}>
               <select
@@ -243,7 +253,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
                 onChange={e => setEntity(e.target.value)}
                 aria-describedby="statement-entity-note"
                 aria-label={reportText('r.entity-label-for-this-statement', 'Entity label for this statement')}
-                className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[160px]"
+                className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[160px] max-w-full"
               >
                 <option value="">{reportText('r.all-entities-whole-account', 'All entities (whole account)')}</option>
                 {entityChoices.map(choice => (
@@ -304,7 +314,13 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
       />
 
       {/* Printable Statement Canvas */}
-      {'error' in resolved ? null : !statementData || !selectedContact ? (
+      {'error' in resolved ? null : noContactsYet ? (
+        <div role="status" className="p-12 text-center text-sm text-[var(--muted)]">
+          {type === 'customer'
+            ? reportText('r.no-customers-yet-add-one-in-sales-customers', 'No customers yet. Add a customer under Sales → Customers.')
+            : reportText('r.no-vendors-yet-add-one-in-purchases-vendors', 'No vendors yet. Add a vendor under Purchases → Vendors.')}
+        </div>
+      ) : !statementData || !selectedContact ? (
         <div className="p-12 text-center text-sm text-[var(--muted)]">
           {reportText('r.please-select-a', 'Please select a')} {type === 'customer' ? reportText('r.customer-2', 'customer') : reportText('r.vendor-2', 'vendor')} {reportText('r.to-view-statement', 'to view statement.')}
         </div>
@@ -314,7 +330,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-start border-b border-[var(--line)] pb-6">
             <div>
               <h2 className="text-2xl font-black text-[var(--text)] tracking-tight">{reportText('r.statement-of-account', 'STATEMENT OF ACCOUNT')}</h2>
-              <p className="text-xs text-[var(--muted)] mt-1">{reportText('r.period-2', 'Period:')} {statementData.startDate} {reportText('r.to-2', 'to')} {statementData.endDate}</p>
+              <p className="text-xs text-[var(--muted)] mt-1">{reportText('r.period-2', 'Period:')} {formatDate(statementData.startDate)} {reportText('r.to-2', 'to')} {formatDate(statementData.endDate)}</p>
               {activeEntity && (
                 <p className="text-xs text-[var(--muted)] mt-1">
                   {reportText('r.entity', 'Entity:')} {activeEntity} {reportText('r.this-statement-covers-this-entity-only-not-the-w', '— this statement covers this entity only, not the whole account.')}
@@ -353,7 +369,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
 
           {/* Activity Table */}
           {/* A phone scrolls this table sideways, so the scrolling area must be reachable by keyboard. */}
-          <div role="group" aria-label={reportText('r.statement-activity', 'Statement activity')} className="border border-[var(--line)] rounded-lg overflow-x-auto">
+          <div role="region" aria-label={reportText('r.statement-activity', 'Statement activity')} tabIndex={0} className="border border-[var(--line)] rounded-lg overflow-x-auto">{/* NOSONAR: the scroll box is focusable so keyboard users can pan the wide table on a phone */}
             <a href="#statement-activity-end" className="sr-only focus:not-sr-only focus:block focus:p-2 focus:underline">{reportText('r.skip-to-the-end-of-the-statement-rows', 'Skip to the end of the statement rows')}</a>
             <RowTable
 caption={reportText('r.account-statement-2', 'Account statement')}
@@ -367,14 +383,14 @@ rowKey={entry => JSON.stringify([entry.type, entry.id])}
 rowHeaderColumn={false}
 rowClassName={"hover:bg-[var(--elevated)]/30"}
 bodyStart={<tr className="bg-[var(--surface)]/50 dark:bg-[var(--surface)]/30 font-semibold">
-                  <td className="py-2.5 px-4 text-[var(--muted)]">{statementData.startDate}</td>
+                  <td className="py-2.5 px-4 text-[var(--muted)]">{formatDate(statementData.startDate)}</td>
                   <td className="py-2.5 px-4 font-sans italic text-[var(--muted)]" colSpan={4}>{reportText('r.opening-balance-brought-forward', 'Opening Balance Brought Forward')}</td>
                   <td className="py-2.5 px-4 text-right font-bold text-[var(--text)]">
                     {formatCurrency(statementData.openingBalanceCents, homeCurrency)}
                   </td>
                 </tr>}
 columns={[
-{ header: reportText('r.date-2', 'Date'), headClassName: "py-3 px-4", className: "py-2.5 px-4 text-[var(--muted)]", cell: entry => (entry.date) },
+{ header: reportText('r.date-2', 'Date'), headClassName: "py-3 px-4", className: "py-2.5 px-4 text-[var(--muted)]", cell: entry => formatDate(entry.date) },
 { header: reportText('r.transaction-type', 'Transaction Type'), headClassName: "py-3 px-4", className: "py-2.5 px-4 font-sans font-medium text-[var(--text)]", cell: entry => (entry.type) },
 { header: reportText('r.reference-no', 'Reference / #'), headClassName: "py-3 px-4", className: "py-2.5 px-4 text-[var(--muted)]", cell: entry => (<>#{entry.reference}</>) },
 { header: reportText('r.amount-billed', 'Amount Billed'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right text-[var(--text)]", cell: entry => (entry.debitCents > 0 ? formatCurrency(entry.debitCents, homeCurrency) : '-') },
@@ -383,6 +399,7 @@ columns={[
 ]}
 />
           </div>
+          <span id="statement-activity-end" tabIndex={-1} className="block h-0" />
         </div>
       )}
 

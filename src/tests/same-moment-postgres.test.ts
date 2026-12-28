@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { convertEstimateToInvoice } from '../lib/estimateConverter';
 import type { Estimate } from '../types';
+import { estimateConvertCommand } from '../server/commands/estimates';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
 
 const PEOPLE = 4;
@@ -89,6 +90,19 @@ describe('the same button in the same moment', { skip: !process.env.LF_TEST_DATA
     assert.equal(new Set(made.map(m => m.invoiceId)).size, 1);
     assert.equal(made.filter(m => m.created).length, 1);
     assert.equal((await c.rows('invoices')).filter(i => i.metadata?.convertedFromEstimateId === id).length, 1);
+
+    // the same with the other person done exactly between reading the quote and reading the invoices
+    const late = await quote('Q-1b', { description: 'Five chairs', quantity: 5, unitPriceCents: 10_000, amountCents: 50_000 });
+    const { id: _lateId, uid: _lateUid, workspaceId: _lateBooks, ...lateDraft } = convertEstimateToInvoice((await c.rows('estimates')).find(r => r.id === late) as unknown as Estimate);
+    const asked = (n: number) => ({ id: late, invoice: { ...lateDraft, id: `${c.id}_late${n}`, number: `L-${n}`, currency: 'KWD', metadata: { convertedFromEstimateId: late, convertedFromEstimateNumber: 'Q-1b' } } });
+    let first: Row | undefined;
+    const db = { collection: (name: string) => (name !== 'estimates' ? app.db.collection(name) : { doc: (key: string) => ({ get: async () => {
+      const read = await app.db.collection(name).doc(key).get();
+      first ??= await c.run('estimate.convert', asked(1));
+      return read;
+    } }) }) };
+    const found = await estimateConvertCommand.prepare!({ db, workspaceId: c.id, actor: app.owner, workspace: (await app.db.collection('workspaces').doc(c.id).get()).data() } as never, asked(2) as never);
+    assert.equal((found as { convertedInvoiceId?: string }).convertedInvoiceId, first!.invoiceId);
 
     const order = await quote('Q-2', { description: 'Lamp', quantity: 2, unitPriceCents: 10_000, amountCents: 20_000, dropShip: true });
     await c.run('estimate.status', { id: order, status: 'accepted' });

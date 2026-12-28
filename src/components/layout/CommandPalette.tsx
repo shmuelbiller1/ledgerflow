@@ -6,7 +6,7 @@ import { useRecentRecordsStore } from '../../stores/useRecentRecordsStore';
 import { recentRecordLabel } from '../../lib/recentRecordLabel';
 import { RecentRecordName } from './RecentRecordName';
 interface PaletteResult { record?: RecordRef; id: string; type: string; label: string; category: string; actionId?: string; payload?: unknown; icon?: React.ReactNode }
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, Loader2, ArrowRight, FileText, User, Building, FolderKanban, Tags, DollarSign, Zap, FolderPlus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -18,7 +18,7 @@ import { recentWorkspaceIds, rememberWorkspace, switcherRows } from '../../lib/w
 import { parseNaturalLanguageEntry, ParsedCommandIntent } from '../../lib/algorithms/nl-parser';
 import { useShallow } from 'zustand/react/shallow';
 import type { DimensionNode, Transaction } from '../../types';
-import { getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
+import { formatDate, getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { isPostable, lineAmount, baseAbsoluteTotal } from '../../lib/txFilters';
@@ -36,11 +36,24 @@ import { useArea } from '../../locales/useArea';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { inBackground } from '../../lib/inBackground';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
+import { typedAmountText } from '../../lib/currencySign';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
 import { useBankRules } from '../../hooks/useBankRules';
 import { layoutWords } from '../../locales/areas/layout';
 import { createLabelSearch, readLabelAsks } from '../../lib/labelSearch';
 import { useLabelCatalog } from '../../hooks/useLabelCatalog';
+
+/** A typed sentence as search terms: quoted phrases stay whole, and the quotes themselves are not searched for. */
+function readSearchTerms(text: string): string[] {
+  const terms: string[] = [];
+  const pattern = /"([^"]*)"|'([^']*)'|(\S+)/g;
+  for (const match of text.matchAll(pattern)) {
+    const term = normalizeSearchText(match[1] ?? match[2] ?? match[3]).trim();
+    if (term) terms.push(term);
+  }
+  return terms;
+}
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -52,7 +65,10 @@ interface CommandPaletteProps {
 
 export default function CommandPalette({ isOpen, onClose, onAction }: CommandPaletteProps) {
   const words = useArea(layoutWords);
-  const { dialogProps, titleId } = useDialog(onClose, isOpen);
+  const role = useCurrentRole();
+  const executingRef = useRef(false);
+  const closePalette = useCallback(() => { if (executingRef.current) return; onClose(); }, [onClose]);
+  const { dialogProps, titleId } = useDialog(closePalette, isOpen);
   const [query, setQuery] = useState('');
   const [isExecuting, setIsExecuting] = useState(false);
   const { setSafeTimeout } = useTimeout();
@@ -72,6 +88,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors', 'recurring', 'inventory', 'bankLines');
   const numbered = useNumberedRecords();
   const labelCatalog = useLabelCatalog();
+  const whoOf = useEntryWho(ledger.transactions, isOpen && query.length >= 2);
   const exactMatches = useMemo(() => exactDocumentMatches(numbered, query), [numbered, query]);
   const recentRecords = useRecentRecordsStore(state => state.records);
   const { handleQuickAdd } = useTransactionActions();
@@ -87,8 +104,12 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   // MU-01: the typed amount is read in the workspace currency's minor units, the currency it posts in.
   // A query that is a record's own number opens that record: it is never offered as a new entry.
   const parsedIntent: ParsedCommandIntent = useMemo(() => {
-    return exactMatches.length ? { type: 'unknown', displaySummary: '' } : parseNaturalLanguageEntry(query, booksCurrency);
-  }, [query, booksCurrency, exactMatches]);
+    if (exactMatches.length) return { type: 'unknown', displaySummary: '' };
+    const intent = parseNaturalLanguageEntry(query, booksCurrency);
+    // #2001: a viewer may search by sentence; only the kinds that write are refused, here and on execute
+    if (role === 'viewer' && (intent.type === 'transaction' || intent.type === 'project')) return { type: 'unknown', displaySummary: '' };
+    return intent;
+  }, [query, booksCurrency, exactMatches, role]);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [chosenAccountId, setChosenAccountId] = useState('');
   // EU-B6: the bank, cash or card account, when the plan has to ask which one
@@ -109,61 +130,70 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       text: query, amountCents: parsedIntent.amountCents || 0, isExpense: parsedIntent.action === 'expense',
       description: parsedIntent.description || '', parsedPayee: parsedIntent.payee, accounts: ledger.accounts, rules,
       history: ledger.transactions, nodes: dimensionNodes || [], labelNames: Object.fromEntries((workspace?.dimensions || []).map(d => [d.id, d.name])),
-      format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
+      currency: booksCurrency, format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
       date: parsedIntent.dateStr || getLocalDateISO(), historyIncomplete,
     });
   }, [parsedIntent, query, ledger.accounts, ledger.transactions, historyIncomplete, rules, dimensionNodes, workspace, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
   const typedAccounts = ledger.accounts.filter(a => !a.isArchived && fitsTypedEntry(a, plan?.isExpense ?? true));
 
   const handleExecuteIntent = async () => {
-    if (!parsedIntent || parsedIntent.type === 'unknown') return;
+    if (!parsedIntent || parsedIntent.type === 'unknown' || executingRef.current) return;
+    if (role === 'viewer' && parsedIntent.type !== 'query') return;
+    const entryPlan = plan;
     if (parsedIntent.type === 'transaction') {
-      if (!plan || plan.question || !plan.accountId || !plan.cashAccountId) { toast.error(plan?.question || words('commandPalette.chooseAccountFirst')); return; }
+      if (!entryPlan || entryPlan.question || !entryPlan.accountId || !entryPlan.cashAccountId) { toast.error(entryPlan?.question || words('commandPalette.chooseAccountFirst')); return; }
       if (!confirming) { setConfirming(true); return; } // first Enter shows the line to confirm
-      const { amountCents, isExpense } = plan;
-      const labels = Object.keys(plan.labels).length ? plan.labels : undefined;
-      await handleQuickAdd({
-        date: parsedIntent.dateStr || getLocalDateISO(),
-        description: plan.description,
-        ...(plan.payee ? { payee: plan.payee } : {}),
-        totalAmountCents: amountCents,
-        ...(labels ? { dimensions: labels } : {}),
-        lines: [
-          {
-            accountId: plan.accountId,
-            accountName: plan.accountName,
-            amountCents: isExpense ? amountCents : -amountCents,
-            description: plan.description,
-            ...(labels ? { dimensions: labels } : {}),
-          },
-          {
-            accountId: plan.cashAccountId,
-            accountName: plan.cashAccountName,
-            amountCents: isExpense ? -amountCents : amountCents,
-            description: 'Payment settlement'
-          }
-        ]
-      });
-      setQuery(''); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId('');
-      onClose();
-    } else if (parsedIntent.type === 'project' && parsedIntent.projectName) {
-      await addEntity('projects', {
-        name: parsedIntent.projectName,
-        status: 'active',
-        type: 'general',
-        budgetCents: 0,
-        dimensions: ['project'],
-        description: 'Created via Omnibox Command'
-      }, words('commandPalette.createdProject', { projectName: parsedIntent.projectName }));
-      setQuery('');
-      onClose();
-    } else if (parsedIntent.type === 'query' && parsedIntent.queryText) {
-      useUIStore.getState().setFilterCriteria({ searchTerm: parsedIntent.queryText });
-      useUIStore.getState().setActiveTab('transactions');
-      toast.info(words('commandPalette.filteredLedger', { queryText: parsedIntent.queryText }));
-      setQuery('');
-      onClose();
     }
+    executingRef.current = true;
+    setIsExecuting(true);
+    try {
+      if (parsedIntent.type === 'transaction' && entryPlan?.accountId && entryPlan.cashAccountId) {
+        const { amountCents, isExpense } = entryPlan;
+        const labels = Object.keys(entryPlan.labels).length ? entryPlan.labels : undefined;
+        await handleQuickAdd({
+          date: parsedIntent.dateStr || getLocalDateISO(),
+          description: entryPlan.description,
+          ...(entryPlan.payee ? { payee: entryPlan.payee } : {}),
+          totalAmountCents: amountCents,
+          ...(labels ? { dimensions: labels } : {}),
+          lines: [
+            {
+              accountId: entryPlan.accountId,
+              accountName: entryPlan.accountName,
+              amountCents: isExpense ? amountCents : -amountCents,
+              description: entryPlan.description,
+              ...(labels ? { dimensions: labels } : {}),
+            },
+            {
+              accountId: entryPlan.cashAccountId,
+              accountName: entryPlan.cashAccountName,
+              amountCents: isExpense ? -amountCents : amountCents,
+              description: 'Payment settlement'
+            }
+          ]
+        });
+        setQuery(''); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId('');
+      } else if (parsedIntent.type === 'project' && parsedIntent.projectName) {
+        await addEntity('projects', {
+          name: parsedIntent.projectName,
+          status: 'active',
+          type: 'general',
+          budgetCents: 0,
+          dimensions: ['project'],
+          description: 'Created via Omnibox Command'
+        }, words('commandPalette.createdProject', { projectName: parsedIntent.projectName }));
+        setQuery('');
+      } else if (parsedIntent.type === 'query' && parsedIntent.queryText) {
+        useUIStore.getState().setFilterCriteria({ searchTerm: parsedIntent.queryText });
+        useUIStore.getState().setActiveTab('transactions');
+        toast.info(words('commandPalette.filteredLedger', { queryText: parsedIntent.queryText }));
+        setQuery('');
+      }
+    } finally {
+      executingRef.current = false;
+      setIsExecuting(false);
+    }
+    closePalette();
   };
 
   const developerMode = useUIStore(state => state.developerMode);
@@ -173,13 +203,13 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const workspaces = useAuthStore(s => s.workspaces);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const switcherUid = useAuthStore(s => s.user?.uid || '');
-  const role = useCurrentRole();
   const ft = useArea(featureSearch);
   const catalog = featureCatalog({ language, developerMode, modules, isOwner: isAdmin, role });
 
   // Map commands to the currently active UI language
   const localizedCommands = React.useMemo(() => {
-    const base = SYSTEM_COMMANDS.map(cmd => ({
+    // A viewer cannot post or create, so the quick-entry write command is not offered.
+    const base = SYSTEM_COMMANDS.filter(cmd => !(role === 'viewer' && cmd.id === 'quick-entry')).map(cmd => ({
       id: cmd.id,
       type: 'command',
       label: (cmd.label as Record<string, string>)[language] || cmd.label['en'],
@@ -204,22 +234,49 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     // manifest. The role filter lives where commands are actually listed and run: the API hub sandbox
     // and `useCommand`, both of which read `paletteRoleFilter`.
     return [...base, ...lenses];
-  }, [language, words]);
+  }, [language, words, role]);
 
-  // Deep Omnisearch across the entire business model
+  // Deep Omnisearch across the entire business model. A sentence such as "show repairs" searches with its
+  // words, not with the command word; the words may be spread over the fields a person sees.
+  const searchText = parsedIntent.type === 'query' && parsedIntent.queryText ? parsedIntent.queryText : query;
+  // Build each entry's and line's searchable text once; typing then only runs includes.
+  const transactionSearchIndex = useMemo(() => {
+    const accounts = ledger.accounts;
+    return ledger.transactions.filter(isPostable).map(t => {
+      const absAmount = baseAbsoluteTotal(t, booksCurrency);
+      const text = normalizeSearchText([t.description, ...(t.tags ?? []), whoOf(t), t.payee, t.id].filter(Boolean).join(' '));
+      const lines = t.lines.map(line => {
+        const accName = resolveAccountName(accounts, line.accountId, line.accountName);
+        return {
+          line,
+          accName,
+          absAmount: Math.abs(lineAmount(line, t, booksCurrency)),
+          text: normalizeSearchText([line.description, accName, ...(line.tags ?? [])].filter(Boolean).join(' ')),
+        };
+      });
+      return { t, absAmount, text, lines };
+    });
+  }, [ledger.transactions, ledger.accounts, whoOf, booksCurrency]);
+
   const dataResults = useMemo(() => {
     if (!query || query.length < 2) return [];
     
     // `property:house-1 gas`: the label asked for, and the other words, as the entries' own search box reads them
-    const { asks, rest } = readLabelAsks(normalizeSearchText(query), labelCatalog.dimensions);
+    const { asks, rest } = readLabelAsks(normalizeSearchText(searchText), labelCatalog.dimensions);
     const results: PaletteResult[] = [];
-    const searchTerms = rest.split(' ').filter(t => t.length > 0);
+    const searchTerms = readSearchTerms(rest);
+    if (searchTerms.length === 0 && asks.length === 0) return [];
 
     // Helper to check if all search terms match a string
     const match = (str?: string) => {
       if (!str) return false;
       const lower = normalizeSearchText(str);
       return searchTerms.every(term => lower.includes(term));
+    };
+    const wantsAmount = searchTerms.some(term => /\d/.test(term));
+    const matchIndexed = (text: string, amount: number) => {
+      const haystack = wantsAmount ? `${text} ${normalizeSearchText(formatCurrency(amount, booksCurrency))}` : text;
+      return Boolean(haystack) && searchTerms.every(term => haystack.includes(term));
     };
 
     // Helper to check array of tags
@@ -230,23 +287,21 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     };
 
     const dimensionNodes: DimensionNode[] = useLedgerStore.getState().dimensionNodes || [];
-    const accounts = useLedgerStore.getState().accounts;
     
     // #1319 LAB-1, 2: an entry is found by its labels, the values above them and its split shares (labelSearch.ts)
     const labelSearch = createLabelSearch(dimensionNodes);
     const labelled = (entry: Pick<Transaction, 'lines'>) => searchTerms.length > 0 && searchTerms.every(term => labelSearch.finds(entry, term));
 
     // 1. Transactions
-    ledger.transactions.filter(isPostable).forEach(t => {
+    transactionSearchIndex.forEach(({ t, absAmount, text, lines }) => {
       if (asks.length && !labelSearch.meets(t, asks)) return;
       
-      if (match(t.description) || matchArray(t.tags) || match(t.payee) || match(t.id)) {
-        const absAmount = baseAbsoluteTotal(t, booksCurrency);
+      if (matchIndexed(text, absAmount)) {
         results.push({
           id: `tx-${t.id}`,
           type: 'data',
           label: `${t.description || words('commandPalette.kind.transaction')} - ${formatCurrency(absAmount, booksCurrency)}`,
-          category: `${words('commandPalette.kind.transaction')} • ${t.date} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
+          category: `${words('commandPalette.kind.transaction')} • ${formatDate(t.date)} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
           actionId: 'switch-tab',
           record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },
@@ -254,15 +309,13 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         });
       } else {
         // Search inside lines
-        for (const line of t.lines) {
-          const accName = resolveAccountName(accounts, line.accountId, line.accountName);
-          if (match(line.description) || match(accName) || matchArray(line.tags) || labelled({ ...t, lines: [line] })) {
-            const amount = lineAmount(line, t, booksCurrency);
+        for (const { line, accName, absAmount: lineAbs, text: lineText } of lines) {
+          if (matchIndexed(lineText, lineAbs) || labelled({ ...t, lines: [line] })) {
             results.push({
               id: `tx-line-${t.id}-${line.accountId}`,
               type: 'data',
               label: words('commandPalette.in', { description: line.description || t.description, accName }),
-              category: `${words('commandPalette.kind.transactionLine')} • ${formatCurrency(Math.abs(amount), booksCurrency)} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
+              category: `${words('commandPalette.kind.transactionLine')} • ${formatCurrency(lineAbs, booksCurrency)} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
               actionId: 'switch-tab',
               record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },
@@ -353,14 +406,17 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       }
     });
 
-    // 6. Invoices
+    // 6. Invoices: found by the name written on them and by the customer's name today, which is the one shown
+    const named = (people: ReadonlyArray<{ id: string; name?: string }> | undefined) => new Map((people ?? []).map(p => [p.id, p.name]));
+    const customerNames = named(ledger.customers), vendorNames = named(ledger.vendors);
     ledger.invoices?.forEach(i => {
-      if (match(i.number) || match(i.customerName) || match(i.status)) {
+      const customerName = customerNames.get(i.customerId ?? '') || i.customerName || '';
+      if (match(i.number) || match(customerName) || match(i.customerName) || match(i.status)) {
         results.push({
           id: `inv-${i.id}`,
           type: 'data',
           label: words('commandPalette.invoice', { number: i.number || words('commandPalette.draft'), amount: formatCurrency(i.amountCents, i.currency) }),
-          category: words('commandPalette.invoice2', { customerName: String(i.customerName), number: String(i.number) }),
+          category: words('commandPalette.invoice2', { customerName, number: String(i.number) }),
           actionId: 'switch-tab',
           record: { type: 'invoice', id: i.id },
           payload: { tab: 'sales', id: i.id },
@@ -371,12 +427,13 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
 
     // 7. Bills
     ledger.bills?.forEach(b => {
-      if (match(b.number) || match(b.vendorName) || match(b.status)) {
+      const vendorName = vendorNames.get(b.vendorId ?? '') || b.vendorName || '';
+      if (match(b.number) || match(vendorName) || match(b.vendorName) || match(b.status)) {
         results.push({
           id: `bill-${b.id}`,
           type: 'data',
           label: words('commandPalette.bill', { number: b.number || words('commandPalette.draft'), amount: formatCurrency(b.amountCents, b.currency) }),
-          category: words('commandPalette.bill2', { vendorName: String(b.vendorName), number: String(b.number) }),
+          category: words('commandPalette.bill2', { vendorName, number: String(b.number) }),
           actionId: 'switch-tab',
           record: { type: 'bill', id: b.id },
           payload: { tab: 'purchases', id: b.id },
@@ -402,25 +459,25 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     });
 
     return results.slice(0, 50); // Limit to top 50 results
-  }, [query, labelCatalog, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency, words]);
+  }, [query, searchText, transactionSearchIndex, labelCatalog, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency, words]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         if (isOpen) {
-          onClose();
+          closePalette();
         } else {
           onAction?.('open-command-palette');
         }
       }
-      if (e.key === 'Escape') {
-        onClose();
+      if (e.key === 'Escape' && isOpen) {
+        closePalette();
       }
     };
     document.addEventListener('keydown', down);
     return () => document.removeEventListener('keydown', down);
-  }, [isOpen, onClose, onAction]);
+  }, [isOpen, closePalette, onAction]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -478,33 +535,33 @@ const pageResults: PaletteResult[] = useMemo(() => {
       rememberWorkspace(String(item.payload));
       useAuthStore.getState().setCurrentWorkspaceId(String(item.payload));
       setQuery('');
-      onClose();
+      closePalette();
       return;
     }
     if (item.type === 'page') {
       useUIStore.getState().goToPage(item.payload as PinnedPage);
       setQuery('');
-      onClose();
+      closePalette();
       return;
     }
     if (item.type === 'feature-guidance') {
       const guidance = guidanceFor(item.payload as import('../../lib/featureSearch').FeatureEntry);
       if (guidance) useUIStore.getState().goToPage(guidance);
       setQuery('');
-      onClose();
+      closePalette();
       return;
     }
     if (item.type === 'feature-action') {
       const entry = item.payload as import('../../lib/featureSearch').FeatureEntry;
       if (canUseFeature(entry, { modules, isOwner: isAdmin, developerMode, role }, moduleOfTab, isModuleOn) && entry.actionId && runFeatureAction(entry.actionId)) {
         setQuery('');
-        onClose();
+        closePalette();
         return;
       }
       const guidance = guidanceFor(entry);
       if (guidance) useUIStore.getState().goToPage(guidance);
       setQuery('');
-      onClose();
+      closePalette();
       return;
     }
     setIsExecuting(true);
@@ -517,7 +574,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
     }
     toast.success(words('commandPalette.opened', { label: item.label }));
     setIsExecuting(false);
-    onClose();
+    closePalette();
   };
 
   return (
@@ -529,7 +586,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[200] bg-[var(--surface)]/40 backdrop-blur-sm"
-            onClick={onClose}
+            onClick={closePalette}
           />
           <motion.div
             {...dialogProps}
@@ -544,7 +601,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
               <input aria-label={words('commandPalette.searchCommandsEnterTransaction')}
                 ref={focusOnMount}
                 className="input-field flex-1 bg-transparent border-none outline-none text-[var(--text)] placeholder:text-[var(--faint)] text-xl font-medium"
-                placeholder={words('commandPalette.type40GasCashPaid')}
+                placeholder={words('commandPalette.type40GasCashPaid', { amount: typedAmountText(40, booksCurrency) })}
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
                 onKeyDown={(e) => {
@@ -563,12 +620,14 @@ const pageResults: PaletteResult[] = useMemo(() => {
               </div>
             </div>
             
-            <div className="max-h-[60dvh] overflow-y-auto bg-[var(--ink)]">
+            <div role="region" aria-label={words('commandPalette.results')} tabIndex={0} className="max-h-[60dvh] overflow-y-auto bg-[var(--ink)]">
               {parsedIntent.type !== 'unknown' && (
                 <div className="p-3 bg-[var(--brass-soft)] border-b border-[var(--brass-line)]">
                   <button
                     onClick={handleExecuteIntent}
-                    className="w-full flex items-center justify-between p-4 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-xl transition-all shadow-md group text-start cursor-pointer"
+                    disabled={isExecuting}
+                    aria-busy={isExecuting || undefined}
+                    className="w-full flex items-center justify-between p-4 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-xl transition-all shadow-md group text-start cursor-pointer disabled:opacity-50"
                    aria-label={words('commandPalette.instantCommandExecutionPressEnter')}>
                     <div className="flex items-center gap-3">
                       <div className="p-2.5 bg-[var(--on-brass)]/20 rounded-xl">
@@ -583,7 +642,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 text-xs font-bold bg-[var(--on-brass)]/20 px-3 py-1.5 rounded-lg group-hover:bg-[var(--on-brass)]/30 transition-colors">
-                      <span>{plan ? confirming ? words('commandPalette.confirm') : words('commandPalette.check') : words('commandPalette.execute')}</span>
+                      <span>{isExecuting ? words('commandPalette.running') : plan ? confirming ? words('commandPalette.confirm') : words('commandPalette.check') : words('commandPalette.execute')}</span>
                       <ArrowRight aria-hidden="true" size={14} className="rtl:rotate-180" />
                     </div>
                   </button>
@@ -613,7 +672,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
               )}
 
               {isExecuting ? (
-                <div className="flex flex-col items-center justify-center p-16 text-[var(--muted)]">
+                <div role="status" aria-live="polite" className="flex flex-col items-center justify-center p-16 text-[var(--muted)]">
                   <Loader2 aria-hidden="true" className="animate-spin mb-4" size={32} />
                   <p className="text-base font-medium">{words('commandPalette.navigatingUniverse')}</p>
                 </div>
@@ -647,7 +706,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
                   ))}
                 </div>
               ) : query.length > 0 ? (
-                <div className="p-16 text-center text-[var(--muted)]">
+                <div role="status" className="p-16 text-center text-[var(--muted)]">
                   <Tags aria-hidden="true" size={48} className="mx-auto mb-4 text-[var(--faint)]" />
                   <p className="text-lg font-bold text-[var(--text)]">{words('commandPalette.noResultsMatched')}</p>
                   <p className="text-sm font-medium mt-1">{words('commandPalette.trySearchingTagsUnitsCategories')}</p>

@@ -9,6 +9,7 @@ import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { formatDate } from '../../lib/utils';
 
 interface RatedDoc { currency?: string; exchangeRate?: number; date?: string }
 
@@ -44,7 +45,7 @@ export default function ExchangeRateHistoryView({ startDate = '', endDate = '' }
   return (
     <section aria-label={reportText('r.exchange-rates-used', 'Exchange rates used')} className="p-4 space-y-4 min-w-0">
       <h2>{reportText('r.exchange-rates-used', 'Exchange rates used')}</h2>
-      <p>{startDate} – {endDate}{reportText('r.the-rates-the-books-were-posted-at-for-each-fore', '. The rates the books were posted at for each foreign currency (')}{home} {reportText('r.for-1-unit-by-day-from-the-documents-and-journal', 'for 1 unit), by day, from the documents and journal entries themselves.')}</p>
+      <p>{formatDate(startDate)} – {formatDate(endDate)}{reportText('r.the-rates-the-books-were-posted-at-for-each-fore', '. The rates the books were posted at for each foreign currency (')}{home} {reportText('r.for-1-unit-by-day-from-the-documents-and-journal', 'for 1 unit), by day, from the documents and journal entries themselves.')}</p>
       {currencies.length > 1 && (
         <label className="inline-flex items-center gap-2 text-sm">
           {reportText('r.currency-2', 'Currency')}
@@ -59,7 +60,7 @@ export default function ExchangeRateHistoryView({ startDate = '', endDate = '' }
       {valid && !loading && (
         <ReportTableScroll>
           <RowTable
-            caption={currency ? fill(reportText('r.0-rates-used-1-2', '{0} rates used: {1} – {2}'), { 0: currency, 1: startDate, 2: endDate }) : fill(reportText('r.exchange-rates-used-0-1', 'Exchange rates used: {0} – {1}'), { 0: startDate, 1: endDate })}
+            caption={currency ? fill(reportText('r.0-rates-used-1-2', '{0} rates used: {1} – {2}'), { 0: currency, 1: formatDate(startDate), 2: formatDate(endDate) }) : fill(reportText('r.exchange-rates-used-0-1', 'Exchange rates used: {0} – {1}'), { 0: formatDate(startDate), 1: formatDate(endDate) })}
             rows={uses}
             rowKey={u => `${u.date}-${u.rate}`}
             captionClassName=""
@@ -67,14 +68,14 @@ export default function ExchangeRateHistoryView({ startDate = '', endDate = '' }
             headRowClassName=""
             bodyClassName=""
             columns={[
-              { header: reportText('r.date-2', 'Date'), className: "text-left", headClassName: "text-left", cell: (u) => u.date },
+              { header: reportText('r.date-2', 'Date'), className: "text-left", headClassName: "text-left", cell: (u) => formatDate(u.date) },
               { header: (<>{home} {reportText('r.for-1', 'for 1')} {currency || '…'}</>), className: "text-right font-mono", headClassName: "", cell: (u) => u.rate },
               { header: reportText('r.documents-heading', 'Documents'), className: "text-right", headClassName: "", cell: (u) => u.count },
             ]}
           />
           {currencies.length === 0 && <p>{reportText('r.no-document-in-another-currency-yet', 'No document in another currency yet.')}</p>}
           {currencies.length > 0 && uses.length === 0 && <p>{fill(reportText('r.no-currency-rate-used', 'No {0} rate was used in this period.'), { 0: currency })}</p>}
-          {rates.length > 1 && <p className="text-xs text-[var(--muted)]">{reportText('r.lowest-2', 'Lowest')} {Math.min(...rates)}{reportText('r.highest-2', ', highest')} {Math.max(...rates)}{reportText('r.latest', ', latest')} {uses[0].rate} ({uses[0].date}).</p>}
+          {rates.length > 1 && <p className="text-xs text-[var(--muted)]">{reportText('r.lowest-2', 'Lowest')} {Math.min(...rates)}{reportText('r.highest-2', ', highest')} {Math.max(...rates)}{reportText('r.latest', ', latest')} {uses[0].rate} ({formatDate(uses[0].date)}).</p>}
         </ReportTableScroll>
       )}
     </section>

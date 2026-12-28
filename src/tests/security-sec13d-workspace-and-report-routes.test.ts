@@ -30,7 +30,6 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 process.env.SUPABASE_URL ||= 'https://sec13d-test.supabase.co';
-process.env.SUPABASE_JWT_SECRET ||= 'sec13d-test-jwt-secret-at-least-32-chars!!';
 process.env.SESSION_SECRET ||= 'sec13d-test-session-secret-32-characters!!';
 
 import { apiAuthenticate } from '../server/auth/apiAuthenticate';
@@ -62,7 +61,7 @@ import {
   taxProfileRouter,
 } from '../server/routes/savedListRoutes';
 import { tagRouter } from '../server/routes/tagRoutes';
-import { entryLinkRouter, mountTeamRoutes, stageRouter, taskRouter, timeRouter } from '../server/routes/taskRoutes';
+import { entryLinkRouter, mountTeamRoutes, stageRouter, taskRouter, timeRouter } from '../areas/work/routes/taskRoutes';
 import { taxRouter } from '../server/routes/taxRoutes';
 import { twoStepPolicyRouter } from '../server/routes/twoStepPolicyRoutes';
 import type { ReportReadScope } from '../server/reports/readScope';

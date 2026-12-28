@@ -53,6 +53,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
   const t = (key: Parameters<typeof onboardingText>[0]) => onboardingText(key, language);
 
   const handleGoogleLogin = async () => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     try {
       await onLogin();
@@ -63,6 +64,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
 
   /** true when the browser is on its way to Microsoft; false when it could not start (the person is told why) */
   const handleMicrosoftLogin = async (): Promise<boolean> => {
+    if (isSubmitting) return false;
     setIsSubmitting(true);
     try {
       await signInWithMicrosoft();
@@ -78,7 +80,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
 
   const handleEmailAction = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) return;
+    if (isSubmitting || !email || !password) return;
     // Y-31: the same password rules as a reset
     const weak = isRegistering ? passwordProblemCode(password, email) : null;
     if (weak) {
@@ -107,6 +109,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
   };
 
   const handlePasswordReset = async () => {
+    if (isSubmitting) return;
     if (!email) {
       toast.error(t('auth.error.needEmail'));
       return;
@@ -255,11 +258,11 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
 
                 <AsyncButton 
                   type="submit"
+                  role="button"
                   disabled={isSubmitting || (isRegistering && !registrationAllowed)}
                   loading={isSubmitting}
                   loadingText={isRegistering ? t('auth.loading.register') : t('auth.loading.signin')}
-                  className="w-full h-12 mt-2 bg-[var(--text)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] text-[var(--ink)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
-                  aria-label={isRegistering ? t('auth.aria.submitRegister') : t('auth.aria.submitLogin')}
+                  className="btn-primary w-full h-12 mt-2 bg-[var(--text)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] text-[var(--ink)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
                 >
                   {isRegistering ? <UserPlus size={18} aria-hidden="true" /> : <Mail size={18} aria-hidden="true" />}
                   {isRegistering ? t('auth.submit.register') : t('auth.submit.signin')}
@@ -270,9 +273,10 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                     type="button"
                     onClick={handlePasswordReset}
                     disabled={isSubmitting}
+                    aria-busy={isSubmitting || undefined}
                     className="mt-4 inline-flex min-h-11 items-center rounded-sm text-xs font-semibold text-[var(--muted)] underline underline-offset-2 hover:text-[var(--text)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                   >
-                    {t('auth.forgot')}
+                    {isSubmitting ? t('auth.loading.reset') : t('auth.forgot')}
                   </button>
                 )}
               </form>
@@ -286,8 +290,10 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                 <AsyncButton 
                   onClick={handleGoogleLogin}
                   type="button"
+                  role="button"
+                  variant="secondary"
                   loadingText={t('auth.connecting')}
-                  className="h-12 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
+                  className="btn-tonal h-12 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                   aria-label={t('auth.aria.google')}
                 >
                   <LogIn size={18} className="text-[var(--brass)]" aria-hidden="true" />
@@ -298,8 +304,10 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   <AsyncButton
                     onClick={handleMicrosoftLogin}
                     type="button"
+                    role="button"
+                    variant="secondary"
                     loadingText={t('auth.connecting')}
-                    className="h-12 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
+                    className="btn-tonal h-12 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                   >
                     <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="var(--muted)" /><rect x="11" y="1" width="9" height="9" fill="var(--muted)" /><rect x="1" y="11" width="9" height="9" fill="var(--muted)" /><rect x="11" y="11" width="9" height="9" fill="var(--muted)" /></svg>
                     {t('auth.microsoft')}
@@ -310,8 +318,10 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   <AsyncButton
                     onClick={onPasskeyLogin}
                     type="button"
+                    role="button"
+                    variant="secondary"
                     loadingText={t('auth.deviceSignIn.waiting')}
-                    className="h-12 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
+                    className="btn-tonal h-12 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                   >
                     <KeyRound size={18} className="text-[var(--brass)]" aria-hidden="true" />
                     {t('auth.deviceSignIn')}
@@ -322,7 +332,8 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   onClick={onGuest}
                   type="button"
                   disabled={isSubmitting}
-                  className="h-12 border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] hover:border-[var(--brass-line)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
+                  aria-busy={isSubmitting || undefined}
+                  className="btn-tonal h-12 border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] hover:border-[var(--brass-line)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
                   aria-label={t('auth.aria.guest')}
                 >
                   {t('auth.guest')}

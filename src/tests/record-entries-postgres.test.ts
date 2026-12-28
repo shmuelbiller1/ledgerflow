@@ -43,7 +43,13 @@ describe('entries a record outside the ledger follows', { skip: !process.env.LF_
   test('a write-off is undone on its invoice', ENOUGH, async () => {
     const invoice = await c.invoice('L-1', 'Birchway', '2026-11-02', '2026-11-12', [['4000', 300_00]]);
     await c.addAccount('5990', 'Bad debt', 'expense', 'Expense');
+    const early = await c.refused('invoice.writeoff', { invoiceId: invoice, badDebtAccountId: c.account('5990'), date: '2026-11-01' });
+    assert.match(JSON.stringify(early.body), /cannot be earlier than the invoice date/);
     await c.run('invoice.writeoff', { invoiceId: invoice, badDebtAccountId: c.account('5990'), date: '2026-11-20' });
+    const saved = await find('invoices', invoice);
+    const redate = (date: string) => ({ action: 'update', collection: 'invoices', docId: invoice, data: { ...saved, date } });
+    assert.match(JSON.stringify((await c.refused('document.post', redate('2026-11-25'))).body), /written off on 2026-11-20/);
+    await c.run('document.post', redate('2026-11-20'));
     await refused((await find('invoices', invoice)).writeOffTransactionId, /source document/);
     assert.equal(await balance(receivable), 0);
     await c.run('invoice.writeoffreverse', { invoiceId: invoice, date: '2026-11-21' });

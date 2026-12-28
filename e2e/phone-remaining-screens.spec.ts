@@ -28,7 +28,7 @@ for (const screen of screens) {
     // These two screens correctly refuse writes for guests. Use the authenticated owner fixture
     // to measure their actual write controls, without weakening the product's role checks.
     const ownerModule = screen.tab === 'payroll' ? '/src/components/hr/PayrollView.tsx'
-      : screen.tab === 'assets' ? '/src/components/assets/FixedAssetsView.tsx' : null;
+      : screen.tab === 'assets' ? '/src/areas/assets/ui/FixedAssetsView.tsx' : null;
     const journey = ownerModule ? await mountJourney(page, {
       workspaceId: `phone-${screen.tab}`, ledger: {}, mounts: [{ module: ownerModule }],
     }) : null;

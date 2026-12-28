@@ -1,3 +1,4 @@
+import { askFor } from '../../areas/platform/ui/askFor';
 import React, { useState, useEffect, useId, useRef } from 'react';
 import { History, Search, User, Building, Calendar, ChevronDown, ChevronUp, Filter, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -86,9 +87,8 @@ function AuditLogViewerForUser() {
   const { start: startExport } = useServerExport({
     allowed: hasWorkspace, setBusy: setExporting, setError: setExportNote, failure: adminWords.t('auditLogViewer.fileNotMade'),
     run: async ({ signal, stillHere }) => {
-      const reason = window.prompt(adminWords.t('auditLogViewer.whyThisFile'))?.trim();
-      if (reason === undefined) return;
-      if (reason.length < 8) throw new Error(adminWords.t('auditLogViewer.giveReason'));
+      const reason = await askFor({ title: adminWords.t('auditLogViewer.whyThisFile'), button: adminWords.t('auditLogViewer.makeFile'), least: { letters: 8, problem: adminWords.t('auditLogViewer.giveReason') } });
+      if (reason === null || !stillHere()) return;
       const { limit: _limit, ...shown } = filters;
       const res = await fetchWithAuth('/api/v1/admin/audit-logs/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...shown, reason }), signal });
       if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || adminWords.t('auditLogViewer.fileNotMadeHttp', { status: res.status }));
@@ -188,6 +188,7 @@ function AuditLogViewerForUser() {
                 <option value="ADMIN_WORKSPACE_DEFAULTS_APPLIED">{t('auditLogViewer.workspaceDefaultsApplied')}</option>
                 <option value="PLATFORM_GRANT_CREATED">{t('auditLogViewer.grantCreated')}</option>
                 <option value="PLATFORM_GRANT_EXTENDED">{t('auditLogViewer.grantExtended')}</option>
+                <option value="PLATFORM_GRANT_SCOPE_CHANGED">{t('auditLogViewer.grantScopeChanged')}</option>
                 <option value="PLATFORM_GRANT_REVOKED">{t('auditLogViewer.grantEnded')}</option>
                 <option value="ADMIN_ACCESS_GIVEN">{t('auditLogViewer.accessGiven')}</option>
                 <option value="AUTH_SESSIONS_REVOKED">{t('auditLogViewer.signInsEnded')}</option>
@@ -211,8 +212,10 @@ function AuditLogViewerForUser() {
           </div>
           <div className="flex items-end">
             <button 
+              type="button"
               onClick={handleApplyFilter}
-              className="w-full bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl py-2 text-xs font-black uppercase tracking-widest hover:brightness-95 transition-all flex items-center justify-center gap-2"
+              aria-busy={loading || undefined}
+              className="btn-primary w-full uppercase tracking-widest"
             >
               <Search aria-hidden="true" size={14} />
               {t('auditLogViewer.applyFilter')}
@@ -228,7 +231,7 @@ function AuditLogViewerForUser() {
             <History aria-hidden="true" size={16} className="text-[var(--muted)]" />
             <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">{t('auditLogViewer.institutionalAuditTrail')}</h2>
           </div>
-          <button type="button" onClick={() => void startExport()} disabled={exporting || !hasWorkspace} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">
+          <button type="button" onClick={() => void startExport()} disabled={exporting || !hasWorkspace} aria-busy={exporting || undefined} className="btn-tonal min-h-11 px-4 text-xs font-bold disabled:opacity-40">
             {exporting ? t('auditLogViewer.exporting') : t('auditLogViewer.exportWhoWhatWhen')}
           </button>
           {!loading && !error && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{t('auditLogViewer.showingReturnedOperationsLimitedList', { count: logs.length })}</span>}
@@ -256,7 +259,8 @@ function AuditLogViewerForUser() {
               )}>
                 <button
                   type="button" onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}
-                  className="w-full text-left p-4 md:p-6 cursor-pointer flex items-center gap-4"
+                  aria-expanded={expandedId === log.id}
+                  className="btn-quiet w-full items-center justify-start gap-4 whitespace-normal rounded-none p-4 text-left md:p-6"
                 >
                   <div className={cn(
                     "w-10 h-10 rounded-xl flex items-center justify-center border",

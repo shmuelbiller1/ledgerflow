@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { isViewOnlyMember } from '../../lib/guestActor';
 import { useUIStore } from '../../stores/useUIStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -11,7 +12,7 @@ import {
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { monthCloseState, workspaceRole } from '../../lib/periodLock';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
@@ -22,6 +23,7 @@ import { useReportText, fill } from './useReportText';
 import { FilledChangesCell } from './filedChangesCell';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { monthTitle } from '../../lib/monthTitle';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const MONTH_TEXT = /^\d{4}-\d{2}$/;
@@ -260,7 +262,7 @@ export function PCN874ValidationView({ preview }: { preview: ReturnType<typeof i
   return <div className="space-y-2">
     <h4 className="font-semibold text-sm">{reportText('r.pcn874-validation', 'PCN874 validation')}</h4>
     <p className="text-sm text-[var(--muted)]">
-      {fill(reportText('r.historical-appendix-draft-checked', 'The historical Appendix A draft for {period}, checked record by record. It is'), { period: preview.startMonth === preview.endMonth ? preview.startMonth : fill(reportText('r.month-range', '{from} to {to}'), { from: preview.startMonth, to: preview.endMonth }) })}
+      {fill(reportText('r.historical-appendix-draft-checked', 'The historical Appendix A draft for {period}, checked record by record. It is'), { period: preview.startMonth === preview.endMonth ? monthTitle(preview.startMonth) : fill(reportText('r.month-range', '{from} to {to}'), { from: monthTitle(preview.startMonth), to: monthTitle(preview.endMonth) }) })}
       {' '}<b>{reportText('r.not-ready-for-filing', 'not ready for filing')}</b>{reportText('r.historical-not-filed-caution', ': the layout dates to 2010 and current validation must be verified independently. Nothing is submitted from this screen.')}
     </p>
     {preview.problem && <p className="text-sm text-[var(--warn)] dark:text-[var(--warn)]">{preview.problem}</p>}
@@ -333,6 +335,7 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
   const t = useArea(reportingWords);
   const reportText = useReportText();
   const goToPage = useUIStore(state => state.goToPage);
+  const viewOnly = useAuthStore(isViewOnlyMember);
   const problem = israelMonthProblem(monthText, getLocalDateISO());
 
   return <section aria-label={reportText('r.israel-month-journey', 'Israel month journey')} className="p-4 space-y-4 min-w-0">
@@ -349,17 +352,18 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
         <input aria-label={reportText('r.dealer-number-9-digits', 'Dealer number (9 digits)')} inputMode="numeric" maxLength={9} className={['input-field', field].filter(Boolean).join(' ')} value={dealerId}
           onChange={event => onDealerIdChange(event.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="514000000" />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!journey || loading}
-        onClick={() => journey && downloadCsv(`israel-month-journey-${journey.month}`, [...IL_MONTH_JOURNEY_CSV_HEADERS, 'Capability'], ilMonthJourneyCsvRows(journey).map(row => [...row, taxCapabilityCsvValue('il-month-journey')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!preview?.draft}
+      <button type="button" className="btn-tonal" disabled={!journey || loading} aria-busy={loading}
+        onClick={() => journey && downloadCsv(`israel-month-journey-${journey.month}`, [...IL_MONTH_JOURNEY_CSV_HEADERS, 'Capability'], ilMonthJourneyCsvRows(journey).map(row => [...row, taxCapabilityCsvValue('il-month-journey')]))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={!preview?.draft || viewOnly}
         onClick={() => preview?.draft && downloadText(`pcn874-${preview.startMonth === preview.endMonth ? preview.startMonth : `${preview.startMonth}-to-${preview.endMonth}`}-draft.txt`, preview.draft.text)}>{reportText('r.download-pcn874-draft', 'Download PCN874 draft')}</button>
     </div>
+    {viewOnly && <p className="text-sm text-[var(--muted)]">{t('form856ReportView.fullTaxNumbersNeedEditor')}</p>}
 
     <JourneyNotices problem={problem} loading={loading} partial={partial} problems={journey?.problems}
       loadingText={t('israelMonthJourneyReportView.loadingMonthsDocumentsReturnsRecorded')} />
 
     {journey && <p className="text-sm">
-      <b>{journey.month}</b> ({journey.startDate} {reportText('r.to-2', 'to')} {journey.endDate}) · {journey.done} {reportText('r.of', 'of')} {journey.steps.length} {reportText('r.steps-done', 'steps done')}
+      <b>{monthTitle(journey.month)}</b> ({formatDate(journey.startDate)} {reportText('r.to-2', 'to')} {formatDate(journey.endDate)}) · {journey.done} {reportText('r.of', 'of')} {journey.steps.length} {reportText('r.steps-done', 'steps done')}
       {journey.readyToClose
         ? ` ${reportText('r.the-month-s-recorded-work-is-complete-here', '· the month’s recorded work is complete here.')}`
         : journey.nextStep ? ` ${fill(reportText('r.journey-next', '· next: {step}.'), { step: journey.steps.find(s => s.id === journey.nextStep)?.title ?? '' })}` : ''}
@@ -372,13 +376,13 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
       </>}
       openScreen={step => step.id === 'pcn874'
         ? <PCN874ValidationView preview={preview} />
-        : <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] text-sm"
+        : <button type="button" className="btn-tonal"
           onClick={() => goToPage({ tab: step.tab, sub: step.screen })}>{reportText('r.open', 'Open')} {step.screenLabel}</button>} />}
 
     {preview && <section aria-labelledby="pcn874-preview" className="rounded border border-[var(--line)] p-3 space-y-2">
       <h3 id="pcn874-preview" className="font-semibold text-sm">{reportText('r.pcn874-historical-draft', 'PCN874 historical draft')}</h3>
       <p className="text-sm text-[var(--muted)]">
-        {reportText('r.the-fixed-width-appendix-a-layout-built-from-the', 'The fixed-width Appendix A layout, built from the documents of')} {preview.startMonth === preview.endMonth ? preview.startMonth : fill(reportText('r.bimonthly-report-range', 'the bimonthly report {from} to {to} (the header carries its first month, not verified for the current layout)'), { from: preview.startMonth, to: preview.endMonth })} {reportText('r.in-shekels', 'in shekels:')} {preview.rows.length} {reportText('r.row-s-it-is', 'row(s). It is')} <b>{reportText('r.not-filing-ready', 'not filing-ready')}</b>{reportText('r.the-layout-dates-to-2010-and-current-validation', ': the layout dates to 2010, and current validation, document classification, allocation-number rules and Tax Authority acceptance must be verified independently. Nothing is submitted from this screen.')}
+        {reportText('r.the-fixed-width-appendix-a-layout-built-from-the', 'The fixed-width Appendix A layout, built from the documents of')} {preview.startMonth === preview.endMonth ? monthTitle(preview.startMonth) : fill(reportText('r.bimonthly-report-range', 'the bimonthly report {from} to {to} (the header carries its first month, not verified for the current layout)'), { from: monthTitle(preview.startMonth), to: monthTitle(preview.endMonth) })} {reportText('r.in-shekels', 'in shekels:')} {preview.rows.length} {reportText('r.row-s-it-is', 'row(s). It is')} <b>{reportText('r.not-filing-ready', 'not filing-ready')}</b>{reportText('r.the-layout-dates-to-2010-and-current-validation', ': the layout dates to 2010, and current validation, document classification, allocation-number rules and Tax Authority acceptance must be verified independently. Nothing is submitted from this screen.')}
       </p>
       {preview.problem && <p role="status" className="text-sm text-[var(--warn)] dark:text-[var(--warn)]">{preview.problem}</p>}
       {preview.unmapped.length > 0 && <ReportTableScroll>
@@ -435,7 +439,7 @@ function VatReturnTable({ returns, currency, onRecordFiled }: { returns: IsraelM
   const record = async (r: IsraelMonth['steps'][number]['returns'][number]) => {
     if (!onRecordFiled || saving) return;
     // CON-4b review: the same question as filing the whole workspace's return (TaxLiabilityView), naming the registration
-    if (!window.confirm(t('israelMonthJourneyReportView.fileReturnCopyKeptCant', { pop: String(r.registration.split(':').pop()), startDate: r.startDate, endDate: r.endDate }))) return;
+    if (!window.confirm(t('israelMonthJourneyReportView.fileReturnCopyKeptCant', { pop: String(r.registration.split(':').pop()), startDate: formatDate(r.startDate), endDate: formatDate(r.endDate) }))) return;
     setSaving(r.registration);
     setProblem('');
     try { await onRecordFiled(r); } catch (err) { setProblem(err instanceof Error ? err.message : String(err)); } finally { setSaving(''); }
@@ -460,9 +464,9 @@ function VatReturnTable({ returns, currency, onRecordFiled }: { returns: IsraelM
         { header: reportText('r.input-vat-other', 'Input VAT, other'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.otherInputVatCents, currency) },
         { header: reportText('r.input-vat-equipment', 'Input VAT, equipment'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.fixedAssetInputVatCents, currency) },
         { header: reportText('r.to-pay-reclaim', 'To pay / reclaim'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => (<>{formatCurrency(Math.abs(r.toPayCents), currency)}{r.toPayCents < 0 ? ` ${reportText('r.reclaim', '(reclaim)')}` : ''}</>) },
-        { header: reportText('r.due-date-2', 'Due date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => r.dueDate || (r.filing ? t('israelMonthJourneyReportView.report', { filing: r.filing }) : t('israelMonthJourneyReportView.notStated')) },
+        { header: reportText('r.due-date-2', 'Due date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatDate(r.dueDate) || (r.filing ? t('israelMonthJourneyReportView.report', { filing: r.filing }) : t('israelMonthJourneyReportView.notStated')) },
         { header: reportText('r.recorded-as-filed', 'Recorded as filed'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => r.filed ? t('israelMonthJourneyReportView.yes') : onRecordFiled && !r.pending
-            ? <button type="button" className="min-h-11 px-3 rounded border border-[var(--line)]" disabled={saving === r.registration}
+            ? <button type="button" className="min-h-11 px-3 rounded border border-[var(--line)]" disabled={saving === r.registration} aria-busy={saving === r.registration}
               onClick={() => { void record(r); }}>{saving === r.registration ? reportText('r.recording', 'Recording…') : fill(reportText('r.record-reg-as-filed', 'Record {registration} as filed'), { registration: r.registration.split(':').pop() ?? '' })}</button>
             : t('israelMonthJourneyReportView.notRecordedHere') },
         // T-08: the box-by-box differences against the filed copy, or the fact that nothing changed
@@ -495,7 +499,7 @@ function AllocationTable({ cases, currency }: { cases: IsraelMonth['steps'][numb
       columns={[
         { header: reportText('r.invoice-2', 'Invoice'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.number || c.invoiceId },
         { header: reportText('r.customer', 'Customer'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.customerName || '—' },
-        { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (c) => c.date },
+        { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (c) => formatDate(c.date) },
         { header: reportText('r.before-vat', 'Before VAT'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (c) => formatCurrency(c.netCents, currency) },
         { header: reportText('r.threshold', 'Threshold'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (c) => formatCurrency(c.thresholdCents, currency) },
         // AR-02/03: whether the number is required, or the answer is open (a missing fact, or mixed tax to review)

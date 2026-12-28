@@ -1,3 +1,4 @@
+import { askFor } from '../../areas/platform/ui/askFor';
 import { useDialog } from '../../hooks/useDialog';
 import { SystemCommandCenterView } from './SystemCommandCenterView';
 import React, { useState, useEffect, useId, useRef } from 'react';
@@ -314,15 +315,12 @@ function useSystemCommandCenterModel() {
     // The busy guard runs BEFORE the sequence bump (AI #1): a refused request must not mark the
     // in-flight one stale, or its success would be dropped and the busy state never cleared.
     if (suspendingUid) return false;
+    const trimmed = await askFor({
+      title: t('systemCommandCenter.suspendTheirSessionsDeletedTheir', { email: u.email || u.uid }), button: t('systemUsersPanel.suspend'),
+      least: { letters: 8, problem: t('systemCommandCenter.reasonLeast8CharactersRequired') },
+    });
+    if (trimmed === null) return false;
     const requestId = ++suspendSeq.current;
-    const reason = window.prompt(
-      t('systemCommandCenter.suspendTheirSessionsDeletedTheir', { email: u.email || u.uid }));
-    if (reason === null) return false;
-    const trimmed = reason.trim();
-    if (trimmed.length < 8) {
-      toast.error(t('systemCommandCenter.reasonLeast8CharactersRequired'));
-      return false;
-    }
     setSuspendingUid(u.uid);
     try {
       const res = await fetchWithAuth(`/api/v1/admin/users/${u.uid}/suspend`, {
@@ -469,10 +467,20 @@ function useSystemCommandCenterModel() {
             !('users' in data) || !Array.isArray(data.users)) throw new Error(adminWords.t('systemCommandCenter.adminUsersResponseWasNot'));
         const payload = data as { users: AdminUser[]; orphaned?: AdminUser[]; counts?: { profiles: number; orphaned: number }; nextStartAfter?: string };
         if (generation !== usersFetchSeq.current) return; // superseded while in flight
-        // Orphaned auth identities ride along with the first page (the server only returns them
-        // there), already labelled with their explicit state — never silently omitted (E1).
-        const rows = [...payload.users, ...(Array.isArray(payload.orphaned) ? payload.orphaned : [])];
-        setUsersList(prev => (append ? [...prev, ...rows] : rows));
+        // Orphaned auth identities are already labelled with their explicit state — never silently
+        // omitted (E1). They also fill a page after profiles end, so skip any row already shown in
+        // `users` or on an earlier appended page.
+        const orphaned = Array.isArray(payload.orphaned) ? payload.orphaned : [];
+        setUsersList(prev => {
+          const shown = new Set((append ? prev : []).map(user => user.uid));
+          const next = append ? [...prev] : [];
+          for (const user of [...payload.users, ...orphaned]) {
+            if (shown.has(user.uid)) continue;
+            shown.add(user.uid);
+            next.push(user);
+          }
+          return next;
+        });
         setUsersNextStartAfter(payload.nextStartAfter ?? null);
         setUsersCounts(payload.counts ?? null);
         setUsersError('');

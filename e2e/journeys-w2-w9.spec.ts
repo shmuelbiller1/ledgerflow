@@ -104,7 +104,7 @@ test('F-41 W2 browser: invoice $1,000, payment $600, customer statement shows $4
   });
 
   await expect(page.getByRole('heading', { name: 'STATEMENT OF ACCOUNT' })).toBeVisible();
-  await expect(page.getByText('Period: 2026-05-01 to 2026-05-31')).toBeVisible();
+  await expect(page.getByText('Period: May 01, 2026 to May 31, 2026')).toBeVisible();
   // Opening 0.00, Total Period Billed 1,000.00, Ending Outstanding 400.00
   await expect(page.getByText('$400.00').first()).toBeVisible();
   await expect(page.getByText('$1,000.00').first()).toBeVisible();
@@ -152,7 +152,7 @@ test('F-42 W3 browser: bill $250, fully paid, vendor statement shows $0 outstand
   // Switch to vendor statement, the screen a vendor balance is checked on.
   await page.getByRole('button', { name: 'Vendor Statement' }).click();
   await expect(page.getByRole('heading', { name: 'STATEMENT OF ACCOUNT' })).toBeVisible();
-  await expect(page.getByText('Period: 2026-05-01 to 2026-05-31')).toBeVisible();
+  await expect(page.getByText('Period: May 01, 2026 to May 31, 2026')).toBeVisible();
   const table = page.locator('table');
   await expect(table).toContainText('B-77');
   await expect(table).toContainText('Bill');
@@ -441,8 +441,8 @@ test('F-45 W9 browser: close September 2026, a late posting is refused, reopen w
 
   // Clean month: 3 of 9 steps done, only the lock is left; the owner closes it.
   await expect(journey.getByText(/3 of 9 steps done/)).toBeVisible();
-  await expect(journey.getByText('2026-09 is open.')).toBeVisible();
-  const closeBtn = page.getByRole('button', { name: 'Close 2026-09', exact: true });
+  await expect(journey.getByText('September 2026 is open.')).toBeVisible();
+  const closeBtn = page.getByRole('button', { name: 'Close September 2026', exact: true });
   await expect(closeBtn).toBeEnabled();
   await closeBtn.click();
 
@@ -451,7 +451,7 @@ test('F-45 W9 browser: close September 2026, a late posting is refused, reopen w
   expect(closeCall?.body).toEqual({ mode: 'hard' });
   const statusCard = page.locator('section[aria-labelledby="close-status"]');
   await expect(statusCard.getByText('Closed: nobody can post', { exact: true })).toBeVisible();
-  await expect(journey.getByText('2026-09 is closed.')).toBeVisible();
+  await expect(journey.getByText('September 2026 is closed.')).toBeVisible();
 
   // The shared posting rule (src/lib/periodLock.ts, used by the app's validation and the server)
   // refuses a late September date now that the screen has written the hard close into the workspace.
@@ -468,7 +468,7 @@ test('F-45 W9 browser: close September 2026, a late posting is refused, reopen w
   expect(closedGate.message).toContain('in a closed period');
 
   // Reopen needs a reason; it goes through the server and re-opens the month.
-  const reopenBtn = page.getByRole('button', { name: 'Reopen 2026-09 and later months' });
+  const reopenBtn = page.getByRole('button', { name: 'Reopen September 2026 and later months' });
   await expect(reopenBtn).toBeDisabled();
   await page.getByLabel('Reason for reopening').fill('Late supplier bill arrived');
   await expect(reopenBtn).toBeEnabled();
@@ -477,8 +477,8 @@ test('F-45 W9 browser: close September 2026, a late posting is refused, reopen w
   const reopenCall = requests.find(r => /\/periods\/2026-09\/reopen$/.test(r.url));
   expect(reopenCall?.method).toBe('POST');
   expect(reopenCall?.body).toEqual({ reason: 'Late supplier bill arrived' });
-  await expect(journey.getByText('2026-09 is open.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Close 2026-09', exact: true })).toBeEnabled();
+  await expect(journey.getByText('September 2026 is open.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close September 2026', exact: true })).toBeEnabled();
 
   // Reopened: the same late date is allowed again.
   const openGate = await page.evaluate(async ({ uid }) => {

@@ -27,12 +27,17 @@ import { CustomerGroupsSettings } from './CustomerGroupsSettings';
 import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import ResetLayoutPanel from './ResetLayoutPanel';
 import { settingsWords } from '../../../locales/areas/settings';
+import { useBookCurrency } from '../../../hooks/useBookCurrency';
+import { formatMoney } from '../../../lib/moneyFormat';
+import { TruthEngine } from '../../../modules/integrity/TruthEngine';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
 import MostUsedSetting from './MostUsedSetting';
 
 export default function AppearanceSettings() {
   const t = useArea(settingsWords);
+  const bookCurrency = useBookCurrency();
+  const sample = (amount: number) => formatMoney(TruthEngine.parseAmountToCents(amount, bookCurrency), bookCurrency);
   const settingsId = useId();
   const theme = useUIStore(state => state.theme);
   const setTheme = useUIStore(state => state.setTheme);
@@ -60,11 +65,13 @@ export default function AppearanceSettings() {
   const setWorkspaces = useAuthStore(state => state.setWorkspaces);
 
   const activeWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
+  const role = useCurrentRole();
+  const canChangeWorkspace = role === 'owner' || role === 'accountant';
   const currentTimezone = activeWorkspace?.timezone || 'UTC';
   const [isUpdatingZone, setIsUpdatingZone] = useState(false);
 
   const handleTimezoneChange = async (newZone: string) => {
-    if (!currentWorkspaceId) return;
+    if (!currentWorkspaceId || !canChangeWorkspace) return;
     setIsUpdatingZone(true);
     try {
       await saveWorkspaceSettings(currentWorkspaceId, { timezone: newZone });
@@ -86,7 +93,7 @@ export default function AppearanceSettings() {
   // Fiscal year start: reports' year and quarter pickers follow it
   const fiscalStartMonth = activeWorkspace?.fiscalYearStartMonth || 1;
   const handleFiscalStartChange = async (month: number) => {
-    if (!currentWorkspaceId) return;
+    if (!currentWorkspaceId || !canChangeWorkspace) return;
     try {
       await saveWorkspaceSettings(currentWorkspaceId, { fiscalYearStartMonth: month, fiscalYearStartDay: 1 });
       setWorkspaces(workspaces.map(w => (w.id === currentWorkspaceId ? { ...w, fiscalYearStartMonth: month, fiscalYearStartDay: 1 } : w)));
@@ -103,8 +110,7 @@ export default function AppearanceSettings() {
   // one save at a time: the select is disabled while a save runs, so an older write cannot land last
   const [isSavingTaxRounding, setIsSavingTaxRounding] = useState(false);
   // owners and accountants may change it (the database refuses others); others see it read-only
-  const role = useCurrentRole();
-  const canSetTaxRounding = role === 'owner' || role === 'accountant';
+  const canSetTaxRounding = canChangeWorkspace;
   const handleTaxRoundingChange = (mode: TaxRounding): void => {
     const workspaceId = currentWorkspaceId;
     if (!workspaceId || isSavingTaxRounding || !canSetTaxRounding) return;
@@ -178,7 +184,7 @@ export default function AppearanceSettings() {
                 aria-pressed={fontSizePreset === preset.id}
                 onClick={() => setFontSizePreset(preset.id as unknown as "small" | "normal" | "medium" | "large" | "xlarge")}
                 className={cn(
-                  "option-state p-3.5 rounded-xl border text-center transition-colors cursor-pointer flex flex-col items-center gap-1",
+                  "option-state btn-quiet p-3.5 rounded-xl border text-center transition-colors cursor-pointer flex flex-col items-center gap-1 whitespace-normal",
                   "bg-[var(--panel)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--brass-line)]"
                 )}
               >
@@ -226,12 +232,12 @@ export default function AppearanceSettings() {
               {t('appearanceSettings.generalLedgerAccountSummaryFy')}
             </h3>
             <p className="text-sm text-[var(--muted)] leading-relaxed">
-              {t('appearanceSettings.operatingCashFlowGenerated142')}
+              {t('appearanceSettings.operatingCashFlowGenerated142', { amount: sample(142500) })}
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs font-mono text-[var(--faint)] pt-2 border-t border-[var(--line)]/50">
             <span>{t('appearanceSettings.code1010Cash')}</span>
-            <span>{t('appearanceSettings.debit1425000')}</span>
+            <span>{t('appearanceSettings.debit1425000', { amount: sample(14250) })}</span>
             <span className="text-[var(--pos)]">{t('appearanceSettings.statusCleared')}</span>
           </div>
         </div>
@@ -251,7 +257,7 @@ export default function AppearanceSettings() {
               aria-pressed={fontFamily === font.id}
               onClick={() => setFontFamily(font.id as unknown as "system" | "inter" | "jakarta" | "serif" | "mono")}
               className={cn(
-                "option-state p-5 rounded-xl border text-start transition-colors cursor-pointer flex flex-col justify-between gap-3 group",
+                "option-state btn-quiet p-5 rounded-xl border text-start transition-colors cursor-pointer flex flex-col justify-between gap-3 group whitespace-normal",
                 "bg-[var(--panel)] border-[var(--line)] hover:border-[var(--brass-line)]"
               )}
             >
@@ -260,7 +266,7 @@ export default function AppearanceSettings() {
                 {fontFamily === font.id && <Check aria-hidden="true" size={16} className="text-[var(--brass-text)]" />}
               </div>
               <p className={cn("text-base text-[var(--text)] font-semibold truncate", font.style)}>
-                {t('appearanceSettings.sample125000')}
+                {t('appearanceSettings.sample125000', { amount: sample(1250) })}
               </p>
               <span className="text-xs text-[var(--muted)]">{font.desc}</span>
             </button>
@@ -289,7 +295,7 @@ export default function AppearanceSettings() {
                 aria-pressed={theme === item.id}
                 onClick={() => setTheme(item.id as unknown as "light" | "dark" | "system")}
                 className={cn(
-                  "option-state p-4 rounded-xl border flex flex-col items-center gap-2 transition-colors cursor-pointer",
+                  "option-state btn-quiet p-4 rounded-xl border flex flex-col items-center gap-2 transition-colors cursor-pointer whitespace-normal",
                   "bg-[var(--panel)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                 )}
               >
@@ -313,12 +319,12 @@ export default function AppearanceSettings() {
                 aria-pressed={accentColor === palette.id}
                 onClick={() => setAccentColor(palette.id as unknown as "emerald" | "indigo" | "amber" | "teal" | "violet" | "rose" | "slate")}
                 className={cn(
-                  "option-state p-3 rounded-xl border flex flex-col items-center gap-2 transition-colors cursor-pointer",
+                  "option-state btn-quiet p-3 rounded-xl border flex flex-col items-center gap-2 transition-colors cursor-pointer whitespace-normal",
                   "bg-[var(--panel)] border-[var(--line)] hover:border-[var(--brass-line)]"
                 )}
               >
                 <div className="w-6 h-6 rounded-full shadow-inner border border-white/20" style={{ backgroundColor: palette.hex }} />
-                <span className="text-xs font-bold text-[var(--text)] truncate">{palette.name}</span>
+                <span className="max-w-full text-center text-xs font-bold text-[var(--text)]">{palette.name}</span>
               </button>
             ))}
           </div>
@@ -339,7 +345,7 @@ export default function AppearanceSettings() {
               <Grid aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               {t('appearanceSettings.tableRowDensity')}
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {[
                 { id: 'compact', label: t('appearanceSettings.compact') },
                 { id: 'normal', label: t('appearanceSettings.normal') },
@@ -350,7 +356,7 @@ export default function AppearanceSettings() {
                   aria-pressed={rowDensity === d.id}
                   onClick={() => setRowDensity(d.id as unknown as "normal" | "compact" | "comfortable")}
                   className={cn(
-                    "option-state min-h-11 flex-1 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border transition-colors cursor-pointer",
+                    "option-state btn-quiet min-h-11 flex-auto px-2 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border transition-colors cursor-pointer whitespace-normal",
                     "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
@@ -372,14 +378,14 @@ export default function AppearanceSettings() {
               <Calendar aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               {t('appearanceSettings.dateDisplayFormat')}
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {DATE_DISPLAY_FORMATS.map((fmt) => (
                 <button
                   key={fmt}
                   aria-pressed={dateFormatPref === fmt}
                   onClick={() => setDateFormatPref(fmt)}
                   className={cn(
-                    "option-state min-h-11 flex-1 py-2 text-xs font-mono font-semibold rounded-lg border transition-colors cursor-pointer",
+                    "option-state btn-quiet min-h-11 flex-auto px-2 py-2 text-xs font-mono font-semibold rounded-lg border transition-colors cursor-pointer whitespace-normal",
                     "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
@@ -400,7 +406,7 @@ export default function AppearanceSettings() {
                 id={`${settingsId}-timezone`}
                 value={currentTimezone}
                 onChange={(e) => handleTimezoneChange(e.target.value)}
-                disabled={isUpdatingZone}
+                disabled={isUpdatingZone || !canChangeWorkspace}
                 className="input-field flex-1 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
               >
                 <option value="UTC">{t('appearanceSettings.utcCoordinatedUniversalTime')}</option>
@@ -420,6 +426,7 @@ export default function AppearanceSettings() {
               </div>
             </div>
             <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.lockGeneralLedgerTransactionEntry')}</p>
+            {!canChangeWorkspace && <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.ownersAccountantsChangeTimeZone')}</p>}
           </div>
 
           {/* Fiscal year start */}
@@ -431,6 +438,7 @@ export default function AppearanceSettings() {
             <select
               id={`${settingsId}-fiscal-start`}
               value={fiscalStartMonth}
+              disabled={!canChangeWorkspace}
               onChange={(e) => handleFiscalStartChange(Number(e.target.value))}
               className="input-field w-full sm:w-64 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
             >
@@ -439,6 +447,7 @@ export default function AppearanceSettings() {
               ))}
             </select>
             <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.reportsUseYearQuarterPickers')}</p>
+            {!canChangeWorkspace && <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.ownersAccountantsChangeFiscalYear')}</p>}
           </div>
 
           {/* Tax rounding (Y-35) */}
@@ -459,6 +468,7 @@ export default function AppearanceSettings() {
               ))}
             </select>
             <p className="text-xs text-[var(--muted)]">How the tax on an invoice or bill is rounded to the cent when it is created or edited. Documents already saved keep their tax.</p>
+            {!canSetTaxRounding && <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.ownersAccountantsChangeTaxRounding')}</p>}
           </div>
 
           {/* Payment terms (CC-08) */}

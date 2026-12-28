@@ -7,7 +7,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ReportProvenanceNote } from './ReportProvenanceNote';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { topParties, topPartiesCsvHeaders, topPartiesCsvRows } from '../../lib/topParties';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -110,7 +110,7 @@ export default function TopPartiesReportView() {
       <label className="flex flex-col gap-1 text-sm">{reportText('r.to', 'To')}
         <input type="date" aria-label={reportText('r.period-end', 'Period end')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" value={to} onChange={e => setTo(e.target.value)} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!health.ready || partial || !report.rows.length}
+      <button type="button" className="btn-tonal" disabled={!health.ready || partial || !report.rows.length}
         onClick={() => downloadCsv(kind === 'customer' ? 'top-customers' : 'top-vendors', topPartiesCsvHeaders(kind, report.months), topPartiesCsvRows(report.rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
@@ -125,7 +125,7 @@ export default function TopPartiesReportView() {
       columnControls
       allowDisplayedExport={health.ready && !partial}
       empty={periodValid ? <p role="status" data-report-empty-state className="text-sm text-[var(--muted)]">{partial ? reportText('r.no-activity-in-the-loaded-records-review-the-ful', 'No activity in the loaded records. Review the full history before relying on this ranking.') : (kind === 'customer' ? reportText('r.nothing-invoiced-in-period', 'Nothing was invoiced in this period. Choose another period or review the issued documents.') : reportText('r.nothing-billed-in-period', 'Nothing was billed in this period. Choose another period or review the issued documents.'))}</p> : null}
-      caption={<>{reportText('r.top', 'Top')} {kind === 'customer' ? reportText('r.customers-by-amount-invoiced', 'customers by amount invoiced') : reportText('r.vendors-by-amount-billed', 'vendors by amount billed')}, {from} {reportText('r.to-2', 'to')} {to} ({home})</>}
+      caption={<>{reportText('r.top', 'Top')} {kind === 'customer' ? reportText('r.customers-by-amount-invoiced', 'customers by amount invoiced') : reportText('r.vendors-by-amount-billed', 'vendors by amount billed')}, {formatDate(from)} {reportText('r.to-2', 'to')} {formatDate(to)} ({home})</>}
       rowClassName="border-b border-[var(--line)]/50"
       bodyClassName=""
       rows={report.rows.map((row, i) => ({ ...row, rank: i + 1 }))} rowKey={row => row.id}

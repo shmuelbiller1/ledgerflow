@@ -1,8 +1,10 @@
+import { formatDate } from '../../../lib/utils';
 import { planSourceText } from '../../../lib/planSourceText';
 import { useDialog, useUnsavedChangesGuard } from '../../../hooks/useDialog';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Users, UserPlus, Trash2, ShieldCheck, Check, RefreshCw, Copy, Shield, Activity, Clock, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { actionsWords } from '../../../locales/areas/actions';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { WorkspaceRole, useCurrentRole } from '../../../hooks/useCurrentRole';
 import { ROLE_DESCRIPTIONS } from './roleDescriptions';
@@ -56,6 +58,7 @@ function ScopedTeamSettings() {
   const [inviting, setInviting] = useState(false);
   const role = useCurrentRole();
   const canManage = role === 'owner';
+  const signedIn = useAuthStore(s => Boolean(s.user));
   const { request, saving, isCurrent } = useTeamRequests(workspaceId);
   const [removeTarget, setRemoveTarget] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState('');
@@ -71,6 +74,8 @@ function ScopedTeamSettings() {
   const newestRead = useRef(0);
   const reading = useRef(false);
   const fetchTeamData = useCallback(async () => {
+    // nobody is signed in (a guest looking around): the page says so itself, a message over it would only be in the way
+    if (!signedIn) { setLoading(false); return; }
     const mine = ++newestRead.current;
     reading.current = true;
     try {
@@ -117,7 +122,7 @@ function ScopedTeamSettings() {
     } finally {
       if (isCurrent() && mine === newestRead.current) { reading.current = false; setLoading(false); setListShown(true); }
     }
-  }, [request, workspaceId, canManage, role, isCurrent]);
+  }, [request, workspaceId, canManage, role, isCurrent, signedIn]);
 
   useEffect(() => {
     const scheduled = setTimeout(() => { void fetchTeamData(); }, 0);
@@ -206,13 +211,14 @@ function ScopedTeamSettings() {
           <h2 id={removeTitleId} className="[unicode-bidi:plaintext]">{t('teamSettings.remove', { removeTarget })}</h2>
           <p>{t('teamSettings.personWillLoseAccessWorkspace')}</p>
           {removeError && <p role="alert">{removeError}</p>}
-          <button type="button" disabled={saving} onClick={() => setRemoveTarget(null)}>{t('teamSettings.cancel')}</button>
-          <button type="button" disabled={saving} onClick={() => void handleRemoveMember()}>{t('teamSettings.removeMember')}</button>
+          <button type="button" disabled={saving} aria-busy={saving || undefined} onClick={() => setRemoveTarget(null)}>{t('teamSettings.cancel')}</button>
+          <button type="button" disabled={saving} aria-busy={saving || undefined} onClick={() => void handleRemoveMember()}>{saving ? t('teamSettings.removingMember') : t('teamSettings.removeMember')}</button>
         </div>
       </div>}
       {/* Header & Seat Gauge */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[24px]">
         <div className="space-y-1">
+          {!signedIn && <p role="note" className="text-sm font-semibold text-[var(--text)]">{actionsWords.t('useTeamRequests.openSignedWorkspaceManageIts')}</p>}
           <h2 className="text-xl font-black text-[var(--text)] tracking-tight flex items-center gap-2">
             <Users aria-hidden="true" size={22} className="text-[var(--brass-text)]" />
             {t('teamSettings.workspaceTeamRoleManagement')}
@@ -241,7 +247,7 @@ function ScopedTeamSettings() {
           </div>
           {effectivePolicy && <div className="space-y-1 border-t border-[var(--line)] pt-2 text-xs text-[var(--muted)]">
             <p>
-              {effectivePolicy.grantExpiresAt ? t('teamSettings.effectiveAccessThrough', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '', grantExpiresAt: effectivePolicy.grantExpiresAt.slice(0, 10) }) : t('teamSettings.effectiveAccess', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '' })}
+              {effectivePolicy.grantExpiresAt ? t('teamSettings.effectiveAccessThrough', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '', grantExpiresAt: formatDate(effectivePolicy.grantExpiresAt.slice(0, 10)) }) : t('teamSettings.effectiveAccess', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '' })}
             </p>
             <p role="note">
               {effectivePolicy.hasSubscription ? t('teamSettings.stripeSubscriptionRecordedAccessGrants') : t('teamSettings.noStripeSubscriptionRecordedWorkspace')}
@@ -270,7 +276,7 @@ function ScopedTeamSettings() {
               <input type="email" aria-label={t('teamSettings.inviteTeamMemberEmail')} value={inviteEmail} placeholder={t('teamSettings.nameExampleCom')}
                 disabled={!canManage || saving || inviting || isSeatLimitReached} onChange={event => { setInviteEmail(event.target.value); setInviteError(''); }}
                 className="input-field min-h-11 flex-1 min-w-0 px-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]" />
-              <button type="submit" disabled={!canManage || saving || inviting || isSeatLimitReached || !inviteEmail.trim()}
+              <button type="submit" disabled={!canManage || saving || inviting || isSeatLimitReached || !inviteEmail.trim()} aria-busy={inviting || undefined}
                 className="min-h-11 px-4 rounded-xl btn-tonal text-xs font-bold disabled:opacity-50">{inviting ? t('teamSettings.sending') : t('teamSettings.sendInvite')}</button>
               {inviteError && <p role="alert" className="absolute -bottom-6 left-0 text-xs text-[var(--neg)]">{inviteError}</p>}
             </form> : <p className="sm:col-span-6 text-sm text-[var(--muted)]">{t('teamSettings.onlyWorkspaceOwnerCanInvite2')}</p>}
@@ -344,7 +350,7 @@ function ScopedTeamSettings() {
                   </button>
                   <RequireRole requiredRole="owner" disableOnly tooltip={t('teamSettings.onlyWorkspaceOwnerCanRevoke')}>
                     <button
-                      disabled={saving} onClick={() => handleRevokeInvite(inv.id || inv.inviteId || '')}
+                      disabled={saving} aria-busy={saving || undefined} onClick={() => handleRevokeInvite(inv.id || inv.inviteId || '')}
                       className="p-1.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
                       title={t('teamSettings.revokeInvitation')}
                     >
@@ -367,10 +373,13 @@ function ScopedTeamSettings() {
             {t('teamSettings.authorizedActiveWorkspaceMembers', { activeSeatCount })}
           </div>
           <button
+            type="button"
             onClick={fetchTeamData}
-            className="text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] flex items-center gap-1"
+            disabled={loading}
+            aria-busy={loading || undefined}
+            className="shrink-0 text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] flex items-center gap-1 disabled:opacity-50"
           >
-            <RefreshCw aria-hidden="true" size={12} className={loading ? 'animate-spin' : ''} /> {t('accessReviewPanel.refresh')}
+            <RefreshCw aria-hidden="true" size={12} className={loading ? 'animate-spin' : ''} /> {loading ? t('teamSettings.loadingTeamMembersRoles') : t('accessReviewPanel.refresh')}
           </button>
         </div>
 
@@ -446,7 +455,7 @@ function ScopedTeamSettings() {
                     {!isOwner && (
                       <RequireRole requiredRole="owner" disableOnly tooltip={t('teamSettings.onlyWorkspaceOwnerCanRemove')}>
                         <button
-                          disabled={saving} onClick={() => { setRemoveError(''); setRemoveTarget(mUid); }}
+                          disabled={saving} aria-busy={saving || undefined} onClick={() => { setRemoveError(''); setRemoveTarget(mUid); }}
                           className="p-1.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
                           title={t('teamSettings.revokeWorkspaceAccess')}
                         >
@@ -473,7 +482,7 @@ function ScopedTeamSettings() {
       {/* Member Activity Modal */}
       {selectedMemberForLogs && (
         <div {...overlayDialogProps} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
+          <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/40">
               <div className="flex items-center gap-2">
                 <Activity aria-hidden="true" size={18} className="text-[var(--brass-text)]" />
@@ -483,13 +492,13 @@ function ScopedTeamSettings() {
               </div>
               <button aria-label={t('teamSettings.closeMemberActivity')}
                 onClick={() => setSelectedMemberForLogs(null)}
-                className="p-1 text-[var(--muted)] hover:text-[var(--faint)] rounded-lg"
+                className="dialog-close p-1 text-[var(--muted)] hover:text-[var(--faint)] rounded-lg"
               >
                 <X aria-hidden="true" size={18} />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto flex-1 space-y-3">
+            <div role="region" aria-labelledby={overlayTitleId} tabIndex={0} className="p-6 overflow-y-auto flex-1 space-y-3">
               {logsLoading ? (
                 <div className="py-8 text-center text-xs text-[var(--muted)] font-mono">{t('teamSettings.loadingActivityHistory')}</div>
               ) : memberLogs.length === 0 ? (

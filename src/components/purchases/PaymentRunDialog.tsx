@@ -8,7 +8,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { calculateAmountDue } from '../../lib/documentMath';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { paymentPlan, type BulkDocument } from '../../lib/bulkDocuments';
 import { bankFileRows, billsDueBy, missingBankDetails } from '../../lib/paymentRun';
@@ -64,7 +64,8 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
   const [unconfirmed, setUnconfirmed] = useState<PayoutRun[]>([]);
   const t = useArea(purchases);
   const dirty = dueBy !== initialDueBy || payDate !== today || cashAccountId !== defaultCashAccountId || left.size > 0;
-  const requestClose = useGuardedClose(dirty, t('paymentRunDialog.paymentRun'), onClose, true);
+  const guardedClose = useGuardedClose(dirty, t('paymentRunDialog.paymentRun'), onClose, true);
+  const requestClose = () => { if (!saving) guardedClose(); };
   const { dialogProps, titleId } = useDialog(requestClose, true);
 
   const due = useMemo(() => billsDueBy(bills, dueBy), [bills, dueBy]);
@@ -109,6 +110,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
 
   /** Send a payout run, or ask again about one the bank never answered: the same operation ids cannot pay twice. */
   const sendPayoutRun = async (run: PayoutRun) => {
+    if (saving) return;
     const scope = workspaceScope(() => useAuthStore.getState().currentWorkspaceId);
     setSaving(true);
     try {
@@ -166,10 +168,10 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
+      <div role="region" aria-label={t('paymentRunDialog.paymentRun2')} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('paymentRunDialog.paymentRun2')}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('paymentRunDialog.closePaymentRun')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} aria-label={t('paymentRunDialog.closePaymentRun')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -197,7 +199,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
               {due.map(b => (
                 <label key={b.id} className="flex items-center gap-2 py-1 border-t border-[var(--line)] first:border-t-0">
                   <input type="checkbox" checked={!left.has(b.id)} onChange={() => toggle(b.id)} aria-label={t('paymentRunDialog.payBillFrom', { number: b.number || b.id, vendorName: b.vendorName || 'vendor' })} />
-                  <span className="flex-1 truncate">{b.vendorName || t('billModal.vendor')} · {b.number || b.id} {t('paymentRunDialog.due', { dueDate: String(b.dueDate || b.date || '').slice(0, 10) })}</span>
+                  <span className="flex-1 truncate">{b.vendorName || t('billModal.vendor')} · {b.number || b.id} {t('paymentRunDialog.due', { dueDate: formatDate(String(b.dueDate || b.date || '').slice(0, 10)) })}</span>
                   <span className="font-mono">{formatCurrency(calculateAmountDue(b), b.currency || currency)}</span>
                 </label>
               ))}
@@ -225,9 +227,9 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
             <div role="alert" className="rounded-lg border border-[var(--warn)]/40 p-3 space-y-2">
               <p className="text-[var(--text)]">{t('paymentRun.unconfirmed', { vendors: unconfirmed.flatMap(r => r.payouts.map(p => p.vendorName)).join(', ') })}</p>
               {unconfirmed.map(run => (
-                <button key={run.payouts[0].operationId} type="button" disabled={saving} onClick={() => void sendPayoutRun(run)}
-                  className="min-h-11 px-3 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-50">
-                  {t('paymentRun.checkAgain', { vendors: run.payouts.map(p => p.vendorName).join(', ') })}
+                <button key={run.payouts[0].operationId} type="button" disabled={saving} aria-busy={saving} onClick={() => void sendPayoutRun(run)}
+                  className="btn-tonal text-[var(--text)] font-semibold disabled:opacity-50">
+                  {saving ? t('paymentRunDialog.sending') : t('paymentRun.checkAgain', { vendors: run.payouts.map(p => p.vendorName).join(', ') })}
                 </button>
               ))}
             </div>
@@ -238,16 +240,16 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => downloadBankFile()} disabled={payments.length === 0}
-              className="px-3 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">
+              className="px-3 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {t('paymentRunDialog.bankFileOnly')}
             </button>
             <button type="button" onClick={() => void sendProcessorPayouts()}
-              disabled={payments.length === 0 || !cashAccountId || saving || missing.length > 0 || missingConnect.length > 0}
-              className="px-3 py-2 rounded-lg border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] font-semibold disabled:opacity-50">
+              aria-busy={saving} disabled={payments.length === 0 || !cashAccountId || saving || missing.length > 0 || missingConnect.length > 0}
+              className="px-3 py-2 rounded-lg border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('paymentRunDialog.sending') : t('paymentRunDialog.sendBankPayouts')}
             </button>
-            <button type="button" onClick={() => void pay(true)} disabled={payments.length === 0 || !cashAccountId || saving}
-              className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
+            <button type="button" onClick={() => void pay(true)} disabled={payments.length === 0 || !cashAccountId || saving} aria-busy={saving}
+              className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('paymentRunDialog.recording') : t('paymentRunDialog.payDownloadBankFile')}
             </button>
           </div>

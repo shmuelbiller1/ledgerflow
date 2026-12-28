@@ -75,5 +75,15 @@
   "runs.title": "Its longer jobs, as the app tells it",
   "runs.working": "{done} of {steps} steps done",
   "runs.finished": "Finished: {done} of {steps} steps",
-  "runs.dropped": "Not going on: {done} of {steps} steps done"
+  "runs.dropped": "Not going on: {done} of {steps} steps done",
+  "change.open": "Change what it may do",
+  "change.save": "Save",
+  "change.saving": "Saving…",
+  "change.failed": "It could not be saved. Please try again.",
+  "change.saved": "Saved. The app can use it within 15 minutes. If you don't see it there, start a new chat in the app.",
+  "new.title": "New: {name} can also do this, if you allow it",
+  "new.no": "Not now",
+  "new.mark": "new",
+  "safe.label": "Switch on safe new abilities by themselves.",
+  "safe.note": "Safe means it changes nothing in your books and shows nothing new from them. For anything else we ask you first."
 }

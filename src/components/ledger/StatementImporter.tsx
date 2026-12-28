@@ -125,7 +125,8 @@ function StatementImporterContent({
   patternCache
 }: StatementImporterProps & { scopeVersion: React.RefObject<number> }) {
   const words = useArea(reconcileWords);
-  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
+  const importPending = useRef(false); const closeImporter = () => { if (importPending.current) return; onClose(); };
+  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(closeImporter, isOpen);
   const formId = useId();
   const user = useAuthStore(s => s.user);
   const bookCurrency = useBookCurrency();
@@ -146,6 +147,7 @@ function StatementImporterContent({
   useEffect(() => { if (isOpen && step !== 'input') backButtonRef.current?.focus(); }, [isOpen, step]);
   const [csvData, setCsvData] = useState<string[][]>([]);
   const [csvFile, setCsvFile] = useState<string | undefined>();
+  const [chosenFileName, setChosenFileName] = useState('');
   const [csvLines, setCsvLines] = useState<number[]>([]);
   const [qifDateOrder, setQifDateOrder] = useState<QIFDateOrder | ''>('');
   const [usBankCsvFormat, setUsBankCsvFormat] = useState<UsBankCsvFormat | ''>('');
@@ -182,7 +184,7 @@ function StatementImporterContent({
 
     const sameSession = captureSession();
     setIsParsing(true);
-    setFileError('');
+    setFileError(''); setChosenFileName(file.name);
     const loader = toast.loading(words('statementImporter.reading', { name: file.name }));
     // The server accepts at most 200 characters. Omit an unsupported name rather than change it.
     const reportedFile = file.name.trim().length > 0 && file.name.length <= 200 ? file.name : undefined;
@@ -309,6 +311,7 @@ function StatementImporterContent({
       }
     } catch (error) {
       if (!sameSession()) return;
+      setChosenFileName('');
       const message = error instanceof Error ? error.message : words('statementImporter.parsingFailure');
       setFileError(message);
       toast.error(message, { id: loader });
@@ -456,24 +459,26 @@ function StatementImporterContent({
 
   const [importing, setImporting] = useState(false);
   const handleImport = async () => {
-    if (importing) return;
+    if (importing || importPending.current) return; importPending.current = true;
     const toImport = parsedTxs.filter(t => t.selected);
     const sameSession = captureSession();
     setImporting(true);
     let stored: void | boolean;
     try {
       stored = await onImport(bankAccount ? toImport.map(t => ({ ...t, bankAccountId: bankAccount.id })) : toImport);
-    } finally {
-      if (sameSession()) setImporting(false);
-    }
+    } finally { importPending.current = false; if (sameSession()) setImporting(false); }
     // A late completion belongs to the old screen, not a new person's open importer.
     if (!sameSession()) return;
     // #110: close and clear only when the import was stored
     if (stored === false) return;
     onClose();
     setStep('input');
-    setRawText('');
-    setParsedTxs([]);
+    setRawText(''); setParsedTxs([]); setChosenFileName('');
+  };
+
+  const removeChosenFile = () => {
+    if (importing) return;
+    setChosenFileName(''); setCsvData([]); setCsvFile(undefined); setCsvLines([]); setParsedTxs([]); setFileError(''); setMappingError(''); setStep('input');
   };
 
   const toggleSelect = (index: number) => {
@@ -488,8 +493,8 @@ function StatementImporterContent({
   if (!isOpen) return null;
 
   return (
-    <ModalShell dialogProps={overlayDialogProps} onClose={onClose} layer="z-[500]"
-      panelClassName="w-full max-w-4xl bg-[var(--surface)] rounded-2xl shadow-2xl border border-[var(--line)] overflow-hidden flex flex-col max-h-[90dvh]">
+    <ModalShell dialogProps={overlayDialogProps} onClose={closeImporter} layer="z-[500]"
+      panelClassName="w-full max-w-4xl bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden flex flex-col max-h-[90dvh]">
         {/* Header */}
         <div className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]">
           <div className="flex items-center gap-4">
@@ -501,11 +506,19 @@ function StatementImporterContent({
               <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider">{words('statementImporter.reviewEachLineBeforeImporting')}</p>
             </div>
           </div>
-          <button aria-label={words('bankFeedImport.close')} onClick={onClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-all text-[var(--muted)] cursor-pointer"><X aria-hidden="true" size={24} /></button>
+          <button aria-label={words('bankFeedImport.close')} onClick={closeImporter} disabled={importing} aria-busy={importing || undefined} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-all text-[var(--muted)] cursor-pointer disabled:opacity-50"><X aria-hidden="true" size={24} /></button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-8">
+        <div className="flex-1 overflow-y-auto p-4 md:p-8" role="region" aria-label={words('statementImporter.importBankStatement')} tabIndex={0}>
+          {chosenFileName && step !== 'input' && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--ink)] px-4 py-3 text-sm text-[var(--text)]">
+              <span className="min-w-0 truncate" title={chosenFileName}><bdi>{chosenFileName}</bdi></span>
+              <button type="button" disabled={importing} aria-busy={importing || undefined} onClick={removeChosenFile} className="btn-tonal min-h-11 shrink-0">
+                {words('statementImporter.removeFile')}
+              </button>
+            </div>
+          )}
           <AnimatePresence mode="wait">
             {step === 'input' ? (
               <motion.div 
@@ -629,7 +642,7 @@ function StatementImporterContent({
                   <div className="flex items-center gap-4">
                     <button 
                       onClick={toggleAll}
-                      className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest hover:underline"
+                      className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest link-affordance"
                      >
                       {parsedTxs.every(t => t.selected) ? words('reconciliationView.deselectAll') : words('reconciliationView.selectAll')}
                     </button>
@@ -741,7 +754,8 @@ function StatementImporterContent({
             <button 
               ref={backButtonRef}
               onClick={() => setStep('input')}
-              className="px-5 py-2.5 text-[var(--muted)] font-bold hover:text-[var(--text)] transition-all cursor-pointer text-xs uppercase tracking-wider"
+              disabled={importing} aria-busy={importing || undefined}
+              className="px-5 py-2.5 text-[var(--muted)] font-bold hover:text-[var(--text)] transition-all cursor-pointer text-xs uppercase tracking-wider disabled:opacity-50"
             >
               {words('statementImporter.backInput')}
             </button>
@@ -753,7 +767,7 @@ function StatementImporterContent({
             {step === 'input' ? (
               <button 
                 onClick={handleParse}
-                disabled={isParsing || !rawText.trim()}
+                disabled={isParsing || !rawText.trim()} aria-busy={isParsing || undefined}
                 className="px-8 py-3 bg-[var(--brass)] text-[var(--ink)] rounded-xl font-bold hover:opacity-90 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md text-xs uppercase tracking-wider cursor-pointer"
                >
                 {isParsing ? <Loader2 aria-hidden="true" className="animate-spin" size={16} /> : <ArrowRight aria-hidden="true" size={16} />}

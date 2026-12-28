@@ -7,7 +7,7 @@ import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
 import { salesByTerritory, salesByTerritoryCsvRows, SALES_BY_TERRITORY_CSV_HEADERS, NO_LOCATION_LABEL, type SalesByTerritoryReport } from '../../lib/salesByTerritory';
 import { normalizeSearchText } from '../../lib/textNormalization';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportSchedule from './ReportSchedule';
 import type { DimensionDefinition } from '../../types';
@@ -79,8 +79,8 @@ export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabe
       <label className="flex flex-col gap-1 text-sm">{reportText('r.find-a', 'Find a')} {locationLabel.toLowerCase()}
         <input aria-label={reportText('r.find-a-territory', 'Find a territory')} className={['input-field', field].filter(Boolean).join(' ')} value={search} onChange={event => setSearch(event.target.value)} placeholder={reportText('r.search-locations', 'Search locations')} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length || loading || partial || !validPeriod}
-        onClick={() => report && downloadCsv('sales-by-territory', SALES_BY_TERRITORY_CSV_HEADERS, salesByTerritoryCsvRows(rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={!rows.length || loading || partial || !validPeriod} aria-busy={loading}
+        onClick={() => report && downloadCsv('sales-by-territory', SALES_BY_TERRITORY_CSV_HEADERS, salesByTerritoryCsvRows(rows))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {!validPeriod && <p role="alert">{reportText('r.choose-a-valid-report-period', 'Choose a valid report period.')}</p>}
@@ -95,7 +95,7 @@ export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabe
       columnControls
       allowDisplayedExport={!partial && !loading && validPeriod}
       empty={validPeriod && !loading && !partial ? <p role="status" data-report-empty-state className="text-sm text-[var(--muted)]">{reportText('r.no-issued-invoice-item-line-is-recorded-in-this', 'No issued invoice item line is recorded in this period.')}</p> : null}
-      caption={<>{reportText('r.issued-invoice-line-sales-by', 'Issued invoice line sales by')} {locationLabel}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || t('expenseByEmployeeReportView.anyDate'), 1: to || t('expenseByEmployeeReportView.anyDate') })}` : ''}{reportText('r.amounts-in', '; amounts in $')}{currency} {reportText('r.base-minor-units', 'base minor units')}</>}
+      caption={<>{reportText('r.issued-invoice-line-sales-by', 'Issued invoice line sales by')} {locationLabel}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: formatDate(from) || t('expenseByEmployeeReportView.anyDate'), 1: formatDate(to) || t('expenseByEmployeeReportView.anyDate') })}` : ''}{reportText('r.amounts-in', '; amounts in')} {currency}</>}
       rowClassName="border-b border-[var(--line)]/50"
       bodyClassName=""
       rows={rows} rowKey={row => row.key}

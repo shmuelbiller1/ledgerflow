@@ -233,6 +233,10 @@
     border-color: var(--line);
     box-shadow: none;
   }
+  /* Standard 44px tonal and primary actions (reports, settings panels, shared dialogs) belong to
+     this family. Do not copy the legacy class "min-h-11 px-4 rounded border border-[var(--line)]":
+     it drops the 8px radius and the disabled look. src/tests/p19-standard-button-guard.test.ts
+     keeps the remaining one-off copies shrinking. */
   .btn-tonal {
     @apply bg-[var(--surface)] border-[var(--line)] text-[var(--text)]
            hover:bg-[var(--elevated)] hover:border-[var(--brass-line)] active:brightness-95;
@@ -247,6 +251,12 @@
   }
   .btn-icon {
     @apply px-0 min-w-11;
+  }
+  /* #1333 P1.5: one 44px target for dialog close controls, using the existing control height token. */
+  .dialog-close {
+    @apply inline-flex items-center justify-center;
+    min-height: var(--lf-control-height);
+    min-width: var(--lf-control-height);
   }
   /* #1333 P0.7: one theme-aware look for every native file picker button (Send feedback's
      screenshot, attachments, imports). The browser's default grey button was the "unclear
@@ -467,6 +477,11 @@ html.high-contrast .link-affordance { text-decoration-thickness: 2px; }
 :where([tabindex]):is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="region"]):focus-visible {
   outline-offset: -2px;
 }
+/* P1.5: high contrast keeps the inset ring inside clipping parents instead of moving it onto the cut edge. */
+html.high-contrast .focus-ring-inset:focus-visible,
+html.high-contrast :where([tabindex]):is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="region"]):focus-visible {
+  outline-offset: -3px !important;
+}
 
 /* E-28: with "reduce motion" on (system setting), CSS animations and transitions finish at once;
    Motion animations follow both preferences through ReducedMotionProvider. */
@@ -488,9 +503,45 @@ html.high-contrast .link-affordance { text-decoration-thickness: 2px; }
     min-width: 44px;
   }
   input[type="checkbox"], input[type="radio"] { width: 44px; height: 44px; flex-shrink: 0; }
+  /* Buttons may shrink to 44px, but not in a row that scrolls sideways: there each keeps room for its words. */
+  .overflow-x-auto > button, .overflow-x-auto > a { flex-shrink: 0; flex-basis: auto; }
+  /* A drop-down is as wide as its longest option: on a phone it ends where the page does. */
+  select, input[type="file"] { max-width: 100%; }
+  label:has(> select), label:has(> input[type="file"]) { min-width: 0; max-width: 100%; }
   label:has(input[type="checkbox"]), label:has(input[type="radio"]) { min-height: 44px; }
-  /* Report table and reference links are standalone targets, unlike inline links in prose. */
-  [data-report-view] a[href]:not(.sr-only):is(:not(p a), .block, .inline-block, .flex, .inline-flex) {
+  /* The place to touch is 44px; the box drawn in it stays the size of a box. High-contrast systems keep their own. */
+  @media (forced-colors: none) {
+    input:is([type="checkbox"], [type="radio"]):not(.sr-only, .peer) {
+      appearance: none;
+      display: inline-grid;
+      place-content: center;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    input:is([type="checkbox"], [type="radio"]):not(.sr-only, .peer)::before {
+      content: "";
+      grid-area: 1 / 1;
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--muted);
+      border-radius: 5px;
+      background: var(--surface);
+    }
+    input[type="radio"]:not(.sr-only, .peer)::before { border-radius: 50%; }
+    input:is([type="checkbox"], [type="radio"]):not(.sr-only, .peer):is(:checked, :indeterminate[type="checkbox"])::before { background: var(--brass); border-color: var(--brass); }
+    input:is([type="checkbox"], [type="radio"]):not(.sr-only, .peer):is(:checked, :indeterminate[type="checkbox"])::after { content: ""; grid-area: 1 / 1; place-self: center; }
+    input[type="checkbox"]:not(.sr-only, .peer):checked::after { width: 7px; height: 12px; margin-bottom: 3px; border: solid var(--on-brass); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+    input[type="checkbox"]:not(.sr-only, .peer):indeterminate::after { width: 12px; height: 2.5px; margin: 0; border: 0; background: var(--on-brass); transform: none; }
+    input[type="radio"]:not(.sr-only, .peer):checked::after { width: 8px; height: 8px; border-radius: 50%; background: var(--on-brass); }
+    input:is([type="checkbox"], [type="radio"]):not(.sr-only, .peer):disabled { opacity: 0.5; }
+  }
+  /* Report table and reference links are standalone targets, unlike inline links in prose.
+     Other single links opt in with .single-link; never make every link in the app bigger at once. */
+  [data-report-view] a[href]:not(.sr-only):is(:not(p a), .block, .inline-block, .flex, .inline-flex),
+  .single-link {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -539,6 +590,32 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
       background-image: linear-gradient(color-mix(in srgb, currentColor 9%, transparent), color-mix(in srgb, currentColor 9%, transparent));
     }
   }
+
+  /* P4.2: inventory table row actions hide behind hover only where a hover pointer exists; touch and tablet readers always see them, and keyboard focus keeps them visible. */
+  .inventory-row-actions { opacity: 1; transition: opacity 150ms; }
+  @media (hover: hover) and (min-width: 768px) {
+    .inventory-row-actions { opacity: 0; }
+    .group:hover .inventory-row-actions,
+    .group:focus-within .inventory-row-actions { opacity: 1; }
+  }
+
+  /* EASE P-12: what a hint says, shown by a finger (src/areas/platform/ui/touchHints.ts). */
+  .touch-hint {
+    position: fixed;
+    z-index: 1100;
+    max-width: min(20rem, calc(100vw - 16px));
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--contrast-bg);
+    color: var(--contrast-fg);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  }
+  /* a finger held on a button asks what it does; it does not select the words on it */
+  @media (hover: none) { button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
 
   /* Text links keep a resting-state cue without turning navigation into filled buttons. */
   .link-affordance {

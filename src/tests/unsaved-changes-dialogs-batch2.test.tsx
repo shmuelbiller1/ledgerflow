@@ -14,10 +14,10 @@ import WriteOffModal from '../components/sales/WriteOffModal';
 import CreditActionDialog from '../components/finance/CreditActionDialog';
 import BankLineActionDialog from '../components/ledger/BankLineActionDialog';
 import SpreadDialog from '../components/common/SpreadDialog';
-import StockAdjustDialog from '../components/inventory/StockAdjustDialog';
-import StockCountDialog from '../components/inventory/StockCountDialog';
-import StockRevalueDialog from '../components/inventory/StockRevalueDialog';
-import CogsDialog from '../components/inventory/CogsDialog';
+import StockAdjustDialog from '../areas/stock/ui/StockAdjustDialog';
+import StockCountDialog from '../areas/stock/ui/StockCountDialog';
+import StockRevalueDialog from '../areas/stock/ui/StockRevalueDialog';
+import CogsDialog from '../areas/stock/ui/CogsDialog';
 import PayrollImportDialog from '../components/hr/PayrollImportDialog';
 import CustomerModal from '../components/sales/CustomerModal';
 import VendorModal from '../components/purchases/VendorModal';
@@ -180,7 +180,7 @@ describe('F-9 batch 2: unsaved-changes guards on remaining write dialogs', () =>
     useAuthStore.setState({
       user: { uid: 'u1' } as never,
       currentWorkspaceId: 'w1',
-      workspaces: [{ id: 'w1', name: 'Books', currency: EUR } as Workspace],
+      workspaces: [{ id: 'w1', uid: 'u1', name: 'Books', currency: EUR } as Workspace],
     });
     useLedgerStore.setState({
       accounts,

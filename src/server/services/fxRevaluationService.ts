@@ -228,8 +228,11 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
     const existedBy = (rows: DocumentData[]) => historical ? rows.filter(d => String(d.date || d.issueDate || '').slice(0, 10) <= date) : rows;
     const invoiceRows = existedBy(await openDocs('invoices'));
     const billRows = existedBy(await openDocs('bills'));
+    const isForeign = (row: DocumentData) => { const currency = String(row.currency || '').trim().toUpperCase(); return Boolean(currency) && currency !== base; };
+    const foreignInvoices = invoiceRows.filter(isForeign), foreignBills = billRows.filter(isForeign);
     if (historical) {
-      const known = new Set([...invoiceRows, ...billRows].map(d => d.id));
+      // only what the rates move: a document in the books' own currency is worth the same whenever it was paid
+      const known = new Set([...foreignInvoices, ...foreignBills].map(d => d.id));
       const settledLater = new Set<string>();
       for (const payment of (await t.get(db.collection('payments').where('workspaceId', '==', input.workspaceId))).docs.map(d => d.data())) {
         if (payment.status === 'void' || String(payment.date || '').slice(0, 10) <= date) continue;
@@ -242,15 +245,13 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
         if (a.kind === 'reversal' || a.reversedBy || String(a.date || '').slice(0, 10) <= date) continue;
         if (known.has(a.documentId) && Number(a.amountCents) > 0) settledLater.add(a.documentId);
       }
-      for (const d of [...invoiceRows, ...billRows]) {
+      for (const d of [...foreignInvoices, ...foreignBills]) {
         if (d.writtenOffAt && String(d.writtenOffAt).slice(0, 10) > date) settledLater.add(d.id);
       }
       if (settledLater.size > 0) {
         throw new FxRevaluationError(409, `${settledLater.size} ${settledLater.size === 1 ? 'document was' : 'documents were'} paid, credited or written off after ${date}, so the open amounts on that date cannot be rebuilt. Revalue as of a date after the last of those, or today. Nothing was posted.`);
       }
     }
-    const isForeign = (row: DocumentData) => { const currency = String(row.currency || '').trim().toUpperCase(); return Boolean(currency) && currency !== base; };
-    const foreignInvoices = invoiceRows.filter(isForeign), foreignBills = billRows.filter(isForeign);
     const [invoicesOn, billsOn] = await Promise.all([
       documentControls(db, t, input.workspaceId, 'invoice', foreignInvoices.filter(row => REVALUATION_SIDES.customer.open(row)), accounts),
       documentControls(db, t, input.workspaceId, 'bill', foreignBills.filter(row => REVALUATION_SIDES.vendor.open(row)), accounts),

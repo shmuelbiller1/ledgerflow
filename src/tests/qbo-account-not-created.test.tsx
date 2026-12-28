@@ -28,7 +28,7 @@ afterEach(async () => {
 async function runSampleImport() {
   render(<QBOMigrationWizard isOpen onClose={() => {}} />);
   fireEvent.click(screen.getByRole('button', { name: 'Try with Sample Export' }));
-  const next = () => screen.getByRole('button', { name: 'Loader2 action' });
+  const next = () => screen.getByRole('button', { name: /^(Continue|Record in the books|Importing Transactions)/ });
   await act(async () => { fireEvent.click(next()); });
   await act(async () => { fireEvent.click(next()); });
   await act(async () => { fireEvent.click(next()); });

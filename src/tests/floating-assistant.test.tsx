@@ -126,3 +126,31 @@ test('starting a draft keeps a question already typed in the floating assistant'
   await within(panel).findByLabelText('Draft workspace');
   assert.equal((within(panel).getByLabelText('Your question') as HTMLTextAreaElement).value, 'Draft an invoice for Acme');
 });
+
+test('the Ask Flo button moves out of the way by dragging or with the arrow keys, stays there, and a drag does not open it', async () => {
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async () => Response.json({ sandboxes: [] })) as typeof fetch;
+  localStorage.removeItem('lf_flo_launcher_v1');
+  render(<FloatingAssistant />);
+  const launcher = () => screen.getByRole('button', { name: 'Ask Flo' });
+  assert.equal(launcher().style.marginBottom, '');
+  fireEvent.keyDown(launcher(), { key: 'ArrowUp' });
+  assert.equal(launcher().style.marginBottom, '24px');
+  fireEvent.keyDown(launcher(), { key: 'ArrowDown' });
+  assert.equal(localStorage.getItem('lf_flo_launcher_v1'), null, 'back in its corner nothing is kept');
+
+  // the test page has no PointerEvent: the same event as a mouse one, with its position
+  const pointer = (type: string, clientY: number) => fireEvent(launcher(), new window.MouseEvent(type, { bubbles: true, clientY, buttons: 1 }));
+  pointer('pointerdown', 500);
+  pointer('pointermove', 400);
+  fireEvent.click(launcher());
+  assert.equal(launcher().style.marginBottom, '100px');
+  assert.equal(screen.queryByRole('dialog'), null, 'the click that ends a drag opens nothing');
+  cleanup();
+  render(<FloatingAssistant />);
+  assert.equal(launcher().style.marginBottom, '100px', 'it is where the person left it');
+  fireEvent.click(launcher());
+  const panel = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  await within(panel).findByRole('button', { name: 'Start assistant' });
+  localStorage.removeItem('lf_flo_launcher_v1');
+});

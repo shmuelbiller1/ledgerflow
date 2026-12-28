@@ -19,7 +19,7 @@ import { hasRoleAtLeast, useCurrentRole } from '../../../hooks/useCurrentRole';
 import { lineLabelRows, lineLabels, prepareImportLabels, type ImportLabelsOptions } from '../../../lib/importLineLabels';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useEntityOperations } from '../../../hooks/useEntityOperations';
-import { cn, formatCurrency } from '../../../lib/utils';
+import { formatDate, cn, formatCurrency } from '../../../lib/utils';
 import { readXeroDocumentsCsv, type XeroDateOrder, type XeroDocumentKind, type XeroDraftDocument } from '../../../lib/xeroDocumentsImport';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { allSettledWrites } from '../../../lib/serverAction';
@@ -105,6 +105,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
   const [labelsAdded, setLabelsAdded] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const readSeq = useRef(0);
+  const savingRef = useRef(false);
 
   const accountByCode = useMemo(() => {
     const map = new Map<string, { id: string }>();
@@ -226,7 +227,8 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
   };
 
   const save = async () => {
-    if (!preview.payloads.length || !canImport) return;
+    if (!preview.payloads.length || !canImport || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setError('');
     setLabelsAdded('');
@@ -250,6 +252,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
       }
       setError(err instanceof Error ? err.message : String(err));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -318,7 +321,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
           disabled={saving || !canImport}
           onChange={e => { const file = e.target.files?.[0]; if (file) void read(file); e.target.value = ''; }}
         />
-        <button type="button" onClick={() => inputRef.current?.click()} disabled={saving || !canImport || loading} className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--surface)] text-[var(--text)] rounded-xl text-xs font-semibold uppercase tracking-wider hover:bg-[var(--elevated)] disabled:opacity-50">
+        <button type="button" onClick={() => inputRef.current?.click()} disabled={saving || !canImport || loading} aria-busy={saving || loading || undefined} className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--surface)] text-[var(--text)] rounded-xl text-xs font-semibold uppercase tracking-wider hover:bg-[var(--elevated)] disabled:opacity-50">
           <Upload size={14} aria-hidden="true" /> {t('xeroDocumentsImport.uploadXeroCsv')}
         </button>
         {loading && <span className="text-xs text-[var(--muted)] inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" aria-hidden="true" /> {t('xeroDocumentsImport.loadingYourLists')}</span>}
@@ -357,8 +360,8 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
                 columns={[
                   { header: t('xeroDocumentsImport.number'), className: "py-1 pr-3 font-semibold text-[var(--text)]", headClassName: "py-1 pr-3", cell: (doc) => doc.number },
                   { header: kind === 'invoices' ? t('xeroDocumentsImport.customer') : t('xeroDocumentsImport.vendor'), className: "py-1 pr-3 text-[var(--text)]", headClassName: "py-1 pr-3", cell: (doc) => doc.contactName },
-                  { header: t('importIifTransactions.date'), className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.date },
-                  { header: t('xeroDocumentsImport.due'), className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.dueDate },
+                  { header: t('importIifTransactions.date'), className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => formatDate(doc.date) },
+                  { header: t('xeroDocumentsImport.due'), className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => formatDate(doc.dueDate) },
                   { header: t('xeroDocumentsImport.lines'), align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.lines.length },
                   { header: t('xeroDocumentsImport.net'), align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => money(doc.netCents) },
                   { header: t('xeroDocumentsImport.tax'), align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => money(doc.taxCents) },
@@ -383,11 +386,12 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
             type="button"
             onClick={() => void save()}
             disabled={saving || !canImport || preview.ready.length === 0}
+            aria-busy={saving || undefined}
             className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider',
               'bg-[var(--brass)] text-[var(--on-brass)] hover:opacity-90 disabled:opacity-50')}
           >
             {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
-            {preview.ready.length === 1 ? t('xeroDocumentsImport.save1DraftDocument') : t('xeroDocumentsImport.saveDraftDocuments', { count: preview.ready.length })}
+            {saving ? t('xeroDocumentsImport.savingDrafts') : preview.ready.length === 1 ? t('xeroDocumentsImport.save1DraftDocument') : t('xeroDocumentsImport.saveDraftDocuments', { count: preview.ready.length })}
           </button>
         </div>
       )}

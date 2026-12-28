@@ -10,11 +10,13 @@ import type { Server } from 'node:http';
 import { insertUser, makeAccount, makeWorkspace, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
 import type { PartnerRun } from '../lib/agentPartnerContract';
 import { consentAgentGrant, publicGrantView, exchangeAgentGrantCode } from '../server/auth/agentGrant';
+import { createConnectionKey } from '../server/auth/connectionKey';
 import { setAgentRecording } from '../server/services/partnerRecording';
 import { reviewSandbox } from '../server/commands/sandboxReview';
 import { stepsOf } from '../server/db/pg/sandboxReviewStore';
 import { PARTNER_OPERATION_NAMES, type PartnerBooksShape, type PartnerLeft } from '../lib/agentPartnerContract';
 import { withJournalFields } from '../lib/sandboxReviewContract';
+import { ownPageFromLink } from '../lib/ownPages';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 interface Step { title?: string; stepId: string; action: string; status: string; changedByPerson?: true }
@@ -388,6 +390,12 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const refused = await prepare([entry(100)], 'sales-0001', sales);
     assert.equal(refused.status, 403, refused.text);
     const { partnerMayPrepare } = await import('../server/services/agentPrepare');
+    // a new area Flo may draft in is offered to connected apps too, or is named here as one for people and Flo only
+    const { draftableCommands } = await import('../server/services/agentOperations');
+    const area = (name: string) => name.split('.')[0];
+    const draftable = draftableCommands({ uid: owner, members: [owner] }, { uid: owner }).map(command => command.name);
+    const offered = new Set(draftable.filter(name => partnerMayPrepare(name)).map(area));
+    assert.deepEqual([...new Set(draftable.map(area))].filter(name => !offered.has(name)).sort(), ['employee', 'payroll', 'period', 'query']);
     for (const unknown of ['apikey.provision', 'user.provision', 'webhook.replay', 'seller.saveplan']) assert.equal(partnerMayPrepare(unknown), false, unknown);
     const { partnerWorkSchema } = await import('../server/auth/agentGrant');
     assert.equal(partnerWorkSchema.safeParse([]).success, false, 'no kind at all is the same as not ticking it');
@@ -510,7 +518,10 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.deepEqual(labels.location.values, [{ id: 'L1', name: 'Harbor desk …7788' }], 'long numbers are cut, closed values are left out');
     assert.deepEqual(first.books.currencies, ['USD', 'CAD']);
     assert.equal(first.books.postedEntriesIn, 'transactions');
-    assert.ok(first.books.reportsByLabel.includes('profit-and-loss') && !first.books.reportsByLabel.includes('tax-summary'));
+    assert.ok(first.books.reportsByLabel.includes('profit-and-loss') && !first.books.reportsByLabel.includes('inventory-valuation'));
+    // OR-12: the link it is told to offer opens as a page of these books
+    const offer = first.books.ownPage.link.replace('NAME', 'Harbor%20desk').replace('REPORT~PERIOD~COMPARE~LABELS', `${first.books.ownPage.comparable[0]}~${first.books.ownPage.periods[0]}~lastYear~location%3DL1`);
+    assert.deepEqual(ownPageFromLink(new URL(offer, 'https://x.test').search), { books: ws, page: { name: 'Harbor desk', parts: [{ report: 'profit-and-loss', period: 'this-month', compare: 'lastYear', labels: 'location=L1' }] } });
     // the ids it is given are the ids the report takes
     const cut = await post('/books/report', { report: 'profit-and-loss', params: { startDate: '2026-01-01', endDate: '2026-12-31', labels: 'world=W1' } }, fresh);
     assert.equal(cut.status, 200, cut.text);
@@ -546,6 +557,55 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const decided = (await byKey('lost-answer-1', own)).json;
     assert.deepEqual([decided.decision, decided.steps[0].changedByPerson, decided.steps[1].status], ['partly_accepted', true, 'rejected']);
     assert.match(decided.next, /ask the person/);
+  });
+
+  test('books that require two steps: an app works there when the owner connected it with two steps, and nothing opens for one without', async () => {
+    const actor = { uid: owner, email: `owner_${tag}@outsidebooks.test`, aal: 'aal2' };
+    const made = await consentAgentGrant(db, ws, actor, { clientId: 'two-steps', clientName: 'Two steps', purpose: 'Keeping the books', operations: [...PARTNER_OPERATION_NAMES] } as unknown as Parameters<typeof consentAgentGrant>[3]);
+    const strong = (await exchangeAgentGrantCode(db, { grantId: made.grant.id, code: made.authorizationCode })).access_token;
+    const key = (await createConnectionKey(db, ws, actor, { name: 'Two steps key', operations: ['books.read'] })).key;
+    const weakKey = (await createConnectionKey(db, ws, { ...actor, aal: 'aal1' }, { name: 'One step key', operations: ['books.read'] })).key;
+    await db.collection('workspaces').doc(ws).update({ requireTwoStep: true });
+    try {
+      for (const [name, credential, expected] of [['app', strong, 200], ['key', key, 200], ['one step', token, 403], ['one-step key', weakKey, 403]] as const) {
+        const read = await post('/books/list', { collection: 'vendors' }, credential);
+        assert.equal(read.status, expected, `${name}: ${read.text}`);
+      }
+      const draft = await prepare([entry(5)], 'prepare-strong', strong);
+      assert.equal(draft.status, 201, draft.text);
+      assert.equal(draft.json.steps[0].status, 'awaiting_person_review', 'a person still decides');
+      const refused = await prepare([entry(5)], 'prepare-weak');
+      assert.deepEqual([refused.status, refused.json.code], [403, 'TWO_STEP_REQUIRED']);
+      const person = { user: { uid: owner, email: actor.email, admin: false, aal: 'aal1' }, headers: {} } as unknown as Parameters<typeof reviewSandbox>[0];
+      await assert.rejects(reviewSandbox(person, { workspaceId: ws, sandboxId: draft.json.sandboxId }, { kind: 'review' }, db), { code: 'TWO_STEP_REQUIRED' });
+    } finally { await db.collection('workspaces').doc(ws).update({ requireTwoStep: false }); }
+  });
+
+  test('a recurring invoice says its fields, and one that would never run is refused', async () => {
+    const found = await post('/actions/find', { words: 'recurring invoice every month' });
+    const save = found.json.actions.find(row => row.action === 'record.save')!;
+    assert.ok(save, found.text);
+    const data = save.inputSchema.properties.data as { description: string; properties: Record<string, { enum?: string[] }> };
+    assert.deepEqual(data.properties.frequency.enum, ['daily', 'weekly', 'monthly', 'quarterly', 'yearly']);
+    assert.match(data.description, /A new one needs .*isActive.*nextOccurrence/);
+    const rule = {
+      description: 'Care plan', amountCents: 12000, frequency: 'monthly', nextOccurrence: '2026-04-01', isActive: true, type: 'invoice',
+      invoiceTemplate: { customerId: `${ws}_c`, customerName: 'Alder Studio', amountCents: 12000, dueDays: 14, items: [{ description: 'Care plan', quantity: 1, rateCents: 12000, amountCents: 12000 }] },
+    };
+    const step = (more: object) => [{ action: 'record.save', input: { collection: 'recurring', data: { ...rule, ...more } } }];
+    const typo = await prepare(step({ frequency: 'montly' }), `recur-typo-${tag}`);
+    assert.equal(typo.status, 400, typo.text);
+    assert.match(typo.text, /frequency/);
+    assert.match((await prepare(step({ startsOn: '2026-04-01' }), `recur-unknown-${tag}`)).text, /startsOn: not a field to send/);
+    const right = await prepare(step({}), `recur-right-${tag}`);
+    assert.ok(right.status < 300, right.text);
+    assert.equal(right.json.steps[0].status, 'awaiting_person_review');
+  });
+
+  test('what only a person does is said, with its page', async () => {
+    const answer = await post('/actions/find', { words: 'send invoice reminder' });
+    const said = answer.json as unknown as { doneByAPerson: { page: string } };
+    assert.equal(said.doneByAPerson.page, `${base}/#sales`);
   });
 
   test('losing the role or the connection stops reading and preparing at once', async () => {

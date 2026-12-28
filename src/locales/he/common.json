@@ -53,6 +53,7 @@
   "documentLineEditor.actions": "פעולות",
   "documentLineEditor.addItem": "הוספת פריט",
   "documentLineEditor.addLine": "הוספת שורה",
+  "documentLineEditor.enterValidAmount": "הזינו סכום תקין",
   "documentLineEditor.addSplit": "הוספת פיצול",
   "documentLineEditor.addSplitExpense": "הוספת פיצול הוצאה",
   "documentLineEditor.amount": "סכום ({currency})",
@@ -66,6 +67,7 @@
   "documentLineEditor.entryLines": "שורות הרישום",
   "documentLineEditor.expenseAccount": "חשבון הוצאות",
   "documentLineEditor.expenseAllocation": "חלוקת ההוצאה",
+  "documentLineEditor.fromPriceList": "מחירון:",
   "documentLineEditor.incomeAccount": "חשבון הכנסות",
   "documentLineEditor.itemDescription": "פריט / תיאור",
   "documentLineEditor.journalEntryLines": "שורות פקודת היומן",
@@ -161,5 +163,6 @@
   "labelFilterTexts.add": "הוספת תגית נוספת",
   "labelFilterTexts.remove": "הסרת תגית {n}",
   "recordPage.copy": "העתקת {value}",
-  "recordPage.copied": "הועתק"
+  "recordPage.copied": "הועתק",
+  "loading": "טוען…"
 }

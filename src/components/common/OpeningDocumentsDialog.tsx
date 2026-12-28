@@ -1,4 +1,6 @@
 import ReportSchedule from '../reporting/ReportSchedule';
+import { commonWords } from '../../locales/areas/common';
+
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { X } from 'lucide-react';
@@ -10,7 +12,7 @@ import { readReportFile, REPORT_FILES } from '../../lib/movedReports';
 import { readUnpaidReport, type DayOrder } from '../../lib/unpaidReport';
 import { openingRowsCsv } from '../../lib/partyOpeningBalance';
 import type { OpenItemRow } from '../../lib/openItemImport';
-import { formatCurrency } from '../../lib/utils';
+import { formatDate, formatCurrency } from '../../lib/utils';
 
 import { BRAND_NAME } from '../../config/brand';
 import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/runCommand';
@@ -68,9 +70,10 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
   const currency = workspace?.currency || openBooksCurrency();
   const startDate = workspace?.openingBalanceDate;
   const [text, setText] = useState('');
-  const requestClose = useGuardedClose(text.trim() !== '', side === 'customer' ? t('openingDocumentsDialog.openingInvoices') : t('openingDocumentsDialog.openingBills'), onClose);
-  const { dialogProps, titleId } = useDialog(requestClose, true);
+  const guardedClose = useGuardedClose(text.trim() !== '', side === 'customer' ? t('openingDocumentsDialog.openingInvoices') : t('openingDocumentsDialog.openingBills'), onClose);
   const [busy, setBusy] = useState<'preview' | 'confirm' | null>(null);
+  const requestClose = () => { if (!busy) guardedClose(); };
+  const { dialogProps, titleId } = useDialog(requestClose, true);
   // the file the preview was made from: confirm sends exactly this, so it is the file that was checked
   const [checked, setChecked] = useState<{ csv: string; lines: number[]; rows: OpenItemRow[]; openTotalCents: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -152,14 +155,14 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
+      <div role="region" aria-labelledby={titleId} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{side === 'customer' ? t('openingDocumentsDialog.openingInvoices2') : t('openingDocumentsDialog.openingBills2')}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('openingDocumentsDialog.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
+          <button type="button" onClick={requestClose} disabled={!!busy} aria-busy={false} aria-label={t('openingDocumentsDialog.close')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50"><X aria-hidden="true" className="w-5 h-5" /></button>
         </div>
         <div className="p-5 space-y-4 text-sm">
           <p className="text-xs text-[var(--muted)]">
-            {side === 'customer' ? t('openingDocumentsDialog.invoicesStillUnpaidWhenYou', { product: BRAND_NAME }) : t('openingDocumentsDialog.billsStillUnpaidWhenYou', { product: BRAND_NAME })}{` ${t('openingDocumentsDialog.number')}`}{` ${t('openingDocumentsDialog.date')}`}{` ${t('openingDocumentsDialog.dueDateOptional')}`}{` ${t('openingDocumentsDialog.amountStillOwed')} `}{t('openingDocumentsDialog.datesAsYyyyMmDd')}{startDate ? ` ${t('openingDocumentsDialog.datedBeforeDayBooksStart', { startDate })}` : ''}{side === 'customer' ? ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe')} ` : ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe2')} `}{side === 'customer' ? t('openingDocumentsDialog.theyCountTowardsWhatCustomers') : t('openingDocumentsDialog.theyCountTowardsWhatYou')}
+            {side === 'customer' ? t('openingDocumentsDialog.invoicesStillUnpaidWhenYou', { product: BRAND_NAME }) : t('openingDocumentsDialog.billsStillUnpaidWhenYou', { product: BRAND_NAME })}{` ${t('openingDocumentsDialog.number')}`}{` ${t('openingDocumentsDialog.date')}`}{` ${t('openingDocumentsDialog.dueDateOptional')}`}{` ${t('openingDocumentsDialog.amountStillOwed')} `}{t('openingDocumentsDialog.datesAsYyyyMmDd')}{startDate ? ` ${t('openingDocumentsDialog.datedBeforeDayBooksStart', { startDate: formatDate(startDate) })}` : ''}{side === 'customer' ? ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe')} ` : ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe2')} `}{side === 'customer' ? t('openingDocumentsDialog.theyCountTowardsWhatCustomers') : t('openingDocumentsDialog.theyCountTowardsWhatYou')}
           </p>
           <label className="block">
             <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{side === 'customer' ? t('openingDocumentsDialog.reportOfInvoices') : t('openingDocumentsDialog.reportOfBills')}</span>
@@ -204,8 +207,8 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
                 { header: t('openingDocumentsDialog.line'), headClassName: 'text-left', cell: (r) => pastedLine(r) },
                 { header: side === 'customer' ? t('openingDocumentsDialog.customer') : t('openingDocumentsDialog.vendor'), headClassName: 'text-left', cell: (r) => <bdi>{r.contactName}</bdi> },
                 { header: t('openingDocumentsDialog.number2'), headClassName: 'text-left', cell: (r) => r.number },
-                { header: t('openingDocumentsDialog.date2'), headClassName: 'text-left', cell: (r) => r.date },
-                { header: t('openingDocumentsDialog.due'), headClassName: 'text-left', cell: (r) => r.dueDate },
+                { header: t('openingDocumentsDialog.date2'), headClassName: 'text-left', cell: (r) => formatDate(r.date) },
+                { header: t('openingDocumentsDialog.due'), headClassName: 'text-left', cell: (r) => formatDate(r.dueDate) },
                 {
                   header: t('openingDocumentsDialog.owed'),
                   headClassName: 'text-right', className: 'text-right tabular-nums',
@@ -215,13 +218,13 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
             />
           )}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('mergePartyDialog.cancel')}</button>
-            <button type="button" onClick={() => void preview()} disabled={!signedIn || !file.csv || !!busy || !!current}
-              className="px-4 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-50">
+            <button type="button" onClick={requestClose} disabled={!!busy} aria-busy={false} className="px-3 py-2 text-[var(--muted)] link-affordance disabled:opacity-50">{t('mergePartyDialog.cancel')}</button>
+            <button type="button" onClick={() => void preview()} disabled={!signedIn || !file.csv || !!busy || !!current} aria-busy={busy === 'preview'}
+              className="px-4 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]" title={busy === 'preview' ? commonWords.t('loading') : undefined}>
               {busy === 'preview' ? t('openingDocumentsDialog.checking') : t('openingDocumentsDialog.check')}
             </button>
-            <button type="button" onClick={() => void add()} disabled={!signedIn || !current || !ok.length || !!problems || !!busy}
-              className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">
+            <button type="button" onClick={() => void add()} disabled={!signedIn || !current || !ok.length || !!problems || !!busy} aria-busy={busy === 'confirm'}
+              className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]" title={busy === 'confirm' ? commonWords.t('loading') : undefined}>
               {busy === 'confirm' ? t('openingDocumentsDialog.adding') : side === 'customer' ? ok.length === 1 ? t('openingDocumentsDialog.add1OpeningInvoice') : t('openingDocumentsDialog.addOpeningInvoices', { count: ok.length }) : ok.length === 1 ? t('openingDocumentsDialog.add1OpeningBill') : t('openingDocumentsDialog.addOpeningBills', { count: ok.length })}
             </button>
           </div>

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { test } from '@playwright/test';
@@ -49,6 +50,8 @@ interface JourneyScreen {
   mount: JourneyMount;
   /** Figures the worked data guarantees on the mounted screen. */
   figures: string[];
+  /** A heading of the screen, by its key in the common words: the phone run is in Hebrew. */
+  heading?: string;
   /** Extra interaction after mounting (the import preview needs its file). */
   setup?: (page: Page) => Promise<void>;
 }
@@ -117,7 +120,8 @@ const screens: JourneyScreen[] = [
         ],
       },
     },
-    figures: ['Line Items', '$59.40', '$195.00'],
+    figures: ['$59.40', '$195.00'],
+    heading: 'documentLineEditor.lineItems',
   },
 ];
 
@@ -128,6 +132,10 @@ async function checkJourneyScreen(page: Page, screen: JourneyScreen, width: numb
   const state = await openComparison(page, screen.mount, width, theme, 'accountant', { ledger: { accounts }, api });
   if (screen.setup) await screen.setup(page);
   const root = page.locator('#root');
+  if (screen.heading) {
+    const words = JSON.parse(readFileSync(`src/locales/${state.he ? 'he' : 'en'}/common.json`, 'utf8')) as Record<string, string>;
+    await expect(root.getByRole('heading', { name: words[screen.heading] })).toBeVisible({ timeout: 15_000 });
+  }
   for (const figure of screen.figures) await expect(root.getByText(figure, { exact: false }).first()).toBeVisible({ timeout: 15_000 });
   // the message leads the failure output, so CI's truncated annotations carry the actual errors
   expect(state.errors, state.errors.length ? `journey page errors: ${state.errors.join(' ||| ')}` : 'no page errors').toEqual([]);

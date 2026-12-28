@@ -3,7 +3,7 @@ import { shellWords } from '../locales/areas/shell-words';
 
 /** C-15 edits only non-posting record fields, plus planning budget values. */
 export const INLINE_RECORD_FIELDS = {
-  projects: ['name', 'metadata.client', 'budgetCents', 'status'],
+  projects: ['name', 'metadata.client', 'budgetCents', 'metadata.agreedPriceCents', 'status'],
   employees: ['name', 'email', 'role'],
   assets: ['name', 'assetTag', 'location', 'category', 'warrantyExpires', 'insuranceRenews', 'nextServiceDue'],
   budgets: ['name', 'amountCents'],
@@ -49,7 +49,7 @@ export async function saveInlineRecordField(adapter: InlineRecordAdapter, target
   if (!record || record.workspaceId !== session.workspaceId) throw new Error(shellWords.t('inlineRecordFields.recordUnavailableCurrentWorkspace'));
   if (target.collection === 'estimates' && record.status !== 'draft') throw new Error(shellWords.t('inlineRecordFields.onlyDraftEstimatesCanBe'));
   const actual = inlineFieldValue(record, field);
-  const matches = field === 'amountCents' || field === 'budgetCents' ? Number(actual ?? 0) === Number(before ?? 0) : String(actual ?? '') === String(before ?? '');
+  const matches = field.endsWith('Cents') ? Number(actual ?? 0) === Number(before ?? 0) : String(actual ?? '') === String(before ?? '');
   if (!matches) throw new Error(shellWords.t('inlineRecordFields.someoneChangedFieldReloadIts'));
   const fields: Record<string, string | number | string[]> = { [field]: value };
   if (target.collection === 'dimensionNodes' && field === 'description') {

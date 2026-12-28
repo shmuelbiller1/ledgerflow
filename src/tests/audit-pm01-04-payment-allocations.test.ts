@@ -145,6 +145,15 @@ describe('audit PM-01–04: payment allocations', { skip: !url && 'needs LF_TEST
       const txs = (await db.collection('transactions').where('workspaceId', '==', ws).get()).docs.map(d => d.data());
       const balance = (s: string) => txs.flatMap(t => (t.lines || []) as Array<{ accountId: string; amountCents: number }>)
         .filter(l => l.accountId === id(s)).reduce((a, l) => a + l.amountCents, 0);
+      // the entry and its lines are named by the number people know, never by the record's own id
+      const paid = (await db.collection('payments').where('workspaceId', '==', ws).get()).docs.map(d => ({ id: d.id, number: String(d.data().number) }));
+      assert.equal(paid.length, 2);
+      for (const payment of paid) {
+        const entry = txs.find(t => (t.metadata as { paymentId?: string } | undefined)?.paymentId === payment.id)!;
+        const texts = [entry.description, ...(entry.lines as Array<{ description?: string }>).map(l => l.description)].join(' | ');
+        assert.ok(String(entry.description).startsWith(`Payment ${payment.number} (`), texts);
+        assert.ok(!texts.includes(payment.id), texts);
+      }
       const invoice = (await db.collection('invoices').doc(id('invoice')).get()).data()!;
       assert.equal(invoice.status, 'paid');
       assert.equal(invoice.amountPaidCents, 10000);

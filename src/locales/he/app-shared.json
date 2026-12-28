@@ -189,5 +189,6 @@
   "plans.feature.enterprise3": "ללא עמלה על תשלום לספקים · 0.10% בתשלום בכרטיס",
   "plans.feature.enterprise4": "שרשרת רישום שחושפת כל שינוי, מיסוי לישראל ולארה״ב וכלל שני האנשים",
   "sandboxReviewContract.invoiceHasLineItemsChange": "בחשבונית הזו יש שורות פריטים. שנו את סכומי השורות לפני שמשנים את הסך.",
-  "sandboxReviewContract.itemAmountCannotBeSplit": "אי אפשר לחלק את סכום הפריט הזה בין היחידות בסכום שלם של יחידות משנה. שנו את הסכום או את הכמות."
+  "sandboxReviewContract.itemAmountCannotBeSplit": "אי אפשר לחלק את סכום הפריט הזה בין היחידות בסכום שלם של יחידות משנה. שנו את הסכום או את הכמות.",
+  "notifications.approvedEmailWasNotSent": "מייל שאישרת לא נשלח"
 }

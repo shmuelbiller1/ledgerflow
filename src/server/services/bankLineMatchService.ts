@@ -6,6 +6,7 @@ import { cashLegsOf } from '../../lib/reconciliationSuggestions';
 import { billAwaitsApproval } from './billApprovalGuard';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { isReturnedByBank } from '../../lib/bankClearance';
 import { matchBankLines, SAME_MONEY_DAYS, type BankLineMatch, type MatchParty, type OpenDocument, type RecordedMovement, type WaitingBankLine } from '../../lib/bankLineMatches';
 import { matchLinesByRules, type RuledBankLine, type SettledBankLine } from '../../lib/bankLineRules';
 import { rateKey, type RateOf } from '../../lib/dayRates';
@@ -141,7 +142,7 @@ async function recordedMovements(db: Firestore, read: <T>(table: string, where?:
   const day = new Map(entries.map(entry => [entry.id, String(entry.date).slice(0, 10)]));
   const takenBack = new Set(entries.flatMap(entry => {
     const of = reverses(entry);
-    return of && day.get(of) === day.get(entry.id) ? [of, entry.id] : [];
+    return of && !isReturnedByBank(entry) && day.get(of) === day.get(entry.id) ? [of, entry.id] : [];
   }));
   return entries.filter(entry => isPostable(entry) && !takenBack.has(entry.id)).flatMap(entry => {
     const legs = cashLegsOf(entry, cash, line => lineAmount(line as TransactionLine, entry, home));

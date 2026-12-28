@@ -1,4 +1,6 @@
 import type { Transaction } from '../types';
+import { entryLabel } from '../areas/reports/domain/entryLabels';
+import { takenBackEntries } from '../areas/reports/domain/partyOfEntry';
 import { isPostable } from './txFilters';
 import { booksWords } from '../locales/areas/books-words';
 
@@ -7,13 +9,17 @@ export interface ComplianceStat { label: string; count: number; status: 'pass' |
 /**
  * The checks in the Forensic Auditor's audit log (H-16): posted entries whose lines don't add up to
  * zero in the entry's own currency (L-164), entries without a project, and possible duplicates
- * (same amount, date and payee).
+ * (same amount, date and party, not counting what was taken back). An entry the program made names its customer or
+ * supplier by id, or only in its description: ten equal invoices to ten customers are not nine duplicates.
  */
 export function ledgerComplianceStats(transactions: Transaction[]): ComplianceStat[] {
   let unbalancedCount = 0;
   let missingProjectCount = 0;
+  const project = entryLabel('project', []);
   const sameSigMap = new Map<string, number>();
   
+  const takenBack = takenBackEntries(transactions);
+
   for (const t of transactions) {
     if (!isPostable(t)) continue;
     
@@ -21,9 +27,10 @@ export function ledgerComplianceStats(transactions: Transaction[]): ComplianceSt
     // cent off: +5.5 rounds to 6, -5.5 to -5), the same rule as the server's validator (L-164)
     const lineSum = (t.lines || []).reduce((sum, l) => sum + (l.amountCents || 0), 0);
     if (lineSum !== 0) unbalancedCount++;
-    if (!t.projectId && !t.project) missingProjectCount++;
+    if (!t.projectId && !t.project && !project.codes(t).length) missingProjectCount++;
     
-    const sig = `${t.totalAmountCents}_${t.date}_${t.payee || 'general'}`;
+    if (takenBack.has(t.id)) continue;
+    const sig = JSON.stringify([t.totalAmountCents, t.currency, t.date, t.payee || t.metadata?.customerId || t.metadata?.vendorId || t.description]);
     sameSigMap.set(sig, (sameSigMap.get(sig) || 0) + 1);
   }
   

@@ -30,6 +30,7 @@ import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
 import { stateWord } from '../../lib/stateWord';
+import { formatDate } from '../../lib/utils';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'Bench B · retail packaging' } as const;
@@ -126,7 +127,7 @@ export default function WorkOrdersView() {
         <button
           type="button"
           onClick={() => downloadCsv('work-orders.csv', WORK_ORDERS_CSV_HEADERS, workOrdersCsvRows(workOrders))}
-          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
+          className="btn-tonal"
         >
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>
@@ -170,7 +171,7 @@ export default function WorkOrdersView() {
           )}
 
           <div className="flex justify-end">
-            <button type="submit" className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] inline-flex items-center gap-1.5">
+            <button type="submit" className="btn-primary">
               <Plus className="w-4 h-4" aria-hidden="true" /> {reportText('r.create-work-order', 'Create work order')}
             </button>
           </div>
@@ -204,7 +205,7 @@ export default function WorkOrdersView() {
                     ) : (
                       <span className="text-[var(--pos)] font-medium">{reportText('r.all-parts-on-hand', 'All parts on hand')}</span>
                     ) },
-              { header: reportText('r.target-date', 'Target date'), className: "px-4 py-3 tabular-nums text-[var(--muted)]", headClassName: "px-4 py-3 text-start", cell: (wo) => wo.dueDate || '—' },
+              { header: reportText('r.target-date', 'Target date'), className: "px-4 py-3 tabular-nums text-[var(--muted)]", headClassName: "px-4 py-3 text-start", cell: (wo) => formatDate(wo.dueDate) || '—' },
               { header: reportText('r.status', 'Status'), className: "px-4 py-3", headClassName: "px-4 py-3 text-start", cell: (wo) => canWrite ? (
                       <select
                         aria-label={fill(reportText('r.status-for-0', 'Status for {0}'), { 0: wo.woNumber })}

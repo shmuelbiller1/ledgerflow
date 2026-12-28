@@ -20,6 +20,7 @@ import {
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { fill, useReportText } from './useReportText';
+import { formatDate } from '../../lib/utils';
 
 interface DocLike {
   id: string;
@@ -36,7 +37,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const failed = useDataNeedsStore(s => s.failed);
   const { loading } = useLedgerCollections('inventory', 'invoices');
-  const { data: loadedOrders, loading: ordersLoading, truncated: ordersTruncated } = useCollection<PurchaseOrder>('purchaseOrders', { orderByField: 'createdAt', orderDirection: 'desc', limit: 500 });
+  const { data: loadedOrders, loading: ordersLoading, truncated: ordersTruncated, error: ordersError } = useCollection<PurchaseOrder>('purchaseOrders', { orderByField: 'createdAt', orderDirection: 'desc', limit: 500 });
   const purchaseOrders = purchaseOrdersProp ?? loadedOrders;
   const [query, setQuery] = useState('');
   const [itemId, setItemId] = useState('');
@@ -108,7 +109,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
     [documents, selected],
   );
   const duplicates = useMemo(() => duplicateSerials(documents), [documents]);
-  const partial = Boolean(truncated.inventory || truncated.invoices || ordersTruncated || failed.inventory || failed.invoices);
+  const partial = Boolean(truncated.inventory || truncated.invoices || ordersTruncated || failed.inventory || failed.invoices || ordersError);
   const itemName = (id: string) => itemNameById.get(id) || id;
 
   return (
@@ -129,13 +130,13 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
             placeholder={reportText('r.type-part-of-the-serial', 'Type part of the serial')} dir="auto"
             className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-72" />
         </label>
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!matches.length || loading || ordersLoading || partial}
+        <button type="button" className="btn-tonal" disabled={!matches.length || loading || ordersLoading || partial} aria-busy={loading || ordersLoading}
           onClick={() => downloadCsv('serial-lookup', SERIAL_LOOKUP_CSV_HEADERS, serialLookupCsvRows(
             matches.map(({ serial, documentId, documentType, date, line, description, lotNumber }) => ({
               serial, documentId, documentType, date, line, description, lotNumber,
             })),
           ))}>
-          {reportText('r.export-csv', 'Export CSV')}
+          {loading || ordersLoading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}
         </button>
       </div>
 
@@ -155,7 +156,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
               { header: reportText('r.item', 'Item'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{itemName(row.itemId)}</bdi> },
               { header: reportText('r.document', 'Document'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.documentId },
               { header: reportText('r.type', 'Type'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.documentType },
-              { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.date || '—' },
+              { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.date) || '—' },
               { header: reportText('r.line', 'Line'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.line },
               { header: reportText('r.description', 'Description'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.description || '—'}</bdi> },
               { header: reportText('r.lot', 'Lot'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.lotNumber || '—' },
@@ -203,8 +204,8 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
                 { header: reportText('r.lot', 'Lot'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => <bdi>{lot.lotNumber}</bdi> },
                 { header: reportText('r.lines', 'Lines'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => lot.lines },
                 { header: reportText('r.units', 'Units'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => lot.quantity },
-                { header: reportText('r.first-seen', 'First seen'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => lot.firstDate || '—' },
-                { header: reportText('r.last-seen', 'Last seen'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => lot.lastDate || '—' },
+                { header: reportText('r.first-seen', 'First seen'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => formatDate(lot.firstDate) || '—' },
+                { header: reportText('r.last-seen', 'Last seen'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => formatDate(lot.lastDate) || '—' },
               ]}
             />
             {lots.length === 0 && <p className="text-sm text-[var(--muted)]">{reportText('r.no-lot-is-recorded-for-this-item', 'No lot is recorded for this item.')}</p>}
@@ -225,7 +226,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
                 { header: reportText('r.serial', 'Serial'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.serial}</bdi> },
                 { header: reportText('r.document', 'Document'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.documentId },
                 { header: reportText('r.type', 'Type'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.documentType },
-                { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.date || '—' },
+                { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.date) || '—' },
                 { header: reportText('r.line', 'Line'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.line },
                 { header: reportText('r.lot', 'Lot'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.lotNumber || '—' },
               ]}

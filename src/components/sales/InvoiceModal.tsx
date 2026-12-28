@@ -9,6 +9,7 @@ import { InvoiceModalFooter, InvoiceMoreOptionsSection } from './InvoiceModalOpt
 import { useDialog } from '../../hooks/useDialog';
 import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { documentCurrencies } from '../../lib/exchangeRates';
+import { OfferCodeField } from '../../areas/sales/ui/OfferCodeField';
 import { useCataloguePrices } from '../../hooks/useCataloguePrices';
 import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateMissing, rateWasTyped, takenAway } from '../../lib/documentCurrencyChange';
 import { latestDocumentFor } from '../../lib/repeatDocument';
@@ -226,8 +227,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const currencyParty = safeCustomers.find(c => c.id === invoice.customerId);
   const savedCurrency = initialInvoice?.currency || workspaceCurrency;
   // a line picked from the catalogue keeps the catalogue's price as the currency or the rate changes
-  const pricing = { currency, rate: rateMissing(invoice, currency, workspaceCurrency) ? 0 : invoice.exchangeRate ?? 1 };
-  const catalogue = useCataloguePrices<InvoiceEditorLine>({ items: inventoryItems, customerId: invoice.customerId, home: workspaceCurrency, pricing, document: initialInvoice, isOpen, setLines: setItems });
+  const pricing = { currency, rate: rateMissing(invoice, currency, workspaceCurrency) ? 0 : invoice.exchangeRate ?? 1, date: invoice.date, code: String(invoice.metadata?.priceCode || '') || undefined };
+  const catalogue = useCataloguePrices<InvoiceEditorLine>({ items: inventoryItems, customerId: invoice.customerId, home: workspaceCurrency, pricing, document: initialInvoice, isOpen, lines: items, setLines: setItems });
   const setRate = (rate: number | undefined, used: Record<string, unknown> | undefined) =>
     setInvoice(prev => ({ ...prev, exchangeRate: rate ?? 1, metadata: { ...prev.metadata, rateUsed: used } }));
   const starting = useStartingCurrency({
@@ -272,6 +273,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     e?.preventDefault();
     if (isSubmitting) return;
     if (!formRef.current?.reportValidity()) return;
+    const badAmount = formRef.current.querySelector<HTMLInputElement>('[data-money-input][aria-invalid="true"]');
+    if (badAmount) { badAmount.focus(); return; }
     const customProblem = customFieldRequiredProblem(invoiceCustomFields, 'invoice', invoiceCustomValues);
     if (customProblem) { toast.error(customProblem); return; }
     if (!invoice.customerId) {
@@ -320,7 +323,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           ...(invoice.metadata || {}),
           // a draft's catalogue lines still follow the catalogue when it is opened again (useCataloguePrices.ts)
           catalogueLines: actionStatus === 'draft' ? catalogue.forDraft : undefined,
-          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, catalogueLines: actionStatus === 'draft' && catalogue.forDraft }),
+          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, priceCode: invoice.metadata?.priceCode, catalogueLines: actionStatus === 'draft' && catalogue.forDraft }),
           customFields: invoiceCustomValues,
           ...(receipt ? { saleReceipt: true } : {}),
           memo,
@@ -372,6 +375,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     valid: (v: unknown): v is typeof draftValue => typeof v === 'object' && v !== null && typeof (v as { invoice?: unknown }).invoice === 'object' && (v as { invoice?: unknown }).invoice !== null && Array.isArray((v as { items?: unknown }).items),
   });
   const requestClose = () => {
+    if (isSubmitting) return;
     if (!dirty || safeConfirm(t('invoiceModal.discardYourChangesInvoice'))) { draft.clear(); setDirty(false); onClose(); }
   };
 
@@ -400,14 +404,15 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">{t('invoiceModal.salesReceivables')}</p>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => printElementById('invoice-form-sheet')} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--faint)]" title={t('invoiceModal.printInvoice')} aria-label={t('invoiceModal.printInvoice')}>
+            <button type="button" onClick={() => printElementById('invoice-form-sheet')} className="btn-quiet btn-icon rounded-full text-[var(--faint)]" title={t('invoiceModal.printInvoice')} aria-label={t('invoiceModal.printInvoice')}>
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
             </button>
-            <button title={t('customerTaxCertificatesButton.close')} aria-label={t('customerTaxCertificatesButton.close')} onClick={requestClose} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--faint)]"><X size={24} /></button>
+            <button title={t('customerTaxCertificatesButton.close')} aria-label={t('customerTaxCertificatesButton.close')} onClick={requestClose} disabled={isSubmitting} aria-busy={isSubmitting} className="btn-quiet btn-icon rounded-full text-[var(--faint)] disabled:opacity-50"><X size={24} /></button>
           </div>
         </div>
 
         {draft.banner}
+        <div role="region" aria-labelledby={titleId} tabIndex={0} aria-busy={isSubmitting} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
         <form id="invoice-form-sheet" data-print-root ref={formRef} onSubmit={handleSubmit} onInvalid={e => {
           const field = e.target as unknown as HTMLInputElement;
           if (field.id) setFieldErrors(prev => ({ ...prev, [field.id]: field.validationMessage }));
@@ -415,10 +420,10 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           setDirty(true);
           const field = e.target as unknown as HTMLInputElement;
           if (field.id) setFieldErrors(prev => ({ ...prev, [field.id]: '' }));
-        }} className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8 space-y-5 md:space-y-8 custom-scrollbar">
+        }} className="p-4 md:p-8 space-y-5 md:space-y-8">
           {/* D-71: on a phone the two dates share a row, so a whole invoice (customer, dates, a line, total, save) fits one screen */}
-          <div className="grid grid-cols-2 gap-3 md:gap-4">
-            <div className="space-y-2 col-span-2 md:col-span-1">
+          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:gap-4">
+            <div className="space-y-2 col-span-full md:col-span-1">
               <label htmlFor="inv-customer" className="micro-label">{t('invoiceModal.customer')}</label>
               <div className="relative">
                 <input id="inv-customer" aria-invalid={Boolean(fieldErrors["inv-customer"])} aria-describedby={fieldErrors["inv-customer"] ? 'inv-customer-error' : undefined}
@@ -459,8 +464,13 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 required
                 value={invoice.date}
                 onChange={(e) => {
-                  const terms = invoice.paymentTerms;
-                  const recalc = isFixedTerm(terms) && e.target.value ? { dueDate: calculateDueDate(e.target.value, terms) } : null;
+                  // The due date follows the date only with fixed terms, or on a new invoice whose due date nobody touched.
+                  // A saved invoice without stored terms keeps its due date (defaults never change a saved document).
+                  const fixed = isFixedTerm(invoice.paymentTerms);
+                  const follows = fixed || (!editingExisting && !dueDateEdited);
+                  const recalc = follows && e.target.value
+                    ? { dueDate: calculateDueDate(e.target.value, isFixedTerm(invoice.paymentTerms) ? invoice.paymentTerms : 'due_on_receipt') }
+                    : null;
                   if (recalc) setDueDateEdited(false); // the due date follows the terms again
                   setInvoice({ ...invoice, date: e.target.value, ...recalc });
                 }}
@@ -480,11 +490,15 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           </div>
 
           <div className="space-y-4">
+            <OfferCodeField asked={{ customerId: invoice.customerId, currency, home: workspaceCurrency, date: invoice.date, code: pricing.code }}
+              onChange={priceCode => setInvoice(prev => ({ ...prev, metadata: { ...prev.metadata, priceCode: priceCode || undefined } }))} />
             <DocumentLineEditor
               side="invoice"
               workspaceCurrency={workspaceCurrency}
               exchangeRate={pricing.rate}
               onItemsPriced={catalogue.picked}
+              priceCode={pricing.code}
+              priceListOf={line => catalogue.listOf(line as InvoiceEditorLine)}
               lines={items}
               onChange={setItems}
               createLine={() => defaults.fill({ id: crypto.randomUUID(), description: '', quantity: 1, rateCents: 0, amountCents: 0, accountId: '' }, !editingExisting ? documentDefaultsOf(safeCustomers.find(c => c.id === invoice.customerId)) : {})}
@@ -500,7 +514,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
               onTaxCodeFill={taxCodeId => { if (defaults.taxAvailable()) setInvoice(prev => prev.taxCodeId || prev.taxRate ? prev : { ...prev, taxCodeId, taxRate: 0 }); }}
               repeatAction={lastForCustomer && linesEmpty ? (
                 <button type="button" onClick={repeatLast}
-                  className="ms-auto me-2 px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider border border-[var(--line)] text-[var(--text)] hover:border-[var(--brass-line)]">
+                  className="btn-tonal ms-auto me-2">
                   {t(lastForCustomer.items?.length === 1 ? 'invoiceModal.sameAsLastTime1' : 'invoiceModal.sameAsLastTimeLines', { number: lastForCustomer.number || t('invoiceModal.lastInvoice'), count: lastForCustomer.items?.length ?? '' })}
                 </button>
               ) : undefined}
@@ -578,6 +592,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             fieldError={fieldError}
           />
         </form>
+        </div>
         {/* F-8: a save that never reached the server keeps the form and offers Retry */}
         <div className="px-3 md:px-6 pt-2">
           <SaveRetryBanner

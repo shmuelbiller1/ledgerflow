@@ -201,8 +201,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                   isGenerating 
                     ? "bg-[var(--surface)] text-[var(--faint)] cursor-not-allowed" 
                     : "bg-[var(--warn)] text-[var(--on-warn)] hover:bg-[var(--warn)]"
-                )}
-               aria-label={t('aICustomBlueprint.loader2Action')}>
+                )}>
                 {isGenerating ? (
                   <>
                     <Loader2 className="animate-spin" size={24} />
@@ -265,7 +264,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                       {generatedData.chartOfAccounts.length > 8 && (
                         <button 
                           onClick={() => setShowAllAccounts(!showAllAccounts)}
-                          className="w-full p-4 text-center text-xs text-[var(--brass-text)] font-bold hover:underline cursor-pointer bg-[var(--surface)]/30"
+                          className="w-full p-4 text-center text-xs text-[var(--brass-text)] font-bold link-affordance cursor-pointer bg-[var(--surface)]/30"
                         >
                           {showAllAccounts ? t('aICustomBlueprint.showTop8Accounts') : t('aICustomBlueprint.moreAccountsClickExpand', { count: generatedData.chartOfAccounts.length - 8 })}
                         </button>

@@ -8,7 +8,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, workspaceYearMonth, formatDate } from '../../lib/utils';
 import { buildTaxReturn, returnChanges, taxByRate } from '../../lib/taxReturnDocs';
 import type { TaxableDocument } from '../../lib/taxReturnDocs';
 import { calculateDocumentTax } from '../../lib/documentMath';
@@ -162,7 +162,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
   );
 
   const fileReturn = async () => {
-    if (!window.confirm(words('taxLiabilityView.fileReturnCopyKeptCant', { startDate, endDate }))) return;
+    if (busy || !window.confirm(words('taxLiabilityView.fileReturnCopyKeptCant', { startDate: formatDate(startDate), endDate: formatDate(endDate) }))) return;
     setBusy(true);
     try {
       await api(base, { method: 'POST', body: JSON.stringify({ startDate, endDate, ...(reference.trim() ? { reference: reference.trim() } : {}) }) });
@@ -202,7 +202,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           <button
             type="button"
             onClick={() => setVersion(v => v + 1)}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] px-4 text-xs font-bold text-[var(--text)] hover:bg-[var(--panel)]"
+            className="btn-tonal inline-flex shrink-0 items-center justify-center text-xs font-bold text-[var(--text)]"
           >
             {reportText('r.try-again', 'Try again')}
           </button>
@@ -232,7 +232,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           <button
             type="button"
             onClick={() => setActiveTab('sales')}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--panel)] px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)]"
+            className="btn-tonal inline-flex shrink-0 items-center justify-center text-xs font-semibold text-[var(--text)]"
           >
             {reportText('r.open-invoices', 'Open Invoices')}
           </button>
@@ -249,7 +249,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
         <div className={`p-4 rounded-xl border text-sm ${changes.length ? 'border-[var(--neg)]' : 'border-[var(--pos)]'}`} role="status">
           <p className="font-semibold inline-flex items-center gap-2">
             {changes.length ? <AlertTriangle className="w-4 h-4 text-[var(--neg)]" aria-hidden="true" /> : <FileCheck2 className="w-4 h-4 text-[var(--pos)]" aria-hidden="true" />}
-            {reportText('r.filed-on', 'Filed on')} {filedThisPeriod.filedAt.slice(0, 10)}{filedThisPeriod.reference ? ` (${filedThisPeriod.reference})` : ''}
+            {reportText('r.filed-on', 'Filed on')} {formatDate(filedThisPeriod.filedAt.slice(0, 10))}{filedThisPeriod.reference ? ` (${filedThisPeriod.reference})` : ''}
           </p>
           {changes.length === 0
             ? <p className="text-xs text-[var(--muted)] mt-1">{reportText('r.nothing-has-changed-since-it-was-filed', 'Nothing has changed since it was filed.')}</p>
@@ -349,7 +349,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           </div>
           {/* EU-E4: filing records the whole period (the server recomputes it) — never offer it over a
               label-scoped preview the person cannot be filing (Codex P2 on #1160) */}
-          <button type="button" disabled={busy || !workspaceId || loading || filed === null || Boolean(filedError) || dataHealth.failedKeys.length > 0 || Boolean(effectiveFilter)} onClick={fileReturn} className="min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">
+          <button type="button" aria-busy={busy || undefined} aria-label={reportText('r.file-this-return', 'File this return')} disabled={busy || !workspaceId || loading || filed === null || Boolean(filedError) || dataHealth.failedKeys.length > 0 || Boolean(effectiveFilter)} onClick={fileReturn} className="btn-primary">
             {reportText('r.file-this-return', 'File this return')}
           </button>
           <p className="text-xs text-[var(--muted)]">{effectiveFilter ? reportText('r.clear-the-label-to-file-this-return', 'Clear the label to file this return.') : reportText('r.keeps-a-copy-of-these-numbers-submitting-to-the', 'Keeps a copy of these numbers. Submitting to the tax office is done on their website.')}</p>
@@ -368,9 +368,9 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
             tableClassName="w-full text-xs border border-[var(--line)] rounded-xl overflow-hidden"
             headRowClassName="text-[var(--muted)] border-b border-[var(--line)]"
             columns={[
-              { header: reportText('r.period', 'Period'), className: "p-2", headClassName: "text-start p-2", cell: (r) => <button type="button" className="underline" onClick={() => { setStartDate(r.startDate); setEndDate(r.endDate); }}><bdi>{r.startDate} – {r.endDate}</bdi></button> },
+              { header: reportText('r.period', 'Period'), className: "p-2", headClassName: "text-start p-2", cell: (r) => <button type="button" className="underline" onClick={() => { setStartDate(r.startDate); setEndDate(r.endDate); }}><bdi>{formatDate(r.startDate)} – {formatDate(r.endDate)}</bdi></button> },
               { header: reportText('r.reference', 'Reference'), className: "p-2", headClassName: "text-start p-2", cell: (r) => r.reference || '—' },
-              { header: reportText('r.filed-2', 'Filed'), className: "p-2", headClassName: "text-start p-2", cell: (r) => <bdi>{r.filedAt.slice(0, 10)}</bdi> },
+              { header: reportText('r.filed-2', 'Filed'), className: "p-2", headClassName: "text-start p-2", cell: (r) => <bdi>{formatDate(r.filedAt.slice(0, 10))}</bdi> },
               { header: reportText('r.net-tax', 'Net tax'), align: 'right', className: "p-2 font-mono", headClassName: "p-2", cell: (r) => renderMoney(r.boxes.find(b => b.key === '5')?.cents || 0) },
             ]}
           />

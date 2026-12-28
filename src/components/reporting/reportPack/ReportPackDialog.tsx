@@ -1,4 +1,5 @@
 import { directionOf } from '../../../lib/i18n/uiLanguage';
+import { monthTitle } from '../../../lib/monthTitle';
 import ReportSchedule from '../ReportSchedule';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -142,10 +143,9 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
     }
   }
   if (user?.uid !== originalContext.uid || workspaceId !== originalContext.workspaceId) return null;
-  const control = 'min-h-11 px-3 py-2 border border-[var(--line)] rounded-lg';
   return createPortal(<div {...dialogProps} dir={directionOf(language)} className="report-pack-overlay fixed inset-0 z-[100] bg-[var(--surface)] overflow-auto p-4 text-[var(--text)]">
     <div data-print-hide className="max-w-4xl mx-auto space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 id={titleId} className="text-xl font-bold">{reportText('r.pack.title', 'Report pack')}</h2><button className={control} onClick={onClose}>{reportText('r.close', 'Close')}</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 id={titleId} className="text-xl font-bold">{reportText('r.pack.title', 'Report pack')}</h2><button className="btn-tonal" onClick={onClose}>{reportText('r.close', 'Close')}</button></div>
       <p>{fill(reportText('r.pack.intro-accrual', 'Accrual statements: {period}. Aging uses current balances and the server’s current-day overdue buckets, separately dated when retrieved.'), { period: reportDates.periodText(startDate, endDate) })}</p>
       <p>{reportText('r.pack.intro-choose', 'Choose sections, prepare the preview, then select Save as PDF in your browser’s print dialog. Other specialized reports keep their individual Print / PDF action.')}</p>
       <fieldset disabled={busy} className="flex flex-wrap gap-3"><legend className="font-bold">{reportText('r.pack.sections', 'Sections')}</legend>
@@ -153,12 +153,12 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
           setSelected(previous => e.target.checked ? [...previous, kind] : previous.filter(k => k !== kind)); setSnapshot(undefined); setError('');
         }} />{kindName(kind)}</label>)}
       </fieldset>
-      <div className="flex flex-wrap gap-3"><button className={control} disabled={busy || !selected.length || !user || !workspaceId || vatDocsLoading} onClick={() => void prepare()}>{busy ? reportText('r.pack.preparing', 'Preparing…') : snapshot ? reportText('r.pack.refresh', 'Refresh pack') : reportText('r.pack.prepare', 'Prepare pack')}</button>
+      <div className="flex flex-wrap gap-3"><button className="btn-primary" disabled={busy || !selected.length || !user || !workspaceId || vatDocsLoading} aria-busy={busy} onClick={() => void prepare()}>{busy ? reportText('r.pack.preparing', 'Preparing…') : snapshot ? reportText('r.pack.refresh', 'Refresh pack') : reportText('r.pack.prepare', 'Prepare pack')}</button>
         {/* H-7/AI #10: the prepared pack is the print root. `reportPack.css` scopes the paper to
             `[data-report-pack-print]`, but nothing told the app-wide print rules in `src/index.css`
             which element owned the page, so Print also produced the application shell behind the
             overlay. */}
-        <button className={control} disabled={!snapshot || busy} onClick={() => printElementById('report-pack-sheet')}>{reportText('r.pack.print', 'Print pack / PDF')}</button></div>
+        <button className="btn-tonal" disabled={!snapshot || busy} aria-busy={busy} onClick={() => printElementById('report-pack-sheet')}>{busy ? reportText('r.pack.preparing', 'Preparing…') : reportText('r.pack.print', 'Print pack / PDF')}</button></div>
       {vatDocsLoading && <p role="status">{reportText('r.pack.vat-loading', 'Loading the documents the Israel VAT section needs…')}</p>}
       {busy && <><p role="status">{reportText('r.pack.reading', 'Reading all selected reports…')}</p><ReportSkeleton rows={6} columns={2} label={reportText('r.pack.skeleton-label', 'Reading the selected reports for the pack')} /></>}{error && <p role="alert">{error}</p>}
     </div>
@@ -169,7 +169,7 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
         <p>{fill(reportText('r.pack.cover-period', 'Reporting period: {period}'), { period: reportDates.periodText(startDate, endDate) })}</p><p>{fill(reportText('r.pack.cover-basis', 'P&L / balance sheet basis: accrual · Currency: {currency}'), { currency: workspace?.currency || openBooksCurrency() })}</p>
         <p>{fill(reportText('r.pack.cover-made', 'Made: {made}'), { made: snapshot.made })}</p><ol>{snapshot.sections.map(section => <li key={section.kind}>{kindName(section.kind)}</li>)}</ol>
         {snapshot.sections.some(s => s.kind === 'ar' || s.kind === 'ap') && <p>{fill(reportText('r.pack.cover-aging', 'Aging shows current outstanding balances retrieved at {made}. It is not a historical balance at {date}.'), { made: snapshot.made, date: reportDates.dateText(endDate) })}</p>}
-        {snapshot.sections.some(s => s.kind === 'budget') && <p>{fill(reportText('r.pack.cover-budget', 'Budget vs actual covers one month only: {month} (the month the reporting period ends in). It compares the budgets saved in the workspace with that month’s posted entries.'), { month: endDate.slice(0, 7) })}</p>}
+        {snapshot.sections.some(s => s.kind === 'budget') && <p>{fill(reportText('r.pack.cover-budget', 'Budget vs actual covers one month only: {month} (the month the reporting period ends in). It compares the budgets saved in the workspace with that month’s posted entries.'), { month: monthTitle(endDate.slice(0, 7)) })}</p>}
         {snapshot.sections.some(s => s.kind === 'stock') && <p>{fill(reportText('r.pack.cover-stock', 'Stock on hand is a position at {date}, from the stock-moves history; it is not a movement report for the period.'), { date: reportDates.dateText(endDate) })}</p>}
         {snapshot.sections.some(s => s.kind === 'tax') && <p>{reportText('r.pack.cover-tax', 'The tax summary reads the registered Tax Summary report for the reporting period: taxable base and tax per jurisdiction/rate, ending on the net tax liability for the period.')}</p>}
         {snapshot.sections.some(s => s.kind === 'ilvat') && <p>{reportText('r.pack.cover-ilvat', 'The Israel VAT return is computed from this workspace\'s invoices and bills with the same function as the VAT report, for every Israeli registration in force at the period end; figures are the workspace\'s base currency, not a converted ILS filing amount.')}</p>}
@@ -191,7 +191,7 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
             : section.kind === 'stock'
               ? fill(reportText('r.pack.sub-stock', 'Units and value on hand at {date}'), { date: reportDates.dateText(endDate) })
               : section.kind === 'budget'
-                ? fill(reportText('r.pack.sub-month', 'Month of {month}'), { month: endDate.slice(0, 7) })
+                ? fill(reportText('r.pack.sub-month', 'Month of {month}'), { month: monthTitle(endDate.slice(0, 7)) })
                 : <>
                     {reportDates.periodText(startDate, endDate)}
                     {section.kind === 'pl' && reportText('r.pack.accrual-suffix', ' · accrual')}

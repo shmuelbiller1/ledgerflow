@@ -7,7 +7,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { downloadCsv } from '../../lib/csvExport';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import {
   warrantyCandidates,
   warrantyRecordForCandidate,
@@ -120,8 +120,8 @@ export default function WarrantyRegisterPanel() {
         <input aria-label={reportText('r.find-warranty-record', 'Find warranty record')} type="search" className={['input-field', field].filter(Boolean).join(' ')} value={query} onChange={event => setQuery(event.target.value)} placeholder={reportText('r.search-warranty-register', 'Search warranty register')} />
       </label>
       <span className="text-sm text-[var(--muted)]">{rows.length} {reportText('r.of', 'of')} {candidates.length} {reportText('r.serial-s', 'serial(s)')}</span>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={loading || partial || !rows.length}
-        onClick={() => downloadCsv(`warranty-register-${today}`, CSV_HEADERS, csvRows)}>{reportText('r.export-warranty-csv', 'Export warranty CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={loading || partial || !rows.length} aria-busy={loading}
+        onClick={() => downloadCsv(`warranty-register-${today}`, CSV_HEADERS, csvRows)}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-warranty-csv', 'Export warranty CSV')}</button>
     </div>
 
     {!candidates.length && !loading && <p className="text-sm text-[var(--muted)]">{reportText('r.no-serial-numbers-are-recorded-on-loaded-issued', 'No serial numbers are recorded on loaded issued invoice lines. Warranty reporting depends on serial capture when the invoice is prepared; no coverage is inferred here.')}</p>}
@@ -129,7 +129,7 @@ export default function WarrantyRegisterPanel() {
       <TanStackDataGrid
         data={rows}
         getRowId={({ candidate }) => candidate.id}
-        caption={`${reportText('r.items-by-customer-from-issued-invoice-serials-wa', 'Items by customer from issued invoice serials — warranty status as of')} ${today}`}
+        caption={`${reportText('r.items-by-customer-from-issued-invoice-serials-wa', 'Items by customer from issued invoice serials — warranty status as of')} ${formatDate(today)}`}
         emptyState={<></>}
         columnScope="warranty-register"
         columnLabel={reportText('r.warranty-register', 'Warranty register')}
@@ -146,7 +146,7 @@ export default function WarrantyRegisterPanel() {
             cell: ({ row: { original: { candidate } } }) => (
               <>
                 {candidate.invoiceNumber}
-                <span className="block text-xs text-[var(--muted)]">{candidate.invoiceDate || reportText('r.date-not-recorded', 'date not recorded')}</span>
+                <span className="block text-xs text-[var(--muted)]">{formatDate(candidate.invoiceDate) || reportText('r.date-not-recorded', 'date not recorded')}</span>
               </>
             ),
           },

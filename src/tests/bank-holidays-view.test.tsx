@@ -20,14 +20,14 @@ describe('Bank holidays screen', () => {
     setComponentWorkspace('owner');
     render(<BankHolidaysReportView />);
     fireEvent.change(screen.getByLabelText('Year'), { target: { value: '2026' } });
-    const passover = screen.getByRole('rowheader', { name: '2026-04-02' }).parentElement!;
+    const passover = screen.getByRole('rowheader', { name: 'Apr 02, 2026' }).parentElement!;
     assert.match(passover.textContent || '', /Passover \(Pesach\) 1st day/);
     assert.match(passover.textContent || '', /Closed/);
     assert.ok(screen.getAllByText(/Bank of Israel/).length >= 2, 'the authority is named in the calendar list and the source line');
 
     fireEvent.change(screen.getByLabelText('Due date to check'), { target: { value: '2026-09-12' } });
     assert.ok(
-      screen.getByText(/moves to .*2026-09-14/),
+      screen.getByText(/moves to .*Sep 14, 2026/),
       'Saturday 12 Sep, then Rosh Hashanah on Sunday: the date moves to Monday 14 Sep',
     );
   });

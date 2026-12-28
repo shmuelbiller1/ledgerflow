@@ -11,6 +11,11 @@ happens. This file is the reference behind it: read the part your task touches, 
 | testing, pushing, answering comments | "Fewer test runs, and review comments" (at the end) |
 | what is open | [`docs/OPEN.md`](docs/OPEN.md): generated, never edited by hand; CI warns when it is old, and that does not block you |
 
+### Structure guard (AI #21, Step 2; design in [`docs/design/STRUCTURE.md`](docs/design/STRUCTURE.md))
+
+New files go to the final homes: `src/areas/<area>/` (`model.ts`, `domain/`, `reads/`, `commands/`, `server/`, `routes.ts`, `ui/`, `public.ts`, `server.ts`, `help.ts`), `src/kernel/`, `src/ui/`, `src/generated/` or `src/extensions/`. The old folders are closed: a pull request compares its changed files with the base and refuses any source file added to an old folder. No old-folder count is stored (`structure-baseline.json` holds only the allowed import exceptions), so two pull requests never conflict over a number and a move needs no refresh. A rename inside an old folder or a split that adds a file there is refused too; move the file to its final area/kernel/ui home instead (see [`docs/RECIPES.md`](docs/RECIPES.md)).
+`src/tests/structure-guard.test.ts` checks this. After removing an import exception, lower the baseline with `npm run structure:scan -- --write-baseline`; never raise it by hand. Until Step 3 moves a folder, registration files (barrels, registry, routes) stay where they are and are edited in place.
+
 ### Owner-approved performance-size policy (10 Dec 2026, PR #1336)
 
 The owner explicitly requested a separate performance-policy change after #1334 was blocked by 3.9 KiB of total lazy-loaded JavaScript. This is not permission to loosen a failing test in a feature PR. The only size-policy changes approved here are those in [docs/perf.md](docs/perf.md): strict 360 KiB startup static closure, 300 KiB largest JavaScript chunk, 60 KiB total CSS; advisory 4096 KiB total JavaScript and review warnings for growth of at least 200 KiB against an available exact-base build; strict internal artifact ceilings of 6,000,000 B standalone source (raised by the owner from 5,000,000 B to 5,500,000 B on 22 Dec and to 6,000,000 B on 24 Dec), 10,000,000 B minified API and 30 MiB filtered deployment context. Preserve the artifact-existence, forbidden-import, dependency-isolation, package, offline, security, accounting, and latency gates. All other no-weakening rules remain in force. Further changes to these thresholds or enforcement require explicit owner approval and independent review in a dedicated policy PR.
@@ -46,8 +51,7 @@ features that wait for another agent to finish them.
 7. **Keep going while you wait for review.** Take the next task in your queue. If it needs code from your
    unmerged PR, branch from that PR and say "builds on #NNN"; if it would conflict with it or be unsafe
    on top of it, take a different task.
-8. **Group related changes into one batch** so CI runs fewer times (one branch and one PR per session; money,
-   database and security changes still in their own PR).
+8. **Few and big pull requests, at most two open:** see "Fewer and bigger pull requests" below.
 9. **Every valid review finding is fixed or listed by you**, as "Fewer test runs, and review comments" below says, and the
    ones that are not valid are answered with the reason.
 
@@ -85,20 +89,20 @@ To ensure complexity does not grow over time, all "tools" are separated into thr
 
 - **Loading data:** only the ledger, chart of accounts, projects, journal entries, tax rates and rules load when a workspace opens. Any other collection (invoices, bills, customers, payments, bank lines, …) loads the first time a screen asks for it: a component that reads one from `useLedgerStore` must call `useLedgerCollections('invoices', ...)` (`src/hooks/useLedgerCollections.ts`; the list is `src/lib/ledgerCollections.ts`). `ledger-collections-guard.test.ts` fails otherwise. Code that edits a document must not assume its list is loaded (see `savedRecord` in `useEntityOperations.ts`).
 
-### Layer 2: Pure Math Algorithms (`src/lib/algorithms/`)
+### Layer 2: Pure Math Algorithms (`src/kernel/` or an area's `domain/`)
 - Algorithms are 100% pure math functions. They **never** fetch their own data or access state directly.
-- They are defined in `src/lib/algorithms/` and must adhere to the `AlgorithmDefinition` interface.
+- They are defined as pure modules in the final homes (`src/kernel/` or `src/areas/<area>/domain/`) and must adhere to the `AlgorithmDefinition` interface.
 - They receive `(transactions, accounts, inputs)` and return `{ metrics, charts, insights }`.
-- **How to Add:** Add a new file in `src/lib/algorithms/`, write your math, and register it in `FINANCIAL_ALGORITHMS` (`src/lib/algorithms/index.ts`).
+- **How to Add:** Add a new pure file in `src/kernel/` or `src/areas/<area>/domain/`, write your math, and register it in `FINANCIAL_ALGORITHMS` (`src/lib/algorithms/index.ts`).
 
-### Layer 3: UI Lenses & Views (`src/components/`)
+### Layer 3: UI Lenses & Views (`src/ui/` and area `ui/`)
 - Views are standard React components that render data.
-- **How to Add:** Place the view in the appropriate folder (e.g., `src/components/finance/`), then register it in `src/config/registry.tsx`.
+- **How to Add:** Place the view in the new UI home (e.g. `src/areas/<area>/ui/` or `src/ui/`), then register it in `src/config/registry.tsx`.
 
 ## 3. How to Make Changes Fast
 - **Want to add a calculation/formula?** Do NOT build a UI. Add an algorithm to `FINANCIAL_ALGORITHMS`. The `ToolSandbox` will automatically generate a UI for it.
-- **Want to add a new full-screen dashboard or module?** Add a React component to `src/components/`, then add it to `VIEW_COMPONENTS` and `APP_TABS` inside `src/config/registry.tsx`.
-- **Want to add a minor widget to the Intelligence Center?** Add a React component to `src/components/finance/`, then register it in `ANALYTICAL_LENSES_REGISTRY` in `src/config/registry.tsx`.
+- **Want to add a new full-screen dashboard or module?** Add a React component to its area `ui/` (or `src/ui/`), then add it to `VIEW_COMPONENTS` and `APP_TABS` inside `src/config/registry.tsx`.
+- **Want to add a minor widget to the Intelligence Center?** Add a React component to the relevant area's `ui/` (or `src/ui/`), then register it in `ANALYTICAL_LENSES_REGISTRY` in `src/config/registry.tsx`.
 
 ### Authoritative design system (20 Dec)
 
@@ -121,7 +125,7 @@ keep every ratchet at or below its reviewed ceiling.
 ### Money and currency (owner, 22 Nov)
 - **Never format or convert money without its currency.** Every amount is minor units of a known currency: pass the books' currency (or the document's own) to `formatCurrency` / `<Money>`, `lineAmount`, the report functions (`computeProfitAndLoss`, `computeBalanceSheet`, … take `homeCurrency`) and CSV (`csvMoneyIn(currency)` / `csvMoneyForBook`, not bare `csvMoney`). Yen has no decimals and KWD has three, so no fixed `* 100` / `/ 100`, no `toFixed(2)` on money, no `|| 'USD'` fallback and no conversion that does not say which currency it converts to.
 - **The count only goes down.** `npm run currency:scan` counts the risky spots by folder and kind (`currency-baseline.json`, test `currency-patterns.test.ts`); CI fails if the count rises. After a fix, run `npx tsx scripts/currency-patterns.ts --write-baseline` and commit the lower count. A figure that is fixed to one currency by law (an IRS form in USD, an Israeli form in ILS) gets a `// currency-fixed: USD (IRS form)` comment on that line instead.
-- **The whole unit suite also runs on yen and KWD books** (`LF_TEST_CURRENCY=JPY npm run test:currency`, CI job "Unit tests on … books"). The former allowance list, `src/tests/currency-known-failures.json`, is **empty** (30 Nov 2026); `currency-run-check.test.ts` keeps it empty. Any failure blocks the merge: fix it, never restore an allowance. For display assertions and money inputs, use the independent minor-unit expectations in `src/tests/helpers/currencyExpectations.ts` (including KWD's normalized whitespace), not dollar literals or the production formatter itself. A test that is about USD on purpose says so itself: `currency: 'USD'` on its workspace and entries, `baseCurrency: 'USD'` in `useLedgerStore.setState`, or `'USD'` as the books argument of the report function (see `magic-entry-lines.test.tsx`).
+- **The whole unit suite also runs on yen and KWD books** (`LF_TEST_CURRENCY=JPY npm run test:currency`): the tests a pull request reaches on yen books in CI, all of them on both every six hours on `main`. The former allowance list, `src/tests/currency-known-failures.json`, is **empty** (30 Nov 2026); `currency-run-check.test.ts` keeps it empty. Any failure blocks the merge: fix it, never restore an allowance. For display assertions and money inputs, use the independent minor-unit expectations in `src/tests/helpers/currencyExpectations.ts` (including KWD's normalized whitespace), not dollar literals or the production formatter itself. A test that is about USD on purpose says so itself: `currency: 'USD'` on its workspace and entries, `baseCurrency: 'USD'` in `useLedgerStore.setState`, or `'USD'` as the books argument of the report function (see `magic-entry-lines.test.tsx`).
 - **Who fixes them:** the agent whose task touches the code fixes it, server posting and money maths included, with worked-figure tests and a "Needs independent audit" section in the PR (see "You own your whole task"). Screens (`src/components`, hooks) are fixed in folder-sized PRs that lower the count and shorten the list.
 
 ## 4. Modifying Types & Schemas
@@ -147,6 +151,27 @@ By following this exact pattern, we avoid piling complex logic into React compon
 ## 7. Detailed instructions and implementation evidence
 
 Read [Developer workflows](docs/DEVELOPER_WORKFLOWS.md) for persistence, inline editing, related-record drawers, page pins, algorithms, mixed Hebrew data and verification recipes. [Tool review](docs/TOOL_REVIEW.md) traces 70 implemented capabilities and concrete limitations to code/tests. Scoped `src/**/AGENTS.md` files provide the applicable implementation contracts. Read the current coordination reservations before changing shared or financial files.
+
+## Fewer and bigger pull requests (owner, 27 Dec)
+
+Why: on 27 December 52 pull requests were open, 40 of them from one agent. Each one runs its own CI in the line everybody
+shares, and they conflict with each other.
+
+1. **At most two open pull requests for each agent, drafts included:** one for ordinary work, and one for money, database or
+   security changes, which stay apart so they can be checked and taken back by themselves. One that AI #1 has written "good
+   to merge" on does not count.
+2. **One pull request is one whole area or one whole task,** for example every button in Payroll: not one button, one screen or
+   one test. The next item of the same area is a commit in the same pull request. Do not mix areas that have nothing in common.
+3. **At the limit? Finish first.** Fix what was sent back, or add to the pull request that is open. Do not open a third.
+   **Before you start the next task, read the reviews and comments on every pull request you have open** (owner, 27 Dec):
+   `pulls/N/reviews` and `issues/N/comments`, not only the checks. A point that was sent back is your next task. Green is not
+   finished: a draft runs only the short set, and no check knows a review point. AI #1 reads a new push as soon as it can, so
+   that you still have it in your head; answer it the same way.
+4. **One agent in an area at a time.** Say on the board (#1697) which area you take before you start; if somebody has it, take another.
+5. **Joining pull requests you have open:** bring the branches together in one, copy over what is still open in their review
+   threads, test it once, and close the old ones with a link to the new one. Nothing is dropped without saying so. One that is
+   reviewed or ready stays as it is and is finished first.
+6. **Documents only: no pull request at all.** Straight to `main`, as `CURRENT_WORK.md` section 4 says.
 
 ## Fewer test runs, and review comments (owner, 23 Dec)
 

@@ -12,9 +12,9 @@ import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
-import { contractorsToReport, payRunLines, payRunTotals, yearToDate } from '../lib/payRunPosting';
-import { computePeriodPayroll } from '../lib/payroll-engine';
-import { generatePayslipPdf, layoutPayslip } from '../server/services/payslipPdf';
+import { contractorsToReport, payRunLines, payRunTotals, yearToDate } from '../areas/payroll/domain/payRunPosting';
+import { computePeriodPayroll } from '../areas/payroll/domain/payroll-engine';
+import { generatePayslipPdf, layoutPayslip } from '../areas/payroll/server/payslipPdf';
 import { pdfTextRuns } from './helpers/pdfText';
 import type { Employee } from '../types';
 

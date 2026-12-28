@@ -1,6 +1,11 @@
+import { askFor } from '../../areas/platform/ui/askFor';
+import { commonWords } from '../../locales/areas/common';
+
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { useAuthStore } from '../../stores/useAuthStore';
+import PlatformAdmins from '../../areas/platform/ui/PlatformAdmins';
+import { useOperationIds } from '../../areas/platform/ui/useOperationIds';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
@@ -38,12 +43,6 @@ interface PlatformGrantRow {
   revokeReason?: string | null; durationDays?: number;
 }
 
-interface PlatformAdminRow {
-  uid: string;
-  email: string;
-  role: 'admin';
-  updatedAt?: string;
-}
 interface GrantPreviewResult {
   ok: boolean;
   previewId: string;
@@ -99,11 +98,7 @@ export function GrantManagementPanel() {
     grantCreate: useId(),
     grantsTitle: useId(),
     grantsToggle: useId(),
-    adminsTitle: useId(),
-    adminEmail: useId(),
-    adminGrant: useId(),
   };
-  const currentUid = useAuthStore(s => s.user?.uid);
   // ---- grant ledger state ----
   const [grants, setGrants] = useState<PlatformGrantRow[]>([]);
   const [loadingGrants, setLoadingGrants] = useState(true);
@@ -118,6 +113,7 @@ export function GrantManagementPanel() {
   const [grantKind, setGrantKind] = useState<(typeof KINDS)[number]['id']>('tester');
   const [grantLevel, setGrantLevel] = useState<'full' | 'growth' | 'pro'>('full');
   const [grantScope, setGrantScope] = useState<(typeof SCOPES)[number]['id']>('all_owned_workspaces');
+  const [grantLater, setGrantLater] = useState(true);
   const [grantDuration, setGrantDuration] = useState('');
   const [grantAiCredits, setGrantAiCredits] = useState('');
   const [grantReason, setGrantReason] = useState('');
@@ -130,12 +126,6 @@ export function GrantManagementPanel() {
   const [extending, setExtending] = useState<{ grantId: string; email: string } | null>(null);
   const [extendExpiry, setExtendExpiry] = useState('');
   const [extendReason, setExtendReason] = useState('');
-
-  // ---- admin management state ----
-  const [admins, setAdmins] = useState<PlatformAdminRow[]>([]);
-  const [loadingAdmins, setLoadingAdmins] = useState(true);
-  const [adminEmail, setAdminEmail] = useState('');
-  const [adminBusy, setAdminBusy] = useState(false);
 
   // plan-override form (canonical audited endpoint; replaces the retired give-access preset)
   const [overrideEmail, setOverrideEmail] = useState('');
@@ -150,19 +140,18 @@ export function GrantManagementPanel() {
   const revokeSeq = useRef(0);
   const extendSeq = useRef(0);
   const workspaceLookupSeq = useRef(0);
-  const adminSeq = useRef(0);
-  const adminListSeq = useRef(0);
   const mountedRef = useRef(true);
-  const operationIds = useRef(new Map<string, { payload: string; id: string }>());
-  const operationIdFor = (key: string, payload: unknown) => {
-    const fingerprint = JSON.stringify(payload);
-    const previous = operationIds.current.get(key);
-    if (previous?.payload === fingerprint) return previous.id;
-    const id = crypto.randomUUID();
-    operationIds.current.set(key, { payload: fingerprint, id });
-    return id;
+  const { operationIdFor, clearOperationId } = useOperationIds();
+  const extendSaving = Boolean(extending && busyGrantId === extending.grantId);
+  const extendDirty = Boolean(extending) && !extendSaving && (extendExpiry !== '' || extendReason.trim() !== '');
+  const closeExtend = () => {
+    if (!extending || busyGrantId === extending.grantId) return;
+    setExtendExpiry('');
+    setExtendReason('');
+    setExtending(null);
   };
-  const clearOperationId = (key: string) => { operationIds.current.delete(key); };
+  const requestCloseExtend = useGuardedClose(extendDirty, t('grantManagementPanel.extend'), closeExtend, Boolean(extending));
+  const { dialogProps: extendDialogProps, titleId: extendTitleId } = useDialog(requestCloseExtend, Boolean(extending));
 
   const loadGrants = useCallback(async function fetchGrants() {
     const seq = ++grantListSeq.current;
@@ -180,22 +169,6 @@ export function GrantManagementPanel() {
     }
   }, [includeEnded]);
 
-  const loadAdmins = useCallback(async function fetchPlatformAdmins() {
-    const seq = ++adminListSeq.current;
-    try {
-      const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ role: 'admin' })}`);
-      const data = await res.json().catch(() => ({}));
-      if (!mountedRef.current || seq !== adminListSeq.current) return;
-      if (!res.ok) throw new Error(serverAnswer(data?.message) || adminWords.t('grantManagementPanel.couldNotLoadPlatformAdmins'));
-      if (Array.isArray(data?.users)) setAdmins(data.users as PlatformAdminRow[]);
-    } catch (err) {
-      if (!mountedRef.current || seq !== adminListSeq.current) return;
-      toast.error(err instanceof Error ? err.message : adminWords.t('grantManagementPanel.couldNotLoadPlatformAdmins'));
-    } finally {
-      if (mountedRef.current && seq === adminListSeq.current) setLoadingAdmins(false);
-    }
-  }, []);
-
   useEffect(() => {
     mountedRef.current = true;
     let active = true;
@@ -208,13 +181,6 @@ export function GrantManagementPanel() {
       })
       .catch(() => undefined)
       .finally(() => { if (active) setLoadingGrants(false); });
-    void fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ role: 'admin' })}`)
-      .then(async res => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
-      .then(({ ok, data }) => {
-        if (active && ok && Array.isArray(data?.users)) setAdmins(data.users as PlatformAdminRow[]);
-      })
-      .catch(() => undefined)
-      .finally(() => { if (active) setLoadingAdmins(false); });
     return () => {
       active = false;
       mountedRef.current = false;
@@ -264,7 +230,7 @@ export function GrantManagementPanel() {
       kind: grantKind,
       ...(grantKind === 'complimentary' ? { level: grantLevel } : {}),
       scope: grantScope,
-      ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : {}),
+      ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : { laterBooks: grantLater }),
       ...(grantDuration ? { durationDays: Number(grantDuration) } : {}),
       ...(grantAiCredits.trim() ? { aiCredits: Number(grantAiCredits) } : {}),
     };
@@ -273,7 +239,7 @@ export function GrantManagementPanel() {
   const formPreviewKey = JSON.stringify({
     email: grantEmail.trim().toLowerCase(), kind: grantKind,
     level: grantKind === 'complimentary' ? grantLevel : undefined,
-    scope: grantScope,
+    scope: grantScope, laterBooks: grantScope === 'selected_workspaces' ? undefined : grantLater,
     workspaceIds: grantScope === 'selected_workspaces' ? [...selectedWorkspaceIds].sort((a, b) => a.localeCompare(b)) : [],
     durationDays: grantDuration ? Number(grantDuration) : undefined,
     aiCredits: grantAiCredits.trim() ? Number(grantAiCredits) : undefined,
@@ -322,7 +288,7 @@ export function GrantManagementPanel() {
       kind: grantKind,
       ...(grantKind === 'complimentary' ? { level: grantLevel } : {}),
       scope: grantScope,
-      ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : {}),
+      ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : { laterBooks: grantLater }),
       reason: grantReason.trim(),
     };
     if (grantDuration) body.durationDays = Number(grantDuration);
@@ -356,7 +322,7 @@ export function GrantManagementPanel() {
         toast.warning(t('grantManagementPanel.stillHasPaidStripeSubscription', { stillBilled: String(result.stillBilled.join(', ')) }));
       }
       setPreview(null);
-      setGrantEmail(''); setGrantReason(''); setGrantDuration(''); setGrantAiCredits('');
+      setGrantEmail(''); setGrantReason(''); setGrantDuration(''); setGrantLater(true); setGrantAiCredits('');
       setWorkspaceOptions([]); setSelectedWorkspaceIds([]); setWorkspaceLookupEmail('');
       await loadGrants();
     } catch (err) {
@@ -369,11 +335,11 @@ export function GrantManagementPanel() {
 
   const revokeGrant = async (grant: PlatformGrantRow) => {
     const label = grant.email || grant.uid;
-    if (!window.confirm(t('grantManagementPanel.revokeGrantWorkspacesCoveredStop', { kind: grant.kind, label }))) return;
-    const reason = window.prompt(t('grantManagementPanel.reasonRevokingSGrantRequired', { label }));
-    if (reason === null) return;
-    const trimmed = reason.trim();
-    if (trimmed.length < 8) { toast.error(t('grantManagementPanel.reasonLeast8CharactersRequired2')); return; }
+    const trimmed = await askFor({
+      title: t('grantManagementPanel.revokeGrantWorkspacesCoveredStop', { kind: grant.kind, label }), label: t('grantManagementPanel.reasonRevokingSGrantRequired', { label }),
+      button: t('adminOperationsPanel.revoke'), least: { letters: 8, problem: t('grantManagementPanel.reasonLeast8CharactersRequired2') },
+    });
+    if (trimmed === null || !mountedRef.current) return;
     const requestId = ++revokeSeq.current;
     const operationKey = `grant-revoke:${grant.id}`;
     const payload = { reason: trimmed };
@@ -403,6 +369,36 @@ export function GrantManagementPanel() {
     }
   };
 
+  const changeLaterBooks = async (grant: PlatformGrantRow) => {
+    const laterBooks = grant.scope !== 'all_owned_workspaces';
+    const label = grant.email || grant.uid;
+    const reason = await askFor({
+      title: t(laterBooks ? 'grantManagementPanel.coverLaterTitle' : 'grantManagementPanel.leaveLaterTitle', { label }), label: t('grantManagementPanel.reasonRequiredLeast8Characters2'),
+      button: t(laterBooks ? 'grantManagementPanel.coverLater' : 'grantManagementPanel.leaveLater'), least: { letters: 8, problem: t('grantManagementPanel.reasonLeast8CharactersRequired') },
+    });
+    if (reason === null || !mountedRef.current) return;
+    const operationKey = `grant-later:${grant.id}`;
+    const payload = { laterBooks, reason };
+    setBusyGrantId(grant.id);
+    try {
+      const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}/${grant.id}/extend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, operationId: operationIdFor(operationKey, payload) }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!mountedRef.current) return;
+      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.grantCouldNotBeChanged'));
+      clearOperationId(operationKey);
+      toast.success(t(laterBooks ? 'grantManagementPanel.laterCovered' : 'grantManagementPanel.laterLeftOut', { label }));
+      await loadGrants();
+    } catch (err) {
+      if (mountedRef.current) toast.error(err instanceof Error ? err.message : t('grantManagementPanel.grantCouldNotBeChanged'));
+    } finally {
+      if (mountedRef.current) setBusyGrantId(null);
+    }
+  };
+
   const openExtend = (grant: PlatformGrantRow) => {
     setExtending({ grantId: grant.id, email: grant.email || grant.uid });
     setExtendExpiry('');
@@ -411,7 +407,7 @@ export function GrantManagementPanel() {
 
   const submitExtend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!extending) return;
+    if (!extending || busyGrantId === extending.grantId) return;
     const grantBeingExtended = extending;
     if (!extendExpiry) { toast.error(t('grantManagementPanel.chooseNewExpiryDateExtend')); return; }
     const reason = extendReason.trim();
@@ -446,75 +442,6 @@ export function GrantManagementPanel() {
     }
   };
 
-  const grantAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetEmail = adminEmail.trim().toLowerCase();
-    if (adminBusy || !targetEmail) return;
-    if (!window.confirm(t('grantManagementPanel.makePlatformAdminTheyWill', { targetEmail }))) return;
-    const requestId = ++adminSeq.current;
-    const operationKey = 'platform-admin-grant';
-    const payload = { email: targetEmail, role: 'admin' };
-    setAdminBusy(true);
-    try {
-      // canonical admin role path: resolve the verified account, then PUT .../users/:uid/role
-      const listRes = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ search: targetEmail, limit: '100' })}`);
-      const listData = await listRes.json().catch(() => ({}));
-      if (!mountedRef.current || requestId !== adminSeq.current) return;
-      if (!listRes.ok) throw new Error(listData?.message || t('grantManagementPanel.couldNotFindAccount'));
-      const candidates = [...(Array.isArray(listData?.users) ? listData.users : []), ...(Array.isArray(listData?.orphaned) ? listData.orphaned : [])] as Array<{ uid: string; email?: string | null }>;
-      const target = candidates.find(u => u.email?.trim().toLowerCase() === targetEmail);
-      if (!target?.uid) throw new Error(t('grantManagementPanel.noExactAccountMatchWas'));
-      const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}/${encodeURIComponent(target.uid)}/role`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Operation-Id': operationIdFor(operationKey, payload) },
-        body: JSON.stringify({ role: 'admin' }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!mountedRef.current || requestId !== adminSeq.current) return;
-      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.platformAdminRightsCouldNot'));
-      if (data?.data?.madeAdmin !== true) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.platformAdminRightsCouldNot'));
-      clearOperationId(operationKey);
-      toast.success(t('grantManagementPanel.nowPlatformAdmin', { targetEmail }));
-      setAdminEmail('');
-      await loadAdmins();
-    } catch (err) {
-      if (!mountedRef.current || requestId !== adminSeq.current) return;
-      toast.error(err instanceof Error ? err.message : t('grantManagementPanel.platformAdminRightsCouldNot'));
-    } finally {
-      if (mountedRef.current && requestId === adminSeq.current) setAdminBusy(false);
-    }
-  };
-
-  const revokeAdminByEmail = async (admin: PlatformAdminRow) => {
-    const trimmed = admin.email.trim();
-    if (!trimmed || adminBusy) return;
-    if (!window.confirm(t('grantManagementPanel.removePlatformAdminRightsFrom', { trimmed }))) return;
-    const requestId = ++adminSeq.current;
-    const operationKey = `platform-admin-revoke:${trimmed.toLowerCase()}`;
-    const payload = { uid: admin.uid, email: trimmed, role: 'client' };
-    setAdminBusy(true);
-    try {
-      const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}/${encodeURIComponent(admin.uid)}/role`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Operation-Id': operationIdFor(operationKey, payload) },
-        body: JSON.stringify({ role: 'client' }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!mountedRef.current || requestId !== adminSeq.current) return;
-      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.adminRightsCouldNotBe'));
-      // res.ok alone is not enough (review P1): a revocation that did not commit is a failure.
-      if (data?.data?.removedAdmin !== true) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.adminRightsCouldNotBe'));
-      clearOperationId(operationKey);
-      toast.success(t('grantManagementPanel.removedPlatformAdminRightsFrom', { trimmed }));
-      await loadAdmins();
-    } catch (err) {
-      if (!mountedRef.current || requestId !== adminSeq.current) return;
-      toast.error(err instanceof Error ? err.message : t('grantManagementPanel.adminRightsCouldNotBe'));
-    } finally {
-      if (mountedRef.current && requestId === adminSeq.current) setAdminBusy(false);
-    }
-  };
-
   const formatWhen = (iso?: string | null) => {
     if (!iso) return t('grantManagementPanel.noExpiry');
     const when = new Date(iso);
@@ -527,13 +454,14 @@ export function GrantManagementPanel() {
     const targetEmail = overrideEmail.trim().toLowerCase();
     const level = overrideLevel;
     if (overrideBusy || !targetEmail) return;
-    if (!window.confirm(t('grantManagementPanel.setSPlanAuditedPlan', { targetEmail, level }))) return;
-    const reason = window.prompt(t('grantManagementPanel.reasonChangingSCommercialPlan', { targetEmail }));
-    if (reason === null) return;
-    if (reason.trim().length < 8) { toast.error(t('grantManagementPanel.reasonLeast8CharactersRequired')); return; }
+    const reason = await askFor({
+      title: t('grantManagementPanel.setSPlanAuditedPlan', { targetEmail, level }), label: t('grantManagementPanel.reasonChangingSCommercialPlan', { targetEmail }),
+      button: t('grantManagementPanel.setPlan'), least: { letters: 8, problem: t('grantManagementPanel.reasonLeast8CharactersRequired') },
+    });
+    if (reason === null || !mountedRef.current) return;
     const requestId = ++overrideSeq.current;
     const operationKey = 'commercial-plan-override';
-    const payload = { email: targetEmail, level, reason: reason.trim() };
+    const payload = { email: targetEmail, level, reason };
     setOverrideBusy(true);
     try {
       const res = await fetchWithAuth(PLAN_OVERRIDES_ENDPOINT, {
@@ -595,14 +523,22 @@ export function GrantManagementPanel() {
                 {SCOPES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
               </select>
             </label>
+            {grantScope === 'all_owned_workspaces' && (
+              <label htmlFor={`${ids.grantScope}-later`} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.laterBooks')}
+                <select id={`${ids.grantScope}-later`} value={grantLater ? 'yes' : 'no'} onChange={e => setGrantLater(e.target.value === 'yes')} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+                  <option value="yes">{t('grantManagementPanel.laterBooksYes')}</option>
+                  <option value="no">{t('grantManagementPanel.laterBooksNo')}</option>
+                </select>
+              </label>
+            )}
             <label htmlFor={ids.grantDuration} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.expiresDaysOptional')}
               <input id={ids.grantDuration} type="number" min={1} max={3650} value={grantDuration} onChange={e => setGrantDuration(e.target.value)} placeholder={t('grantManagementPanel.leaveEmptyNoExpiry')} className="input-field min-h-11 w-28 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <label htmlFor={`${ids.grantDuration}-credits`} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.aiCreditsOptionalOneMonth')}
               <input id={`${ids.grantDuration}-credits`} type="number" min={1} max={10000000} step={1} value={grantAiCredits} onChange={e => setGrantAiCredits(e.target.value)} placeholder={t('grantManagementPanel.emptyNone')} className="input-field min-h-11 w-36 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
-            <button type="button" onClick={() => void submitPreview()} disabled={previewing || creating || !grantEmail} className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-[var(--text)] text-xs font-bold disabled:opacity-50">{previewing ? t('grantManagementPanel.previewing') : t('grantManagementPanel.previewEffect')}</button>
-            <button type="submit" disabled={creating || !grantEmail || !activePreview?.ok} title={!activePreview?.ok ? t('grantManagementPanel.previewGrantEffectFirst') : undefined} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? t('grantManagementPanel.creating') : t('grantManagementPanel.grantAccess')}</button>
+            <button type="button" onClick={() => void submitPreview()} disabled={previewing || creating || !grantEmail} aria-busy={previewing || undefined} className="btn-tonal text-[var(--text)] text-xs font-bold disabled:opacity-50">{previewing ? t('grantManagementPanel.previewing') : t('grantManagementPanel.previewEffect')}</button>
+            <button type="submit" disabled={creating || !grantEmail || !activePreview?.ok} aria-busy={creating || undefined} title={!activePreview?.ok ? t('grantManagementPanel.previewGrantEffectFirst') : undefined} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? t('grantManagementPanel.creating') : t('grantManagementPanel.grantAccess')}</button>
           </div>
           {activePreview && (
             <div role="region" aria-label={t('grantManagementPanel.grantEffectPreview')} className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2 text-xs">
@@ -635,7 +571,7 @@ export function GrantManagementPanel() {
           {grantScope === 'selected_workspaces' && (
             <div className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => void loadOwnedWorkspaces()} disabled={loadingWorkspaces || !grantEmail.trim()} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-bold text-[var(--text)] disabled:opacity-50">
+                <button type="button" onClick={() => void loadOwnedWorkspaces()} disabled={loadingWorkspaces || !grantEmail.trim()} aria-busy={loadingWorkspaces || undefined} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-bold text-[var(--text)] disabled:opacity-50">
                   {loadingWorkspaces ? t('grantManagementPanel.loadingWorkspaces') : t('grantManagementPanel.loadOwnedWorkspaces')}
                 </button>
                 {workspaceLookupEmail && <span className="text-xs text-[var(--muted)]">{t('grantManagementPanel.loaded', { workspaceLookupEmail })}</span>}
@@ -716,8 +652,9 @@ export function GrantManagementPanel() {
                   <p className="text-[var(--muted)]">{g.reason}{g.purpose ? ` — ${g.purpose}` : ''}</p>
                   {!ended && (
                     <div className="flex gap-2">
-                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
-                      <button type="button" disabled={isBusy} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">{t('adminOperationsPanel.revoke')}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50" title={isBusy ? commonWords.t('loading') : undefined}>{t('grantManagementPanel.extend')}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => void changeLaterBooks(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50" title={isBusy ? commonWords.t('loading') : undefined}>{t(g.scope === 'all_owned_workspaces' ? 'grantManagementPanel.leaveLater' : 'grantManagementPanel.coverLater')}</button>
+                      <button type="button" disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50" title={isBusy ? commonWords.t('loading') : undefined}>{t('adminOperationsPanel.revoke')}</button>
                     </div>
                   )}
                   {ended && g.revokeReason && <p className="text-[var(--muted)]">{t('grantManagementPanel.revoked', { revokeReason: g.revokeReason })}</p>}
@@ -730,9 +667,9 @@ export function GrantManagementPanel() {
 
       {/* extend dialog */}
       {extending && (
-        <div className="fixed inset-0 bg-[var(--surface)]/60 flex items-center justify-center z-[250] p-4" role="dialog" aria-modal="true" aria-labelledby={`${ids.grantsTitle}-extend`}>
-          <form onSubmit={submitExtend} className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] shadow-2xl p-6 space-y-4 w-full max-w-sm">
-            <h3 id={`${ids.grantsTitle}-extend`} className="text-sm font-bold text-[var(--text)]">{t('grantManagementPanel.extendGrant', { email: extending.email })}</h3>
+        <div {...extendDialogProps} className="fixed inset-0 bg-[var(--surface)]/60 flex items-center justify-center z-[250] p-4">
+          <form onSubmit={submitExtend} className="bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-2xl p-6 space-y-4 w-full max-w-sm">
+            <h3 id={extendTitleId} className="text-sm font-bold text-[var(--text)]">{t('grantManagementPanel.extendGrant', { email: extending.email })}</h3>
             <label htmlFor={`${ids.grantDuration}-ext`} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.newExpiryDate')}
               <input id={`${ids.grantDuration}-ext`} type="datetime-local" required value={extendExpiry} onChange={e => setExtendExpiry(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
@@ -740,8 +677,8 @@ export function GrantManagementPanel() {
               <input id={`${ids.grantReason}-ext`} type="text" required minLength={8} value={extendReason} onChange={e => setExtendReason(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <div className="flex gap-2 justify-end">
-              <button type="button" onClick={() => setExtending(null)} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--muted)]">{t('grantManagementPanel.cancel')}</button>
-              <button type="submit" disabled={busyGrantId === extending.grantId} className="px-4 py-1.5 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
+              <button type="button" disabled={extendSaving} aria-busy={extendSaving || undefined} onClick={requestCloseExtend} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--muted)] disabled:opacity-50">{t('grantManagementPanel.cancel')}</button>
+              <button type="submit" disabled={extendSaving} aria-busy={extendSaving || undefined} className="px-4 py-1.5 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{extendSaving ? t('grantManagementPanel.saving') : t('grantManagementPanel.extend')}</button>
             </div>
           </form>
         </div>
@@ -762,38 +699,12 @@ export function GrantManagementPanel() {
               <option value="none">{t('grantManagementPanel.takeAccessAwayFree')}</option>
             </select>
           </label>
-          <button type="submit" disabled={overrideBusy || !overrideEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{overrideBusy ? t('grantManagementPanel.saving') : t('grantManagementPanel.setPlan')}</button>
+          <button type="submit" disabled={overrideBusy || !overrideEmail} aria-busy={overrideBusy || undefined} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{overrideBusy ? t('grantManagementPanel.saving') : t('grantManagementPanel.setPlan')}</button>
         </form>
       </section>
 
       {/* B4: platform admin management */}
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-labelledby={ids.adminsTitle}>
-        <h2 id={ids.adminsTitle} className="text-sm font-bold text-[var(--text)]">{t('grantManagementPanel.platformAdmins')}</h2>
-        <form onSubmit={grantAdmin} className="flex flex-wrap gap-3 items-end">
-          <label htmlFor={ids.adminEmail} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('adminOperationsPanel.email')}
-            <input id={ids.adminEmail} type="email" required value={adminEmail} onChange={e => setAdminEmail(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
-          </label>
-          <button type="submit" disabled={adminBusy || !adminEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{adminBusy ? t('grantManagementPanel.saving') : t('grantManagementPanel.makeAdmin')}</button>
-        </form>
-        {loadingAdmins && <p className="text-xs text-[var(--muted)]">{t('grantManagementPanel.loadingPlatformAdmins')}</p>}
-        {!loadingAdmins && admins.length === 0 && <p className="text-xs text-[var(--muted)]">{t('grantManagementPanel.noPlatformAdminsRecordedYet')}</p>}
-        {admins.length > 0 && (
-          <ul aria-label={t('grantManagementPanel.platformAdmins')} className="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-[var(--panel)] text-xs">
-            {admins.map(admin => {
-              const isSelf = Boolean(currentUid && admin.uid === currentUid);
-              const labelEmail = admin.email || admin.uid;
-              return (
-                <li key={admin.uid} className="px-3 py-2 flex items-center justify-between gap-2">
-                  <span className="text-[var(--text)] font-medium"><bdi>{labelEmail}</bdi>{isSelf && <span className="ml-2 text-[var(--muted)]">{t('grantManagementPanel.you')}</span>}</span>
-                  {!isSelf && admin.email && (
-                    <button type="button" disabled={adminBusy} onClick={() => void revokeAdminByEmail(admin)} className="text-[var(--neg)] hover:underline disabled:opacity-50">{t('grantManagementPanel.remove')}<span className="sr-only"> {admin.email}</span></button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      <PlatformAdmins />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { categoryLine, linesOnAccount, waitsForAccount, whatEntriesAreFor } from '../../areas/accounting/domain/accountForEntry';
 import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import { currentLabelColumns } from '../../lib/currentLabelColumns';
 import { TransactionGridView } from './TransactionGridView';
@@ -38,7 +39,8 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { VirtualRowProps } from './TransactionGridShared';
-import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { accountChoices, accountVolumes } from '../../areas/reports/domain/entryLabels';
+import { useEntryLabels } from '../../areas/reports/ui/useEntryLabels';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -85,12 +87,13 @@ function useTransactionGridModel() {
   // "Create rule" from a row: future transactions with this description go to this row's account
   const onCreateRule = useCallback(async (tx: Transaction) => {
     if (!tx || !tx.description) return;
-    const accountId = tx.lines?.[0]?.accountId;
-    const accountName = tx.lines?.[0]?.accountName || 'Unassigned';
-    if (!accountId) {
-      toast.error(ledgerWords.t('transactionGrid.pickAccountTransactionFirstRule'));
+    // the account the entry was for: never its bank side, and none when it was for several
+    const chart = useLedgerStore.getState().accounts, line = categoryLine(tx, chart);
+    if (!line) {
+      toast.error(waitsForAccount(tx, chart) ? ledgerWords.t('transactionGrid.pickAccountTransactionFirstRule') : ledgerWords.t('transactionGridShared.entryHasNoSingleCategory'));
       return;
     }
+    const accountId = line.accountId, accountName = resolveAccountName(chart, accountId, line.accountName);
     const pattern = tx.description.trim();
     const saved = await saveRule({
       id: `rule_${Date.now()}_${tx.id.slice(-6)}`,
@@ -213,26 +216,15 @@ function useTransactionGridModel() {
   const { layout: columnLayout, hiddenColumns, toggleColumnVisibility, setColumnWidth, moveColumn, resetColumnLayout } = useTransactionColumnLayout();
   const show = (column: string) => !hiddenColumns.has(column);
 
+  const entryLabels = useEntryLabels();
+  // every line counts, not only the first: an entry shows under each account and each value it carries
   const columnFilterValues = useMemo(() => {
-    const categoriesSet = new Set<string>();
-    const projectsSet = new Set<string>();
-    const statusesSet = new Set<string>();
-
-    const filtered = safeTransactions.filter(isPostable);
-    const len = filtered.length;
-    for (let i = 0; i < len; i++) {
-      const t = filtered[i];
-      categoriesSet.add(resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName));
-      projectsSet.add(t.project || 'Global');
-      statusesSet.add(t.status || 'Active');
-    }
-
+    const listed = safeTransactions.filter(isPostable);
     return {
-      category: Array.from(categoriesSet).sort(byCodeUnit),
-      project: Array.from(projectsSet).sort(byCodeUnit),
-      status: Array.from(statusesSet).sort(byCodeUnit)
+      category: accountChoices(listed, accounts || []), project: entryLabels.project.choices(listed),
+      class: entryLabels.class.choices(listed), location: entryLabels.location.choices(listed),
     };
-  }, [safeTransactions, accounts]);
+  }, [safeTransactions, accounts, entryLabels]);
 
   const toggleColumnFilter = (column: string, value: string) => {
     const keyMap: Record<string, 'selectedCategories' | 'selectedProjects' | 'selectedClasses' | 'selectedLocations' | 'selectedStatuses'> = {
@@ -344,16 +336,7 @@ function useTransactionGridModel() {
 
   const onProjectClick = useCallback((projectName: string) => onFilterApplied({ ...filterCriteria, project: projectName }), [filterCriteria, onFilterApplied]);
 
-  const pivotData = useMemo(() => {
-    const groups: Record<string, { total: number, count: number }> = {};
-    smartFilteredTransactions.filter(isPostable).forEach(t => {
-      const key = resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName);
-      if (!groups[key]) groups[key] = { total: 0, count: 0 };
-      groups[key].total += baseAbsoluteTotal(t, baseCurrency);
-      groups[key].count += 1;
-    });
-    return Object.entries(groups).map(([name, data]) => ({ name, value: data.total, count: data.count })).sort((a, b) => b.value - a.value);
-  }, [smartFilteredTransactions, accounts, baseCurrency]);
+  const pivotData = useMemo(() => accountVolumes(smartFilteredTransactions.filter(isPostable), accounts, baseCurrency), [smartFilteredTransactions, accounts, baseCurrency]);
 
   const selectedTransactions = useMemo(() =>
     transactions.filter(t => selectedIds.has(t.id)),
@@ -368,7 +351,7 @@ function useTransactionGridModel() {
     const labelCols = currentLabelColumns();
     downloadCsv(`ledger_export_${getLocalDateISO()}.csv`,
       ['Date', 'Description', 'Category', 'Project', 'Amount', 'Currency', 'Status', enteredLabel, ...labelCols.headers],
-      transactionsWithBalance.map(t => [t.date, t.description, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || 'General', csvMoneyIn(baseCurrency)(signedCents(t)), baseCurrency || '', t.status, originText(t), ...labelCols.cells(t)]));
+      transactionsWithBalance.map(t => [t.date, t.description, whatEntriesAreFor(accounts).text(t), entryLabels.project.text(t) || 'General', csvMoneyIn(baseCurrency)(signedCents(t)), baseCurrency || '', t.status, originText(t), ...labelCols.cells(t)]));
     toast.success(words('transactionGrid.transactionsExported'));
   };
 
@@ -417,16 +400,15 @@ function useTransactionGridModel() {
       const tx = txMap.get(id);
       const targetAcc = accountNameMap.get(suggestion.accountName);
 
-      if (tx && targetAcc && (!tx.lines || tx.lines.length === 0 || tx.lines[0].accountName === 'Uncategorized' || tx.lines[0].accountName === 'Unassigned')) {
+      if (tx && targetAcc && (!tx.lines?.length || waitsForAccount(tx, accounts))) {
         const bankAcc = accounts.find(a => isCashAccount(a)) || accounts[0];
-        const updatedLines = tx.lines && tx.lines.length >= 2 ? [
-          { ...tx.lines[0], accountId: targetAcc.id, accountName: targetAcc.name, dimensions: suggestion.dimensions || tx.lines[0].dimensions },
-          ...tx.lines.slice(1)
-        ] : [
+        // the account goes on the side that waits for one, wherever it stands; where that is not clear the entry stays as it is
+        const updatedLines = tx.lines && tx.lines.length >= 2 ? linesOnAccount(tx, targetAcc, accounts)?.map((line, at) => (
+          suggestion.dimensions && line.accountId !== tx.lines[at].accountId ? { ...line, dimensions: suggestion.dimensions } : line)) : [
           { accountId: targetAcc.id, accountName: targetAcc.name, amountCents: Math.abs(tx.totalAmountCents), dimensions: suggestion.dimensions || undefined },
           { accountId: bankAcc?.id || accounts[0]?.id || '', accountName: bankAcc?.name || 'Main Checking', amountCents: -Math.abs(tx.totalAmountCents) }
         ];
-        planned.push({ id, lines: updatedLines as Transaction['lines'] });
+        if (updatedLines) planned.push({ id, lines: updatedLines as Transaction['lines'] });
       }
     });
 
@@ -476,6 +458,7 @@ function useTransactionGridModel() {
     onUpdate: canWrite ? onUpdate : undefined,
     onCreateRule: canWrite ? onCreateRule : () => {},
     onProjectClick,
+    projectLabel: entryLabels.project,
     setSplittingTxId: canWrite ? setSplittingTxId : () => {},
     setFocusedCell,
     setEditingCell: canWrite ? setEditingCell : () => {},
@@ -513,6 +496,7 @@ function useTransactionGridModel() {
     onUpdate,
     onCreateRule,
     onProjectClick,
+    entryLabels,
     setSplittingTxId,
     setFocusedCell,
     setEditingCell,
@@ -532,7 +516,7 @@ function useTransactionGridModel() {
     return data.transactions[index]?.id || `idx-${index}`;
   }, []);
 
-  return { columnLayout, naturalColumnOrder, columnOrder, setColumnWidth, moveColumn, resetColumnLayout, formId, filterCriteria, onFilterApplied, onAction, txActions, onUpdate, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, focusedTxId, focusedTxMissing: Boolean(focusedTxId && !focusedTransaction), focusedTransaction, focusCurrent: current, directFocus, transactionHealth, transactionListCapped, editingDetailsTx, setEditingDetailsTx, isReverseModeModal, setIsReverseModeModal, lockDate, selectedIds, setSelectedIds, toggleSelectAll, parsingQueue, setParsingQueue, splittingTxId, setSplittingTxId, accounts, projects, dragActive, sortConfig, handleSort, splittingTransaction, activeView, transactionsWithBalance, stats, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, hiddenColumns, show, toggleColumnVisibility, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, selectedTransactions, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy, handleDrag, handleDrop, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell };
+  return { entryLabels, columnLayout, naturalColumnOrder, columnOrder, setColumnWidth, moveColumn, resetColumnLayout, formId, filterCriteria, onFilterApplied, onAction, txActions, onUpdate, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, focusedTxId, focusedTxMissing: Boolean(focusedTxId && !focusedTransaction), focusedTransaction, focusCurrent: current, directFocus, transactionHealth, transactionListCapped, editingDetailsTx, setEditingDetailsTx, isReverseModeModal, setIsReverseModeModal, lockDate, selectedIds, setSelectedIds, toggleSelectAll, parsingQueue, setParsingQueue, splittingTxId, setSplittingTxId, accounts, projects, dragActive, sortConfig, handleSort, splittingTransaction, activeView, transactionsWithBalance, stats, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, hiddenColumns, show, toggleColumnVisibility, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, selectedTransactions, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy, handleDrag, handleDrop, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell };
 }
 
 export type TransactionGridModel = ReturnType<typeof useTransactionGridModel>;

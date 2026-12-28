@@ -78,7 +78,7 @@ export default function MergePartyDialog({ side, party, onClose }: MergePartyDia
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('mergePartyDialog.mergeDuplicateInto', { name: party.name })}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('mergePartyDialog.closeMerge')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} aria-label={t('mergePartyDialog.closeMerge')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -108,7 +108,7 @@ export default function MergePartyDialog({ side, party, onClose }: MergePartyDia
           )}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('mergePartyDialog.cancel')}</button>
-            <button type="button" disabled={!chosen || saving || (different && !sameBusiness)} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-50">
+            <button type="button" disabled={!chosen || saving || (different && !sameBusiness)} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('mergePartyDialog.merging') : t('mergePartyDialog.merge')}
             </button>
           </div>

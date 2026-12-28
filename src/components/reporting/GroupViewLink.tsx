@@ -27,7 +27,7 @@ export function GroupViewLink({ startDate, endDate, basis = 'accrual', labelFilt
       type="button"
       title={changes.length ? changes.map(c => c.why).join(' ') : undefined}
       onClick={() => useUIStore.getState().openGroupSummary({ startDate, endDate })}
-      className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] underline-offset-2 hover:underline"
+      className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] underline-offset-2 link-affordance"
     >
       <FolderTree aria-hidden="true" size={14} />
       {changes.length ? `${base} (${changes.map(c => c.short).join(', ')})` : base}

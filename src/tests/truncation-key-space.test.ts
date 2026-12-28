@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { sourceFilesForLegacyRoots } from '../../scripts/source-sets.mjs';
 import { join } from 'node:path';
 import { LEDGER_COLLECTIONS, isCollectionCapped, anyCollectionCapped, ledgerKeyOfCollection, type LedgerKey } from '../lib/ledgerCollections';
 import { DATA_CHECKS, truncatedInputs } from '../lib/dataChecks';
@@ -20,11 +21,8 @@ import { DATA_CHECKS, truncatedInputs } from '../lib/dataChecks';
  * and this test fails if a file indexes the map with a store key again.
  */
 describe('Truncation key space: store keys vs database collection names', () => {
-  const files = (dir: string): string[] => readdirSync(dir).flatMap(name => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return files(path);
-    return /\.(ts|tsx)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name) ? [path] : [];
-  });
+  const files = (dir: string): string[] => sourceFilesForLegacyRoots(process.cwd(), [dir], { includeTests: true, includeGenerated: true, includeDeclarations: false })
+    .filter(file => /\.(ts|tsx)$/.test(file) && !/\.test\.(ts|tsx)$/.test(file));
 
   /** Catch direct access to a store key on the database-keyed truncation map. */
   const directlyReadsWrongTruncationKey = (source: string, key: string): boolean => {

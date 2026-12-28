@@ -77,6 +77,9 @@ export class MemoryDb {
 
   collection(name: string): MemoryCollection { return new MemoryCollection(this, name); }
 
+  /** There are no SQL tables here, so a search that runs over them finds none to look in. */
+  async tables(): Promise<Set<string>> { return new Set(); }
+
   async runTransaction<T>(handler: (tx: MemoryTransaction) => Promise<T>): Promise<T> {
     this.beforeTransaction?.();
     const tx = new MemoryTransaction(this);
@@ -250,6 +253,31 @@ export const workspaceId = 'ws-command-test';
 
 export function seedWorkspace(db: MemoryDb, id = workspaceId, fields: Record<string, unknown> = {}): void {
   db.seed(`workspaces/${id}`, { uid: owner.uid, members: [owner.uid], currency: 'USD', ...fields });
+}
+
+/** The books a draft document is prepared against (the A-185 harness): accounts, the customer, open tables. */
+export function seedBooks(db: MemoryDb, ws: string, currency?: string): void {
+  Object.assign(db, { tablesExist: async () => true });
+  if (currency) seedWorkspace(db, ws, { currency, defaultCurrency: currency });
+  else seedWorkspace(db, ws);
+  const accounts = [
+    { id: `${ws}_cash`, name: 'Cash & Cash Equivalents', type: 'asset', category: 'Cash & Cash Equivalents', code: '1000' },
+    { id: `${ws}_ar`, name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' },
+    { id: `${ws}_sales`, name: 'Sales Revenue', type: 'income', category: 'Revenue', code: '4000' },
+    { id: `${ws}_tax`, name: 'Sales Tax Payable', type: 'liability', category: 'Taxes', code: '2200' },
+  ];
+  for (const account of accounts) db.seed(`chartAccounts/${account.id}`, { workspaceId: ws, uid: owner.uid, balanceCents: 0, ...account });
+  db.seed(`customers/${ws}_c1`, { id: `${ws}_c1`, workspaceId: ws, uid: owner.uid, name: 'Bright Side Co' });
+}
+
+/** Serialize commits the way PostgreSQL's SERIALIZABLE isolation does: transactions run one at a time. */
+export class SerialDb extends MemoryDb {
+  private tail: Promise<unknown> = Promise.resolve();
+  override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
+    const next = this.tail.then(() => super.runTransaction(handler));
+    this.tail = next.catch(() => undefined);
+    return next as Promise<T>;
+  }
 }
 
 export function fakeRequest(user: RequestUser, body: unknown, operationId?: string): Request {

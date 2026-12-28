@@ -13,6 +13,7 @@ import { RangeReportSourceNote } from './RangeReportSourceNote';
 import { useServerItemGroupMargin } from '../../hooks/useServerProfitability';
 import { useReportText, fill } from './useReportText';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { monthTitle } from '../../lib/monthTitle';
 
 const pctText = (value: number | null) => (value === null ? '—' : `${value.toFixed(1)}%`);
 
@@ -64,7 +65,7 @@ export default function GrossMarginByItemGroupReportView() {
           {[thisYear - 2, thisYear - 1, thisYear, thisYear + 1].map(y => <option key={y} value={y}>{y}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!complete || !report.rows.length}
+      <button type="button" className="btn-tonal" disabled={!complete || !report.rows.length}
         onClick={() => downloadCsv('gross-margin-by-item-group', groupMarginCsvHeaders(report.months), groupMarginCsvRows(report.rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
@@ -93,7 +94,7 @@ export default function GrossMarginByItemGroupReportView() {
         {report.months.map(month => <td key={month}>{pctText(report.totals.find(c => c.month === month)?.marginPct ?? null)}</td>)}
         <td>{formatCurrency(sales, home)}</td><td>{formatCurrency(margin, home)}</td><td>{pctText(sales > 0 ? margin / sales * 100 : null)}</td>
       </tr>} />}
-    {selected && detail && <p role="status"><bdi>{groupName(detail.group)}</bdi> · <bdi>{selected.month}</bdi>: {monthDetail(selected)}</p>}
+    {selected && detail && <p role="status"><bdi>{groupName(detail.group)}</bdi> · <bdi>{monthTitle(selected.month)}</bdi>: {monthDetail(selected)}</p>}
     {complete && !report.rows.length && <p role="status">{reportText('r.no-issued-invoice-lines-fall-in', 'No issued invoice lines fall in')} {year}.</p>}
 
     <p className="text-xs text-[var(--muted)]">

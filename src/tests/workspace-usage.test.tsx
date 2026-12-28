@@ -43,7 +43,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
 
   after(async () => {
     server?.close();
-    for (const table of ['transactions', 'quotaMeters', 'projects', 'payments', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    for (const table of ['transactions', 'quotaMeters', 'projects', 'payments', 'agentGrants', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1 or id like $1 || '_%'`, [ws]);
     await db.terminate();
   });
 
@@ -71,8 +71,21 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
       // SBX-2 Part 7: this month's assistant use against the growth plan's allowance
       assistant: { month: new Date().toISOString().slice(0, 7), turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, costCents: 0, unpricedTurns: 0, failedToday: 0, limits: { modelTurns: null, costCents: 500 },
         credits: aiCreditBalance({ plan: 'growth' }, 0) },
+      connectedApps: { apps: 0, requests: 0, proposals: 0 },
     });
     assert.equal((await get('stranger')).status, 403);
+  });
+
+  test('D14: what connected apps did today is counted apart from the assistant’s own cost', async () => {
+    const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+    const grant = (id: string, status: string, usage: object, workspaceId = ws) => db.collection('agentGrants').doc(`${ws}_${id}`).set({ workspaceId, status, usage });
+    await grant('a', 'active', { day: day(0), requests: 40, evidence: 0, proposals: 3 });
+    await grant('b', 'revoked', { day: day(0), requests: 2, evidence: 0, proposals: 1 });
+    await grant('c', 'active', { day: day(1), requests: 900, evidence: 0, proposals: 20 });
+    await grant('d', 'active', { day: day(0), requests: 7, evidence: 0, proposals: 7 }, `${ws}_other`);
+    const usage = (await (await fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': 'view-1' } })).json() as { usage: { connectedApps: object; assistant: { modelTurns: number; costCents: number } } }).usage;
+    assert.deepEqual(usage.connectedApps, { apps: 2, requests: 42, proposals: 4 }, 'today, these books, also the connection revoked today');
+    assert.deepEqual([usage.assistant.modelTurns, usage.assistant.costCents], [0, 0], 'none of it is Flo’s cost');
   });
 
   test('payments recorded by hand are not online payments, and unlike currencies are never added up', async () => {
@@ -150,6 +163,7 @@ describe('Settings → Billing: usage', () => {
         paymentVolumeCents: { used: 200_000, limit: 1_000_000, currency: 'USD', uncounted: 0, platformFeeBps: 50 },
         seats: { used: 1, limit: 1 },
         storageMb: { used: 410, limit: 500 },
+        connectedApps: { apps: 2, requests: 1042, proposals: 4 },
       },
     });
     render(<UsagePanel />);
@@ -164,6 +178,7 @@ describe('Settings → Billing: usage', () => {
     assert.equal(screen.queryByText(/new companies are refused/), null);
     assert.equal(screen.queryByText(/new people with access are refused/), null);
     assert.ok(screen.getByText('Near the displayed reference value.'), 'storage at 82%');
+    assert.ok(screen.getByText(/Connected apps today: apps 2, requests 1,042, drafts 4\..*none of your AI credits/));
   });
 
   test('passing the plan amount for online payments is a calm notice, in the books\' own currency', async () => {
@@ -209,7 +224,7 @@ describe('Settings → Billing: usage', () => {
       assistant: { month: '2026-11', turns: 10, modelTurns: 5, costCents: 100, limits: { modelTurns: 1000, costCents: 500 },
         credits: { included: 5000, granted: 1000, used: 1200, left: 4800, resetsOn: '2026-12-01', unlimited: false } } } });
     render(<UsagePanel />);
-    await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset 2026-12-01)')));
+    await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset Dec 01, 2026)')));
     assert.ok(screen.getByText('1,200 credits of 6,000 credits'));
     assert.equal(screen.queryByText('Assistant AI cost (this month)'), null);
   });
@@ -220,7 +235,7 @@ describe('Settings → Billing: usage', () => {
       assistant: { month: '2026-11', turns: 10, modelTurns: 5, costCents: 100, limits: { modelTurns: 1000, costCents: 500 },
         credits: { included: 5000, granted: 0, used: 4999.6, left: 0, resetsOn: '2026-12-01', unlimited: false } } } });
     render(<UsagePanel />);
-    await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset 2026-12-01)')));
+    await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset Dec 01, 2026)')));
     assert.ok(!screen.queryAllByRole('alert').some(a => /AI limit for this month is reached/.test(a.textContent || '')));
   });
 
@@ -230,7 +245,7 @@ describe('Settings → Billing: usage', () => {
       tester: true, hasSubscription: true, paymentStatus: 'active', unlimited: true, seats: { used: 1, limit: 10 }, storageMb: { used: 0, limit: 500 },
       assistant: { month: '2026-11', turns: 10, modelTurns: 20, costCents: 4, limits: { modelTurns: 50, costCents: 25 } } } });
     render(<UsagePanel />);
-    await waitFor(() => assert.ok(screen.getByText(/Access policy: platform grant \(tester access\).*through 2027-06-30/)));
+    await waitFor(() => assert.ok(screen.getByText(/Access policy: platform grant \(tester access\).*through Jun 30, 2027/)));
     assert.ok(screen.getByRole('note').textContent?.includes('do not cancel it or stop its charges'));
     assert.ok(screen.getByText('Assistant answers using AI (this month)'));
     assert.ok(screen.queryByText(/no limits apply to this workspace/i) === null, 'tester AI safety limits are not hidden by the complimentary access notice');

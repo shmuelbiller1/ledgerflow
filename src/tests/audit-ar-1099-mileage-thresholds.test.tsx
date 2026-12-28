@@ -12,7 +12,7 @@ import Us1099PreviewReportView from '../components/reporting/Us1099PreviewReport
 import Vendor1099ReadinessReportView from '../components/reporting/Vendor1099ReadinessReportView';
 import { build1099Preview, threshold1099Cents } from '../lib/tax/us1099Preview';
 import { mileageRateOn } from '../lib/tax/usMileageRates';
-import { contractorsToReport, necThresholdCents } from '../lib/payRunPosting';
+import { contractorsToReport, necThresholdCents } from '../areas/payroll/domain/payRunPosting';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
@@ -115,6 +115,6 @@ test('TY1: the production readiness screen accepts sourced 2027 and pauses 2028'
   assert.equal(screen.queryByTestId('stale-tax-tables'), null);
   assert.match(document.body.textContent || '', /Threshold for 2027:.*2,100/);
   fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2028' } });
-  assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /2027-12-31.*2028-01-01/);
+  assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /Dec 31, 2027.*Jan 01, 2028/);
   assert.doesNotMatch(document.body.textContent || '', /Threshold for 2028:/);
 });

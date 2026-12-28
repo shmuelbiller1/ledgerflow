@@ -1,10 +1,13 @@
+import { whatEntriesAreFor } from '../../areas/accounting/domain/accountForEntry';
+import { commonWords } from '../../locales/areas/common';
+
 import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import { EntryOriginSelect } from './EntryOriginSelect';
 import { currentLabelColumns } from '../../lib/currentLabelColumns';
 import { useDialog } from '../../hooks/useDialog';
 
 
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { Plus, Check, Layers, X, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -14,7 +17,7 @@ import { columnLabel } from '../../lib/columnLayout';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 
-import { cn, resolveAccountName, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 
 import SavedViewsBar from '../ui/SavedViewsBar';
@@ -32,23 +35,36 @@ import { screenLocale } from '../../lib/monthTitle';
 const COMMAND_CENTER_KEYS = 'Ctrl K';
 export function TransactionGridToolbar({ model }: { model: TransactionGridModel }) {
  useArea(ledgerWords); // the column names: drawn again when their language arrives
- const { columnLayout, setColumnWidth, moveColumn, resetColumnLayout, formId, onAction, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, selectedIds, setSelectedIds, toggleSelectAll, accounts, activeView, transactionsWithBalance, stats, totalBalancedSum, activeFilterColumn, setActiveFilterColumn, hiddenColumns, toggleColumnVisibility, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy } = model;
+ const { entryLabels, columnLayout, setColumnWidth, moveColumn, resetColumnLayout, formId, onAction, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, selectedIds, setSelectedIds, toggleSelectAll, accounts, activeView, transactionsWithBalance, stats, totalBalancedSum, activeFilterColumn, setActiveFilterColumn, hiddenColumns, toggleColumnVisibility, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy } = model;
 
  const [moreOpen, setMoreOpen] = useState(false);
  const journalText = useScreenText(JOURNAL_TOOLBAR_TEXT);
  const { originText, label: enteredLabel } = useEntryOriginText();
  const bookCurrency = useBookCurrency();
  const canWrite = useCurrentRole() !== 'viewer';
- // the More menu gets the shared overlay lifecycle: focus moves in, Tab stays inside, Escape closes, focus returns
+ // the More menu and Columns panel get the shared overlay lifecycle: focus moves in, Escape closes, focus returns
  const { dialogProps: { ref: moreRef } } = useDialog<HTMLDivElement>(() => setMoreOpen(false), moreOpen);
+ const columnsOpen = activeFilterColumn === 'visibility';
+ const { dialogProps: columnsDialogProps, titleId: columnsTitleId } = useDialog<HTMLDivElement>(() => setActiveFilterColumn(null), columnsOpen);
+ const moreMenuId = `${formId}-more-menu`;
+ const columnsPanelId = `${formId}-columns-panel`;
  const btn = "min-h-11 md:min-h-0 md:h-9 px-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)] shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-wait";
- const menuItem = "w-full text-left px-3 py-2 text-sm rounded-md hover:bg-[var(--ink)] flex items-center justify-between gap-3 disabled:opacity-50 disabled:cursor-wait";
+ const menuItem = "w-full min-h-11 text-start px-3 py-2 text-sm rounded-lg hover:bg-[var(--ink)] flex items-center justify-between gap-3 disabled:opacity-50 disabled:cursor-wait";
+ const onMoreMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+   const items = Array.from(moreRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)') ?? []);
+   if (!items.length) return;
+   event.preventDefault();
+   const at = items.indexOf(document.activeElement as HTMLButtonElement);
+   const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : event.key === 'ArrowDown' ? (at < 0 ? 0 : (at + 1) % items.length) : (at <= 0 ? items.length - 1 : at - 1);
+   items[next].focus();
+ };
  const exportCsv = () => {
    // EU-E9: one column per label, after the fixed ones
    const labelCols = currentLabelColumns();
    downloadCsv(`${BRAND.fileSlug}_transactions_${getLocalDateISO()}.csv`,
      ['Date', 'Description', 'Amount', 'Currency', 'Account', 'Project', 'Notes', enteredLabel, ...labelCols.headers],
-     transactionsWithBalance.map(t => [t.date, t.description, csvMoneyIn(bookCurrency)(signedCents(t)), bookCurrency, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || '', t.notes || '', originText(t), ...labelCols.cells(t)]));
+     transactionsWithBalance.map(t => [t.date, t.description, csvMoneyIn(bookCurrency)(signedCents(t)), bookCurrency, whatEntriesAreFor(accounts).text(t), entryLabels.project.text(t), t.notes || '', originText(t), ...labelCols.cells(t)]));
    toast.success(journalText('journal.exported', 'Transactions exported to CSV.'));
  };
  return (<div className="px-4 py-2.5 border-b border-[var(--line)] bg-[var(--surface)] space-y-2">
@@ -70,38 +86,40 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
           {totalBalancedSum === 0 && transactionsWithBalance.length > 0 && <span data-testid="books-balanced" className="whitespace-nowrap font-semibold text-[var(--pos)]">{journalText('journal.balanced', 'Balanced')}</span>}
         </div>
         <div className="relative shrink-0">
-          <button type="button" onClick={() => setActiveFilterColumn(activeFilterColumn === 'visibility' ? null : 'visibility')} aria-expanded={activeFilterColumn === 'visibility'} aria-label={journalText('journal.columns', 'Columns')} title={journalText('journal.columns', 'Columns')} className={btn}>
+          <button type="button" onClick={() => setActiveFilterColumn(activeFilterColumn === 'visibility' ? null : 'visibility')} aria-expanded={activeFilterColumn === 'visibility'} aria-haspopup="dialog" aria-controls={columnsPanelId} aria-label={journalText('journal.columns', 'Columns')} title={journalText('journal.columns', 'Columns')} className={btn}>
             <Layers aria-hidden="true" size={14} /> <span className="hidden 2xl:inline">{journalText('journal.columns', 'Columns')}</span>
           </button>
           {activeFilterColumn === 'visibility' && (
-            <div className="fixed inset-x-4 top-24 md:absolute md:inset-x-auto md:top-full md:mt-1 md:right-0 z-[150] md:w-[26rem] max-h-[70vh] overflow-y-auto bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-lg p-3">
-              <p className="text-xs font-semibold text-[var(--muted)] mb-2">{journalText('journal.visibleColumns', 'Visible columns')}</p>
-              <div className="space-y-1">
-                {[...OPTIONAL_COLUMNS.map(id => ({ id: id as string, label: columnLabel(id) })), ...(columnLayout.own ?? [])].map(({ id: col, label }) => (
-                  <label htmlFor={`${formId}-column-${col}`} key={col} className="flex items-center gap-2 p-1.5 hover:bg-[var(--ink)] rounded-lg cursor-pointer">
-                    <input id={`${formId}-column-${col}`} type="checkbox" checked={!hiddenColumns.has(col)} onChange={() => toggleColumnVisibility(col)} className="w-3.5 h-3.5" />
-                    <span dir="auto" className="text-xs text-[var(--text)]">{label}</span>
-                  </label>
-                ))}
+            <div {...columnsDialogProps} id={columnsPanelId} className="fixed inset-x-4 top-24 md:absolute md:inset-x-auto md:top-full md:mt-1 md:end-0 z-[150] md:w-[26rem] max-h-[70vh] bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-lg p-3">
+              <div role="region" aria-label={journalText('journal.columns', 'Columns')} tabIndex={0} className="max-h-[65vh] overflow-y-auto">
+                <h2 id={columnsTitleId} className="text-xs font-semibold text-[var(--muted)] mb-2">{journalText('journal.visibleColumns', 'Visible columns')}</h2>
+                <div className="space-y-1">
+                  {[...OPTIONAL_COLUMNS.map(id => ({ id: id as string, label: columnLabel(id) })), ...(columnLayout.own ?? [])].map(({ id: col, label }) => (
+                    <label htmlFor={`${formId}-column-${col}`} key={col} className="flex items-center gap-2 p-1.5 hover:bg-[var(--ink)] rounded-lg cursor-pointer">
+                      <input id={`${formId}-column-${col}`} type="checkbox" checked={!hiddenColumns.has(col)} onChange={() => toggleColumnVisibility(col)} className="w-3.5 h-3.5" />
+                      <span dir="auto" className="text-xs text-[var(--text)]">{label}</span>
+                    </label>
+                  ))}
+                </div>
+                <TransactionColumnLayoutControls layout={columnLayout} setWidth={setColumnWidth} move={moveColumn} reset={resetColumnLayout} />
               </div>
-              <TransactionColumnLayoutControls layout={columnLayout} setWidth={setColumnWidth} move={moveColumn} reset={resetColumnLayout} />
             </div>
           )}
         </div>
         <div className="relative shrink-0">
-          <button type="button" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen} aria-haspopup="menu" className={btn}>
+          <button type="button" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen} aria-haspopup="menu" aria-controls={moreMenuId} className={btn}>
             <MoreHorizontal aria-hidden="true" size={14} /> {journalText('journal.more', 'More')}
           </button>
           {moreOpen && (
-            <div ref={moreRef} role="menu" tabIndex={-1} aria-label={journalText('journal.moreActions', 'More actions')} className="absolute top-full mt-1 right-0 z-[150] w-60 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-lg p-1.5">
+            <div ref={moreRef} id={moreMenuId} onKeyDown={onMoreMenuKeyDown} role="menu" tabIndex={-1} aria-label={journalText('journal.moreActions', 'More actions')} className="absolute top-full mt-1 end-0 z-[150] w-60 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-lg p-1.5">
               <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); exportCsv(); }}>{journalText('journal.exportCsv', 'Export CSV')}</button>
               <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); handleExportCSV(); }}>{journalText('journal.exportAll', 'Export with all columns')}</button>
-              {canWrite && <button type="button" role="menuitem" className={menuItem} disabled={bulkBusy} onClick={() => { setMoreOpen(false); handleBulkSweep(); }}>{journalText('journal.suggest', 'Suggest categories')}</button>}
-              <div className="my-1 border-t border-[var(--line)]" />
-              <button type="button" role="menuitemcheckbox" aria-checked={viewMode === 'pivot'} className={`${menuItem} option-state min-h-11`} onClick={() => { setViewMode(viewMode === 'pivot' ? 'grid' : 'pivot'); setMoreOpen(false); }}>{journalText('journal.pivot', 'Pivot table')} {viewMode === 'pivot' && <Check aria-hidden="true" size={14} />}</button>
-              <button type="button" role="menuitemcheckbox" aria-checked={isCompactMode} className={`${menuItem} option-state min-h-11`} onClick={() => setCompactMode(!isCompactMode)}>{journalText('journal.compact', 'Compact rows')} {isCompactMode && <Check aria-hidden="true" size={14} />}</button>
-              <button type="button" role="menuitemcheckbox" aria-checked={isProMode} className={`${menuItem} option-state min-h-11`} onClick={() => setProMode(!isProMode)}>{journalText('journal.detail', 'More detail per row')} {isProMode && <Check aria-hidden="true" size={14} />}</button>
-              <div className="my-1 border-t border-[var(--line)]" />
+              {canWrite && <button type="button" role="menuitem" className={menuItem} disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => { setMoreOpen(false); handleBulkSweep(); }} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.suggest', 'Suggest categories')}</button>}
+              <div role="separator" className="my-1 border-t border-[var(--line)]" />
+              <button type="button" role="menuitemcheckbox" aria-checked={viewMode === 'pivot'} className={`${menuItem} option-state`} onClick={() => setViewMode(viewMode === 'pivot' ? 'grid' : 'pivot')}>{journalText('journal.pivot', 'Pivot table')} {viewMode === 'pivot' && <Check aria-hidden="true" size={14} />}</button>
+              <button type="button" role="menuitemcheckbox" aria-checked={isCompactMode} className={`${menuItem} option-state`} onClick={() => setCompactMode(!isCompactMode)}>{journalText('journal.compact', 'Compact rows')} {isCompactMode && <Check aria-hidden="true" size={14} />}</button>
+              <button type="button" role="menuitemcheckbox" aria-checked={isProMode} className={`${menuItem} option-state`} onClick={() => setProMode(!isProMode)}>{journalText('journal.detail', 'More detail per row')} {isProMode && <Check aria-hidden="true" size={14} />}</button>
+              <div role="separator" className="my-1 border-t border-[var(--line)]" />
               <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); onAction?.('open-command-center'); }}>{journalText('journal.commandCenter', 'Command center')} <kbd className="text-xs text-[var(--muted)]">{COMMAND_CENTER_KEYS}</kbd></button>
             </div>
           )}
@@ -121,13 +139,13 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
         <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg">
           <span className="text-xs font-semibold text-[var(--text)] px-2">{journalText('journal.selected', '{count} selected', { count: selectedIds.size })}</span>
           <button type="button" onClick={toggleSelectAll} className={btn}>{selectedIds.size === transactionsWithBalance.length ? journalText('journal.clearAll', 'Clear all') : journalText('journal.selectAll', 'Select all')}</button>
-          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ isLocked: true })} className={btn}>{journalText('journal.lock', 'Lock')}</button>
-          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ isLocked: false })} className={btn}>{journalText('journal.unlock', 'Unlock')}</button>
-          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ status: 'approved' })} className={btn}>{journalText('journal.approve', 'Approve')}</button>
-          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ status: 'flagged' })} className={btn}>{journalText('journal.flag', 'Flag')}</button>
-          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ status: 'void' })} className={cn(btn, 'text-[var(--neg)]')}>{journalText('journal.void', 'Void')}</button>
+          <button type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => handleBulkUpdate({ isLocked: true })} className={btn} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.lock', 'Lock')}</button>
+          <button type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => handleBulkUpdate({ isLocked: false })} className={btn} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.unlock', 'Unlock')}</button>
+          <button type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => handleBulkUpdate({ status: 'approved' })} className={btn} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.approve', 'Approve')}</button>
+          <button type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => handleBulkUpdate({ status: 'flagged' })} className={btn} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.flag', 'Flag')}</button>
+          <button type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => handleBulkUpdate({ status: 'void' })} className={cn(btn, 'text-[var(--neg)]')} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.void', 'Void')}</button>
           <div className="flex-1" />
-          <button type="button" aria-label={journalText('journal.clearSelection', 'Clear transaction selection')} onClick={() => setSelectedIds(new Set())} className="p-1.5 rounded hover:bg-black/5 text-[var(--muted)]"><X aria-hidden="true" size={14} /></button>
+          <button type="button" aria-label={journalText('journal.clearSelection', 'Clear transaction selection')} onClick={() => setSelectedIds(new Set())} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg hover:bg-[var(--elevated)] text-[var(--muted)]"><X aria-hidden="true" size={14} /></button>
         </div>
       )}
     </div>);

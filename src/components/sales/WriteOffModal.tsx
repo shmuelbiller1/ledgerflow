@@ -75,12 +75,12 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
               <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">
                 {t('writeOffModal.badDebtWriteOff')}
               </h2>
-              <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
+              <p className="text-xs text-[var(--text)]">
                 {t('writeOffModal.invoice', { number: invoice.number || invoice.id })}
               </p>
             </div>
           </div>
-          <button type="button" onClick={guardedClose} aria-label={t('customerTaxCertificatesButton.close')} className="text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
+          <button type="button" onClick={guardedClose} aria-label={t('customerTaxCertificatesButton.close')} className="dialog-close text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -132,7 +132,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
             />
           </div>
 
-          <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
+          <p className="text-xs text-[var(--text)]">
             {t('writeOffModal.debitsBadDebtExpenseAccount')}
           </p>
 
@@ -147,7 +147,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
             <button
               type="submit"
               disabled={isSubmitting || !badDebtAccountId}
-              className="px-4 py-2 text-sm font-semibold bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] rounded-lg disabled:opacity-50"
+              className="px-4 py-2 text-sm font-semibold bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] rounded-lg disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]"
             >
               {isSubmitting ? t('writeOffModal.writingOff') : t('writeOffModal.confirmBadDebtWriteOff')}
             </button>

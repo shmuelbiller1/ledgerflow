@@ -33,11 +33,14 @@ export const supportTicketInput = z.object({
   /** the id the screen minted, so a retry answers the ticket it already opened instead of a second one */
   id: idSchema,
   subject: text(200).min(1),
-  body: text(5000).min(1),
+  /** 5,000 characters of the person's own, and the few lines the form puts above them (kind, screen, version) */
+  body: text(6000).min(1),
   priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(),
   /** the diagnostics a crash report carries, when the person asked to include them */
   errorDiagnostics: optionalDict,
   errorLogId: text(200).optional(),
+  /** the person found the answer before sending: kept as resolved, so nobody has to answer it */
+  solved: z.literal(true).optional(),
 }).strict();
 
 export const supportMessageInput = z.object({
@@ -92,14 +95,14 @@ export const supportTicketCommand: CommandDefinition<typeof supportTicketInput, 
       workspaceId: ctx.workspaceId,
       uid: ctx.actor,
       subject: input.subject,
-      status: 'open',
+      status: input.solved ? 'resolved' : 'open',
       priority: input.priority || 'normal',
       createdAt: now,
       updatedAt: now,
       lastMessageAt: now,
       lastMessageBy: ctx.actor,
       unreadForUser: false,
-      unreadForAdmin: true,
+      unreadForAdmin: !input.solved,
       ...(input.errorDiagnostics ? { errorDiagnostics: input.errorDiagnostics } : {}),
       ...(input.errorLogId ? { errorLogId: input.errorLogId } : {}),
     });
@@ -127,7 +130,7 @@ export const supportTicketCommand: CommandDefinition<typeof supportTicketInput, 
     sentence: 'Open a support ticket with the message that describes the problem, in one step; do not use it to reply — support.message does that.',
     example: { id: 'feedback-1', subject: 'Feedback: Reports', body: 'The totals do not add up' },
     refusals: [
-      { code: 'INVALID_INPUT', when: 'There is no subject or no message, or the message is over 5000 characters.', next: 'Send a subject and a message of 1–5000 characters.' },
+      { code: 'INVALID_INPUT', when: 'There is no subject or no message, or the message is over 6000 characters.', next: 'Send a subject and a message of 1–6000 characters.' },
       { code: 'CONFLICT', when: 'That ticket id already belongs to another workspace.', next: 'Let the screen mint a fresh id and try again.' },
     ],
     next: [{ command: 'support.message', label: 'Add to the conversation' }],

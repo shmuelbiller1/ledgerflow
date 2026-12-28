@@ -6,9 +6,11 @@ import QRCode from 'qrcode';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { brandColor, LOGO_DATA_URL, MAX_LOGO_BYTES } from '../../lib/branding';
+import { companyNameOf, howToPayFor } from '../../lib/brandingConstants';
 import type { BrandedDocument, WorkspaceBranding } from '../../lib/branding';
 import { brandingForLabels, type BrandingProfiles } from '../../lib/entityBranding';
 import { documentEntityLabels } from '../../lib/tax/ilVatReturn';
+import type { LabelFamily } from '../../areas/accounting/domain/labelFamily';
 import { drawLine, placeOnPage, wrapText } from './pdfText';
 import { FRAME_FOOTER_SPACE, drawReportFooters, drawReportHeader } from './pdfFrame';
 import { documentLanguage, documentWords, type DocumentLanguage, type DocumentWords } from '../../lib/documentLanguage';
@@ -44,6 +46,11 @@ export interface PdfDocument {
   /** draft / void / paid … decides the watermark (Y-16) */
   status?: string;
   dueDate?: string;
+  /** an estimate's last day to say yes */
+  expiryDate?: string;
+  /** CC-03: an estimate's letter, and the extras it offers beside its lines */
+  coverLetter?: string;
+  optionalLines?: PdfLine[];
   paymentTerms?: string;
   customerName?: string;
   vendorName?: string;
@@ -79,7 +86,7 @@ export interface PdfDocument {
 
 export interface PdfWorkspace { name?: string; companyName?: string; currency?: string; timezone?: string; branding?: WorkspaceBranding;
   /** AUP-01: per-label overrides (workspace.brandingProfiles) and the label order they are looked up in */
-  brandingProfiles?: BrandingProfiles; dimensions?: Array<{ id?: string }>; /** #890: the books' VAT registration is printed */ taxProfiles?: { books?: TaxProfile } }
+  brandingProfiles?: BrandingProfiles; dimensions?: Array<{ id?: string }>; /** #890: the books' VAT registration is printed */ taxProfiles?: { family?: LabelFamily; books?: TaxProfile } }
 
 export interface PdfOptions {
   /** The invoice's public payment page; printed as a QR code on invoices. */
@@ -129,6 +136,11 @@ export interface PdfLayout {
   summary: Array<{ label: string; value: string; strong?: boolean }>;
   /** a by-entity statement's "not in this statement" lines, full width under the totals */
   entityNote?: string[];
+  noteHeading?: string;
+  /** a quote's words to the customer, above the lines */
+  letter?: string;
+  /** EASE P-16: on an invoice still owed */
+  howToPay?: { heading: string; lines: string[] };
   terms?: string;
   footer?: string;
   qrUrl?: string;
@@ -201,8 +213,12 @@ export function contactAddress(contact: unknown): { recipientAddress?: string } 
 export function labelBranding(doc: PdfDocument | null | undefined, workspace: PdfWorkspace | null | undefined) {
   return brandingForLabels(workspace?.branding || {}, workspace?.brandingProfiles,
     documentEntityLabels(doc || {}),
-    (workspace?.dimensions || []).map(d => String(d?.id || '')).filter(Boolean));
+    (workspace?.dimensions || []).map(d => String(d?.id || '')).filter(Boolean), workspace?.taxProfiles?.family);
 }
+
+/** The company a document comes from: its label's name when it has one. Without a document: the books' own. */
+export const documentCompany = (doc: unknown, workspace: unknown): string =>
+  companyNameOf(labelBranding(doc as PdfDocument, workspace as PdfWorkspace), workspace as PdfWorkspace);
 
 export function layoutDocumentPdf(
   type: PdfDocumentType,
@@ -226,8 +242,8 @@ export function layoutDocumentPdf(
   const totalCents = Number(doc.amountCents) || 0;
 
   const meta: Array<[string, string]> = [[words.number, clean(doc.number || doc.id || 'N/A', 60)], [words.date, clean(doc.date || getDateInTimezoneISO(new Date(), workspace?.timezone), 10)]];
-  if ((type === 'invoice' || type === 'estimate' || type === 'bill' || type === 'purchaseOrder') && doc.dueDate) {
-    meta.push([type === 'estimate' ? words.validUntil : type === 'purchaseOrder' ? words.deliverBy : words.due, clean(doc.dueDate, 10)]);
+  if ((type === 'invoice' || type === 'estimate' || type === 'bill' || type === 'purchaseOrder') && (doc.dueDate || (type === 'estimate' && doc.expiryDate))) {
+    meta.push([type === 'estimate' ? words.validUntil : type === 'purchaseOrder' ? words.deliverBy : words.due, clean(doc.dueDate || doc.expiryDate, 10)]);
   }
   if (type === 'statement' && doc.period) meta.push([words.period, `${clean(doc.period.startDate, 10)} – ${clean(doc.period.endDate, 10)}`]);
   if (type === 'statement' && doc.entity) meta.push([words.entity, clean(doc.entity.name, 120) || words.noEntityLabel]);
@@ -281,13 +297,20 @@ export function layoutDocumentPdf(
     if (cents(e.mixedLabelDocuments) > 0) entityNote.push(words.entityMixed(Math.trunc(cents(e.mixedLabelDocuments))));
   }
 
+  // CC-03: extras still open on a quote; an order has only what the customer took
+  if (type === 'estimate' && !salesOrder && Array.isArray(doc.optionalLines)) {
+    for (const extra of doc.optionalLines) entityNote.push(`${clean(extra.description || words.item, 300)}${Number(extra.quantity) === 1 ? '' : ` × ${extra.quantity}`} · ${money(Number(extra.amountCents) || 0)}`);
+  }
+
   // a sale receipt (K-03) is an invoice paid on the spot: titled as a receipt, nothing to pay
   const saleReceipt = type === 'invoice' && Boolean(doc.metadata?.saleReceipt);
   const qrWanted = type === 'invoice' && !saleReceipt && branding.showPaymentQr !== false && /^https?:\/\//.test(options.paymentUrl || '') && totalCents - depositCents > 0;
+  const owed = type === 'invoice' && !saleReceipt && !['paid', 'void', 'cancelled', 'rejected'].includes(String(doc.status || '')) && totalCents - depositCents > 0;
+  const pay = owed ? howToPayFor(branding, documentCurrency(doc, workspace)) : null;
   return {
     title: `${saleReceipt ? words.titles.saleReceipt : salesOrder ? words.titles.salesOrder : words.titles[type]}${options.copyMark ? ` · ${words.copyMark[options.copyMark]}` : ''}`,
     company: {
-      name: clean(workspace?.name || workspace?.companyName || `${BRAND_NAME} Workspace`, 120),
+      name: clean(companyNameOf(branding, workspace) || workspace?.companyName || `${BRAND_NAME} Workspace`, 120),
       addressLines: [
         ...splitTrimmedLines(clean(branding.address, 300)).slice(0, 5),
         ...sellerVatLines(workspace, doc.date).map(n => `${words.vatNumber} ${n}`),
@@ -300,7 +323,9 @@ export function layoutDocumentPdf(
     recipientAddressLines: splitTrimmedLines(clean((doc as { recipientAddress?: unknown }).recipientAddress || options.recipientAddress, 300)).slice(0, 5),
     rows,
     summary,
-    ...(entityNote.length ? { entityNote } : {}),
+    ...(type === 'estimate' && doc.coverLetter ? { letter: clean(doc.coverLetter, 4000) } : {}),
+    ...(entityNote.length ? { entityNote, noteHeading: type === 'estimate' ? words.optionalExtras : words.entityNoteHeading } : {}),
+    ...(pay ? { howToPay: { heading: words.howToPay(clean(doc.number, 60)), lines: [...splitTrimmedLines(clean(pay.text, 600)), ...(pay.link ? [pay.link] : [])] } } : {}),
     terms: clean(options.terms || (branding.terms as Partial<Record<PdfDocumentType, string>> | undefined)?.[type], 2000) || undefined,
     footer: clean(branding.footer, 300) || undefined,
     qrUrl: qrWanted ? options.paymentUrl : undefined,
@@ -414,6 +439,15 @@ export async function generateDocumentPdf(
     y += 26;
   };
   const newPage = () => { pdf.addPage(); y = PAGE.margin; };
+  if (layout.letter) {
+    pdf.font(body).fontSize(10); ink();
+    for (const line of wrapText(pdf, latin(layout.letter), RIGHT - PAGE.margin)) {
+      if (y + 13 > bottom) { newPage(); pdf.font(body).fontSize(10); ink(); }
+      text(line, PAGE.margin, y, RIGHT - PAGE.margin); y += 13;
+    }
+    y += 10;
+    if (y + 46 > bottom) newPage();
+  }
   tableHeader();
   pdf.font(body).fontSize(10);
   for (const row of layout.rows) {
@@ -464,13 +498,28 @@ export async function generateDocumentPdf(
     pdf.font(body).fontSize(9);
     const lines = layout.entityNote.flatMap(line => wrapText(pdf, latin(line), RIGHT - PAGE.margin));
     if (y + 26 > bottom) newPage();
-    pdf.font(bold).fontSize(9); ink(); text(layout.words.entityNoteHeading, PAGE.margin, y, 260); y += 14;
+    pdf.font(bold).fontSize(9); ink(); text(layout.noteHeading || layout.words.entityNoteHeading, PAGE.margin, y, 260); y += 14;
     pdf.font(body).fontSize(9); ink();
     for (const line of lines) {
       if (y + 12 > bottom) { newPage(); pdf.font(body).fontSize(9); ink(); }
       text(line, PAGE.margin, y, RIGHT - PAGE.margin); y += 12;
     }
     y += 8;
+  }
+
+  // --- how to pay
+  if (layout.howToPay) {
+    pdf.font(body).fontSize(10);
+    const lines = layout.howToPay.lines.flatMap(line => wrapText(pdf, latin(line), RIGHT - PAGE.margin));
+    // account numbers are not cut in two by a page's end
+    if (y + 16 + Math.min(lines.length, 20) * 13 > bottom) newPage();
+    pdf.font(bold).fontSize(10); ink(); text(layout.howToPay.heading, PAGE.margin, y, RIGHT - PAGE.margin); y += 16;
+    pdf.font(body).fontSize(10);
+    for (const line of lines) {
+      if (y + 13 > bottom) { newPage(); pdf.font(body).fontSize(10); ink(); }
+      text(line, PAGE.margin, y, RIGHT - PAGE.margin); y += 13;
+    }
+    y += 10;
   }
 
   // --- terms

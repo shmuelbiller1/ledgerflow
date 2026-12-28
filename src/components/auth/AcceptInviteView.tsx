@@ -67,7 +67,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
   }, [token]);
 
   const handleAcceptInvite = async () => {
-    if (!token) return;
+    if (!token || accepting) return;
 
     try {
       setAccepting(true);
@@ -171,10 +171,11 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
                   {fillNodes(t('acceptInviteView.youMustBeSignedAs'), { email: <span className="underline font-bold">{inviteDetails?.email}</span> })}
                 </p>
                 <button
+                  type="button"
                   onClick={() => {
                     if (setActiveTab) setActiveTab('auth' as unknown as string);
                   }}
-                  className="w-full py-2.5 bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] font-bold text-xs rounded-xl transition-all"
+                  className="btn-primary w-full"
                 >
                   {t('acceptInviteView.signCreateAccount')}
                 </button>
@@ -191,12 +192,14 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
               </div>
             ) : (
               <button
-                onClick={handleAcceptInvite}
+                type="button"
+                onClick={() => void handleAcceptInvite()}
                 disabled={accepting}
-                className="w-full py-3 btn-tonal font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer"
+                aria-busy={accepting || undefined}
+                className="btn-tonal w-full py-3 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer"
               >
                 {accepting ? (
-                  <RefreshCw size={16} className="animate-spin" />
+                  <><RefreshCw size={16} className="animate-spin" aria-hidden="true" /> <span>{t('acceptInviteView.joiningWorkspace')}</span></>
                 ) : (
                   <>
                     <UserCheck size={16} />

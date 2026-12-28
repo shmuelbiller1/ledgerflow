@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import type { BankStatementLine, ChartAccount } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -82,8 +84,8 @@ export function CreateFromBankLine({ line, accounts, onCreate }: {
           <input className={['input-field', field].filter(Boolean).join(' ')} value={labels} onChange={e => setLabels(e.target.value)} placeholder={words('createFromBankLine.commaSeparated')} />
         </label>
       </div>
-      <button type="button" disabled={busy || !accountId} onClick={submit}
-        className="self-end min-h-11 px-5 py-2.5 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 rounded-xl text-xs font-black uppercase tracking-[0.1em] transition-all cursor-pointer border border-white/10 hover:border-white/20 shadow-sm whitespace-nowrap disabled:opacity-50">
+      <button type="button" disabled={busy || !accountId} aria-busy={busy} onClick={submit}
+        className="btn-primary self-end whitespace-nowrap" title={busy ? commonWords.t('loading') : undefined}>
         {words('createFromBankLine.createEntry')}
       </button>
     </div>

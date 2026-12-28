@@ -22,5 +22,8 @@
   "registeredReportView.selectReportView": "Select a report to view.",
   "registeredReportView.cashBasis": "Cash basis",
   "registeredReportView.accrualBasis": "Accrual basis",
-  "registeredReportView.refresh": "Refresh"
+  "registeredReportView.refresh": "Refresh",
+  "registeredReportExplorer.books-overview.title": "How the books stand",
+  "registeredReportExplorer.open-invoices.title": "Unpaid invoices, one by one",
+  "registeredReportExplorer.open-bills.title": "Unpaid bills, one by one"
 }

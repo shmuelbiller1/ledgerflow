@@ -13,8 +13,9 @@ import { splitReportPeriods } from '../../lib/reportColumns';
 import { collection, getDocs, query, where } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import type { ChartAccount, Transaction } from '../../types';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { Labelled } from '../ui/Labelled';
+import AsyncButton from '../ui/AsyncButton';
 import DrillDownModal, { type ExplainRequest } from '../layout/DrillDownModal';
 import { isDebitNatureType } from '../../lib/accountUtils';
 import { RowTable } from '../ui/RowTable';
@@ -74,12 +75,12 @@ export default function BudgetActualReportView({ selectedYear = new Date().getFu
   }
   return <section aria-label={reportText('r.budget-vs-actual', 'Budget vs Actual')} className="space-y-4 p-4 max-w-full">
     <h2 className="text-xl font-bold">{reportText('r.budget-vs-actual', 'Budget vs Actual')}</h2>
-    <p>{reportText('r.posted-account-movement-for', 'Posted account movement for ')}{from} {reportText('r.through', 'through ')}{to}{reportText('r.difference-is-budget-less-actual-openings-are-ex', '. Difference is budget less actual; openings are excluded.')}</p>
+    <p>{reportText('r.posted-account-movement-for', 'Posted account movement for ')}{formatDate(from)} {reportText('r.through', 'through ')}{formatDate(to)}{reportText('r.difference-is-budget-less-actual-openings-are-ex', '. Difference is budget less actual; openings are excluded.')}</p>
     <p className="text-sm text-[var(--muted)]">{reportText('r.recurring-caps-are-spread-evenly-across-their-mo', 'Recurring caps are spread evenly across their months, with remainder cents in the final month. Partial months retain a full monthly cap. Credits reduce actuals; unsupported category/project or ambiguous account targets require an account budget.')}</p>
     <div className="flex flex-wrap gap-4">
       <Labelled label={reportText('r.budget', 'Budget')}><select className="input-field min-h-11" value={budget?.id || ''} onChange={event => setSelection(event.target.value)}>{budgets.filter(b => b.targetType === 'account').map(b => <option key={b.id} value={b.id}>{(b as SavedBudget).name || b.targetId} · {b.period}</option>)}</select></Labelled>
       <Labelled label={reportText('r.columns', 'Columns')}><select className="input-field min-h-11" value={mode} onChange={event => setMode(event.target.value as 'total' | 'months')}><option value="total">{reportText('r.total', 'Total')}</option><option value="months">{reportText('r.months', 'Months')}</option></select></Labelled>
-      {!guest && <button type="button" className="btn-tonal min-h-11" disabled={busyKey === key || !workspaceId} onClick={() => void load()}>{busyKey === key ? reportText('r.loading', 'Loading…') : reportText('r.load-refresh-full-history', 'Load / refresh full history')}</button>}
+      {!guest && <AsyncButton variant="secondary" loading={busyKey === key} loadingText={reportText('r.loading', 'Loading…')} disabled={!workspaceId} onClick={() => void load()}>{reportText('r.load-refresh-full-history', 'Load / refresh full history')}</AsyncButton>}
     </div>
     {!current && !activeServer && <p role="status">{guest ? reportText('r.guest-sample-figures-use-the-loaded-demonstratio', 'Guest sample: figures use the loaded demonstration records.') : reportText('r.provisional-loaded-records-may-be-incomplete-loa', 'Provisional: loaded records may be incomplete. Load full history before relying on these figures.')}</p>}
     {error?.key === key && <p role="alert">{error.message}</p>}

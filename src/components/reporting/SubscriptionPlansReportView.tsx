@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
+import { monthTitle } from '../../lib/monthTitle';
 import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { subscriptionPlans, subscriptionPlansCsvRows, SUBSCRIPTION_PLANS_CSV_HEADERS, type SubscriptionPlansReport } from '../../lib/subscriptionPlans';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
@@ -53,7 +54,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
   return <section aria-label={reportText('r.subscription-plans', 'Subscription plans')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.subscription-plans', 'Subscription plans')}</h2>
     <p className="text-sm text-[var(--muted)]">
-      {reportText('r.the-recurring-invoices-grouped-as-plans', 'The recurring invoices, grouped as plans:')} {report.window.from || '—'} {reportText('r.to-2', 'to')} {report.window.to || '—'}{reportText('r.the-monthly-value-normalises-each-plan-s-own-amo', '. The monthly value normalizes each plan\'s own amount to a month (quarterly ÷ 3, yearly ÷ 12, weekly × 52 ÷ 12, daily × 365.25 ÷ 12); weekly and daily plans are marked approximate because a month is not a whole number of weeks. Currencies are never added together — every total is per currency. Read-only: nothing here sends, posts or changes a plan.')}
+      {reportText('r.the-recurring-invoices-grouped-as-plans', 'The recurring invoices, grouped as plans:')} {formatDate(report.window.from) || '—'} {reportText('r.to-2', 'to')} {formatDate(report.window.to) || '—'}{reportText('r.the-monthly-value-normalises-each-plan-s-own-amo', '. The monthly value normalizes each plan\'s own amount to a month (quarterly ÷ 3, yearly ÷ 12, weekly × 52 ÷ 12, daily × 365.25 ÷ 12); weekly and daily plans are marked approximate because a month is not a whole number of weeks. Currencies are never added together — every total is per currency. Read-only: nothing here sends, posts or changes a plan.')}
     </p>
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
@@ -65,7 +66,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
           <option value="completed">{reportText('r.stopped', 'Stopped')}</option>
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('subscription-plans', SUBSCRIPTION_PLANS_CSV_HEADERS, subscriptionPlansCsvRows(report))} disabled={!report.rows.length}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" onClick={() => downloadCsv('subscription-plans', SUBSCRIPTION_PLANS_CSV_HEADERS, subscriptionPlansCsvRows(report))} disabled={!report.rows.length}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-recurring-rules', 'Loading recurring rules…')}</p>}
@@ -90,7 +91,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50"
-        caption={(<>{reportText('r.plans-in-the-window', 'Plans in the window')} {report.window.from || '—'} – {report.window.to || '—'}</>)}
+        caption={(<>{reportText('r.plans-in-the-window', 'Plans in the window')} {formatDate(report.window.from) || '—'} – {formatDate(report.window.to) || '—'}</>)}
         rows={rows}
         rowKey={row => row.planId}
         captionClassName=""
@@ -105,7 +106,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
           { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.amountCents, row.currency) },
           { header: reportText('r.per-month', 'Per month'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => (<>{formatCurrency(row.monthlyCents, row.currency)}{row.approximate ? ` ${reportText('r.approx', '(approx.)')}` : ''}</>) },
           { header: reportText('r.per-year', 'Per year'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.annualCents, row.currency) },
-          { header: reportText('r.next-occurrence', 'Next occurrence'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.nextOccurrence?.slice(0, 10) || '—' },
+          { header: reportText('r.next-occurrence', 'Next occurrence'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.nextOccurrence?.slice(0, 10)) || '—' },
           { header: reportText('r.drafts-generated', 'Drafts generated'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.generatedCount },
         ]}
       />
@@ -154,13 +155,13 @@ function MonthlyChart({ report }: { report: SubscriptionPlansReport }) {
         </select>
       </label>
     </div>
-    <svg role="img" aria-label={fill(reportText('r.mrr-chart-aria', 'Monthly value running each month in {currency}, from {from} to {to}'), { currency, from: report.months[0].month, to: report.months[report.months.length - 1].month })}
+    <svg role="img" aria-label={fill(reportText('r.mrr-chart-aria', 'Monthly value running each month in {currency}, from {from} to {to}'), { currency, from: monthTitle(report.months[0].month), to: monthTitle(report.months[report.months.length - 1].month) })}
       viewBox={`0 0 ${Math.max(report.months.length * 40, 120)} 160`} className="w-full max-w-[40rem] h-auto border border-[var(--line)] rounded bg-[var(--panel)]">
       {report.months.map((month, index) => {
         const barHeight = Math.round((chosen[index].cents / peak) * 100);
         return <g key={month.month}>
           <rect x={index * 40 + 8} y={130 - barHeight} width={24} height={barHeight} fill="currentColor" fillOpacity="0.75">
-            <title>{fill(reportText('r.mrr-bar-title', '{month}: {amount} a month, {plans} plans'), { month: month.month, amount: formatCurrency(chosen[index].cents, currency), plans: month.activePlans })}</title>
+            <title>{fill(reportText('r.mrr-bar-title', '{month}: {amount} a month, {plans} plans'), { month: monthTitle(month.month), amount: formatCurrency(chosen[index].cents, currency), plans: month.activePlans })}</title>
           </rect>
           <text x={index * 40 + 20} y={146} fontSize="9" textAnchor="middle" fill="currentColor">{month.month.slice(2)}</text>
           <text x={index * 40 + 20} y={122 - barHeight} fontSize="9" textAnchor="middle" fill="currentColor">{month.startedPlans ? `+${month.startedPlans}` : ''}{month.stoppedPlans ? ` −${month.stoppedPlans}` : ''}</text>

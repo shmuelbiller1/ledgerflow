@@ -50,6 +50,9 @@ date when a client version or flow is re-verified).
 - Reading the books (`books.read`, chosen by the owner): lists, single records, search and the full reports, through the
   same reader Flo uses, at most 1,000 rows an answer. Tax and identity numbers, bank details and payroll are never in an
   answer, long numbers inside typed text are cut, and none of them can be guessed through a filter, an order or a search.
+- How the books work: the first answer (`capabilities`, field `model`) says that every line carries a value of each label the
+  books keep, where a label goes in each action, and gives an example with these books' own labels. `by-label` and
+  `balance-sheet-by-label` are reports too. A new value of a label can be prepared; a new label is added by a person.
 - Preparing work (`drafts.prepare`, chosen by the owner): the app finds an action by plain words and sends up to 50 steps at
   once. They wait in one draft for each connection, marked with the app's name, until a person accepts, changes or drops
   each one. Left out: actions that need the person's second step, deleting and removing, payroll and employees, closing or

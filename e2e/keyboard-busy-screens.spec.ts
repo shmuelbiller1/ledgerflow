@@ -91,10 +91,10 @@ test('A-259 Banking: bank account list → Make deposit dialog → Escape → fo
   });
   await expect(page.getByRole('heading', { name: 'Bank Connections', exact: true })).toBeVisible();
   await expect(page.getByText('Operating Bank', { exact: true })).toBeVisible();
-  // The account card's own action takes focus and shows its ring…
-  const sync = page.getByRole('button', { name: 'Sync Feed', exact: true }).first();
-  await sync.focus();
-  await expect(sync).toBeFocused();
+  // An action of the header takes focus and shows its ring…
+  const moneyIn = page.getByRole('button', { name: 'Money in', exact: true });
+  await moneyIn.focus();
+  await expect(moneyIn).toBeFocused();
   // …and the deposit dialog (wired to the shared dialog contract by A-259) round-trips by keyboard.
   await keyboardRoundTrip(page, page.getByRole('button', { name: 'Make deposit', exact: true }), 'Make deposit', { tabs: 4 });
   expect(errors).toEqual([]);

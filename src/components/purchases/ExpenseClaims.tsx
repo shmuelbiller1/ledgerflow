@@ -7,7 +7,7 @@ import { useNewRecord } from '../../hooks/useNewRecord';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { keptWith } from '../../lib/formDrafts';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, formatDate, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { claimOf, claimProblem, decimalNumber, decisionProblem, isClaimDraft, mileageLine, mileagePlaces, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
 import { parseCorporateCardCsv, type CorporateCardImportResult } from '../../lib/corporateCardImport';
 import { mileageRateFor, perDiemRateFor, rateSuggestionText, COUNTRY_NAMES, type PerDiemRow, type RateCountry } from '../../lib/tax/expenseRateTables';
@@ -93,7 +93,7 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
           {t('expenseClaims.expenseClaims')} {waiting.length > 0 && <span className="text-[var(--muted)] font-normal">{t('expenseClaims.waiting', { count: waiting.length })}</span>}
         </h2>
         {canSubmit && (
-          <button type="button" onClick={() => setCreating(true)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline flex items-center gap-1">
+          <button type="button" onClick={() => setCreating(true)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance flex items-center gap-1">
             <Plus className="w-3.5 h-3.5" aria-hidden="true" /> {t('expenseClaims.newExpenseClaim')}
           </button>
         )}
@@ -142,7 +142,7 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
             {drafts.map(b => (
               <li key={b.id} className="py-2 text-sm flex flex-wrap items-center gap-3">
                 <span className="flex-1 min-w-0">
-                  <span className="font-semibold text-[var(--text)]">{t('expenseClaims.receiptFrom', { date: String(b.date || '').slice(0, 10) })}</span>
+                  <span className="font-semibold text-[var(--text)]">{t('expenseClaims.receiptFrom', { date: formatDate(String(b.date || '').slice(0, 10)) })}</span>
                   <span className="block text-xs text-[var(--muted)]">{t('expenseClaims.snappedPhoneNothingClaimedPosted')}</span>
                 </span>
                 <span className="font-mono font-bold">{formatCurrency(b.amountCents || 0, b.currency || currency)}</span>
@@ -345,7 +345,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{draft ? t('expenseClaims.whoPaidReceipt') : t('expenseClaims.newExpenseClaim')}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('expenseClaims.closeExpenseClaim')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
+          <button type="button" onClick={requestClose} aria-label={t('expenseClaims.closeExpenseClaim')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
         </div>
         {unfinished.banner}
         <div className="p-5 space-y-4 text-sm">
@@ -419,14 +419,14 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
                       </>
                     )}
                     <p className="text-xs text-[var(--muted)] flex-1 min-w-[12rem]" role="note">
-                      {l.kind === 'perDiem' && l.country === 'US' && gsa && l.locality.trim() && !findGsaLocality(gsa.read.localities, l.locality) ? t('expenseClaims.notLocalityImportedFyFile', { locality: l.locality.trim(), fiscalYear: gsa.read.fiscalYear }) : suggestionFor(l) ? rateSuggestionText(suggestionFor(l)!, date) : l.country ? t('expenseClaims.noTableRowTypeRate', { countryNames: COUNTRY_NAMES[l.country as RateCountry] || l.country, date }) : t('expenseClaims.chooseCountrySuggestDatedRate')}
+                      {l.kind === 'perDiem' && l.country === 'US' && gsa && l.locality.trim() && !findGsaLocality(gsa.read.localities, l.locality) ? t('expenseClaims.notLocalityImportedFyFile', { locality: l.locality.trim(), fiscalYear: gsa.read.fiscalYear }) : suggestionFor(l) ? rateSuggestionText(suggestionFor(l)!, date) : l.country ? t('expenseClaims.noTableRowTypeRate', { countryNames: COUNTRY_NAMES[l.country as RateCountry] || l.country, date: formatDate(date) }) : t('expenseClaims.chooseCountrySuggestDatedRate')}
                     </p>
                   </div>
                 )}
               </div>
             ))}
             <button type="button" onClick={() => setLines(prev => [...prev, blankLine(prev[prev.length - 1]?.accountId || '')])}
-              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('expenseClaims.addLine')}</button>
+              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">{t('expenseClaims.addLine')}</button>
           </fieldset>
           <div className="space-y-1">
             <label className="block">
@@ -466,9 +466,9 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
           <div className="flex items-center justify-between">
             <span className="font-semibold">{t('expenseClaims.total', { amount: formatCurrency(total, currency) })}</span>
             <div className="flex gap-2">
-              <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('billApproval.cancel')}</button>
+              <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] link-affordance">{t('billApproval.cancel')}</button>
               <button type="button" onClick={() => void submit()} disabled={Boolean(problem) || saving}
-                className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">{saving ? t('expenseClaims.submitting') : t('expenseClaims.submitApproval')}</button>
+                className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">{saving ? t('expenseClaims.submitting') : t('expenseClaims.submitApproval')}</button>
             </div>
           </div>
         </div>

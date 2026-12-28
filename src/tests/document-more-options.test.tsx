@@ -34,6 +34,16 @@ test('standard generated defaults stay short; meaningful optional invoice values
   }
 });
 
+test("the deposit box says what of the customer's money still waits as a payment, in the invoice's currency", () => {
+  const payment = { direction: 'received', customerId: 'c1', status: 'posted', currency: 'USD', unappliedCents: 30000, amountCents: 30000 };
+  useLedgerStore.setState({ customers: [{ id: 'c1', name: 'Acme Ltd' }] as never, payments: [{ ...payment, id: 'p1' }, { ...payment, id: 'p2', currency: 'EUR' }, { ...payment, id: 'p3', customerId: 'c2' }, { ...payment, id: 'p4', status: 'void' }] as never });
+  const open = (customerId: string) => render(<InvoiceModal isOpen accounts={[]} onClose={() => {}} onSave={async () => {}} customers={[{ id: 'c1', name: 'Acme Ltd' }, { id: 'c3', name: 'Birch' }] as never} initialInvoice={{ customerId, number: 'INV-1', status: 'draft', depositCents: 1000, amountCents: 50000, items: [], currency: 'USD' } as never} />);
+  open('c1');
+  assert.match(document.getElementById('inv-deposit-waiting')?.textContent || '', /^\$300\.00 of this customer/);
+  cleanup(); open('c3');
+  assert.equal(document.getElementById('inv-deposit-waiting'), null);
+});
+
 test('bill defaults stay short; currency, repeat, memo and files are not hidden', () => {
   assert.equal(hasBillOptions({ number: 'BILL-123', status: 'pending', currency: 'USD', exchangeRate: 1 }, 'USD', { ...extras, repeat: '' }), false);
   assert.equal(hasBillOptions({ currency: 'EUR' }, 'USD', { ...extras, repeat: '' }), true);

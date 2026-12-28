@@ -9,6 +9,8 @@
  * and removing, payroll and employees, closing or opening a month, and the settings of the books. The owner can keep a
  * connection to some kinds of work as well.
  */
+import { personBehindGrant } from '../auth/requestUser';
+import { randomUUID } from 'node:crypto';
 import type express from 'express';
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
@@ -16,7 +18,7 @@ import {
   AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentRequestUser, assertAgentGrantUsable, requireAgentOperation,
   type AgentGrantContext, type AgentGrantRecord, type AgentPreparedDraft,
 } from '../auth/agentGrant';
-import { reviewSandbox } from '../commands/sandboxReview';
+import { reviewSandbox, trySteps } from '../commands/sandboxReview';
 import { isUnresolved } from '../commands/sandboxReviewPlan';
 import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { stepRisk } from '../commands/sandboxStepCommands';
@@ -26,18 +28,20 @@ import { draftEffectHash, partnerRecordingGroups, partnerRecordingLimit, recorde
 import { recordInRounds, recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
 import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
 import { getTrustedAppUrl } from '../utils/urlHelper';
-import { draftableCommands, findAssistantCommands } from './agentOperations';
+import { configuredAssistantWorldScope, draftableCommands, findAssistantCommands } from './agentOperations';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
 import { learnedDifferences } from './rememberedDecisions';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
-import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerWorkKind } from '../../lib/agentPartnerContract';
+import { personOnlyFor } from '../../areas/assistant/domain/personOnly';
+import { fieldsOfKind, kindIn, neededByKind } from '../../areas/assistant/domain/recordKinds';
+import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerTryOutView, PartnerWorkKind } from '../../lib/agentPartnerContract';
 
 /** Every area an outside assistant may prepare, and the kind of work it is. An area that is not here is not for it. */
 const KIND_OF_AREA = new Map<string, PartnerWorkKind>(Object.entries({
   invoice: 'sales', estimate: 'sales', customer: 'sales', creditnote: 'sales', rma: 'sales', warranty: 'sales', savedlist: 'sales',
-  bill: 'purchases', vendor: 'purchases', vendorcredit: 'purchases',
+  bill: 'purchases', vendor: 'purchases', vendorcredit: 'purchases', purchaseorder: 'purchases',
   payment: 'payments', loan: 'payments',
   reconciliations: 'bank', autorule: 'bank',
   journal: 'entries', journaltemplate: 'entries', chartaccount: 'entries', budget: 'entries', asset: 'entries', tag: 'entries', workspace: 'entries',
@@ -107,6 +111,19 @@ export function withoutBooksId(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'workspaceId').map(([key, inner]) => [key, withoutBooksId(inner)]));
 }
 
+/** What the books keep about a record themselves. An app that saw them in the list of fields would try to set them. */
+const KEPT_BY_THE_BOOKS = new Set(['uid', 'posted', 'isLocked', 'lockedAt', 'reversalEventId', 'paymentToken', 'amountPaidCents', 'settledByRecordsCents', 'settledByRecordsBaseCents', 'approval']);
+/** A schema without those fields; in `required` too. Only names of fields are looked at, never a field's own description. */
+export function withoutKeptFields(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(withoutKeptFields);
+  if (!schema || typeof schema !== 'object') return schema;
+  return Object.fromEntries(Object.entries(schema).map(([key, inner]) => {
+    if (key === 'required' && Array.isArray(inner)) return [key, inner.filter(name => !KEPT_BY_THE_BOOKS.has(String(name)))];
+    if (key !== 'properties' || !inner || typeof inner !== 'object') return [key, withoutKeptFields(inner)];
+    return [key, Object.fromEntries(Object.entries(inner).filter(([name]) => !KEPT_BY_THE_BOOKS.has(name)).map(([name, field]) => [name, withoutKeptFields(field)]))];
+  }));
+}
+
 export const partnerFindInput = z.object({
   words: z.string().trim().min(1).max(200),
   limit: z.number().int().min(1).max(5).optional(),
@@ -117,28 +134,53 @@ export const partnerPrepareInput = z.object({
     action: z.string().min(3).max(120),
     input: z.record(z.string(), z.unknown()),
   }).strict()).min(1).max(50),
+  tryOut: z.boolean().optional(),
 }).strict();
+/** A try-out keeps nothing, so it is no proposal of the day. */
+export const triesOut = (raw: unknown): boolean => (raw as { tryOut?: unknown } | null | undefined)?.tryOut === true;
 
 function commandsFor(context: AgentGrantContext) {
   return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name, context.grant.work));
 }
 
-export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown }>; available?: string[] } {
+/** Flo is LedgerFlow's own assistant; another one reads the same sentences about itself. */
+const forAnyAssistant = (text: string): string => text.replace(/\bFlo(’s|'s)?\b/g, (_found, of) => (of ? 'an assistant’s' : 'an assistant'));
+
+function pageLink(page: string): string {
+  try { return `${getTrustedAppUrl()}/#${page}`; } catch { return `/#${page}`; }
+}
+
+/** `record.save` takes many kinds: the one the words are about with its fields, else what each kind needs. */
+function withRecordFields(command: string, words: string, inputSchema: unknown): { inputSchema: unknown; neededByCollection?: Record<string, string[]> } {
+  if (command !== 'record.save') return { inputSchema };
+  const kind = kindIn(words), schema = inputSchema as { properties?: Record<string, Record<string, unknown>> };
+  if (!kind) return { inputSchema, neededByCollection: neededByKind() };
+  const { collection } = schema.properties ?? {};
+  return { inputSchema: { ...schema, properties: { ...schema.properties, collection: { ...collection, description: `${kind} for what you asked; data below is what it takes` }, data: fieldsOfKind(kind) } }, neededByCollection: { [kind]: neededByKind()[kind]! } };
+}
+
+export const partnerActionNames = (context: AgentGrantContext): string[] => commandsFor(context).map(command => command.name);
+
+export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown; neededByCollection?: Record<string, string[]> }>; available?: string[]; next?: string; doneByAPerson?: { what: string; page: string; instead?: string }; notInLedgerFlow?: { what: string; instead?: string } } {
   requireAgentOperation(context, 'drafts.prepare');
   const parsed = partnerFindInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
   const commands = commandsFor(context);
+  const own = personOnlyFor(parsed.data.words);
+  // beside the actions, never instead of them: the words may still mean something an app can prepare
+  const person = own?.notHere ? { notInLedgerFlow: { what: `${own.what} are not kept here.`, ...(own.instead ? { instead: own.instead } : {}) } } : own ? { doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it, on the page below.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } } : {};
   const matches = findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3);
   // An empty answer reads as "this cannot be done": say what there is, so the app can ask again by name.
-  if (!matches.length) return { actions: [], available: commands.map(command => command.name) };
+  if (!matches.length) return { actions: [], available: commands.map(command => command.name), next: 'No action fits these words. Ask again with only the thing and what to do with it, such as "create invoice" or "undo entry", or with a name from available.', ...person };
   return {
+    ...person,
     actions: matches.map(({ command }) => {
       const found = commands.find(row => row.name === command)!;
       const { sentence, example, refusals } = found.describe;
       return {
         action: command,
-        description: [sentence, `Example input: ${JSON.stringify(withoutBooksId(example))}`, ...refusals.map(row => `${row.code}: ${row.when} ${row.next}`)].join('\n'),
-        inputSchema: withoutBooksId(z.toJSONSchema(found.input, { io: 'input', unrepresentable: 'any' })),
+        description: forAnyAssistant([sentence, `Example input: ${JSON.stringify(withoutBooksId(example))}`, ...refusals.map(row => `${row.code}: ${row.when} ${row.next}`)].join('\n')),
+        ...withRecordFields(command, parsed.data.words, withoutKeptFields(withoutBooksId(z.toJSONSchema(found.input, { io: 'input', unrepresentable: 'any' })))),
       };
     }),
   };
@@ -186,9 +228,6 @@ async function rememberEffect(db: Firestore, context: AgentGrantContext, draft: 
   return kept;
 }
 
-const personRequest = (context: AgentGrantContext, live: AgentGrantRecord) =>
-  ({ user: { uid: context.personId, ...(live.personEmail ? { email: live.personEmail } : {}), admin: false }, headers: {} }) as unknown as express.Request;
-
 /** What this connection may record in one mode, or null when that is off. The grant row holds the switch, the kinds and the day's total. */
 function grantRecordingHolder(db: Firestore, context: AgentGrantContext, live: AgentGrantRecord, sandboxId: string, mode: PartnerRecordingMode, now: number): RecordingHolder | null {
   const home = bookCurrencyFrom(context.workspace) ?? '';
@@ -201,7 +240,7 @@ function grantRecordingHolder(db: Firestore, context: AgentGrantContext, live: A
   if (!allowed) return null;
   let locked = live;
   return {
-    ...allowed, workspaceId: context.workspaceId, workspace: context.workspace, sandboxId, home, request: personRequest(context, live),
+    ...allowed, workspaceId: context.workspaceId, workspace: context.workspace, sandboxId, home, request: personBehindGrant(live),
     marks: { via: 'app_record', app: live.clientName, appId: live.id, through: live.clientName, switchedOnBy: allowed.limit.byUid,
       ...(mode === 'record_alone' ? { recordedAlone: true } : {}) },
     async readAgain(runner) {
@@ -246,12 +285,71 @@ async function reserveDraft(db: Firestore, context: AgentGrantContext, draft: Ag
   return kept;
 }
 
-export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantContext, raw: unknown, idempotencyKeyHeader: unknown, now = Date.now()): Promise<PartnerDraftView> {
+/** Every `accountId` in the steps is an account of these books, or one an earlier step makes. A line on an account that is not there would land on the usual one without a word. */
+async function accountsOfSteps(db: Firestore, context: AgentGrantContext, steps: ReadonlyArray<{ action: string; input: Record<string, unknown> }>): Promise<void> {
+  const { workspaceId } = context;
+  const made = new Set<string>(), used: Array<{ step: number; accountId: string; number?: true }> = [];
+  const madeBy = (action: string, input: unknown): void => {
+    if (action.startsWith('chartaccount.')) for (const [, id] of JSON.stringify(input ?? null).matchAll(/"id":"([^"]+)"/g)) made.add(id);
+  };
+  steps.forEach((step, index) => {
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) return value.forEach(walk);
+      if (!value || typeof value !== 'object') return;
+      for (const [key, inner] of Object.entries(value)) {
+        if (key === 'accountId' && (typeof inner === 'number' || (typeof inner === 'string' && inner.trim()))) used.push({ step: index, accountId: String(inner).trim(), ...(typeof inner === 'number' ? { number: true } : {}) });
+        else walk(inner);
+      }
+    };
+    madeBy(step.action, step.input);
+    walk(step.input);
+  });
+  const isThere = async (id: string): Promise<boolean> => {
+    if (id.includes('/')) return false;
+    const row = (await db.collection('chartAccounts').doc(id).get()).data();
+    return row?.workspaceId === workspaceId && !row.isArchived;
+  };
+  const unknown = async () => {
+    const ids = [...new Set(used.filter(row => !row.number).map(row => row.accountId))].filter(id => !made.has(id));
+    const found = new Map(await Promise.all(ids.map(async id => [id, await isThere(id)] as const)));
+    // a number is never the id of an account, though it may be its number in the chart
+    return used.find(row => row.number || found.get(row.accountId) === false);
+  };
+  let missing = await unknown();
+  if (!missing) return;
+  // an account that waits for the person's approval in an open draft is as good: both are decided there
+  for (const open of await listOpenSandboxes(db.pool, workspaceId, context.personId)) for (const step of await stepsOf(db.pool, open.id)) madeBy(step.command, step.input);
+  missing = await unknown();
+  if (!missing) return;
+  const { number: _number, ...wrong } = missing;
+  // names of accounts are told only to a connection that may read them all, and matched as it sees them
+  const mayRead = context.operations.includes('books.read') && configuredAssistantWorldScope(context.workspace) === undefined;
+  const said = missing.accountId.toLowerCase();
+  const didYouMean = !mayRead ? [] : (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs
+    .map(doc => { const row = doc.data() as { code?: unknown; name?: unknown; isArchived?: unknown }; return { id: doc.id, name: cutLongNumbers(String(row.name ?? '')), code: cutLongNumbers(String(row.code ?? '')), gone: Boolean(row.isArchived) }; })
+    .filter(row => !row.gone && (row.code.toLowerCase() === said || (said.length > 2 && row.name.toLowerCase().includes(said))))
+    .slice(0, 3).map(({ id, name, code }) => ({ id, name, ...(code ? { code } : {}) }));
+  throw new AgentGrantRefused('That account is not in these books. Read chartAccounts and send the id of the account.', 422, 'ACCOUNT_NOT_FOUND', { ...wrong, ...(didYouMean.length ? { didYouMean } : {}) });
+}
+
+/**
+ * SF-15: a learned account is books data. It is only for a caller allowed to read the books; a caller that may
+ * only prepare gets the same steps without `suggestions`, never an account name from these books.
+ */
+async function withLearned<T extends object>(db: Firestore, context: AgentGrantContext, steps: StoredStep[], views: T[]): Promise<T[]> {
+  if (!context.operations.includes('books.read')) return views;
+  const learned = await Promise.all(steps.map(step => (isUnresolved(step) ? learnedDifferences(db, context.workspaceId, step.command, step.input) : [])));
+  return views.map((view, index) => (learned[index]?.length
+    ? { ...view, suggestions: learned[index].map(row => ({ field: row.field, value: row.value, name: cutLongNumbers(row.valueName), from: row.label, cases: row.cases })) } : view));
+}
+
+export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantContext, raw: unknown, idempotencyKeyHeader: unknown, now = Date.now()): Promise<PartnerDraftView | PartnerTryOutView> {
   requireAgentOperation(context, 'drafts.prepare');
   requirePartnerWriter(context, 'This person’s role cannot prepare drafts');
   const parsed = partnerPrepareInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Give 1 to 50 steps, each with an action and its input', 400, 'INVALID_INPUT', parsed.error.issues);
-  const key = parseIdempotencyKey(idempotencyKeyHeader);
+  const tryOut = triesOut(parsed.data), { steps: sent } = parsed.data;
+  const key = tryOut ? '' : parseIdempotencyKey(idempotencyKeyHeader);
   const allowed = new Map<string, z.ZodType>(commandsFor(context).map(command => [command.name, command.input]));
   parsed.data.steps.forEach((step, index) => {
     if (!allowed.has(step.action)) throw new AgentGrantRefused(`This connection cannot prepare ${step.action}. Find an action it can prepare first.`, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
@@ -261,28 +359,35 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     if (books) throw new AgentGrantRefused('This connection works in one set of books only. Leave the id of the books out.', 422, 'INVALID_INPUT', { step: index, field: books });
   });
   const live = await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+  const batch = (draftId: string) => ({ kind: 'add-batch' as const, steps: sent.map(step => ({ command: step.action, input: inOwnBooks(allowed.get(step.action)!, step.input, context.workspaceId) })), draftId });
+  const asRefusal = (error: unknown): unknown => (error instanceof CommandRefusal ? new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details) : error);
+  const grantRequest = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
+  if (tryOut) {
+    await accountsOfSteps(db, context, sent);
+    // beside the work that already waits from this app, as the real call would be
+    const waiting = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).find(row => row.id === live.openSandboxId);
+    const tried = await trySteps(grantRequest, { workspaceId: context.workspaceId, sandboxId: waiting?.id ?? randomUUID() }, batch(`try_${randomUUID()}`), db).catch(error => { throw asRefusal(error); });
+    return { triedOut: true, steps: await withLearned(db, context, tried, tried.map(step => { const { stepId: _id, status: _status, ...view } = stepView(step); return view; })) };
+  }
   const at = new Date(now).toISOString();
   const id = `dr_${sha256(`${context.workspaceId}\u001f${context.grant.id}\u001f${key}`).slice(0, 40)}`;
-  const requestHash = sha256(canonicalJson(parsed.data));
+  const requestHash = sha256(canonicalJson({ steps: sent }));
   const earlier = (live.drafts ?? []).find(row => row.id === id);
   if (earlier) {
     if (earlier.requestHash !== requestHash) throw new AgentGrantRefused('That Idempotency-Key was already used with different steps', 409, 'IDEMPOTENCY_CONFLICT');
     const steps = await stepsOfDraft(db, earlier);
     if (steps.length) return draftView(context, earlier, steps, false);
   }
-  const personReq = { user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false }, headers: {} } as unknown as express.Request;
+  // after the look for the same work sent before: that one is answered as it stands
+  await accountsOfSteps(db, context, sent);
   const open = earlier && (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).some(row => row.id === earlier.sandboxId);
-  const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personReq, at);
+  const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personBehindGrant(live), at);
   const draft = await reserveDraft(db, context, { id, requestHash, sandboxId, createdAt: earlier?.createdAt ?? at });
   let steps: StoredStep[];
   try {
-    const review = await reviewSandbox({ user: agentRequestUser(context), headers: {} } as unknown as express.Request, { workspaceId: context.workspaceId, sandboxId },
-      { kind: 'add-batch', steps: parsed.data.steps.map(step => ({ command: step.action, input: inOwnBooks(allowed.get(step.action)!, step.input, context.workspaceId) })), draftId: id }, db);
+    const review = await reviewSandbox(grantRequest, { workspaceId: context.workspaceId, sandboxId }, batch(id), db);
     steps = (review.steps as StoredStep[]).filter(step => step.preview.submittedDraft === id);
-  } catch (error) {
-    if (error instanceof CommandRefusal) throw new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details);
-    throw error;
-  }
+  } catch (error) { throw asRefusal(error); }
   const preparedEffect = draftEffectHash(id, steps);
   let keptDraft = await rememberEffect(db, context, draft, preparedEffect);
   // E14: record alone inside the owner's limits. Anything outside them, or any doubt, waits as a draft.
@@ -312,12 +417,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     recordId: sandboxId,
   }, now);
   const view = draftView(context, keptDraft, steps, true);
-  // SF-15: a learned account is books data. It is only for a caller allowed to read the books; a caller that may
-  // only prepare gets the same draft without `suggestions`, never an account name from these books.
-  if (!context.operations.includes('books.read')) return view;
-  const learned = await Promise.all(steps.map(step => (isUnresolved(step) ? learnedDifferences(db, context.workspaceId, step.command, step.input) : [])));
-  return { ...view, steps: view.steps.map((step, index) => (learned[index]?.length
-    ? { ...step, suggestions: learned[index].map(row => ({ field: row.field, value: row.value, name: cutLongNumbers(row.valueName), from: row.label, cases: row.cases })) } : step)) };
+  return { ...view, steps: await withLearned(db, context, steps, view.steps) };
 }
 
 export const partnerRecordInput = z.object({ revision: z.string().trim().min(1).max(200) }).strict();
@@ -341,6 +441,9 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
   let steps = await stepsOfDraft(db, draft);
   if (!steps.length) throw new AgentGrantRefused('Nothing was prepared under this draft id', 404, 'NOT_FOUND');
   if (steps.every(step => step.state === 'accepted')) return draftView(context, draft, steps, false);
+  // prepared before the owner took this kind of work away: it is still there for a person
+  const taken = steps.find(step => isUnresolved(step) && !partnerMayPrepare(step.command, live.work));
+  if (taken) throw new AgentGrantRefused('The owner no longer allows this app this kind of work. It waits for a person.', 403, 'OPERATION_NOT_GRANTED', { action: taken.command, reviewUrl: reviewLink(context.workspaceId, draft) });
   const currentHash = draftEffectHash(draft.id, steps);
   if (parsed.data.revision !== currentHash) {
     throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED',

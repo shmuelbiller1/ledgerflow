@@ -7,21 +7,19 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import { after, before, beforeEach, describe, test } from 'node:test';
-import { insertUser, makeAccount, makeWorkspace, mintJwt, readDoc, request, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
-import { holdBackgroundJobs, type BackgroundJobLock } from './helpers/backgroundJobLock';
-import { consentAgentGrant, exchangeAgentGrantCode, resolveAgentGrantContext, revokeAgentGrant, verifyAgentAccessToken } from '../server/auth/agentGrant';
+import { readDoc, request, restoreEnv, saveEnv, type Db } from './helpers/secHarness';
+import type { BackgroundJobLock } from './helpers/backgroundJobLock';
+import { partnerStoryClient, setupPartnerStory, type StoryJson as Json } from './helpers/automationStopStory';
+import { resolveAgentGrantContext, revokeAgentGrant, verifyAgentAccessToken } from '../server/auth/agentGrant';
 import { drainBackgroundJobs } from '../server/services/agentRuns';
 import { runDuePartnerWorkRequests } from '../server/services/agentWorkRequests';
 import { partnerPrepareDrafts } from '../server/services/agentPrepare';
 import { recordClearMatches } from '../server/services/matchRecordingService';
 import { startScheduledBillPreparation } from '../server/services/scheduledBillPreparation';
 import { floRecordingOn } from '../lib/floRecording';
-import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
-import type { ScheduledWorkflows } from '../lib/scheduledWork';
 
 /** Other tests run the daily job for every workspace in this database. Three years ahead, none of them reaches these runs. */
 const START = Date.now() + 3 * 365 * 86_400_000;
-type Json = Record<string, unknown> & { code?: string; draftId?: string; recorded?: boolean; steps?: Array<{ stepId: string; status: string }> };
 
 describe('an owner stops everything that works by itself', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs LF_TEST_DATABASE_URL' }, () => {
   const tag = crypto.randomBytes(4).toString('hex');
@@ -32,48 +30,19 @@ describe('an owner stops everything that works by itself', { skip: !process.env.
   const tokens = new Map<string, string>();
   let db: Db; let jobs: BackgroundJobLock; let server: Server | undefined; let base = '';
 
-  const command = async (uid: string, name: string, input: unknown) => {
-    const answer = await request(base, 'POST', `/api/v1/commands/${name}`, tokens.get(uid), { workspaceId: ws, input });
-    return answer.status < 300 ? 'ok' : `${answer.status} ${(answer.json as Json).code}`;
-  };
-  const stop = (stopped: boolean, uid = owner) => command(uid, 'workspace.automationstop', { stopped });
-  const books = async () => (await readDoc(db)('workspaces', ws)) as Record<string, unknown> & { scheduledWorkflows?: ScheduledWorkflows };
-  const app = async (path: string, token: string, body?: unknown, key: string = crypto.randomUUID()) => {
-    const response = await fetch(`${base}/api/v1/agent/v1${path}`, {
-      method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'X-LedgerFlow-Request': '1', 'Idempotency-Key': key },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-    return { status: response.status, json: await response.json() as Json };
-  };
-  const consent = (clientId: string) => consentAgentGrant(db, ws, { uid: owner, email: mail(owner) },
-    { clientId, clientName: `App ${clientId}`, purpose: 'Keeping the books', operations: PARTNER_OPERATION_NAMES } as unknown as Parameters<typeof consentAgentGrant>[3]);
-  const connect = async (clientId: string) => {
-    const made = await consent(clientId);
-    const token = (await exchangeAgentGrantCode(db, { grantId: made.grant.id, code: made.authorizationCode })).access_token;
-    const answer = await request(base, 'PATCH', `/api/v1/workspaces/${ws}/connected-apps/${made.grant.id}/recording`, tokens.get(owner), { mode: 'record_alone', enabled: true, askAboveCents: 5_000 });
-    assert.equal(answer.status, 200, JSON.stringify(answer.json));
-    return { id: made.grant.id, token };
-  };
-  const paper = (amountCents: number, description: string) => ({ steps: [{ action: 'journal.create', input: { transaction: {
-    date: '2026-03-20', description, lines: [{ accountId: `${ws}_exp`, amountCents }, { accountId: `${ws}_cash`, amountCents: -amountCents }],
-  } } }] });
-  const entries = async () => (await db.collection('transactions').where('workspaceId', '==', ws).get()).docs.map(doc => String(doc.data().description)).sort();
+  const { command, stop, books, app, consent, connect, paper, entries } = partnerStoryClient({
+    ws, owner, email: mail, tokens, getDb: () => db, getBase: () => base,
+  });
 
   before(async () => {
-    jobs = await holdBackgroundJobs();
-    setTestEnv('automation-stop');
-    process.env.LF_AGENT_RATE_LIMIT_PER_MIN = '1000';
-    const { getDb } = await import('../server/db/firestore');
-    const { createApp } = await import('../../server') as { createApp: CreateApp };
-    db = getDb();
-    for (const uid of [owner, bookkeeper]) { await insertUser(db, uid, mail(uid)); tokens.set(uid, await mintJwt(uid, mail(uid))); }
-    await makeWorkspace(db, ws, 'Lantern Repair Books', owner, { [owner]: 'owner', [bookkeeper]: 'bookkeeper' }, { currency: 'USD', baseCurrency: 'USD' });
-    await makeAccount(db, `${ws}_exp`, ws, '6000', 'Office Supplies', 'expense', 'Expense');
-    await makeAccount(db, `${ws}_cash`, ws, '1000', 'Cash', 'asset', 'Cash');
-    await makeAccount(db, `${ws}_ap`, ws, '2000', 'Accounts Payable', 'liability', 'Payables');
-    await makeAccount(db, `${ws}_ar`, ws, '1200', 'Accounts Receivable', 'asset', 'Receivables');
-    await makeAccount(db, `${ws}_sales`, ws, '4000', 'Repair Income', 'revenue', 'Income');
-    ({ server, base } = await startServer(createApp));
+    ({ db, jobs, server, base } = await setupPartnerStory({
+      envName: 'automation-stop', workspaceName: 'Lantern Repair Books', ws, owner, bookkeeper, email: mail, tokens,
+      accounts: [
+        { id: 'ap', code: '2000', name: 'Accounts Payable', type: 'liability', category: 'Payables' },
+        { id: 'ar', code: '1200', name: 'Accounts Receivable', type: 'asset', category: 'Receivables' },
+        { id: 'sales', code: '4000', name: 'Repair Income', type: 'revenue', category: 'Income' },
+      ],
+    }));
   });
   beforeEach(async () => { assert.equal(await stop(false), 'ok'); });
   after(async () => {

@@ -1,7 +1,9 @@
 import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import type { DocumentData, Firestore, Transaction } from '../db/firestore';
+import { FieldValue, type DocumentData, type Firestore, type Transaction } from '../db/firestore';
+import { familyAfterRestore } from '../../areas/accounting/server/labelFamilies';
+import type { DimensionNode } from '../../types';
 import { transactionRunner } from '../db/pg/commandStage';
 import { rebuildAndSumWorkspaceTransactionLinesSql, type SqlQueryPool } from '../db/pg/transactionLinesProjection';
 import { extensionRecordDocId } from '../../extensions/runtime';
@@ -399,6 +401,9 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
       existing.push(docs);
       if (coll === 'transactions' || coll === 'chartAccounts') inBooks[coll] = docs.map(doc => ({ ...doc.data(), id: doc.id }));
     }
+    // who stands under whom is kept with the tax profiles: worked out again from the label values as they will stand
+    const valuesNow = colls.includes('dimensionNodes') ? [...records.values()].filter(r => r.coll === 'dimensionNodes').map(r => r.data)
+      : (await t.get(db.collection('dimensionNodes').where('workspaceId', '==', workspaceId))).docs.map(doc => doc.data() || {});
     // The dates above cannot tell a month that was opened, corrected and closed again since the backup, nor one company's
     // own closed month. When anybody closed or opened a month since, the closed ones must have the same figures in the
     // backup; when nobody did, the backup is of these closed books and brings back what was lost from them.
@@ -448,8 +453,8 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
       t.set(db.collection(r.coll).doc(r.id), withoutCodes.get(r) ?? r.data);
       counts[r.coll] = (counts[r.coll] || 0) + 1;
     }
+    const safe: DocumentData = {};
     if (isRecord(backupWorkspace)) {
-      const safe: DocumentData = {};
       for (const [k, v] of Object.entries(backupWorkspace)) {
         if (!PROTECTED_WORKSPACE_FIELDS.has(k) && !(KEPT_WHEN_SET.has(k) && current[k] !== undefined)) safe[k] = v;
       }
@@ -465,6 +470,8 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
       if (!current.openingBalanceDate && typeof opening === 'string' && YMD.test(opening)) safe.openingBalanceDate = opening;
       if (Object.keys(safe).length > 0) t.set(db.collection('workspaces').doc(workspaceId), safe, { merge: true });
     }
+    const family = familyAfterRestore(current, safe, valuesNow as unknown as DimensionNode[]);
+    if (family) t.update(db.collection('workspaces').doc(workspaceId), { 'taxProfiles.family': Object.keys(family).length ? family : FieldValue.delete() });
     // A8N-05 (#778): the action that replaces every record says so on the audit trail, in the same transaction:
     // who, how many rows per table, which file (its checksum) and whether this server had signed it.
     if (actor?.uid) {
@@ -481,7 +488,8 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
   };
   if (transaction) await restore(transaction);
   else {
-    await db.runTransaction(restore);
+    // it reads and writes every list of the books: as patient as the command that restores for a person (workspace.restorebackup)
+    await db.runTransaction(restore, { maxAttempts: 16, mayTakeTurn: true });
     await verifyAndRebuildWorkspaceTransactionLines(db, workspaceId);
   }
 

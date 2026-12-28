@@ -15,11 +15,11 @@ import { budgetDeleteCommand, budgetSaveCommand } from '../server/commands/budge
 import { chartAccountUpdateCommand } from '../server/commands/chartAccounts';
 import { employeeCreateCommand, employeeUpdateCommand } from '../server/commands/employees';
 import { estimateConvertCommand, estimateSaveCommand, estimateStatusCommand } from '../server/commands/estimates';
-import { inventoryItemDeleteCommand, inventoryItemFieldCommand, inventoryItemSaveCommand } from '../server/commands/inventoryItems';
+import { inventoryItemDeleteCommand, inventoryItemFieldCommand, inventoryItemSaveCommand } from '../areas/stock/commands/inventoryItems';
 import { createDefaultCommandRegistry } from '../server/commands/defaultRegistry';
 import { alertSettingsUpdateCommand } from '../server/commands/alerts';
 import { importMapRestoreCommand, importMapSaveCommand } from '../server/commands/importMaps';
-import { taskCreateCommand } from '../server/commands/tasks';
+import { taskCreateCommand } from '../areas/work/commands/tasks';
 import { watchCreateCommand } from '../server/commands/watches';
 import { customerCreateCommand, customerCreateInput, customerUpdateCommand, customerUpdateInput, warrantyUpdateCommand, warrantyUpdateInput } from '../server/commands/customers';
 import { vendorCreateCommand, vendorCreateInput, vendorUpdateCommand, vendorUpdateInput } from '../server/commands/vendors';

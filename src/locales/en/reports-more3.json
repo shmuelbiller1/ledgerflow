@@ -29,7 +29,7 @@
   "r.printable-delivery-note": "Printable delivery note",
   "r.loading-shipping-methods": "Loading shipping methods…",
   "r.shipping-methods-rates": "Shipping Methods & Rates",
-  "r.each-method-is-saved-as-a-service-item-in-your-c": "Each method is saved as a service item in your catalogue so it can be added directly as a line on invoices, estimates, and purchase orders with standard tax rules.",
+  "r.each-method-is-saved-as-a-service-item-in-your-c": "Each method is saved as a service in your item list. Pick it as a line on an invoice or an estimate and its price is filled in; it becomes 0 once the other lines reach the amount it is free from.",
   "r.preview-order-subtotal-rate-calculator": "Preview order subtotal (rate calculator)",
   "r.enter-the-subtotal-as-an-amount-for-example-100": "Enter the subtotal as an amount, for example 100.00",
   "r.order-currency": "Order currency",

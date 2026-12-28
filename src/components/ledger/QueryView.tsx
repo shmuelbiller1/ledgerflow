@@ -6,7 +6,7 @@ import { useSavedViewsStore, SavedViewFilter } from '../../stores/useSavedViewsS
 import { getAbsoluteTotal } from '../../lib/txFilters';
 import { useServerEntryQuery } from '../../hooks/useServerEntryQuery';
 import { RangeReportSourceNote } from '../reporting/RangeReportSourceNote';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate, resolveAccountName } from '../../lib/utils';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { ColumnDef } from '@tanstack/react-table';
 import { Filter, Download, Bookmark } from 'lucide-react';
@@ -18,6 +18,9 @@ import { ENTRY_QUERY_TEXT_MAX, typedAmountCents } from '../../lib/entryQuery';
 import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { typedAmountText } from '../../lib/currencySign';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
+import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { sendOnEnter } from '../../lib/sendOnEnter';
 
@@ -68,13 +71,15 @@ export default function QueryView() {
 
   // L-123 step 5c: the server's matches when the loaded entries are capped (src/lib/entryQuery.ts is the filter)
   const { results: queryResults, source, total } = useServerEntryQuery(queryFilter);
+  const whoOf = useEntryWho(queryResults);
+  const accounts = useLedgerStore(s => s.accounts);
 
   // Define TanStack columns
   const columns = useMemo<ColumnDef<Transaction, unknown>[]>(() => [
     {
       accessorKey: 'date',
       header: reportText('r.rov.col.date', 'Date'),
-      cell: (info) => <span className="font-mono text-[var(--text)]">{info.getValue() as string}</span>
+      cell: (info) => <span className="font-mono text-[var(--text)]">{formatDate(info.getValue() as string)}</span>
     },
     {
       accessorKey: 'id',
@@ -82,7 +87,8 @@ export default function QueryView() {
       cell: (info) => <span className="font-mono font-bold text-[var(--text)]">{info.getValue() as string}</span>
     },
     {
-      accessorKey: 'payee',
+      id: 'payee',
+      accessorFn: whoOf,
       header: reportText('r.col-payee-entity', 'Payee / Entity'),
       cell: (info) => <span>{info.getValue() as string || info.row.original.description || 'N/A'}</span>
     },
@@ -105,7 +111,7 @@ export default function QueryView() {
           <div className="space-y-0.5">
             {displayedLines.map(({ line: l, key }) => (
               <div key={key} className="text-xs text-[var(--muted)]">
-                <span className="font-semibold">{l.accountName}</span> ({formatCurrency(l.amountCents, info.row.original.currency)})
+                <span className="font-semibold">{resolveAccountName(accounts, l.accountId, l.accountName)}</span> ({formatCurrency(l.amountCents, info.row.original.currency)})
               </div>
             ))}
             {lines.length > 2 && <div className="text-xs text-[var(--muted)]">{t('queryView.moreLines', { count: lines.length - 2 })}</div>}
@@ -121,7 +127,7 @@ export default function QueryView() {
         return <div className="text-end font-mono font-bold tabular-nums text-[var(--text)]">{formatCurrency(getAbsoluteTotal(info.row.original, bookCurrency), bookCurrency)}</div>;
       }
     }
-  ], [reportText, bookCurrency, t]);
+  ], [reportText, bookCurrency, t, whoOf, accounts]);
 
   // CSV Export
   const handleExportCSV = () => {
@@ -132,7 +138,7 @@ export default function QueryView() {
 
     downloadCsv(`ledger_query_${getLocalDateISO()}.csv`,
       ['Date', 'Transaction ID', 'Payee', 'Description', 'Amount'],
-      queryResults.map(tx => [tx.date, tx.id, tx.payee || '', tx.description || '', csvMoneyIn(bookCurrency)(getAbsoluteTotal(tx, bookCurrency))]));
+      queryResults.map(tx => [tx.date, tx.id, whoOf(tx), tx.description || '', csvMoneyIn(bookCurrency)(getAbsoluteTotal(tx, bookCurrency))]));
     toast.success(t('queryView.queryResultsExportedCsv'));
   };
 
@@ -283,7 +289,7 @@ export default function QueryView() {
       {/* Save Query Modal */}
       {showSaveModal && (
         <div {...overlayDialogProps} className="fixed inset-0 z-50 bg-[var(--surface)]/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[var(--panel)] rounded-2xl shadow-2xl border border-[var(--line)] p-6 max-w-md w-full">
+          <div className="bg-[var(--panel)] rounded-xl shadow-2xl border border-[var(--line)] p-6 max-w-md w-full">
             <h2 id={overlayTitleId} className="text-base font-bold text-[var(--text)] mb-2">{t('queryView.saveCustomLedgerQuery')}</h2>
             <p className="text-xs text-[var(--muted)] mb-4">{t('queryView.savedQueriesCanBeExecuted')}</p>
             <input aria-label={t('queryView.savedQueryName')}
@@ -291,7 +297,7 @@ export default function QueryView() {
               value={savedQueryName}
               onChange={e => setSavedQueryName(e.target.value)}
               onKeyDown={sendOnEnter(() => void handleSaveQuery())}
-              placeholder={t('queryView.eGTransactions5kQ3')}
+              placeholder={t('queryView.eGTransactions5kQ3', { amount: typedAmountText(5000, bookCurrency) })}
               className="input-field w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] mb-6 focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
             />
             <div className="flex items-center justify-end gap-3">

@@ -11,7 +11,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import ListSavedFiltersMenu from '../components/ui/ListSavedFiltersMenu';
 import Sales from '../components/sales/Sales';
 import Purchases from '../components/purchases/Purchases';
@@ -68,11 +68,11 @@ describe('C-66 saved filter storage', () => {
     assert.equal(parseListSavedFilters(null).length, 0);
   });
 
-  test('parse keeps at most twenty entries and prune drops empty or foreign keys', () => {
-    const filters = Array.from({ length: 25 }, (_, index) => ({
+  test('parse keeps what two joined browsers hold, up to a hundred, and prune drops empty or foreign keys', () => {
+    const filters = Array.from({ length: 120 }, (_, index) => ({
       name: `Filter ${index}`, payload: { search: `s${index}` }, createdAt: '',
     }));
-    assert.equal(parseListSavedFilters(JSON.stringify({ version: 1, filters })).length, MAX_SAVED_LIST_FILTERS);
+    assert.equal(parseListSavedFilters(JSON.stringify({ version: 1, filters })).length, 100);
     assert.deepEqual(pruneFilterPayload({ search: '', heldOnly: 'true', 'Bad-Key': 'x', note: 'ok' }), { heldOnly: 'true', note: 'ok' });
   });
 
@@ -304,5 +304,6 @@ function openAsSavedFilters(): void {
 function saveNamed(name: string): void {
   fireEvent.change(screen.getByLabelText('Name these filters'), { target: { value: name } });
   fireEvent.click(screen.getByRole('button', { name: /Save current/ }));
-  assert.match(screen.getByRole('status').textContent || '', /Saved\./);
+  const dialog = screen.getByRole('dialog', { name: 'Saved filters' });
+  assert.match(within(dialog).getByRole('status').textContent || '', /Saved\./);
 }

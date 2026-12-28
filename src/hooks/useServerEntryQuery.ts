@@ -2,6 +2,7 @@ import { useBookCurrency } from './useBookCurrency';
 import { useMemo } from 'react';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useLedgerCollections } from './useLedgerCollections';
+import { useEntryParties } from '../areas/reports/ui/useEntryParties';
 import { useLabelCatalog } from './useLabelCatalog';
 import { entryMatcher, type EntryQuery } from '../lib/entryQuery';
 import { useServerRangeReport, type RangeReportSource } from './useServerRangeReport';
@@ -30,10 +31,12 @@ export function useServerEntryQuery(input: EntryQuery): { results: Transaction[]
   const filter = useMemo<EntryQuery>(() => ({ ...input, minAmountCents: cents(input.minAmountCents, Math.ceil), maxAmountCents: cents(input.maxAmountCents, Math.floor) }),
     [input]);
   const transactions = useLedgerStore(s => s.transactions);
+  const accounts = useLedgerStore(s => s.accounts);
+  const parties = useEntryParties(transactions, Boolean(filter.searchTerm?.trim()));
   const loaded = useMemo(() => {
-    const entries = (transactions || []).filter(entryMatcher(filter, bookCurrency, labels));
+    const entries = (transactions || []).filter(entryMatcher(filter, bookCurrency, labels, { accounts, ...parties }));
     return { entries, total: entries.length };
-  }, [transactions, filter, bookCurrency, labels]);
+  }, [transactions, filter, bookCurrency, labels, accounts, parties]);
   const query = useMemo(() => {
     const q: Record<string, string> = {};
     if (filter.searchTerm) q.q = filter.searchTerm;

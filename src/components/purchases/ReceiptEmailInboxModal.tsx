@@ -240,7 +240,7 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
   return createPortal(
     <div {...dialogProps} aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
       <div
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-xl dark:border-[var(--line)] dark:bg-[var(--surface)]"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-xl dark:border-[var(--line)] dark:bg-[var(--surface)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--line)] px-6 py-4 dark:border-[var(--line)]">
           <div className="flex items-center gap-2.5">
@@ -257,14 +257,16 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
           <button
             type="button"
             onClick={requestClose}
+            disabled={saving}
+            aria-busy={saving}
             aria-label={t('billModal.close')}
-            className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)]"
+            className="dialog-close rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-6">
+        <div role="region" aria-labelledby={titleId} tabIndex={0} className="flex-1 space-y-4 overflow-y-auto p-6">
           <div className="grid gap-3 sm:grid-cols-[auto_1fr] sm:items-start">
             <div>
               <input
@@ -422,13 +424,15 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
               type="button"
               onClick={requestClose}
               disabled={saving}
-              className="rounded-xl border border-[var(--line)] px-4 py-2 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface)] dark:border-[var(--line)] dark:text-[var(--faint)]"
+              aria-busy={saving}
+              className="rounded-xl border border-[var(--line)] px-4 py-2 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface)] dark:border-[var(--line)] dark:text-[var(--faint)] disabled:opacity-50"
             >
               {t('billApproval.cancel')}
             </button>
             <button
               type="button"
               disabled={saving || selectedRows.length === 0}
+              aria-busy={saving}
               onClick={handleStageDrafts}
               className="rounded-xl bg-[var(--contrast-bg)] px-4 py-2 text-xs font-semibold text-[var(--contrast-fg)] hover:brightness-95 disabled:opacity-50 dark:bg-[var(--contrast-bg)] dark:text-[var(--contrast-fg)]"
             >

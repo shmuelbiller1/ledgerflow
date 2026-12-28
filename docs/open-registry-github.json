@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T15:49:40.312Z",
+  "generatedAt": "2026-12-28T00:11:35.817Z",
   "issues": [
     {
       "number": 150,
@@ -14,9 +14,8 @@
         },
         {
           "id": "AF-002",
-          "checked": false,
-          "partial": true,
-          "text": "AF-002: by-label rounding on invoice/bill tax/discount/receivable allocation; payment/credit/FX extensions. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: payment/credit/FX extensions named in the box not shown by any test"
+          "checked": true,
+          "text": "AF-002: by-label rounding on invoice/bill tax/discount/receivable allocation; payment/credit/FX extensions. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: payment/credit/FX extensions named in the box not shown by any test — the payment, credit and exchange extensions are shown by tests in #1985 (384775e46); there is no fee path in payments to test"
         },
         {
           "id": "AF-003",
@@ -177,9 +176,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Preserve the full jurisdiction breakdown/source on approved invoice/ledger lines; fix the current custom-rate path that collapses provider components into a generic \"Tax\" component and avoid matching a tax code to the wrong locality by percentage alone. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: taxChoiceFor still picks a saved tax code by effective percentage alone (resolveLineTax.ts:173), so a code for another locality with the same rate is chosen; source and jurisdiction ID"
+          "checked": true,
+          "text": "Preserve the full jurisdiction breakdown/source on approved invoice/ledger lines; fix the current custom-rate path that collapses provider components into a generic \"Tax\" component and avoid matching a tax code to the wrong locality by percentage alone. — fixed in #1994 (de1a058a7): lines keep level, code, ids and source, and a tax code is chosen only when its places match, not by percentage alone"
         },
         {
           "id": null,
@@ -971,9 +969,8 @@
         },
         {
           "id": "ANY-5",
-          "checked": false,
-          "partial": true,
-          "text": "ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637): branches and stock have test questions. Left: a group of companies."
+          "checked": true,
+          "text": "ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637): branches and stock have test questions. Left: a group of companies. — group-of-companies questions added in #1975 (b97c841b3)"
         },
         {
           "id": "ANY-6",
@@ -1983,7 +1980,7 @@
           "id": "P1.2",
           "checked": false,
           "partial": true,
-          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants",
+          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants; menus and lists: rule and repairs in #1830 (0c69b443a), 8 column-filter windows and 1 info window left",
           "grade": "P1"
         },
         {
@@ -2019,9 +2016,8 @@
         },
         {
           "id": "P1.8",
-          "checked": false,
-          "partial": true,
-          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: counts by area and confirmed visual defects are not written down (counts by type are)",
+          "checked": true,
+          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: counts by area and confirmed visual defects are not written down (counts by type are) — fixed in #1868 (b2ec31ab5)",
           "grade": "P1"
         },
         {
@@ -2045,16 +2041,14 @@
         },
         {
           "id": "P2.1",
-          "checked": false,
-          "partial": true,
-          "text": "P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no inventory of actions, roles, business types or disabled-module status as a catalog",
+          "checked": true,
+          "text": "P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no inventory of actions, roles, business types or disabled-module status as a catalog — done in ",
           "grade": "P2"
         },
         {
           "id": "P2.2",
-          "checked": false,
-          "partial": true,
-          "text": "P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no stable IDs per feature, descriptions, Hebrew names for every entry, or availability reasons",
+          "checked": true,
+          "text": "P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no stable IDs per feature, descriptions, Hebrew names for every entry, or availability reasons — done in #2008 (85dd32a16); tests in p2-feature-cat",
           "grade": "P2"
         },
         {
@@ -2137,29 +2131,27 @@
         },
         {
           "id": "P3.6",
-          "checked": false,
-          "partial": true,
-          "text": "P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error. — partly done in #1580 (e62330f00): \"That was it\" closes the box without sending a ticket. Left: the outcome is not recorded anywhere.",
+          "checked": true,
+          "text": "P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error. — partly done in #1580 (e62330f00): \"That was it\" closes the box without sending a ticket. Left: the outcome is not recorded anywhere. — fixed in #1812 (10065575b)",
           "grade": "P3"
         },
         {
           "id": "P3.7",
-          "checked": false,
-          "partial": true,
-          "text": "P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls. — partly done in #1580 (e62330f00): component tests cover suggestions, no match, the kept draft and shortcuts. Left: a real browser journey.",
+          "checked": true,
+          "text": "P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls. — partly done in #1580 (e62330f00): component tests cover suggestions, no match, the kept draft and shortcuts. Left: a real browser journey. — fixed in #1812 (10065575b)",
           "grade": "P3"
         },
         {
           "id": "P4.1",
-          "checked": false,
-          "partial": true,
-          "text": "P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: every dialog and menu, and loading/disabled states (all module and settings screens are covered in both them",
+          "checked": true,
+          "text": "P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance. — partly done in #1457 (d0964a8) and #1465 (9a4ddce).; every dialog and menu that opens without a live service, with its loading and disabled states: guest books in #17",
           "grade": "P3"
         },
         {
           "id": "P4.2",
           "checked": false,
-          "text": "P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions.",
+          "partial": true,
+          "text": "P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions. — partly done: pickers, tabs, inline edits, failed saves and phone rows are tested by real clicks in #1734, #1739, #1898, #1902, #1904, #1907, #1912, #1934, #1866 (16649898b) and #1916 (db2bada6e: cont",
           "grade": "P3"
         },
         {
@@ -2171,13 +2163,15 @@
         {
           "id": "P4.4",
           "checked": false,
-          "text": "P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening.",
+          "partial": true,
+          "text": "P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening. — partly done in #1784 (a86c38c36): every module's screen for owner, accountant, bookkeeper, viewer and a member without a role, in the browser and on the server. Left: the same with real test-account data.",
           "grade": "P3"
         },
         {
           "id": "P4.5",
           "checked": false,
-          "text": "P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up.",
+          "partial": true,
+          "text": "P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up. — partly done: Payroll and Inventory are in the screen walk since #1942 (05033cede). Drafts run fewer checks since #1938 (4aca4f772). Left: one currency for every pull request (#1956).",
           "grade": "P3"
         },
         {
@@ -2259,9 +2253,8 @@
         },
         {
           "id": "A4",
-          "checked": false,
-          "partial": true,
-          "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit. — [~] 22 Dec check: a grant can cover selected books or all owned books, including later ones (`platformGrantService.ts`). Left: check the confirmation step and the re-check at commit. — author's part done in #1626 (6711dac57)"
+          "checked": true,
+          "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit. — [~] 22 Dec check: a grant can cover selected books or all owned books, including later ones (`platformGrantService.ts`). Left: check the confirmation step and the re-check at commit. — author's part done in #1626 (6711dac57) —"
         },
         {
           "id": "A5",
@@ -2277,7 +2270,8 @@
         {
           "id": "A7",
           "checked": false,
-          "text": "A7 Define Stripe as authority for actual payment/subscription lifecycle, not manual grants. An entitlement override cannot falsely claim charges stopped. Separate paid-plan status and complimentary access, define restore-on-revoke and renewal/cancel interactions, explicit confirmed billing actions only."
+          "partial": true,
+          "text": "A7 Define Stripe as authority for actual payment/subscription lifecycle, not manual grants. An entitlement override cannot falsely claim charges stopped. Separate paid-plan status and complimentary access, define restore-on-revoke and renewal/cancel interactions, explicit confirmed billing actions only. — Owner, 27 Dec: yes, Stripe is the authority. Free access never says that charges stopped. Left: check renewal and cancelling beside free access."
         },
         {
           "id": "B1",
@@ -2642,12 +2636,14 @@
         {
           "id": "CR-D1",
           "checked": false,
+          "partial": true,
           "text": "CR-D1 (P1) · Online invoice payments lose money on every card charge. `publicInvoiceRoutes.ts:215-216` makes a Stripe *destination charge* (`transfer_data.destination` + `application_fee_amount`). Under standard US card pricing and the platform bearing Stripe processing fees, the fee is about 2.9% + $0.30, so $3.20 on $100; the fee kept is only the plan's 10–50 bp (`paymentVolumeFee.ts:84-85`), giving a $2.70–$3.10 shortfall per $100. Verify the actual Connect fee-payer configuration, rates, ref"
         },
         {
           "id": "CR-D2",
           "checked": false,
-          "text": "CR-D2 · A second active Supabase project (\"ledger flow\", ca-central-1). It may be billed. Is it needed?"
+          "partial": true,
+          "text": "CR-D2 · A second active Supabase project (\"ledger flow\", ca-central-1). It may be billed. Is it needed? — Owner, 27 Dec: delete it. Only the owner can do that, in Supabase."
         },
         {
           "id": "CR-D3",
@@ -3088,9 +3084,8 @@
         },
         {
           "id": "D14",
-          "checked": false,
-          "partial": true,
-          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. #1616 (f436e19a9): failed calls are free to the customer, calls that worked are charged at their real cost plus markup, and our own cost stays in the trace. Left: separating outside tools, storage and Flo costs."
+          "checked": true,
+          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. #1616 (f436e19a9): failed calls are free to the customer, calls that worked are charged at their real cost plus markup, and our own cost stays in the trace. Finished in #1802 (625008444): what connected apps used is counted apart from Flo's own cost, storage was apart already. The"
         },
         {
           "id": "D15",
@@ -3640,13 +3635,13 @@
         },
         {
           "id": "SF-11",
-          "checked": false,
-          "text": "SF-11 [P3] A supplier's credit on a bill for equipment (an asset) can only go to a cost account, not to the asset the bill was on, so the asset stays too high until someone corrects it by hand. Where: `src/lib/creditEdits.ts` `isVendorCreditAccount`, `src/services/ledgerPost/creditPosting.ts`. From: #1703."
+          "checked": true,
+          "text": "SF-11 [P3] A supplier's credit on a bill for equipment (an asset) can only go to a cost account, not to the asset the bill was on, so the asset stays too high until someone corrects it by hand. Where: `src/lib/creditEdits.ts` `isVendorCreditAccount`, `src/services/ledgerPost/creditPosting.ts`. From: #1703. — fixed in #1852 (cbe81c7cf)"
         },
         {
           "id": "SF-12",
-          "checked": false,
-          "text": "SF-12 [P3] An account of the kind \"Notes/Loan Receivable\" cannot take an opening balance when books are moved in, because it counts as the customers' account. Where: `src/lib/openingFromTrialBalance.ts`. From: #1725."
+          "checked": true,
+          "text": "SF-12 [P3] An account of the kind \"Notes/Loan Receivable\" cannot take an opening balance when books are moved in, because it counts as the customers' account. Where: `src/lib/openingFromTrialBalance.ts`. From: #1725. — fixed in #1852 (cbe81c7cf)"
         },
         {
           "id": "SF-13",
@@ -3655,8 +3650,8 @@
         },
         {
           "id": "SF-14",
-          "checked": false,
-          "text": "SF-14 [P2] A bill of 100.00 whose lines add up to 90.00 is recorded without a word, with the difference put on the lines. A connected app should be told the two numbers. Where: `bill.create` and `invoice.create`. From: #1725."
+          "checked": true,
+          "text": "SF-14 [P2] A bill of 100.00 whose lines add up to 90.00 is recorded without a word, with the difference put on the lines. A connected app should be told the two numbers. Where: `bill.create` and `invoice.create`. From: #1725. — fixed in #1852 (cbe81c7cf)"
         },
         {
           "id": "SF-15",
@@ -3684,44 +3679,139 @@
           "text": "SF-19 [P3] The same screen has two names on the way there: \"Record a payment\" opens \"Receive Customer Payment\"; \"Recurring Items\" opens \"Recurring Transactions\"; \"Edit Transaction Details\" opens \"Edit Ledger Entry details\". Where: `src/components/sales/ReceivePaymentModal.tsx`, `src/components/ledger/RecurringTransactionsView.tsx`, `src/components/transactions/TransactionRow.tsx`, `src/components/transactions/TransactionEditModalView.tsx`. From: #1747. — fixed in #1779 (11000068f)"
         },
         {
+          "id": "SF-32",
+          "checked": true,
+          "text": "SF-32 [P3] Links drawn with `btn-quiet` and a brass text colour lose that colour change when pointed at, so nothing shows that the mouse is on them. Where: `src/components/purchases/billColumns.tsx`, `src/components/sales/salesColumns.tsx`, `CustomersTab.tsx`. From: #1875. — checked, no fault: pointing at them still changes the background (`.btn-quiet` and the shared hover rule in `src/index.css`)."
+        },
+        {
+          "id": "SF-33",
+          "checked": true,
+          "text": "SF-33 [P3] While a public invoice loads, the page has no main area for a screen reader (`<main role=\"status\">`: the role replaces it). Where: `src/components/sales/PublicInvoicePage.tsx`. From: #1902. — fixed in #1909 (20eb5d099)"
+        },
+        {
+          "id": "SF-34",
+          "checked": true,
+          "text": "SF-34 [P3] The public invoice and estimate pages show the name of the books; when the books hold several companies by label, the PDF can print another company's name, so the customer sees two names. Where: `src/server/routes/publicInvoiceRoutes.ts`, `publicEstimateRoutes`. From: #1902. — fixed in #1909 (20eb5d099)"
+        },
+        {
+          "id": "SF-31",
+          "checked": true,
+          "text": "SF-31 [P3] \"Save templates\" and \"Save automatic emails\" look like plain text: `btn-tonal border-0` takes away the only thing that shows a button. Where: `src/components/platform/settings/EmailSettings.tsx`. From: #1878. — fixed in #1978 (15332e27e)"
+        },
+        {
+          "id": "SF-35",
+          "checked": true,
+          "text": "SF-35 [P3] A test forces one database retry and expects exactly that many tries, so it goes red when the database asks for one more by itself. Where: `src/tests/sandbox-review.test.ts` (\"a transactional retry reuses allocated ids…\"). From: #1920. — fixed in #1925 (fcfa986a0)"
+        },
+        {
+          "id": "SF-36",
+          "checked": true,
+          "text": "SF-36 [P2] In the edit window of an entry, the \"Post reversal\" button keeps its brass background while it cannot be used, with muted text on it, so it cannot be read. Add `disabled:bg-[var(--surface)]` as its neighbours have. Where: `src/components/transactions/TransactionEditModalView.tsx` (about line 754). From: #1766. — fixed in #1944 (e71ad1e68)"
+        },
+        {
           "id": "SF-21",
-          "checked": false,
-          "text": "SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say how each part was rounded. Where: `openBaseCents` in `src/server/reports/partyReports.ts`. From: #1778."
+          "checked": true,
+          "text": "SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say how each part was rounded. Where: `openBaseCents` in `src/server/reports/partyReports.ts`. From: #1778. — fixed in #1961 (b3f89e6eb); its database update 20261227020000 still has to be run"
         },
         {
           "id": "SF-22",
-          "checked": false,
-          "text": "SF-22 [P3] On a phone, the message \"Open a signed-in workspace to manage its team.\" that comes up when Settings opens covers the \"Pin this page\" button; the browser test `design-system-interactions` \"phone dark\" times out on it now and then. Where: `useTeamRequests` (`actions.json` `useTeamRequests.openSignedWorkspaceManageIts`). From: #1778 (not caused by it)."
+          "checked": true,
+          "text": "SF-22 [P3] On a phone, the message \"Open a signed-in workspace to manage its team.\" that comes up when Settings opens covers the \"Pin this page\" button; the browser test `design-system-interactions` \"phone dark\" times out on it now and then. Where: `useTeamRequests` (`actions.json` `useTeamRequests.openSignedWorkspaceManageIts`). From: #1778 (not caused by it). — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-23",
-          "checked": false,
-          "text": "SF-23 [P3] A payment's entry is named by its internal id (\"Payment 5BExUc16… (bank_transfer) - …\") on Overview, Transactions and bank matching; use the payment number or the document it pays. Where: `src/server/services/paymentService.ts` (posting text). From: #1803."
+          "checked": true,
+          "text": "SF-23 [P3] A payment's entry is named by its internal id (\"Payment 5BExUc16… (bank_transfer) - …\") on Overview, Transactions and bank matching; use the payment number or the document it pays. Where: `src/server/services/paymentService.ts` (posting text). From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-24",
-          "checked": false,
-          "text": "SF-24 [P3] Bank shows \"Sync Feed\" and \"Ready\" on accounts that have no bank connection, says \"Bank feed synced\" when pressed, and shows no balance. Where: `src/components/banking/Banking.tsx`. From: #1803."
+          "checked": true,
+          "text": "SF-24 [P3] Bank shows \"Sync Feed\" and \"Ready\" on accounts that have no bank connection, says \"Bank feed synced\" when pressed, and shows no balance. Where: `src/components/banking/Banking.tsx`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-25",
-          "checked": false,
-          "text": "SF-25 [P3] A customer's own page has no way to their statement; it is only under Reports, which does not open on that customer. Where: `src/components/sales/CustomerRecordPage.tsx`, `src/components/reporting/StatementView.tsx`. From: #1803."
+          "checked": true,
+          "text": "SF-25 [P3] A customer's own page has no way to their statement; it is only under Reports, which does not open on that customer. Where: `src/components/sales/CustomerRecordPage.tsx`, `src/components/reporting/StatementView.tsx`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-26",
-          "checked": false,
-          "text": "SF-26 [P3] The estimate row's \"Declined\" and \"Order\" are buttons that read like the estimate's status. Where: `src/components/sales/EstimatesView.tsx`. From: #1803."
+          "checked": true,
+          "text": "SF-26 [P3] The estimate row's \"Declined\" and \"Order\" are buttons that read like the estimate's status. Where: `src/components/sales/EstimatesView.tsx`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-27",
-          "checked": false,
-          "text": "SF-27 [P3] The sign-in button reads \"Sign in with Email\" but is announced as \"Submit Login\", so voice control cannot find it. Where: `onboarding.json` `auth.aria.submitLogin`. From: #1803."
+          "checked": true,
+          "text": "SF-27 [P3] The sign-in button reads \"Sign in with Email\" but is announced as \"Submit Login\", so voice control cannot find it. Where: `onboarding.json` `auth.aria.submitLogin`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-28",
+          "checked": true,
+          "text": "SF-28 [P3] The floating Ask Flo button covers the Save Estimate button and the cookie notice's Privacy link at some page positions. Where: the floating launcher. From: #1803. — fixed in #1812 (10065575b)"
+        },
+        {
+          "id": "SF-29",
+          "checked": true,
+          "text": "SF-29 [P2] An invoice's own \"deposit\" box takes money out of Customer Deposits without touching the customer's waiting payments, so a deposit received as a payment can be used twice (once typed there, once with \"Apply deposit\") and the account goes below nothing. Tell the person in the invoice form that this customer has a payment waiting, and offer to use that. Where: `InvoiceModalOptionsAndFooter.tsx`, `invoicePosting.ts`. From: #1809. — fixed in #1815 (4d1a7ccbe)"
+        },
+        {
+          "id": "SF-30",
+          "checked": true,
+          "text": "SF-30 [P3] Profit and loss beside another period: the \"Cost of goods sold\" section is left out on the page when only the other period has some; the spreadsheet shows it. Where: `src/components/ledger/ProfitAndLossView.tsx`. From: #1815. — fixed in #1819 (a74976023)"
+        },
+        {
+          "id": "SF-37",
+          "checked": true,
+          "text": "SF-37 [P3] In the Payroll Run payroll dialog, the \"Who is paid\" select cuts off \"Everyone (each one period of their own schedule)\" at 1280, so the choice cannot be read in full. Where: `src/components/hr/PayrollModals.tsx`. From: #1942. — fixed in #1945 (edafb5ee3)"
+        },
+        {
+          "id": "SF-38",
+          "checked": true,
+          "text": "SF-38 [P3] Account Statement says \"Please select a customer to view statement.\" when the workspace has no customers yet (and the same for a vendor when there are no vendors), with an empty select and nothing to choose. Say there are no customers or vendors yet and where to add one. Where: `src/components/reporting/StatementView.tsx`. From: #1951. — fixed in #2000 (e7cbbb845)."
+        },
+        {
+          "id": "SF-39",
+          "checked": true,
+          "text": "SF-39 [P3] On Account Statement the \"Download PDF\" button is announced only as \"Download PDF\" and does not say which contact's statement it downloads. Include the report and contact in its name. Where: `src/components/reporting/StatementView.tsx`. From: #1951. — fixed in #2000 (e7cbbb845)."
+        },
+        {
+          "id": "SF-40",
+          "checked": true,
+          "text": "SF-40 [P3] Undoing a bank line match recognises \"this payment is in a bank deposit\" by its English words, so in Hebrew or Spanish it would show the refusal instead of only unlinking. No way to reach it was found (a payment made from a line goes straight to its bank account). Use a code from the server or the payment's `depositTransactionId`. Where: `src/hooks/transactionActions/reconcileActions.ts`. From: #1918. — fixed in #2000 (e7cbbb845)."
+        },
+        {
+          "id": "SF-41",
+          "checked": true,
+          "text": "SF-41 [P2] Duplicating a journal entry can put a line on the wrong one of two projects that share a name (the copy shows the name, and saving picks the first). Fix is on branch `claude/tender-planck-uy7h93-next`. Where: `src/areas/accounting/domain/journalList.ts`. From: #1955. — fixed in #1970 (0ad4e86fc)"
+        },
+        {
+          "id": "SF-42",
+          "checked": true,
+          "text": "SF-42 [P2] When it is not known whether an approved invoice email went out, it cannot be approved again until the next day, also when the owner has seen at the provider that it did not go. Reconciling works for payment letters only. Where: `documentEmailService.ts` (`reconcileDunning`), `invoiceEmail.ts`. From: #1953. — fixed in #2008 (85dd32a16)"
+        },
+        {
+          "id": "SF-43",
+          "checked": true,
+          "text": "SF-43 [P3] Giving free access with \"workspaces opened later: no\" and sending it again after a lost answer is refused (409) when the person opened a workspace in between, because the list of workspaces is made again. Nothing is given twice. Where: src/server/routes/adminDirectoryRoutes.ts. From: #1964. — fixed in #2008 (85dd32a16)"
+        },
+        {
+          "id": "SF-44",
+          "checked": true,
+          "text": "SF-44 [P3] With many accounts that have a sign-in but no profile, a page of the admin people list can be empty while more remain. Seen on a test database with about 190 such accounts: `acc6-admin-directory.test.ts` says \"a page is never empty while more remain\". Where: the admin directory reader behind `adminDirectoryRoutes.ts`. From: #1964 (not caused by it). — fixed in #2008 (85dd32a16)"
+        },
+        {
+          "id": "SF-45",
+          "checked": true,
+          "text": "SF-45 [P2] A view-only member can still get a supplier's full tax number from the dashboard refresh when it is kept under another name than `taxId` or `taxNumber` (`ein`, `vatNumber`, `gstin`, `companyNumber`…). Send only the fields the widgets read, or use the same rule as `private.lf_is_tax_number_field`, with a test. Where: `src/server/routes/balanceRoutes.ts` (`/dashboard-snapshot`). From: #1964. — fixed in #1973 (e0009067b)"
+        },
+        {
+          "id": "SF-46",
           "checked": false,
-          "text": "SF-28 [P3] The floating Ask Flo button covers the Save Estimate button and the cookie notice's Privacy link at some page positions. Where: the floating launcher. From: #1803."
+          "text": "SF-46 [P3] When a payslip PDF cannot be made, the answer carries the program's raw error text in `details` (`src/areas/payroll/routes/payRunRoutes.ts`, `GET /:payRunId/payslips/:employeeId`). Only an owner or accountant of that workspace can reach it. Log the cause on the server and send only the plain message. Found while reading code scanning alert 249."
+        },
+        {
+          "id": "SF-47",
+          "checked": false,
+          "text": "SF-47 [P2] The check of stored files (`src/server/services/storedFileCheck.ts`) keeps disk images (`.iso`, `.img`, `.vhd`, `.vhdx`), `.7z`/`.rar` and any `.zip`, also when the zip is called `.xlsx` or `.pdf` with the type `application/octet-stream`. A common trick hides a program inside a disk image inside a zip. The supplier link, Gmail and the email inbox (#1965) take only a short list of types, so the plain zip is refused there, but \"safe\" (written here earlier) was too strong: points 6 to 9 "
         }
       ]
     },
@@ -3777,7 +3867,7 @@
       "number": 1671,
       "title": "Deep Audit (Dec 21–24): 40 verified bugs across accounting, inventory, tax, locks, labels, security, sandbox & SQL",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #3",
       "checkboxes": [
         {
           "id": "BUG-01",
@@ -3859,8 +3949,8 @@
         },
         {
           "id": "BUG-14",
-          "checked": false,
-          "text": "BUG-14 — `requireOpenPeriod` middleware allows moving a document out of a closed period, misses `vendorCredit`/`issueDate` & nested non-string dates (`src/server/middleware/periodLock.ts`)",
+          "checked": true,
+          "text": "BUG-14 — `requireOpenPeriod` middleware allows moving a document out of a closed period, misses `vendorCredit`/`issueDate` & nested non-string dates (`src/server/middleware/periodLock.ts`) — fixed in #1709 (6cd0a4066)",
           "grade": "P0"
         },
         {
@@ -3967,8 +4057,8 @@
         },
         {
           "id": "BUG-32",
-          "checked": false,
-          "text": "BUG-32 — Sandbox review/apply validation, dedupe, and batch position bugs (`src/server/commands/sandboxReview.ts`)",
+          "checked": true,
+          "text": "BUG-32 — Sandbox review/apply validation, dedupe, and batch position bugs (`src/server/commands/sandboxReview.ts`) — fixed in #1709 (6cd0a4066)",
           "grade": "P1"
         },
         {
@@ -3985,8 +4075,8 @@
         },
         {
           "id": "BUG-35",
-          "checked": false,
-          "text": "BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`)",
+          "checked": true,
+          "text": "BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`) — Owner, 27 Dec: keys keep working. They are made to work without a person, and books that require two-step sign-in must not be worse off for it. Left (AI #1): a connected app may also prepare work in such books when the person who connected it signed in with two steps. — fixed in #1964 (77fc9524b): a connected app",
           "grade": "P1"
         },
         {
@@ -4156,6 +4246,10 @@
       "type": "pr",
       "state": "merged"
     },
+    "1333": {
+      "type": "issue",
+      "state": "open"
+    },
     "1335": {
       "type": "issue",
       "state": "open"
@@ -4240,9 +4334,21 @@
       "type": "pr",
       "state": "merged"
     },
+    "1740": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1747": {
+      "type": "pr",
+      "state": "merged"
+    },
     "1780": {
       "type": "pr",
       "state": "merged"
+    },
+    "1810": {
+      "type": "pr",
+      "state": "open"
     }
   },
   "stale": []

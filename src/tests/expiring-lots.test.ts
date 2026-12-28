@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EXPIRING_LOTS_CSV_HEADERS, daysBetween, expiringLotRows, expiringLotsCsvRows,
-} from '../lib/expiringLots';
+} from '../areas/stock/reads/expiringLots';
 
 const received = [
   { itemId: 'i1', itemName: 'Milk', lotNumber: 'L1', expiryDate: '2026-10-25', quantity: 10, receiptNumber: 'GR-1', receivedDate: '2026-10-01', vendorName: 'Vendor One' },

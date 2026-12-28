@@ -30,8 +30,9 @@ import {
   parsePartnerReportQuery,
   partnerReadReport, partnerReportDefinition, partnerReportParamsFor, proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
 } from '../services/agentPartner';
+import { agentPermissionsRequest, changeAgentPermissions } from '../services/agentPermissions';
 import { partnerReadBooks } from '../services/agentBooks';
-import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft } from '../services/agentPrepare';
+import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft, triesOut } from '../services/agentPrepare';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { savePartnerRun } from '../services/agentRunsOfApps';
 import { partnerReportToSupport } from '../services/agentSupportReports';
@@ -118,9 +119,7 @@ export async function agentErrorHandler(error: unknown, req: express.Request, re
   if (res.headersSent) { next(error); return; }
   const normalized = normalizeAgentError(error);
   const grant = (req as AgentRequest).agentGrant;
-  if (grant && !['AGENT_GRANT_REVOKED', 'AGENT_GRANT_EXPIRED', 'AGENT_GRANT_NOT_FOUND'].includes(normalized.code)) {
-    await recordAgentGrantError(getDb(), grant.grant.id, grant.workspaceId, normalized.code, normalized.message);
-  }
+  if (grant) await recordAgentGrantError(getDb(), grant.grant.id, grant.workspaceId, normalized.code, normalized.message);
   if (normalized.status >= 500) console.error('[agent] request failed', correlationFor(req), error instanceof Error ? error.message : error);
   sendAgentError(req, res, normalized);
 }
@@ -217,7 +216,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.setHeader('Cache-Control', 'no-store');
     try {
       const user = requestUser(req);
-      const result = await authorizeOAuthClient(db, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, req.body);
+      const result = await authorizeOAuthClient(db, { uid: user.uid, aal: user.aal, ...(user.email ? { email: user.email } : {}) }, req.body);
       res.json({ status: 'success', ...result });
     } catch (error) { sendSettingsError(res, error); }
   });
@@ -309,8 +308,8 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   surface.post('/drafts', async (req, res) => {
     const context = agentGrantContext(req);
     const key = req.headers['idempotency-key'];
-    const result = await runPartnerOperation(db, context, 'drafts.prepare', async () => partnerPrepareDrafts(db, context, req.body, key), { budgetKind: 'proposal' });
-    res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
+    const result = await runPartnerOperation(db, context, 'drafts.prepare', async () => partnerPrepareDrafts(db, context, req.body, key), triesOut(req.body) ? {} : { budgetKind: 'proposal' });
+    res.status('created' in result && result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 
   // E16: record that same prepared work by its number; refused and shown again if anything changed in between.
@@ -399,6 +398,19 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   app.use('/api/v1/agent/v1', agentCorrelation, agentVersion, agentAuthenticate, agentRateLimiter, surface);
   app.use('/api/v1/agent/v1', agentErrorHandler);
 
+  /** What a connected app may do, changed without connecting it again. A person only, as for making the connection. */
+  const changePermissions = async (req: express.Request, res: express.Response): Promise<void> => {
+    const user = requestUser(req);
+    if (user.usedApiKeyId || user.developerWorkspaceId || user.assistantSandboxId || user.agentGrantId) {
+      return sendSettingsError(res, new AgentGrantRefused('Only the owner can change this', 403, 'PERSON_ONLY'));
+    }
+    const parsed = agentPermissionsRequest.safeParse(req.body);
+    if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Choose what the app may do', 400, 'INVALID_INPUT', parsed.error.issues));
+    const grant = await changeAgentPermissions(db, String(req.params.workspaceId),
+      { uid: user.uid, ...(user.email ? { email: user.email } : {}), signedInLately: signedInWithin(user.auth_time, 30 * 60) }, parsed.data.permissions);
+    res.json({ status: 'success', grant });
+  };
+
   /** A key for an app that cannot open the sign-in page. As for an API key: a person, and one who signed in lately. */
   const makeConnectionKey = async (req: express.Request, res: express.Response): Promise<void> => {
     const user = requestUser(req);
@@ -410,7 +422,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     }
     const parsed = connectionKeyRequest.safeParse(req.body);
     if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Give the key a name and choose what it may do', 400, 'INVALID_INPUT', parsed.error.issues));
-    const made = await createConnectionKey(db, String(req.params.workspaceId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data.connectionKey);
+    const made = await createConnectionKey(db, String(req.params.workspaceId), { uid: user.uid, aal: user.aal, ...(user.email ? { email: user.email } : {}) }, parsed.data.connectionKey);
     res.status(201).json({ status: 'success', ...made });
   };
 
@@ -430,13 +442,14 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.setHeader('Cache-Control', 'private, no-store');
     try {
       if ((req.body as { connectionKey?: unknown } | undefined)?.connectionKey !== undefined) return await makeConnectionKey(req, res);
+      if ((req.body as { permissions?: unknown } | undefined)?.permissions !== undefined) return await changePermissions(req, res);
       const parsed = agentConsentSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ status: 'error', code: 'INVALID_INPUT', message: 'Invalid consent request', details: parsed.error.issues });
         return;
       }
       const user = requestUser(req);
-      const result = await consentAgentGrant(db, String(req.params.workspaceId), { uid: user.uid, email: user.email }, parsed.data);
+      const result = await consentAgentGrant(db, String(req.params.workspaceId), { uid: user.uid, email: user.email, aal: user.aal }, parsed.data);
       res.status(201).json({ status: 'success', ...result });
     } catch (error) {
       const normalized = normalizeAgentError(error);

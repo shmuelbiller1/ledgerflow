@@ -19,7 +19,7 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { runCommand } from '../../../lib/runCommand';
-import { formatCurrency } from '../../../lib/utils';
+import { formatCurrency, formatDate } from '../../../lib/utils';
 import {
   planIifTransactions, iifTransactionIds, iifPostingTransactions,
   type IifTransactionPlan, type ReadyGroup, type RefusedGroup,
@@ -111,7 +111,7 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
   const pending = toImport.length;
 
   const importTransactions = async (): Promise<ActionResult<ImportResult>> => {
-    if (pending === 0 || importing) return failed(words('importIifTransactions.nothingImport'));
+    if (pending === 0 || importing || runRef.current) return failed(words('importIifTransactions.nothingImport'));
     const controller = new AbortController();
     runRef.current = controller;
     setImporting(true);
@@ -202,7 +202,7 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
             </div>
           )}
 
-          <div className="overflow-auto border border-[var(--line)] rounded-xl max-h-96">
+          <div className="overflow-auto border border-[var(--line)] rounded-xl max-h-96" role="region" aria-label={words('importIifTransactions.firstTransactionsFile')} tabIndex={0}>
             <RowTable
               caption={words('importIifTransactions.firstTransactionsFile')}
               captionClassName="sr-only"
@@ -216,7 +216,7 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
               columns={[
                 { header: words('importIifTransactions.line2'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5 font-mono', cell: row => row.group.line },
                 { header: words('importIifTransactions.type'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.type || '—' },
-                { header: words('importIifTransactions.date'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.date || '—' },
+                { header: words('importIifTransactions.date'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => formatDate(row.group.date) || '—' },
                 { header: words('importIifTransactions.description'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.memo || row.group.name || '—' },
                 { header: words('importIifTransactions.amount'), headClassName: 'text-right px-3 py-2', className: 'px-3 py-1.5 text-right tabular-nums', cell: row => formatCurrency(row.group.amountCents, bookCurrency) },
                 { header: words('importIifTransactions.account'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.account || '—' },
@@ -242,11 +242,12 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
           <button
             type="button"
             disabled={importing || idsLoading || pending === 0}
+            aria-busy={importing || idsLoading || undefined}
             onClick={() => { void importTransactions(); }}
             className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-[var(--on-brass)] disabled:opacity-50 inline-flex items-center gap-2"
           >
             {importing && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-            {idsLoading ? words('importIifTransactions.checkingExistingTransactions') : pending > 0 ? pending === 1 ? words('importIifTransactions.import1Transaction') : words('importIifTransactions.importTransactions', { pending }) : words('importIifTransactions.nothingNewImport')}
+            {importing ? words('importIifTransactions.importing') : idsLoading ? words('importIifTransactions.checkingExistingTransactions') : pending > 0 ? pending === 1 ? words('importIifTransactions.import1Transaction') : words('importIifTransactions.importTransactions', { pending }) : words('importIifTransactions.nothingNewImport')}
           </button>
 
           {result && (

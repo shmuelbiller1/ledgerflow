@@ -12,7 +12,7 @@ import { customerCreateCommand } from '../server/commands/customers';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { moduleRecords } from '../server/services/moduleService';
 import { setMailTransportForTests } from '../server/services/mailer';
-import { MAX_OPEN_TASKS } from '../lib/tasks';
+import { MAX_OPEN_TASKS } from '../areas/work/domain/tasks';
 import { billFieldsOf, withBillFields } from '../lib/sandboxReviewContract';
 import { startBooksReadApi } from './helpers/sandboxReadApi';
 
@@ -475,9 +475,12 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     const run = (intent: SandboxReviewIntent) => reviewSandbox(request(f.owner), f.scope, intent, retryDb);
     const pending = await run({ kind: 'add', command: 'tasks.create', input: f.task() });
     const final = await run({ kind: 'accept', revision: pending.revision });
-    assert.deepEqual(attempts, ['pending', 'pending', 'accepted', 'accepted']);
+    // the test makes each of the two steps run again once; the database may ask for one more when other tests write beside it
+    const tried = (state: string) => attempts.filter(attempt => attempt === state).length;
+    assert.ok(tried('pending') >= 2 && tried('accepted') >= 2, `each step ran again: ${attempts.join(', ')}`);
+    assert.deepEqual(attempts, [...Array<string>(tried('pending')).fill('pending'), ...Array<string>(tried('accepted')).fill('accepted')], 'no other state, and never back');
     assert.ok(keys[0].length);
-    assert.deepEqual(keys, [keys[0], keys[0], keys[0], keys[0]]);
+    assert.deepEqual(keys, attempts.map(() => keys[0]), 'every attempt uses the same ids');
     assert.equal(final.steps[0].state, 'accepted');
     assert.equal(await f.count('documents'), 1);
     assert.equal(await f.count('auditLogs'), 1);

@@ -186,10 +186,10 @@ export const workspaceSettingsCommand: CommandDefinition<typeof workspaceSetting
         }
       } else if (key === 'invoiceApproval') {
         // G-19 (#893): the bill limit lives in this map too; a save of the invoice or PO rule that leaves it out
-        // keeps the stored one instead of resetting it to the default
-        const stored = (before.invoiceApproval as { billThresholdCents?: unknown } | undefined)?.billThresholdCents;
-        const sent = value as Record<string, unknown>;
-        patch[key] = 'billThresholdCents' in sent || stored === undefined ? sent : { ...sent, billThresholdCents: stored };
+        // keeps the stored one instead of resetting it to the default; so does the choice about raised claims
+        const stored = (before.invoiceApproval ?? {}) as Record<string, unknown>;
+        const kept = Object.fromEntries(['billThresholdCents', 'raisedClaimsWait'].filter(name => stored[name] !== undefined).map(name => [name, stored[name]]));
+        patch[key] = { ...kept, ...(value as Record<string, unknown>) };
       } else {
         patch[key] = key === 'currency' ? String(value).toUpperCase() : value;
       }

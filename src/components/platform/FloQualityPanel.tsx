@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
+import { LoadingState } from '../ui/LoadingState';
 import { useArea } from '../../locales/useArea';
 import { floQuality } from '../../locales/areas/flo-quality';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
@@ -319,7 +320,7 @@ export function FloQualityPanel() {
     {error && <p role="alert" className="rounded-lg border border-[var(--neg)]/40 bg-[var(--neg)]/10 p-2 text-sm text-[var(--text)]">{error}</p>}
 
     {section === 'quality' && <div className="space-y-4">
-      {!overview && <p className={card}>{loading ? t('Loading…') : t('No data for this window.')}</p>}
+      {!overview && (loading ? <LoadingState label={t('Loading…')} rows={3} /> : <p className={card}>{t('No data for this window.')}</p>)}
       {overview && <>
         {(truncated?.executions || truncated?.feedback) && <p role="status" className="rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] p-2 text-sm text-[var(--text)]">
           {t(truncationKey)}
@@ -434,7 +435,7 @@ export function FloQualityPanel() {
         </label>
         <div className="flex flex-wrap gap-2">
           <button type="submit" disabled={pending !== null || testForm.question.trim().length < 5} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-60">{pending ? t('Creating…') : t('Create test')}</button>
-          <button type="button" onClick={() => setTestFor(null)} disabled={pending !== null} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-60">{t('Cancel')}</button>
+          <button type="button" onClick={() => setTestFor(null)} disabled={pending !== null} className="btn-tonal text-sm font-semibold disabled:opacity-60">{t('Cancel')}</button>
         </div>
       </form>}
     </div>}

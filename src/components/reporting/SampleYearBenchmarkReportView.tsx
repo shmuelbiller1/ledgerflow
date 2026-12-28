@@ -10,7 +10,7 @@ import {
   SAMPLE_YEAR_BENCHMARK_CSV_HEADERS,
   sampleYearBenchmarkCsvRows,
 } from '../../lib/reportBenchmark';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
@@ -69,7 +69,7 @@ export default function SampleYearBenchmarkReportView() {
 
         <button
           type="button"
-          className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-medium"
+          className="btn-tonal"
           onClick={() => setRunCount(n => n + 1)}
         >
           {reportText('r.re-run-speed-check', 'Re-run speed check')}
@@ -77,7 +77,7 @@ export default function SampleYearBenchmarkReportView() {
 
         <button
           type="button"
-          className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-medium"
+          className="btn-tonal"
           onClick={() => downloadCsv(`sample-year-speed-${scale}x`, SAMPLE_YEAR_BENCHMARK_CSV_HEADERS, sampleYearBenchmarkCsvRows(benchmark))}
         >
           {reportText('r.export-csv', 'Export CSV')}
@@ -137,7 +137,7 @@ columns={[
       </div>
 
       <div className="space-y-2">
-        <h3 className="font-semibold text-sm">{reportText('r.12-month-sample-business-activity', '12-month sample business activity (')}{fixture.startDate} {reportText('r.to-2', 'to')} {fixture.endDate})</h3>
+        <h3 className="font-semibold text-sm">{reportText('r.12-month-sample-business-activity', '12-month sample business activity (')}{formatDate(fixture.startDate)} {reportText('r.to-2', 'to')} {formatDate(fixture.endDate)})</h3>
         <ReportTableScroll nameFromCaption>
           <RowTable
 caption={reportText('r.monthly-document-counts-and-totals-in-the-12-mon', 'Monthly document counts and totals in the 12-month sample business fixture')}

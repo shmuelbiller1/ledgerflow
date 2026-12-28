@@ -22,7 +22,7 @@ import {
 } from '../../lib/accountantExportPack';
 import type { AccountantPack, AccountantPackSection } from '../../lib/accountantExportPack';
 import { downloadCsv } from '../../lib/csvExport';
-import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, workspaceYearMonth, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import ExpandableSection from '../ui/ExpandableSection';
 import { useReportText, fill } from './useReportText';
@@ -227,7 +227,7 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
           {reportText('r.list-accounts-with-no-balance-and-no-movement', 'List accounts with no balance and no movement')}
         </label>
         <button type="button" onClick={prepare} disabled={!canPrepare}
-          className="min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold disabled:opacity-40">
+          className="btn-tonal">
           {preparing ? reportText('r.preparing', 'Preparing…') : pack ? reportText('r.prepare-again', 'Prepare again') : reportText('r.prepare-pack', 'Prepare pack')}
         </button>
       </div>
@@ -250,11 +250,11 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
         <>
           <div className="flex flex-wrap gap-3" data-print-hide>
             <button type="button" onClick={() => downloadBlob(accountantPackFileName(pack), accountantPackZip(pack))}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--ink)]">
+              className="btn-primary">
               <Download aria-hidden="true" className="h-4 w-4" /> {reportText('r.download-csv-pack-zip', 'Download CSV pack (ZIP)')}
             </button>
             <button type="button" onClick={() => window.print()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold">
+              className="btn-tonal">
               <Printer aria-hidden="true" className="h-4 w-4" /> {reportText('r.print-save-as-pdf', 'Print / Save as PDF')}
             </button>
             <p className="basis-full text-xs text-[var(--muted)]">
@@ -264,9 +264,9 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
 
           <div data-print-root className="space-y-4">
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-sm">
-              <h3 className="text-base font-semibold"><bdi dir="auto">{pack.workspaceName}</bdi> · {pack.startDate} – {pack.endDate}</h3>
+              <h3 className="text-base font-semibold"><bdi dir="auto">{pack.workspaceName}</bdi> · {formatDate(pack.startDate)} – {formatDate(pack.endDate)}</h3>
               <p className="text-xs text-[var(--muted)]">
-                {reportText('r.prepared', 'Prepared')} {pack.generatedAt.slice(0, 16).replace('T', ' ')} {reportText('r.utc-a-r-and-a-p-open-balances-read-on', 'UTC · A/R and A/P open balances read on')} {pack.asOfDate} · {currency} {reportText('r.format', '· format')} {pack.format}
+                {reportText('r.prepared', 'Prepared')} {pack.generatedAt.slice(0, 16).replace('T', ' ')} {reportText('r.utc-a-r-and-a-p-open-balances-read-on', 'UTC · A/R and A/P open balances read on')} {formatDate(pack.asOfDate)} · {currency} {reportText('r.format', '· format')} {pack.format}
               </p>
               <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                 <div><dt className="text-xs text-[var(--muted)]">{reportText('r.trial-balance-debits-credits', 'Trial balance debits / credits')}</dt>

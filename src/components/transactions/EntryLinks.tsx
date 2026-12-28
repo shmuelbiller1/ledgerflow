@@ -5,7 +5,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { formatCurrency } from '../../lib/utils';
+import { formatDate, formatCurrency } from '../../lib/utils';
 import { MAX_LINK_NOTE, otherEnd, type EntryLink } from '../../lib/entryLinks';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
 import { transactionsWords } from '../../locales/areas/transactions';
@@ -73,7 +73,7 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
   if (!workspaceId || !uid || (!canLink && currentRead?.links && links.length === 0)) return null;
   const describe = (id: string) => {
     const t = (transactions || []).find(x => x.id === id);
-    return t ? `${t.date} · ${t.description || words('entryLinks.entry')} · ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}` : words('entryLinks.entryNotLoadedHere');
+    return t ? `${formatDate(t.date)} · ${t.description || words('entryLinks.entry')} · ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}` : words('entryLinks.entryNotLoadedHere');
   };
   const linked = new Set(links.map(l => otherEnd(l, transactionId)));
   const choices = [...(transactions || [])].filter(t => t.id !== transactionId && !linked.has(t.id)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 300);
@@ -122,15 +122,15 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
           return (
             <li key={l.id} className="flex flex-wrap items-center justify-between gap-2">
               <span>
-                <button type="button" onClick={() => openRecord({ type: 'transaction', id })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"><bdi>{describe(id)}</bdi></button>
+                <button type="button" onClick={() => openRecord({ type: 'transaction', id })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"><bdi>{describe(id)}</bdi></button>
                 {l.note && <span className="text-xs text-[var(--muted)]"> · <bdi>{l.note}</bdi></span>}
               </span>
-              {canLink && <button type="button" disabled={busy} onClick={() => void unlink(l)} className="text-xs text-[var(--neg)] hover:underline disabled:opacity-50">{words('entryLinks.unlink')}<span className="sr-only"> {describe(id)}</span></button>}
+              {canLink && <button type="button" disabled={busy} onClick={() => void unlink(l)} className="text-xs text-[var(--neg)] link-affordance disabled:opacity-100 disabled:cursor-not-allowed disabled:text-[var(--muted)]">{words('entryLinks.unlink')}<span className="sr-only"> {describe(id)}</span></button>}
             </li>
           );
         })}
       </ul>
-      {canLink && !adding && <button type="button" disabled={busy || !currentRead?.links} onClick={() => setAdding(true)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">{words('entryLinks.linkAnotherEntry')}</button>}
+      {canLink && !adding && <button type="button" disabled={busy || !currentRead?.links} onClick={() => setAdding(true)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance disabled:opacity-100 disabled:cursor-not-allowed disabled:text-[var(--muted)]">{words('entryLinks.linkAnotherEntry')}</button>}
       {canLink && adding && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)] flex-1 min-w-60">{words('entryLinks.entry')}
@@ -140,8 +140,8 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{words('entryLinks.whyOptional')}<input value={note} maxLength={MAX_LINK_NOTE} onChange={e => setNote(e.target.value)} placeholder={words('entryLinks.refundSale')} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" /></label>
-          <button type="button" disabled={busy || !currentRead?.links || !choices.some(choice => choice.id === other)} onClick={() => void link()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-xs font-semibold text-[var(--on-brass)] disabled:opacity-50">{words('entryLinks.link')}</button>
-          <button type="button" onClick={() => setAdding(false)} className="text-xs text-[var(--muted)] hover:underline">{words('entryLinks.cancel')}</button>
+          <button type="button" disabled={busy || !currentRead?.links || !choices.some(choice => choice.id === other)} onClick={() => void link()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-xs font-semibold text-[var(--on-brass)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">{words('entryLinks.link')}</button>
+          <button type="button" onClick={() => setAdding(false)} className="text-xs text-[var(--muted)] link-affordance">{words('entryLinks.cancel')}</button>
         </div>
       )}
     </section>

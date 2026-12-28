@@ -9,6 +9,7 @@
   "acceptInviteView.invalidExpiredInviteToken": "Invalid or expired invite token",
   "acceptInviteView.invitationInvalidExpired": "Invitation Invalid or Expired",
   "acceptInviteView.invitedEmail": "Invited Email:",
+  "acceptInviteView.joiningWorkspace": "Joining workspace…",
   "acceptInviteView.pleaseSignAcceptWorkspaceInvite": "Please sign in to accept this workspace invite.",
   "acceptInviteView.pleaseSignOutSignAccept": "Please sign out and sign in with {email} to accept.",
   "acceptInviteView.signCreateAccount": "Sign In / Create Account",

@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './helpers/testSignIn';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -61,9 +61,8 @@ describe('S-8 / S-38 / S-39: tenant BOLA, role escalation, and PostgreSQL RLS is
   }
 
   async function mintJwt(uid: string, email: string, extra: Record<string, unknown> = {}): Promise<string> {
-    const secret = new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!);
     const nowSec = Math.floor(Date.now() / 1000);
-    return new SignJWT({
+    return new TestSignIn({
       email,
       email_verified: true,
       aal: 'aal2',
@@ -73,13 +72,12 @@ describe('S-8 / S-38 / S-39: tenant BOLA, role escalation, and PostgreSQL RLS is
       amr: [{ method: 'password', timestamp: nowSec }],
       ...extra,
     })
-      .setProtectedHeader({ alg: 'HS256' })
       .setSubject(uid)
       .setAudience('authenticated')
       .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
       .setIssuedAt()
       .setExpirationTime('1h')
-      .sign(secret);
+      .sign();
   }
 
   async function api(method: string, routePath: string, auth?: string, body?: unknown, targetBase = base) {
@@ -100,7 +98,6 @@ describe('S-8 / S-38 / S-39: tenant BOLA, role escalation, and PostgreSQL RLS is
   before(async () => {
     prevEnv = {
       DATABASE_URL: process.env.DATABASE_URL,
-      SUPABASE_JWT_SECRET: process.env.SUPABASE_JWT_SECRET,
       SUPABASE_URL: process.env.SUPABASE_URL,
       SESSION_SECRET: process.env.SESSION_SECRET,
       SYSTEM_SALT: process.env.SYSTEM_SALT,
@@ -108,7 +105,6 @@ describe('S-8 / S-38 / S-39: tenant BOLA, role escalation, and PostgreSQL RLS is
       RATE_LIMIT_HIGH: process.env.RATE_LIMIT_HIGH,
     };
     process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
-    process.env.SUPABASE_JWT_SECRET = process.env.SUPABASE_JWT_SECRET || 'test-s38-jwt-secret-at-least-32-chars-long!!';
     process.env.SUPABASE_URL = process.env.SUPABASE_URL || 'https://s38-isolation.supabase.test';
     process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-s38-session-secret-000000000000001';
     process.env.SYSTEM_SALT = process.env.SYSTEM_SALT || 'test-s38-system-salt-000000000000000001';
@@ -510,7 +506,7 @@ describe('S-8 / S-38 / S-39: tenant BOLA, role escalation, and PostgreSQL RLS is
 
     const bankAndImportCommands = [
       'reconciliations.reconcile', 'reconciliations.clear', 'reconciliations.bankline',
-      'reconciliations.complete', 'reconciliations.banklinepay', 'reconciliations.banklinesplit',
+      'reconciliations.complete', 'reconciliations.banklinepay', 'reconciliations.banklinedeposit', 'reconciliations.banklinesplit',
       'reconciliations.bankrules', 'workspace.importrecords', 'workspace.undoimport',
     ];
 

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { isOpeningBalanceEquity, openingBalanceAccounts, openingEntry } from '../../lib/openingBalances';
-import { formatCurrency, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, monthBoundsISO, formatDate } from '../../lib/utils';
 import { describeError } from '../../lib/errorRemedies';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
@@ -64,14 +66,14 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
     } finally { pending.current = false; if (isCurrent()) setBusy(false); }
   };
   const field = 'w-full min-h-11 px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-sm';
-  if (posted !== null) return <section className="space-y-3" aria-label={t('openingBalancesSetup.openingBalancesRecorded')}><p>{t('openingBalancesSetup.openingBalancesRecordedDebitsCredits', { startDate, amount: money(posted) })}</p><button className="btn-tonal min-h-11" onClick={onClose}>{t('openingBalancesSetup.done')}</button></section>;
+  if (posted !== null) return <section className="space-y-3" aria-label={t('openingBalancesSetup.openingBalancesRecorded')}><p>{t('openingBalancesSetup.openingBalancesRecordedDebitsCredits', { startDate: formatDate(startDate), amount: money(posted) })}</p><button className="btn-tonal min-h-11" onClick={onClose}>{t('openingBalancesSetup.done')}</button></section>;
   return (
           <section className="space-y-4" aria-labelledby="setup-opening">
             <h2 id="setup-opening" className="text-lg font-semibold">{t('openingBalancesSetup.openingBalances')}</h2>
             <p className="text-sm text-[var(--muted)]">
               {t('openingBalancesSetup.whatBusinessHadOwedDay', { product: BRAND_NAME })}
             </p>
-            <button type="button" className="btn-tonal min-h-11 px-4 text-sm" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onClose(); }} disabled={busy}>
+            <button type="button" className="btn-tonal min-h-11 px-4 text-sm" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onClose(); }} disabled={busy} aria-busy={busy || undefined} title={busy ? commonWords.t('loading') : undefined}>
               {t('openingBalancesSetup.fromOldProgram')}
             </button>
             <div className="space-y-1">
@@ -104,9 +106,9 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
               </p>
             )}
             <div className="flex flex-wrap justify-between gap-2">
-              <button type="button" className="btn-tonal min-h-11" onClick={onClose} disabled={busy}>{t('openingBalancesSetup.cancel')}</button>
+              <button type="button" className="btn-tonal min-h-11" onClick={onClose} disabled={busy} aria-busy={false}>{t('openingBalancesSetup.cancel')}</button>
               <div className="flex gap-2">
-                <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={recordBalances} disabled={busy || !equity || !preview || preview.lines.length === 0}>
+                <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={recordBalances} disabled={busy || !equity || !preview || preview.lines.length === 0} aria-busy={busy || undefined}>
                   {busy ? t('openingBalancesSetup.recording') : t('openingBalancesSetup.recordOpeningBalances')}
                 </button>
               </div>

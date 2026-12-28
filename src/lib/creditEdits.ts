@@ -1,3 +1,5 @@
+import type { ChartAccount } from '../types';
+import { isUndepositedFundsAccount, resolveAccountRole } from './accountUtils';
 import { tradeWords } from '../locales/areas/trade-words';
 /**
  * What can change on a credit note or vendor credit from its row (I-22). The number and reason
@@ -15,6 +17,15 @@ export function duplicateNumber(credits: { id: string; number?: string }[], id: 
   return credits.some(c => c.id !== id && (c.number || '').trim().toLowerCase() === wanted) ? tradeWords.t('creditEdits.alreadyUsed', { number: number.trim() }) : null;
 }
 
-/** An account a supplier's credit may lower: an expense or a cost of goods (HARD-10). The posting asks the same. */
-export const isVendorCreditAccount = (a: { type?: string; category?: string }): boolean =>
-  a.type === 'expense' || a.type === 'cost_of_goods' || a.category === 'Expense' || a.category === 'COGS';
+type BilledLine = { accountId?: string; itemId?: string; landedCost?: boolean };
+
+/** SF-11: the accounts a bill put something on without counting it as stock (goods go back with "sent back", which moves their quantity too). */
+export function billedAccounts(lines: readonly BilledLine[] | undefined): ReadonlySet<string> {
+  const counted = new Set((lines || []).filter(line => line.itemId || line.landedCost).map(line => line.accountId));
+  return new Set((lines || []).map(line => line.accountId).filter((id): id is string => Boolean(id) && !counted.has(id)));
+}
+
+/** An account a supplier's credit may lower: an expense, a cost of goods (HARD-10), or an asset the credited bill bought (SF-11). The posting asks the same. */
+export const isVendorCreditAccount = (a: ChartAccount, billed?: ReadonlySet<string>): boolean =>
+  a.type === 'expense' || (a.type as string) === 'cost_of_goods' || a.category === 'Expense' || a.category === 'COGS'
+  || (a.type === 'asset' && Boolean(billed?.has(a.id)) && resolveAccountRole(a) === 'asset' && !isUndepositedFundsAccount(a));

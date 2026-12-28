@@ -1,3 +1,4 @@
+import { monthTitle } from '../../lib/monthTitle';
 import React, { useMemo } from 'react';
 import { ArrowRight, CheckCircle2, Circle, Eye, XCircle, AlertTriangle } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
@@ -65,7 +66,7 @@ export default function CloseJourneyPanel({
     </p>
 
     <div className="flex flex-wrap items-center gap-x-4 text-sm">
-      <p>{t('closeJourneyPanel.reviewTheseReportsBeforeLocking', { month })}</p>
+      <p>{t('closeJourneyPanel.reviewTheseReportsBeforeLocking', { month: monthTitle(month) })}</p>
       <CloseReportLink report="pnl" label={t('closeJourneyPanel.openProfitLoss')} endDate={journey.endDate} />
       <CloseReportLink report="balance-sheet" label={t('closeJourneyPanel.openBalanceSheet')} endDate={journey.endDate} />
     </div>
@@ -92,7 +93,7 @@ export default function CloseJourneyPanel({
               {step.banks.length > 0 && <ReportTableScroll>
                 <RowTable
                   rowClassName="border-b border-[var(--line)]/50"
-                  caption={(<>{t('closeJourneyPanel.eachBankAccount', { month })}</>)}
+                  caption={(<>{t('closeJourneyPanel.eachBankAccount', { month: monthTitle(month) })}</>)}
                   rows={step.banks}
                   rowKey={row => row.accountId || 'unassigned'}
                   captionClassName="text-left font-semibold text-[var(--text)] pb-1"
@@ -109,7 +110,7 @@ export default function CloseJourneyPanel({
               {step.tab === 'reports' ? <CloseReportLink report={step.screen} label={t('closeJourneyPanel.open', { screenLabel: step.screenLabel })}
                 endDate={step.id === 'trial-balance' ? journey.endDate : undefined} /> : (
                 <button type="button" onClick={() => goToPage({ tab: step.tab })}
-                  className="min-h-11 mt-2 text-sm font-semibold text-[var(--brass-text)] hover:underline inline-flex items-center gap-1">
+                  className="min-h-11 mt-2 text-sm font-semibold text-[var(--brass-text)] link-affordance inline-flex items-center gap-1">
                   {t('closeJourneyPanel.open', { screenLabel: step.screenLabel })} <ArrowRight className="w-3 h-3" aria-hidden="true" />
                 </button>
               )}

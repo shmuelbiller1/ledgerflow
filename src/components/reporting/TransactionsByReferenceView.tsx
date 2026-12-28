@@ -6,7 +6,7 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { PartyReportLayout, ColumnDef } from './PartyReportLayout';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import type { ReferenceRow } from '../../server/reports/referenceReport';
@@ -60,12 +60,12 @@ export const TransactionsByReferenceView: React.FC<{ startDate?: string; endDate
 
   const columns: ColumnDef<ReferenceRow>[] = [
     { key: 'reference', header: reportText('r.reference', 'Reference'), render: (r) => <span className="font-mono font-semibold">{r.reference}</span> },
-    { key: 'date', header: reportText('r.date-2', 'Date'), render: (r) => r.date.slice(0, 10) },
+    { key: 'date', header: reportText('r.date-2', 'Date'), render: (r) => formatDate(r.date) },
     {
       key: 'description',
       header: reportText('r.description', 'Description'),
       render: (r) => (
-        <button type="button" onClick={() => openRecord({ type: 'transaction', id: r.transactionId })} className="text-left hover:underline">
+        <button type="button" onClick={() => openRecord({ type: 'transaction', id: r.transactionId })} className="text-left link-affordance">
           {r.description || reportText('r.no-description', '(no description)')}
         </button>
       ),

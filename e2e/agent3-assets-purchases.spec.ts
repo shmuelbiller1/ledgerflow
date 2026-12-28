@@ -22,7 +22,7 @@ async function mount(page: Page, mode: 'maintenance' | 'labels' | 'purchases') {
     const paths = [
       '/node_modules/.vite/deps/react.js', '/node_modules/.vite/deps/react-dom_client.js',
       '/src/stores/useAuthStore.ts', '/src/stores/useLedgerStore.ts', '/src/stores/useDataNeedsStore.ts',
-      '/src/components/assets/MaintenanceLog.tsx', '/src/components/assets/AssetLabels.tsx', '/src/components/reporting/DocumentTrendsView.tsx',
+      '/src/areas/assets/ui/MaintenanceLog.tsx', '/src/areas/assets/ui/AssetLabels.tsx', '/src/components/reporting/DocumentTrendsView.tsx',
     ];
     const [{ default: React }, { default: { createRoot } }, { useAuthStore }, { useLedgerStore }, { useDataNeedsStore }, { MaintenanceLog }, { default: AssetLabels }, { PurchaseTrendsView }] = await Promise.all(paths.map(path => import(path)));
     const user = { uid: 'agent3-user', email: 'agent3@example.test', isAnonymous: false, getIdToken: async () => 'browser-fixture-token' };
@@ -88,10 +88,10 @@ test('phone maintenance retains a refused draft, retries, removes a note and lin
   await expect(what).toHaveValue('בדיקת ציוד');
   await save.press('Enter');
   await expect(what).toHaveValue('');
-  await expect(page.getByRole('button', { name: 'Remove בדיקת ציוד on 2026-10-11' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove בדיקת ציוד on Oct 11, 2026' })).toBeVisible();
   await page.getByLabel('Attach files to Asset maintenance: ציוד').setInputFiles({ name: 'receipt.txt', mimeType: 'text/plain', buffer: Buffer.from('service receipt') });
   await expect(page.getByRole('link', { name: 'Download receipt.txt' })).toBeVisible();
-  await page.getByRole('button', { name: 'Remove בדיקת ציוד on 2026-10-11' }).click();
+  await page.getByRole('button', { name: 'Remove בדיקת ציוד on Oct 11, 2026' }).click();
   await expect(page.locator('summary')).toContainText('Maintenance log (0)');
   // the server stamps updatedAt now, so the tab sends only the field a person changed
   for (const write of writes.filter(write => write.p_table === 'assets')) expect(Object.keys(write.p_set as object).sort()).toEqual(['maintenance']);
@@ -112,7 +112,7 @@ test('asset labels trap keyboard focus, retain QR, print Code 128 and bought dat
   await expect(dialog.getByRole('img', { name: 'QR code of AT-0001' })).toBeVisible();
   const barcode = dialog.getByRole('img', { name: 'Code 128 barcode of AT-0001' });
   await expect(barcode).toHaveAttribute('viewBox', '0 0 132 44');
-  await expect(dialog).toContainText('Bought 2026-01-01');
+  await expect(dialog).toContainText('Bought Jan 01, 2026');
   await dialog.getByRole('button', { name: 'Close', exact: true }).focus();
   await page.keyboard.press('Tab');
   await expect(dialog.getByRole('button', { name: 'Print', exact: true })).toBeFocused();

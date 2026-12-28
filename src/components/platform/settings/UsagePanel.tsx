@@ -2,7 +2,7 @@ import { planSourceText } from '../../../lib/planSourceText';
 import { planFor } from '../../../lib/plans';
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../../stores/useAuthStore';
-import { formatCurrency } from '../../../lib/utils';
+import { formatCurrency, formatDate } from '../../../lib/utils';
 
 import { BRAND_NAME } from '../../../config/brand';
 import { runCommand } from '../../../lib/runCommand';
@@ -46,6 +46,8 @@ interface Usage {
   /** SBX-2 Part 7: this month's assistant answers that used an AI model, and their cost. */
   assistant?: { month: string; turns: number; modelTurns: number; costCents: number; unpricedTurns?: number; limits: { modelTurns: number | null; costCents: number } | null;
     credits?: { included: number; granted: number; used: number; left: number; resetsOn: string; unlimited: boolean } };
+  /** D14: outside apps today, apart from the assistant's own cost */
+  connectedApps?: { apps: number; requests: number; proposals: number };
 }
 
 /** Near a limit from 80% on, so it is seen before anything is refused. */
@@ -99,6 +101,10 @@ function isUsage(value: unknown): value is Usage {
     const a = u.assistant as { modelTurns?: unknown; costCents?: unknown; unpricedTurns?: unknown; limits?: { modelTurns?: unknown; costCents?: unknown } | null };
     if (a.unpricedTurns !== undefined && !(Number.isSafeInteger(a.unpricedTurns) && (a.unpricedTurns as number) >= 0)) return false;
     if (!number(a.modelTurns) || !number(a.costCents) || !(a.limits === null || (!!a.limits && (a.limits.modelTurns === null || number(a.limits.modelTurns)) && number(a.limits.costCents)))) return false;
+  }
+  if (u.connectedApps !== undefined) {
+    const apps = u.connectedApps as { apps?: unknown; requests?: unknown; proposals?: unknown } | null;
+    if (!apps || !number(apps.apps) || !number(apps.requests) || !number(apps.proposals)) return false;
   }
   return true;
 }
@@ -165,7 +171,7 @@ export default function UsagePanel() {
     if (usage.assistant.limits.modelTurns !== null) rows.push({ label: t('usagePanel.assistantAnswersUsingAiMonth'), used: usage.assistant.modelTurns, limit: usage.assistant.limits.modelTurns, assistant: true, refusal });
     const credits = usage.assistant.credits;
     if (credits && !credits.unlimited) rows.push({
-      label: t('usagePanel.aiCreditsMonthReset', { resetsOn: credits.resetsOn }),
+      label: t('usagePanel.aiCreditsMonthReset', { resetsOn: formatDate(credits.resetsOn) }),
       // compared unrounded with the limit, as the server does; rounded only for display
       used: credits.used,
       limit: credits.included + credits.granted,
@@ -195,7 +201,7 @@ export default function UsagePanel() {
       </div>
       {(planSourceLabel || usage.hasSubscription !== undefined) && <div className="space-y-1 text-xs text-[var(--muted)]" aria-label={t('usagePanel.planBillingPolicy')}>
         {planSourceLabel && <p>
-          {usage.tester ? t('usagePanel.accessPolicyTesterAccess', { planSourceLabel }) : t('usagePanel.accessPolicy', { planSourceLabel })}{usage.grantExpiresAt ? ` ${t('usagePanel.through', { grantExpiresAt: usage.grantExpiresAt.slice(0, 10) })}` : '.'}
+          {usage.tester ? t('usagePanel.accessPolicyTesterAccess', { planSourceLabel }) : t('usagePanel.accessPolicy', { planSourceLabel })}{usage.grantExpiresAt ? ` ${t('usagePanel.through', { grantExpiresAt: formatDate(usage.grantExpiresAt.slice(0, 10)) })}` : '.'}
         </p>}
         {usage.hasSubscription !== undefined && <p role="note">
           {usage.hasSubscription ? t('usagePanel.stripeSubscriptionRecordedAccessGrants', { value: usage.paymentStatus ? ` (${usage.paymentStatus})` : '' }) : t('teamSettings.noStripeSubscriptionRecordedWorkspace')}
@@ -215,6 +221,9 @@ export default function UsagePanel() {
           {usage.assistant?.limits && <MeterRows rows={rows.filter(row => row.assistant)} />}
         </div>
       ) : <MeterRows rows={rows} />}
+      {(usage.connectedApps?.apps ?? 0) > 0 && <p className="text-xs text-[var(--muted)]" role="note">
+        {t('usagePanel.connectedAppsToday', { apps: usage.connectedApps!.apps.toLocaleString(screenLocale()), requests: usage.connectedApps!.requests.toLocaleString(screenLocale()), proposals: usage.connectedApps!.proposals.toLocaleString(screenLocale()) })}
+      </p>}
       <RecentAssistantTurns />
     </section>
   );

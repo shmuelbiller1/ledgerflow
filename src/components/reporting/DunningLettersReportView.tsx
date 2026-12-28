@@ -9,10 +9,10 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { isOpenInvoice } from '../../lib/txFilters';
-import { calculateAmountDue } from '../../lib/documentMath';
+import { askableCents, openDueDay } from '../../areas/sales/domain/heldBack';
 import { runCommand } from '../../lib/runCommand';
 import ReportTableScroll from './ReportTableScroll';
 import {
@@ -107,10 +107,10 @@ export default function DunningLettersReportView() {
     const byId = new Map((customers || []).map(c => [c.id, c.name] as const));
     return (invoices || [])
       .filter(inv => !workspaceId || inv.workspaceId === workspaceId)
-      .filter(inv => isOpenInvoice(inv) && inv.dueDate && inv.dueDate < today)
+      .filter(inv => isOpenInvoice(inv) && inv.dueDate && openDueDay(inv) && openDueDay(inv) < today)
       .map(inv => {
-        const outstandingCents = calculateAmountDue(inv);
-        const daysOverdue = wholeDays(inv.dueDate, today);
+        const outstandingCents = askableCents(inv, today);
+        const daysOverdue = wholeDays(openDueDay(inv), today);
         const sentLog = invoiceDunningLog(inv);
         const stepDue = nextDunningStep(sentLog, inv.id, daysOverdue, schedule.schedule) || 0;
         return {
@@ -272,8 +272,9 @@ export default function DunningLettersReportView() {
           </label>
           <button
             type="button"
-            className="min-h-11 px-4 rounded border border-[var(--line)] font-semibold disabled:opacity-40"
+            className="btn-tonal"
             disabled={!schedule.schedule || !scheduleChanged || savingSchedule}
+            aria-busy={savingSchedule}
             onClick={() => { void handleSaveSchedule(); }}
           >
             {savingSchedule
@@ -295,10 +296,10 @@ export default function DunningLettersReportView() {
           {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: reportText('r.english', 'English'), he: reportText('r.x-12', 'עברית'), es: languageEndonym('es') }, code)}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!shown.length || loading || partial}
+      <button type="button" className="btn-tonal" disabled={!shown.length || loading || partial} aria-busy={loading}
         onClick={() => downloadCsv('dunning-letters', CSV_HEADERS, shown.map(r =>
           [r.invoice.number || r.invoice.id, r.customerName, r.invoice.dueDate, r.daysOverdue, r.outstandingCents, r.currency, r.stepDue || '']))}>
-        {reportText('r.export-csv', 'Export CSV')}</button>
+        {loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {schedule.problem && <p role="alert" className="text-sm">{schedule.problem}</p>}
@@ -394,7 +395,7 @@ export default function DunningLettersReportView() {
       {selected.sentLog.length > 0 && (
         <p className="text-xs text-[var(--muted)]" data-testid="dunning-invoice-log">
           {fill(reportText('r.dunning-sent-steps', 'Sent: {0}'), {
-            0: selected.sentLog.map(entry => `${fill(reportText('r.step-0', 'Step {0}'), { 0: entry.step })} · ${entry.sentAt.slice(0, 10)}${entry.recipient ? ` (${entry.recipient})` : ''}`).join(' | '),
+            0: selected.sentLog.map(entry => `${fill(reportText('r.step-0', 'Step {0}'), { 0: entry.step })} · ${formatDate(entry.sentAt.slice(0, 10))}${entry.recipient ? ` (${entry.recipient})` : ''}`).join(' | '),
           })}
         </p>
       )}

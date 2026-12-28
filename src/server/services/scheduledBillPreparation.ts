@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { workspaceRole } from '../../lib/periodLock';
-import { automationStopped, type ScheduledWorkSwitch } from '../../lib/scheduledWork';
+import { automationStopped, booksAtRest, type ScheduledWorkSwitch } from '../../lib/scheduledWork';
 import { normalizeEvidenceSource, type EvidenceSourceDocument } from '../integrations/evidenceIntake';
 import { NIGHT_KEY } from '../jobs/backgroundJobs';
 import { startEvidenceIntakeRun } from './agentRuns';
@@ -27,7 +27,7 @@ export async function startScheduledBillPreparation(db: Firestore, now = new Dat
   for (const { id: workspaceId, data } of found) {
     result.workspaces++;
     const { byUid, at } = (data.scheduledWorkflows as { prepareBills: ScheduledWorkSwitch }).prepareBills;
-    if (data.deletedAt || automationStopped(data) || !byUid || !at || !WRITERS.includes(String(workspaceRole(data as never, byUid)))) { result.skipped++; continue; }
+    if (booksAtRest(data) || automationStopped(data) || !byUid || !at || !WRITERS.includes(String(workspaceRole(data as never, byUid)))) { result.skipped++; continue; }
     try {
       const files = await db.readRows<{ id: string }>(
         `select d.id from ${db.tableSource('documents')} d

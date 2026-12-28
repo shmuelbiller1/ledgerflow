@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseApprovalLimit } from '../lib/invoiceApproval';
 import { parseAmountToCents } from '../lib/moneyFormat';
+import { sourceFilesForLegacyRoots } from '../../scripts/source-sets.mjs';
 
 // AU-5: amounts read from text become cents exactly, never through parseFloat(x) * 100.
 test('decimal text that a float gets wrong becomes the right cents', () => {
@@ -20,17 +21,13 @@ test('decimal text that a float gets wrong becomes the right cents', () => {
 
 test('no server or library code turns text into cents with parseFloat(...) * 100', () => {
   const bad: string[] = [];
-  const walk = (dir: string) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, e.name);
-      if (e.isDirectory()) walk(full);
-      else if (/\.tsx?$/.test(e.name) && !/\.test\./.test(e.name)) {
-        fs.readFileSync(full, 'utf8').split('\n').forEach((line, i) => {
-          if (/parseFloat\((?:[^()]|\([^()]*\))*\)\s*\*\s*100\b/.test(line)) bad.push(`${full}:${i + 1}`);
-        });
-      }
-    }
-  };
-  for (const dir of ['src/lib', 'src/server', 'src/services']) walk(dir);
+  const files = sourceFilesForLegacyRoots(process.cwd(), ['src/lib', 'src/server', 'src/services'], { includeTests: true, includeGenerated: true, includeDeclarations: false })
+    .filter(file => /\.tsx?$/.test(file) && !/\.test\./.test(file));
+  for (const rel of files) {
+    const full = path.join(process.cwd(), rel);
+    fs.readFileSync(full, 'utf8').split('\n').forEach((line, i) => {
+      if (/parseFloat\((?:[^()]|\([^()]*\))*\)\s*\*\s*100\b/.test(line)) bad.push(`${full}:${i + 1}`);
+    });
+  }
   assert.deepEqual(bad, [], 'use parseAmountToCents (src/lib/utils.ts) instead');
 });

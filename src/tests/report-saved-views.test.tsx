@@ -137,3 +137,19 @@ test('save, restore, duplicate refusal and workspace isolation on the screen', (
   assert.equal(view.queryByRole('button', { name: 'Use report view Q3 compare' }), null,
     'another workspace cannot read this workspace’s saved views');
 });
+
+test('report views that arrive from the profile while a name is being typed are kept', () => {
+  setComponentWorkspace();
+  localStorage.clear();
+  const view = render(<ReportViewsControls state={state} onUse={() => {}} />);
+  fireEvent.click(view.getByText('Saved report views', { exact: true }));
+  fireEvent.change(view.getByLabelText('View name'), { target: { value: 'First' } });
+  fireEvent.click(view.getByRole('button', { name: 'Save this report view' }));
+  const key = Object.keys(localStorage).find(k => k.includes('lf_report_views_v1')) ?? '';
+  const file = JSON.parse(localStorage.getItem(key) ?? '{}') as { version: number; views: { name: string }[] };
+  localStorage.setItem(key, JSON.stringify({ ...file, views: [{ ...file.views[0], name: 'From home' }, ...file.views] }));
+  fireEvent.change(view.getByLabelText('View name'), { target: { value: 'Second' } });
+  fireEvent.click(view.getByRole('button', { name: 'Save this report view' }));
+  const names = () => (JSON.parse(localStorage.getItem(key) ?? '{}') as { views: { name: string }[] }).views.map(v => v.name);
+  assert.deepEqual(names(), ['From home', 'First', 'Second']);
+});

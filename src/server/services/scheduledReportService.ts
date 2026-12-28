@@ -1,3 +1,4 @@
+import { booksAtRest } from '../../lib/scheduledWork';
 import { workspaceIn } from '../db/oneSaving';
 import { requireLiveDb } from '../db/firestore';
 import crypto from 'crypto';
@@ -221,6 +222,7 @@ export async function runScheduledReports(db: Firestore, now = new Date()) {
   if (!isMailConfigured()) return { reports, emails };
   const workspaces = await db.collection('workspaces').get();
   for (const wsDoc of workspaces.docs) {
+    if (booksAtRest(wsDoc.data())) continue;
     const done = await runWorkspaceSchedules(db, wsDoc.id, wsDoc.data() as Record<string, unknown>, now);
     reports += done.reports;
     emails += done.emails;

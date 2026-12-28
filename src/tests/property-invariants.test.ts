@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { DoubleEntryValidator } from '../kernel/validation/DoubleEntryValidator';
 import { TransactionTemplates } from '../kernel/templates/TransactionTemplates';
 import { Transaction, TransactionLine } from '../types';
 import { typesSource } from './helpers/typesSource';
+import { allSourceFiles } from '../../scripts/source-sets.mjs';
 
 describe('A-04 & H-30: Property Invariants & Double-Entry Equality Suite', () => {
 
@@ -137,24 +137,8 @@ describe('A-04 & H-30: Property Invariants & Double-Entry Equality Suite', () =>
   });
 
   test('§AG Guard: No money field may be read via a ??/|| fallback to a second field name', () => {
-    function getFiles(dir: string): string[] {
-      const results: string[] = [];
-      const list = readdirSync(dir);
-      for (const file of list) {
-        const fullPath = join(dir, file);
-        const stat = statSync(fullPath);
-        if (stat.isDirectory()) {
-          if (file !== 'node_modules' && file !== 'dist' && file !== 'tests') {
-            results.push(...getFiles(fullPath));
-          }
-        } else if (file.endsWith('.ts') || file.endsWith('.tsx')) {
-          results.push(fullPath);
-        }
-      }
-      return results;
-    }
-
-    const srcFiles = getFiles('src');
+    const srcFiles = allSourceFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: true })
+      .filter(file => (file.endsWith('.ts') || file.endsWith('.tsx')) && !file.startsWith('src/tests/') && !file.includes('/tests/'));
     const moneyFallbackPattern = /\.(amountCents|totalAmountCents|totalCents|amountPaidCents|paidAmountCents)\s*(\?\?|\|\|)\s*[\w.]*\.(amountCents|totalAmountCents|totalCents|amountPaidCents|paidAmountCents)/;
 
     const violations: string[] = [];

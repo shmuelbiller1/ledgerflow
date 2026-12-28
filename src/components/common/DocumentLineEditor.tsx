@@ -3,6 +3,7 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { itemDocumentDefaultsOf, type DocumentDefaults } from '../../lib/documentDefaults';
 import { bundleInvoiceLines, isBundle } from '../../lib/itemBundles';
 import { displayDimensionName } from '../../lib/dimensionUtils';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { billItemProblem } from '../../lib/billStock';
@@ -14,6 +15,8 @@ import {
 } from '../../lib/invoiceLines';
 import { cn, formatCurrency } from '../../lib/utils';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
+import { goodsCentsOf } from '../../areas/sales/domain/shippingPrice';
+import { ShippingNote } from '../../areas/sales/ui/ShippingNote';
 import { cataloguePricer } from '../../lib/cataloguePrice';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -25,7 +28,7 @@ import { DimensionValueActions, InlineAddDimensionAxis } from './DimensionValueA
 import { LineLabels } from './LineLabels';
 import { LineSerialFields } from './LineSerialFields';
 import { LineUnitNote } from './LineUnitNote';
-import { useAccountRanking } from '../../hooks/useBestFirst';
+import { useAccountRanking, useBillLineTexts, useItemRanking } from '../../hooks/useBestFirst';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
 
@@ -76,6 +79,8 @@ function isJournalLine(line: DocumentEditorLine): line is JournalEditorLine {
   return 'debit' in line && 'credit' in line;
 }
 
+const NO_ITEMS: InventoryItem[] = [];
+
 interface DocumentLineEditorProps<T extends DocumentEditorLine> {
   side: 'invoice' | 'bill' | 'journal';
   lines: T[];
@@ -94,6 +99,12 @@ interface DocumentLineEditorProps<T extends DocumentEditorLine> {
   onFieldEdit?: (lineId: string, field: string) => void;
   /** Invoice-only: lines that took their price from the catalogue (line id → item id). */
   onItemsPriced?: (lines: Record<string, string>) => void;
+  /** Invoice-only: the price list a line's price comes from, said under it. */
+  priceListOf?: (line: T) => string | undefined;
+  /** Invoice-only: the code on the invoice, which can open a price list. */
+  priceCode?: string;
+  /** Bill-only: whose earlier lines are offered first. */
+  vendorId?: string;
   /** Bill-only budget conversion and duplicate-document exclusion. */
   workspaceCurrency?: string;
   exchangeRate?: number;
@@ -128,10 +139,13 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   inventoryItems = [],
   fieldErrors = {},
   customerId,
+  vendorId,
   taxCodeIds = [],
   onTaxCodeFill,
   fillDefaults = line => line,
   onFieldEdit,
+  priceListOf,
+  priceCode,
   onItemsPriced,
   workspaceCurrency = currency,
   exchangeRate = 1,
@@ -146,6 +160,10 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   const invoice = side === 'invoice';
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes || []);
   const accountRanking = useAccountRanking(accounts);
+  const itemRanking = useItemRanking(side === 'invoice' ? inventoryItems : NO_ITEMS, customerId, lines);
+  const billTexts = useBillLineTexts(vendorId, side === 'bill');
+  const [rateInvalid, setRateInvalid] = useState<Record<string, boolean>>({});
+  const setRateBad = (lineId: string, bad: boolean) => setRateInvalid(prev => (Boolean(prev[lineId]) === bad ? prev : { ...prev, [lineId]: bad }));
   /** Updates a single line functionally by stable `line.id` (ignoring completions for deleted lines) or fallback index. */
   const updateAt = (index: number, update: (line: T) => T, lineId?: string) => {
     onChange(prev => {
@@ -191,7 +209,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
             <button
               type="button"
               onClick={() => onChange(prev => [...prev, createLine()])}
-              className="min-h-11 px-2 flex items-center gap-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+              className="btn-quiet min-h-11 px-2 text-xs font-bold"
               aria-label={t('documentLineEditor.addLine')}
             >
               <Plus size={14} /> {t('documentLineEditor.addLine')}
@@ -331,7 +349,7 @@ return (<MoneyInput
                         onClick={() => {
                           onChange(prev => (prev.length <= 2 ? prev : prev.filter((_, i) => i !== idx)));
                         }}
-                        className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--neg)] transition-colors cursor-pointer"
+                        className="btn-quiet btn-icon"
                       >
                         <Trash2 size={16} />
                       </button>) }
@@ -351,7 +369,7 @@ return (<MoneyInput
           type="button"
           aria-label={invoice ? undefined : t('documentLineEditor.addSplitExpense')}
           onClick={() => onChange(prev => [...prev, createLine()])}
-          className={`flex items-center gap-2 min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all hover:bg-[var(--elevated)]`}
+          className="btn-tonal min-h-11 px-4 py-2 text-xs font-medium uppercase tracking-wider"
         >
           <Plus size={14} />
           {invoice ? t('documentLineEditor.addItem') : t('documentLineEditor.addSplit')}
@@ -385,7 +403,7 @@ return (<MoneyInput
                       const item = findInventoryItem(inventoryItems, text);
                       // the catalogue is priced in the books' currency: another document's price is worked out at its rate
                       // (0 while it has none), unless the customer has a price list in that currency
-                      const pricer = cataloguePricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, workspaceCurrency, { currency, rate: exchangeRate });
+                      const pricer = cataloguePricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, workspaceCurrency, { currency, rate: exchangeRate, date, code: priceCode, goodsCents: goodsCentsOf(lines.filter(isInvoiceLine), inventoryItems, line.id) });
                       // BF-03: a bundle becomes its parts, each a line of its own, `count` bundles (this line's quantity)
                       let parts: InvoiceEditorLine[] = [];
                       if (item && isBundle(item)) {
@@ -430,8 +448,8 @@ return (<MoneyInput
                   />
                   <EditorFieldError id={`inv-item-desc-${idx}`} errors={fieldErrors} />
                   <datalist id={`invoice-inventory-list-${idx}`}>
-                    {inventoryItems.map(item => (
-                      <option key={item.id} value={item.name}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, workspaceCurrency)} {t('documentLineEditor.stock', { quantityAtHand: item.quantityAtHand })}</option>
+                    {itemRanking.items.map(item => (
+                      <option key={item.id} value={item.name} data-suggested={item.id === itemRanking.guessId ? 'true' : undefined}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, workspaceCurrency)} {t('documentLineEditor.stock', { quantityAtHand: item.quantityAtHand })}</option>
                     ))}
                   </datalist>
                 </div>
@@ -439,6 +457,7 @@ return (<MoneyInput
                 <input
                   id={`bill-split-desc-${idx}`}
                   type="text"
+                  list={billTexts.length > 0 ? 'bill-line-texts' : undefined}
                   aria-invalid={Boolean(fieldErrors[`bill-split-desc-${idx}`])}
                   aria-describedby={fieldErrors[`bill-split-desc-${idx}`] ? `bill-split-desc-${idx}-error` : undefined}
                   value={line.description}
@@ -481,12 +500,15 @@ return (<MoneyInput
                     currency={currency}
                     value={line.rateCents}
                     min={0}
-                    invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`])}
-                    ariaDescribedBy={fieldErrors[`inv-item-rate-${idx}`] ? `inv-item-rate-${idx}-error` : undefined}
+                    invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`]) || Boolean(rateInvalid[line.id])}
+                    ariaDescribedBy={fieldErrors[`inv-item-rate-${idx}`] || rateInvalid[line.id] ? `inv-item-rate-${idx}-error` : undefined}
                     className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)] font-mono"
                     onChange={rateCents => { onFieldEdit?.(line.id, 'price'); updateAt(idx, current => ({ ...current, rateCents, amountCents: lineAmountCents(current.quantity || 0, rateCents) }) as T); }}
+                    onInvalidChange={bad => setRateBad(line.id, bad)}
                   />
-                  <EditorFieldError id={`inv-item-rate-${idx}`} errors={fieldErrors} />
+                  {rateInvalid[line.id]
+                    ? <p id={`inv-item-rate-${idx}-error`} role="alert" className="text-xs text-[var(--neg)] mt-1">{t('documentLineEditor.enterValidAmount')}</p>
+                    : <EditorFieldError id={`inv-item-rate-${idx}`} errors={fieldErrors} />}
                 </div>
               </>
             )}
@@ -569,11 +591,13 @@ return (<MoneyInput
                 aria-label={invoice ? t('documentLineEditor.removeLine', { idx: idx + 1 }) : t('documentLineEditor.removeSplitLine', { idx: idx + 1 })}
                 title={invoice ? t('documentLineEditor.removeLine', { idx: idx + 1 }) : t('documentLineEditor.removeSplitLine', { idx: idx + 1 })}
                 onClick={() => onChange(prev => prev.filter((_, i) => i !== idx))}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--neg)] transition-colors"
+                className="btn-quiet btn-icon"
               >
                 <Trash2 size={18} />
               </button>
             </div>
+            {priceListOf?.(line) && <p className="col-span-12 -mt-1 text-xs text-[var(--muted)]">{t('documentLineEditor.fromPriceList')} <bdi>{priceListOf(line)}</bdi></p>}
+            {invoice && isInvoiceLine(line) && <ShippingNote line={line} lines={lines.filter(isInvoiceLine)} items={inventoryItems} currency={currency} home={workspaceCurrency} rate={exchangeRate} className="col-span-12 -mt-1 text-xs text-[var(--muted)]" />}
 
             {invoice && isInvoiceLine(line) && line.itemId && (
               <LineSerialFields
@@ -672,7 +696,7 @@ return (<MoneyInput
                 title={t('documentLineEditor.moveLineUp', { idx: idx + 1 })}
                 disabled={idx === 0}
                 onClick={() => moveLine(idx, -1)}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:opacity-100"
+                className="btn-quiet btn-icon disabled:opacity-100"
               >
                 <ArrowUp size={18} />
               </button>
@@ -682,7 +706,7 @@ return (<MoneyInput
                 title={t('documentLineEditor.moveLineDown', { idx: idx + 1 })}
                 disabled={idx === lines.length - 1}
                 onClick={() => moveLine(idx, 1)}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:opacity-100"
+                className="btn-quiet btn-icon disabled:opacity-100"
               >
                 <ArrowDown size={18} />
               </button>
@@ -690,6 +714,7 @@ return (<MoneyInput
           </div>
         ))}
       </div>
+      {billTexts.length > 0 && <datalist id="bill-line-texts">{billTexts.map(text => <option key={text} value={text} />)}</datalist>}
     </div>
   );
 }

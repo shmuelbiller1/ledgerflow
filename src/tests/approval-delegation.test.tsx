@@ -78,8 +78,8 @@ describe('The rules', () => {
   });
 
   test('every server check reads the delegation against the workspace day', () => {
-    for (const file of ['invoiceApprovalGuard', 'billApprovalGuard', 'documentEmailService']) {
-      const source = readFileSync(`src/server/services/${file}.ts`, 'utf8');
+    for (const file of ['server/services/invoiceApprovalGuard', 'server/services/billApprovalGuard', 'areas/sales/server/invoiceEmailText']) {
+      const source = readFileSync(`src/${file}.ts`, 'utf8');
       const calls = [...source.matchAll(/approvesInPlace\(([^;]*?)\)\)/g)].map(m => m[1]);
       assert.ok(calls.length, `${file} checks delegations`);
       for (const call of calls) assert.match(call, /workspaceToday\(workspace, now$/, `${file}: ${call}`);

@@ -14,6 +14,7 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { allScreenFiles } from '../../scripts/source-sets.mjs';
 import React, { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import MakeDepositDialog from '../components/banking/MakeDepositDialog';
@@ -21,7 +22,7 @@ import SpreadDialog from '../components/common/SpreadDialog';
 import CreditActionDialog from '../components/finance/CreditActionDialog';
 import BankLineActionDialog from '../components/ledger/BankLineActionDialog';
 import InvoiceEmailDialog from '../components/sales/InvoiceEmailDialog';
-import FixedAssetsView from '../components/assets/FixedAssetsView';
+import FixedAssetsView from '../areas/assets/ui/FixedAssetsView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount, makeInvoice } from './fixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -123,28 +124,20 @@ describe('A-259: hover-only row actions also appear for keyboard focus', () => {
     // the P&L's drill icon: one shared row now prints it for the income and the expense sections
     ['src/components/ledger/ProfitAndLossAccountRows.tsx', 1],
     ['src/components/planning/CashFlowPredictor.tsx', 1],
-    ['src/components/projects/ProjectPipeline.tsx', 1],
+    ['src/areas/work/ui/ProjectPipeline.tsx', 1],
     ['src/components/layout/CommandPalette.tsx', 1],
   ]);
 
   test('every opacity-0 + group-hover class string also reveals on group-focus-within, decorations aside', () => {
-    const root = path.join(process.cwd(), 'src', 'components');
     const offenders = new Map<string, number>();
-    const walk = (dir: string) => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) walk(full);
-        else if (entry.name.endsWith('.tsx')) {
-          for (const line of fs.readFileSync(full, 'utf8').split('\n')) {
-            if (line.includes('opacity-0') && line.includes('group-hover:opacity-100') && !line.includes('group-focus-within:opacity-100')) {
-              const rel = path.relative(process.cwd(), full);
-              offenders.set(rel, (offenders.get(rel) || 0) + 1);
-            }
-          }
+    for (const rel of allScreenFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => f.endsWith('.tsx'))) {
+      const full = path.join(process.cwd(), rel);
+      for (const line of fs.readFileSync(full, 'utf8').split('\n')) {
+        if (line.includes('opacity-0') && line.includes('group-hover:opacity-100') && !line.includes('group-focus-within:opacity-100')) {
+          offenders.set(rel, (offenders.get(rel) || 0) + 1);
         }
       }
-    };
-    walk(root);
+    }
     assert.deepEqual(Object.fromEntries(offenders), Object.fromEntries(DECORATIVE),
       'a hover-only control appeared (or a listed decoration changed): interactive row actions must also show on group-focus-within');
   });

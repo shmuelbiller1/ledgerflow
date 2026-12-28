@@ -273,6 +273,21 @@ describe('Bank reconciliation screen', () => {
     assert.equal(within(coffee).queryByTitle('Click to edit note on bank line coffee shop'), null);
   });
 
+  test('a viewer sees the reconciliation read-only: no match, split, ignore, auto-match or undo controls', async () => {
+    stubFetchWithBodies(200, {});
+    setComponentWorkspace('viewer');
+    render(<Reconciliation />);
+    assert.equal(screen.queryByRole('button', { name: 'Auto-match all' }), null);
+    assert.equal(screen.queryByText(/Review \d+ suggested matches/), null);
+    const coffee = screen.getByText('Coffee shop').closest('[role="presentation"]') as HTMLElement;
+    assert.equal(within(coffee).queryByTitle('Ignore statement item'), null);
+    await click(screen.getByText('ACME CORP DEP 4411'));
+    await click(screen.getByText('Payment from Acme Corp'));
+    assert.equal(screen.queryByText('Confirm match'), null);
+    await click(screen.getByRole('button', { name: /Matched \(1\)/ }));
+    assert.equal(screen.queryByText('Undo match'), null);
+  });
+
   test('I-22: in the sample company a bank-line note is saved in the session\'s own books, not sent to the server', async () => {
     const calls = stubFetchWithBodies(200, { status: 'ok' });
     startGuestDatabase();

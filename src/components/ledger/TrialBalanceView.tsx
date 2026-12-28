@@ -14,7 +14,7 @@ import {
   ArrowUpDown, ArrowUp, ArrowDown, Download, 
   Calendar, FileSpreadsheet, Printer
 } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, formatDate } from '../../lib/utils';
 import { currentReportExportContext, exportToExcel, reportTitleRows } from '../../lib/excelExport';
 import { motion } from 'motion/react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -327,8 +327,8 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
       { header: t('trialBalanceView.accountCode'), key: 'code', width: 15 },
       { header: t('balanceSheetView.accountName'), key: 'name', width: 35 },
       { header: t('trialBalanceView.classification'), key: 'type', width: 18 },
-      { header: t('trialBalanceView.debit'), key: 'debit', width: 16 },
-      { header: t('trialBalanceView.credit'), key: 'credit', width: 16 },
+      { header: t('trialBalanceView.debit', { currency: baseCurrency }), key: 'debit', width: 16 },
+      { header: t('trialBalanceView.credit', { currency: baseCurrency }), key: 'credit', width: 16 },
     ];
 
     const rows = trialBalance.lines.map(line => ({
@@ -371,7 +371,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
       {/* AUD-10: where these figures come from */}
       <ReportProvenanceNote id="tb-statement-provenance" provenance={provenance} onRefresh={loadServerReport} busy={loadingStates.trialBalance} />
       {!(isServerAuthoritative && serverData) && serverAsOf && (
-        <p data-testid="tb-balances-source" className="text-xs text-[var(--muted)]">{reportText('r.balances-include-every-entry-through', 'Balances include every entry through')} {serverAsOf} {reportText('r.as-summed-by-the-server-plus-the-loaded-entries', 'as summed by the server, plus the loaded entries after it.')}</p>
+        <p data-testid="tb-balances-source" className="text-xs text-[var(--muted)]">{reportText('r.balances-include-every-entry-through', 'Balances include every entry through')} {formatDate(serverAsOf)} {reportText('r.as-summed-by-the-server-plus-the-loaded-entries', 'as summed by the server, plus the loaded entries after it.')}</p>
       )}
 
 
@@ -482,13 +482,13 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
           <button 
             onClick={handleExportCSV}
             className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] rounded-lg text-xs font-bold uppercase tracking-wider hover:text-[var(--text)] transition-all cursor-pointer"
-           aria-label={reportText('r.csv', 'CSV')}>
+           aria-label={`${reportText('r.download-csv', 'Download CSV')} — ${reportText('r.trial-balance', 'Trial Balance')}`}>
             <Download aria-hidden="true" size={11} /> {reportText('r.csv', 'CSV')}
           </button>
           <button 
             onClick={handleExportExcel}
             className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)] border border-[var(--pos)]/30/30 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-[var(--pos)]/20 transition-all cursor-pointer"
-           aria-label={reportText('r.excel', 'Excel')}>
+           aria-label={`${reportText('r.export-to-excel', 'Export to Excel')} — ${reportText('r.trial-balance', 'Trial Balance')}`}>
             <FileSpreadsheet aria-hidden="true" size={11} /> {reportText('r.excel', 'Excel')}
           </button>
         </div>
@@ -528,7 +528,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                     // the footer totals gross debits and gross credits; the lines behind them are the
                     // same posted lines, and they net to zero because every entry balances. No expected
                     // figure is sent, so the modal does not warn about a "mismatch" that is arithmetic.
-                    label: fill(reportText('r.total-debit-column-at', 'Total debit column at {date} · every posted line. This column totals the period’s gross debits; the lines net to zero because each entry balances.'), { date: asOfDate }),
+                    label: fill(reportText('r.total-debit-column-at', 'Total debit column at {date} · every posted line. This column totals the period’s gross debits; the lines net to zero because each entry balances.'), { date: formatDate(asOfDate) }),
                   })}
                   title={reportText('r.open-every-posted-line-behind-the-total-debit-co', 'Open every posted line behind the total debit column')}
                   className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)] focus-visible:text-[var(--focus)]"
@@ -542,7 +542,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                   onClick={() => onDrillDown('Total trial balance', {
                     asOfDate,
                     accountIds: trialBalance.lines.map(line => line.id),
-                    label: fill(reportText('r.total-credit-column-at', 'Total credit column at {date} · every posted line. This column totals the period’s gross credits; the lines net to zero because each entry balances.'), { date: asOfDate }),
+                    label: fill(reportText('r.total-credit-column-at', 'Total credit column at {date} · every posted line. This column totals the period’s gross credits; the lines net to zero because each entry balances.'), { date: formatDate(asOfDate) }),
                   })}
                   title={reportText('r.open-every-posted-line-behind-the-total-credit-c', 'Open every posted line behind the total credit column')}
                   className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)] focus-visible:text-[var(--focus)]"

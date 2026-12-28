@@ -11,7 +11,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React, { useState } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import JournalEntryModal from '../components/ledger/JournalEntryModal';
 import OrderInvoiceDialog from '../components/sales/OrderInvoiceDialog';
@@ -31,6 +31,8 @@ import { getSupabase } from '../lib/db/client';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetch } from './helpers/dom';
 import { makeBill, makeChartAccount, makeCustomer, makeInvoice, makeTransaction, makeVendor } from './fixtures';
+import { addCalendarDays } from '../lib/documentDefaults';
+import { getLocalDateISO } from '../lib/utils';
 import type { Estimate } from '../types';
 
 const bank = makeChartAccount({ id: 'bank', code: '1000', name: 'Checking', type: 'asset', category: 'Cash' });
@@ -280,9 +282,9 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     assert.equal(screen.queryByLabelText('Expiration Date'), null);
     assert.equal(leaveAttempt(), false);
 
-    // Reopening starts with Expiration Date reset to empty
+    // Reopening starts with Expiration Date reset to the usual month from today
     fireEvent.click(screen.getByRole('button', { name: /New Estimate/i }));
-    assert.equal((screen.getByLabelText('Expiration Date') as HTMLInputElement).value, '');
+    assert.equal((screen.getByLabelText('Expiration Date') as HTMLInputElement).value, addCalendarDays(getLocalDateISO(), 30));
     assert.equal(leaveAttempt(), false);
   });
 
@@ -527,17 +529,16 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
 
     try {
       fireEvent.click(screen.getByRole('button', { name: 'Record money out' }));
-      await new Promise(resolve => setTimeout(resolve, 25));
+      await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Record money out' }) as HTMLButtonElement).disabled, false, 'failed save releases the button for retry'));
       assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).value, '120', 'failed save keeps typed amount');
       assert.equal(leaveAttempt(), true, 'form stays dirty after failed save');
 
       shouldFail = false;
       fireEvent.click(screen.getByRole('button', { name: 'Record money out' }));
-      await new Promise(resolve => setTimeout(resolve, 25));
+      await waitFor(() => assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).disabled, true, 'inputs disabled during posted confirmation'));
       assert.equal(idempotencyKeys.length, 2);
       assert.ok(idempotencyKeys[0].length > 0);
       assert.equal(idempotencyKeys[1], idempotencyKeys[0], 'retrying retained draft reuses exact Idempotency-Key');
-      assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).disabled, true, 'inputs disabled during posted confirmation');
     } finally {
       globalThis.fetch = origFetch;
     }

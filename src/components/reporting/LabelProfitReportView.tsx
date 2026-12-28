@@ -6,6 +6,7 @@ import { fetchProfitByLabel } from '../../lib/profitByLabelFetch';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency as booksMoney, getLocalDateISO } from '../../lib/utils';
+import { useLabelValues } from '../../areas/reports/ui/useLabelValues';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { budgetedResult, budgetLabel, budgetValueKey, unattributedBudgets } from '../../lib/budgetByLabel';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -30,7 +31,7 @@ const SECTION_ORDER: Section[] = ['income', 'cogs', 'expense'];
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
 /**
- * Profit by label (CB-25): choose a label (Property, Project, Location…) and a period; the income,
+ * Profit by label (CB-25): choose a label (Project, Location, Department…) and a period; the income,
  * cost of goods sold, expenses and result of each of its values, and of the lines without one, account
  * by account, with the profit and loss total they add back to. Read by the server from the full history
  * (src/server/reports/byLabel.ts); each figure opens the entries behind it.
@@ -42,7 +43,6 @@ export default function LabelProfitReportView() {
   const SECTION_NAMES: Record<Section, string> = { income: reportText('r.section-income', 'Income'), cogs: reportText('r.section-cogs', 'Cost of goods sold'), expense: reportText('r.section-expense', 'Expenses') };
   const sectionTotal = (section: Section) => fill(reportText('r.total-section', 'Total {section}'), { section: SECTION_NAMES[section].toLowerCase() });
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const nodes = useLedgerStore(s => s.dimensionNodes);
   // the roll-up needs every value's parent: with a partial list it would leave children out
   const nodesPartial = useLedgerStore(s => Boolean(s.truncatedCollections.dimensionNodes));
   // EU-E5: budgets that carry a value of this label give a budget row and a "vs budget" row
@@ -52,6 +52,10 @@ export default function LabelProfitReportView() {
   const dimensions = workspace?.dimensions || [];
   const [picked, setPicked] = useState('');
   const dimensionId = picked || dimensions[0]?.id || '';
+  const { values: nodes, name: valueName } = useLabelValues(dimensionId);
+  const savedNodes = useLedgerStore(s => s.dimensionNodes);
+  /** what a link to another screen says: a project nobody added to the label's values is known there by its name */
+  const linked = (value: string) => ((savedNodes || []).some(n => n.id === value) ? value : valueName(value));
   const [startDate, setStartDate] = useState(`${getLocalDateISO().slice(0, 4)}-01-01`);
   const [endDate, setEndDate] = useState(getLocalDateISO());
   const [result, setResult] = useState<{ key: string; report?: Report; error?: string } | null>(null);
@@ -68,17 +72,13 @@ export default function LabelProfitReportView() {
   }, [key]);
   const shown = result && result.key === key ? result : null;
   const report = shown?.report;
-  const valueName = (value: string) => {
-    const node = (nodes || []).find(n => n.dimensionId === dimensionId && n.id === value);
-    return node?.description || value;
-  };
   const dimension = dimensions.find(d => d.id === dimensionId);
   const dimensionName = dimension ? displayDimensionName(dimension) : dimensionId;
 
   /** a figure that opens the entries behind it; income is shown as credits, so its sign is turned */
   const cell = (cents: number, accountIds: string[], value: string | null, name: string, section: Section | null): BandCell => ({ className: "text-right font-mono py-1 px-2", content:
       cents === 0 || accountIds.length === 0 ? (cents === 0 ? '' : formatCurrency(cents, currency)) : (
-        <button type="button" className="hover:underline" onClick={() => setDrill({
+        <button type="button" className="link-affordance" onClick={() => setDrill({
           name, explain: { accountIds, startDate, endDate, expectedCents: cents, sign: section === 'income' ? -1 : 1, ...(value !== null ? { labelFilter: { dimensionId, value }, label: fill(reportText('r.label-value-period', '{label} {value}, {period}'), { label: dimensionName, value: valueName(value), period: reportDates.periodText(startDate, endDate) }) } : {}) },
         })}>
           {formatCurrency(cents, currency)}<span className="sr-only"> {name}{value !== null ? ` ${fill(reportText('r.for-value', 'for {value}'), { value: valueName(value) })}` : ` ${reportText('r.in-total', 'in total')}`}{reportText('r.open-the-entries', ': open the entries')}</span>
@@ -91,7 +91,7 @@ export default function LabelProfitReportView() {
       <h2 id="by-label-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.profit-by-label', 'Profit by label')}</h2>
       {dimensions.length === 0 ? (
         <ReportEmptyState
-          title={reportText('r.no-labels-yet-add-one-property-project-location', 'No labels yet: add one (Property, Project, Location…) in Settings → Labels, and put it on lines.')}
+          title={reportText('r.no-labels-yet-add-one-property-project-location', 'No labels yet: add one (Project, Location, Department…) in Settings → Labels, and put it on lines.')}
           description={reportText('r.this-report-shows-profit-and-loss-by-one-label-a', 'This report shows profit and loss by one label at a time; with no labels it has nothing to group.')}
         />
       ) : (
@@ -146,11 +146,11 @@ export default function LabelProfitReportView() {
                 { className: "text-right font-mono py-1 px-2", content: formatCurrency(report.total[k], currency) },
               ] })),
               ...(() => {
-                const budgetOf = (value: string) => budgetedResult({ budgets: budgets || [], accounts: ledgerAccounts || [], dimensionId, value, start: startDate, end: endDate, nodes: nodes || [] });
+                const budgetOf = (value: string) => budgetedResult({ budgets: budgets || [], accounts: ledgerAccounts || [], dimensionId, value, start: startDate, end: endDate, nodes: nodes });
                 // Old imports can supply descriptions while new entries carry node IDs.
                 // Give the canonical label's budget to its first actual column only. A name two values share is
                 // none of them (AI #1 on #1349): its budgets are listed below as not attributed, never the first's.
-                const canon = (v: string) => budgetValueKey(v, dimensionId, nodes || []);
+                const canon = (v: string) => budgetValueKey(v, dimensionId, nodes);
                 const counted = new Set<string>();
                 const budgeted = report.columns.map(c => {
                   const key = canon(c.value);
@@ -167,7 +167,7 @@ export default function LabelProfitReportView() {
                     counted.add(key);
                     return true;
                   }).map(v => ({ value: v, cents: budgetOf(v) || 0 })).filter(v => v.cents !== 0);
-                const unattributed = unattributedBudgets({ budgets: budgets || [], accounts: ledgerAccounts || [], dimensionId, start: startDate, end: endDate, nodes: nodes || [] })
+                const unattributed = unattributedBudgets({ budgets: budgets || [], accounts: ledgerAccounts || [], dimensionId, start: startDate, end: endDate, nodes: nodes })
                   .filter(u => u.cents !== 0);
                 const unattributedNote = unattributed.length > 0 ? [{ key: 'label-budget-unattributed', cells: [{ colSpan: report.columns.length + 2, className: "text-xs text-[var(--muted)] pt-1", 'data-testid': 'label-budget-unattributed', content: <>{reportText('r.budget-not-attributed', 'Budgets not attributed to any value (not in the total): their label is a name more than one value shares. Edit each budget to choose one.')} {unattributed.map(u => `“${u.value}” ${formatCurrency(u.cents, currency)} (${u.candidates.map(n => n.description || n.id).join(', ')})`).join('; ')}</> }] }] : [];
                 if (budgeted.every(b => b === null) && budgetOnly.length === 0) return unattributedNote;
@@ -194,7 +194,7 @@ export default function LabelProfitReportView() {
       {report && report.columns.length > 0 && (() => {
         // D-56: the same columns as a chart, each value linked to the P&L filtered to it
         const rows = labelBreakdownRows(report.columns, valueName, reportText('r.label-breakdown-without', 'Without a value'),
-          value => stableLabelValue(value, dimensionId, nodes || []).normalize('NFC').toLowerCase());
+          value => stableLabelValue(value, dimensionId, nodes).normalize('NFC').toLowerCase());
         const series: ChartSeries[] = [
           { key: 'income', name: SECTION_NAMES.income, color: chartColors.revenue },
           { key: 'costs', name: reportText('r.pl-trend-costs', 'Costs and expenses'), color: chartColors.expense },
@@ -207,7 +207,7 @@ export default function LabelProfitReportView() {
             </ChartFrame>
             <nav aria-label={reportText('r.label-breakdown-links', 'Open in Profit & Loss')} className="flex flex-wrap gap-2 text-sm">
               {rows.filter(row => row.value).map(row => (
-                <a key={row.id} className="inline-flex min-h-11 items-center px-3 border border-[var(--line)] rounded-lg underline" href={plLabelLink({ dimensionId, value: row.value }, startDate, endDate)}>
+                <a key={row.id} className="inline-flex min-h-11 items-center px-3 border border-[var(--line)] rounded-lg underline" href={plLabelLink({ dimensionId, value: linked(row.value) }, startDate, endDate)}>
                   {fill(reportText('r.label-breakdown-open', 'Profit & Loss for {value}'), { value: row.label })}
                 </a>
               ))}
@@ -219,10 +219,10 @@ export default function LabelProfitReportView() {
         // EU-E3: each parent with its own net income, its children's, and the two together
         const netById = new Map<string, number>();
         for (const c of report.columns) {
-          const id = stableLabelValue(c.value, dimensionId, nodes || []);
+          const id = stableLabelValue(c.value, dimensionId, nodes);
           netById.set(id, (netById.get(id) || 0) + c.netIncome);
         }
-        const rows = rollUp(nodes || [], dimensionId, id => netById.get(id) || 0);
+        const rows = rollUp(nodes, dimensionId, id => netById.get(id) || 0);
         if (!rows.length) return null;
         if (nodesPartial) {
           return <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.totals-with-children-are-not-shown-this-workspac', 'Totals with children are not shown: this workspace has more label values than were loaded, so some children could be missing from a parent\'s total.')}</p>;

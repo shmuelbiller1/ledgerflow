@@ -193,7 +193,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   openNewRecord: (type) => {
     // pushState avoids a delayed hashchange re-delivering a consumed creation request.
     if (typeof window !== 'undefined') window.history.pushState(null, '', `#${newRecordHash(type)}`);
-    set({ activeTab: NEW_RECORD_TABS[type] as AppTab, focusRecord: null, newRecord: type, isSidebarOpen: false });
+    set({ activeTab: NEW_RECORD_TABS[type] as AppTab, focusRecord: null, newRecord: type,
+      // on a phone the menu lies over the form; on a wide screen it stays as the person left it
+      ...(typeof window !== 'undefined' && window.innerWidth < 1024 ? { isSidebarOpen: false } : {}) });
   },
   clearNewRecord: () => {
     if (typeof window !== 'undefined') {
@@ -583,7 +585,7 @@ if (typeof window !== 'undefined') {
     const parts = hash.replace(/^#/, '').split('/');
     const sub = (tab === 'reports' || tab === 'settings') && parts.length === 2 && parts[0] === tab && !parts[1].includes('=') ? (() => { try { return decodeURIComponent(parts[1]); } catch { return ''; } })() : '';
     const subState = sub ? (tab === 'reports' ? { activeReportTab: sub } : { activeSettingsTab: sub }) : {};
-    if (tab && (state.activeTab !== tab || record || create || state.newRecord || sub)) {
+    if (tab && (state.activeTab !== tab || record || create || state.newRecord || state.focusRecord || sub)) {
       useUIStore.setState({ activeTab: tab as AppTab, focusRecord: record || null, newRecord: create || null, ...subState });
     }
   });

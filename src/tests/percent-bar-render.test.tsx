@@ -2,8 +2,10 @@ import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import ChartDragBrush from '../components/charts/ChartDragBrush';
+import ChartFrame from '../components/charts/ChartFrame';
+import { setComponentWorkspace } from './helpers/componentFixtures';
 
 /**
  * #909-class guard at a rendered boundary: the chart brush divided by `rows.length` to place its
@@ -38,6 +40,49 @@ describe('chart drag brush track (#909 class)', () => {
     // Jan..Apr, selecting one of four months: a quarter of the track, offset one month in.
     assert.equal(track.style.width, '25%');
     assert.equal(track.style.left, '25%');
+  });
+
+  test('keyboard arrows select a month, Enter applies it, and Escape clears the selection', () => {
+    const changes: Array<[number, number]> = [];
+    const valueRows = [{ id: 'jan', label: 'Jan', value: 10 }, { id: 'feb', label: 'Feb', value: 20 }, { id: 'mar', label: 'Mar', value: 30 }, { id: 'apr', label: 'Apr', value: 40 }];
+    render(
+      <ChartDragBrush title="Profit" rows={valueRows} start={0} end={3} onChange={range => changes.push(range)}
+        describePoint={row => `${row.label}: ${row.value}%`} />,
+    );
+    const brush = screen.getByRole('region', { name: 'Profit drag brush' });
+    assert.equal(brush.getAttribute('tabindex'), '0');
+    brush.focus();
+    fireEvent.keyDown(brush, { key: 'ArrowRight' });
+    fireEvent.keyDown(brush, { key: 'ArrowRight' });
+    assert.equal(screen.getByRole('status').getAttribute('aria-label'), 'Feb: 20%');
+    fireEvent.keyDown(brush, { key: 'Enter' });
+    assert.deepEqual(changes, [[1, 1]]);
+    fireEvent.keyDown(brush, { key: 'ArrowRight' });
+    fireEvent.keyDown(brush, { key: 'Escape' });
+    assert.equal(screen.queryByRole('status'), null);
+  });
+
+  test('the keyboard-selected month has an accessible name with its value and unit', () => {
+    const valueRows = [{ id: 'jan', label: 'Jan', value: 10 }, { id: 'feb', label: 'Feb', value: 20 }];
+    render(<ChartDragBrush title="Profit" rows={valueRows} start={0} end={1} onChange={() => {}} describePoint={row => `${row.label}: ${row.value}%`} />);
+    const brush = screen.getByRole('region', { name: 'Profit drag brush' });
+    brush.focus();
+    fireEvent.keyDown(brush, { key: 'ArrowRight' });
+    assert.ok(screen.getByRole('status', { name: 'Jan: 10%' }));
+  });
+
+  test('ChartFrame gives the brush keyboard selection the month value and currency', () => {
+    setComponentWorkspace('owner', 'USD');
+    render(
+      <ChartFrame title="Profit" time rows={[{ id: 'jan', label: 'Jan', profit: 1200 }, { id: 'feb', label: 'Feb', profit: 2400 }]}
+        series={[{ key: 'profit', name: 'Profit' }]} onRangeChange={() => {}}>
+        {() => <div>plot</div>}
+      </ChartFrame>,
+    );
+    const brush = screen.getByRole('region', { name: 'Profit drag brush' });
+    brush.focus();
+    fireEvent.keyDown(brush, { key: 'ArrowRight' });
+    assert.match(screen.getByRole('status', { name: /Jan/ }).getAttribute('aria-label') || '', /\$12\.00/);
   });
 
   test('a stale range is clamped instead of drawing a width the browser rejects', () => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { allRouteFiles } from '../../scripts/source-sets.mjs';
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -23,7 +24,7 @@ interface RouteLayer { route?: { path: string | string[]; methods: Record<string
 
 /** Mount prefixes named in server.ts and the register*Routes files (the layer itself keeps only a matcher). */
 function knownPrefixes(): string[] {
-  const sources = [fs.readFileSync('server.ts', 'utf8'), ...fs.readdirSync('src/server/routes').filter(f => f.endsWith('.ts')).map(f => fs.readFileSync(`src/server/routes/${f}`, 'utf8'))];
+  const sources = [fs.readFileSync('server.ts', 'utf8'), ...allRouteFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => f.endsWith('.ts')).map(f => fs.readFileSync(f, 'utf8'))];
   const found = new Set<string>();
   for (const src of sources) for (const m of src.matchAll(/\.use\(\s*["'`](\/api[^"'`]*)["'`]/g)) found.add(m[1].replace(/\/$/, ''));
   found.add('/api/cron');
@@ -73,9 +74,8 @@ describe('an assistant token is refused by every write route except sandbox draf
   }
 
   before(async () => {
-    for (const key of ['DATABASE_URL', 'SUPABASE_JWT_SECRET', 'SUPABASE_URL', 'SESSION_SECRET', 'SYSTEM_SALT', 'INVITE_SECRET', 'RATE_LIMIT_HIGH', 'CRON_SECRET']) prevEnv[key] = process.env[key];
+    for (const key of ['DATABASE_URL', 'SUPABASE_URL', 'SESSION_SECRET', 'SYSTEM_SALT', 'INVITE_SECRET', 'RATE_LIMIT_HIGH', 'CRON_SECRET']) prevEnv[key] = process.env[key];
     process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
-    process.env.SUPABASE_JWT_SECRET ||= 'test-assistant-jwt-secret-at-least-32-chars-long!!';
     process.env.SUPABASE_URL ||= 'https://assistant-routes.supabase.test';
     process.env.SESSION_SECRET ||= 'test-assistant-session-secret-000000000000001';
     process.env.SYSTEM_SALT ||= 'test-assistant-system-salt-0000000000000001';

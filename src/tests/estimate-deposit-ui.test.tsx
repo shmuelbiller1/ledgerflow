@@ -9,7 +9,7 @@ import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EstimateDepositDialog from '../components/sales/EstimateDepositDialog';
 import EstimatesView from '../components/sales/EstimatesView';
 import Sales from '../components/sales/Sales';
@@ -51,6 +51,51 @@ describe('The deposit dialog', () => {
     assert.deepEqual([body.customerId, body.estimateId, body.amountCents, body.cashAccountId, body.allocations], ['c1', 'e1', 30000, 'bank', []]);
     assert.equal(closed, 1);
   });
+
+  test('a deposit being recorded says it is busy and the dialog cannot close until the payment answers', async () => {
+    setComponentWorkspace('bookkeeper', 'USD');
+    useLedgerStore.setState({ accounts });
+    let release!: () => void;
+    let closed = 0;
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === '/api/v1/payments') {
+        await new Promise<void>(resolve => { release = resolve; });
+        return new Response(JSON.stringify({ status: 'success', data: { paymentId: 'p' } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    try {
+      render(<EstimateDepositDialog estimate={estimate} onClose={() => closed++} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Record $500.00 deposit' }));
+      await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Recording…' })));
+      const busy = screen.getByRole('button', { name: 'Recording…' });
+      assert.equal(busy.getAttribute('aria-busy'), 'true');
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      assert.equal(closed, 0, 'Escape cannot close while saving');
+      assert.ok(screen.getByRole('dialog'), 'the dialog stays open while saving');
+      await act(async () => { release(); });
+      await waitFor(() => assert.equal(closed, 1));
+    } finally {
+      globalThis.fetch = realFetch;
+      cleanup();
+    }
+  });
+});
+
+test('a quote in another currency asks for the rate of the day and sends it', async () => {
+  setComponentWorkspace('bookkeeper', 'USD');
+  const calls = stubFetchWithBodies(200, { status: 'success', data: { paymentId: 'p' } });
+  useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'udf', code: '0999', name: 'Undeposited Funds', type: 'asset', category: 'Cash' }), ...accounts], invoices: [] });
+  try {
+    render(<EstimateDepositDialog estimate={{ ...estimate, currency: 'EUR' } as Estimate} onClose={() => {}} />);
+    assert.equal(screen.getByRole('alert').textContent, 'Enter the exchange rate of the day');
+    fireEvent.change(screen.getByLabelText('Exchange rate: 1 EUR in USD'), { target: { value: '1.25' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Record .*500\.00 deposit$/ })); });
+    const body = calls.find(c => c.url === '/api/v1/payments')!.body as Record<string, unknown>;
+    assert.deepEqual([body.amountCents, body.paymentExchangeRate, body.paymentRateSource, body.cashAccountId], [50000, 1.25, 'typed', 'bank'], 'into the bank unless the drawer is chosen');
+  } finally { cleanup(); }
 });
 
 describe('Estimates and the invoice made from one', () => {

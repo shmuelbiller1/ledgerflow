@@ -29,6 +29,7 @@ export const REVERSED_AS_IT_IS: Record<string, string> = {
   'depreciation-run': 'the asset register reads the runs that stand',
   'payroll-import': 'the import is read from the entry; a corrected file can be imported after it',
   'bank-line-split': 'an ordinary entry; its bank line is unmatched on its own',
+  'returned-payment-charge': 'what the bank charged for a returned payment stands on its own: the return is another entry',
   'opening-balance': 'an ordinary entry',
   'tax-adjustment': 'an ordinary entry',
   // refused with their own explanation by revaluationEntryLock

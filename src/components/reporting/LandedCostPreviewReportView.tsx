@@ -17,7 +17,7 @@ import {
   landedCostProblem,
   type LandedCostLine,
   type SpreadBasis,
-} from '../../lib/landedCostPreview';
+} from '../../areas/stock/domain/landedCostPreview';
 import { findItemByBarcode, isScannerBurst, readScan } from '../../lib/barcodeScan';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, formatDate, readAmountCents } from '../../lib/utils';

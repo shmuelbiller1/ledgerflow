@@ -8,6 +8,8 @@ import { TransactionTemplates } from '../kernel/templates/TransactionTemplates';
 import type { Invoice } from '../types';
 import { makeInvoice } from './fixtures';
 import { taxLineStamp } from '../services/ledgerPost/postingCore';
+import { InvoiceSchema, TransactionLineSchema } from '../schemas';
+import { allSourceFiles } from '../../scripts/source-sets.mjs';
 
 describe('Document Math & Tax Engine (§14 Findings AE, AF, AG, AH)', () => {
   test('normalizes tax rates cleanly', () => {
@@ -276,6 +278,25 @@ describe('Document Math & Tax Engine (§14 Findings AE, AF, AG, AH)', () => {
     assert.equal(taxLine?.taxSource, 'opentaxrate:tx-2026q4');
   });
 
+  test('OPEN-3141: saved invoices and ledger lines keep the full tax jurisdiction breakdown and source', () => {
+    const taxBreakdown = [
+      { name: 'Texas state sales tax', rate: 6.25, level: 'state' as const, code: 'TX', ids: ['state-tx'], taxCents: 625 },
+      { name: 'Austin', rate: 2, level: 'city' as const, code: 'AUS', ids: ['city-austin'], taxCents: 200 },
+    ];
+    const invoice = InvoiceSchema.parse({
+      workspaceId: 'w1', status: 'approved', amountCents: 10_825, taxCodeId: 'custom', taxBreakdown,
+      metadata: { customTaxSource: 'opentaxrate:tx-2026q4' },
+    });
+    assert.deepEqual(invoice.taxBreakdown, taxBreakdown);
+    assert.equal(invoice.metadata?.customTaxSource, 'opentaxrate:tx-2026q4');
+    const line = TransactionLineSchema.parse({
+      accountId: 'tax', amountCents: -825, taxBreakdown,
+      taxSource: 'opentaxrate:tx-2026q4',
+    });
+    assert.deepEqual(line.taxBreakdown, taxBreakdown);
+    assert.equal(line.taxSource, 'opentaxrate:tx-2026q4');
+  });
+
   test('calculates amount due with partial payments accurately', () => {
     assert.equal(calculateAmountDue({ amountCents: 15000, amountPaidCents: 5000 }), 10000);
     assert.equal(calculateAmountDue({ amountCents: 15000, amountPaidCents: 15000 }), 0);
@@ -283,22 +304,9 @@ describe('Document Math & Tax Engine (§14 Findings AE, AF, AG, AH)', () => {
   });
 
   test('guard: no file except src/lib/documentMath.ts may contain "/ (1 +"', () => {
-    function getFiles(dir: string): string[] {
-      const entries = fs.readdirSync(dir, { withFileTypes: true });
-      const files: string[] = [];
-      for (const entry of entries) {
-        const fullPath = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          files.push(...getFiles(fullPath));
-        } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
-          files.push(fullPath);
-        }
-      }
-      return files;
-    }
-
-    const srcDir = path.resolve(process.cwd(), 'src');
-    const allFiles = getFiles(srcDir);
+    const allFiles = allSourceFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: true })
+      .filter(file => file.endsWith('.ts') || file.endsWith('.tsx'))
+      .map(file => path.resolve(process.cwd(), file));
     const violatingFiles: string[] = [];
 
     for (const filePath of allFiles) {

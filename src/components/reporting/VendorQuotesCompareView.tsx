@@ -13,7 +13,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { anyCollectionCapped } from '../../lib/ledgerCollections';
 import type { InventoryItem } from '../../types';
 import { downloadCsv } from '../../lib/csvExport';
-import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, readAmountCents, formatDate } from '../../lib/utils';
 import {
   compareVendorQuotes,
   VENDOR_QUOTES_CSV_HEADERS,
@@ -172,7 +172,7 @@ function ScopedVendorQuotesCompareView() {
         {visibleRows.length > 0 && <button
           type="button"
           onClick={() => downloadCsv(`vendor-quotes-${asOfDate}.csv`, VENDOR_QUOTES_CSV_HEADERS, vendorQuotesCsvRows(visibleRows))}
-          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
+          className="btn-tonal"
         >
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>}
@@ -255,9 +255,10 @@ function ScopedVendorQuotesCompareView() {
               <button
                 type="submit"
                 disabled={saving}
-                className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] inline-flex items-center gap-1.5 disabled:opacity-50"
+                aria-busy={saving}
+                className="btn-primary"
               >
-                <Plus className="w-4 h-4" aria-hidden="true" /> {reportText('r.save-quote', 'Save quote')}
+                <Plus className="w-4 h-4" aria-hidden="true" /> {saving ? reportText('r.saving', 'Saving…') : reportText('r.save-quote', 'Save quote')}
               </button>
             </div>
           </form>
@@ -294,14 +295,14 @@ function ScopedVendorQuotesCompareView() {
                 { header: reportText('r.moq', 'MOQ'), align: 'right', className: 'tabular-nums', cell: row => row.minOrderQty },
                 { header: reportText('r.lead-days', 'Lead days'), align: 'right', className: 'tabular-nums', cell: row => row.leadDays !== undefined ? fill(reportText('r.0-d', '{0}d'), { 0: row.leadDays }) : '—' },
                 { header: reportText('r.valid-until', 'Valid until'), headClassName: 'text-start', cell: row => <>
-                  {row.validUntil || reportText('r.open', 'Open')}
+                  {formatDate(row.validUntil) || reportText('r.open', 'Open')}
                   {row.expired && <> <span className="inline-block px-2 py-0.5 text-xs rounded bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.expired', 'Expired')}</span></>}
                 </> },
                 { header: reportText('r.last-billed-cost', 'Last billed cost'), align: 'right', className: 'tabular-nums', cell: row => row.lastBill
                   ? <bdi dir="ltr">{formatCurrency(row.lastBill.unitCostCents, row.lastBill.currency)} ({row.lastBill.billNumber})</bdi> : '—' },
                 canWrite ? { header: reportText('r.actions', 'Actions'), headClassName: 'text-end', className: 'text-end', cell: row => {
                   const label = fill(reportText('r.remove-quote-from-0-for-1', 'Remove quote from {0} for {1}'), { 0: row.vendorName, 1: row.itemName });
-                  return <button type="button" title={label} aria-label={label} disabled={saving} onClick={() => handleDeleteQuote(row.itemId, row.id)}
+                  return <button type="button" title={label} aria-label={saving ? reportText('r.saving', 'Saving…') : label} disabled={saving} aria-busy={saving} onClick={() => handleDeleteQuote(row.itemId, row.id)}
                     className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30 rounded-lg">
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>;

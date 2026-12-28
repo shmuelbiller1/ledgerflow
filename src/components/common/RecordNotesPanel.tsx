@@ -248,7 +248,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
           </label>
           {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <button type="button" onClick={add} disabled={busy}
-            className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50">
+            className="btn-tonal disabled:opacity-50">
             {busy ? notesText('notes.saving', 'Saving…') : notesText('notes.add', 'Add note')}
           </button>
         </div>
@@ -295,7 +295,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                   <button type="button" data-print-hide
                     aria-label={notesText('notes.changeNote', 'Change note on {name}: {preview}', { name: entityName, preview: notePreview(note) })}
                     onClick={() => { setEditingId(note.id); setEditDraft(note.body); setProblem(''); }}
-                    className="text-xs text-[var(--muted)] hover:underline">
+                    className="text-xs text-[var(--muted)] link-affordance">
                     {notesText('notes.change', 'Change')}
                   </button>
                 )}
@@ -361,7 +361,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                               setThreadEditDraft(comment.body);
                               setThreadProblem('');
                             }}
-                            className="text-xs text-[var(--muted)] hover:underline"
+                            className="text-xs text-[var(--muted)] link-affordance"
                           >
                             {notesText('notes.editComment', 'Edit comment')}
                           </button>

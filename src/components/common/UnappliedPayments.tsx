@@ -7,7 +7,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents, formatDate } from '../../lib/utils';
 import { applicableDocuments, suggestApplication, unappliedPayments, type AdvancePayment, type ApplicableDocument } from '../../lib/advancePayments';
 import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
@@ -105,10 +105,10 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
         {waiting.map(p => (
           <li key={p.id} className="text-sm">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-[var(--muted)]">{p.date?.slice(0, 10)} · {p.number || t('unappliedPayments.payment')}</span>
+              <span className="text-[var(--muted)]">{formatDate(p.date?.slice(0, 10))} · {p.number || t('unappliedPayments.payment')}</span>
               <span className="font-mono font-bold">{t('unappliedPayments.unapplied', { amount: formatCurrency(p.unappliedCents, p.currency || baseCurrency) })}</span>
               {canApply && openId !== p.id && (
-                <button type="button" onClick={() => start(p)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] font-semibold hover:underline">
+                <button type="button" onClick={() => start(p)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] font-semibold link-affordance">
                   {received ? t('unappliedPayments.applyInvoices') : t('unappliedPayments.applyBills')}
                 </button>
               )}
@@ -120,7 +120,7 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
                 ) : documents.map(({ doc, dueCents }) => (
                   <div key={doc.id} className="flex items-center gap-2">
                     <label htmlFor={`apply-${p.id}-${doc.id}`} className="flex-1 truncate">
-                      {doc.number || doc.id} {t('unappliedPayments.dueOpen', { dueDate: doc.dueDate?.slice(0, 10) || doc.date?.slice(0, 10) || '—', amount: formatCurrency(dueCents, doc.currency || baseCurrency) })}
+                      {doc.number || doc.id} {t('unappliedPayments.dueOpen', { dueDate: formatDate(doc.dueDate?.slice(0, 10)) || formatDate(doc.date?.slice(0, 10)) || '—', amount: formatCurrency(dueCents, doc.currency || baseCurrency) })}
                     </label>
                     <input
                       id={`apply-${p.id}-${doc.id}`}
@@ -128,8 +128,9 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
                       value={amounts[doc.id] || ''}
                       onChange={e => setAmounts(prev => ({ ...prev, [doc.id]: e.target.value }))}
                       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void apply(); } }}
+                      disabled={busy}
                       className="input-field w-28 p-1 text-right font-mono bg-[var(--panel)] border border-[var(--line)] rounded"
-                      placeholder="0.00"
+                      placeholder={formatDecimal(0, currency)}
                     />
                   </div>
                 ))}
@@ -140,11 +141,12 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
                     type="button"
                     onClick={() => void apply()}
                     disabled={busy || documents.length === 0 || tooMuch || Boolean(overDue) || total === 0}
+                    aria-busy={busy}
                     className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-xs font-bold text-[var(--on-brass)] disabled:opacity-50"
                   >
                     {busy ? t('unappliedPayments.applying') : t('unappliedPayments.apply', { amount: formatCurrency(total, currency) })}
                   </button>
-                  <button type="button" onClick={() => setOpenId(null)} className="text-xs text-[var(--muted)] hover:underline">{t('mergePartyDialog.cancel')}</button>
+                  <button type="button" onClick={() => setOpenId(null)} className="text-xs text-[var(--muted)] link-affordance">{t('mergePartyDialog.cancel')}</button>
                 </div>
               </div>
             )}

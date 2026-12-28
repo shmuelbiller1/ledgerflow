@@ -5,11 +5,11 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { loadAttachmentLinkIndex, type AttachmentLinkIndexRow } from '../../services/attachmentActions';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import {
   expenseByEmployee, expenseByEmployeeCsvRows, EXPENSE_BY_EMPLOYEE_CSV_HEADERS,
-} from '../../lib/expenseByEmployee';
+} from '../../areas/payroll/reads/expenseByEmployee';
 import type { ReceiptChecklistRow } from '../../lib/receiptChecklist';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
@@ -78,8 +78,8 @@ export default function ExpenseByEmployeeReportView({ startDate = '', endDate = 
     {partial && <p role="alert">{reportText('r.claim-or-attachment-history-is-capped-or-failed-2', 'Claim or attachment history is capped or failed to load. Results may be incomplete; a receipt is marked missing only when the linked-file metadata is complete.')}</p>}
 
     <div data-print-hide>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report.rows.length || loading || partial}
-        onClick={() => downloadCsv('expense-by-employee', [...EXPENSE_BY_EMPLOYEE_CSV_HEADERS], expenseByEmployeeCsvRows(report.rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={!report.rows.length || loading || partial} aria-busy={loading}
+        onClick={() => downloadCsv('expense-by-employee', [...EXPENSE_BY_EMPLOYEE_CSV_HEADERS], expenseByEmployeeCsvRows(report.rows))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <ReportTableScroll nameFromCaption allowDisplayedExport={false}>
@@ -88,7 +88,7 @@ export default function ExpenseByEmployeeReportView({ startDate = '', endDate = 
           <>
             {reportText('r.expense-claims-by-employee', 'Expense claims by employee')}
             {startDate || endDate
-              ? fill(reportText('r.0-to-1', ', {0} to {1}'), { 0: startDate || words('expenseByEmployeeReportView.anyDate'), 1: endDate || words('expenseByEmployeeReportView.anyDate') })
+              ? fill(reportText('r.0-to-1', ', {0} to {1}'), { 0: formatDate(startDate) || words('expenseByEmployeeReportView.anyDate'), 1: formatDate(endDate) || words('expenseByEmployeeReportView.anyDate') })
               : ` ${reportText('r.in-the-loaded-history', 'in the loaded history')}`}
           </>
         }
@@ -187,7 +187,7 @@ export default function ExpenseByEmployeeReportView({ startDate = '', endDate = 
               header: reportText('r.date-2', 'Date'),
               headClassName: 'text-left py-1 px-2',
               className: 'py-1 px-2',
-              cell: (row) => row.date || '—',
+              cell: (row) => formatDate(row.date) || '—',
             },
             {
               header: reportText('r.claim', 'Claim'),

@@ -16,7 +16,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
 import { makeChartAccount } from './fixtures';
 import type { Employee, PayRun } from '../types';
-import { computePeriodPayroll } from '../lib/payroll-engine';
+import { computePeriodPayroll } from '../areas/payroll/domain/payroll-engine';
 import { formatCurrency } from '../lib/utils';
 import { useAuthStore } from '../stores/useAuthStore';
 
@@ -63,15 +63,44 @@ describe('Posting a pay run', () => {
     await waitFor(() => assert.equal(useLedgerStore.getState().payRuns.length, 1));
   });
 
+  test('a 409 confirmation sends one more request with again: true', async () => {
+    const calls: Array<{ body: Record<string, unknown> }> = [];
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ body: typeof init?.body === 'string' ? JSON.parse(init.body) : {} });
+      if (calls.length === 1) return new Response(JSON.stringify({ status: 'error', message: 'A pay run for this date is already posted.' }), { status: 409 });
+      return new Response(JSON.stringify({ status: 'success', payRunId: 'pr1', transactionId: 'tx1', costCents: 538_250, netCents: 400_000, employees: [{}] }), { status: 200 });
+    }) as typeof fetch;
+    const realConfirm = window.confirm;
+    const asked: string[] = [];
+    window.confirm = (message?: string) => { asked.push(String(message)); return true; };
+    try {
+      open('accountant');
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Post the pay run to the ledger' })); });
+      await waitFor(() => assert.equal(calls.length, 2));
+      assert.equal(asked.length, 1, 'the server asks before a second pay run');
+      assert.equal(calls[0].body.again, undefined, 'the first request is the normal post');
+      assert.equal(calls[1].body.again, true, 'the confirmed request asks for another run');
+      await waitFor(() => assert.equal(useLedgerStore.getState().payRuns.length, 1));
+      assert.equal(calls.length, 2, 'only one second request was sent');
+    } finally { window.confirm = realConfirm; }
+  });
+
   test('PY-01: with posting estimated pay runs off, the run is shown but cannot be posted, and says why', () => {
     open('accountant', false);
     assert.equal((screen.getByRole('button', { name: 'Post the pay run to the ledger' }) as HTMLButtonElement).disabled, true);
     assert.ok(screen.getByText(/These figures are estimates, so posting pay runs is off/));
   });
 
-  test('a bookkeeper sees the run but cannot post it', () => {
-    open('bookkeeper');
-    assert.equal((screen.getByRole('button', { name: 'Post the pay run to the ledger' }) as HTMLButtonElement).disabled, true);
+  test('a bookkeeper sees no run control and a plain line why', () => {
+    const ws = setComponentWorkspace('bookkeeper');
+    useAuthStore.setState({ workspaces: [{ ...ws, payrollPosting: true }] });
+    useLedgerStore.setState({ employees: [ann], payRuns: [], accounts } as never);
+    markComponentCollectionsLoaded('employees', 'payRuns');
+    render(<PayrollView />);
+    assert.equal(screen.queryByRole('button', { name: /Generate Pay Run/ }), null);
+    assert.equal(screen.queryByRole('button', { name: /Generate First Pay Run/ }), null);
+    assert.equal(screen.queryByRole('button', { name: /Import from payroll provider/ }), null);
+    assert.ok(screen.getByText('Only owners and accountants can run payroll.'));
   });
 
   test('PY-01 (Codex #1062): the preview withholds on the year to date the server posts on', () => {

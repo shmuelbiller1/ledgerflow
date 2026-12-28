@@ -7,7 +7,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { downloadCsv } from '../../lib/csvExport';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import {
   buildWarehousePickList,
   createShipmentRecord,
@@ -35,8 +35,9 @@ import { screenLocale } from '../../lib/monthTitle';
 const CODE_NAMES = { c0: 'SKU', printCss: '@media print { /* H-7 (AI #10): the slip is the print root, so the shared rules in src/index.css narrow the paper to it. The body class is kept for the one thing those rules do not do here — the slip\'s own white paper box — and as a fallback for an engine without :has(). */ body.warehouse-packing-print * { visibility: hidden !important; } body.warehouse-packing-print [data-warehouse-packing-slip], body.warehouse-packing-print [data-warehouse-packing-slip] * { visibility: visible !important; } body.warehouse-packing-print [data-warehouse-packing-slip] { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; padding: 24px !important; background: white !important; color: black !important; } }' } as const;
 
 const field = 'min-h-11 min-w-0 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
-const PICK_CSV_HEADERS = ['Sales order', 'Customer', 'Location', 'Bin', 'SKU', 'Item', 'Quantity to pick'];
+const PICK_CSV_HEADERS = ['Sales order', 'Customer', 'Location', 'Bin', 'SKU', 'Item', 'Quantity to pick', 'Unit'];
 const displayQty = (value: number) => Number(value).toLocaleString(screenLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const displayRowQty = (row: { quantityToPick: number; measurementUnit?: string }) => `${displayQty(row.quantityToPick)}${row.measurementUnit ? ` ${row.measurementUnit}` : ''}`;
 
 export default function PickPackShipPanel({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useArea(reportingWords);
@@ -174,7 +175,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
   };
 
   const rowsForCsv = allPickRows.map(row => [
-    row.orderNumber, row.customerName, row.locationName, row.bin || 'Unassigned', row.sku, row.description, row.quantityToPick,
+    row.orderNumber, row.customerName, row.locationName, row.bin || 'Unassigned', row.sku, row.description, row.quantityToPick, row.measurementUnit || '',
   ]);
   const selectedLocation = locations.find(location => location.id === locationId);
 
@@ -210,10 +211,10 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
           {orders.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.number || candidate.id} — {candidate.customerName || reportText('r.customer', 'Customer')}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50"
+      <button type="button" className="btn-tonal"
         disabled={!pickRows.length || !mayUseCurrentRows || locationId === NO_LOCATION_VALUE}
         onClick={() => { setShowPackingSlip(true); setPrintRequest(current => current + 1); }}>{reportText('r.print-packing-slip', 'Print packing slip')}</button>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50"
+      <button type="button" className="btn-tonal"
         disabled={!allPickRows.length || !mayUseCurrentRows}
         onClick={() => downloadCsv(`warehouse-pick-list-${today}`, PICK_CSV_HEADERS, rowsForCsv)}>{reportText('r.export-pick-list-csv', 'Export pick list CSV')}</button>
     </div>
@@ -253,7 +254,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
           {
             header: reportText('r.quantity-to-pick', 'Quantity to pick'),
             headClassName: 'text-right py-2 px-2', className: 'text-right py-2 px-2',
-            cell: (row) => displayQty(row.quantityToPick),
+            cell: (row) => displayRowQty(row),
           },
         ]}
       />
@@ -273,7 +274,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
                 setTrackingNumber('');
                 setProblem('');
               }}>
-              {unshippedSources.map(source => <option key={shipmentSourceKey(source.sourceType, source.sourceId)} value={shipmentSourceKey(source.sourceType, source.sourceId)}>{source.label} · {source.date || reportText('r.date-not-recorded', 'date not recorded')}</option>)}
+              {unshippedSources.map(source => <option key={shipmentSourceKey(source.sourceType, source.sourceId)} value={shipmentSourceKey(source.sourceType, source.sourceId)}>{source.label} · {formatDate(source.date) || reportText('r.date-not-recorded', 'date not recorded')}</option>)}
               {!unshippedSources.length && <option value="">{reportText('r.all-current-fulfilments-are-marked-shipped', 'All current fulfillments are marked shipped')}</option>}
             </select>
           </label>
@@ -287,7 +288,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
             <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.shipment-date', 'Shipment date')}
               <input aria-label={reportText('r.shipment-date', 'Shipment date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} max={today} value={shippedDate} onChange={event => setShippedDate(event.target.value)} />
             </label>
-            <button type="button" onClick={() => { void markShipped(); }} disabled={!canEdit || !mayUseCurrentRows || !currentSource || saving}
+            <button type="button" onClick={() => { void markShipped(); }} disabled={!canEdit || !mayUseCurrentRows || !currentSource || saving} aria-busy={saving}
               className="min-h-11 px-4 rounded bg-[var(--text)] text-[var(--surface)] disabled:opacity-50">{saving ? reportText('r.saving-shipment', 'Saving shipment…') : reportText('r.mark-shipped', 'Mark shipped')}</button>
           </div>}
           {!unshippedSources.length && <p className="text-sm text-[var(--muted)]">{reportText('r.every-existing-fulfilment-source-for-this-order', 'Every existing fulfillment source for this order already has a shipment record.')}</p>}
@@ -306,7 +307,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
           bodyClassName=""
           columns={[
             { header: reportText('r.source', 'Source'), className: "text-left font-normal py-2 px-2", headClassName: "text-left py-2 px-2", cell: (record) => record.label || `${record.sourceType} ${record.sourceNumber}` },
-            { header: reportText('r.shipped', 'Shipped'), className: "py-2 px-2", headClassName: "text-left py-2 px-2", cell: (record) => record.shippedDate },
+            { header: reportText('r.shipped', 'Shipped'), className: "py-2 px-2", headClassName: "text-left py-2 px-2", cell: (record) => formatDate(record.shippedDate) },
             { header: reportText('r.carrier', 'Carrier'), className: "py-2 px-2", headClassName: "text-left py-2 px-2", cell: (record) => <bdi>{record.carrier}</bdi> },
             { header: reportText('r.tracking-number', 'Tracking number'), className: "py-2 px-2", headClassName: "text-left py-2 px-2", cell: (record) => <bdi>{record.trackingNumber}</bdi> },
           ]}
@@ -318,7 +319,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     {showPackingSlip && order && <article id="warehouse-packing-slip" data-print-root={embedded ? undefined : ''} data-warehouse-packing-slip aria-label={reportText('r.warehouse-packing-slip', 'Warehouse packing slip')} className="rounded border border-[var(--line)] p-4 space-y-3 bg-[var(--paper)] text-[var(--paper-ink)]">
       <div className="flex flex-wrap justify-between gap-3 items-start">
         <div><h4 className="text-xl font-bold">{reportText('r.packing-slip', 'Packing slip')}</h4><p>{reportText('r.sales-order-2', 'Sales order:')} {order.number || order.id}</p><p>{reportText('r.customer-3', 'Customer:')} {order.customerName || '—'}</p><p>{reportText('r.location-2', 'Location:')} {selectedLocation?.description || selectedLocation?.id || '—'}</p></div>
-        <div><p>{reportText('r.printed', 'Printed:')} {today}</p><p>{reportText('r.goods-only-prices-omitted', 'Goods only — prices omitted.')}</p></div>
+        <div><p>{reportText('r.printed', 'Printed:')} {formatDate(today)}</p><p>{reportText('r.goods-only-prices-omitted', 'Goods only — prices omitted.')}</p></div>
       </div>
       <RowTable
         caption={reportText('r.open-pick-quantities-only-this-slip-does-not-rec', 'Open pick quantities only; this slip does not record a shipment.')}
@@ -346,7 +347,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
           {
             header: reportText('r.quantity', 'Quantity'),
             headClassName: 'text-right border-b border-black py-2 px-2', className: 'text-right py-2 px-2',
-            cell: (row) => displayQty(row.quantityToPick),
+            cell: (row) => displayRowQty(row),
           },
         ]}
       />

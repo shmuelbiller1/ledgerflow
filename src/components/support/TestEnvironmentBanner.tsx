@@ -18,7 +18,7 @@ export default function TestEnvironmentBanner({ shown = testEnvironmentBannerSho
       <FlaskConical aria-hidden="true" className="w-4 h-4 shrink-0" />
       <span><strong>{t('testEnvironmentBanner.privateBeta2')}</strong> {t('testEnvironmentBanner.underActiveDevelopmentKeepYour', { product: BRAND_NAME })}</span>
       <button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:feedback'))}
-        className="min-h-8 px-2 rounded underline underline-offset-2 font-semibold hover:bg-[var(--warn-soft)]">
+        className="btn-quiet min-h-8 px-2 text-xs font-semibold text-[var(--warn)]">
         {t('testEnvironmentBanner.reportProblem')}
       </button>
     </div>

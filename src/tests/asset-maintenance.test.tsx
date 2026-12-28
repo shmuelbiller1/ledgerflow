@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { maintenanceCost, maintenanceProblem, withEntry } from '../lib/assetMaintenance';
-import { assetRemindersDue, reminderText } from '../lib/assetReminders';
-import FixedAssetsView from '../components/assets/FixedAssetsView';
+import { maintenanceCost, maintenanceProblem, withEntry } from '../areas/assets/domain/assetMaintenance';
+import { assetRemindersDue, reminderText } from '../areas/assets/reads/assetReminders';
+import FixedAssetsView from '../areas/assets/ui/FixedAssetsView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
@@ -44,11 +44,11 @@ describe('The log', () => {
 describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
   const ws = `ws_service_${crypto.randomBytes(4).toString('hex')}`;
   let db: Firestore;
-  let job: typeof import('../server/services/assetReminderService');
+  let job: typeof import('../areas/assets/server/assetReminderService');
   before(async () => {
     process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
     db = (await import('../server/db/firestore')).getDb();
-    job = await import('../server/services/assetReminderService');
+    job = await import('../areas/assets/server/assetReminderService');
     await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Service Co', timezone: 'UTC', members: ['owner-1'] });
     // far from other tests' dates: the nightly job reads every workspace's assets, and other tests run beside this one
     await db.collection('assets').doc(`${ws}_van`).set({ workspaceId: ws, uid: 'owner-1', status: 'active', name: 'Van', nextServiceDue: '2030-10-20' });

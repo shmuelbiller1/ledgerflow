@@ -5,16 +5,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
-import path from 'node:path';
 import { openAiCompatibleClient } from '../server/services/openAiCompatibleClient';
+import { allServerFilesWithEntry } from '../../scripts/source-sets.mjs';
 
-function files(dir: string): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const full = path.join(dir, entry.name);
-    return entry.isDirectory() ? files(full) : entry.name.endsWith('.ts') ? [full] : [];
-  });
-}
-const server = [...files('src/server'), 'server.ts'].map(file => ({ file, text: fs.readFileSync(file, 'utf8') }));
+const server = allServerFilesWithEntry(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+  .filter(file => file.endsWith('.ts'))
+  .map(file => ({ file, text: fs.readFileSync(file, 'utf8') }));
 
 test('a model endpoint that never answers is cut off at the deadline', async () => {
   let aborted = false;

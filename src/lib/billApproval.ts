@@ -27,10 +27,23 @@ export interface BillApprovalRecord {
   selfApproved?: boolean;
 }
 
+/** Statuses that mean the bill was approved and is owed (or paid): reaching one is an approval. */
+export const BILL_WAS_APPROVED: ReadonlySet<string> = new Set(['approved', 'unpaid', 'partially_paid', 'paid', 'overdue']);
+
 export function billLimitCents(invoiceApproval: unknown): number {
   const raw = (invoiceApproval && typeof invoiceApproval === 'object' ? invoiceApproval : {}) as { billThresholdCents?: unknown };
   const cents = Number(raw.billThresholdCents);
   return Number.isFinite(cents) && cents > 0 ? Math.round(cents) : DEFAULT_BILL_LIMIT_CENTS;
+}
+
+/** An approved expense claim that goes up waits for a new approval, unless the owner turned that off (Settings; owner, 25 Dec). */
+export const raisedClaimsWait = (invoiceApproval: unknown): boolean =>
+  (invoiceApproval as { raisedClaimsWait?: unknown } | null | undefined)?.raisedClaimsWait !== false;
+
+/** The amount above which this bill needs a decision: none is free for a claim that was approved before, unless the owner turned that off. */
+export function billLimitFor(bill: { metadata?: unknown } | null | undefined, invoiceApproval: unknown): number {
+  const claim = (bill?.metadata as { expenseClaim?: { state?: unknown } } | null | undefined)?.expenseClaim;
+  return claim?.state === 'approved' && raisedClaimsWait(invoiceApproval) ? 0 : billLimitCents(invoiceApproval);
 }
 
 /**
@@ -38,8 +51,8 @@ export function billLimitCents(invoiceApproval: unknown): number {
  * same test the server applies in billApprovalGuard). Exactly at the limit is not held. Used by the screens
  * to show and filter held bills; it decides nothing: the server still refuses a payment against one.
  */
-export function billHeldForApproval(bill: { status?: unknown; amountCents?: unknown; splits?: unknown; exchangeRate?: unknown; currency?: unknown }, bookCurrency: string, invoiceApproval: unknown): boolean {
-  return bill.status === 'pending' && billBookCents(bill, bookCurrency) > billLimitCents(invoiceApproval);
+export function billHeldForApproval(bill: { status?: unknown; amountCents?: unknown; splits?: unknown; exchangeRate?: unknown; currency?: unknown; metadata?: unknown }, bookCurrency: string, invoiceApproval: unknown): boolean {
+  return bill.status === 'pending' && billBookCents(bill, bookCurrency) > billLimitFor(bill, invoiceApproval);
 }
 
 /** The bill's total in the book's currency, at the rate the bill carries. */

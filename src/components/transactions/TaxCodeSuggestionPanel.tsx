@@ -100,7 +100,7 @@ export function TaxCodeSuggestionPanel({ contactId, itemId, currentTaxCodeId, co
         type="button"
         onClick={() => onAccept(suggestion.taxCodeId)}
         disabled={already}
-        className="min-h-11 px-4 rounded-lg border border-[var(--line)] font-semibold disabled:opacity-60"
+        className="btn-tonal font-semibold disabled:opacity-60"
       >
         {already
           ? fill(reportText('r.tsp.using', 'Using {name}'), { name })

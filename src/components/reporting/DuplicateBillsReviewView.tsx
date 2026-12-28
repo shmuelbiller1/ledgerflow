@@ -6,7 +6,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { DUPLICATE_BILL_CSV_HEADERS, duplicateBillCsvRows, findDuplicateBills, type DuplicateBillPair, type DuplicateBillReview, type ReviewBill } from '../../lib/duplicateBills';
 import { normalizeSearchText } from '../../lib/textNormalization';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import type { Bill } from '../../types';
@@ -107,8 +107,8 @@ export function DuplicateBillsReviewPanel({ review, currency = openBooksCurrency
       <label className="flex flex-col gap-1 text-sm">{reportText('r.find-a-bill-or-vendor', 'Find a bill or vendor')}
         <input aria-label={reportText('r.find-a-bill-or-vendor', 'Find a bill or vendor')} className={['input-field', field].filter(Boolean).join(' ')} value={search} onChange={event => setSearch(event.target.value)} placeholder={reportText('r.number-vendor-or-bill-id', 'Number, vendor or bill id')} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!visible.length || loading || partial || review.truncated}
-        onClick={() => downloadCsv('duplicate-bill-review', DUPLICATE_BILL_CSV_HEADERS, duplicateBillCsvRows(visible, currency))}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={!visible.length || loading || partial || review.truncated} aria-busy={loading}
+        onClick={() => downloadCsv('duplicate-bill-review', DUPLICATE_BILL_CSV_HEADERS, duplicateBillCsvRows(visible, currency))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <p className="text-sm"><b>{reportText('r.pairs-shown', 'Pairs shown:')}</b> {visible.length} {reportText('r.of', 'of')} {review.pairs.length}</p>
@@ -125,8 +125,8 @@ export function DuplicateBillsReviewPanel({ review, currency = openBooksCurrency
         columns={[
           { header: reportText('r.vendor', 'Vendor'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.left.vendor}</bdi>
               <div className="text-xs text-[var(--muted)]">{pair.strength === 'documented' ? reportText('r.shared-document-evidence', 'Shared document evidence') : reportText('r.date-window-only-review', 'Date window only — review')}</div></>) },
-          { header: reportText('r.first-bill', 'First bill'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.left.number}</bdi><div className="text-xs text-[var(--muted)]">{pair.left.date} · {stateWord(pair.left.status)}</div></>) },
-          { header: reportText('r.second-bill', 'Second bill'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.right.number}</bdi><div className="text-xs text-[var(--muted)]">{pair.right.date} · {stateWord(pair.right.status)}</div></>) },
+          { header: reportText('r.first-bill', 'First bill'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.left.number}</bdi><div className="text-xs text-[var(--muted)]">{formatDate(pair.left.date)} · {stateWord(pair.left.status)}</div></>) },
+          { header: reportText('r.second-bill', 'Second bill'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.right.number}</bdi><div className="text-xs text-[var(--muted)]">{formatDate(pair.right.date)} · {stateWord(pair.right.status)}</div></>) },
           { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (pair) => formatCurrency(pair.amountCents, currency) },
           { header: reportText('r.days-apart', 'Days apart'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (pair) => pair.daysApart },
           { header: reportText('r.evidence', 'Evidence'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => evidence(pair) },

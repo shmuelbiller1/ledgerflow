@@ -16,23 +16,26 @@ import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxRev
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
 import type express from 'express';
 import { agentGrantKey } from '../auth/agentSecrets';
+import { personBehindGrant } from '../auth/requestUser';
 import {
   AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentGrantContext, agentRequestUser,
-  assertAgentGrantUsable, consumeAgentGrantBudget, recordAgentGrantError, requireAgentOperation,
+  assertAgentGrantUsable, consumeAgentGrantBudget, requireAgentOperation,
   type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { parseIdempotencyKey, requirePartnerWriter, type AgentEvidenceRecord } from './agentPartnerEvidence';
 import { executeAgentRead } from './agentOperations';
 import { partnerBookReports, partnerReader } from './agentBooks';
+import { cutLongNumbers } from './partnerRecordView';
 import { tellWaiting } from './agentWaiting';
+import { RECORDS_PER_ANSWER_MAX } from './sandboxTools';
 import { figureScopeOf } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
 import {
-  PARTNER_BUDGET, PARTNER_CONTRACT_VERSION, PARTNER_MCP_ENDPOINT,
+  newOperationsFor, PARTNER_BUDGET, PARTNER_CONTRACT_VERSION, PARTNER_MCP_ENDPOINT,
   PARTNER_OPERATIONS, PARTNER_PAGE_SIZE_DEFAULT, PARTNER_PAGE_SIZE_MAX, PARTNER_POLICY_VERSION,
   PARTNER_PROHIBITED_OPERATIONS, PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORTS, PARTNER_REPORT_NAMES,
   PARTNER_SUPPORTED_CONTRACT_VERSIONS,
-  type PartnerCapabilities, type PartnerReportField, type PartnerReportName, type PartnerStatusView,
+  type PartnerCapabilities, type PartnerRecordingSwitch, type PartnerReportField, type PartnerReportName, type PartnerStatusView,
 } from '../../lib/agentPartnerContract';
 export { canonicalJson, parseIdempotencyKey, requirePartnerWriter, submitPartnerEvidence } from './agentPartnerEvidence';
 export type { AgentEvidenceRecord };
@@ -95,6 +98,13 @@ export const sha256 = (value: string) => crypto.createHash('sha256').update(valu
 
 // ── Capabilities ─────────────────────────────────────────────────────────────────────────────
 
+/** The owner's limits, without the number LedgerFlow gives the person who set them. */
+const withoutPerson = (limit: PartnerRecordingSwitch | undefined): PartnerRecordingSwitch | null => {
+  if (!limit) return null;
+  const { byUid: _byUid, ...shown } = limit;
+  return shown;
+};
+
 export function partnerCapabilities(context: AgentGrantContext): PartnerCapabilities {
   const workspaceCurrency = typeof context.workspace.currency === 'string' && context.workspace.currency.trim()
     ? context.workspace.currency.trim().toUpperCase() : null;
@@ -110,19 +120,22 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
       purpose: context.purpose, budget: context.budget,
       usage: context.grant.usage ?? { day: new Date().toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 },
       expiresAt: context.grant.expiresAt, plan: context.plan, schedules: context.grant.schedules ?? [],
-      recording: { recordAlone: context.grant.recordAlone ?? null, throughApp: context.grant.throughApp ?? null,
+      ...(newOperationsFor(context.grant).length ? { newOperations: newOperationsFor(context.grant), newOperationsAre: 'Not allowed yet. The person can allow them in Settings, under Developer, without connecting again.' } : {}),
+      recording: { recordAlone: withoutPerson(context.grant.recordAlone), throughApp: withoutPerson(context.grant.throughApp),
         ...(context.grant.recordingGroups ? { groups: context.grant.recordingGroups } : {}) },
     },
     reports: [...PARTNER_REPORTS],
     ...(context.operations.includes('books.read') ? { bookReports: partnerBookReports() } : {}),
     operations,
     limits: {
-      pageSizeMax: PARTNER_PAGE_SIZE_MAX,
+      pageSizeMax: PARTNER_PAGE_SIZE_MAX, recordsPerAnswerMax: RECORDS_PER_ANSWER_MAX,
       maxRequestBytes: 1_000_000,
       rateLimitPerMinute: Number(process.env.LF_AGENT_RATE_LIMIT_PER_MIN || PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE),
     },
-    mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] },
+    mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'],
+      ifToolsDiffer: 'If your tools offer fewer reports, kinds of records or parameters than this answer, your app kept an old copy of them. Tell the person to refresh the tools of this connection in the app, or to disconnect and connect again.' },
     prohibited: PARTNER_PROHIBITED_OPERATIONS,
+    prohibitedMeans: 'No tool here does these by itself. Many can still be prepared for a person to accept, such as reversing an entry: ask ledgerflow_find_action.',
   };
 }
 
@@ -133,23 +146,15 @@ export async function runPartnerOperation<T>(
   context: AgentGrantContext,
   operation: Parameters<typeof requireAgentOperation>[1],
   fn: () => Promise<T>,
-  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number; recordErrors?: boolean } = {},
+  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number } = {},
 ): Promise<T> {
   const now = options.now ?? Date.now();
   // Re-check live grant state before any work: a request that started before revocation must stop.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   requireAgentOperation(context, operation);
   await consumeAgentGrantBudget(db, { grantId: context.grant.id, workspaceId: context.workspaceId, kind: options.budgetKind ?? 'request', now });
-  try {
-    return await fn();
-  } catch (error) {
-    if (options.recordErrors !== false) {
-      const code = error instanceof AgentGrantRefused ? error.code : 'INTERNAL_ERROR';
-      const message = error instanceof Error ? error.message : String(error);
-      await recordAgentGrantError(db, context.grant.id, context.workspaceId, code, message, now);
-    }
-    throw error;
-  }
+  // Refusals are recorded once at the request boundary (HTTP error handler or MCP tool handler).
+  return fn();
 }
 
 // ── One report: profit-and-loss through C's tool surface ────────────────────────────────────
@@ -196,6 +201,17 @@ function projectReport(reportName: PartnerReportName, body: Record<string, unkno
   return out;
 }
 
+/** The balance sheet gives its accounts by id. Their names go beside them, and only of accounts that are in the answer. */
+async function namesOfAccounts(db: Firestore, workspaceId: string, figures: Record<string, unknown>): Promise<{ accountNames?: Record<string, { name: string; code?: string }> }> {
+  const ids = new Set(['assets', 'liabilities', 'equity'].flatMap(part => Object.keys((figures[part] as { accounts?: Record<string, unknown> } | undefined)?.accounts ?? {})));
+  if (!ids.size) return {};
+  const rows = (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs.filter(doc => ids.has(doc.id));
+  return { accountNames: Object.fromEntries(rows.map(doc => {
+    const { name, code } = doc.data() as { name?: unknown; code?: unknown };
+    return [doc.id, { name: cutLongNumbers(String(name ?? '')), ...(code ? { code: String(code) } : {}) }];
+  })) };
+}
+
 export async function partnerReadReport(
   db: Firestore,
   context: AgentGrantContext,
@@ -232,13 +248,14 @@ export async function partnerReadReport(
   const body = result.body as Record<string, unknown>;
   // Re-check the live grant after a cached answer too: revocation stops the cached response.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now: options.now });
+  const figures = projectReport(definition.name, body, context.fields);
   return {
     report: {
-      ...projectReport(definition.name, body, context.fields),
+      ...figures, ...(definition.name === 'balance-sheet' ? await namesOfAccounts(db, context.workspaceId, figures) : {}),
       books: figureScopeOf(body)?.books ?? null,
       period: {
         startDate: params.startDate ?? null, endDate: params.endDate ?? params.asOfDate ?? null,
-        asOfDate: params.asOfDate ?? params.endDate ?? null, basis: params.basis ?? 'accrual',
+        asOfDate: params.asOfDate ?? params.endDate ?? null, basis: params.basis ?? (definition.name === 'cash-flow' ? 'cash' : 'accrual'),
       },
       currency: String(context.workspace.currency).toUpperCase(),
     },
@@ -508,11 +525,7 @@ export async function proposePartnerBill(
       });
     }
 
-    const personReq = {
-      user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false },
-      headers: {},
-    } as unknown as express.Request;
-    const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personReq, at);
+    const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personBehindGrant(liveGrant), at);
     const partnerReq = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
     const sourceRef = `${evidence.canonicalSourceId ?? `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`}`;
     const billInput = {

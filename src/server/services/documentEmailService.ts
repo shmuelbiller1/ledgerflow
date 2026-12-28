@@ -6,10 +6,10 @@ import type { TaxProfiles } from '../../lib/tax/profile';
 import crypto from 'crypto';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { calculateAmountDue } from '../../lib/documentMath';
-import { dayNumber } from '../../lib/fiscalCalendar';
+import { askableCents } from '../../areas/sales/domain/heldBack';
+import { EMAIL_RECONCILE_WAIT_MINUTES, EMAIL_RECONCILE_WAIT_MS } from '../../areas/sales/domain/emailReconcile';
 import { workspaceRole } from '../../lib/periodLock';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
-import { formatTzDate } from '../../lib/calendarDate';
 import { renderEmail, resolveTemplate } from '../../lib/emailTemplates';
 import type { EmailTemplateKey, EmailTemplates, TemplateValues } from '../../lib/emailTemplates';
 import {
@@ -21,40 +21,20 @@ import {
   type DunningLanguage,
   type DunningLogEntry,
 } from '../../lib/dunningLetters';
-import { isMailConfigured, sendMail } from './mailer';
+import { isMailConfigured, MailRejected, sendMail } from './mailer';
 import { notify } from './notificationService';
-import { contactAddress, generateDocumentPdf, labelBranding } from './pdfService';
+import { writeServerAuditLog } from './auditLogService';
+import { contactAddress, documentCompany, generateDocumentPdf, labelBranding } from './pdfService';
 import { contactTerms, documentLanguage } from '../../lib/documentLanguage';
 import { loadStatement, StatementEntityError, StatementScopeError } from './statementService';
 import { isArchivedParty } from '../../lib/contacts';
 import { againstPreference, sendsByEmail } from '../../lib/delivery';
-import { approvalDecision, approvalStatus, holdsSending, isApproverRole } from '../../lib/invoiceApproval';
-import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../lib/twoPersonRule';
-import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
+import { approvalDecision } from '../../lib/invoiceApproval';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
 import { ensurePayCode } from './publicLinkCodes';
 import { assertEmailAllowance, PlanLimitError } from './planLimitEnforcement';
-
-/**
- * The book's currency, or '' when the workspace never set one. An email states an amount, so a
- * document that names no currency of its own must be shown in the book's; there is no dollar
- * default (#1081: a $ sign on a shekel book's invoice is a lie the customer acts on).
- */
-function bookCurrencyOf(workspace: DocumentData): string {
-  return typeof workspace.currency === 'string' ? workspace.currency : '';
-}
-
-/**
- * The currency an emailed document's amounts are shown in: the document's own, else the book's. A mail
- * that states an amount cannot be sent without one — `formatCurrency('')` still prints a dollar sign,
- * which would be a lie on a book in any other money (AI #1 audit, #1287).
- */
-function emailCurrency(documentCurrency: unknown, workspace: DocumentData): string {
-  const own = typeof documentCurrency === 'string' ? documentCurrency.trim().toUpperCase() : '';
-  const code = /^[A-Z]{3}$/.test(own) ? own : bookCurrencyOf(workspace);
-  if (!code) throw new EmailSendError(409, 'Set the workspace currency before this document is emailed: its amounts are kept in it');
-  return code;
-}
+import { APPROVED_LINK, approvedInvoice, bookCurrencyOf, CHANGED_SINCE, EmailSendError, emailCurrency, invoiceEmailFacts, invoiceEmailText, NOT_ISSUED, signatureForSending } from '../../areas/sales/server/invoiceEmailText';
+export { EmailSendError };
 
 /**
  * Emailing an invoice or a payment reminder to the customer (S-01, BE-01, BL-03, BL-05, K-08).
@@ -72,15 +52,7 @@ function emailCurrency(documentCurrency: unknown, workspace: DocumentData): stri
  *   held back is filtered out before a reminder is considered (reminderService.ts).
  */
 
-export class EmailSendError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-    this.name = 'EmailSendError';
-  }
-}
-
 const WRITER_ROLES = ['owner', 'accountant', 'bookkeeper'];
-const NOT_ISSUED = new Set(['draft', 'void', 'cancelled', 'rejected']);
 
 export async function isSuppressed(db: Firestore, address: string): Promise<boolean> {
   const snap = await db.collection('emailEvents')
@@ -91,8 +63,8 @@ export async function isSuppressed(db: Firestore, address: string): Promise<bool
   return !snap.empty;
 }
 
-export async function logEmailEvent(db: Firestore, event: DocumentData) {
-  const ref = db.collection('emailEvents').doc();
+export async function logEmailEvent(db: Firestore, event: DocumentData, id = db.collection('emailEvents').doc().id) {
+  const ref = db.collection('emailEvents').doc(id);
   await ref.set({ id: ref.id, ...event, recipient: String(event.recipient || '').toLowerCase(), timestamp: new Date().toISOString() });
   return ref.id;
 }
@@ -107,6 +79,8 @@ export interface EmailInvoiceInput {
   to?: string;
   subject?: string;
   body?: string;
+  /** A draft a person approved (invoiceEmail.ts): its row in the send log, and the words they read, with `APPROVED_LINK` for the link. */
+  approved?: { claimId: string; subject: string; text: string; /** `approvedInvoice` of it at that moment */ invoice: string; /** they read that sending also signs it off */ held: boolean };
   /** Scheduled reminders: no role check (the workspace's own schedule). */
   system?: boolean;
 }
@@ -131,42 +105,15 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   if (!isMailConfigured()) throw new EmailSendError(503, 'Email sending is not set up yet (add an email provider key in the settings)');
   await ensureEmailAllowance(db, input.workspaceId, workspace);
 
-  // BE-04: over the approval limit, a person who cannot sign gets refused; a person who can signs.
-  const settings = workspace.invoiceApproval;
-  const baseCurrency = bookCurrencyOf(workspace);
-  // the limit is in the book's money: without one, the comparison cannot be made here
-  if (!baseCurrency) throw new EmailSendError(409, 'Set the workspace currency before this invoice is emailed (the approval limit is kept in it)');
-  const held = holdsSending(invoice, settings, baseCurrency);
-  let now = new Date().toISOString();
-  const approver = isApproverRole(workspaceRole(workspace, input.uid))
-    || Boolean(approvesInPlace(workspace, input.uid, workspaceToday(workspace, now)));
-  // The job's earlier selection can be stale. A scheduled send is never an
-  // approval, so the shared send boundary must still refuse a held invoice.
-  if (held && input.system) throw new EmailSendError(409, 'This invoice must be approved before a scheduled email is sent');
-  if (held && !input.system) {
-    if (!approver) {
-      throw new EmailSendError(409, approvalStatus(invoice, settings, baseCurrency) === 'rejected'
-        ? 'An owner or an accountant sent this invoice back — fix what they wrote before it goes to the customer'
-        : 'This invoice is over the approval limit: an owner or an accountant must approve it first (Settings → Emails & Reminders)');
-    }
-    // PR-044: emailing a held invoice must obey the same two-person rule as saving it. The preparer (or
-    // the sole approver) cannot sign off by email; only someone allowed to approve may, and a delegate
-    // approving in place counts the same way serverApproval treats it.
-    const preparedBy = (invoice.approval as { requestedBy?: string } | undefined)?.requestedBy || (invoice.uid as string | undefined);
-    if (twoPersonOn(workspace) && !mayApprove(true, input.uid, preparedBy)) {
-      throw new EmailSendError(409, TWO_PERSON_REFUSAL);
-    }
-  }
-
+  const { settings, held, approver } = signatureForSending(workspace, invoice, input.uid, input.system);
   // kept before the email is written, so the link in it works whoever else asks for this invoice's code meanwhile
   const token = await ensurePayCode(db, input.invoiceId, input.workspaceId);
 
-  const currency = emailCurrency(invoice.currency, workspace);
-  const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
-  const due = typeof invoice.dueDate === 'string' ? invoice.dueDate.slice(0, 10) : '';
-  const outstandingCents = calculateAmountDue(invoice);
-  const daysOverdue = due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? Math.max(0, dayNumber(today) - dayNumber(due)) : 0;
-  const link = `${trimEndChar(input.baseUrl, '/')}/i/${token}`;
+  const { today, due, currency, outstandingCents, daysOverdue } = invoiceEmailFacts(workspace, invoice, input.template === 'reminder' || input.template === 'dunning');
+  // CC-01: the link carries this email's own row in the send log, so opening it says who opened the invoice. A payment
+  // letter's row is named after its step, which is what keeps a step from being sent twice.
+  let eventId = input.approved?.claimId ?? db.collection('emailEvents').doc().id;
+  const linkOf = () => `${trimEndChar(input.baseUrl, '/')}/i/${token}?e=${eventId}`;
   const docLang = documentLanguage(labelBranding({ ...invoice, id: input.invoiceId }, workspace), customer);
   const effectiveLanguage = input.language ?? docLang;
 
@@ -176,7 +123,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   let letterLang: DunningLanguage | undefined;
 
   if (input.template === 'dunning') {
-    if (!(outstandingCents > 0) || !(daysOverdue > 0)) {
+    if (!(askableCents(invoice, today) > 0) || !(daysOverdue > 0)) {
       throw new EmailSendError(409, 'This invoice is not overdue with an open balance');
     }
     const schedule = resolveWorkspaceDunningSchedule(workspace);
@@ -194,11 +141,12 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       throw new EmailSendError(409, 'No new dunning step is due for this invoice; each step is sent only once');
     }
     dunningStep = dueStep;
+    eventId = `dunning-${crypto.createHash('sha256').update(JSON.stringify([input.workspaceId, input.invoiceId, dunningStep])).digest('hex')}`;
     letterLang = effectiveLanguage;
     const letter = dunningLetter({
       invoiceNumber: String(invoice.number || input.invoiceId),
       customerName: String(invoice.customerName || customer?.name || ''),
-      companyName: String(workspace.name || ''),
+      companyName: documentCompany(invoice, workspace),
       dueDate: due,
       outstandingCents,
       currency,
@@ -208,22 +156,17 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     });
     message = renderEmail(
       { subject: input.subject?.trim() || letter.subject, body: input.body?.trim() || letter.body },
-      { link },
+      { link: linkOf() },
       { language: letter.language },
     );
   } else {
-    const values: TemplateValues = {
-      company: String(workspace.name || ''),
-      customer: String(invoice.customerName || customer?.name || ''),
-      number: String(invoice.number || input.invoiceId),
-      amount: formatCurrency(Number(invoice.amountCents) || 0, currency),
-      amount_due: formatCurrency(outstandingCents, currency),
-      due_date: due,
-      days_overdue: String(daysOverdue),
-      link,
-    };
-    const template = resolveTemplate(input.template, workspace.emailTemplates as EmailTemplates | undefined, effectiveLanguage);
-    message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values, { language: effectiveLanguage });
+    const written = (link: string) => invoiceEmailText({ workspace, invoice, invoiceId: input.invoiceId, customer, template: input.template as 'invoice' | 'reminder', subject: input.subject, body: input.body, language: input.language, link }).message;
+    message = written(linkOf());
+    // what goes out is what was read: anything that changed the words since is for the person again
+    if (input.approved) {
+      const now = written(APPROVED_LINK);
+      if (now.subject !== input.approved.subject || now.text !== input.approved.text || approvedInvoice(invoice) !== input.approved.invoice || (held && !input.approved.held)) throw new EmailSendError(409, CHANGED_SINCE);
+    }
   }
 
 
@@ -243,11 +186,19 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   };
   // Claim the workspace/invoice/step before the external effect. A pending/ambiguous claim is
   // never automatically expired: Postmark/SendGrid cannot guarantee an idempotent retry.
-  const claimRef = dunningStep ? db.collection('emailEvents').doc(`dunning-${crypto.createHash('sha256').update(JSON.stringify([input.workspaceId, input.invoiceId, dunningStep])).digest('hex')}`) : undefined;
+  const claimRef = dunningStep || input.approved ? db.collection('emailEvents').doc(eventId) : undefined;
   const providerKey = claimRef ? await db.runTransaction(async tx => {
     const claim = (await tx.get(claimRef)).data();
     const fresh = (await tx.get(invoiceRef)).data();
-    if (!fresh || requestPayloadHash(fresh) !== requestPayloadHash(invoice)) throw new EmailSendError(409, 'The invoice is no longer eligible for dunning.');
+    const as = input.approved ? approvedInvoice : requestPayloadHash;
+    const same = fresh !== undefined && as(fresh) === as(invoice);
+    if (input.approved) {
+      if (!same) throw new EmailSendError(409, CHANGED_SINCE);
+      if (claim?.event !== 'pending') throw new EmailSendError(409, 'This email was already taken up for sending.');
+      tx.update(claimRef, { ...logBase, event: 'sending', timestamp: new Date().toISOString() });
+      return `${claimRef.id}-${Number(claim.attempt) || 1}`;
+    }
+    if (!same) throw new EmailSendError(409, 'The invoice is no longer eligible for dunning.');
     if (claim && claim.event !== 'retry-authorized') throw new EmailSendError(409, 'Dunning delivery is already claimed. If its outcome is pending, check the provider and reconcile the send log before retrying.');
     const attempt = Number(claim?.attempt || 0) + 1;
     tx.set(claimRef, { id: claimRef.id, ...logBase, event: 'pending', attempt, timestamp: new Date().toISOString() });
@@ -258,9 +209,14 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   let attachments;
   try {
     const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
-    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: effectiveLanguage, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
+    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: linkOf(), language: effectiveLanguage, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
     attachments = [{ filename: `invoice_${String(invoice.number || input.invoiceId)}.pdf`, content: pdf, contentType: 'application/pdf' }];
-  } catch {
+  } catch (err) {
+    // the person was told the invoice comes with it
+    if (input.approved && claimRef) {
+      await claimRef.update({ event: 'failed', error: 'The PDF of the invoice could not be made.' });
+      throw new EmailSendError(409, `The PDF of the invoice could not be made: ${err instanceof Error ? err.message : String(err)}`);
+    }
     attachments = undefined;
   }
 
@@ -268,25 +224,18 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   try {
     result = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments, ...(providerKey ? { idempotencyKey: providerKey } : {}) });
   } catch (err) {
-    if (claimRef) await claimRef.update({ event: 'ambiguous', error: 'Provider outcome unknown; verify delivery before authorizing a retry.' }).catch(() => undefined);
+    // the provider said no: it did not go, and may be approved again
+    if (input.approved && claimRef && err instanceof MailRejected && err.notSent) await claimRef.update({ event: 'failed', error: err.message.slice(0, 300) });
+    else if (claimRef) await claimRef.update({ event: 'ambiguous', error: 'Provider outcome unknown; verify delivery before authorizing a retry.' }).catch(() => undefined);
     else await logEmailEvent(db, { ...logBase, event: 'failed', error: err instanceof Error ? err.message.slice(0, 300) : String(err) });
     throw new EmailSendError(502, `The email could not be sent: ${err instanceof Error ? err.message : String(err)}`);
   }
   const delivery = { event: 'sent', provider: result.provider, messageId: result.messageId || null };
   if (claimRef) await claimRef.update(delivery);
-  else await logEmailEvent(db, { ...logBase, ...delivery });
+  else await logEmailEvent(db, { ...logBase, ...delivery }, eventId);
 
-  now = new Date().toISOString();
-  const metadata: Record<string, unknown> = {
-    ...(invoice.metadata || {}),
-    lastSentAt: now,
-    sentTo: to,
-    sendCount: (Number(invoice.metadata?.sendCount) || 0) + 1,
-  };
-  if (input.template === 'reminder') {
-    metadata.lastReminderAt = now;
-    metadata.remindersSent = (Number(invoice.metadata?.remindersSent) || 0) + 1;
-  }
+  const now = new Date().toISOString();
+  const metadata: Record<string, unknown> = { lastSentAt: now, sentTo: to };
   let nextDunningLog: DunningLogEntry[] | undefined;
   if (input.template === 'dunning' && dunningStep) {
     nextDunningLog = [
@@ -305,16 +254,21 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     metadata.lastDunningAt = now;
     metadata.lastDunningStep = dunningStep;
   }
-  await invoiceRef.update({
-    // pending/approved → sent (all are issued, already in the books); other statuses stay
-    ...(invoice.status === 'pending' || invoice.status === 'approved' ? { status: 'sent' } : {}),
-    // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),
-    // but only when the two-person rule permits it (PR-044)
-    ...(held && approver && !input.system
-      ? { approval: approvalDecision(settings, 'approved', { uid: input.uid, now }) }
-      : {}),
-    metadata,
-    updatedAt: now,
+  // from the invoice as it is now: what others wrote on it while the email was on its way stays, a void one too
+  await db.runTransaction(async tx => {
+    const fresh = (await tx.get(invoiceRef)).data();
+    if (!fresh) return;
+    const kept = (fresh.metadata ?? {}) as Record<string, unknown>;
+    const sentNow = { ...metadata, sendCount: (Number(kept.sendCount) || 0) + 1, ...(input.template === 'reminder' ? { lastReminderAt: now, remindersSent: (Number(kept.remindersSent) || 0) + 1 } : {}) };
+    tx.update(invoiceRef, {
+      // pending/approved → sent (all are issued, already in the books); other statuses stay
+      ...(fresh.status === 'pending' || fresh.status === 'approved' ? { status: 'sent' } : {}),
+      // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),
+      // but only when the two-person rule permits it (PR-044), and only for the invoice that went out, not one changed since
+      ...(held && approver && !input.system && approvedInvoice(fresh) === approvedInvoice(invoice) ? { approval: approvalDecision(settings, 'approved', { uid: input.uid, now }) } : {}),
+      metadata: { ...kept, ...sentNow },
+      updatedAt: now,
+    });
   });
   if (input.template === 'invoice') {
     await notify(db, {
@@ -330,25 +284,37 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     subject: message.subject,
     provider: result.provider,
     messageId: result.messageId || null,
-    invoiceUrl: link,
+    invoiceUrl: linkOf(),
     ...(dunningStep ? { dunningStep, dunningLog: nextDunningLog } : {}),
   };
 }
 
 /** An owner verifies the provider outcome; an ambiguous claim is never blindly resent. */
-export async function reconcileDunning(db: Firestore, workspaceId: string, uid: string, claimId: string, sent: boolean, evidence: string, invoiceId?: string) {
-  if (!claimId.startsWith('dunning-') || !evidence.trim() || evidence.length > 1000) throw new EmailSendError(400, 'Record the provider evidence before reconciling.');
+export async function reconcileDunning(db: Firestore, workspaceId: string, uid: string, claimId: string, sent: boolean, evidence: string, invoiceId?: string, actorEmail = '') {
+  const dunningClaim = claimId.startsWith('dunning-');
+  const approvedClaim = claimId.startsWith('approved-');
+  const recorded = evidence.trim();
+  if ((!dunningClaim && !approvedClaim) || !recorded || evidence.length > 1000) throw new EmailSendError(400, 'Record the provider evidence before reconciling.');
   await db.runTransaction(async tx => {
     const ws = await workspaceIn(db, tx, workspaceId);
     if (!ws || workspaceRole(ws, uid) !== 'owner') throw new EmailSendError(403, 'Only an owner can reconcile an ambiguous delivery.');
     const ref = db.collection('emailEvents').doc(claimId);
     const row = (await tx.get(ref)).data();
-    if (!row || row.workspaceId !== workspaceId || (invoiceId && row.invoiceId !== invoiceId) || !['pending', 'ambiguous'].includes(String(row.event))) throw new EmailSendError(409, 'This delivery is not awaiting reconciliation.');
+    if (!row || row.workspaceId !== workspaceId || (invoiceId && row.invoiceId !== invoiceId) || (approvedClaim && row.approved !== true) || !['pending', 'ambiguous', 'sending'].includes(String(row.event))) throw new EmailSendError(409, 'This delivery is not awaiting reconciliation.');
     // Never release an actively running request. A crashed request remains safely blocked for review.
     const age = Date.now() - Date.parse(String(row.timestamp));
-    if (!Number.isFinite(age) || age < 15 * 60_000) throw new EmailSendError(409, 'Wait 15 minutes for the active delivery to finish before reconciling.');
-    tx.update(ref, { event: sent ? 'sent' : 'retry-authorized', reconciledBy: uid, evidence: evidence.trim(), reconciledAt: new Date().toISOString() });
+    if (!Number.isFinite(age) || age < EMAIL_RECONCILE_WAIT_MS) throw new EmailSendError(409, `Wait ${EMAIL_RECONCILE_WAIT_MINUTES} minutes for the active delivery to finish before reconciling.`);
+    tx.update(ref, { event: sent ? 'sent' : 'retry-authorized', reconciledBy: uid, evidence: recorded, reconciledAt: new Date().toISOString() });
   });
+  await writeServerAuditLog({
+    workspaceId, uid, email: actorEmail,
+    action: 'INVOICE_EMAIL_RECONCILED', entityType: 'invoices', entityId: invoiceId || claimId,
+    details: {
+      description: sent ? `Email delivery confirmed for ${claimId}` : `Email delivery marked not sent for ${claimId}`,
+      claimId, evidenceLength: recorded.length, sent,
+      ...(invoiceId ? { invoiceId } : {}),
+    },
+  }, { db });
 }
 
 /** Shared monthly email allowance gate; refusals are HTTP 402 before any provider call. */
@@ -431,7 +397,7 @@ async function sendReceipt(
   }
   const currency = emailCurrency(invoice.currency, workspace);
   const values: TemplateValues = {
-    company: String(workspace.name || ''),
+    company: documentCompany(invoice, workspace),
     customer: String(invoice.customerName || customer?.name || ''),
     number: String(invoice.number || invoiceId),
     amount: formatCurrency(amountCents, currency),
@@ -464,7 +430,7 @@ export async function emailLog(db: Firestore, workspaceId: string, documentId: s
   const snap = await db.collection('emailEvents').where('workspaceId', '==', workspaceId).where('documentId', '==', documentId).limit(200).get();
   return snap.docs
     .map(d => d.data())
-    .map(e => ({ id: e.id || null, event: e.event, recipient: e.recipient, subject: e.subject || null, template: e.template || null, provider: e.provider || null, error: e.error || null, againstPreference: e.againstPreference || null, timestamp: e.timestamp }))
+    .map(e => ({ id: e.id || null, event: e.event, recipient: e.recipient, subject: e.subject || null, template: e.template || null, provider: e.provider || null, error: e.error || null, againstPreference: e.againstPreference || null, times: Number(e.times) || null, timestamp: e.timestamp }))
     .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
 }
 
@@ -599,7 +565,7 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     const balance = formatCurrency(statement.endingBalanceCents, currency);
     const statementLanguage = documentLanguage(labelBranding(statement.pdf, workspace), statement.contact);
     const template = resolveTemplate('statement', workspace.emailTemplates as EmailTemplates | undefined, statementLanguage);
-    const message = renderEmail(template, { company: String(workspace.name || ''), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number }, { language: statementLanguage });
+    const message = renderEmail(template, { company: documentCompany(statement.pdf, workspace), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number }, { language: statementLanguage });
     const paper = againstPreference(statement.contact);
     const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}),
       // #1293 audit S2: which statement was sent, so an entity statement and a whole-account one can be told apart
@@ -653,7 +619,7 @@ export async function emailRemittance(db: Firestore, payment: DocumentData): Pro
   }
   const currency = emailCurrency(payment.currency, workspace);
   const values: TemplateValues = {
-    company: String(workspace.name || ''),
+    company: documentCompany(undefined, workspace),
     vendor: String(vendor.name || payment.contactName || ''),
     customer: String(vendor.name || payment.contactName || ''),
     amount: formatCurrency(Number(payment.amountCents) || 0, currency),

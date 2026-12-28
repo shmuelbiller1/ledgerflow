@@ -48,7 +48,10 @@ import {
   paymentLedgerReport,
   taxSummaryReport,
 } from './registeredComplianceReports';
+import { openBillsReport, openInvoicesReport } from '../../areas/reports/server/openDocuments';
+import { booksOverviewReport } from '../../areas/reports/server/booksOverview';
 import { monthEndChecklistReport } from './registeredCloseReports';
+import { depreciationLedgerReport, profitabilityReport, vendor1099Report, vendorWithholdingReport } from '../../areas/reports/server/analysisReports';
 
 export {
   apAgingSummaryReport,
@@ -412,6 +415,13 @@ registerReport(taxSummaryReport);
 registerReport(inventoryValuationReport);
 registerReport(paymentLedgerReport);
 registerReport(monthEndChecklistReport);
+registerReport(profitabilityReport);
+registerReport(depreciationLedgerReport);
+registerReport(vendor1099Report);
+registerReport(vendorWithholdingReport);
+registerReport(booksOverviewReport);
+registerReport(openInvoicesReport);
+registerReport(openBillsReport);
 
 export async function executeRegisteredReport(
   readScope: ReportReadScope,

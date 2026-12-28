@@ -4,7 +4,7 @@ import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerCreate, ledgerRewrite } from './ledgerDoor';
 import { currencyRefusal, onAnyStatement, readMovementOwners, takeMovement, takenMovementRefusal, type MovementOwners } from './bankLineOwners';
 import { readReplacedSuggestion, replacedSuggestionId, retireReplacedSuggestion, type ReplacedSuggestion } from './bankLineSuggestion';
-import { revaluationEntryLock } from './stockRevaluationService';
+import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { BankLineUpdateSchema } from '../../schemas';
@@ -300,7 +300,9 @@ export async function reconcileInTransaction(
       // a bank line in another currency is not matched as home-currency money: its amount needs a
       // conversion first (AF-001 follow-up, CodeRabbit on #439)
       const homeCurrency = home.toUpperCase();
-      const otherCurrency = validatedData.status === 'matched' ? currencyRefusal(op.id, lineSnap.data() || {}, homeCurrency) : null;
+      const matchedTo = String((validatedData as { matchedTransactionId?: unknown }).matchedTransactionId ?? lineSnap.data()?.matchedTransactionId ?? '');
+      const matchedEntry = (txSnaps.get(matchedTo) || matchedSnaps.get(matchedTo))?.data();
+      const otherCurrency = validatedData.status === 'matched' ? currencyRefusal(op.id, lineSnap.data() || {}, homeCurrency, matchedEntry?.workspaceId === workspaceId ? matchedEntry : undefined) : null;
       if (otherCurrency) throw new ReconcileError(400, otherCurrency);
       // #891: the entry must be a cash movement in this line's account and direction. Its lines are the
       // last ones this batch sends for it, or else the stored ones.

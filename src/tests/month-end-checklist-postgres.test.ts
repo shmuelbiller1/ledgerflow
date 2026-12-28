@@ -82,7 +82,7 @@ describe('the month-end checklist as a report', { skip: !process.env.LF_TEST_DAT
       [`reconcile:bankLines:open_${tag}`, `open_${tag}`, '2026-11-09'],
       [`anomalies:transactions:flagged_${tag}`, `flagged_${tag}`, '2026-11-05'],
     ]);
-    assert.deepEqual(report.metadata, { month: '2026-11', monthIs: 'open', readyToClose: false, stepsLeft: ['drafts', 'reconcile', 'anomalies', 'step:cs_oven01'], recordsNotNamed: 0 });
+    assert.deepEqual(report.metadata, { month: '2026-11', monthIs: 'open', readyToClose: false, stepsLeft: ['drafts', 'reconcile', 'anomalies', 'step:cs_oven01'], agreements: [], recordsNotNamed: 0 });
     const rows = async (table: string) => (await db.collection(table).where('workspaceId', '==', ws).get()).docs.map(doc => ({ ...doc.data(), id: doc.id }));
     const screen = buildCloseChecklist({ month: '2026-11', baseCurrency: 'JPY', transactions: await rows('transactions'), bankLines: await rows('bankLines'), invoices: await rows('invoices'), bills: [] } as unknown as CloseChecklistInput);
     assert.deepEqual(screen.map(item => [item.id, item.count, item.detail]), report.rows.filter(row => !row.depth && !row.id.startsWith('step:')).map(row => [row.id, row.cells.count, row.cells.detail]));
@@ -101,6 +101,18 @@ describe('the month-end checklist as a report', { skip: !process.env.LF_TEST_DAT
       const response = await fetch(`${base}/api/v1/agent/v1/drafts`, { method: 'POST', headers: { Authorization: `Bearer ${app}`, 'Content-Type': 'application/json', 'X-LedgerFlow-Request': '1', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ steps: [{ action, input }] }) });
       assert.ok(response.status >= 400, `${action}: ${response.status}`);
     }
+  });
+
+  test('Flo asking for the report as a file is told how to get one, and never waits for an answer that does not come', { timeout: 20_000 }, async () => {
+    const { executeAgentRead } = await import('../server/services/agentOperations');
+    const workspace = (await db.collection('workspaces').doc(ws).get()).data()!;
+    const read = (params: Record<string, unknown>) => executeAgentRead({ user: { uid: owner }, workspaceId: ws, workspace, policy: 'live-assistant' },
+      { live: db, books: db, workspaceId: ws, sandboxId: '' }, 'run_report', { report: 'registry/month-end-checklist', params: { asOfDate: '2026-11-15', ...params } },
+      { cache: { read: async (_name, _args, run) => ({ value: (await run()).value, hit: false }) } });
+    for (const format of ['csv', 'xlsx']) {
+      await assert.rejects(read({ format }), { code: 'REPORT_FILE_NOT_HERE', message: /figures only.*Reports/ }, format);
+    }
+    assert.deepEqual(((await read({ format: 'json' })).body as Report).rows.length, ((await read({})).body as Report).rows.length);
   });
 
   test('the nightly notice says what is left, once when the month ended and once after a week', async () => {

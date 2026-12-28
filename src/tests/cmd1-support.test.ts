@@ -163,4 +163,22 @@ describe('Support thread compatibility on PostgreSQL', { skip: !url && 'LF_TEST_
     assert.equal(cleared.status, 200, JSON.stringify(cleared.body));
     assert.deepEqual((await ticket().get()).data()?.tags, []);
   });
+
+  test('#1333 P3.6: solved with a suggestion is kept as resolved, with nothing to answer; the longest message still fits', async () => {
+    const open = (id: string, input: Record<string, unknown>) => request('POST', 'commands/support.ticket', member, { workspaceId: ws, input: { id, ...input } }, id);
+    const found = `${ws}-found`, long = `${ws}-long`;
+    const kept = await open(found, { subject: 'Found with a suggestion: Estimates', body: 'Screen: Overview', solved: true });
+    assert.equal(kept.status, 200, JSON.stringify(kept.body));
+    const saved = (await db.collection('supportTickets').doc(found).get()).data();
+    assert.deepEqual([saved?.status, saved?.unreadForAdmin, saved?.uid, saved?.workspaceId], ['resolved', false, member, ws]);
+    assert.equal((await open(`${ws}-no`, { subject: 'x', body: 'y', solved: false })).status, 400, 'the mark is there or it is not');
+
+    const { feedbackRecords } = await import('../lib/feedbackTicket');
+    const { ticket: row, message } = feedbackRecords({ id: long, uid: member, workspaceId: ws, screen: 's'.repeat(160), kind: 'missing', date: '2026-12-25T10:00:00Z',
+      body: 'a'.repeat(5000), suggested: ['Estimates & Quotes', 'Projects', 'Projects', 'Purchase orders'] });
+    assert.match(message.body, /\nSuggested, but not it: Estimates & Quotes, Projects, Purchase orders\n\na{5000}$/);
+    const sent = await open(long, { subject: row.subject, body: message.body });
+    assert.equal(sent.status, 200, JSON.stringify(sent.body));
+    assert.deepEqual([(await db.collection('supportTickets').doc(long).get()).data()?.status], ['open']);
+  });
 });

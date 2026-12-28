@@ -5,13 +5,14 @@ import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { inChartOrder, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
-import { calculateAmountDue } from '../../lib/documentMath';
+import { calculateAmountDue, recordsClearedBaseCents } from '../../lib/documentMath';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
 import { addedUp, linesOfParts } from './paymentOffsetLines';
-import { documentOpen, takeFrom } from './openAmounts';
+import { documentOpen, settlingRate, takeFrom } from './openAmounts';
 import { baseOf, partsToKeep, withTotal } from '../../lib/openParts';
 import { allocationLedgerReady, liveStoredRowsOf, recordAllocation, reverseAllocation } from './allocationLedger';
 
@@ -95,11 +96,14 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
   return inOneSaving(db, outerTx, async (t) => {
     const { workspace, ref, invoice, date, accounts } = await prepare(db, t, input);
     if (CLOSED.has(String(invoice.status))) throw new BadDebtError(409, `The invoice is ${invoice.status}; only open invoices can be written off`);
+    // the receivables of the days between would be below zero
+    const invoiceDate = String(invoice.date || '').slice(0, 10);
+    if (date < invoiceDate) throw new BadDebtError(400, `The write-off date (${date}) cannot be earlier than the invoice date (${invoiceDate})`);
     const dueCents = calculateAmountDue(invoice);
     if (dueCents <= 0) throw new BadDebtError(409, 'Nothing is left to write off');
     // one write-off at a time is on the invoice: a second one (a payment was voided after the first) could not undo the first
     if (Number(invoice.writtenOffCents) > 0) throw new BadDebtError(409, 'Part of this invoice is already written off. Undo that write-off first, then write off all that is open');
-    const rate = typeof invoice.exchangeRate === 'number' && invoice.exchangeRate > 0 ? invoice.exchangeRate : 1;
+    const rate = settlingRate(invoice, bookCurrency(workspace));
     // each branch or job loses exactly what it still had open, on the account it stood on
     const open = await documentOpen(db, t, { workspaceId: input.workspaceId, type: 'invoice', id: input.invoiceId, document: invoice, books: bookCurrency(workspace), chart: accounts, mappings: workspace.defaultAccountMappings, ledgerReady });
     const cleared = takeFrom(open, dueCents);
@@ -130,6 +134,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
       amountPaidCents: (Number(invoice.amountPaidCents) || 0) + dueCents,
       // posted by its own entry: re-posting the invoice must not post it as cash (documentMath)
       settledByRecordsCents: (Number(invoice.settledByRecordsCents) || 0) + dueCents,
+      settledByRecordsBaseCents: recordsClearedBaseCents(invoice, bookCurrency(workspace)) + baseCents,
       writtenOffCents: dueCents,
       writeOffTransactionId: ledgerTx.id,
       writeOffReason: reason || null,
@@ -193,10 +198,15 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
     ledgerMark(t, db.collection('transactions').doc(String(invoice.writeOffTransactionId)), { reversalEventId: ledgerTx.id, updatedAt: new Date().toISOString() });
     const paid = Math.max(0, (Number(invoice.amountPaidCents) || 0) - writtenOff);
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
+    const books = bookCurrency(workspace);
+    const docRate = typeof invoice.exchangeRate === 'number' && invoice.exchangeRate > 0 ? invoice.exchangeRate : 1;
+    const writtenOffBase = rows.reduce((sum, row) => sum + (Number(row.data.baseClearedCents) || 0), 0)
+      || convertMinorUnits(writtenOff, docRate, String(invoice.currency || books), books);
     t.update(ref, {
       status: paid > 0 ? 'partially_paid' : invoice.dueDate && String(invoice.dueDate) < today ? 'overdue' : 'sent',
       amountPaidCents: paid,
       settledByRecordsCents: Math.max(0, (Number(invoice.settledByRecordsCents) || 0) - writtenOff),
+      settledByRecordsBaseCents: Math.max(0, recordsClearedBaseCents(invoice, books) - writtenOffBase),
       writtenOffCents: 0,
       writeOffTransactionId: null,
       writeOffReversalTransactionId: ledgerTx.id,

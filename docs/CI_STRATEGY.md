@@ -9,24 +9,24 @@ In GitHub **Settings → Branches / Rules → Create ruleset** for `main`, requi
 - `Lint, Typecheck, and Database rules`
 - `Accounting & Security Test Suites (coverage gate)` (passes only when all four `Unit tests n/4` parts passed and their merged coverage meets the thresholds)
 - `Production build`
-- `Unit tests in Pacific/Auckland (1/3)`, `(2/3)`, `(3/3)`
-- `Unit tests in America/Los_Angeles (1/3)`, `(2/3)`, `(3/3)`
 - `Playwright E2E Smoke Suite` (passes only when all five browser shards passed, or the changed specs passed when the change only touched browser specs)
 
 Also prevent bypass by automated contributors and require branches to be up to date before merging, if the repository settings allow it. Branch protection is an owner setting and is **not** changed by this PR. Until it is enabled, a red GitHub Actions run may coexist with a merged commit.
 
 ## Draft tier (owner, 9 Dec 2026)
 
-A **draft** pull request runs the quick tier on every push; marking it **ready for review** runs the full tier
-on the same commit, and every later push to a ready pull request runs the full tier again.
+A **draft** pull request runs the draft tier on every push; marking it **ready for review** runs the full tier
+on the same commit, and every later push to a ready pull request runs the full tier again. A push to `main`
+uses the separate `quick` tier: validate, the whole unit suite with its coverage gate, and the build (no
+browsers, time zones or currencies). `tier=draft` is only a draft pull request.
 
-| | Draft (quick) | Ready, `main`, by hand (full) |
+| | Draft (draft tier) | Ready, `main`, by hand (full) |
 |---|---|---|
 | Lint, typecheck, database rules | yes | yes |
-| Unit suite (4 shards) and coverage gate | yes | yes |
+| Unit tests | changed area: import-reached tests, whole-code guards and tests naming a changed file (1, 2 or 4 shards) | the whole suite in four shards with the merged coverage gate |
 | Production build | when a bundle input changed | when a bundle input changed |
 | Browser tests | only the specs the change touched | all five shards (or the changed specs for a spec-only change) |
-| Time-zone and currency runs (12 jobs) | no | the unit tests the change reaches |
+| Yen books (up to 3 jobs) | no | the unit tests the change reaches |
 | security-cross-engine | only when its spec changed | yes |
 | CodeQL, API fuzzing, SBOM | no | yes |
 
@@ -35,22 +35,74 @@ One run by hand is not a full run: the robot's pull request that refreshes `docs
 merge, 16 times in 90 minutes, while the pull requests of nine agents waited. It now runs what its files need, as any pull request:
 the documentation checks. A file that is not a document in that branch, or a comparison that fails, still runs everything.
 
-Marking a draft ready does not repeat what already passed on that commit. A draft's runs have a concurrency
-group of their own, so marking it ready does not cancel the draft's run of the same commit (before 9 Dec it
-did, and the ready run then found nothing to reuse and ran everything again). The `reuse` job waits for that
-run to finish (up to 35 minutes); if its validate, all four unit shards and its build (when it ran) passed,
-the ready run's validate, unit shards and build report "skipped" and the coverage gate names that run, even
-if something else in the draft's run failed. The jobs the draft skipped (time zones, currencies, browsers)
-do not wait: they start at once. A push is a new commit, so it never reuses anything.
+Marking a draft ready does not cancel the draft's run of the same commit (a concurrency group of its own;
+before 9 Dec it did, and the ready run then found nothing to reuse and ran everything again). The `reuse` job
+waits for that run to finish (up to 35 minutes). If validate, all four unit shards and the build (when it ran)
+passed, the ready run reuses validate, the unit shards and the build and the coverage gate names that run,
+even if something else in the draft's run failed. For a draft-tier draft, validate and the build are still
+reused when they passed, but its `(draft)` unit jobs never stand in for the full suite: the ready run always
+starts all four unit shards and the coverage gate again. This is the cost of fewer unit tests on a draft:
+a ready run can no longer reuse the unit result of a green draft on the same commit. The jobs the draft
+skipped (yen books, browsers) do not wait for `reuse`: they start at once. A push is a new
+commit, so it never reuses anything.
 
 GitHub cannot merge a draft, so every merge has passed the full tier. `scripts/ci-change-scope.mjs`
-(`applyTier`, `CI_TIER=quick`) decides; `node scripts/ci-change-scope.mjs --explain <files>` with
-`CI_TIER=quick` shows the quick plan.
+(`applyTier`, `CI_TIER=draft`) decides; `node scripts/ci-change-scope.mjs --explain <files>` with
+`CI_TIER=draft` shows the draft plan.
+
+The draft's unit selection comes from `scripts/ci-affected-tests.mjs` (`selectDraftUnitTests`): the
+import graph from the changed files plus the whole-code guards from `scripts/ready.mjs` and the tests
+that name a changed file. A setup change, a deletion or an unreadable diff fails closed to the whole
+suite. The shard count comes from the length of the shard list (`draft_unit_shard_count`), so the job
+name and `TEST_SHARD` say `(draft) 1/1` for one shard and `1/2`, `2/2` for two; the step prints
+"ran N of M files". Draft unit job names carry `(draft)` and the draft gate is named
+`Accounting & Security Test Suites (draft, changed area only)` (and the browser gate
+`Playwright E2E Smoke Suite (draft, changed specs only)`), so the required full gate names are missing
+until the full run reports. A ready run always runs the whole unit suite and the coverage gate; a push
+to main (`tier=quick`) keeps the full four unit shards and the coverage gate.
+
+### P4.5 (OPEN-464) CI efficiency, 26 Dec 2026
+
+Measured from the last 15 completed CI runs on `main` and 15 completed CI runs on pull requests
+(26 Dec 2026): the four full unit shards took a median 14.8 min each on both `main` and pull requests,
+while the six time-zone jobs took 11.1–11.2 min and the six currency jobs 11.2–11.7 min. Pull-request
+runs had 9 of 15 cancelled by the next push; 33 of 56 started unit-shard jobs were cancelled. Browser
+shards 1–5 took medians 13.1, 11.8, 11.8, 11.0 and 13.7 min. The unit suite was the biggest repeated
+work on every draft push and every cancelled run. Draft PRs now run the changed-area unit tests; ready
+PRs, main and the nightly run the full four-shard suite and coverage gate. A draft change that selects
+only the whole-code guards (for example a browser-spec-only change) runs 2 shards in this repository,
+saving 2 shard jobs; a broad change still reaches most of the suite and runs all 4, and setup, workflow
+or dependency changes fail closed to the full suite. A draft-tier draft still reuses its passed validate
+and build on a ready run, but not its unit result (see above). The measured saving per such draft push is
+about 29.6 runner-minutes (two shards at the 14.8 min median); broad drafts save no unit-shard time.
+
+Not done, because it would weaken a gate: running only a changed-area subset on ready PRs, skipping any
+whole-code guard, or lowering the coverage gate, pixel threshold, timeout or shard count; no job is
+deleted or marked optional. The browser shard weights were left alone because no shard exceeded the
+slowest by more than 2.7 minutes and no fresh per-spec artifact data was used to rebalance them.
 
 Why (measured 8 Dec, PR runs of CI): 72 runs, of which **38 were cancelled** by the next push to the same pull
 request, 12 failed and 22 passed. Every one of them started 27 jobs, about 140 runner-minutes, on a public
 repository that runs about 20 jobs at a time. Successful runs took a median of 21 minutes (11–49), most jobs
 waiting about 5 minutes for a runner. The intermediate pushes were the queue.
+
+## Yen and KWD books, and two time zones (owner, 27 Dec 2026)
+
+| | A ready pull request | `main`, every six hours when it changed |
+|---|---|---|
+| Money | the tests the change reaches, on yen books | the whole suite on yen and on KWD books |
+| Dates | the ordinary unit tests run on Los Angeles time | Los Angeles (with yen) and Auckland (with KWD) |
+
+The second column is `books-and-time-zones.yml`. A failure there opens an issue, and that is fixed before new work. It also runs
+by hand on any branch (Actions, "Books and time zones", "Run workflow"): do that before a risky change to money or dates is merged.
+A push to `main` runs the ordinary unit tests in UTC, which is what the server uses.
+
+Until 27 Dec every pull request ran four such sets: yen and KWD in UTC, Los Angeles and Auckland in dollars. They took 141 of about
+280 machine minutes (37 full runs); now it is about 35. Of 251 failed runs between 17 and 27 Dec, 14 had passed the ordinary unit tests
+and failed only there: about 3 for a currency, each of them on yen books too, and none for a date.
+
+A failure in a run of two can come from the currency or from the time zone. To see which, repeat the test with only
+`LF_TEST_CURRENCY=JPY` or only `TZ=America/Los_Angeles`.
 
 ## Merge-of-main tier (owner, 10 Dec 2026)
 
@@ -64,7 +116,7 @@ The owner asked: "when resolving merge conflicts the whole CI should not need to
 - validate;
 - the whole unit suite;
 - the build;
-- the time-zone and currency runs. These were already limited to the tests the pull request's own diff reaches.
+- the run on yen books. It was already limited to the tests the pull request's own diff reaches.
 
 Only the five browser shards and the cross-engine run shrink, to the browser specs the pull request changed (as in the draft tier).
 
@@ -95,7 +147,7 @@ front of the open pull requests.
 Actions → CI → Run workflow. It has its own concurrency group, so a push to main does not cancel it. If
 it fails, the `nightly_report` job opens the issue "Nightly full CI failed on main" (or comments on the
 one already open) with the run and the failed jobs. **That issue is fixed before new work**: it is the
-first place a time-zone, currency or browser failure from a merge shows up.
+first place a browser failure from a merge shows up.
 
 **Browser shards are balanced by measured time, not by test count.** `--shard=N/5` gave each shard the
 same number of tests, but on 9 Dec (run 48359703815) they held 36.8, 26.7, 23.7, 28.9 and 18.6 minutes of
@@ -125,10 +177,10 @@ git diff --name-status --no-renames -z origin/main...HEAD | node scripts/ci-chan
 
 | The change touches | Jobs that run | Jobs that report **skipped** |
 |---|---|---|
-| **Documentation only**: Markdown anywhere, or a non-code asset under `docs/` or `audit/` | `changes`, `docs_checks` (the unit tests that read a doc), `unit_gate`, `e2e` | `validate`, `unit` ×4, `timezones` ×6, `build`, `e2e_shards` ×5, `e2e_targeted` |
-| **Unit tests only** | `changes`, `validate`, `unit` ×4, `unit_gate`, `timezones` ×6, `e2e` (plus `build` for the three bundle-invariant tests below) | `docs_checks`, `build`, browser jobs |
-| **Browser specs only** | `changes`, `validate`, `unit` ×4, `unit_gate`, `timezones` ×6, `e2e_targeted` (the changed specs), `e2e` | `docs_checks`, `build`, `e2e_shards` |
-| **Screenshot baselines only** (`e2e/__screenshots__/`) | `changes`, `validate`, `unit` ×4, `unit_gate`, `timezones` ×6, `e2e_shards` ×5, `e2e` | `docs_checks`, `build` |
+| **Documentation only**: Markdown anywhere, or a non-code asset under `docs/` or `audit/` | `changes`, `docs_checks` (the unit tests that read a doc), `unit_gate`, `e2e` | `validate`, `unit` ×4, `build`, `e2e_shards` ×5, `e2e_targeted` |
+| **Unit tests only** | `changes`, `validate`, `unit` ×4, `unit_gate`, `e2e` (plus `build` for the three bundle-invariant tests below) | `docs_checks`, `build`, browser jobs |
+| **Browser specs only** | `changes`, `validate`, `unit` ×4, `unit_gate`, `e2e_targeted` (the changed specs), `e2e` | `docs_checks`, `build`, `e2e_shards` |
+| **Screenshot baselines only** (`e2e/__screenshots__/`) | `changes`, `validate`, `unit` ×4, `unit_gate`, `e2e_shards` ×5, `e2e` | `docs_checks`, `build` |
 | **Anything else**: application code, configuration, a workflow, a dependency, a migration | every job — 20 runners | — |
 
 One exception runs through the table: the three tests that `npm run test:bundle` runs
@@ -188,7 +240,7 @@ Since 22 Oct:
   about 2 points *lower* when merged (a block a part never entered is listed only where it was, and Node numbers
   blocks per run, so the merge matches them by line), so the gate is slightly stricter than one run, never laxer.
   `scripts/coverage-merge.test.mjs` keeps the two sets of thresholds equal;
-- each time zone runs in **three parts** (two until 26 Oct, when one part alone took 8 min and set the wait);
+- each currency runs in **three parts** (two until 26 Oct, when one part alone took 8 min and set the wait);
 - the browser tests run in **five shards** (two before 22 Oct; four, then five on 24 Oct when shard 1 alone took 9 min against 5–6 for the others: Playwright splits by test count, not time). Playwright stays at `workers: 1` inside a shard: the tests
   in a shard share one dev server and one database, so more workers there would be a real isolation change, not a
   speed-up for free.
@@ -199,7 +251,7 @@ Locally nothing changes: `npm test` and `npm run test:cov` still run the whole s
 
 - Validation: lockfile consistency, TypeScript, ESLint, database migration application on clean PostgreSQL, row-level access rules, dependency audit. The unit suite and its coverage thresholds are the coverage-gate check above.
 - Production build: the Vite client and bundled Express entrypoint can be built and produced as nonempty artifacts.
-- Time zone jobs: the unit suite passes under both a far-ahead and far-behind local time zone.
+- Every six hours: the unit suite passes under both a far-ahead and far-behind local time zone.
 - Playwright: UI workflows and visual comparisons on Linux Chromium against seeded guest data. These run on the dev server and **do not** establish that a Vercel deployment or live Supabase migration works.
 
 Do not interpret green as a certification of all monetary or data-integrity behavior. Some routes and product features require additional integration and release tests.

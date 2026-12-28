@@ -12,6 +12,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { projectNames } from '../../areas/reports/domain/entryLabels';
 import { aiService } from '../../services/aiService';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -51,18 +52,13 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
     setIsProcessing(true);
     setQuery(queryText);
     try {
-      const { accounts, transactions } = useLedgerStore.getState();
-      const uniqueProjects = Array.from(new Set(
-        transactions
-          .map((t) => t.projectId || t.project)
-          .filter(Boolean)
-      )) as string[];
+      const { accounts, projects, dimensionNodes } = useLedgerStore.getState();
 
       const resolved = await aiService.parseQuery(
         queryText, 
         businessContext, 
         accounts.map(a => a.name), 
-        uniqueProjects,
+        projectNames(projects, dimensionNodes),
         useAuthStore.getState().getCurrentWorkspace()?.currency
       );
       const criteria = resolved || {};
@@ -145,8 +141,8 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
               <button 
                 type="submit"
                 disabled={!query.trim() || isProcessing}
-                className="px-8 h-14 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[var(--brass)] transition-all active:scale-95 disabled:opacity-20 flex items-center gap-3 shadow-[0_15px_30px_-10px_rgba(79,70,229,0.4)]"
-               aria-label={words('aICommandCenter.zapAction')}>
+                aria-busy={isProcessing}
+                className="px-8 h-14 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[var(--brass)] transition-all active:scale-95 disabled:opacity-20 flex items-center gap-3 shadow-[0_15px_30px_-10px_rgba(79,70,229,0.4)]">
                 {isProcessing ? tShell('aICommandCenter.processing') : words('aICommandCenter.runAnalysis')}
                 <Zap aria-hidden="true" size={14} />
               </button>

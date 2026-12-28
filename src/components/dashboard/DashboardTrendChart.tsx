@@ -1,3 +1,4 @@
+import { formatDate } from '../../lib/utils';
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -302,7 +303,7 @@ function TrendDetails({
             <X aria-hidden="true" size={20} />
           </button>
         </div>
-        <div className="p-5 overflow-y-auto space-y-4">
+        <div role="region" aria-label={t('dashboardTrendChart.monthlyValues')} tabIndex={0} className="p-5 overflow-y-auto space-y-4">
           <ChartKindPicker title={label} kind={kind} onChange={changeKind} />
           {storageError && (
             <p role="status">
@@ -369,7 +370,7 @@ function TrendDetails({
             <RowTable
               caption={
                 periodEndDate
-                  ? t('dashboardTrendChart.last12MonthsLastMonth', { label, periodEndDate })
+                  ? t('dashboardTrendChart.last12MonthsLastMonth', { label, periodEndDate: formatDate(periodEndDate) })
                   : t('dashboardTrendChart.last12Months', { label })
               }
               rows={rows}
