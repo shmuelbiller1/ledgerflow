@@ -52,7 +52,7 @@ function pageShortcut(text: string): string | undefined {
   return match ? PAGE_SHORTCUTS[match[1].toLowerCase()] : undefined;
 }
 
-export default function Copilot({ preservePage = false }: { preservePage?: boolean }) {
+export default function Copilot({ preservePage = false, initialQuestion }: { preservePage?: boolean; initialQuestion?: string }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const user = useAuthStore(s => s.user);
   const guest = useAuthStore(s => s.isGuest);
@@ -61,10 +61,10 @@ export default function Copilot({ preservePage = false }: { preservePage?: boole
   // A new component instance drops messages and in-flight results on person/workspace changes.
   if (!workspaceId || !user || guest || user.isAnonymous) return <section className="p-6"><h1 className="text-2xl font-bold">{t('Flo · your AI assistant')}</h1><p className="mt-3">{t('Sign in and select a workspace to use the assistant.')}</p></section>;
   const key = `${user.uid}:${workspaceId}:${canOpenDraft}`;
-  return <AssistantChat key={key} sessionKey={key} workspaceId={workspaceId} uid={user.uid} preservePage={preservePage} canOpenDraft={canOpenDraft} />;
+  return <AssistantChat key={key} sessionKey={key} workspaceId={workspaceId} uid={user.uid} preservePage={preservePage} canOpenDraft={canOpenDraft} initialQuestion={initialQuestion} />;
 }
 
-function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraft }: { workspaceId: string; uid: string; sessionKey: string; preservePage: boolean; canOpenDraft: boolean }) {
+function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraft, initialQuestion }: { workspaceId: string; uid: string; sessionKey: string; preservePage: boolean; canOpenDraft: boolean; initialQuestion?: string }) {
   const words = useArea(intelligenceWords);
   const id = useId();
   const t = useAssistantText();
@@ -75,6 +75,13 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   const setSandboxId = (value: string) => session.set('sandboxId', value);
   const setMessages = (value: Message[] | ((old: Message[]) => Message[])) => session.set('messages', value);
   const setQuestion = (value: string) => session.set('question', value);
+  // "Nothing found" offers Flo with the words already typed, not sent until the person presses send.
+  useEffect(() => {
+    if (!initialQuestion) return;
+    session.set('question', initialQuestion);
+    const timer = setTimeout(() => document.getElementById(`${id}-question`)?.focus(), 0);
+    return () => clearTimeout(timer);
+  }, [initialQuestion, id, session]);
   const setBusy = (value: boolean) => session.set('busy', value);
   const setError = (value: string) => session.set('error', value);
   const setListTick = (value: (old: number) => number) => session.set('listTick', value);

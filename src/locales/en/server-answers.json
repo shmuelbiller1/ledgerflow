@@ -3251,7 +3251,8 @@
   "quickBooks.browserBindingMissing": "The QuickBooks sign-in could not be tied to this browser. Start the connection again from the app",
   "quickBooks.linkExpiredOrOtherBrowser": "The QuickBooks sign-in link has expired, was already used, or belongs to another browser. Start the connection again from the app",
   "quickBooks.connectionIdentityMismatch": "This QuickBooks connection is for another company. Disconnect it before connecting a different company",
-  "connectAi.invalidStage": "Invalid event stage",
+  "search.needsFewWords": "Search needs a few words",
+  "search.notAvailable": "Search is not available right now",
   "crm.madeDraft": "Made draft {docName} {id} for {customerName}",
   "crm.returnedDoc": "Opened the existing {docName} {id} for {customerName}",
   "crm.alreadyInvoiced": "This deal already has invoice {number}. Change that invoice, or void it before you make an estimate",
@@ -3285,5 +3286,6 @@
   "crm.notesFieldsUnknown": "This command does not change these metadata fields: {unknown}. Use the notes panel for notes",
   "crm.notesMetadataList": "Notes metadata must be a list",
   "crm.customerMaybeMatch": "A customer {why}: {name} ({id}). Choose that customer or make a new one",
-  "crm.reasonNeedsStage": "Send the stage \"lost\" together with the reason"
+  "crm.reasonNeedsStage": "Send the stage \"lost\" together with the reason",
+  "connectAi.invalidStage": "Invalid event stage"
 }

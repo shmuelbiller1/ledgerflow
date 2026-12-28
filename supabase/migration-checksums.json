@@ -147,6 +147,7 @@
     "20261227020000_document_settled_base_cents.sql",
     "20261228030000_ai_cost_traces_admin_only.sql",
     "20261228040000_crm_leads_and_deals.sql",
+    "20261228060000_search_trigram_indexes.sql",
     "20261228070000_connect_ai_events.sql"
   ],
   "migrations": {
@@ -296,6 +297,7 @@
     "20261227020000_document_settled_base_cents.sql": "d5ad55edffa464dbf99b1420a8028d73940899acca92d5c340d783a4a455e9f4",
     "20261228030000_ai_cost_traces_admin_only.sql": "2ec94a94cfe964874961ccac40faa849fd7d6c5c2a8dc4cfd0519f015f0298af",
     "20261228040000_crm_leads_and_deals.sql": "d3d040c0d848a787d5be48710b6e70da53665018792bdf9c894486e9e32c26f9",
+    "20261228060000_search_trigram_indexes.sql": "c9f4ccbea6b6f4694cf52ff721a33acab19354a2b0d00d5ccf030670ac9a174e",
     "20261228070000_connect_ai_events.sql": "ec520dd2ae608cca1e0aa3002d556778c91ff97b6814fa5ab2279dd4ee34e026"
   }
 }
