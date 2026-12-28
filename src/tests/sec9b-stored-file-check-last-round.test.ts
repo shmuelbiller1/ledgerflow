@@ -9,7 +9,7 @@ import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, worksp
 import { z } from '../lib/validation';
 
 const dataUrl = (type: string, bytes: Buffer | string) => `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
-const refused = (fn: () => void, pattern: RegExp) => assert.throws(fn, (err: unknown) => err instanceof StoredFileRefused && pattern.test(err.message));
+const refused = (fn: () => void, pattern: RegExp, message?: string) => assert.throws(fn, (err: unknown) => err instanceof StoredFileRefused && pattern.test(err.message), message);
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xd9]);
 
@@ -194,6 +194,42 @@ test('SF-47 (C3): a locked PDF with a zip behind it is refused', () => {
   const zipEnd = Buffer.from([0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   const hiddenZip = Buffer.concat([lockedBankPdf(), zipEnd]);
   refused(() => assertStorableUpload({ name: 'bank-statement.pdf', fileUrl: dataUrl('application/pdf', hiddenZip), mimeType: 'application/pdf' }), /another file attached|incomplete/);
+});
+
+test('SF-47 (D1): a false stream word cannot hide a script', () => {
+  const script = '6 0 obj <</Type/Catalog/OpenAction<</S/JavaScript/JS(x)>>>> endobj\n';
+  const make = (body: string) => Buffer.from(`%PDF-1.4\n${body}\n%%EOF\n`);
+  const files: Array<[string, Buffer]> = [
+    ['stream in a literal string', make(`4 0 obj <</T(stream\n)>> endobj\n${script}7 0 obj (endstream) endobj`)],
+    ['stream in a comment', make(`%stream\n${script}%endstream`)],
+    ['stream with a wrong length and no endstream', make(`4 0 obj << /Length 3 >>\nstream\nabc\n${script}7 0 obj << /Length 0 >>\nstream\nendstream\nendobj`)],
+    ['image stream with a wrong length and no endstream', make(`4 0 obj << /Length 3 /Subtype /Image >>\nstream\nabc\n${script}7 0 obj << /Length 0 /Subtype /Image >>\nstream\nendstream\nendobj`)],
+  ];
+  for (const [label, pdf] of files) {
+    refused(() => assertStorableFile(dataUrl('application/pdf', pdf), 'application/pdf'), /runs a script/, label);
+  }
+});
+
+test('SF-47 (D2): 30,000 unclosed object-stream starts stay under 1.5 seconds', () => {
+  const repeated = Buffer.concat([
+    Buffer.from('%PDF-1.4\n'),
+    Buffer.from('5 0 obj<</Type/ObjStm/Filter/FlateDecode>>stream\n'.repeat(30_000)),
+    Buffer.from('%%EOF\n'),
+  ]);
+  const started = process.hrtime.bigint();
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', repeated), 'application/pdf'));
+  const ms = Number(process.hrtime.bigint() - started) / 1e6;
+  assert.ok(ms < 1500, `30,000 unclosed streams took ${ms.toFixed(1)} ms, limit 1500 ms`);
+});
+
+test('SF-47 (D3): the small complete JPEG fixture from the vendor route is kept', () => {
+  for (let i = 0; i < 100; i++) {
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, i), Buffer.from([0xff, 0xd9])]);
+    assert.doesNotThrow(() => assertStorableUpload({ name: 'scan.jpeg', fileUrl: dataUrl('image/jpeg', jpeg), mimeType: 'image/jpeg' }), `jpeg ${i}`);
+  }
+  refused(() => assertStorableUpload({ name: 'scan.jpeg', fileUrl: dataUrl('image/jpeg', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 7)])), mimeType: 'image/jpeg' }), /incomplete|another file/);
+  const behind = Buffer.from('PK\x05\x06' + '\0'.repeat(18), 'latin1');
+  refused(() => assertStorableUpload({ name: 'scan.jpeg', fileUrl: dataUrl('image/jpeg', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 7), Buffer.from([0xff, 0xd9]), behind])), mimeType: 'image/jpeg' }), /another file attached|incomplete/);
 });
 
 test('SF-47 (C4): a client that sends the mark itself changes nothing', async () => {

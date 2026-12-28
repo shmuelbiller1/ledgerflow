@@ -121,6 +121,19 @@ function allowedImageTail(tail: Buffer): boolean {
   return false;
 }
 
+/** A small complete JPEG with a malformed segment length still ends at its last EOI with only a phone tail after it. */
+function jpegFallbackEnd(b: Buffer, start: number): number {
+  let pos = start + 2;
+  while (pos + 2 <= b.length) {
+    const at = b.indexOf(Buffer.from([0xff, 0xd9]), pos);
+    if (at < 0) return -1;
+    const end = at + 2;
+    if (allowedImageTail(b.subarray(end))) return end;
+    pos = end;
+  }
+  return -1;
+}
+
 export function assertJpegEnd(b: Buffer): void {
   let pos = 0;
   let jpegs = 0;
@@ -128,7 +141,8 @@ export function assertJpegEnd(b: Buffer): void {
     let next = pos;
     while (next < b.length && (b[next] === 0x09 || b[next] === 0x0a || b[next] === 0x0d || b[next] === 0x20)) next++;
     if (next + 1 >= b.length || b[next] !== 0xff || b[next + 1] !== 0xd8) break;
-    const end = jpegTrueEnd(b, next);
+    const parsed = jpegTrueEnd(b, next);
+    const end = parsed >= 0 ? parsed : jpegFallbackEnd(b, next);
     if (end < 0) {
       throw new StoredFileRefused('This picture has another file attached after its end, or is incomplete, so it was refused. Save it again as a new picture and re-attach it.');
     }

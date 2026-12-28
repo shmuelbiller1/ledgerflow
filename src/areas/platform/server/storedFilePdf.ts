@@ -256,6 +256,12 @@ function parsePdfArrayNames(
   return { next: end, names, unsupported: true };
 }
 
+/** Marks filter/predictor values whose shape cannot be read safely. */
+function markUnsupportedStreamValue(info: PdfStreamInfo, keyName: string): void {
+  if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
+  if (keyName === 'Predictor') info.predictorUnsupported = true;
+}
+
 /** Reads keys and values of one PDF dictionary (and nested dictionaries) with decoded names. */
 function parsePdfDictionary(text: string, start: number, end: number, info: PdfStreamInfo, depth = 0): number {
   let i = start;
@@ -272,8 +278,7 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
     if (keyName === 'Encrypt' && depth === 0) info.encryptKey = true;
     const code = i < end ? text.charCodeAt(i) : -1;
     if (code === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
-      if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
-      if (keyName === 'Predictor') info.predictorUnsupported = true;
+      markUnsupportedStreamValue(info, keyName);
       i = parsePdfDictionary(text, i, end, info, depth + 1);
     } else if (code === 0x5b) {
       const arr = parsePdfArrayNames(text, i, end, info);
@@ -288,8 +293,7 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
     } else if (code === 0x2f) {
       const value = readPdfNameAt(text, i, end);
       if (!value) {
-        if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
-        if (keyName === 'Predictor') info.predictorUnsupported = true;
+        markUnsupportedStreamValue(info, keyName);
         i++;
         continue;
       }
@@ -308,12 +312,10 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
       }
     } else if (code === 0x28) {
       i = skipPdfLiteralString(text, i, end);
-      if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
-      if (keyName === 'Predictor') info.predictorUnsupported = true;
+      markUnsupportedStreamValue(info, keyName);
     } else if (code === 0x3c) {
       i = skipPdfHexString(text, i, end);
-      if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
-      if (keyName === 'Predictor') info.predictorUnsupported = true;
+      markUnsupportedStreamValue(info, keyName);
     } else {
       const tokenStart = i;
       while (i < end) {
@@ -324,8 +326,7 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
       const token = text.slice(tokenStart, i);
       if (i === tokenStart) {
         i++;
-        if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
-        if (keyName === 'Predictor') info.predictorUnsupported = true;
+        markUnsupportedStreamValue(info, keyName);
         continue;
       }
       if (keyName === 'Predictor') {
@@ -333,8 +334,7 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
         if (Number.isSafeInteger(n)) info.predictors.push(n);
         else info.predictorUnsupported = true;
       } else if (keyName === 'Filter') {
-        info.appliesFilters = true;
-        info.filterUnsupported = true;
+        markUnsupportedStreamValue(info, keyName);
       }
     }
   }
@@ -363,8 +363,7 @@ function parseBarePdfKeys(text: string, start: number, end: number, info: PdfStr
       else if (key.name === 'Filter') { info.appliesFilters = true; info.filters.push(value.name); }
       else info.predictorUnsupported = true;
     } else if (key.name === 'Filter') {
-      info.appliesFilters = true;
-      info.filterUnsupported = true;
+      markUnsupportedStreamValue(info, key.name);
     } else if (key.name === 'Predictor') {
       const tokenStart = at;
       let j = at;
@@ -436,6 +435,23 @@ function pdfTrailerIsEncrypted(chunk: string): boolean {
     if (info.encryptKey) return true;
   }
   return false;
+}
+
+/** Finds `n n obj <<` hidden in bytes a stream skipped; picture bytes do not spell that by chance. */
+function hiddenPdfObjectStart(text: string, start: number, end: number): number {
+  const raw = text.slice(start, end);
+  let pos = 0;
+  while (pos < raw.length) {
+    const at = raw.indexOf('obj', pos);
+    if (at < 0) return -1;
+    if (isPdfObjectKeyword(raw, at)) {
+      let i = at + 3;
+      while (i < raw.length && isPdfSpace(raw.charCodeAt(i))) i++;
+      if (raw.charCodeAt(i) === 0x3c && raw.charCodeAt(i + 1) === 0x3c) return start + at;
+    }
+    pos = at + 3;
+  }
+  return -1;
 }
 
 function readPdfObjectInfo(text: string, objAt: number, end: number): PdfStreamInfo {
@@ -582,51 +598,91 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   };
 
   let lastObjAt = -1;
-  const updateObjectStart = (chunk: string, base: number): void => {
-    let pos = 0;
-    while (pos < chunk.length) {
-      const objAt = chunk.indexOf('obj', pos);
-      const endAt = chunk.indexOf('endobj', pos);
-      if (objAt < 0 && endAt < 0) break;
-      if (endAt >= 0 && (objAt < 0 || endAt <= objAt)) {
-        lastObjAt = -1;
-        pos = endAt + 6;
+  let textPos = 0;
+  let scanPos = 0;
+  let dictDepth = 0;
+  let inObject = false;
+  let dictReady = false;
+  const reportText = (from: number, to: number): void => {
+    const segment = rawText.slice(from, to);
+    checkChunk(segment);
+    if (pdfTrailerIsEncrypted(segment)) encrypted = true;
+  };
+  while (scanPos < b.length) {
+    const code = rawText.charCodeAt(scanPos);
+    if (isPdfSpace(code)) { scanPos++; continue; }
+    if (code === 0x25) {
+      scanPos++;
+      while (scanPos < b.length && rawText.charCodeAt(scanPos) !== 0x0a && rawText.charCodeAt(scanPos) !== 0x0d) scanPos++;
+      continue;
+    }
+    if (code === 0x28) { scanPos = skipPdfLiteralString(rawText, scanPos, b.length); dictReady = false; continue; }
+    if (code === 0x3c) {
+      if (rawText.charCodeAt(scanPos + 1) === 0x3c) { dictDepth++; dictReady = false; scanPos += 2; continue; }
+      scanPos = skipPdfHexString(rawText, scanPos, b.length);
+      dictReady = false;
+      continue;
+    }
+    if (code === 0x3e) {
+      if (rawText.charCodeAt(scanPos + 1) === 0x3e) {
+        if (dictDepth > 0) dictDepth--;
+        if (dictDepth === 0 && inObject) dictReady = true;
+        scanPos += 2;
         continue;
       }
-      if (objAt >= 3 && chunk.slice(objAt - 3, objAt) === 'end') { pos = objAt + 3; continue; }
-      if (isPdfObjectKeyword(chunk, objAt)) lastObjAt = base + objAt;
-      pos = objAt + 3;
+      scanPos++;
+      dictReady = false;
+      continue;
     }
-  };
-
-  let searchPos = 0;
-  let textPos = 0;
-  while (searchPos < b.length) {
-    const at = b.indexOf('stream', searchPos, 'latin1');
-    if (at < 0) break;
-    if (at >= 3 && b.subarray(at - 3, at).toString('latin1') === 'end') { searchPos = at + 6; continue; }
-    if (at > 0 && !isPdfNameDelimiter(b[at - 1])) { searchPos = at + 6; continue; }
-    let start = at + 6;
-    if (b[start] === 0x0d && b[start + 1] === 0x0a) start += 2;
-    else if (b[start] === 0x0a || b[start] === 0x0d) start += 1;
-    else { searchPos = at + 6; continue; }
+    if (code === 0x2f) {
+      const name = readPdfNameAt(rawText, scanPos, b.length);
+      scanPos = name ? name.next : scanPos + 1;
+      dictReady = false;
+      continue;
+    }
+    if (code === 0x5b || code === 0x5d || code === 0x7b || code === 0x7d || code === 0x29) {
+      scanPos++;
+      dictReady = false;
+      continue;
+    }
+    const tokenStart = scanPos;
+    while (scanPos < b.length && !isPdfNameDelimiter(rawText.charCodeAt(scanPos))) scanPos++;
+    if (scanPos === tokenStart) { scanPos++; continue; }
+    const token = rawText.slice(tokenStart, scanPos);
+    if (token === 'obj' && isPdfObjectKeyword(rawText, tokenStart)) {
+      inObject = true;
+      dictDepth = 0;
+      dictReady = false;
+      lastObjAt = tokenStart;
+      continue;
+    }
+    if (token === 'endobj') {
+      inObject = false;
+      dictDepth = 0;
+      dictReady = false;
+      lastObjAt = -1;
+      continue;
+    }
+    if (token !== 'stream' || !inObject || !dictReady) {
+      dictReady = false;
+      continue;
+    }
+    let start = scanPos;
+    if (rawText.charCodeAt(start) === 0x0d && rawText.charCodeAt(start + 1) === 0x0a) start += 2;
+    else if (rawText.charCodeAt(start) === 0x0a || rawText.charCodeAt(start) === 0x0d) start += 1;
+    else { dictReady = false; continue; }
+    const at = tokenStart;
     const end = b.indexOf('endstream', start, 'latin1');
     if (end < 0) {
-      const rest = rawText.slice(textPos);
-      updateObjectStart(rest, textPos);
-      checkChunk(rest);
-      if (pdfTrailerIsEncrypted(rest)) encrypted = true;
+      reportText(textPos, b.length);
       textPos = b.length;
       break;
     }
-
-    const segment = rawText.slice(textPos, at);
-    updateObjectStart(segment, textPos);
-    checkChunk(segment);
-    if (pdfTrailerIsEncrypted(segment)) encrypted = true;
-
+    reportText(textPos, at);
     let raw = b.subarray(start, end);
     while (raw.length && (raw[raw.length - 1] === 0x0a || raw[raw.length - 1] === 0x0d)) raw = raw.subarray(0, raw.length - 1);
+    const hiddenAt = hiddenPdfObjectStart(rawText, start, end);
+    if (hiddenAt >= 0) checkChunk(rawText.slice(hiddenAt, end));
     const objAt = lastObjAt;
     if (objAt >= 0 && objAt < at) {
       const dictText = rawText.slice(objAt, at);
@@ -637,15 +693,13 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       else if (isEmbedded) checkEmbeddedStream(raw, info);
     }
     textPos = end + 9;
-    searchPos = end + 9;
+    scanPos = end + 9;
+    dictDepth = 0;
+    dictReady = false;
+    inObject = false;
+    lastObjAt = -1;
   }
-
-  if (textPos < b.length) {
-    const segment = rawText.slice(textPos);
-    updateObjectStart(segment, textPos);
-    checkChunk(segment);
-    if (pdfTrailerIsEncrypted(segment)) encrypted = true;
-  }
+  if (textPos < b.length) reportText(textPos, b.length);
 
   // A locked PDF cannot be unpacked without its key: keep it with the warning after all visible checks.
   if (encrypted) return { pdfLocked: true };
