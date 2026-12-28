@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "mutate": [
-    "src/lib/taxCodes.ts",
+    "src/areas/tax/domain/taxCodes.ts",
     "src/lib/documentMath.ts",
     "src/lib/moneyFormat.ts",
     "src/areas/payroll/domain/hourlyPay.ts",

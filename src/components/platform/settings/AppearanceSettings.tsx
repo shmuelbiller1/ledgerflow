@@ -14,7 +14,7 @@ import {
   Globe
 } from 'lucide-react';
 import { cn, DATE_DISPLAY_FORMATS, formatDate } from '../../../lib/utils';
-import { TAX_ROUNDING, type TaxRounding } from '../../../lib/taxCodes';
+import { TAX_ROUNDING, type TaxRounding } from '../../../areas/tax/domain/taxCodes';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useUIStore } from '../../../stores/useUIStore';
 import { useAuthStore } from '../../../stores/useAuthStore';

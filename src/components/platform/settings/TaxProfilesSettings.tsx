@@ -10,7 +10,7 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { db } from '../../../firebase';
 import { doc, getDoc } from '../../../lib/db/firestore';
-import { resolveSellerProfile, taxProfilesProblem, type TaxProfile, type TaxProfiles, type TaxRegistration } from '../../../lib/tax/profile';
+import { resolveSellerProfile, taxProfilesProblem, type TaxProfile, type TaxProfiles, type TaxRegistration } from '../../../areas/tax/domain/tax/profile';
 import { validCustomReportPeriod } from '../../../lib/reportCustomPeriod';
 import { ISO_COUNTRIES, isoCountryOptionLabel } from '../../../lib/isoCountryReference';
 import { useUIStore } from '../../../stores/useUIStore';

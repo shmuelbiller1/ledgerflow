@@ -12,9 +12,9 @@ import assert from 'node:assert/strict';
 import {
   US_EXEMPTION_CERTIFICATE_TYPES, SST_MEMBER_STATES, SST_ASSOCIATE_STATES, CERTIFICATE_TYPE_IDS,
   certificateAcceptance, exemptionCertificateType, certificateTypeName, exemptionCertificateProblems,
-} from '../lib/tax/usExemptionCertificates';
-import { taxExemptionOf, exemptionOn } from '../lib/taxExemption';
-import { NO_STATE_SALES_TAX } from '../lib/tax/usStateSalesTax';
+} from '../areas/tax/domain/tax/usExemptionCertificates';
+import { taxExemptionOf, exemptionOn } from '../areas/tax/domain/taxExemption';
+import { NO_STATE_SALES_TAX } from '../areas/tax/domain/tax/usStateSalesTax';
 
 test('the vocabulary: eight types, each dated with an official source', () => {
   assert.deepEqual(exemptionCertificateProblems(), []);

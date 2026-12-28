@@ -10,7 +10,7 @@
  */
 import type { Invoice } from '../types';
 import { lineAmountCents } from './invoiceLines';
-import { percentRateCode, taxPercentStored, documentTotals, type TaxRounding } from './taxCodes';
+import { percentRateCode, taxPercentStored, documentTotals, type TaxRounding } from '../areas/tax/domain/taxCodes';
 
 /** One workspace as the seller's metering sees it. Only independent books are billable workspaces. */
 export interface SellerMeterWorkspace {

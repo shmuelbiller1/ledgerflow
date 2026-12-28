@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { build1099Preview, threshold1099Cents, us1099ReviewCsvRows } from '../lib/tax/us1099Preview';
+import { build1099Preview, threshold1099Cents, us1099ReviewCsvRows } from '../areas/tax/domain/tax/us1099Preview';
 test('E-10 thresholds change by payment year and exceptional MISC boxes remain distinct', () => {
  assert.equal(threshold1099Cents(2025,'1099-NEC','1a'),60000);
  assert.equal(threshold1099Cents(2026,'1099-NEC','1a'),200000);

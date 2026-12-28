@@ -8,8 +8,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { usUseTaxPack, reviewUseTax, reviewUseTaxCsvRows, USE_TAX_STATES, USE_TAX_CSV_HEADERS, type UseTaxBill, type UseTaxItem } from '../lib/tax/usUseTax';
-import { US_STATE_SALES_TAX, NO_STATE_SALES_TAX } from '../lib/tax/usStateSalesTax';
+import { usUseTaxPack, reviewUseTax, reviewUseTaxCsvRows, USE_TAX_STATES, USE_TAX_CSV_HEADERS, type UseTaxBill, type UseTaxItem } from '../areas/tax/domain/tax/usUseTax';
+import { US_STATE_SALES_TAX, NO_STATE_SALES_TAX } from '../areas/tax/domain/tax/usStateSalesTax';
 import { taxRulePackProblems } from '../lib/rules/packs/index';
 import { evaluateRules } from '../lib/rules/rules';
 import { composeFacts, type Fact } from '../lib/rules/facts';

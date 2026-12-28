@@ -16,7 +16,7 @@ import {
   type IlAllocationCustomerDoc,
   type IlAllocationInvoiceDoc,
   type IlAllocationReportRow,
-} from '../../lib/tax/ilAllocationReport';
+} from '../../areas/tax/domain/tax/ilAllocationReport';
 import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
 import { LoadingState } from '../ui/LoadingState';
 import ReportEmptyState from './ReportEmptyState';

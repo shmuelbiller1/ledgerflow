@@ -6,7 +6,7 @@
  *   npx tsx scripts/recompute-document-tax.ts --workspace <id> --uid <owner uid> [--apply] [--date YYYY-MM-DD]
  */
 import { getDb } from '../src/server/db/firestore';
-import { recomputeDocumentTax } from '../src/server/services/taxRecomputeService';
+import { recomputeDocumentTax } from '../src/areas/tax/server/taxRecomputeService';
 import { logger } from '../src/server/utils/logger';
 
 function arg(args: string[], name: string): string | undefined {

@@ -9,7 +9,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EcSalesListReportView from '../components/reporting/EcSalesListReportView';
 import IntrastatReportView from '../components/reporting/IntrastatReportView';
-import { buildEcSalesList, buildIntrastat, type EuReportItem, type EuReportParty } from '../lib/tax/euTradeReports';
+import { buildEcSalesList, buildIntrastat, type EuReportItem, type EuReportParty } from '../areas/tax/domain/tax/euTradeReports';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 
 const customers: EuReportParty[] = [

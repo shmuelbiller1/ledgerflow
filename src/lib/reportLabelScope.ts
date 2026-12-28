@@ -10,7 +10,7 @@ import { LabelExpressionError, resolveLabelExpression, scopeTransactionsToExpres
 import { lineLabelShares } from './labelShares';
 import { isTransactionInDateRange } from './txFilters';
 import { calculateDocumentNet, calculateDocumentTax, includedTaxExact, normalizeTaxRate, type DocumentTaxInput } from './documentMath';
-import { documentEntityLabels } from './tax/ilVatReturn';
+import { documentEntityLabels } from '../areas/tax/domain/tax/ilVatReturn';
 
 export interface ReportLabelFilterValue {
   dimensionId: string;
@@ -155,7 +155,7 @@ type AllocatableDocument = LabelledDocument & DocumentTaxInput & {
   pricesIncludeTax?: boolean;
   selfAssessedTaxCents?: number;
   taxBreakdown?: Array<{ name: string; rate: number; taxCents: number }>;
-  /** the seller's labels of the whole document, kept when its lines are pruned (src/lib/tax/ilVatReturn.ts) */
+  /** the seller's labels of the whole document, kept when its lines are pruned (src/areas/tax/domain/tax/ilVatReturn.ts) */
   sellerLabels?: Record<string, string>;
 };
 

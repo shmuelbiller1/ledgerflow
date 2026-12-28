@@ -31,52 +31,52 @@ import * as rules_packs_ukVatPack from '../lib/rules/packs/ukVatPack';
 import * as rules_packs_registrationThresholdPack from '../lib/rules/packs/registrationThresholdPack';
 import * as rules_packs_usNexusPack from '../lib/rules/packs/usNexusPack';
 import * as rules_packs_usSalesTaxPack from '../lib/rules/packs/usSalesTaxPack';
-import * as tax_usFederalPayroll from '../lib/tax/usFederalPayroll';
-import * as tax_usSalesTaxHolidayCalendar from '../lib/tax/usSalesTaxHolidayCalendar';
-import * as tax_usSalesTaxHolidays from '../lib/tax/usSalesTaxHolidays';
-import * as tax_stateLocalRateImporters from '../lib/tax/stateLocalRateImporters';
-import * as tax_salesTaxByPlace from '../lib/tax/salesTaxByPlace';
-import * as tax_gsaPerDiemImport from '../lib/tax/gsaPerDiemImport';
-import * as tax_expenseRateTables from '../lib/tax/expenseRateTables';
-import * as tax_usProductTaxability from '../lib/tax/usProductTaxability';
-import * as tax_usNexusWatch from '../lib/tax/usNexusWatch';
-import * as tax_usDigitalTaxability from '../lib/tax/usDigitalTaxability';
-import * as tax_usStateSalesTax from '../lib/tax/usStateSalesTax';
-import * as tax_usNexus from '../lib/tax/usNexus';
-import * as tax_usExemptionCertificates from '../lib/tax/usExemptionCertificates';
-import * as tax_usFilingCalendar from '../lib/tax/usFilingCalendar';
-import * as tax_usInvoiceTax from '../lib/tax/usInvoiceTax';
-import * as tax_usMileageRates from '../lib/tax/usMileageRates';
-import * as tax_us1099Thresholds from '../lib/tax/us1099Thresholds';
-import * as tax_usW2Review from '../lib/tax/usW2Review';
-import * as tax_us1099Preview from '../lib/tax/us1099Preview';
-import * as tax_usTaxIdFormat from '../lib/tax/usTaxIdFormat';
-import * as tax_usMarketplaceFacilitator from '../lib/tax/usMarketplaceFacilitator';
-import * as tax_certificateReminder from '../lib/tax/certificateReminder';
-import * as tax_ilForeignResidentServices from '../lib/tax/ilForeignResidentServices';
-import * as tax_ilAdvanceTaxCalendar from '../lib/tax/ilAdvanceTaxCalendar';
-import * as tax_ilSelfEmploymentNationalInsurance from '../lib/tax/ilSelfEmploymentNationalInsurance';
-import * as tax_ilAllocationReport from '../lib/tax/ilAllocationReport';
-import * as tax_ilWithholdingDefaults from '../lib/tax/ilWithholdingDefaults';
-import * as tax_ilImportServices from '../lib/tax/ilImportServices';
-import * as tax_ilVatFilingFrequency from '../lib/tax/ilVatFilingFrequency';
-import * as tax_ilOsekPaturThresholds from '../lib/tax/ilOsekPaturThresholds';
-import * as tax_ilVatEquipment from '../lib/tax/ilVatEquipment';
-import * as tax_ilVatRates from '../lib/tax/ilVatRates';
-import * as tax_euTradeReports from '../lib/tax/euTradeReports';
-import * as tax_returnsByRegistration from '../lib/tax/returnsByRegistration';
-import * as tax_profile from '../lib/tax/profile';
-import * as tax_ukVatSchemes from '../lib/tax/ukVatSchemes';
-import * as tax_vatNumberFormat from '../lib/tax/vatNumberFormat';
-import * as tax_caFilingCalendar from '../lib/tax/caFilingCalendar';
-import * as tax_registrationThresholds from '../lib/tax/registrationThresholds';
+import * as tax_usFederalPayroll from '../areas/tax/domain/tax/usFederalPayroll';
+import * as tax_usSalesTaxHolidayCalendar from '../areas/tax/domain/tax/usSalesTaxHolidayCalendar';
+import * as tax_usSalesTaxHolidays from '../areas/tax/domain/tax/usSalesTaxHolidays';
+import * as tax_stateLocalRateImporters from '../areas/tax/domain/tax/stateLocalRateImporters';
+import * as tax_salesTaxByPlace from '../areas/tax/domain/tax/salesTaxByPlace';
+import * as tax_gsaPerDiemImport from '../areas/tax/domain/tax/gsaPerDiemImport';
+import * as tax_expenseRateTables from '../areas/tax/domain/tax/expenseRateTables';
+import * as tax_usProductTaxability from '../areas/tax/domain/tax/usProductTaxability';
+import * as tax_usNexusWatch from '../areas/tax/domain/tax/usNexusWatch';
+import * as tax_usDigitalTaxability from '../areas/tax/domain/tax/usDigitalTaxability';
+import * as tax_usStateSalesTax from '../areas/tax/domain/tax/usStateSalesTax';
+import * as tax_usNexus from '../areas/tax/domain/tax/usNexus';
+import * as tax_usExemptionCertificates from '../areas/tax/domain/tax/usExemptionCertificates';
+import * as tax_usFilingCalendar from '../areas/tax/domain/tax/usFilingCalendar';
+import * as tax_usInvoiceTax from '../areas/tax/domain/tax/usInvoiceTax';
+import * as tax_usMileageRates from '../areas/tax/domain/tax/usMileageRates';
+import * as tax_us1099Thresholds from '../areas/tax/domain/tax/us1099Thresholds';
+import * as tax_usW2Review from '../areas/tax/domain/tax/usW2Review';
+import * as tax_us1099Preview from '../areas/tax/domain/tax/us1099Preview';
+import * as tax_usTaxIdFormat from '../areas/tax/domain/tax/usTaxIdFormat';
+import * as tax_usMarketplaceFacilitator from '../areas/tax/domain/tax/usMarketplaceFacilitator';
+import * as tax_certificateReminder from '../areas/tax/domain/tax/certificateReminder';
+import * as tax_ilForeignResidentServices from '../areas/tax/domain/tax/ilForeignResidentServices';
+import * as tax_ilAdvanceTaxCalendar from '../areas/tax/domain/tax/ilAdvanceTaxCalendar';
+import * as tax_ilSelfEmploymentNationalInsurance from '../areas/tax/domain/tax/ilSelfEmploymentNationalInsurance';
+import * as tax_ilAllocationReport from '../areas/tax/domain/tax/ilAllocationReport';
+import * as tax_ilWithholdingDefaults from '../areas/tax/domain/tax/ilWithholdingDefaults';
+import * as tax_ilImportServices from '../areas/tax/domain/tax/ilImportServices';
+import * as tax_ilVatFilingFrequency from '../areas/tax/domain/tax/ilVatFilingFrequency';
+import * as tax_ilOsekPaturThresholds from '../areas/tax/domain/tax/ilOsekPaturThresholds';
+import * as tax_ilVatEquipment from '../areas/tax/domain/tax/ilVatEquipment';
+import * as tax_ilVatRates from '../areas/tax/domain/tax/ilVatRates';
+import * as tax_euTradeReports from '../areas/tax/domain/tax/euTradeReports';
+import * as tax_returnsByRegistration from '../areas/tax/domain/tax/returnsByRegistration';
+import * as tax_profile from '../areas/tax/domain/tax/profile';
+import * as tax_ukVatSchemes from '../areas/tax/domain/tax/ukVatSchemes';
+import * as tax_vatNumberFormat from '../areas/tax/domain/tax/vatNumberFormat';
+import * as tax_caFilingCalendar from '../areas/tax/domain/tax/caFilingCalendar';
+import * as tax_registrationThresholds from '../areas/tax/domain/tax/registrationThresholds';
 import * as tax_capability from '../lib/tax/capability';
-import * as tax_entityFilings from '../lib/tax/entityFilings';
-import * as tax_taxCategories from '../lib/tax/taxCategories';
-import * as tax_taxSuggestions from '../lib/tax/taxSuggestions';
-import * as tax_ruleRateTable from '../lib/tax/ruleRateTable';
-import * as tax_filedReturns from '../lib/tax/filedReturns';
-import * as tax_taxTableLastDays from '../lib/tax/taxTableLastDays';
+import * as tax_entityFilings from '../areas/tax/domain/tax/entityFilings';
+import * as tax_taxCategories from '../areas/tax/domain/tax/taxCategories';
+import * as tax_taxSuggestions from '../areas/tax/domain/tax/taxSuggestions';
+import * as tax_ruleRateTable from '../areas/tax/domain/tax/ruleRateTable';
+import * as tax_filedReturns from '../areas/tax/domain/tax/filedReturns';
+import * as tax_taxTableLastDays from '../areas/tax/domain/tax/taxTableLastDays';
 
 const MODULES: Record<string, Record<string, unknown>> = {
   'src/lib/rules/packs/shared.ts': rules_packs_shared,
@@ -96,52 +96,52 @@ const MODULES: Record<string, Record<string, unknown>> = {
   'src/lib/rules/packs/registrationThresholdPack.ts': rules_packs_registrationThresholdPack,
   'src/lib/rules/packs/usNexusPack.ts': rules_packs_usNexusPack,
   'src/lib/rules/packs/usSalesTaxPack.ts': rules_packs_usSalesTaxPack,
-  'src/lib/tax/usFederalPayroll.ts': tax_usFederalPayroll,
-  'src/lib/tax/usSalesTaxHolidayCalendar.ts': tax_usSalesTaxHolidayCalendar,
-  'src/lib/tax/usSalesTaxHolidays.ts': tax_usSalesTaxHolidays,
-  'src/lib/tax/stateLocalRateImporters.ts': tax_stateLocalRateImporters,
-  'src/lib/tax/salesTaxByPlace.ts': tax_salesTaxByPlace,
-  'src/lib/tax/gsaPerDiemImport.ts': tax_gsaPerDiemImport,
-  'src/lib/tax/expenseRateTables.ts': tax_expenseRateTables,
-  'src/lib/tax/usProductTaxability.ts': tax_usProductTaxability,
-  'src/lib/tax/usNexusWatch.ts': tax_usNexusWatch,
-  'src/lib/tax/usDigitalTaxability.ts': tax_usDigitalTaxability,
-  'src/lib/tax/usStateSalesTax.ts': tax_usStateSalesTax,
-  'src/lib/tax/usNexus.ts': tax_usNexus,
-  'src/lib/tax/usExemptionCertificates.ts': tax_usExemptionCertificates,
-  'src/lib/tax/usFilingCalendar.ts': tax_usFilingCalendar,
-  'src/lib/tax/usInvoiceTax.ts': tax_usInvoiceTax,
-  'src/lib/tax/usMileageRates.ts': tax_usMileageRates,
-  'src/lib/tax/us1099Thresholds.ts': tax_us1099Thresholds,
-  'src/lib/tax/usW2Review.ts': tax_usW2Review,
-  'src/lib/tax/us1099Preview.ts': tax_us1099Preview,
-  'src/lib/tax/usTaxIdFormat.ts': tax_usTaxIdFormat,
-  'src/lib/tax/usMarketplaceFacilitator.ts': tax_usMarketplaceFacilitator,
-  'src/lib/tax/certificateReminder.ts': tax_certificateReminder,
-  'src/lib/tax/ilForeignResidentServices.ts': tax_ilForeignResidentServices,
-  'src/lib/tax/ilAdvanceTaxCalendar.ts': tax_ilAdvanceTaxCalendar,
-  'src/lib/tax/ilSelfEmploymentNationalInsurance.ts': tax_ilSelfEmploymentNationalInsurance,
-  'src/lib/tax/ilAllocationReport.ts': tax_ilAllocationReport,
-  'src/lib/tax/ilWithholdingDefaults.ts': tax_ilWithholdingDefaults,
-  'src/lib/tax/ilImportServices.ts': tax_ilImportServices,
-  'src/lib/tax/ilVatFilingFrequency.ts': tax_ilVatFilingFrequency,
-  'src/lib/tax/ilOsekPaturThresholds.ts': tax_ilOsekPaturThresholds,
-  'src/lib/tax/ilVatEquipment.ts': tax_ilVatEquipment,
-  'src/lib/tax/ilVatRates.ts': tax_ilVatRates,
-  'src/lib/tax/euTradeReports.ts': tax_euTradeReports,
-  'src/lib/tax/returnsByRegistration.ts': tax_returnsByRegistration,
-  'src/lib/tax/profile.ts': tax_profile,
-  'src/lib/tax/ukVatSchemes.ts': tax_ukVatSchemes,
-  'src/lib/tax/vatNumberFormat.ts': tax_vatNumberFormat,
-  'src/lib/tax/caFilingCalendar.ts': tax_caFilingCalendar,
-  'src/lib/tax/registrationThresholds.ts': tax_registrationThresholds,
+  'src/areas/tax/domain/tax/usFederalPayroll.ts': tax_usFederalPayroll,
+  'src/areas/tax/domain/tax/usSalesTaxHolidayCalendar.ts': tax_usSalesTaxHolidayCalendar,
+  'src/areas/tax/domain/tax/usSalesTaxHolidays.ts': tax_usSalesTaxHolidays,
+  'src/areas/tax/domain/tax/stateLocalRateImporters.ts': tax_stateLocalRateImporters,
+  'src/areas/tax/domain/tax/salesTaxByPlace.ts': tax_salesTaxByPlace,
+  'src/areas/tax/domain/tax/gsaPerDiemImport.ts': tax_gsaPerDiemImport,
+  'src/areas/tax/domain/tax/expenseRateTables.ts': tax_expenseRateTables,
+  'src/areas/tax/domain/tax/usProductTaxability.ts': tax_usProductTaxability,
+  'src/areas/tax/domain/tax/usNexusWatch.ts': tax_usNexusWatch,
+  'src/areas/tax/domain/tax/usDigitalTaxability.ts': tax_usDigitalTaxability,
+  'src/areas/tax/domain/tax/usStateSalesTax.ts': tax_usStateSalesTax,
+  'src/areas/tax/domain/tax/usNexus.ts': tax_usNexus,
+  'src/areas/tax/domain/tax/usExemptionCertificates.ts': tax_usExemptionCertificates,
+  'src/areas/tax/domain/tax/usFilingCalendar.ts': tax_usFilingCalendar,
+  'src/areas/tax/domain/tax/usInvoiceTax.ts': tax_usInvoiceTax,
+  'src/areas/tax/domain/tax/usMileageRates.ts': tax_usMileageRates,
+  'src/areas/tax/domain/tax/us1099Thresholds.ts': tax_us1099Thresholds,
+  'src/areas/tax/domain/tax/usW2Review.ts': tax_usW2Review,
+  'src/areas/tax/domain/tax/us1099Preview.ts': tax_us1099Preview,
+  'src/areas/tax/domain/tax/usTaxIdFormat.ts': tax_usTaxIdFormat,
+  'src/areas/tax/domain/tax/usMarketplaceFacilitator.ts': tax_usMarketplaceFacilitator,
+  'src/areas/tax/domain/tax/certificateReminder.ts': tax_certificateReminder,
+  'src/areas/tax/domain/tax/ilForeignResidentServices.ts': tax_ilForeignResidentServices,
+  'src/areas/tax/domain/tax/ilAdvanceTaxCalendar.ts': tax_ilAdvanceTaxCalendar,
+  'src/areas/tax/domain/tax/ilSelfEmploymentNationalInsurance.ts': tax_ilSelfEmploymentNationalInsurance,
+  'src/areas/tax/domain/tax/ilAllocationReport.ts': tax_ilAllocationReport,
+  'src/areas/tax/domain/tax/ilWithholdingDefaults.ts': tax_ilWithholdingDefaults,
+  'src/areas/tax/domain/tax/ilImportServices.ts': tax_ilImportServices,
+  'src/areas/tax/domain/tax/ilVatFilingFrequency.ts': tax_ilVatFilingFrequency,
+  'src/areas/tax/domain/tax/ilOsekPaturThresholds.ts': tax_ilOsekPaturThresholds,
+  'src/areas/tax/domain/tax/ilVatEquipment.ts': tax_ilVatEquipment,
+  'src/areas/tax/domain/tax/ilVatRates.ts': tax_ilVatRates,
+  'src/areas/tax/domain/tax/euTradeReports.ts': tax_euTradeReports,
+  'src/areas/tax/domain/tax/returnsByRegistration.ts': tax_returnsByRegistration,
+  'src/areas/tax/domain/tax/profile.ts': tax_profile,
+  'src/areas/tax/domain/tax/ukVatSchemes.ts': tax_ukVatSchemes,
+  'src/areas/tax/domain/tax/vatNumberFormat.ts': tax_vatNumberFormat,
+  'src/areas/tax/domain/tax/caFilingCalendar.ts': tax_caFilingCalendar,
+  'src/areas/tax/domain/tax/registrationThresholds.ts': tax_registrationThresholds,
   'src/lib/tax/capability.ts': tax_capability,
-  'src/lib/tax/entityFilings.ts': tax_entityFilings,
-  'src/lib/tax/taxCategories.ts': tax_taxCategories,
-  'src/lib/tax/taxSuggestions.ts': tax_taxSuggestions,
-  'src/lib/tax/ruleRateTable.ts': tax_ruleRateTable,
-  'src/lib/tax/filedReturns.ts': tax_filedReturns,
-  'src/lib/tax/taxTableLastDays.ts': tax_taxTableLastDays,
+  'src/areas/tax/domain/tax/entityFilings.ts': tax_entityFilings,
+  'src/areas/tax/domain/tax/taxCategories.ts': tax_taxCategories,
+  'src/areas/tax/domain/tax/taxSuggestions.ts': tax_taxSuggestions,
+  'src/areas/tax/domain/tax/ruleRateTable.ts': tax_ruleRateTable,
+  'src/areas/tax/domain/tax/filedReturns.ts': tax_filedReturns,
+  'src/areas/tax/domain/tax/taxTableLastDays.ts': tax_taxTableLastDays,
   'src/lib/rules/packs/index.ts': rules_packs_index,
 };
 const FIXTURE = 'src/tests/fixtures/tax-table-prints.json';

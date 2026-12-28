@@ -8,7 +8,7 @@ import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { TransactionTemplates } from '../kernel/templates/TransactionTemplates';
-import { findTaxDifferences, taxAdjustmentEntry } from '../lib/taxRecompute';
+import { findTaxDifferences, taxAdjustmentEntry } from '../areas/tax/domain/taxRecompute';
 import { runDataChecks, DATA_CHECKS } from '../lib/dataChecks';
 import { lineAmount } from '../lib/txFilters';
 import { makeBill, makeInvoice, makeTransaction } from './fixtures';
@@ -104,13 +104,13 @@ describe('Tax recompute in the database', { skip: !url && 'LF_TEST_DATABASE_URL 
   const ws = `ws_taxfix_${crypto.randomBytes(4).toString('hex')}`;
   const id = (name: string) => `${ws}_${name}`;
   let db: Firestore;
-  let recompute: typeof import('../server/services/taxRecomputeService').recomputeDocumentTax;
+  let recompute: typeof import('../areas/tax/server/taxRecomputeService').recomputeDocumentTax;
 
   before(async () => {
     process.env.DATABASE_URL = url;
     process.env.SYSTEM_SALT = process.env.SYSTEM_SALT || 'test-tax-recompute-salt-32-chars-at-least';
     const { getDb } = await import('../server/db/firestore');
-    ({ recomputeDocumentTax: recompute } = await import('../server/services/taxRecomputeService'));
+    ({ recomputeDocumentTax: recompute } = await import('../areas/tax/server/taxRecomputeService'));
     db = getDb();
     await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Tax fix', currency: 'USD', members: ['owner-1'], timezone: 'UTC' });
     for (const [name, fields] of [

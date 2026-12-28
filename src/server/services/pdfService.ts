@@ -9,13 +9,13 @@ import { brandColor, LOGO_DATA_URL, MAX_LOGO_BYTES } from '../../lib/branding';
 import { companyNameOf, howToPayFor } from '../../lib/brandingConstants';
 import type { BrandedDocument, WorkspaceBranding } from '../../lib/branding';
 import { brandingForLabels, type BrandingProfiles } from '../../lib/entityBranding';
-import { documentEntityLabels } from '../../lib/tax/ilVatReturn';
+import { documentEntityLabels } from '../../areas/tax/domain/tax/ilVatReturn';
 import type { LabelFamily } from '../../areas/accounting/domain/labelFamily';
 import { drawLine, placeOnPage, wrapText } from './pdfText';
 import { FRAME_FOOTER_SPACE, drawReportFooters, drawReportHeader } from './pdfFrame';
 import { documentLanguage, documentWords, type DocumentLanguage, type DocumentWords } from '../../lib/documentLanguage';
 import { splitTrimmedLines } from '../../lib/textShape';
-import { registrationsOn, type TaxProfile } from '../../lib/tax/profile';
+import { registrationsOn, type TaxProfile } from '../../areas/tax/domain/tax/profile';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 
 import { BRAND_NAME } from '../../config/brand';

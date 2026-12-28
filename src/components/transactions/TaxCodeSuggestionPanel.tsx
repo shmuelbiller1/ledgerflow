@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../../lib/tax/taxSuggestions';
+import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../../areas/tax/domain/tax/taxSuggestions';
 import { historyFromDocuments } from '../reporting/taxCodeSuggestionHistory';
 import { getLocalDateISO } from '../../lib/utils';
 import { useSharedReportText, fill } from '../reporting/reportTextShared';

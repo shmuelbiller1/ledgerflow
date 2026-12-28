@@ -2,7 +2,7 @@ import { workspaceIn } from '../db/oneSaving';
 import { requestPayloadHash } from '../utils/idempotency';
 import { guardEffect } from './sandboxEffects';
 import { takeCopyMark } from './copyMarkService';
-import type { TaxProfiles } from '../../lib/tax/profile';
+import type { TaxProfiles } from '../../areas/tax/domain/tax/profile';
 import crypto from 'crypto';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { calculateAmountDue } from '../../lib/documentMath';

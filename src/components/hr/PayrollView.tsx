@@ -1,4 +1,4 @@
-import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
+import { staleTaxTable } from '../../areas/tax/domain/tax/taxTableLastDays';
 import { listsWords } from '../../locales/both/lists';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/runCommand';

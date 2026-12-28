@@ -1,6 +1,6 @@
 import { RowTable } from '../ui/RowTable';
 import React, { useMemo, useState } from 'react';
-import { classifyIsraeliDocument, israeliDocumentTitle, type IsraeliDocumentEvidence } from '../../lib/tax/israeliDocumentTypes';
+import { classifyIsraeliDocument, israeliDocumentTitle, type IsraeliDocumentEvidence } from '../../areas/tax/domain/tax/israeliDocumentTypes';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText } from './useReportText';
 

@@ -14,7 +14,7 @@ import {
   foreignResidentInvoicesReview,
   ilForeignResidentServicesPack,
   type ForeignResidentInvoice,
-} from '../lib/tax/ilForeignResidentServices';
+} from '../areas/tax/domain/tax/ilForeignResidentServices';
 
 const SOURCE = { authority: 'Israel Tax Authority — VAT Law 5736-1975 §30(a)(5), §30(c) & VAT Reg. §12A', url: 'https://www.gov.il/he/departments/israel_tax_authority', retrieved: '2026-12-04' };
 const effect = (ordinaryRate: number) => ({

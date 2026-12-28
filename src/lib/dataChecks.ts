@@ -11,7 +11,7 @@ import { calculateAmountDue, cashPostedWithDocumentCents, depositAppliedCents } 
 import { askableCents, openDueDay } from '../areas/sales/domain/heldBack';
 import { convertMinorUnits } from './currencyMinorUnits';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED } from '../server/reports/computeReports';
-import { findTaxDifferences } from './taxRecompute';
+import { findTaxDifferences } from '../areas/tax/domain/taxRecompute';
 import { missingLabels } from './requiredLabels';
 import { labelRoleFindings } from './labelRoles';
 import { stockHistoryProblem, type StockMove } from './stockMoves';

@@ -5,7 +5,7 @@ import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 afterEach(() => cleanup());
 import { usQuarterJourney } from '../lib/usQuarterJourney';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 import { UsQuarterJourneyPanel } from '../components/reporting/UsQuarterJourneyReportView';
 
 const profiles: TaxProfiles = {

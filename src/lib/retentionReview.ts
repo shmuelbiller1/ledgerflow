@@ -7,7 +7,7 @@ import { labelIn } from './canonicalLineDimensions';
 import type { DimensionNode } from '../types';
 import { addMonthsYMD } from './fiscalCalendar';
 import { resolveDimensionLabel, stableLabelValue } from './dimensionUtils';
-import { resolveSellerProfile, type TaxProfiles } from './tax/profile';
+import { resolveSellerProfile, type TaxProfiles } from '../areas/tax/domain/tax/profile';
 import { validCustomReportPeriod } from './reportCustomPeriod';
 import { tradeWords } from '../locales/areas/trade-words';
 

@@ -71,7 +71,7 @@
       "owner": "Owner",
       "evidence": "Checked 15 Dec on main 576aae2c4: there is no per-seat or per-workspace usage metering for resellers; the owner must choose the metering unit before it can be built."
     },
-    "GitHub #1325:#1170 src/lib/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the \"Tax withheld by month\" ch": {
+    "GitHub #1325:#1170 src/areas/tax/domain/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the \"Tax withheld by month\" ch": {
       "status": "decided",
       "owner": "AI #3",
       "evidence": "Checked 15 Dec on main 576aae2c4: not a defect. Foreign-currency withholding is reported as a problem and the chart is marked incomplete=true, so no figure is silently dropped."

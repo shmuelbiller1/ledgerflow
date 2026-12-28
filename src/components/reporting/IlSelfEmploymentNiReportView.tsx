@@ -1,5 +1,5 @@
 import { StaleTaxTablesNotice } from '../common/StaleTaxTablesNotice';
-import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
+import { staleTaxTable } from '../../areas/tax/domain/tax/taxTableLastDays';
 import React, { useState } from 'react';
 import {
   IL_SELF_EMPLOYMENT_NI_ROWS,
@@ -7,7 +7,7 @@ import {
   ilSelfEmploymentNiPeriodSettlementCents,
   ilSelfEmploymentNiRowOn,
   type IlSelfEmploymentNiFigure,
-} from '../../lib/tax/ilSelfEmploymentNationalInsurance';
+} from '../../areas/tax/domain/tax/ilSelfEmploymentNationalInsurance';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';

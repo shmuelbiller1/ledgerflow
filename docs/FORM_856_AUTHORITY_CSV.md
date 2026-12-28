@@ -8,7 +8,7 @@ Report (Form 856)** as **Authority-order CSV (draft)**, beside the review worksh
 **What it is not:** the file the Tax Authority transmits. That file is fixed-width — every record
 type (60 detail, 70 payer summary, 80 monthly) is exactly **218 bytes**: content columns 1–216,
 carriage return at 217, line feed at 218. This export is CSV and is never filed from Ledgerflow;
-`readyForFiling` is hard-coded `false` in `src/lib/tax/form856AuthorityCsv.ts`.
+`readyForFiling` is hard-coded `false` in `src/areas/tax/domain/tax/form856AuthorityCsv.ts`.
 
 ## Sources
 

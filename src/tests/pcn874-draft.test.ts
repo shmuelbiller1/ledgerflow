@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPcn874FixtureDraft, PCN874_DRAFT_CLOSING_WIDTH, PCN874_DRAFT_HEADER_WIDTH, PCN874_DRAFT_TRANSACTION_WIDTH, type Pcn874FixtureDocument } from '../lib/tax/pcn874Draft';
+import { buildPcn874FixtureDraft, PCN874_DRAFT_CLOSING_WIDTH, PCN874_DRAFT_HEADER_WIDTH, PCN874_DRAFT_TRANSACTION_WIDTH, type Pcn874FixtureDocument } from '../areas/tax/domain/tax/pcn874Draft';
 const one = (overrides: Partial<Pcn874FixtureDocument> = {}): Pcn874FixtureDocument => ({
   entryType:'S',category:'taxable-sale',counterpartyId:'123456789',invoiceDate:'2026-09-15',
   referenceGroup:'0000',referenceNumber:'45',vatNis:180,baseNis:1000,sign:'+',...overrides,

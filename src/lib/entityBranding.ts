@@ -1,7 +1,7 @@
 /**
  * A-77: Branding per entity label (logo, address, footer, colour…), inherited down the label tree.
  *
- * Mirrors the tax-profile inheritance (src/lib/tax/profile.ts): a WorkspaceBranding on
+ * Mirrors the tax-profile inheritance (src/areas/tax/domain/tax/profile.ts): a WorkspaceBranding on
  * a label overrides the workspace's default branding for that field, and child nodes
  * inherit their parents' overrides when they don't have their own.
  *

@@ -3,7 +3,7 @@
  * totals, tax and labels. The server decides for real (billApprovalGuard); this says beforehand what it will decide.
  */
 import type { Bill, DimensionNode } from '../../../types';
-import type { documentTotals, TaxCode } from '../../../lib/taxCodes';
+import type { documentTotals, TaxCode } from '../../tax/domain/taxCodes';
 import { BILL_WAS_APPROVED, billBookCents, billLimitFor } from '../../../lib/billApproval';
 import { normalizeDimensionsMap } from '../../../lib/dimensionNodeActions';
 import { takenAway } from '../../../lib/documentCurrencyChange';

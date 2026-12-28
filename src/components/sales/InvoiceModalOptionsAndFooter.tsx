@@ -12,7 +12,7 @@ import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { unappliedPayments } from '../../lib/advancePayments';
 import { HELD_BACK_DAY, heldBackDay } from '../../areas/sales/domain/heldBack';
 import { amountStep, formatCurrency, minorToMajor } from '../../lib/utils';
-import { TAX_TREATMENTS, type TaxCode } from '../../lib/taxCodes';
+import { TAX_TREATMENTS, type TaxCode } from '../../areas/tax/domain/taxCodes';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import type { ChartAccount, Invoice } from '../../types';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';

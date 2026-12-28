@@ -7,8 +7,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   IL_OSEK_PATUR_CEILINGS, isWithinOsekPaturCeiling, osekPaturCeilingForYear, osekPaturCeilingOn, osekPaturCeilingProblems,
-} from '../lib/tax/ilOsekPaturThresholds';
-import { REGISTRATION_THRESHOLDS } from '../lib/tax/registrationThresholds';
+} from '../areas/tax/domain/tax/ilOsekPaturThresholds';
+import { REGISTRATION_THRESHOLDS } from '../areas/tax/domain/tax/registrationThresholds';
 import { registrationThresholdPack } from '../lib/rules/packs/registrationThresholdPack';
 
 const ils = (shekels: number) => Math.round(shekels * 100);

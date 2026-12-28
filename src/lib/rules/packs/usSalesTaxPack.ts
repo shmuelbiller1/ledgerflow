@@ -3,7 +3,7 @@
  * `country = US` and `state = TX` → the Texas state component on the date. The rate is the row's
  * rate, the validity the row's dates, the source the revenue department's page.
  */
-import { US_STATE_SALES_TAX_DATED } from '../../tax/usStateSalesTax';
+import { US_STATE_SALES_TAX_DATED } from '../../../areas/tax/domain/tax/usStateSalesTax';
 import { rateRule, where, slug, type TaxRulePack } from './shared';
 import { taxWords } from '../../../locales/areas/tax-words';
 

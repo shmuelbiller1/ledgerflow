@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readGsaPerDiemCsv } from '../lib/tax/gsaPerDiemImport';
+import { readGsaPerDiemCsv } from '../areas/tax/domain/tax/gsaPerDiemImport';
 
 test('GSA per diem: a file exactly at the 12 M character limit is read, not refused for its size', () => {
   // it is then refused only for having no header row

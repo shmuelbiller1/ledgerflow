@@ -11,7 +11,7 @@
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const PERMIT = 'sales_tax:US-TX:3200';
@@ -27,11 +27,11 @@ describe('Filing a US sales-tax return is in dollars (database)', { skip: !url &
   const run = crypto.randomBytes(4).toString('hex');
   const made: string[] = [];
   let db: import('../server/db/pgFirestore').Firestore;
-  let svc: typeof import('../server/services/taxReturnService');
+  let svc: typeof import('../areas/tax/server/taxReturnService');
   before(async () => {
     process.env.DATABASE_URL = url;
     db = (await import('../server/db/firestore')).getDb() as never;
-    svc = await import('../server/services/taxReturnService');
+    svc = await import('../areas/tax/server/taxReturnService');
   });
   after(async () => {
     for (const ws of made) {
