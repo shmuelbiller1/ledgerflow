@@ -529,9 +529,45 @@ function pdfEmbeddedBodyIsXml(body: string, budget: { left: number }): boolean {
   return content.startsWith('<');
 }
 
+function isPdfStreamKeyword(text: string, at: number): boolean {
+  if (text.slice(at, at + 6) !== 'stream') return false;
+  const before = at > 0 ? text.charCodeAt(at - 1) : 0x20;
+  const after = at + 6 < text.length ? text.charCodeAt(at + 6) : 0x20;
+  return !isPdfWord(before) && !isPdfWord(after);
+}
+
+/** Finds where to start reading the names of the dictionary before a `stream` keyword. */
+function pdfStreamChunkStart(text: string, at: number, close: number, windowStart: number): number {
+  const before = text.slice(windowStart, at);
+  let objPos = before.lastIndexOf('obj');
+  while (objPos >= 0) {
+    if (isPdfObjectKeyword(text, windowStart + objPos)) return windowStart + objPos;
+    objPos = before.lastIndexOf('obj', objPos - 1);
+  }
+  let depth = 0;
+  let i = close;
+  while (i >= windowStart) {
+    if (text.charCodeAt(i) === 0x3e && text.charCodeAt(i + 1) === 0x3e) {
+      depth++;
+      i--;
+    } else if (text.charCodeAt(i) === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
+      depth--;
+      if (depth === 0) {
+        let start = i;
+        while (start > windowStart && text.charCodeAt(start - 1) !== 0x0a && text.charCodeAt(start - 1) !== 0x0d) start--;
+        return start;
+      }
+      i--;
+    }
+    i--;
+  }
+  return -1;
+}
+
 export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   const rawText = b.toString('latin1');
   const budget = { left: PDF_TOTAL_INFLATE_LIMIT };
+  const checkedObjStm = new Set<number>();
   let hasEmbeddedName = false;
   let embedded = 0;
   let encrypted = false;
@@ -589,6 +625,41 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       if (!pdfHasName(body, 'EmbeddedFile')) continue;
       embedded++;
       if (!pdfEmbeddedBodyIsXml(body, budget)) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
+    }
+  };
+
+  /** Finds object streams by their bytes and names, without trusting the main scan's place. */
+  const sweepHiddenObjStm = (): void => {
+    if (rawText.indexOf('endstream') < 0) return;
+    let pos = 0;
+    let nextEnd = rawText.indexOf('endstream', 0);
+    let closePos = rawText.indexOf('>>', 0);
+    let lastClose = -1;
+    while (pos < rawText.length) {
+      const at = rawText.indexOf('stream', pos);
+      if (at < 0) break;
+      pos = at + 6;
+      while (closePos >= 0 && closePos < at) {
+        lastClose = closePos;
+        closePos = rawText.indexOf('>>', closePos + 2);
+      }
+      if (!isPdfStreamKeyword(rawText, at) || checkedObjStm.has(at)) continue;
+      const windowStart = Math.max(0, at - 4096);
+      if (lastClose < windowStart) continue;
+      const start = pdfStreamChunkStart(rawText, at, lastClose, windowStart);
+      if (start < 0) continue;
+      const chunk = rawText.slice(start, at);
+      if (!pdfHasName(chunk, 'ObjStm') && !(pdfHasName(chunk, 'N') && pdfHasName(chunk, 'First'))) continue;
+      let contentStart = at + 6;
+      if (rawText.charCodeAt(contentStart) === 0x0d && rawText.charCodeAt(contentStart + 1) === 0x0a) contentStart += 2;
+      else if (rawText.charCodeAt(contentStart) === 0x0a || rawText.charCodeAt(contentStart) === 0x0d) contentStart += 1;
+      else continue;
+      while (nextEnd >= 0 && nextEnd < contentStart) nextEnd = rawText.indexOf('endstream', contentStart);
+      if (nextEnd < 0) break;
+      let raw = b.subarray(contentStart, nextEnd);
+      while (raw.length && (raw[raw.length - 1] === 0x0a || raw[raw.length - 1] === 0x0d)) raw = raw.subarray(0, raw.length - 1);
+      const info = readPdfObjectInfo(rawText, start, at);
+      inspectObjStm(raw, info);
     }
   };
 
@@ -684,8 +755,10 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       const info = readPdfObjectInfo(rawText, objAt, at);
       if (info.xref && info.encryptKey) encrypted = true;
       const isEmbedded = info.embeddedFile || pdfHasName(dictText, 'EmbeddedFile');
-      if (info.objStm) inspectObjStm(raw, info);
-      else if (isEmbedded) checkEmbeddedStream(raw, info);
+      if (info.objStm) {
+        checkedObjStm.add(at);
+        inspectObjStm(raw, info);
+      } else if (isEmbedded) checkEmbeddedStream(raw, info);
     }
     textPos = end + 9;
     scanPos = end + 9;
@@ -695,6 +768,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
     lastObjAt = -1;
   }
   if (textPos < b.length) reportText(textPos, b.length);
+  sweepHiddenObjStm();
 
   // A locked PDF cannot be unpacked without its key: keep it with the warning after all visible checks.
   if (encrypted) return { pdfLocked: true };

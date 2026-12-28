@@ -199,6 +199,31 @@ test('SF-47 (D3): a real small JPEG is kept; a malformed, cut-short or trailing-
   refused(() => assertStorableUpload({ name: 'scan.jpeg', fileUrl: dataUrl('image/jpeg', Buffer.concat([malformed, behind])), mimeType: 'image/jpeg' }), /another file attached|incomplete/);
 });
 
+test('SF-47 (D5): hidden object streams are found by the extra raw sweep', () => {
+  const L = (s: string) => Buffer.from(s, 'latin1');
+  const P = 'application/pdf';
+  const D = (...parts: Array<Buffer | string>) => Buffer.concat(parts.map(part => Buffer.isBuffer(part) ? part : L(part)));
+  const st = (dict: string, bytes: Buffer) => D(`5 0 obj<<${dict}/Length ${bytes.length}>>stream\n`, bytes, '\nendstream endobj\n');
+  const z = zlib.deflateSync(L('1 0 <</S/JavaScript/JS(x)>>'));
+  const O = st('/Type/ObjStm/N 1/First 4/Filter/FlateDecode', z);
+  const cases: Array<[string, ...Array<Buffer | string>]> = [
+    ['control', O],
+    ['after an open bracket', '4 0 obj\n(open\nendobj\n', O],
+    ['in a comment', '%', O],
+    ['inside a skipped stream', '4 0 obj<</Length 3>>stream\nabc\nendobj\n', O],
+    ['inside an image', '4 0 obj<</Subtype/Image>>stream\nabc\n', O],
+    ['after open <<', '4 0 obj<</A 1\nendobj\n', O],
+    ['after open hex <', '4 0 obj<41\nendobj\n', O],
+    ['no obj word', O.subarray(7)],
+    ['no Type, but N and First', st('/N 1/First 4/Filter/FlateDecode', z)],
+    ['indirect Type', st('/Type 8 0 R/N 1/First 4/Filter/FlateDecode', z), '8 0 obj/ObjStm endobj\n'],
+  ];
+  for (const [label, ...parts] of cases) {
+    const pdf = D('%PDF-1.7\n', ...parts, 'trailer<</Root 1 0 R>>\n%%EOF\n');
+    refused(() => assertStorableUpload({ name: 'a.pdf', mimeType: P, fileUrl: `data:${P};base64,${pdf.toString('base64')}` }), /runs a script/, label);
+  }
+});
+
 test('SF-47 (D4): a locked vendor upload writes the locked mark in the upload row too', async () => {
   const db = new MemoryDb();
   seedWorkspace(db, workspaceId);
