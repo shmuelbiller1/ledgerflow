@@ -39,6 +39,7 @@ import { featureCatalog } from '../../lib/featureCatalog';
 import { runFeatureAction } from '../../lib/featureActions';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { sendOnEnter } from '../../lib/sendOnEnter';
+import { GuestFloExample } from '../../areas/assistant/ui/GuestFloExample';
 
 type Message = ChatMessage;
 
@@ -59,7 +60,8 @@ export default function Copilot({ preservePage = false, initialQuestion }: { pre
   const canOpenDraft = useCurrentRole() !== 'viewer';
   const t = useAssistantText();
   // A new component instance drops messages and in-flight results on person/workspace changes.
-  if (!workspaceId || !user || guest || user.isAnonymous) return <section className="p-6"><h1 className="text-2xl font-bold">{t('Flo · your AI assistant')}</h1><p className="mt-3">{t('Sign in and select a workspace to use the assistant.')}</p></section>;
+  if (guest || user?.isAnonymous) return <GuestFloExample preservePage={preservePage} />;
+  if (!workspaceId || !user) return <section className="p-6"><h1 className="text-2xl font-bold">{t('Flo · your AI assistant')}</h1><p className="mt-3">{t('Sign in and select a workspace to use the assistant.')}</p></section>;
   const key = `${user.uid}:${workspaceId}:${canOpenDraft}`;
   return <AssistantChat key={key} sessionKey={key} workspaceId={workspaceId} uid={user.uid} preservePage={preservePage} canOpenDraft={canOpenDraft} initialQuestion={initialQuestion} />;
 }

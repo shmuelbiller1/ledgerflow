@@ -449,5 +449,17 @@
   "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.": "Flo recordará tus conversaciones a partir de ahora. Puedes desactivarlo o eliminarlas en los ajustes de Flo.",
   "Drag up or down, or use the arrow keys": "Arrastra hacia arriba o abajo, o usa las flechas",
   "An email: read it, then choose it to send it": "Un correo: léelo y elígelo para enviarlo",
-  "Only owners, accountants and bookkeepers can accept or answer prepared work.": "Solo los propietarios, contables y tenedores de libros pueden aceptar o responder el trabajo preparado."
+  "Only owners, accountants and bookkeepers can accept or answer prepared work.": "Solo los propietarios, contables y tenedores de libros pueden aceptar o responder el trabajo preparado.",
+  "Example": "Ejemplo",
+  "Example with the sample books": "Ejemplo con los libros de muestra",
+  "This is a written example with the sample books. No AI is used, and nothing is sent to a server.": "Este es un ejemplo escrito con los libros de muestra. No se usa IA y no se envía nada a ningún servidor.",
+  "Sign in": "Iniciar sesión",
+  "Sign in to ask about your own books.": "Inicia sesión para preguntar por tus propios libros.",
+  "Example conversation": "Conversación de ejemplo",
+  "Customers owe you {total} in total. {customer} owes the most: {largest}.": "Los clientes te deben {total} en total. {customer} es quien más debe: {largest}.",
+  "Example only. No AI was used. Nothing was sent to a server.": "Solo es un ejemplo. No se ha usado IA. No se ha enviado nada a ningún servidor.",
+  "Prepared draft": "Borrador preparado",
+  "Draft invoice for {customer}": "Factura en borrador para {customer}",
+  "Example only — cannot be recorded": "Solo es un ejemplo: no se puede registrar",
+  "This draft is an example. It cannot be recorded in the sample books.": "Este borrador es un ejemplo. No se puede registrar en los libros de muestra."
 }

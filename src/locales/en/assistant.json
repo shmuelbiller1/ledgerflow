@@ -449,5 +449,17 @@
   "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.": "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.",
   "Drag up or down, or use the arrow keys": "Drag up or down, or use the arrow keys",
   "An email: read it, then choose it to send it": "An email: read it, then choose it to send it",
-  "Only owners, accountants and bookkeepers can accept or answer prepared work.": "Only owners, accountants and bookkeepers can accept or answer prepared work."
+  "Only owners, accountants and bookkeepers can accept or answer prepared work.": "Only owners, accountants and bookkeepers can accept or answer prepared work.",
+  "Example": "Example",
+  "Example with the sample books": "Example with the sample books",
+  "This is a written example with the sample books. No AI is used, and nothing is sent to a server.": "This is a written example with the sample books. No AI is used, and nothing is sent to a server.",
+  "Sign in": "Sign in",
+  "Sign in to ask about your own books.": "Sign in to ask about your own books.",
+  "Example conversation": "Example conversation",
+  "Customers owe you {total} in total. {customer} owes the most: {largest}.": "Customers owe you {total} in total. {customer} owes the most: {largest}.",
+  "Example only. No AI was used. Nothing was sent to a server.": "Example only. No AI was used. Nothing was sent to a server.",
+  "Prepared draft": "Prepared draft",
+  "Draft invoice for {customer}": "Draft invoice for {customer}",
+  "Example only — cannot be recorded": "Example only — cannot be recorded",
+  "This draft is an example. It cannot be recorded in the sample books.": "This draft is an example. It cannot be recorded in the sample books."
 }
