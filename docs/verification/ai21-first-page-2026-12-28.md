@@ -10,7 +10,7 @@ It follows idea B with the light top of idea A: Do this first (one line, one mai
 - `src/areas/reports/domain/personalPages/firstPage.ts` arranges official report answers only. It reads `profit-and-loss` for this year and the same dates last year (including its period `ratesUsed`), `books-overview`, `open-bills` and `open-invoices` (including whether documents exist), and `balance-sheet` for cash. Needs you holds only what is late or due within 7 days; many late invoices or bills are one group with the report `lateCents`. It never sums money a second way.
 - `src/areas/reports/ui/FirstPageView.tsx` renders the page, uses the existing `who-did-what` command and existing undo commands, and makes no AI or credit calls. Signed in, it loads no full entries, invoices or bills collections: presence and rates come from the official reports. Guest mode runs the same report code locally from the made-up books; nothing is sent to the server, and a guest sees the same quick buttons as an owner.
 - `src/server/services/registeredReportsService.ts` adds period `ratesUsed` to `profit-and-loss` metadata; `src/areas/reports/server/openDocuments.ts` / `openByDocument.ts` add `hasDocuments` metadata.
-- `src/components/reporting/OwnPagesView.tsx` adds the trial card and the session flag; nothing outside Reports → My pages changes. Reports → registered report route supports the Open late invoices / Open unpaid bills buttons.
+- `src/components/reporting/OwnPagesView.tsx` adds the trial card and the session flag. The Open late invoices / Open unpaid bills buttons open the normal Sales and Purchases lists with the oldest due date first; obtaining those figures uses no changes in `Reports.tsx` or `RegisteredReportExplorer.tsx`.
 - Locales: `first-page` word area with English, Hebrew and Spanish files (Sales and other income / הכנסות / Ingresos, Refresh, corrected guest note, group lines, empty-book steps).
 
 ## Automated proof
@@ -18,10 +18,10 @@ It follows idea B with the light top of idea A: Do this first (one line, one mai
 Focused tests:
 
 ```
-NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --no-concurrent-recompilation --import tsx --test --test-force-exit --test-timeout=300000 src/tests/personal-pages-first-page.test.ts src/tests/personal-pages-first-page-screen.test.tsx
+NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --no-concurrent-recompilation --import tsx --test --test-force-exit --test-timeout=300000 src/tests/personal-pages-first-page.test.ts src/tests/personal-pages-first-page-screen.test.tsx src/tests/sales-purchases-states.test.tsx
 ```
 
-Result: 19 tests, 19 passed (4 pure, 15 screen).
+Result: 28 tests, 28 passed (4 pure, 16 screen, 8 Sales/Purchases screen).
 
 Existing personal-pages regression tests: 75 tests, 75 passed (`personal-pages-recipe`, `personal-pages-guest-mode`, `personal-pages-keep`, `personal-pages-review`, `personal-pages-review-fixes`, `personal-pages-five-shops`).
 
@@ -31,13 +31,15 @@ What the tests check:
 - Figures equal the official report in USD, JPY and KWD: income, costs, profit and earlier-year comparison equal `profit-and-loss` metadata; unpaid bills equal `open-bills` metadata; both overdue Oakview bills are counted ($1,480 due 20 May 2025 and $700 due 8 Oct 2025 = $2,180, two late bills, grouped into one line).
 - Complex guest book: Euro entries converted at the entry rate agree with the official report; split entries and part payments agree with `profit-and-loss`, `open-bills` and `open-invoices`; part-paid Dune invoice shows $900 left and part-paid supplier bill shows $700 left; open-document rows sum to the report totals.
 - Two currencies: `Rates used: 1 EUR = 1.10 USD` is shown from the shown period report only (the earlier period rate is not shown).
-- Request count: opening signed in makes six official report requests and one who-did-what request; loading collections adds none; Refresh makes the same seven again. `useDataNeedsStore.asked` has no `transactions`, `invoices` or `bills`.
+- Request count: opening signed in makes six official report requests and one who-did-what request; `projects` is asked for the Open projects button; loading collections adds none; Refresh makes the same seven again. `useDataNeedsStore.asked` has no `transactions`, `invoices` or `bills`.
+- Review round 2: a guest presses both buttons (Open late invoices and Open unpaid bills) and lands on the normal sales and purchases tabs with the due-date oldest-first sort request, no technical report name and no signed-in warning; the lists then show the oldest due date first. An empty book says "Your books are empty" once with its line and two buttons and leaves out "How you stand".
 - Deleted label: when a picked label disappears from the books, the page says "That label is no longer in these books. Showing all books." and reloads all books; no empty filter is left behind.
 - Person with fewer rights: a viewer sees no Undo button; opening records stays allowed; a refused report says "Not allowed for you" and "Your role cannot see these figures."
 - Guest: the sample books open with no server requests; the page says what a guest cannot do ("Not possible here", sample books keep no history of who did what).
 - AI off: open, filter change and Try again request only `/api/v1/reports/registry/...` and `/who-did-what`; zero AI/assistant/credit requests.
 - Needs you shows at most five, most urgent first, then "Show all" / "Show fewer"; the first need is not repeated in Needs you; when nothing waits the calm line appears once and no empty Needs list is rendered.
 - The feedback mark dispatches `ledgerflow:feedback`; Back returns to My pages.
+- Empty book: "Your books are empty" appears once (not repeated in How you stand), with Record your first sale and Bring in your data; How you stand is left out until there are books.
 
 ## Browser screenshots
 

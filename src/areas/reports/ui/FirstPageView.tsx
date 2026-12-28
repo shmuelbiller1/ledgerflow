@@ -77,7 +77,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const goToPage = useUIStore(s => s.goToPage);
   const openNewRecord = useUIStore(s => s.openNewRecord);
   // Signed in, the first page reads the reports, not the entries, invoices and bills: only the sample books need them locally.
-  useLedgerCollections(...(isGuest ? ['accounts', 'transactions', 'invoices', 'bills', 'projects'] as const : ['accounts'] as const));
+  useLedgerCollections(...(isGuest ? ['accounts', 'transactions', 'invoices', 'bills', 'projects'] as const : ['accounts', 'projects'] as const));
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
   const invoices = useLedgerStore(s => s.invoices);
@@ -213,8 +213,8 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const openNeed = (need: FirstPageNeed) => {
     if (need.kind === 'bill' && need.recordId) openRecord({ type: 'bill', id: need.recordId });
     else if (need.kind === 'invoice' && need.recordId) openRecord({ type: 'invoice', id: need.recordId });
-    else if (need.kind === 'late-invoices') goToPage({ tab: 'reports', sub: 'open-invoices' });
-    else if (need.kind === 'late-bills') goToPage({ tab: 'reports', sub: 'open-bills' });
+    else if (need.kind === 'late-invoices') goToPage({ tab: 'sales' }, { columnId: 'dueDate', direction: 'asc' });
+    else if (need.kind === 'late-bills') goToPage({ tab: 'purchases' }, { columnId: 'dueDate', direction: 'asc' });
     else if (need.kind === 'bank') goToPage({ tab: 'reconciliation' });
     else if (need.kind === 'month-end') goToPage({ tab: 'month-end-close' });
   };
@@ -418,6 +418,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
           </section>
           )}
 
+          {!model.emptyBooks && (
           <section aria-labelledby="first-stand-title" className="space-y-2" data-testid="first-stand">
             <div>
               <h3 id="first-stand-title" className="text-base font-bold">{t('howYouStand')}</h3>
@@ -426,10 +427,6 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
                 {label && <> · <bdi>{scopeName}</bdi></>}
               </p>
             </div>
-            {model.emptyBooks ? (
-              <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-sm">{t('emptyBooks')}</p>
-            ) : (
-              <>
                 <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)] md:grid-cols-4">
                   {model.figures.map(figure => (
                     <div key={figure.id} className="border-b border-[var(--line)] p-3 md:border-b-0 md:border-e md:last:border-e-0">
@@ -459,9 +456,8 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
                     }).join(' · ')}
                   </p>
                 )}
-              </>
-            )}
           </section>
+          )}
 
           <section aria-labelledby="first-quick-title" className="space-y-2" data-testid="first-quick">
             <h3 id="first-quick-title" className="text-base font-bold">{t('quickActions')}</h3>

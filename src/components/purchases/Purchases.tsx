@@ -93,6 +93,8 @@ export default function Purchases() {
   const canEditContacts = currentRole !== 'viewer';
   const openRecord = useUIStore(s => s.openRecord);
   const clearFocusRecord = useUIStore(s => s.clearFocusRecord);
+  const listSortRequest = useUIStore(s => s.listSortRequest);
+  const oldestDueFirst = listSortRequest?.tab === 'purchases' && listSortRequest.columnId === 'dueDate' && listSortRequest.direction === 'asc';
   const [activeSubTab, setActiveSubTab] = useState<'bills' | 'vendors'>('bills');
   const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
   const detailOpenerId = useDetailReturnFocus(selectedVendorId);
@@ -149,12 +151,15 @@ export default function Purchases() {
   const showVendorUploads = Boolean(inboxActor?.uid) && !inboxGuest && Boolean(pdfWorkspaceId)
     && (currentRole === 'owner' || currentRole === 'accountant' || currentRole === 'bookkeeper');
   const filteredBills = useMemo(() => {
-    return bills.filter(b => {
+    const list = bills.filter(b => {
       if (heldOnly && !isHeld(b)) return false;
       const matchText = `${b.vendorName || ''} ${b.number || ''} ${ownFieldText(b)}`.toLowerCase();
       return matchText.includes(searchTerm.toLowerCase());
     });
-  }, [bills, searchTerm, heldOnly, isHeld]);
+    return oldestDueFirst
+      ? [...list].sort((a, b) => String(a.dueDate ?? '9999').localeCompare(String(b.dueDate ?? '9999')) || String(a.date ?? '').localeCompare(String(b.date ?? '')) || a.id.localeCompare(b.id))
+      : list;
+  }, [bills, searchTerm, heldOnly, isHeld, oldestDueFirst]);
 
   const [billLimit, setBillLimit] = useState(100);
   /**
@@ -551,6 +556,7 @@ export default function Purchases() {
             manualFilter
             searchPlaceholder={t('purchases.searchBills')}
             pageSize={billLimit}
+            initialSorting={oldestDueFirst ? [{ id: 'dueDate', desc: false }] : undefined}
             hidePaginationOnSinglePage
             columnScope="purchase-bills"
             columnLabel={t('purchases.bills2')}

@@ -75,7 +75,7 @@
   "noLastYear": "No figures for the same dates last year",
   "rateUsed": "Rates used: 1 {currency} = {rate} {base}",
   "ratesRange": "Rates used: 1 {currency} = {min}–{max} {base}",
-  "emptyBooks": "Nothing found in these books yet. Record an entry or choose a sample book.",
+  "emptyBooks": "Your books are empty",
   "recordFirstSale": "Record your first sale",
   "bringInData": "Bring in your data",
   "emptyFirstSub": "Record your first sale, or bring in your data from another program.",

@@ -64,6 +64,28 @@ test('Sales primary screen controls render the selected Hebrew language and RTL 
   assert.ok(screen.getByRole('columnheader', { name: 'יתרת לקוחות נטו' }));
 });
 
+test('list sort request puts the oldest due invoice and bill first', () => {
+  markComponentCollectionsLoaded('creditNotes', 'customers', 'invoices', 'payments');
+  markComponentCollectionsLoaded('bills', 'recurring', 'vendors');
+  useLedgerStore.setState({
+    invoices: [
+      { id: 'inv-newer', uid: 'u1', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Newer', number: '2', amountCents: 100, amountPaidCents: 0, date: '2026-02-01', dueDate: '2026-03-01', status: 'sent', currency: 'USD' },
+      { id: 'inv-older', uid: 'u1', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Older', number: '1', amountCents: 100, amountPaidCents: 0, date: '2026-01-01', dueDate: '2026-01-15', status: 'overdue', currency: 'USD' },
+    ],
+    bills: [
+      { id: 'bill-newer', uid: 'u1', workspaceId: 'component-workspace', vendorId: 'v1', vendorName: 'Newer', number: 'B2', amountCents: 100, amountPaidCents: 0, date: '2026-02-01', dueDate: '2026-03-01', status: 'unpaid', currency: 'USD' },
+      { id: 'bill-older', uid: 'u1', workspaceId: 'component-workspace', vendorId: 'v1', vendorName: 'Older', number: 'B1', amountCents: 100, amountPaidCents: 0, date: '2026-01-01', dueDate: '2026-01-15', status: 'overdue', currency: 'USD' },
+    ],
+  } as never);
+  useUIStore.setState({ listSortRequest: { tab: 'sales', columnId: 'dueDate', direction: 'asc', at: 1 } });
+  const { unmount } = render(<Sales />);
+  assert.deepEqual([...document.querySelectorAll('tr[id^="record-invoice-"]')].map(row => row.id), ['record-invoice-inv-older', 'record-invoice-inv-newer']);
+  unmount();
+  useUIStore.setState({ listSortRequest: { tab: 'purchases', columnId: 'dueDate', direction: 'asc', at: 2 } });
+  render(<Purchases />);
+  assert.deepEqual([...document.querySelectorAll('tr[id^="record-bill-"]')].map(row => row.id), ['record-bill-bill-older', 'record-bill-bill-newer']);
+});
+
 test('empty invoices offer a working first-invoice action', () => {
   markComponentCollectionsLoaded('creditNotes', 'customers', 'invoices', 'payments');
   render(<Sales />);

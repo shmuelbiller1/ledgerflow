@@ -143,7 +143,11 @@ export function urgentDocumentNeeds(output: FirstPageReportOutput | undefined, k
   if (late.length > 1) {
     const reported = output.metadata?.lateCents;
     const lateTotal = typeof reported === 'number' && Number.isFinite(reported) ? reported : late.reduce((sum, item) => sum + (item.lateCents ?? 0), 0);
-    const dueDates = late.map(item => item.dueDate).filter((date): date is string => Boolean(date)).sort();
+    const earliestDue = late.reduce<string | null>((earliest, item) => {
+      const due = item.dueDate;
+      if (typeof due !== 'string') return earliest;
+      return earliest === null || due < earliest ? due : earliest;
+    }, null);
     const group: FirstPageNeed = {
       id: kind === 'bill' ? 'late-bills' : 'late-invoices',
       kind: kind === 'bill' ? 'late-bills' : 'late-invoices',
@@ -151,7 +155,7 @@ export function urgentDocumentNeeds(output: FirstPageReportOutput | undefined, k
       amountCents: lateTotal,
       lateCents: lateTotal,
       daysLate: Math.max(...late.map(item => item.daysLate ?? 0)),
-      dueDate: dueDates[0] ?? null,
+      dueDate: earliestDue,
     };
     return [group, ...soon];
   }

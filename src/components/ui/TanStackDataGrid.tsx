@@ -66,6 +66,8 @@ export interface TanStackDataGridProps<TData extends object> {
   manualFilter?: boolean;
   /** How many rows match when the parent hands over only the first part of them. */
   matchingCount?: number;
+  /** A list opened with a chosen order, such as oldest due date first. */
+  initialSorting?: SortingState;
   /** Underlying total row count before filters; 0 triggers U-3 empty state (hides headers & tools). */
   totalCount?: number;
   /** Text direction inherited or overridden explicitly for RTL locales. */
@@ -137,6 +139,7 @@ export function TanStackDataGrid<TData extends object>({
   onSearchChange,
   manualFilter = false,
   matchingCount,
+  initialSorting,
   totalCount,
   dir,
   caption = uiWords.t('tanStackDataGrid.dataTable'),
@@ -176,7 +179,7 @@ export function TanStackDataGrid<TData extends object>({
   const listText = useArea(listsWords);
   const searchPlaceholder = prompt ?? listText('list.searchRecords');
   const columnNames = namedColumns ?? (columnLabel ? columns.map(c => typeof c.header === 'string' ? c.header : c.id ?? '') : undefined);
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [sorting, setSorting] = useState<SortingState>(() => initialSorting ?? []);
   /**
    * Pagination state, with the page size derived rather than copied: a screen that shows more rows ('Show
    * more bills') raises `pageSize`, and the reader must stay on a page that holds the rows just added. Copying

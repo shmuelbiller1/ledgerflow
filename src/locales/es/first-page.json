@@ -75,7 +75,7 @@
   "noLastYear": "Sin cifras para las mismas fechas del año pasado",
   "rateUsed": "Tipos usados: 1 {currency} = {rate} {base}",
   "ratesRange": "Tipos usados: 1 {currency} = {min}–{max} {base}",
-  "emptyBooks": "Todavía no se encontró nada en estos libros. Registra un asiento o elige un libro de muestra.",
+  "emptyBooks": "Tus libros están vacíos",
   "recordFirstSale": "Registra tu primera venta",
   "bringInData": "Trae tus datos",
   "emptyFirstSub": "Registra tu primera venta o trae tus datos de otro programa.",

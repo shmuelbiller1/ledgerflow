@@ -76,6 +76,8 @@ export default function Sales() {
   const language = useUIStore(s => s.language);
   const openRecord = useUIStore(s => s.openRecord);
   const clearFocusRecord = useUIStore(s => s.clearFocusRecord);
+  const listSortRequest = useUIStore(s => s.listSortRequest);
+  const oldestDueFirst = listSortRequest?.tab === 'sales' && listSortRequest.columnId === 'dueDate' && listSortRequest.direction === 'asc';
   const salesText = useCallback((key: string, fallback: string) => translateScreenString('sales', key, language, fallback), [language]);
   const user = useAuthStore(s => s.user);
   const invoices = useLedgerStore(s => s.invoices);
@@ -272,13 +274,15 @@ export default function Sales() {
 
   const filteredInvoices = useMemo(() => {
     const term = searchTerm.toLowerCase();
-    if (!term) return invoices;
-    return invoices.filter((i: Invoice) => {
+    const list = !term ? invoices : invoices.filter((i: Invoice) => {
       const customer = customers?.find(c => c.id === i.customerId);
       const searchStr = `${i.customerName || ''} ${i.number || ''} ${i.metadata ? JSON.stringify(i.metadata) : ''} ${i.tags?.join(' ') || ''} ${customer?.tags?.join(' ') || ''} ${customer?.metadata ? JSON.stringify(customer.metadata) : ''}`.toLowerCase();
       return searchStr.includes(term);
     });
-  }, [invoices, customers, searchTerm]);
+    return oldestDueFirst
+      ? [...list].sort((a, b) => String(a.dueDate ?? '9999').localeCompare(String(b.dueDate ?? '9999')) || String(a.date ?? '').localeCompare(String(b.date ?? '')) || a.id.localeCompare(b.id))
+      : list;
+  }, [invoices, customers, searchTerm, oldestDueFirst]);
 
   const decideApproval = useCallback(async (inv: Invoice, decision: 'approved' | 'rejected') => {
     let note: string | undefined;
@@ -553,6 +557,7 @@ export default function Sales() {
             manualFilter
             searchPlaceholder={salesText('search.invoices', 'Search invoices by customer or number...')}
             pageSize={100}
+            initialSorting={oldestDueFirst ? [{ id: 'dueDate', desc: false }] : undefined}
             hidePaginationOnSinglePage
             toolbarExtra={
               <ListSavedFiltersMenu

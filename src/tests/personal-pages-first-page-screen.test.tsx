@@ -7,6 +7,7 @@ import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
+import { useUIStore } from '../stores/useUIStore';
 import type { WhoDidWhat } from '../lib/whoDidWhat';
 import { firstPagePeriods } from '../areas/reports/domain/personalPages/firstPage';
 import { addDaysYMD } from '../lib/calendarDate';
@@ -21,6 +22,7 @@ const nextWeek = addDaysYMD(today, 3);
 const realFetch = globalThis.fetch;
 const authBefore = useAuthStore.getState();
 const ledgerBefore = useLedgerStore.getState();
+const uiBefore = useUIStore.getState();
 const money = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 const esc = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -29,6 +31,7 @@ afterEach(() => {
   window.history.pushState({}, '', '/');
   useAuthStore.setState(authBefore, true);
   useLedgerStore.setState(ledgerBefore, true);
+  useUIStore.setState({ activeTab: uiBefore.activeTab, activeReportTab: uiBefore.activeReportTab, focusRecord: null, newRecord: null, listSortRequest: null });
 });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -160,7 +163,7 @@ async function openFirstPage(): Promise<void> {
   render(<OwnPagesView />);
   fireEvent.click(screen.getByRole('button', { name: 'Open the first page' }));
   await waitFor(() => assert.ok(screen.getByTestId('first-page')));
-  await waitFor(() => assert.ok(screen.getByTestId('first-stand')));
+  await waitFor(() => assert.ok(screen.getByTestId('first-do')));
 }
 
 test('first page: two late bills are one group in Do this first, with the report lateCents and no repeated scope', async () => {
@@ -326,17 +329,22 @@ test('when nothing waits, the calm line stands once and Needs you adds no empty 
   assert.equal(screen.queryByTestId('first-needs'), null);
 });
 
-test('an empty book starts with Record your first sale or Bring in your data, not Open reports', async () => {
+test('an empty book says Your books are empty once, with its line and two buttons, and leaves out How you stand', async () => {
   setUp();
   stubReports({ emptyBook: true });
   await openFirstPage();
   const first = screen.getByTestId('first-do');
+  assert.match(first.textContent!, /Your books are empty/);
+  assert.match(first.textContent!, /Record your first sale, or bring in your data from another program\./);
   assert.match(first.textContent!, /Record your first sale/);
   assert.match(first.textContent!, /Bring in your data/);
   assert.doesNotMatch(first.textContent!, /Open reports/);
+  assert.equal(screen.getAllByText('Your books are empty').length, 1, 'the empty sentence is said once');
+  assert.doesNotMatch(screen.getByTestId('first-page').textContent!, /Nothing found in these books yet/);
   assert.ok(within(first).getByRole('button', { name: 'Record your first sale' }));
   assert.ok(within(first).getByRole('button', { name: 'Bring in your data' }));
-  assert.match(screen.getByTestId('first-stand').textContent!, /Nothing found in these books yet/);
+  assert.equal(screen.queryByTestId('first-stand'), null, 'How you stand is left out for an empty book');
+  assert.equal(screen.queryByText('How you stand'), null);
 });
 
 test('month-end says the month and year in words, not 2026-11', async () => {
@@ -364,6 +372,7 @@ test('signed in reads the reports once, asks no entry/invoice/bill collection an
   assert.ok(!needed.includes('transactions'), 'all entries are not loaded');
   assert.ok(!needed.includes('invoices'), 'all invoices are not loaded');
   assert.ok(!needed.includes('bills'), 'all bills are not loaded');
+  assert.ok(needed.includes('projects'), 'projects are asked for the Open projects button');
   act(() => {
     useDataNeedsStore.getState().markLoaded('accounts');
     useDataNeedsStore.getState().markLoaded('projects');
@@ -374,6 +383,35 @@ test('signed in reads the reports once, asks no entry/invoice/bill collection an
   fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
   await waitFor(() => assert.equal(asked.length, 14));
   assert.equal(asked.filter(item => item.url.includes('/who-did-what')).length, 2);
+});
+
+test('a guest presses both late buttons and lands on the normal sales and purchases lists, oldest due first', async () => {
+  startGuestDatabase();
+  try {
+    initializeGuestDatabase({ workspaces: { guest: { id: 'guest', name: 'old', currency: 'USD' } }, chartAccounts: {}, transactions: {}, dimensionNodes: {}, payments: {}, paymentAllocations: {} });
+    useAuthStore.setState({ user: null, isGuest: true, currentWorkspaceId: 'guest', workspaces: [{ id: 'guest', name: 'Complex sample', currency: 'USD', dimensions: [] }] } as never);
+    loadGuestSampleBook('complex');
+    globalThis.fetch = (async () => { throw new Error('a guest list must not call the server'); }) as typeof fetch;
+    render(<OwnPagesView />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the first page' }));
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Open unpaid bills' })), { timeout: 15000 });
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Open late invoices' })), { timeout: 15000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Open late invoices' }));
+    assert.equal(useUIStore.getState().activeTab, 'sales');
+    assert.equal(useUIStore.getState().listSortRequest?.tab, 'sales');
+    assert.equal(useUIStore.getState().listSortRequest?.columnId, 'dueDate');
+    assert.equal(useUIStore.getState().listSortRequest?.direction, 'asc');
+    assert.equal(screen.queryByText(/open-invoices/), null, 'the technical report name is not shown');
+    fireEvent.click(screen.getByRole('button', { name: 'Open unpaid bills' }));
+    assert.equal(useUIStore.getState().activeTab, 'purchases');
+    assert.equal(useUIStore.getState().listSortRequest?.tab, 'purchases');
+    assert.equal(useUIStore.getState().listSortRequest?.columnId, 'dueDate');
+    assert.equal(useUIStore.getState().listSortRequest?.direction, 'asc');
+    assert.equal(screen.queryByText(/open-bills/), null, 'the technical report name is not shown');
+    assert.equal(screen.queryByText(/This action needs a signed-in workspace/), null);
+  } finally {
+    endGuestDatabase();
+  }
 });
 
 test('the mark opens the feedback window, and one press goes back to My pages', async () => {
