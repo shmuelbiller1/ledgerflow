@@ -47,6 +47,7 @@ export default function CrmView() {
   const leads = useLedgerStore(s => s.leads);
   const customers = useLedgerStore(s => s.customers);
   const invoices = useLedgerStore(s => s.invoices);
+  const estimates = useLedgerStore(s => s.estimates);
   const nodes = useLedgerStore(s => s.dimensionNodes);
   const { loading } = useLedgerCollections('leads', 'deals', 'customers', 'estimates', 'invoices');
   const focus = useUIStore(s => s.focusRecord);
@@ -204,7 +205,7 @@ export default function CrmView() {
             </div>
           </div>
         )}
-        {tab === 'list' && !loading && <CrmList scoped={scoped} leads={leads} customers={customers} workspace={workspace} stages={stages} invoices={invoices} nodes={nodes} people={people} onOpenDeal={openDeal} onOpenLead={openLead} />}
+        {tab === 'list' && !loading && <CrmList scoped={scoped} leads={leads} customers={customers} workspace={workspace} stages={stages} invoices={invoices} estimates={estimates} nodes={nodes} people={people} onOpenDeal={openDeal} onOpenLead={openLead} />}
         {tab === 'today' && <CrmToday workspaceId={workspaceId} deals={scoped} leads={leads} canWrite={canWrite} onOpenDeal={openDeal} onOpenLead={openLead} />}
         {tab === 'forecast' && <CrmForecastView deals={scoped} stages={stages} workspace={workspace} />}
       </div>
@@ -229,12 +230,12 @@ export default function CrmView() {
 
 function CrmList(props: {
   scoped: Deal[]; leads: Lead[]; customers: Array<{ id: string; name: string }>; workspace: Record<string, unknown> | undefined; stages: CrmStage[];
-  invoices: Parameters<typeof paidReading>[1]; nodes: Array<{ id: string; dimensionId: string; description?: string }>;
+  invoices: Parameters<typeof paidReading>[1]; estimates: Parameters<typeof paidReading>[2]; nodes: Array<{ id: string; dimensionId: string; description?: string }>;
   people: CrmPerson[];
   onOpenDeal: (id: string) => void; onOpenLead: (id: string) => void;
 }) {
   const t = useArea(crmWords);
-  const { scoped, leads, customers, workspace, stages, invoices, nodes, people, onOpenDeal, onOpenLead } = props;
+  const { scoped, leads, customers, workspace, stages, invoices, estimates, nodes, people, onOpenDeal, onOpenLead } = props;
   const [kind, setKind] = useState<'deals' | 'leads'>('deals');
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState('');
@@ -275,7 +276,7 @@ function CrmList(props: {
                 deal,
                 party: customers.find(customer => customer.id === deal.customerId)?.name || lead?.name || '',
                 stage: stageTitle(stages.find(stage => stage.id === deal.stage) || { id: deal.stage }, t as never),
-                paid: paidReading(deal, invoices).paid,
+                paid: paidReading(deal, invoices, estimates).paid,
               };
             })}
             rowKey={row => row.deal.id}

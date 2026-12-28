@@ -15,12 +15,13 @@ export interface PaidInvoiceLike {
   metadata?: { convertedFromEstimateId?: unknown } & Record<string, unknown>;
 }
 
+const isGone = (row: { status?: string; deletedAt?: unknown }) => Boolean(row.deletedAt)
+  || ['void', 'cancelled', 'rejected', 'declined'].includes(String(row.status || '').toLowerCase());
+
 /** A linked invoice still counts only while it is open or paid and not deleted. */
 export function isLivePaidInvoice(invoice: PaidInvoiceLike | null | undefined): boolean {
-  if (!invoice || invoice.deletedAt) return false;
-  const status = String(invoice.status || '').toLowerCase();
-  if (status === 'void' || status === 'cancelled' || status === 'rejected') return false;
-  return isOpenInvoice(invoice) || status === 'paid';
+  if (!invoice || isGone(invoice)) return false;
+  return isOpenInvoice(invoice) || String(invoice.status || '').toLowerCase() === 'paid';
 }
 
 /** The live linked invoices and the money paid against them (server use). */
@@ -36,16 +37,28 @@ export function paidSummary(invoices: PaidInvoiceLike[]): { invoices: PaidInvoic
 
 export interface PaidReading { paid: boolean; byCurrency: Record<string, { invoicedCents: number; paidCents: number }> }
 
-/** "Paid" is read from invoices linked to the deal or made from its estimates; nothing writes a paid flag onto a deal. */
-export function paidReading(deal: Pick<{ invoiceIds?: string[]; estimateIds?: string[] }, 'invoiceIds' | 'estimateIds'>, invoices: PaidInvoiceLike[]): PaidReading {
+/**
+ * "Paid" is read from invoices linked to the deal or made from its estimates; nothing writes a paid flag onto a deal.
+ * While an invoice is still a draft, or an order is billed only in part (its estimate is not yet "converted"), the
+ * deal is not paid, however much of the rest came in.
+ */
+export function paidReading(
+  deal: Pick<{ invoiceIds?: string[]; estimateIds?: string[] }, 'invoiceIds' | 'estimateIds'>,
+  invoices: PaidInvoiceLike[],
+  estimateRows: Array<{ id?: string; status?: string; deletedAt?: unknown }> = [],
+): PaidReading {
+  let stillToBill = false;
+  const billed = new Set<string>();
   const byCurrency: Record<string, { invoicedCents: number; paidCents: number }> = {};
   const linked = new Set(deal.invoiceIds ?? []);
   const estimates = new Set((deal.estimateIds ?? []).map(String));
   for (const invoice of invoices) {
-    if (!isLivePaidInvoice(invoice)) continue;
+    if (isGone(invoice)) continue;
     const fromEstimate = String(invoice.metadata?.convertedFromEstimateId ?? '');
     const counts = (Boolean(invoice.id) && linked.has(String(invoice.id))) || (fromEstimate !== '' && estimates.has(fromEstimate));
     if (!counts) continue;
+    if (fromEstimate) billed.add(fromEstimate);
+    if (!isLivePaidInvoice(invoice)) { stillToBill = true; continue; }
     const currency = String(invoice.currency || '').toUpperCase();
     if (!currency) continue;
     const amount = Number(invoice.amountCents) || 0;
@@ -56,6 +69,7 @@ export function paidReading(deal: Pick<{ invoiceIds?: string[]; estimateIds?: st
     bucket.paidCents += paidCents;
     byCurrency[currency] = bucket;
   }
+  if (estimateRows.some(row => billed.has(String(row.id)) && estimates.has(String(row.id)) && !isGone(row) && String(row.status || '').toLowerCase() !== 'converted')) stillToBill = true;
   const buckets = Object.values(byCurrency);
-  return { paid: buckets.length > 0 && buckets.every(bucket => bucket.invoicedCents > 0 && bucket.paidCents >= bucket.invoicedCents), byCurrency };
+  return { paid: !stillToBill && buckets.length > 0 && buckets.every(bucket => bucket.invoicedCents > 0 && bucket.paidCents >= bucket.invoicedCents), byCurrency };
 }

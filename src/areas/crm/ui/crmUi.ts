@@ -12,7 +12,7 @@ export function stagesWithClosed(workspace: Record<string, unknown> | undefined)
 }
 
 export function stageTitle(stage: CrmStage, t: (id: string, values?: Record<string, string | number>) => string): string {
-  return stageLabel(stage, id => t(`stage${id.charAt(0).toUpperCase()}${id.slice(1)}`));
+  return stageLabel(stage, id => id === 'won' || id === 'lost' ? t(id) : t(`stage${id.charAt(0).toUpperCase()}${id.slice(1)}`));
 }
 
 export interface CrmPerson { uid: string; name: string; email?: string }

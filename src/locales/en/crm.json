@@ -49,6 +49,7 @@
   "fromMonth": "From month",
   "history": "History",
   "historyEmpty": "No history yet.",
+  "documentExists": "This deal already has {number}. Nothing new was made.",
   "invoiceMade": "Made draft invoice {number}",
   "invoices": "Invoices",
   "lead": "Lead",

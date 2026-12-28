@@ -51,7 +51,7 @@ function convertCommand(kind: ConvertKind, name: `crm.${string}`) {
       return {
         action: kind === 'estimate' ? 'CRM_ESTIMATE_MADE' : 'CRM_INVOICE_MADE',
         entityType: 'deals', entityId: result.dealId,
-        description: `${result.created ? `Made draft ${docName} ${id}` : `Returned ${docName} ${id}`} for deal ${result.dealId}${result.created ? '' : ' (already linked)'}`,
+        description: `${result.created ? 'Made draft' : 'Opened the existing'} ${docName} ${result.number || id} for ${result.customerName}`,
         details: { [kind === 'estimate' ? 'estimateId' : 'invoiceId']: id, customerId: result.customerId, customerName: result.customerName, customerCreated: result.customerCreated },
       };
     },

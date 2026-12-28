@@ -240,14 +240,14 @@ test('new review 1: a profile from an older program without the new key never de
   assert.deepEqual(seen.pages.map(p => p.name), ['Old', 'Made today']);
 });
 
-test('new review 2: removing the first report keeps the balance sheet as r2 without house, and takes removed r1 out of dependsOn', () => {
+test('new review 2: removing the first report keeps the balance sheet as r2 without shop, and takes removed r1 out of dependsOn', () => {
   setComponentWorkspace();
   const { newKey } = keys();
-  const choices: RecipeChoice[] = [{ id: 'house', name: 'House', values: ['main', 'side'], value: 'main' }];
+  const choices: RecipeChoice[] = [{ id: 'shop', name: 'Shop', values: ['main', 'side'], value: 'main' }];
   localStorage.setItem(newKey, JSON.stringify({ version: 2, pages: [recipe({
     id: 'page-one', name: 'One', choices,
     bricks: [
-      brick({ id: 'r1', report: 'profit-and-loss', listensTo: ['house'] }),
+      brick({ id: 'r1', report: 'profit-and-loss', listensTo: ['shop'] }),
       brick({ id: 'r2', report: 'balance-sheet', dependsOn: ['r1'] }),
       { id: 'n1', kind: 'number', dependsOn: ['r1'] },
     ],

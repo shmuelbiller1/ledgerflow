@@ -13,6 +13,7 @@ import { useArea } from '../../../locales/useArea';
 import { MoneyInput } from '../../../components/ui/MoneyInput';
 import RecordNotesPanel from '../../../components/common/RecordNotesPanel';
 import type { Deal, Lead } from '../model';
+import { changedFields, dealFormOf, followDeal, type DealForm } from './dealFormState';
 import { docStatusLabel, expectedText, memberIds, personLabel, stageTitle, stagesWithClosed, type CrmPerson } from './crmUi';
 
 interface Row { [key: string]: unknown }
@@ -23,9 +24,7 @@ interface Detail {
   history?: Row[];
   people?: CrmPerson[];
 }
-interface MadeDocument { kind: 'estimate' | 'invoice'; id: string; number: string; customerName: string; customerCreated: boolean }
-
-const sortedLabels = (labels: Record<string, string>) => Object.fromEntries(Object.entries(labels || {}).filter(([, value]) => Boolean(value)).sort(([a], [b]) => a.localeCompare(b)));
+interface MadeDocument { kind: 'estimate' | 'invoice'; id: string; number: string; customerName: string; customerCreated: boolean; existed: boolean }
 
 /** The deal page: details edited in place, labels, stage, conversion, notes, tasks, linked documents and history. */
 export default function DealPage({ dealId, onBack, canWrite }: { dealId: string; onBack: () => void; canWrite: boolean }) {
@@ -47,8 +46,8 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   const stages = useMemo(() => stagesWithClosed(workspace), [workspace]);
   const owners = useMemo(() => memberIds(workspace), [workspace]);
   const people = detail?.people || [];
-  const dimensions = useMemo(() => (Array.isArray(workspace?.dimensions) ? (workspace.dimensions as Array<Record<string, unknown>>) : []).filter(dim => typeof dim.id === 'string'), [workspace]);
-  const [form, setForm] = useState({ title: '', amountCents: 0, closeDate: '', ownerUid: '', stage: '', lostReason: '', leadId: '', customerId: '', labels: {} as Record<string, string> });
+  const dimensions = useMemo(() => (Array.isArray(workspace?.dimensions) ? (workspace.dimensions as Array<Record<string, unknown>>) : []).filter(dim => typeof dim.id === 'string' && nodes.some(node => node.dimensionId === dim.id && node.status !== 'archived')), [workspace, nodes]);
+  const [form, setForm] = useState<DealForm>({ title: '', amountCents: 0, closeDate: '', ownerUid: '', stage: '', lostReason: '', leadId: '', customerId: '', labels: {} });
 
   const fetchDetail = useCallback(async () => runCommand<Detail>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/crm/deals/${encodeURIComponent(dealId)}`, method: 'GET' }), [workspaceId, dealId]);
   const load = useCallback(async () => {
@@ -64,15 +63,15 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     return () => { active = false; };
   }, [fetchDetail, storeDeal?.updatedAt]);
 
+  // the deal can change while somebody types (a document was made, a colleague saved): see followDeal
+  const [opened, setOpened] = useState<Deal | null>(null);
+  const [formFor, setFormFor] = useState('');
   const formKey = `${deal?.id || ''}|${deal?.updatedAt || ''}`;
-  const [formFor, setFormFor] = useState(formKey);
   if (deal && formFor !== formKey) {
+    const next = opened && opened.id === deal.id ? followDeal(form, opened, deal) : { form: dealFormOf(deal), opened: deal };
     setFormFor(formKey);
-    setForm({
-      title: deal.title, amountCents: Number(deal.expectedAmountCents) || 0, closeDate: deal.expectedCloseDate,
-      ownerUid: deal.ownerUid, stage: deal.stage, lostReason: deal.lostReason || '', leadId: deal.leadId || '',
-      customerId: deal.customerId || '', labels: { ...(deal.labels || {}) },
-    });
+    setForm(next.form);
+    setOpened(next.opened);
   }
 
   if (!deal) {
@@ -84,18 +83,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     );
   }
 
-  const labelsText = JSON.stringify(sortedLabels(form.labels));
-  const savedText = JSON.stringify({
-    title: deal.title, amountCents: Number(deal.expectedAmountCents) || 0, closeDate: deal.expectedCloseDate,
-    ownerUid: deal.ownerUid, stage: deal.stage, lostReason: deal.lostReason || '', leadId: deal.leadId || '',
-    customerId: deal.customerId || '', labels: labelsText,
-  });
-  const formText = JSON.stringify({
-    title: form.title.trim(), amountCents: form.amountCents, closeDate: form.closeDate,
-    ownerUid: form.ownerUid, stage: form.stage, lostReason: form.stage === 'lost' ? form.lostReason.trim() : (deal.lostReason || ''),
-    leadId: form.leadId, customerId: form.customerId, labels: labelsText,
-  });
-  const dirty = savedText !== formText;
+  const dirty = changedFields(form, deal).length > 0;
 
   const save = async () => {
     if (!canWrite) return;
@@ -109,7 +97,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     try {
       const labels = Object.fromEntries(Object.entries(form.labels).filter(([, value]) => Boolean(value)));
       // `opened` carries the copy the screen showed, so a colleague's newer change is not put back unseen.
-      await runNamedCommand('crm.dealupdate', { id: deal.id, opened: deal, data: {
+      await runNamedCommand('crm.dealupdate', { id: deal.id, opened: opened ?? deal, data: {
         title, expectedAmountCents: cents, expectedCloseDate: form.closeDate, ownerUid: form.ownerUid,
         leadId: form.leadId || null, customerId: form.customerId || null, labels,
       } }, { workspaceId });
@@ -130,14 +118,15 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     }
     setBusy(kind);
     try {
-      const result = await runNamedCommand<{ estimateId?: string; invoiceId?: string; number?: string; customerName?: string; customerCreated?: boolean }>(
+      const result = await runNamedCommand<{ estimateId?: string; invoiceId?: string; number?: string; customerName?: string; customerCreated?: boolean; created?: boolean }>(
         kind === 'estimate' ? 'crm.dealestimate' : 'crm.dealinvoice', { dealId: deal.id }, { workspaceId },
       );
       const id = String(result.estimateId || result.invoiceId || '');
       const number = String(result.number || id);
       const customerName = String(result.customerName || deal.title);
-      setMade({ kind, id, number, customerName, customerCreated: Boolean(result.customerCreated) });
-      const documentLine = `${kind === 'estimate' ? t('estimateMade', { number }) : t('invoiceMade', { number })} · ${result.customerCreated ? t('customerMade', { name: customerName }) : t('customerUsed', { name: customerName })}`;
+      const existed = result.created === false;
+      setMade({ kind, id, number, customerName, customerCreated: Boolean(result.customerCreated), existed });
+      const documentLine = `${existed ? t('documentExists', { number }) : kind === 'estimate' ? t('estimateMade', { number }) : t('invoiceMade', { number })} · ${result.customerCreated ? t('customerMade', { name: customerName }) : t('customerUsed', { name: customerName })}`;
       toast.success(documentLine);
       await load();
     } catch (error) { toast.error(error instanceof Error ? error.message : String(error)); } finally { setBusy(''); }
@@ -197,7 +186,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
             </label>
           </div>
           {form.stage === 'lost' && <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lostReason')}<input className="input-field text-sm" maxLength={500} value={form.lostReason} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, lostReason: event.target.value }))} /></label>}
-          <fieldset className="flex flex-wrap gap-3">
+          {dimensions.length > 0 && <fieldset className="flex flex-wrap gap-3">
             <legend className="text-xs text-[var(--muted)]">{t('otherLabels')}</legend>
             {dimensions.map(dim => {
               const axisId = String(dim.id);
@@ -212,7 +201,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
                 </label>
               );
             })}
-          </fieldset>
+          </fieldset>}
           {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
           {canWrite && (
             <div className="flex flex-wrap gap-2">
@@ -223,7 +212,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
           )}
           {made && (
             <p role="status" className="text-xs text-[var(--muted)]">
-              {made.kind === 'estimate' ? t('estimateMade', { number: made.number }) : t('invoiceMade', { number: made.number })}
+              {made.existed ? t('documentExists', { number: made.number }) : made.kind === 'estimate' ? t('estimateMade', { number: made.number }) : t('invoiceMade', { number: made.number })}
               {' · '}{made.customerCreated ? t('customerMade', { name: made.customerName }) : t('customerUsed', { name: made.customerName })}
               {' · '}
               <button type="button" className="link-affordance" onClick={() => openLinked(made.kind, made.id)}>{t('openDocument')}</button>
@@ -264,7 +253,6 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
           )}
         </section>
         <section aria-label={t('notes')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-sm">
-          <h2 className="font-semibold">{t('notes')}</h2>
           <RecordNotesPanel entityType="deal" entityId={deal.id} entityName={deal.title} metadata={deal.metadata} canEdit={canWrite}
             onSaveNotes={async metadata => {
               try { await runNamedCommand('crm.dealupdate', { id: deal.id, data: { metadata } }, { workspaceId }); await load(); return true; }
@@ -277,7 +265,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
             <ul className="space-y-1">
               {(detail?.history ?? []).slice(0, 30).map(row => (
                 <li key={`${String(row.id || row.action || 'row')}-${String(row.timestamp || row.createdAt || '')}-${String(row.description || '').slice(0, 40)}`} className="text-xs">
-                  <span className="text-[var(--text)]"><bdi>{String(row.description || row.action || '')}</bdi></span>
+                  <span className="text-[var(--text)]"><bdi>{String(row.description || (row.details as Row | undefined)?.description || row.action || '')}</bdi></span>
                   <span className="text-[var(--muted)]"> · {formatDate(String(row.timestamp || row.createdAt || getLocalDateISO()).slice(0, 10))}</span>
                 </li>
               ))}

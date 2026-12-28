@@ -54,6 +54,13 @@ async function peopleOf(workspace: Row): Promise<PersonRow[]> {
   });
 }
 
+/** Invoices made from these estimates (whole or parts of an order), also when another screen made them. */
+async function invoicesFromEstimates(workspaceId: string, estimateIds: string[]): Promise<Row[]> {
+  const found = await Promise.all([...new Set(estimateIds.filter(Boolean))].map(id => getDb().collection('invoices')
+    .where('workspaceId', '==', workspaceId).where('metadata.convertedFromEstimateId', '==', id).get()));
+  return found.flatMap(snapshot => snapshot.docs.map(doc => ({ ...(doc.data() as Row), id: doc.id })));
+}
+
 async function rowsByIds(collection: string, workspaceId: string, ids: string[]): Promise<Row[]> {
   const unique = [...new Set(ids.filter(Boolean))];
   if (unique.length === 0) return [];
@@ -111,21 +118,20 @@ crmRouter.get('/deals/:dealId', async (req, res) => {
       ? visibleDeals([{ ...dealData, id: dealId } as unknown as Deal], scope)[0]
       : undefined;
     if (!deal) return res.status(404).json({ status: 'error', message: 'That deal is not in this workspace.', code: 'NOT_FOUND' });
-    const [leadRows, linkedEstimates, allInvoices, taskRows, people] = await Promise.all([
+    const [leadRows, linkedEstimates, linkedInvoices, taskRows, people] = await Promise.all([
       deal.leadId ? rowsByIds('leads', workspaceId, [deal.leadId]) : Promise.resolve([]),
       rowsByIds('estimates', workspaceId, deal.estimateIds ?? []),
-      rowsOf('invoices', workspaceId),
+      // Only the deal's own invoices and those made from its estimates, never the whole book.
+      Promise.all([
+        rowsByIds('invoices', workspaceId, deal.invoiceIds ?? []),
+        invoicesFromEstimates(workspaceId, deal.estimateIds ?? []),
+      ]).then(([linked, made]) => [...new Map([...linked, ...made].map(row => [String(row.id), row])).values()]),
       // The deal's own task rows only: indexed by the record they point at.
       getDb().collection('documents').where('workspaceId', '==', workspaceId).where('kind', '==', 'task')
         .where('record.type', '==', 'deal').where('record.id', '==', deal.id).get()
         .then(snapshot => snapshot.docs.map(doc => ({ ...(doc.data() as Row), id: doc.id }))),
       peopleOf(workspace),
     ]);
-    // The deal reads the invoices linked to it and the invoices made from its estimates (whole or
-    // parts of an order), even when they were made on another screen.
-    const estimateIdSet = new Set((deal.estimateIds ?? []).map(String));
-    const linkedInvoices = allInvoices.filter(row => (deal.invoiceIds ?? []).includes(String(row.id))
-      || estimateIdSet.has(String((row.metadata as Row | undefined)?.convertedFromEstimateId || '')));
     const linkedIds = [...(deal.estimateIds ?? []), ...(deal.invoiceIds ?? []), ...linkedInvoices.map(row => String(row.id))];
     const historyIds = [...new Set([deal.id, ...linkedIds])];
     // The audit trail is searched by entity id rather than read whole.
@@ -142,7 +148,7 @@ crmRouter.get('/deals/:dealId', async (req, res) => {
     res.json({
       status: 'success', deal,
       lead: leadRows[0] || null,
-      estimates: linkedEstimates, invoices: linkedInvoices, ...paidReading(deal, linkedInvoices),
+      estimates: linkedEstimates, invoices: linkedInvoices, ...paidReading(deal, linkedInvoices, linkedEstimates),
       tasks: taskRows, history: sortedHistory, people,
       notes: (deal.metadata as Row | undefined)?.recordNotes || [],
     });

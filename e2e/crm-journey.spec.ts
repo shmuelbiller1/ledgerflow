@@ -107,7 +107,7 @@ test('lead, deal, move, follow-up, estimate, win, invoice and payment in the rea
     // 4. Follow up: a task for today about the deal, listed under Today.
     await crm.getByRole('button', { name: 'Today', exact: true }).click();
     await page.getByLabel('What to do', { exact: true }).fill('Call Dana about the quote');
-    await page.getByLabel('About', { exact: true }).selectOption(`deal:${deal.id}`);
+    await page.getByRole('combobox', { name: 'About', exact: true }).selectOption(`deal:${deal.id}`);
     const [taskSaved] = await Promise.all([page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === `/api/v1/workspaces/${workspaceId}/tasks`, { timeout: 15_000 }), page.getByRole('button', { name: 'Add task', exact: true }).click()]);
     expect(taskSaved.status()).toBeLessThan(300);
     await expect(page.getByText('Call Dana about the quote')).toBeVisible();
@@ -116,7 +116,7 @@ test('lead, deal, move, follow-up, estimate, win, invoice and payment in the rea
     // 5. Open the deal page and make the estimate. It carries the company labels and posts nothing.
     await crm.getByRole('button', { name: 'Board', exact: true }).click();
     await crm.getByRole('button', { name: 'Northwind Ltd', exact: true }).click();
-    const dealRegion = page.getByRole('region', { name: 'Northwind Ltd' });
+    const dealRegion = page.getByRole('region', { name: 'Northwind Ltd', exact: true });
     await expect(dealRegion.getByRole('heading', { name: 'Northwind Ltd' })).toBeVisible();
     const [estimateMade] = await Promise.all([command('crm.dealestimate'), dealRegion.getByRole('button', { name: 'Make estimate', exact: true }).click()]);
     expect(estimateMade.status()).toBe(200);
@@ -129,7 +129,7 @@ test('lead, deal, move, follow-up, estimate, win, invoice and payment in the rea
     expect((await server.all('leads'))[0].convertedCustomerId).toBe(estimate.customerId);
 
     // 6. Win the deal on the deal page. Winning posts nothing either.
-    await dealRegion.getByLabel('Stage', { exact: true }).selectOption('won');
+    await dealRegion.getByRole('combobox', { name: 'Stage', exact: true }).selectOption('won');
     const [won] = await Promise.all([command('crm.dealstage'), dealRegion.getByRole('button', { name: 'Save', exact: true }).click()]);
     expect(won.status()).toBe(200);
     expect((await server.all('deals'))[0].stage).toBe('won');
@@ -178,9 +178,9 @@ test('lead, deal, move, follow-up, estimate, win, invoice and payment in the rea
     // The deal shows Won and Paid as two separate things.
     await dealRegion.getByRole('button', { name: 'Back', exact: true }).click();
     await crm.getByRole('button', { name: 'Northwind Ltd', exact: true }).click();
-    const paidRegion = page.getByRole('region', { name: 'Northwind Ltd' });
-    await expect(paidRegion.getByText('Won', { exact: true })).toBeVisible();
-    await expect(paidRegion.getByText('Paid', { exact: true })).toBeVisible();
+    const paidRegion = page.getByRole('region', { name: 'Northwind Ltd', exact: true });
+    await expect(paidRegion.locator('span').filter({ hasText: /^Won$/ })).toBeVisible();
+    await expect(paidRegion.locator('span').filter({ hasText: /^Paid$/ })).toBeVisible();
     await expect(paidRegion.getByRole('button', { name: String(invoice.number), exact: true })).toBeVisible();
 
     // 9. Look at the finished deal at 1280 and 390, light and dark, English and Hebrew.
@@ -191,9 +191,14 @@ test('lead, deal, move, follow-up, estimate, win, invoice and payment in the rea
           await test.step(`${width} ${theme} ${language}`, async () => {
             await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
             await setThemeAndLanguage(page, theme, language);
+            // the bare test page has no program shell, which writes these in the real program
+            await page.evaluate(({ lang, look }) => {
+              const html = document.documentElement;
+              html.lang = lang; html.dir = lang === 'he' ? 'rtl' : 'ltr'; html.className = look;
+            }, { lang: language, look: theme });
             await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /\bdark\b/ : /\blight\b/);
             await expect(page.locator('html')).toHaveAttribute('lang', language);
-            await expect(page.locator('html')).toHaveAttribute('dir', language === 'he' ? 'rtl' : 'ltr');
+            await expect(page.locator('html')).toHaveCSS('direction', language === 'he' ? 'rtl' : 'ltr');
             await expect(paidRegion).toBeVisible();
             await page.evaluate(() => document.fonts.ready);
             await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);

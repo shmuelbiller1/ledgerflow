@@ -49,6 +49,7 @@
   "fromMonth": "Desde mes",
   "history": "Historial",
   "historyEmpty": "Aún no hay historial.",
+  "documentExists": "Esta oportunidad ya tiene {number}. No se creó nada nuevo.",
   "invoiceMade": "Factura borrador creada {number}",
   "invoices": "Facturas",
   "lead": "Cliente potencial",

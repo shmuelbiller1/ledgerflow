@@ -192,8 +192,11 @@ async function liveInvoicesNamingEstimates(
 ): Promise<Array<Record<string, unknown> & { id: string }>> {
   const estimates = new Set(estimateIds);
   if (estimates.size === 0) return [];
-  const snapshot = await tx.get(ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId));
-  const live: Array<Record<string, unknown> & { id: string }> = snapshot.docs.flatMap((doc): Array<Record<string, unknown> & { id: string }> => {
+  const found = [];
+  for (const estimateId of estimates) {
+    found.push(...(await tx.get(ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).where('metadata.convertedFromEstimateId', '==', estimateId))).docs);
+  }
+  const live: Array<Record<string, unknown> & { id: string }> = found.flatMap((doc): Array<Record<string, unknown> & { id: string }> => {
     const data = doc.data() as Record<string, unknown> | undefined;
     if (!data || !liveDocument(data)) return [];
     const from = String((data.metadata as Record<string, unknown> | undefined)?.convertedFromEstimateId || '');

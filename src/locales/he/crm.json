@@ -49,6 +49,7 @@
   "fromMonth": "מחודש",
   "history": "היסטוריה",
   "historyEmpty": "אין עדיין היסטוריה.",
+  "documentExists": "לעסקה הזאת כבר יש {number}. לא נוצר דבר חדש.",
   "invoiceMade": "נוצרה חשבונית בטיוטה {number}",
   "invoices": "חשבוניות",
   "lead": "ליד",

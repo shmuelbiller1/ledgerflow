@@ -537,7 +537,7 @@ export const paymentLedgerReport = defineReport({
           baseSettledCents: settled,
           realizedFxCents: fx,
         },
-        ...(r.documentId ? { drilldown: { kind: 'document', targetId: r.documentId } } : {}),
+        ...(r.documentId ? { drilldown: { kind: 'document', targetId: r.documentId, ...(r.documentType === 'invoice' || r.documentType === 'bill' ? { recordType: r.documentType } : {}) } } : {}),
       };
     });
 

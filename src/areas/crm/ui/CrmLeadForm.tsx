@@ -16,7 +16,6 @@ export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { 
   const workspaceId = String(useAuthStore(s => s.currentWorkspaceId) || '');
   useLedgerCollections('leads');
   const existing = useLedgerStore(s => s.leads.find(lead => lead.id === leadId));
-  const opened = existing;
   const [draft, setDraft] = useState(() => ({
     name: existing?.name || '', companyName: existing?.companyName || '', email: existing?.email || '',
     phone: existing?.phone || '', taxNumber: existing?.taxNumber || '', source: existing?.source || '', notes: existing?.notes || '',
@@ -36,8 +35,10 @@ export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { 
         name, companyName: draft.companyName.trim(), email: draft.email.trim(), phone: draft.phone.trim(),
         taxNumber: draft.taxNumber.trim(), source: draft.source.trim(), notes: draft.notes.trim(),
       };
-      const result = leadId
-        ? await runNamedCommand<{ lead: Lead; warnings?: LeadWarning[] }>('crm.leadupdate', { id: leadId, data, ...(opened ? { opened } : {}) }, { workspaceId })
+      // `saved` is the lead as this form last read or wrote it: a second Save changes that lead and never makes a second one
+      const id = leadId || saved?.id;
+      const result = id
+        ? await runNamedCommand<{ lead: Lead; warnings?: LeadWarning[] }>('crm.leadupdate', { id, data, ...(saved ? { opened: saved } : {}) }, { workspaceId })
         : await runNamedCommand<{ lead: Lead; warnings?: LeadWarning[] }>('crm.leadcreate', { lead: data }, { workspaceId });
       setSaved(result.lead);
       setWarnings(result.warnings || []);
