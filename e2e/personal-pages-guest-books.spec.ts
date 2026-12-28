@@ -27,6 +27,8 @@ const LANGUAGES = ['en', 'he'] as const;
 async function expectNothingBroken(page: import('@playwright/test').Page, requireParts = false) {
   const main = page.locator('#main-content');
   await expect(main).toBeVisible({ timeout: 30_000 });
+  // While a page or report loads, its loading picture fades out over the finished page: measure only after it is gone.
+  await expect(main.locator('[data-report-skeleton]')).toHaveCount(0, { timeout: 30_000 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, 'no sideways page scroll').toBeLessThanOrEqual(1);
   expect(await scrollBoxProblems(page.locator('#main-content')), 'no scroll box sticks out').toEqual([]);
@@ -41,6 +43,8 @@ async function expectNothingBroken(page: import('@playwright/test').Page, requir
     const top = Math.max(0, rootRect.top), bottom = Math.min(innerHeight, rootRect.bottom);
     const pinned = (node: Element | null) => { for (let cur = node; cur && cur !== root; cur = cur.parentElement) { const pos = getComputedStyle(cur).position; if (pos === 'fixed' || pos === 'sticky') return true; } return false; };
     for (const el of Array.from(root.querySelectorAll<HTMLElement>('button, select, a[href]'))) {
+      // A control inside a closed picker has a place but is not drawn, so nothing can cover it.
+      if (!el.checkVisibility()) continue;
       const rect = el.getBoundingClientRect();
       if (rect.width < 2 || rect.height < 2) continue;
       // Only controls fully on screen and not clipped by the content area or a fixed/sticky bar.
@@ -70,9 +74,9 @@ for (const kind of BOOKS) {
         const pageErrors: string[] = [];
         page.on('pageerror', error => pageErrors.push(String(error)));
         await page.goto('/?report=my-pages#reports');
-        await expectNothingBroken(page);
         const offer = page.locator('[data-testid="guest-sample-offer"]');
         await expect(offer).toBeVisible({ timeout: 30_000 });
+        await expectNothingBroken(page);
         await offer.locator('button').click();
         await page.locator('.btn-primary').filter({ hasNot: page.locator('[disabled]') }).first().click();
         await expectNothingBroken(page, true);
