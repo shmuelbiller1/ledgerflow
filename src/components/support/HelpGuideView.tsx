@@ -308,10 +308,10 @@ export default function HelpGuideView() {
                       <span className="font-semibold">{howToCategoryLabel(article.category, howToLang)}</span>
                       <span className="font-mono">{article.screenId}</span>
                     </div>
-                    <h3 className="font-bold text-sm text-[var(--text)]">{localized({ en: article.titleEn, he: article.titleHe }, howToLang)}</h3>
-                    <p className="text-xs text-[var(--muted)]">{localized({ en: article.summaryEn, he: article.summaryHe }, howToLang)}</p>
+                    <h3 className="font-bold text-sm text-[var(--text)]">{localized({ en: article.titleEn, he: article.titleHe, ...(article.titleEs ? { es: article.titleEs } : {}) }, howToLang)}</h3>
+                    <p className="text-xs text-[var(--muted)]">{localized({ en: article.summaryEn, he: article.summaryHe, ...(article.summaryEs ? { es: article.summaryEs } : {}) }, howToLang)}</p>
                     <ol className="list-decimal pl-5 space-y-1 text-xs text-[var(--text)]">
-                      {localized({ en: article.stepsEn, he: article.stepsHe }, howToLang).map(st => <li key={st}>{st}</li>)}
+                      {localized({ en: article.stepsEn, he: article.stepsHe, ...(article.stepsEs ? { es: article.stepsEs } : {}) }, howToLang).map(st => <li key={st}>{st}</li>)}
                     </ol>
                   </div>
                   <button

@@ -1638,6 +1638,10 @@
       "path": "/api/v1/workspaces/:workspaceId/chart-accounts/merge/preview"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/connect-ai/events"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/connected-apps"
     },
@@ -23463,6 +23467,28 @@
         "middleware": [
           "authenticate",
           "requireWorkspaceRole(LEDGER_WRITER_ROLES)"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:app.post '/api/v1/workspaces/:workspaceId/connect-ai/events'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "app.post '/api/v1/workspaces/:workspaceId/connect-ai/events'",
+      "fingerprint": "24c812e05e793037f312358a0307dc1f753b00cd842231c1ac71ce1715fbabc3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/connect-ai/events'",
+        "middleware": [
+          "authenticate",
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer'])"
         ],
         "guardCallCandidates": [
           "requireWorkspaceRole"

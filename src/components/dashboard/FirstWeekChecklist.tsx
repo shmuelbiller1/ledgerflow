@@ -24,6 +24,7 @@ import { directionOf, useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import ExpandableSection from '../ui/ExpandableSection';
 import OpeningBalancesSetup from '../onboarding/OpeningBalancesSetup';
 import StartHerePanel from './StartHerePanel';
+import { ConnectAiLine } from '../../areas/connect-ai/ui/ConnectAiPrompt';
 
 const CARD = 'min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]';
 
@@ -140,6 +141,7 @@ export default function FirstWeekChecklist() {
               </li>
             ))}
           </ol>}
+          <ConnectAiLine />
           <button type="button" onClick={() => goToPage({ tab: 'help' })} className="btn-quiet mt-2 min-h-11">{t('firstWeek.moreHelp')}</button>
         </div>
       </ExpandableSection>

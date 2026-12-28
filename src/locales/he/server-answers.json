@@ -3249,5 +3249,6 @@
   "quickBooks.connectionNoCompanyOrToken": "לחיבור QuickBooks אין חברה או אסימון; התחבר מחדש ל-QuickBooks.",
   "quickBooks.browserBindingMissing": "לא ניתן היה לקשר את ההתחברות ל-QuickBooks לדפדפן הזה. התחל את החיבור מחדש מהאפליקציה.",
   "quickBooks.linkExpiredOrOtherBrowser": "תוקף קישור ההתחברות ל-QuickBooks פג, הוא כבר היה בשימוש, או שהוא שייך לדפדפן אחר. התחל את החיבור מחדש מהאפליקציה.",
-  "quickBooks.connectionIdentityMismatch": "חיבור QuickBooks הזה מיועד לחברה אחרת. נתק אותו לפני חיבור חברה אחרת."
+  "quickBooks.connectionIdentityMismatch": "חיבור QuickBooks הזה מיועד לחברה אחרת. נתק אותו לפני חיבור חברה אחרת.",
+  "connectAi.invalidStage": "שלב אירוע לא תקין"
 }

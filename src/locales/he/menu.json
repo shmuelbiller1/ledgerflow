@@ -231,6 +231,8 @@
   "registry.rule.label": "בינה מלאכותית",
   "registry.developer.label": "מפתחים",
   "registry.developer.searchWords": "חיבור עוזר, אפליקציות מחוברות, מפתח חיבור, לבטל גישה, לנתק",
+  "registry.connect-ai.label": "חיבור ה-AI שלכם",
+  "registry.connect-ai.searchWords": "AI, Claude, ChatGPT, עוזר, רובוט, חיבור, עוזר חכם, בינה מלאכותית",
   "registry.import.label": "ייבוא נתונים",
   "registry.emails.label": "מיילים ותזכורות",
   "registry.branding.label": "מיתוג ומסמכים",

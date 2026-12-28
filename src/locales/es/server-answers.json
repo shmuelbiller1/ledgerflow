@@ -3249,5 +3249,6 @@
   "quickBooks.connectionNoCompanyOrToken": "La conexión de QuickBooks no tiene empresa ni token; vuelve a conectar QuickBooks",
   "quickBooks.browserBindingMissing": "No se pudo vincular el inicio de sesión de QuickBooks con este navegador. Inicia la conexión de nuevo desde la aplicación",
   "quickBooks.linkExpiredOrOtherBrowser": "El enlace de inicio de sesión de QuickBooks ha caducado, ya se usó o pertenece a otro navegador. Inicia la conexión de nuevo desde la aplicación",
-  "quickBooks.connectionIdentityMismatch": "Esta conexión de QuickBooks es para otra empresa. Desconéctala antes de conectar una empresa diferente"
+  "quickBooks.connectionIdentityMismatch": "Esta conexión de QuickBooks es para otra empresa. Desconéctala antes de conectar una empresa diferente",
+  "connectAi.invalidStage": "Etapa de evento no válida"
 }

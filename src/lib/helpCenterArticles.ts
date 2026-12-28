@@ -27,8 +27,12 @@ export interface HowToArticle {
   summaryHe: string;
   stepsEn: readonly string[];
   stepsHe: readonly string[];
+  titleEs?: string;
+  summaryEs?: string;
+  stepsEs?: readonly string[];
   limitNoteEn?: string;
   limitNoteHe?: string;
+  limitNoteEs?: string;
 }
 
 /**
@@ -633,7 +637,7 @@ export const HOW_TO_ARTICLES: readonly HowToArticle[] = [
   {
     id: 'howto-23-connect-assistant',
     screenId: 'copilot',
-    target: { tab: 'settings', sub: 'developer' },
+    target: { tab: 'settings', sub: 'connect-ai' },
     category: 'Assistant',
     titleEn: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.titleEn'].en,
     titleHe: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.titleEn'].he,
@@ -653,8 +657,18 @@ export const HOW_TO_ARTICLES: readonly HowToArticle[] = [
       helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.4'].he,
       helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.5'].he,
     ],
+    titleEs: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.titleEn'].es,
+    summaryEs: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.summaryEn'].es,
+    stepsEs: [
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.1'].es,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.2'].es,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.3'].es,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.4'].es,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.5'].es,
+    ],
     limitNoteEn: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.limitNoteEn'].en,
     limitNoteHe: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.limitNoteEn'].he,
+    limitNoteEs: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.limitNoteEn'].es,
   },
 ];
 
@@ -715,14 +729,18 @@ export function searchHowToArticles(
     const haystack = [
       article.titleEn,
       article.titleHe,
+      article.titleEs || '',
       article.summaryEn,
       article.summaryHe,
+      article.summaryEs || '',
       article.category,
       article.screenId,
       article.limitNoteEn || '',
       article.limitNoteHe || '',
+      article.limitNoteEs || '',
       ...article.stepsEn,
       ...article.stepsHe,
+      ...(article.stepsEs || []),
     ]
       .join(' ')
       .toLocaleLowerCase();

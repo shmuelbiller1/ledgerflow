@@ -18,6 +18,7 @@ import type { ServerContext } from '../http/serverKit';
 import { requireWorkspaceRole } from './workspaceRoutes';
 import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { getDb } from '../db/firestore';
+import { recordConnectAiEvent } from '../../areas/connect-ai/server/funnel';
 import {
   AgentGrantRefused, agentConsentSchema, agentGrantContext, consentAgentGrant, createAgentAuthenticate,
   exchangeAgentGrantCode, listAgentGrants, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
@@ -425,6 +426,18 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     const made = await createConnectionKey(db, String(req.params.workspaceId), { uid: user.uid, aal: user.aal, ...(user.email ? { email: user.email } : {}) }, parsed.data.connectionKey);
     res.status(201).json({ status: 'success', ...made });
   };
+
+  // ── Anonymous funnel counts for the plain-language Connect your AI page ──────────────────────
+  app.post('/api/v1/workspaces/:workspaceId/connect-ai/events', authenticate, requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const parsed = z.object({ stage: z.enum(['seen', 'started', 'finished']) }).strict().safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ status: 'error', code: 'INVALID_INPUT', message: 'Invalid event stage' });
+      const user = requestUser(req);
+      await recordConnectAiEvent(db, String(req.params.workspaceId), user.uid, parsed.data.stage);
+      res.json({ status: 'success' });
+    } catch (error) { sendSettingsError(res, error); }
+  });
 
   // ── Owner consent and revocation inside existing settings ────────────────────────────────────
   app.get('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {

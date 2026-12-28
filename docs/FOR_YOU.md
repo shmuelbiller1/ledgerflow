@@ -14,6 +14,10 @@ removed from this list.
 
 Last updated: 2026-12-28 (CRM plan questions added).
 
+## 28 Dec — Connect your AI page: which app steps may be named
+
+- [ ] **ChatGPT and other assistants.** Claude Code and Claude on the web are the only assistants tested by hand (see E09 above). The new **Settings → Connect your AI** page, setup step and help article name Claude in the per-app steps and give a generic path for another assistant; the question still says Claude, ChatGPT or another assistant. Do you want us to add ChatGPT steps after a live check by hand, and update them whenever the app changes? **Safe default used now:** name only Claude in the written steps, mark Claude as checked by hand, and keep the other assistant generic until someone checks it on the day.
+
 ## 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md)
 
 - [ ] **One company per person:** today LedgerFlow limits assistants to one company (`assistantWorldScope`), but no per-person company limit exists. The CRM uses **one central company filter on the deals' company label** and enforces the existing assistant scope now. It is designed so a per-person company limit can be added later without a rewrite. Should a person limited to one company (a partner, an outside accountant, an auditor) use a per-person company label limit saved on the membership, or separate books? **Safe default used now:** keep the one central filter and do not build a new per-person limit in the CRM pull request.

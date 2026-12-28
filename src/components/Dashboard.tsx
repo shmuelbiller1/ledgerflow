@@ -18,6 +18,7 @@ import { ScreenDataNotice } from './ui/ScreenDataNotice';
 import SavedViewsBar from './ui/SavedViewsBar';
 import DashboardWidgets from './dashboard/DashboardWidgets';
 import FirstWeekChecklist from './dashboard/FirstWeekChecklist';
+import { ConnectAiCard } from '../areas/connect-ai/ui/ConnectAiPrompt';
 import ExpandableSection from './ui/ExpandableSection';
 
 import { useShallow } from 'zustand/react/shallow';
@@ -128,6 +129,7 @@ export default function Dashboard() {
       {isGuest
         ? <ExpandableSection title={dashText('dashboard.guide.title', 'First-hour bookkeeping guide')}><FirstHourGuide /></ExpandableSection>
         : <FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} />}
+      {!isGuest && <ConnectAiCard />}
       <DashboardWidgets viewsBar={<SavedViewsBar />}>
         <SinceLastVisitCard />
         <NeedsAttentionCard />
