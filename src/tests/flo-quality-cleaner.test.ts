@@ -33,6 +33,18 @@ test('places the books’ own records first, then patterns, in English', () => {
   }
 });
 
+test('does not mask a book name that is only a common English word', () => {
+  const cleaned = cleanTrace({
+    text: { question: 'The invoice from Acme Ltd is the one to check.' },
+    books: { customers: ['The', 'Acme Ltd'] },
+  });
+  assert.match(cleaned.text, /The/, 'a common word at the start is left alone');
+  assert.match(cleaned.text, /the one/, 'a common word in the sentence is left alone');
+  assert.ok(!cleaned.text.includes('Acme Ltd'));
+  assert.match(cleaned.text, /\[CUSTOMER_1\]/);
+  assert.deepEqual(cleaned.placeholdersByType, { CUSTOMER: 1 }, 'only the real name is masked');
+});
+
 test('keeps one placeholder per distinct value inside a trace, so arithmetic stays readable', () => {
   const cleaned = cleanTrace({
     text: { answer: 'Office costs rose: 1,800.00 - 800.00 = 1,000.00, then 1,800.00 again.' },
