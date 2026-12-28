@@ -257,6 +257,8 @@ export interface CloudDocument {
   mimeType: string;
   sizeBytes: number;
   linkedTransactionId?: string; linkedCollection?: string; linkedId?: string;
+  /** Server-written: a PDF with `/Encrypt`, kept with a warning the browser only shows. */
+  pdfLocked?: boolean;
   source?: string; deleteAfter?: string | null;
   tags?: string[]; metadata?: EntityMetadata;
   createdAt: string;

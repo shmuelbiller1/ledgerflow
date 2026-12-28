@@ -13,6 +13,7 @@ interface AttachmentMetadataRow {
   linkedId: string | null;
   fileName: string | null;
   createdAt: string | null;
+  pdfLocked?: boolean | string | null;
 }
 
 function workspaceRows<T extends Record<string, unknown>>(
@@ -36,7 +37,7 @@ async function attachmentRows(db: Firestore, workspaceId: string): Promise<{ row
   // Keep this projection metadata-only: receipt files are stored as potentially large data URLs, but this
   // workflow needs only their identity, link, name and server-recorded creation date.
   const rows = await db.readRows<AttachmentMetadataRow>(
-    `select id, data->>'linkedId' as "linkedId", data->>'name' as "fileName", data->>'createdAt' as "createdAt"
+    `select id, data->>'linkedId' as "linkedId", data->>'name' as "fileName", data->>'createdAt' as "createdAt", data->>'pdfLocked' as "pdfLocked"
        from ${db.tableSource('documents')}
       where workspace_id = $1
         and data->>'linkedCollection' = 'bills'
@@ -75,11 +76,11 @@ export async function loadReceiptFollowUp(
   const ageCutoffMs = now.getTime() - RECEIPT_FOLLOW_UP_DAYS * DAY_MS;
   const cutoffAt = new Date(ageCutoffMs).toISOString();
   const eligibleFiles = receiptsRead.rows.flatMap(file => {
-    const { id, linkedId, createdAt, fileName } = file;
+    const { id, linkedId, createdAt, fileName, pdfLocked } = file;
     if (!id || !linkedId || !createdAt) return [];
     const createdAtMs = Date.parse(createdAt);
     return Number.isFinite(createdAtMs) && createdAtMs <= ageCutoffMs
-      ? [{ id, linkedId, createdAt, fileName, createdAtMs }]
+      ? [{ id, linkedId, createdAt, fileName, createdAtMs, pdfLocked: pdfLocked === true || pdfLocked === 'true' }]
       : [];
   });
   const eligibleBillIds = new Set(eligibleFiles.map(file => file.linkedId));
@@ -127,6 +128,7 @@ export async function loadReceiptFollowUp(
       amountCents: typeof bill?.amountCents === 'number' && Number.isFinite(bill.amountCents) ? bill.amountCents : null,
       currency: typeof bill?.currency === 'string' && bill.currency ? bill.currency : null,
       bankStatus,
+      pdfLocked: file.pdfLocked,
     });
   }
   candidates.sort((a, b) => Date.parse(a.receivedAt) - Date.parse(b.receivedAt) || a.attachmentId.localeCompare(b.attachmentId));

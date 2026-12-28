@@ -142,6 +142,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                   {row.note && <span><bdi>{row.note}</bdi></span>}
                 </p>
               )}
+              {row.pdfLocked && <p role="status" className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{t('vendorUploads.lockedPdfWarning')}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={() => void download(row)} className="btn-tonal"
                   aria-label={`${purchasesText('vendorUploads.download', 'Download')} ${row.fileName}`}>

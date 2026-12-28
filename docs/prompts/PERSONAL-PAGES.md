@@ -40,14 +40,14 @@ layers, and what depends on what. Build only what these three pull requests need
 Flo answers with our own bricks. The person sees it, can change the settings, and keeps it as a page. It can be opened, changed and removed later, and it
 shows new figures when the books change.
 
-Show it with made-up books of five houses: income, expenses, profit, unpaid contractors, electricity, compared with last year; choose a house and open the
+Show it with made-up books of five shops: income, expenses, profit, unpaid contractors, electricity, compared with last year; choose a shop and open the
 entries behind a figure.
 
-- The houses are values of the label **Property** (the kind of business "Real estate" makes it). Electricity is an account. Not five accounts, not five sets
+- The shops are values of the label **Location**. Electricity is an account. Not five accounts, not five sets
   of books.
 - The books are test data in the repository, made for this. Never put them into anybody's own workspace.
-- Real reports do the arithmetic. Nothing is typed in for the example, and no code is only for houses: show a second business made with the same bricks.
-- Own formulas, trying a higher rent and sheets come in later steps.
+- Real reports do the arithmetic. Nothing is typed in for the example, and no code is only for shops: show a second business made with the same bricks.
+- Own formulas, trying a higher price and sheets come in later steps.
 
 ### 2b. My pages work in guest mode, with made-up books (owner, 28 Dec)
 
@@ -55,9 +55,9 @@ Before the first page, so that the owner and testers can try everything without 
 
 - **Now:** a guest can make and save a page, but every report on it says "This action needs a signed-in workspace" and shows no figures (checked by AI #1 on
   #2009, 1280 and 390 wide).
-- A guest sees real figures from the sample books, can choose a house, compare and open the entries behind a figure. Nothing is sent to a server. Use the report
+- A guest sees real figures from the sample books, can choose a shop, compare and open the entries behind a figure. Nothing is sent to a server. Use the report
   code that exists; the figures equal the normal report. What a guest cannot do says so in plain words. Flo's offer can be tried with a fixed example.
-- **Books to choose from in the sample picker:** *simple* (one small business, few entries), *five houses* (the test data of part 2), and *complex* (several
+- **Books to choose from in the sample picker:** *simple* (one small business, few entries), *five shops* (the test data of part 2), and *complex* (several
   companies or labels, two currencies, split entries, part payments, unpaid bills, two years, at least 5,000 entries). Also *empty*, which exists.
 - They stay in the guest's browser and never go into anybody's own workspace.
 - **Nothing falls apart:** a browser test opens My pages with each of the books on a computer and a phone, in English and Hebrew: no sideways scrolling, nothing
@@ -71,7 +71,7 @@ fair comparison), **What was done** (by whom or which agent, to open and, where 
 - It fills itself from the books: the kind of business, the labels, the parts in use. No invoices means nothing about invoices. Warnings that must be seen
   are never hidden.
 - It works without AI each time it opens.
-- **Before you build it,** put pictures in the pull request: computer, phone and Hebrew; houses, a building company and an accountant; an empty day and a busy
+- **Before you build it,** put pictures in the pull request: computer, phone and Hebrew; shops, a building company and an accountant; an empty day and a busy
   day. Wait for the owner's yes.
 - The test: after ten seconds a tester can say how the business stands and what needs them.
 
