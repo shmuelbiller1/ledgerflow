@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useAuthStore } from '../../../stores/useAuthStore';
-import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useUIStore } from '../../../stores/useUIStore';
 import { useOwnPageWords } from '../../../components/reporting/ownPages/useOwnPageWords';
 import {
@@ -9,6 +8,7 @@ import {
 } from '../../../lib/ownPages';
 import { OwnPagePartView } from '../../../components/reporting/ownPages/OwnPagePartView';
 import { OwnPageEntriesPanel } from './OwnPageEntriesPanel';
+import { useValuesWithProjects } from './useLabelValues';
 import { useArea } from '../../../locales/useArea';
 import { ownPagesWords } from '../../../locales/areas/own-pages';
 
@@ -42,7 +42,7 @@ function Brick({ brick, recipe, picks, workspaceId }: {
   const page = useArea(ownPagesWords);
   const openRecord = useUIStore(s => s.openRecord);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const nodes = useLedgerStore(s => s.dimensionNodes);
+  const nodes = useValuesWithProjects(true);
   const [entries, setEntries] = useState<{ part: NonNullable<ReturnType<typeof brickPartWithChoices>>; accountId: string } | null>(null);
   const dimensions = (Array.isArray(workspace?.dimensions) ? workspace.dimensions : []) as Array<{ id: string }>;
   const listened = (brick.listensTo ?? []).map(id => recipe.choices.find(choice => choice.id === id)).filter((choice): choice is RecipeChoice => Boolean(choice));
@@ -92,7 +92,7 @@ function Brick({ brick, recipe, picks, workspaceId }: {
 export function PersonalPageBricks({ recipe, workspaceId, picks: controlledPicks, onPick, choicesEnabled = true }: PersonalPageBricksProps) {
   const page = useArea(ownPagesWords);
   const { periodName } = useOwnPageWords();
-  const nodes = useLedgerStore(s => s.dimensionNodes);
+  const nodes = useValuesWithProjects(true);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const [ownPicks, setOwnPicks] = useState<Record<string, string>>({});
   const picks = controlledPicks ?? ownPicks;

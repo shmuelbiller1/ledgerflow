@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {
   EU_VAT_RATES, EU_VAT_COUNTRIES,
   euVatStandardRow, euVatStandardRate, euVatReducedRows, euVatReducedFor, euVatRateTable,
-} from '../lib/tax/euVat';
+} from '../areas/tax/domain/tax/euVat';
 
 const DATE = '2026-10-11';
 const EU27 = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'EL', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];

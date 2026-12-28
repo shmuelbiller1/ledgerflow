@@ -233,6 +233,9 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.ok(capBody.prohibited.includes('accept'));
     assert.equal(capBody.mcp.endpoint, '/api/v1/agent/v1/mcp');
     assert.match(caps.headers.get('x-correlation-id') || '', /corr-exit-1/);
+    assert.doesNotMatch(caps.text, /providerCostCents|costCents|"markup"/, 'a connected app never sees AI cost fields');
+    assert.equal((await api(base, 'GET', `/api/v1/workspaces/${ws}/usage`, partnerToken)).status, 401, 'a connected app cannot read the customer usage answer');
+    assert.equal((await api(base, 'GET', '/api/v1/admin/ai-costs?month=2026-11', partnerToken)).status, 401, 'a connected app cannot read the admin cost page');
 
     const generatedCorrelation = await api(base, 'GET', '/api/v1/agent/v1/capabilities', partnerToken);
     assert.equal(generatedCorrelation.status, 200);
@@ -708,6 +711,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   });
 
   test('one refresh token can rotate only once under concurrent requests', async () => {
+    await restartServer();
     const { res, verifier } = await consent('refresh-race-app');
     assert.equal(res.status, 201, res.text);
     const body = res.json as { grant: { id: string }; authorizationCode: string };

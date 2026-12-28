@@ -42,9 +42,9 @@ import type { Server } from 'node:http';
 import { postBillLedger } from '../services/ledgerPost/billPosting';
 import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
 import type { LedgerPostContext } from '../services/ledgerPost/postingKit';
-import { resolveSellerProfile, type TaxPlace, type TaxProfiles } from '../lib/tax/profile';
-import { resolveLineTax, taxChoiceFor } from '../lib/tax/resolveLineTax';
-import { documentTotals, effectiveRate, taxCodeFromRate } from '../lib/taxCodes';
+import { resolveSellerProfile, type TaxPlace, type TaxProfiles } from '../areas/tax/domain/tax/profile';
+import { resolveLineTax, taxChoiceFor } from '../areas/tax/domain/tax/resolveLineTax';
+import { documentTotals, effectiveRate, taxCodeFromRate } from '../areas/tax/domain/taxCodes';
 import { ilPcn874Preview, israelMonthJourney, type IlJourneyDocument, type IlJourneyParty } from '../lib/israelMonthJourney';
 import type { ChartAccount, Transaction, Workspace } from '../types';
 // the browser's posting host (stores + upload), as LedgerPostService registers it in the app (L-94)

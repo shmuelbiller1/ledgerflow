@@ -51,6 +51,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     const get = (uid: string) => fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': uid } });
     const res = await get('view-1');
     const body = await res.json() as { usage: Record<string, unknown> };
+    const { markup: _markup, ...publicCredits } = aiCreditBalance({ plan: 'growth' }, 0);
     assert.equal(res.status, 200, JSON.stringify(body));
     assert.deepEqual(body.usage, {
       plan: 'growth',
@@ -69,8 +70,8 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
       seats: { used: 2, limit: 5 },
       storageMb: { used: 12, limit: 5000 },
       // SBX-2 Part 7: this month's assistant use against the growth plan's allowance
-      assistant: { month: new Date().toISOString().slice(0, 7), turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, costCents: 0, unpricedTurns: 0, failedToday: 0, limits: { modelTurns: null, costCents: 500 },
-        credits: aiCreditBalance({ plan: 'growth' }, 0) },
+      assistant: { month: new Date().toISOString().slice(0, 7), turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, unpricedTurns: 0, failedToday: 0, limits: { modelTurns: null },
+        credits: publicCredits },
       connectedApps: { apps: 0, requests: 0, proposals: 0 },
     });
     assert.equal((await get('stranger')).status, 403);
@@ -83,9 +84,9 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     await grant('b', 'revoked', { day: day(0), requests: 2, evidence: 0, proposals: 1 });
     await grant('c', 'active', { day: day(1), requests: 900, evidence: 0, proposals: 20 });
     await grant('d', 'active', { day: day(0), requests: 7, evidence: 0, proposals: 7 }, `${ws}_other`);
-    const usage = (await (await fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': 'view-1' } })).json() as { usage: { connectedApps: object; assistant: { modelTurns: number; costCents: number } } }).usage;
+    const usage = (await (await fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': 'view-1' } })).json() as { usage: { connectedApps: object; assistant: Record<string, unknown> } }).usage;
     assert.deepEqual(usage.connectedApps, { apps: 2, requests: 42, proposals: 4 }, 'today, these books, also the connection revoked today');
-    assert.deepEqual([usage.assistant.modelTurns, usage.assistant.costCents], [0, 0], 'none of it is Flo’s cost');
+    assert.deepEqual([usage.assistant.modelTurns, 'costCents' in usage.assistant, 'providerCostCents' in usage.assistant], [0, false, false], 'none of it is Flo’s cost, and no cost fields are shown');
   });
 
   test('payments recorded by hand are not online payments, and unlike currencies are never added up', async () => {
@@ -200,39 +201,69 @@ describe('Settings → Billing: usage', () => {
   test('assistant AI use is shown against the plan; at the limit it says book answers still work', async () => {
     setComponentWorkspace('owner');
     stubFetchWithBodies(200, { status: 'success', usage: { plan: 'free', unlimited: false, seats: { used: 1, limit: 1 }, storageMb: { used: 0, limit: 500 },
-      assistant: { month: '2026-11', turns: 80, modelTurns: 50, costCents: 12.4, limits: { modelTurns: 50, costCents: 25 } } } });
+      assistant: { month: '2026-11', turns: 80, modelTurns: 50, limits: { modelTurns: 50 },
+        credits: { included: 250, granted: 0, used: 250, left: 0, resetsOn: '2026-12-01', unlimited: false } } } });
     render(<UsagePanel />);
     await waitFor(() => assert.ok(screen.getByText('Assistant answers using AI (this month)')));
     assert.ok(screen.getByText('50 of 50'));
-    assert.ok(screen.getByText('Assistant AI cost (this month)'));
+    assert.ok(screen.getByText('AI credits (this month, reset Dec 01, 2026)'));
+    assert.ok(screen.getByText('250 credits of 250 credits'));
+    assert.ok(screen.getByText('AI credits left this month: 0'));
+    assert.equal(screen.queryByText('Assistant AI cost (this month)'), null);
     const alerts = screen.getAllByRole('alert').map(a => a.textContent || '');
     assert.ok(alerts.some(text => /Answers read straight from your books still work/.test(text)));
   });
 
-  test('discloses unpriced AI turns instead of presenting an incomplete estimate as complete', async () => {
+  test('does not show an incomplete cost estimate to the customer', async () => {
     setComponentWorkspace('owner');
     stubFetchWithBodies(200, { status: 'success', usage: { plan: 'growth', unlimited: false, seats: { used: 1, limit: 5 }, storageMb: { used: 0, limit: 500 },
-      assistant: { month: '2026-11', turns: 5, modelTurns: 3, costCents: 0, unpricedTurns: 2, limits: { modelTurns: 1000, costCents: 500 } } } });
+      assistant: { month: '2026-11', turns: 5, modelTurns: 3, unpricedTurns: 2, limits: { modelTurns: 1000 },
+        credits: { included: 5000, granted: 0, used: 5, left: 4995, resetsOn: '2026-12-01', unlimited: false } } } });
     render(<UsagePanel />);
-    await waitFor(() => assert.ok(screen.getByText(/2 AI turns have incomplete cost estimates/)));
-    assert.ok(screen.getByText(/The displayed estimate is incomplete/));
+    await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset Dec 01, 2026)')));
+    assert.equal(screen.queryByText(/incomplete cost/i), null);
+    assert.equal(screen.queryByText(/estimate/i), null);
   });
 
-  test('AI credits replace the raw cost row: used of plan + granted, with the reset date', async () => {
+  test('AI credits replace the raw cost row: used of plan + granted, with the reset date and credits left', async () => {
     setComponentWorkspace('owner');
     stubFetchWithBodies(200, { status: 'success', usage: { plan: 'growth', unlimited: false, seats: { used: 1, limit: 5 }, storageMb: { used: 0, limit: 500 },
-      assistant: { month: '2026-11', turns: 10, modelTurns: 5, costCents: 100, limits: { modelTurns: 1000, costCents: 500 },
+      assistant: { month: '2026-11', turns: 10, modelTurns: 5, limits: { modelTurns: 1000 },
         credits: { included: 5000, granted: 1000, used: 1200, left: 4800, resetsOn: '2026-12-01', unlimited: false } } } });
     render(<UsagePanel />);
     await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset Dec 01, 2026)')));
     assert.ok(screen.getByText('1,200 credits of 6,000 credits'));
+    assert.ok(screen.getByText('AI credits left this month: 4,800'));
     assert.equal(screen.queryByText('Assistant AI cost (this month)'), null);
+  });
+
+  test('customers see credits only, with no provider cost, estimated cost, markup or 20%, for old and new answers', async () => {
+    setComponentWorkspace('owner');
+    const oldAnswer = { status: 'success', usage: { plan: 'growth', unlimited: false, seats: { used: 1, limit: 5 }, storageMb: { used: 0, limit: 500 },
+      assistant: { month: '2026-11', turns: 4, modelTurns: 3, costCents: 12, providerCostCents: 11, limits: { modelTurns: 1000, costCents: 500 },
+        credits: { included: 5000, granted: 0, used: 60, left: 4940, resetsOn: '2026-12-01', unlimited: false, markup: 0.2 } } } };
+    const newAnswer = { status: 'success', usage: { plan: 'growth', unlimited: false, seats: { used: 1, limit: 5 }, storageMb: { used: 0, limit: 500 },
+      assistant: { month: '2026-11', turns: 4, modelTurns: 3, limits: { modelTurns: 1000 },
+        credits: { included: 5000, granted: 0, used: 60, left: 4940, resetsOn: '2026-12-01', unlimited: false } } } };
+    for (const answer of [oldAnswer, newAnswer]) {
+      stubFetchWithBodies(200, answer);
+      const view = render(<UsagePanel />);
+      await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset Dec 01, 2026)')));
+      assert.ok(screen.getByText('60 credits of 5,000 credits'));
+      assert.ok(screen.getByText('AI credits left this month: 4,940'));
+      const text = document.body.textContent || '';
+      for (const forbidden of ['Provider cost', 'US cents', 'Credits charged this month', '20%', 'markup', 'AI cost and credits']) {
+        assert.equal(text.includes(forbidden), false, forbidden);
+      }
+      assert.equal(screen.queryByRole('alert'), null);
+      view.unmount();
+    }
   });
 
   test('AI credits just under the limit are not shown as reached (compared unrounded, like the server)', async () => {
     setComponentWorkspace('owner');
     stubFetchWithBodies(200, { status: 'success', usage: { plan: 'growth', unlimited: false, seats: { used: 1, limit: 5 }, storageMb: { used: 0, limit: 500 },
-      assistant: { month: '2026-11', turns: 10, modelTurns: 5, costCents: 100, limits: { modelTurns: 1000, costCents: 500 },
+      assistant: { month: '2026-11', turns: 10, modelTurns: 5, limits: { modelTurns: 1000 },
         credits: { included: 5000, granted: 0, used: 4999.6, left: 0, resetsOn: '2026-12-01', unlimited: false } } } });
     render(<UsagePanel />);
     await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset Dec 01, 2026)')));
@@ -243,7 +274,7 @@ describe('Settings → Billing: usage', () => {
     setComponentWorkspace('owner');
     stubFetchWithBodies(200, { status: 'success', usage: { plan: 'pro', planSource: 'platform_grant', grantExpiresAt: '2027-06-30T00:00:00.000Z',
       tester: true, hasSubscription: true, paymentStatus: 'active', unlimited: true, seats: { used: 1, limit: 10 }, storageMb: { used: 0, limit: 500 },
-      assistant: { month: '2026-11', turns: 10, modelTurns: 20, costCents: 4, limits: { modelTurns: 50, costCents: 25 } } } });
+      assistant: { month: '2026-11', turns: 10, modelTurns: 20, limits: { modelTurns: 50 } } } });
     render(<UsagePanel />);
     await waitFor(() => assert.ok(screen.getByText(/Access policy: platform grant \(tester access\).*through Jun 30, 2027/)));
     assert.ok(screen.getByRole('note').textContent?.includes('do not cancel it or stop its charges'));

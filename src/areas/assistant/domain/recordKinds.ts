@@ -5,7 +5,7 @@
  */
 import { addDaysYMD } from '../../../lib/calendarDate';
 import { PLAIN_RECORD_SERVER_KEYS } from '../../../lib/plainRecords';
-import { effectiveRate, type TaxComponent } from '../../../lib/taxCodes';
+import { effectiveRate, type TaxComponent } from '../../tax/public';
 import { z } from '../../../lib/validation';
 import type { Loan } from '../../../lib/loans';
 import type { FixedAsset, PurchaseOrder, RecurringTransaction, TaxRate } from '../../../types';

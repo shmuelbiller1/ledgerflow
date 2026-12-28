@@ -6,7 +6,7 @@
  * This module is pure (browser and server safe); it checks the offer again in the browser before showing it.
  */
 import { z } from '../../../../lib/validation';
-import { brickProblem, checkRecipe, RECIPE_VERSION, type PageRecipe, type RecipeContext } from './recipe';
+import { brickProblem, checkRecipe, type PageRecipe, type RecipeContext } from './recipe';
 
 const choiceInput = z.object({
   id: z.string(),
@@ -50,7 +50,6 @@ function checkedOffer(value: unknown, context?: RecipeContext): PageRecipe | nul
 export function offerPageFromInput(input: OfferPageInput, id: string, context?: RecipeContext): PageRecipe | null {
   const choices = input.choices ?? [];
   return checkedOffer({
-    ...(choices.some(choice => choice.sets !== undefined) ? {} : { version: RECIPE_VERSION }),
     id,
     name: input.name,
     layer: 'person',

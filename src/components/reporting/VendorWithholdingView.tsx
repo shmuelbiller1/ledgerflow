@@ -16,7 +16,7 @@ import ReportEmptyState from './ReportEmptyState';
 import type {Payment} from '../../types';
 import { useReportText } from './useReportText';
 import TaxChart from './TaxChart';
-import { withholdingByMonth } from '../../lib/taxCharts';
+import { withholdingByMonth } from '../../areas/tax/domain/taxCharts';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';

@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import assert from 'node:assert/strict';
-import { nodeAncestry, registrationKey, registrationsOn, resolveSellerProfile, taxProfilesProblem, type TaxProfiles } from '../lib/tax/profile';
+import { nodeAncestry, registrationKey, registrationsOn, resolveSellerProfile, taxProfilesProblem, type TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const profiles: TaxProfiles = {
   books: { name: 'Holding Ltd', place: { country: 'IL', city: 'Tel Aviv' }, basis: 'accrual',

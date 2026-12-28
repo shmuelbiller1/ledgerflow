@@ -1,4 +1,4 @@
-import type { TaxComponent, TaxTreatment } from '../lib/taxCodes';
+import type { TaxComponent, TaxTreatment } from '../areas/tax/domain/taxCodes';
 import type { Invoice } from './documents';
 
 // The ledger: entries and their lines, accounts, dimensions, rules, budgets, periods, bank lines, tax rates.
@@ -536,7 +536,7 @@ export interface TaxRate {
   name: string;
   rate: number; // Current baseline rate
   type: 'Sales' | 'Income' | 'Payroll';
-  /** Tax codes (src/lib/taxCodes.ts): how amounts are reported, and the parts (GST + PST…). */
+  /** Tax codes (src/areas/tax/domain/taxCodes.ts): how amounts are reported, and the parts (GST + PST…). */
   treatment?: TaxTreatment;
   components?: TaxComponent[];
   /** Where it can be used: sales, purchases or both (default both). */

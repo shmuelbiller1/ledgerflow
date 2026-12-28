@@ -27,7 +27,7 @@ import { ASSISTANT_SYSTEM_PROMPT } from '../../../assistant/systemPrompt.generat
 import type { reviewSandbox } from '../commands/sandboxReview';
 import type { Firestore } from '../db/firestore';
 import { markupFor } from '../../lib/aiCredits';
-import { assistantLimitRefusal, assistantUsage, reserveAssistantModelTurn } from '../middleware/planCapacity';
+import { assistantLimitRefusal, assistantUsage, publicAssistantUsage, reserveAssistantModelTurn, type AssistantUsage } from '../middleware/planCapacity';
 import { assistantToolsFor, draftableCommands, findAssistantCommands } from './assistantCatalog';
 import { findCommandInput, geminiReadTools } from './assistantToolDefinitions';
 import { proposeBatchInput } from './assistantBatchTool';
@@ -214,9 +214,15 @@ export async function sameInLiveBooks(live: Firestore, draft: Firestore | null, 
   return kept;
 }
 
+/** Replayed and stored replies may predate the rule that customers see credits only. */
+export function publicTurnReply(body: Record<string, unknown>): Record<string, unknown> {
+  if (!body || typeof body !== 'object' || !body.usage || typeof body.usage !== 'object') return body;
+  return { ...body, usage: publicAssistantUsage(body.usage as AssistantUsage) };
+}
+
 function sendClaim(res: express.Response, claim: Exclude<Claim, { kind: 'claimed' }>, live: boolean) {
   res.set('Cache-Control', 'no-store');
-  if (claim.kind === 'replay') return res.status(claim.status).json(claim.reply);
+  if (claim.kind === 'replay') return res.status(claim.status).json(publicTurnReply(claim.reply));
   if (claim.kind === 'mismatch') return res.status(409).json({ status: 'error', code: 'TURN_MISMATCH', message: 'This turn ID was already used for a different request or draft.' });
   // A live-read turn has no draft to inspect; a sandbox turn does. Word the recovery path accordingly.
   if (claim.kind === 'expired') return res.status(409).json({ status: 'error', code: 'TURN_EXPIRED', message: live
@@ -320,18 +326,19 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     }
     const runTurn = async () => {
     const reply = async (body: Record<string, unknown>, status = 200) => {
+      const safe = publicTurnReply(body);
       if (execution) {
         // Scoped turns persist only a content-free execution receipt: status and code, never the
         // answer, links, memory or amounts that could carry world data across a boundary change.
         const stored = worldScope
-          ? { status: body.status, ...(typeof body.code === 'string' ? { code: body.code } : {}), withheld: true }
-          : fitReplyBody(body);
+          ? { status: safe.status, ...(typeof safe.code === 'string' ? { code: safe.code } : {}), withheld: true }
+          : fitReplyBody(safe);
         await completeTurn(live.pool, execution, status, stored);
       } else if (turnId && !worldScope) {
-        await saveTurnResult(live.pool, workspaceId, user.uid, turnId, fitReplyBody(body))
+        await saveTurnResult(live.pool, workspaceId, user.uid, turnId, fitReplyBody(safe))
           .catch((err: unknown) => console.warn('[assistant] turn reply save failed:', err instanceof Error ? err.message : String(err)));
       }
-      return res.status(status).json(body);
+      return res.status(status).json(safe);
     };
     // Payroll proposals can replay sensitive employee data. Keep them out of provider turns until
     // their command inputs, previews and errors have a reviewed privacy contract.
@@ -696,7 +703,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       ...(history ? { memory: { messages: history.recent.length + (history.summary ? history.summary.toSeq - history.summary.fromSeq + 1 : 0), compressed: history.compressed, historyTokens: history.tokens } } : {}),
       // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
       path: metric.path,
-      usage: after,
+      usage: after ? publicAssistantUsage(after) : null,
       // FLO-Q Phase 1/2: the link a rating needs. It is not a secret and names no book content.
       executionId,
       ...(recording ? { recording } : {}),
@@ -739,6 +746,6 @@ export function assistantTurnResultHandler<Sandbox extends { workspaceId: string
     const stored = await readTurnResult(live.pool, workspaceId, user.uid, turnId.data);
     if (!stored) return res.status(404).json({ status: 'error', code: 'TURN_NOT_READY', message: 'This answer is not ready yet.' });
     res.set('Cache-Control', 'no-store');
-    return res.json(stored);
+    return res.json(publicTurnReply(stored));
   };
 }

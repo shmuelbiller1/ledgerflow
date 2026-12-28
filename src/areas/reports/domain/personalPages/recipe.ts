@@ -86,7 +86,15 @@ export const MAX_DEPENDENCY_DEPTH = 8;
 export const RECIPE_VERSION = 2;
 /** A page with `sets` choices is version 3, so the older program keeps it aside as a newer page. */
 export const RECIPE_VERSION_WITH_CHOICE_SETS = 3;
-export type RecipeVersion = 2 | 3;
+/** A page with a row field (`basis`, `account` or `vendor`) is version 4, so the older program keeps it aside. */
+export const RECIPE_VERSION_WITH_ROW_FIELDS = 4;
+export type RecipeVersion = 2 | 3 | 4;
+
+/** The stored version a recipe needs: row fields first, then choice sets. */
+export function recipeVersionFor(bricks: readonly Pick<RecipeBrick, 'basis' | 'account' | 'vendor'>[], choices: readonly Pick<RecipeChoice, 'sets'>[]): RecipeVersion {
+  if (bricks.some(b => b.basis !== undefined || b.account !== undefined || b.vendor !== undefined)) return RECIPE_VERSION_WITH_ROW_FIELDS;
+  return choices.some(c => c.sets !== undefined) ? RECIPE_VERSION_WITH_CHOICE_SETS : RECIPE_VERSION;
+}
 /** The choice value that means all values of a label: no label clause is added. */
 export const LABEL_ALL_VALUE = '';
 /** The old form, read into the current one on open. */
@@ -156,7 +164,11 @@ function legacyPart(value: unknown): OwnPagePart | null {
     try { labels = formatLabelExpression(parseLabelExpression(part.labels)); } catch { return null; }
   }
   const compare: CompareMode = part.compare === 'previous' || part.compare === 'lastYear' ? part.compare : 'none';
-  return { report: part.report!, period, compare, labels };
+  return {
+    report: part.report!, period, compare, labels,
+    ...(part.basis === 'cash' ? { basis: 'cash' as const } : {}),
+    ...(part.account ? { account: part.account } : {}), ...(part.vendor ? { vendor: part.vendor } : {}),
+  };
 }
 
 function legacyPage(value: unknown): OwnPage | null {
@@ -367,7 +379,8 @@ export function brickProblem(brick: RecipeBrick, context?: RecipeContext): Brick
 /** Check a whole recipe: ids, limits, known bricks, known choices and what depends on what (no circle, no depth over 8). */
 export function checkRecipe(value: unknown, context?: RecipeContext): PageRecipe | null {
   if (!isObject(value) || !sameKeys(value, PAGE_KEYS)) return null;
-  if (value.version !== undefined && value.version !== RECIPE_VERSION && value.version !== RECIPE_VERSION_WITH_CHOICE_SETS) return null;
+  if (value.version !== undefined && value.version !== RECIPE_VERSION && value.version !== RECIPE_VERSION_WITH_CHOICE_SETS
+    && value.version !== RECIPE_VERSION_WITH_ROW_FIELDS) return null;
   if (typeof value.id !== 'string' || value.id.length > MAX_PAGE_ID || !/^[a-zA-Z0-9:_-]+$/.test(value.id)) return null;
   if (!safeText(value.name, MAX_PAGE_NAME)) return null;
   const layer = value.layer === undefined ? 'person' : value.layer;
@@ -386,8 +399,10 @@ export function checkRecipe(value: unknown, context?: RecipeContext): PageRecipe
     if (b.labels && context?.labelFilterValid && !context.labelFilterValid(b.labels)) return null;
     bricks.push(b);
   }
-  const version: RecipeVersion = choices.some(c => c.sets !== undefined) ? RECIPE_VERSION_WITH_CHOICE_SETS : RECIPE_VERSION;
-  if (value.version !== undefined && value.version !== version) return null;
+  const version = recipeVersionFor(bricks, choices);
+  // an older row written before row fields had their own version is read as the current version, never saved back as old
+  if (value.version !== undefined && value.version !== version
+    && !(version === RECIPE_VERSION_WITH_ROW_FIELDS && (value.version === RECIPE_VERSION || value.version === RECIPE_VERSION_WITH_CHOICE_SETS))) return null;
   const ids = new Set([...choices.map(c => c.id), ...bricks.map(b => b.id)]);
   const choiceIds = new Set(choices.map(c => c.id)), brickIds = new Set(bricks.map(b => b.id));
   for (const b of bricks) {
@@ -432,9 +447,11 @@ export function newPageId(taken: Iterable<string> = []): string {
 /** Read an old (version 1) page into the current form. The figures, order and link stay the same. */
 export function recipeFromOwnPage(page: OwnPage, id: string = pageIdFor(page.name)): PageRecipe {
   return {
-    version: RECIPE_VERSION, id, name: page.name.trim(), layer: 'person', choices: [],
+    version: recipeVersionFor(page.parts, []), id, name: page.name.trim(), layer: 'person', choices: [],
     bricks: page.parts.map((p, i) => ({
       id: `r${i + 1}`, kind: 'report', report: p.report, period: p.period, compare: p.compare, labels: p.labels,
+      ...(p.basis === 'cash' ? { basis: 'cash' as const } : {}),
+      ...(p.account ? { account: p.account } : {}), ...(p.vendor ? { vendor: p.vendor } : {}),
     })),
   };
 }
@@ -445,6 +462,8 @@ export function recipeToOwnPage(recipe: PageRecipe): OwnPage {
     name: recipe.name,
     parts: recipe.bricks.flatMap((b): OwnPagePart[] => (b.kind === 'report' && b.report && b.period ? [{
       report: b.report, period: b.period, compare: b.compare ?? 'none', labels: b.labels ?? '',
+      ...(b.basis === 'cash' ? { basis: 'cash' as const } : {}),
+      ...(b.account ? { account: b.account } : {}), ...(b.vendor ? { vendor: b.vendor } : {}),
     }] : [])),
   };
 }
@@ -479,10 +498,11 @@ export function parseRecipeStore(raw: string | null): RecipeStore {
     const futureOuter = version > RECIPE_VERSION;
     for (const item of parsed.pages) {
       const itemVersion = isObject(item) ? item.version : undefined;
-      // version 3 is this program's own page with `sets` choices; version 2 stays for pages without them
-      const ourItem = isObject(item) && (futureOuter ? itemVersion === RECIPE_VERSION : (itemVersion === undefined || itemVersion === RECIPE_VERSION || itemVersion === RECIPE_VERSION_WITH_CHOICE_SETS));
+      // version 4 is this program's own page with row fields, version 3 with `sets` choices, version 2 without them
+      const ourItem = isObject(item) && (futureOuter ? itemVersion === RECIPE_VERSION : (itemVersion === undefined || itemVersion === RECIPE_VERSION
+        || itemVersion === RECIPE_VERSION_WITH_CHOICE_SETS || itemVersion === RECIPE_VERSION_WITH_ROW_FIELDS));
       if (!ourItem) {
-        if (futureOuter || (isObject(item) && typeof itemVersion === 'number' && itemVersion > RECIPE_VERSION_WITH_CHOICE_SETS)) addNewer(item);
+        if (futureOuter || (isObject(item) && typeof itemVersion === 'number' && itemVersion > RECIPE_VERSION_WITH_ROW_FIELDS)) addNewer(item);
         continue;
       }
       if (recipes.length >= MAX_OWN_PAGES) {
@@ -491,7 +511,8 @@ export function parseRecipeStore(raw: string | null): RecipeStore {
       }
       const recipe = checkRecipe(item);
       if (!recipe) {
-        if (futureOuter) addNewer(item);
+        // an unknown row from a newer row version is kept as newer, not dropped
+        if (futureOuter || (typeof itemVersion === 'number' && itemVersion >= RECIPE_VERSION_WITH_ROW_FIELDS)) addNewer(item);
         continue;
       }
       const lower = recipe.name.toLowerCase();
@@ -521,7 +542,7 @@ const sealBrick = (b: RecipeBrick): Record<string, unknown> => ({
 });
 
 const sealRecipe = (recipe: PageRecipe, withVersion = false): Record<string, unknown> => ({
-  ...(recipe.version === RECIPE_VERSION_WITH_CHOICE_SETS ? { version: RECIPE_VERSION_WITH_CHOICE_SETS }
+  ...(recipe.version >= RECIPE_VERSION_WITH_CHOICE_SETS ? { version: recipe.version }
     : withVersion ? { version: RECIPE_VERSION } : {}),
   id: recipe.id, name: recipe.name,
   ...(recipe.layer !== 'person' ? { layer: recipe.layer } : {}),
@@ -647,34 +668,33 @@ export function ownPageLink(page: OwnPage, books: string, href: string): string 
   const url = new URL(href);
   url.search = new URLSearchParams([
     ['report', 'my-pages'], ['books', books], ['page', page.name],
-    ...page.parts.map(p => ['part', [p.report, periodText(p.period), p.compare, ...(p.labels ? [p.labels] : [])].join('~')]),
+    ...page.parts.map(p => {
+      const extras = [p.basis === 'cash' ? 'cash' : '', p.account ?? '', p.vendor ?? ''];
+      const fields = extras.some(Boolean) ? [p.report, periodText(p.period), p.compare, p.labels || '', ...extras] : [p.report, periodText(p.period), p.compare, ...(p.labels ? [p.labels] : [])];
+      return ['part', fields.join('~')];
+    }),
   ]).toString();
-  url.hash = 'reports';
-  return url.toString();
+  url.hash = 'reports'; return url.toString();
 }
 
-/** The page a link describes; null when there is none, `'invalid'` when a part of it cannot be read. */
 export function ownPageFromLink(search: string): { books: string; page: OwnPage } | 'invalid' | null {
-  const params = new URLSearchParams(search);
-  const parts = params.getAll('part');
+  const params = new URLSearchParams(search); const parts = params.getAll('part');
   if (!params.has('page') || !parts.length) return null;
-  const page = legacyPage({
-    name: params.get('page'),
-    parts: parts.map(text => {
-      const [report, period = '', compare, ...labels] = text.split('~');
-      const [startDate, endDate] = period.split('_');
-      return { report, period: endDate ? { startDate, endDate } : period, compare, labels: labels.join('~') };
-    }),
+  const parsed = parts.map(text => {
+    const fields = text.split('~'); const [report, period = '', compare] = fields; const hasExtras = fields.length >= 7;
+    const labelEnd = hasExtras ? fields.length - 3 : fields.length; const labels = fields.slice(3, labelEnd).join('~');
+    const [basis = '', account = '', vendor = ''] = hasExtras ? fields.slice(labelEnd) : []; const [startDate, endDate] = period.split('_');
+    return { report, period: endDate ? { startDate, endDate } : period, compare, labels,
+      ...(basis === 'cash' ? { basis } : {}), ...(account ? { account } : {}), ...(vendor ? { vendor } : {}) };
   });
-  const books = params.get('books') ?? '';
+  const page = legacyPage({ name: params.get('page'), parts: parsed }); const books = params.get('books') ?? '';
   return page && books ? { books, page } : 'invalid';
 }
 
 /** The link read into the current recipe form; `'invalid'` as above, `null` when there is no page in the address. */
 export function recipeFromLink(search: string): { books: string; recipe: PageRecipe } | 'invalid' | null {
   const read = ownPageFromLink(search);
-  if (!read || read === 'invalid') return read;
-  return { books: read.books, recipe: recipeFromOwnPage(read.page) };
+  return !read || read === 'invalid' ? read : { books: read.books, recipe: recipeFromOwnPage(read.page) };
 }
 
 /** The address without the page in it. */

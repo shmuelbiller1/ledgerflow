@@ -6,7 +6,7 @@ import { registeredReportsRows } from '../../locales/both/registered-reports';
 import { z, trimmedNonempty } from '../../lib/validation';
 import { allocations } from '../../accounting';
 import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '../../types';
-import { computeGeneralLedger, profitAndLossPeriodEntries } from '../reports/computeReports';
+import { computeGeneralLedger } from '../reports/computeReports';
 import { cashBasisEntries } from '../reports/cashBasis';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/partyReports';
 import type { ReportRow } from '../reports/registry';
@@ -180,7 +180,8 @@ export const generalLedgerReport = defineReport({
         loadCashBasisPayments(ctx.db, workspaceId),
       ]);
       const conv = cashBasisEntries(accounts, transactions, payments, baseCurrency, endDate);
-      const cashEntries = profitAndLossPeriodEntries(conv.entries, startDate, endDate);
+      // computeGeneralLedger needs the entries before the period for opening and running balances; it picks the days itself
+      const cashEntries = conv.entries;
       if (labels) {
         const chart = chartWithoutOpenings(accounts, a => !accountId || a.id === accountId);
         gl = computeGeneralLedger(chart.accounts, scopeTransactionsToExpression(cashEntries, labels), startDate, endDate, accountId, undefined, baseCurrency);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { runCommand } from '../lib/runCommand';
-import type { TaxComponent } from '../lib/tax/resolveLineTax';
+import type { TaxComponent } from '../areas/tax/domain/tax/resolveLineTax';
 
 type Answer = { ok: true; rate: number; components: TaxComponent[]; state?: string; source?: string } | { ok: false; reason?: string; message?: string };
 export type AddressRateState = { ok: true; rate: number; components: TaxComponent[]; source?: string; note?: undefined } | { ok: false; note?: string };

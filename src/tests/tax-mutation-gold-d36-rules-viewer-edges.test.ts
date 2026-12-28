@@ -12,7 +12,7 @@ import { isDomesticUsRule, resolveInvoiceDestination, selectBillLineRules, selec
 import type { TaxEffect } from '../lib/rules/packs';
 import type { Rule } from '../lib/rules/rules';
 import type { Fact } from '../lib/rules/facts';
-import type { TaxPlace, TaxProfile } from '../lib/tax/profile';
+import type { TaxPlace, TaxProfile } from '../areas/tax/domain/tax/profile';
 
 const src = { authority: 'Test', url: 'https://example.test/' };
 type When = Rule<TaxEffect>['when'];

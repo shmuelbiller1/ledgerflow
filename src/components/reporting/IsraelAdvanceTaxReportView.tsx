@@ -2,7 +2,7 @@ import { RowTable } from '../ui/RowTable';
 import React, { useMemo, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { resolveSellerProfile, type TaxProfiles } from '../../lib/tax/profile';
+import { resolveSellerProfile, type TaxProfiles } from '../../areas/tax/domain/tax/profile';
 import {
   IL_ADVANCE_TAX_SCHEDULE,
   ilAdvanceTaxCalendarCsvRows,
@@ -11,7 +11,7 @@ import {
   ilAdvanceTaxPeriods,
   ilAdvanceTaxPeriodStatus,
   type IlAdvanceTaxFrequency,
-} from '../../lib/tax/ilAdvanceTaxCalendar';
+} from '../../areas/tax/domain/tax/ilAdvanceTaxCalendar';
 import { workspaceYearMonth } from '../../lib/calendarDate';
 import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';

@@ -1002,7 +1002,7 @@
     "at": "2026-12-14T22:18:46.378Z"
   },
   "FINDINGS.md:PR-001": {
-    "file": "src/lib/tax/usExemptionCertificates.ts",
+    "file": "src/areas/tax/domain/tax/usExemptionCertificates.ts",
     "line": 95,
     "snippet": "* The 23 full members per the Governing Board FAQ are AR, GA, IN, IA, KS, KY, MI, MN, NE, NV, NJ,",
     "at": "2026-12-14T22:18:46.378Z"
@@ -1122,7 +1122,7 @@
     "at": "2026-12-14T22:18:46.386Z"
   },
   "audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:#519 / #518 / #517 US state return uses mutable/derived facts": {
-    "file": "src/lib/tax/usSalesTaxReturn.ts",
+    "file": "src/areas/tax/domain/tax/usSalesTaxReturn.ts",
     "line": 60,
     "snippet": "};",
     "at": "2026-12-14T22:18:46.386Z"
@@ -1188,7 +1188,7 @@
     "at": "2026-12-14T22:18:46.388Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:IRS Pub 15-T W-4 Step 2 Standard Deduction Halving Error: When `step2Checked: true`, `standardDeductionAdjustmentCents` drops from `$8,600` (`$12,900` MFJ) to `$0`, AND the Step-2 table (`B2026_SINGLE_STEP2` / `B2025_SIN": {
-    "file": "src/lib/tax/usFederalPayroll.ts",
+    "file": "src/areas/tax/domain/tax/usFederalPayroll.ts",
     "line": 147,
     "snippet": "// 2026 STANDARD Withholding Rate Schedules",
     "at": "2026-12-14T22:18:46.388Z"
@@ -1326,7 +1326,7 @@
     "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-024": {
-    "file": "src/lib/taxCodes.ts",
+    "file": "src/areas/tax/domain/taxCodes.ts",
     "line": 265,
     "snippet": "purchases: TaxReturnDocument[];",
     "at": "2026-12-14T22:18:46.393Z"
@@ -1463,8 +1463,8 @@
     "snippet": "// is the part that matters, so read the body best-effort",
     "at": "2026-12-14T22:18:46.395Z"
   },
-  "audit/function-audit/AF-004-tax-authority.md:`resolveSellerProfile` (`src/lib/tax/profile.ts:82–102`)": {
-    "file": "src/lib/tax/profile.ts",
+  "audit/function-audit/AF-004-tax-authority.md:`resolveSellerProfile` (`src/areas/tax/domain/tax/profile.ts:82–102`)": {
+    "file": "src/areas/tax/domain/tax/profile.ts",
     "line": 82,
     "snippet": "from: string[];",
     "at": "2026-12-14T22:18:46.395Z"
@@ -1475,14 +1475,14 @@
     "snippet": "export function composeFacts(sources: FactSources | null | undefined, dimensions: Record<string, string> | null | undefined, order: string[], date: string): ComposedFacts {",
     "at": "2026-12-14T22:18:46.395Z"
   },
-  "audit/function-audit/AF-004-tax-authority.md:`usSalesTaxReturn` + `add` closure + `toBase` (`src/lib/tax/usSalesTaxReturn.ts:36–80`)": {
-    "file": "src/lib/tax/usSalesTaxReturn.ts",
+  "audit/function-audit/AF-004-tax-authority.md:`usSalesTaxReturn` + `add` closure + `toBase` (`src/areas/tax/domain/tax/usSalesTaxReturn.ts:36–80`)": {
+    "file": "src/areas/tax/domain/tax/usSalesTaxReturn.ts",
     "line": 36,
     "snippet": "export interface UsSalesTaxReturn {",
     "at": "2026-12-14T22:18:46.395Z"
   },
-  "audit/function-audit/AF-004-tax-authority.md:`israelVatReturn` (`src/lib/tax/ilVatReturn.ts:58–89`)": {
-    "file": "src/lib/tax/ilVatReturn.ts",
+  "audit/function-audit/AF-004-tax-authority.md:`israelVatReturn` (`src/areas/tax/domain/tax/ilVatReturn.ts:58–89`)": {
+    "file": "src/areas/tax/domain/tax/ilVatReturn.ts",
     "line": 58,
     "snippet": "* counted-purchase status, period and VAT registration the return uses. Their input VAT is reported under",
     "at": "2026-12-14T22:18:46.395Z"

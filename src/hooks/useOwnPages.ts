@@ -2,14 +2,15 @@ import { useCallback, useMemo, useState } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useValuesWithProjects } from '../areas/reports/ui/useLabelValues';
 import {
-  ACCOUNT_ROW_REPORTS, OWN_PAGE_REPORTS, RECIPE_VERSION, RECIPE_VERSION_WITH_CHOICE_SETS, VENDOR_ROW_REPORTS, checkRecipe, legacyOwnPagesKey,
-  newPageId, ownPagesKey, parseRecipeStore, recipeToOwnPage, removeRecipe, restoreRecipe, withRecipe,
+  ACCOUNT_ROW_REPORTS, OWN_PAGE_REPORTS, VENDOR_ROW_REPORTS, checkRecipe, legacyOwnPagesKey,
+  newPageId, ownPagesKey, parseRecipeStore, recipeToOwnPage, recipeVersionFor, removeRecipe, restoreRecipe, withRecipe,
   type OwnPage, type OwnPageProblem, type OwnPagePart, type PageRecipe, type RecipeBrick, type RecipeContext,
 } from '../lib/ownPages';
 
 /** The labels, label values, accounts and vendors of these books, for the checks that save a recipe. A list that has not loaded yet is undefined, never empty. */
-function recipeContextFor(workspaceId: string): RecipeContext {
+function recipeContextFor(workspaceId: string, nodes: ReturnType<typeof useValuesWithProjects>): RecipeContext {
   const auth = useAuthStore.getState();
   const workspace = auth.workspaces.find(w => w.id === workspaceId) as { dimensions?: Array<{ id?: unknown }> } | undefined;
   const needs = useDataNeedsStore.getState();
@@ -19,7 +20,6 @@ function recipeContextFor(workspaceId: string): RecipeContext {
   const dimensions = Array.isArray(workspace?.dimensions)
     ? workspace!.dimensions.filter((d): d is { id: string } => typeof d?.id === 'string' && Boolean(d.id)).map(d => d.id)
     : undefined;
-  const nodes = ledger.dimensionNodes ?? [];
   let labelValues: Record<string, string[]> | undefined;
   if (nodes.length) {
     labelValues = {};
@@ -50,16 +50,19 @@ const read = (key: string): string | null => {
 /** The page the editor changed, put onto the old recipe: its id, layer, choices and other bricks stay, only what the person changed moves. */
 function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): PageRecipe {
   if (!old) {
+    const bricks = page.parts.map((p, i): RecipeBrick => ({
+      id: `r${i + 1}`, kind: 'report', report: p.report, period: p.period, compare: p.compare, labels: p.labels,
+      ...(p.basis === 'cash' && OWN_PAGE_REPORTS[p.report]?.cash ? { basis: 'cash' as const } : {}),
+      ...(p.account && ACCOUNT_ROW_REPORTS.includes(p.report) ? { account: p.account } : {}),
+      ...(p.vendor && VENDOR_ROW_REPORTS.includes(p.report) ? { vendor: p.vendor } : {}),
+    }));
     return {
-      version: RECIPE_VERSION, id, name: page.name.trim(), layer: 'person', choices: [],
-      bricks: page.parts.map((p, i): RecipeBrick => ({
-        id: `r${i + 1}`, kind: 'report', report: p.report, period: p.period, compare: p.compare, labels: p.labels,
-      })),
+      version: recipeVersionFor(bricks, []), id, name: page.name.trim(), layer: 'person', choices: [], bricks,
     };
   }
   const oldReports = old.bricks.filter((b): b is RecipeBrick => b.kind === 'report');
-  const reportKey = (b: { report?: string; period?: OwnPagePart['period']; compare?: string; labels?: string }) =>
-    JSON.stringify([b.report ?? '', b.period ?? null, b.compare && b.compare !== 'none' ? b.compare : 'none', b.labels ?? '']);
+  const reportKey = (b: { report?: string; period?: OwnPagePart['period']; compare?: string; labels?: string; basis?: string; account?: string; vendor?: string }) =>
+    JSON.stringify([b.report ?? '', b.period ?? null, b.compare && b.compare !== 'none' ? b.compare : 'none', b.labels ?? '', b.basis ?? '', b.account ?? '', b.vendor ?? '']);
   // 1. an unchanged report stays the same brick, wherever it now stands
   const used = new Set<number>();
   const matched: (number | undefined)[] = page.parts.map(() => undefined);
@@ -78,12 +81,15 @@ function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): P
   const freshId = () => { let n = old.bricks.length + 1; while (taken.has(`r${n}`)) n += 1; const id = `r${n}`; taken.add(id); return id; };
   const nextReports: RecipeBrick[] = page.parts.map((p, i) => {
     const before = matched[i] === undefined ? undefined : oldReports[matched[i]!];
+    const basis = p.basis === 'cash' ? p.basis : before?.basis;
+    const account = p.account ?? before?.account;
+    const vendor = p.vendor ?? before?.vendor;
     return {
       ...(before?.id ? { id: before.id } : { id: freshId() }),
       kind: 'report', report: p.report, period: p.period, compare: p.compare, labels: p.labels,
-      ...(before?.basis && OWN_PAGE_REPORTS[p.report]?.cash ? { basis: before.basis } : {}),
-      ...(before?.account && ACCOUNT_ROW_REPORTS.includes(p.report) ? { account: before.account } : {}),
-      ...(before?.vendor && VENDOR_ROW_REPORTS.includes(p.report) ? { vendor: before.vendor } : {}),
+      ...(basis && OWN_PAGE_REPORTS[p.report]?.cash ? { basis } : {}),
+      ...(account && ACCOUNT_ROW_REPORTS.includes(p.report) ? { account } : {}),
+      ...(vendor && VENDOR_ROW_REPORTS.includes(p.report) ? { vendor } : {}),
       ...(before?.listensTo?.length ? { listensTo: before.listensTo } : {}),
       ...(before?.dependsOn?.length ? { dependsOn: before.dependsOn } : {}),
     };
@@ -108,7 +114,7 @@ function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): P
     delete without.dependsOn;
     return without;
   }) : bricks;
-  const version = old.choices.some(choice => choice.sets !== undefined) ? RECIPE_VERSION_WITH_CHOICE_SETS : RECIPE_VERSION;
+  const version = recipeVersionFor(cleaned, old.choices);
   return {
     version, id: old.id, name: page.name.trim(), layer: old.layer,
     choices: old.choices, bricks: cleaned,
@@ -134,6 +140,7 @@ export function useOwnPages(booksId?: string): {
   const uid = useAuthStore(s => s.user?.uid ?? 'guest');
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId ?? 'none');
   const workspaceId = booksId ?? currentWorkspaceId;
+  const projectNodes = useValuesWithProjects(true);
   const key = ownPagesKey(uid, workspaceId);
   const oldKey = legacyOwnPagesKey(uid, workspaceId);
   const [revision, setRevision] = useState(0);
@@ -159,12 +166,12 @@ export function useOwnPages(booksId?: string): {
     if (replaces !== undefined && !old) return { ok: false, problem: 'invalid' };
     const id = old ? old.id : newPageId(current.recipes.map(r => r.id));
     const recipe = mergeOwnPage(page, old, id);
-    const result = withRecipe(raw, recipe, old?.id, recipeContextFor(workspaceId));
+    const result = withRecipe(raw, recipe, old?.id, recipeContextFor(workspaceId, projectNodes));
     if ('problem' in result) return { ok: false, problem: result.problem };
     return write(result.text) ? { ok: true } : { ok: false, problem: 'not-stored' };
-  }, [key, oldKey, write, workspaceId]);
+  }, [key, oldKey, write, workspaceId, projectNodes]);
   const saveRecipe = useCallback((input: unknown, replaces?: string): OwnPagesResult => {
-    const context = recipeContextFor(workspaceId);
+    const context = recipeContextFor(workspaceId, projectNodes);
     const checked = checkRecipe(input, context);
     if (!checked) return { ok: false, problem: 'invalid' };
     const currentText = read(key);
@@ -178,7 +185,7 @@ export function useOwnPages(booksId?: string): {
     const result = withRecipe(raw, recipe, old?.id, context);
     if ('problem' in result) return { ok: false, problem: result.problem };
     return write(result.text) ? { ok: true } : { ok: false, problem: 'not-stored' };
-  }, [key, oldKey, write, workspaceId]);
+  }, [key, oldKey, write, workspaceId, projectNodes]);
   const remove = useCallback((name: string): OwnPagesRemoveResult => {
     const currentText = read(key);
     const raw = currentText !== null ? currentText : read(oldKey);

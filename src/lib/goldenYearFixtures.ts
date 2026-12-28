@@ -26,10 +26,10 @@
  *   file is a separate, historical draft and is not produced here.
  * - Amounts are whole agorot / cents; rate change dates are the dated tables' own (`ilVatRates`).
  */
-import { israelVatReturn, type IlVatDocument } from './tax/ilVatReturn';
-import type { TaxProfiles } from './tax/profile';
-import { usSalesTaxReturn, type UsSalesDocument } from './tax/usSalesTaxReturn';
-import type { TaxPlace } from './tax/profile';
+import { israelVatReturn, type IlVatDocument } from '../areas/tax/domain/tax/ilVatReturn';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
+import { usSalesTaxReturn, type UsSalesDocument } from '../areas/tax/domain/tax/usSalesTaxReturn';
+import type { TaxPlace } from '../areas/tax/domain/tax/profile';
 
 const ITA = 'https://www.gov.il/he/departments/israel_tax_authority';
 const TX_COMPTROLLER = 'https://comptroller.texas.gov/taxes/sales/';

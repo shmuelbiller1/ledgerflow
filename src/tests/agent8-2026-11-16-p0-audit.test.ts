@@ -22,7 +22,7 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import type { Request, Response } from 'express';
 import { buildTaxReturn, taxByRate, type TaxableDocument } from '../lib/taxReturnDocs';
-import { findTaxDifferences } from '../lib/taxRecompute';
+import { findTaxDifferences } from '../areas/tax/domain/taxRecompute';
 import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
 import { deletePostings } from '../services/ledgerPost/deletePostings';
 import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
@@ -45,7 +45,7 @@ import { revaluateForeignBalances, undoRevaluation } from '../server/services/fx
 import { formatTzDate } from '../lib/calendarDate';
 import { PayRunError, postPayRun, undoPayRun } from '../server/services/payRunService';
 import { writeStockClosing } from '../areas/stock/server/stockClosingService';
-import { computeWorkspaceTaxReturn } from '../server/services/taxReturnService';
+import { computeWorkspaceTaxReturn } from '../areas/tax/server/taxReturnService';
 import type { Bill, ChartAccount, Invoice, Transaction } from '../types';
 
 const url = process.env.LF_TEST_DATABASE_URL;

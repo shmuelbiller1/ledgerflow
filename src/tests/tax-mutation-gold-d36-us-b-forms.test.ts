@@ -5,15 +5,15 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { exactW2Cents, usW2Review, US_W2_REVIEW_HEADERS, type W2ReviewEmployee } from '../lib/tax/usW2Review';
-import { certificateReminderDraft, certificateReminderRows, needsCertificateReminder, type CertificateReminderRow } from '../lib/tax/certificateReminder';
-import { build1099Preview, threshold1099Cents, us1099ReviewCsvRows, type Form1099Total } from '../lib/tax/us1099Preview';
-import { is1099Reportable, threshold1099CentsFor, threshold1099Row, us1099ThresholdProblems, US_1099_THRESHOLDS } from '../lib/tax/us1099Thresholds';
-import { formatMileageRateUsd, mileageRateForYear, mileageRateOn, usMileageRateProblems, US_MILEAGE_RATES } from '../lib/tax/usMileageRates';
-import { certificateTypeName, exemptionCertificateProblems, SST_MEMBER_STATES, US_EXEMPTION_CERTIFICATE_TYPES } from '../lib/tax/usExemptionCertificates';
-import { checkUsTaxId, formatUsTaxIdForInput, maskUsTaxId, usTaxIdWarning } from '../lib/tax/usTaxIdFormat';
-import { marketplaceFacilitatorRow } from '../lib/tax/usMarketplaceFacilitator';
-import { usNexusWatch, type NexusSaleDocument } from '../lib/tax/usNexusWatch';
+import { exactW2Cents, usW2Review, US_W2_REVIEW_HEADERS, type W2ReviewEmployee } from '../areas/tax/domain/tax/usW2Review';
+import { certificateReminderDraft, certificateReminderRows, needsCertificateReminder, type CertificateReminderRow } from '../areas/tax/domain/tax/certificateReminder';
+import { build1099Preview, threshold1099Cents, us1099ReviewCsvRows, type Form1099Total } from '../areas/tax/domain/tax/us1099Preview';
+import { is1099Reportable, threshold1099CentsFor, threshold1099Row, us1099ThresholdProblems, US_1099_THRESHOLDS } from '../areas/tax/domain/tax/us1099Thresholds';
+import { formatMileageRateUsd, mileageRateForYear, mileageRateOn, usMileageRateProblems, US_MILEAGE_RATES } from '../areas/tax/domain/tax/usMileageRates';
+import { certificateTypeName, exemptionCertificateProblems, SST_MEMBER_STATES, US_EXEMPTION_CERTIFICATE_TYPES } from '../areas/tax/domain/tax/usExemptionCertificates';
+import { checkUsTaxId, formatUsTaxIdForInput, maskUsTaxId, usTaxIdWarning } from '../areas/tax/domain/tax/usTaxIdFormat';
+import { marketplaceFacilitatorRow } from '../areas/tax/domain/tax/usMarketplaceFacilitator';
+import { usNexusWatch, type NexusSaleDocument } from '../areas/tax/domain/tax/usNexusWatch';
 
 const error = (fn: () => unknown) => {
   try {

@@ -3,7 +3,7 @@ import { useKeptState } from '../../hooks/useKeptState';
 import {
   GOLDEN_BILLS, GOLDEN_CSV_HEADERS, GOLDEN_INVOICES, goldenCsvRows, verifyGoldenFixtures,
   type GoldenBillCase, type GoldenInvoiceCase,
-} from '../../lib/goldenTaxFixtures';
+} from '../../areas/tax/domain/goldenTaxFixtures';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';

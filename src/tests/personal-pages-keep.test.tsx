@@ -695,3 +695,29 @@ test('saving through the real hook accepts a label a person made, long id and al
   assert.equal(result?.problem, 'invalid');
   probe2.unmount();
 });
+
+
+test('the offer period and comparison change the choice itself when the brick listens to one', async () => {
+  setUp();
+  const asked = stubReports();
+  const recipe = checkRecipe({
+    id: 'page-offer-choice', name: 'Choice offer', layer: 'person',
+    choices: [
+      { id: 'when', name: 'When', values: ['this-year', 'last-month'], value: 'this-year', sets: 'period' },
+      { id: 'against', name: 'Compare with', values: ['none', 'lastYear'], value: 'none', sets: 'compare' },
+    ],
+    bricks: [{ id: 'r1', report: 'profit-and-loss', period: 'this-year', compare: 'none', listensTo: ['when', 'against'] }],
+  });
+  assert.ok(recipe);
+  render(<FloOwnPageOffer recipe={recipe} workspaceId="component-workspace" />);
+  fireEvent.change(screen.getByLabelText('Profit & Loss Period'), { target: { value: 'last-month' } });
+  fireEvent.change(screen.getByLabelText('Profit & Loss Compare with'), { target: { value: 'lastYear' } });
+  const expected = ownPagePeriod('last-month', workspaceToday());
+  await waitFor(() => assert.ok(asked.some(item => item.reportId === 'profit-and-loss'
+    && item.params.get('startDate') === expected.startDate && item.params.get('endDate') === expected.endDate),
+    'the preview asks for last month after the person picks it'));
+  fireEvent.click(screen.getByRole('button', { name: 'Keep this page' }));
+  const stored = parseRecipeStore(localStorage.getItem(ownPagesKey('test-user', 'component-workspace'))!).recipes[0];
+  assert.equal(stored.choices.find(choice => choice.id === 'when')?.value, 'last-month');
+  assert.equal(stored.choices.find(choice => choice.id === 'against')?.value, 'lastYear');
+});

@@ -9,8 +9,8 @@ import tax from './stryker.tax.config.mjs';
 export default {
   ...tax,
   mutate: [
-    'src/lib/rules/facts.ts', 'src/lib/rules/rules.ts', 'src/lib/tax/caSalesTax.ts', 'src/lib/tax/euVat.ts',
-    'src/lib/tax/withholding.ts', 'src/lib/tax/usUseTax.ts', 'src/lib/tax/ilAllocation.ts',
+    'src/lib/rules/facts.ts', 'src/lib/rules/rules.ts', 'src/areas/tax/domain/tax/caSalesTax.ts', 'src/areas/tax/domain/tax/euVat.ts',
+    'src/areas/tax/domain/tax/withholding.ts', 'src/areas/tax/domain/tax/usUseTax.ts', 'src/areas/tax/domain/tax/ilAllocation.ts',
   ],
   commandRunner: { command: 'npm run test:mutation:tax-rules-unit' },
   tempDirName: 'work/stryker-tax-rules-tmp',

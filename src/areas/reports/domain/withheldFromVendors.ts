@@ -1,6 +1,6 @@
 /**
  * Tax held back from what vendors were paid, vendor by vendor: the facts behind the yearly Form 856 worksheet
- * (src/lib/tax/form856.ts) and the registered report. Recorded payments only; nothing is filed, posted or guessed.
+ * (src/areas/tax/domain/tax/form856.ts) and the registered report. Recorded payments only; nothing is filed, posted or guessed.
  */
 /** One recorded payment (the part of Payment the report reads). */
 export interface WithholdingPayment {

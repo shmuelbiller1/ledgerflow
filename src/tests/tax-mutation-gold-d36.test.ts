@@ -7,8 +7,8 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { UK_VAT_RATES, ukVatRateTable, ukVatReducedFor, type UkVatRow } from '../lib/tax/ukVat';
-import { IL_VAT_SPECIAL_AREAS, ilVatAreaKeyFor, ilVatAreaNames, ilVatAreaRow, ilVatRateTable, isIlZeroArea } from '../lib/tax/ilVat';
+import { UK_VAT_RATES, ukVatRateTable, ukVatReducedFor, type UkVatRow } from '../areas/tax/domain/tax/ukVat';
+import { IL_VAT_SPECIAL_AREAS, ilVatAreaKeyFor, ilVatAreaNames, ilVatAreaRow, ilVatRateTable, isIlZeroArea } from '../areas/tax/domain/tax/ilVat';
 
 const gb = { country: 'GB' };
 const ukRate = (date: string, rows?: UkVatRow[]) => ukVatRateTable(rows)(gb, date);

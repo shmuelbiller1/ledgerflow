@@ -12,9 +12,9 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { resolveSellerProfile, type TaxProfiles, type TaxRegistration } from '../lib/tax/profile';
-import { resolveLineTax, taxChoiceFor } from '../lib/tax/resolveLineTax';
-import { israelVatReturn, type IlVatDocument } from '../lib/tax/ilVatReturn';
+import { resolveSellerProfile, type TaxProfiles, type TaxRegistration } from '../areas/tax/domain/tax/profile';
+import { resolveLineTax, taxChoiceFor } from '../areas/tax/domain/tax/resolveLineTax';
+import { israelVatReturn, type IlVatDocument } from '../areas/tax/domain/tax/ilVatReturn';
 import TaxExemptionNotice from '../components/sales/TaxExemptionNotice';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 

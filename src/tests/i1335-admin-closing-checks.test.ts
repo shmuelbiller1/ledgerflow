@@ -18,7 +18,7 @@ const DAY = 86_400_000;
 
 describe('#1335 closing checks (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
   const tag = crypto.randomBytes(5).toString('hex');
-  const ids = { admin: crypto.randomUUID(), owner: crypto.randomUUID(), partner: crypto.randomUUID(), support: crypto.randomUUID() };
+  const ids = { admin: crypto.randomUUID(), owner: crypto.randomUUID(), viewer: crypto.randomUUID(), partner: crypto.randomUUID(), support: crypto.randomUUID() };
   const email = (who: keyof typeof ids) => `${who}.${tag}@example.test`;
   const ws = (name: string) => `ws_c35_${tag}_${name}`;
   const tokens: Record<string, string> = {};
@@ -65,6 +65,7 @@ describe('#1335 closing checks (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_D
       const people = Object.values(ids);
       await db.pool.query('delete from public."auditLogs" where workspace_id like $1 or id like $2 or data->>\'uid\' = any($3::text[])', [like, `${tag}%`, people]);
       await db.pool.query('delete from public.transactions where workspace_id like $1', [like]);
+      await db.pool.query('delete from public."billingLedgerTraces" where workspace_id like $1', [like]);
       await db.pool.query('delete from public."platformGrants" where data->>\'uid\' = any($1::text[]) or id like $2', [people, `%${tag}%`]);
       await db.pool.query('delete from public.workspaces where id like $1', [like]);
       for (const table of ['"platformStaffRoles"', 'admins', 'users']) await db.pool.query(`delete from public.${table} where id = any($1::text[])`, [people]);
@@ -239,6 +240,73 @@ describe('#1335 closing checks (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_D
       const row = (await get<Page>(`/api/v1/admin/telemetry?search=${ws(name)}`)).body.tenants.find(r => r.id === ws(name))!;
       assert.deepEqual([row.effectivePlan, row.planSource, row.billingBypassed, row.tester, row.seatLimit], [...shown, customer.effectiveSeatLimit], `${name}: registry`);
     }
+  });
+
+  it('AI costs: an admin sees provider cost beside charged credits for a business and month; customers and support are refused', async () => {
+    const costWs = ws('aicost');
+    const legacyWs = ws('ailegacy');
+    const setupWs = ws('aisetup');
+    await putWorkspace(costWs, { plan: 'growth', members: [ids.owner, ids.viewer], roles: { [ids.owner]: 'owner', [ids.viewer]: 'viewer' } });
+    await putWorkspace(legacyWs, { plan: 'pro', aiCreditMarkup: 0.5 });
+    await putWorkspace(setupWs, { plan: 'free' });
+    const trace = (id: string, workspaceId: string, timestamp: string, data: Record<string, unknown>) => db.collection('billingLedgerTraces').doc(`${tag}_${id}`).set({
+      id: `${tag}_${id}`, workspaceId, timestamp, algorithmName: 'ASSISTANT_TURN', ...data,
+    });
+    await trace('ai-a1', costWs, '2026-11-06T10:00:00.000Z', { aiCredits: 84, assistantTurn: { path: 'model', model: 'model-a', modelCalls: 1, costCents: 7, providerCostCents: 7, ok: true } });
+    await trace('ai-a2', costWs, '2026-11-06T11:00:00.000Z', { assistantTurn: { path: 'model', model: 'model-a', modelCalls: 1, costCents: 0.5, providerCostCents: 0.5, ok: true } });
+    await trace('ai-a3', costWs, '2026-11-06T12:00:00.000Z', { aiCredits: 0, assistantTurn: { path: 'model', model: 'model-a', modelCalls: 1, costCents: null, providerCostCents: 21, ok: false } });
+    await trace('ai-a4', costWs, '2026-11-06T13:00:00.000Z', { assistantTurn: { path: 'model', model: 'model-b', modelCalls: 1, costCents: null, ok: true } });
+    await trace('ai-a-old', costWs, '2026-10-06T10:00:00.000Z', { aiCredits: 500, assistantTurn: { path: 'model', model: 'model-a', modelCalls: 1, costCents: 100, providerCostCents: 100, ok: true } });
+    // one business used AI only to set itself up, and only one of the two calls told its cost
+    await trace('ai-s1', setupWs, '2026-11-08T10:00:00.000Z', { algorithmName: 'BUSINESS_SETUP', aiCredits: 60, assistantTurn: { path: 'model', model: 'model-a', modelCalls: 2, costCents: 5, providerCostCents: 4, providerCostCalls: 1, ok: true } });
+    await trace('ai-b1', legacyWs, '2026-11-07T10:00:00.000Z', { assistantTurn: { path: 'model', model: 'model-b', modelCalls: 1, costCents: 10, providerCostCents: 9, ok: true } });
+
+    const admin = await get<{ month: string; checkedAt: string; rows: Array<{ workspaceId: string; name: string; providerCostCents: number; chargedCredits: number; turns: number; unpricedTurns: number }> }>('/api/v1/admin/ai-costs?month=2026-11');
+    assert.equal(admin.status, 200, JSON.stringify(admin.body));
+    assert.equal(admin.body.month, '2026-11');
+    assert.ok(Number.isFinite(Date.parse(admin.body.checkedAt)));
+    assert.deepEqual(admin.body.rows.find(r => r.workspaceId === costWs), {
+      workspaceId: costWs, name: `Closing ${costWs}`, providerCostCents: 28.5, chargedCredits: 90, turns: 4, unpricedTurns: 1,
+    });
+    assert.deepEqual(admin.body.rows.find(r => r.workspaceId === setupWs), {
+      workspaceId: setupWs, name: `Closing ${setupWs}`, providerCostCents: 4, chargedCredits: 60, turns: 1, unpricedTurns: 1,
+    }, 'setup counts, and a cost told for one of two calls is marked as incomplete');
+    assert.deepEqual(admin.body.rows.find(r => r.workspaceId === legacyWs), {
+      workspaceId: legacyWs, name: `Closing ${legacyWs}`, providerCostCents: 9, chargedCredits: 150, turns: 1, unpricedTurns: 0,
+    });
+    for (const bad of ['2026-13', 'not-a-month', '2026-1']) assert.equal((await get(`/api/v1/admin/ai-costs?month=${bad}`)).status, 400, bad);
+    assert.equal((await get('/api/v1/admin/ai-costs?month=2026-11', 'owner')).status, 403);
+    assert.equal((await get('/api/v1/admin/ai-costs?month=2026-11', 'support')).status, 403);
+
+    // The same business's owner and viewer see credits only, never the admin's cost fields.
+    for (const who of ['owner', 'viewer']) {
+      const customer = await get<{ usage: { assistant: Record<string, unknown> } }>(`/api/v1/workspaces/${costWs}/usage`, who);
+      assert.equal(customer.status, 200, `${who}: ${JSON.stringify(customer.body)}`);
+      assert.match(JSON.stringify(customer.body), /"credits"/);
+      assert.doesNotMatch(JSON.stringify(customer.body), /providerCostCents|costCents|markup/, who);
+    }
+    assert.equal((await get(`/api/v1/workspaces/${costWs}/usage`, 'partner')).status, 403, 'a stranger reads no usage');
+    const customerTurns = await get<{ turns: Array<Record<string, unknown>> }>(`/api/v1/workspaces/${costWs}/usage/assistant-turns`, 'owner');
+    assert.equal(customerTurns.status, 200, JSON.stringify(customerTurns.body));
+    assert.ok(customerTurns.body.turns.length > 0);
+    assert.doesNotMatch(JSON.stringify(customerTurns.body), /providerCostCents|costCents|markup/);
+    assert.equal((await get(`/api/v1/workspaces/${costWs}/usage/assistant-turns`, 'viewer')).status, 403);
+    assert.equal((await get(`/api/v1/workspaces/${costWs}/usage/assistant-turns`, 'partner')).status, 403);
+
+    // A real member login cannot read the trace table directly from PostgreSQL; an admin can.
+    const readTracesAs = async (uid: string, email: string) => {
+      const client = await db.pool.connect();
+      try {
+        await client.query('begin');
+        await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: 'authenticated', sub: uid, email, aal: 'aal2' })]);
+        await client.query('set local role authenticated');
+        const result = await client.query<{ n: number }>('select count(*)::int as n from public."billingLedgerTraces" where workspace_id = $1', [costWs]);
+        await client.query('rollback');
+        return result.rows[0]?.n;
+      } finally { client.release(); }
+    };
+    assert.deepEqual([await readTracesAs(ids.owner, email('owner')), await readTracesAs(ids.viewer, email('viewer')), await readTracesAs(ids.partner, email('partner'))], [0, 0, 0], 'owner, viewer and stranger read no AI cost trace directly');
+    assert.equal(await readTracesAs(ids.admin, email('admin')), 5, 'a platform admin still reads the traces directly');
   });
 
   it('C6: the snapshot for the dry run is one read, holds no names or texts, and the report reads it', async () => {

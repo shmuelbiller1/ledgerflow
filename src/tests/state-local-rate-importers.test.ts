@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseTexasLocalRates,parseCaliforniaLocalRates,parseNewYorkLocalRates,parseWashingtonLocalRates,parseColoradoLocalRates, parseRateFraction } from '../lib/tax/stateLocalRateImporters';
+import { parseTexasLocalRates,parseCaliforniaLocalRates,parseNewYorkLocalRates,parseWashingtonLocalRates,parseColoradoLocalRates, parseRateFraction } from '../areas/tax/domain/tax/stateLocalRateImporters';
 test('E-11 Texas: distinguish a combined city rate from a component-only line',()=>{
  const result=parseTexasLocalRates([['Name','Local Code','Local Rate','Total Rate'],['Abilene','2221012','.020000','.082500'],['Taylor Co','4221000','.005000','']], '2026-10-01');
  assert.deepEqual(result.rows.map(x=>[x.rate,x.basis]),[[0.0825,'combined'],[0.005,'component']]);

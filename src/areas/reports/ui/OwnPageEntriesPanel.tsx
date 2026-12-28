@@ -85,7 +85,7 @@ export function OwnPageEntriesPanel({ part, accountId, workspaceId, fiscalStart,
             ))}
           </ul>
         </div>
-        <button type="button" onClick={onClose} className="min-h-11 underline">{page('closeEntries')}</button>
+        <button type="button" onClick={onClose} className="btn-quiet">{page('closeEntries')}</button>
       </div>
       <RegisteredReportView output={shown?.output ?? null} loading={!shown} errorMessage={shown?.error} locale={uiLanguageNow()} onRefresh={() => setRound(n => n + 1)} />
     </section>

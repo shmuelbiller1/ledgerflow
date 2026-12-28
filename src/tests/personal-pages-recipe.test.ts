@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   accountFamily, brickPartWithChoices, brickProblem, checkBrick, checkChoice, checkRecipe, choiceLabelConflict, entriesRequest,
   entriesRequests, LABEL_ALL_VALUE, labelChoiceProblem, labelChoiceValues, MAX_OWN_PAGES, MAX_PAGE_PARTS, OWN_PAGE_REPORTS,
-  pageIdFor, parseRecipeStore, parseOwnPages, RECIPE_LAYERS, RECIPE_VERSION, RECIPE_VERSION_WITH_CHOICE_SETS,
+  pageIdFor, parseRecipeStore, parseOwnPages, RECIPE_LAYERS, RECIPE_VERSION, RECIPE_VERSION_WITH_CHOICE_SETS, RECIPE_VERSION_WITH_ROW_FIELDS, ownPageFromLink, ownPageLink,
   recipeFromLink, recipeFromOwnPage, recipeProblems, recipeToOwnPage, serializeRecipeStore, withRecipe,
   type PageRecipe, type RecipeBrick, type RecipeChoice,
 } from '../lib/ownPages';
@@ -332,4 +332,49 @@ test('checkChoice checks a label id against the real labels of these books, incl
   assert.equal(checkChoice({ ...custom, label: 'property' }, context), null, 'an unknown label id is refused');
   assert.equal(checkChoice({ ...custom, value: 'unit-gone' }, context), null, 'a value these books do not have is refused');
   assert.ok(checkChoice({ ...custom, value: LABEL_ALL_VALUE }, context), 'All is allowed');
+});
+
+
+test('a copied link keeps every brick field, and old links with fewer fields keep working', () => {
+  const page = { name: 'Every field', parts: [{
+    report: 'profit-and-loss', period: { startDate: '2026-01-01', endDate: '2026-03-31' }, compare: 'lastYear' as const,
+    labels: 'property=alder', basis: 'cash' as const, account: 'house-electricity', vendor: 'vendor-contractor',
+  }] };
+  const link = ownPageLink(page, 'w1', 'https://books.test/reports');
+  const read = ownPageFromLink(new URL(link).search);
+  assert.ok(read && read !== 'invalid');
+  assert.deepEqual(read.page, page, 'every field of the brick goes into the link and comes back');
+  assert.deepEqual(Object.keys(read.page.parts[0]).sort(), ['account', 'basis', 'compare', 'labels', 'period', 'report', 'vendor']);
+  const fromRecipe = recipeFromLink(new URL(link).search);
+  assert.ok(fromRecipe && fromRecipe !== 'invalid');
+  assert.deepEqual(fromRecipe.recipe.bricks[0], {
+    id: 'r1', kind: 'report', report: 'profit-and-loss', period: { startDate: '2026-01-01', endDate: '2026-03-31' },
+    compare: 'lastYear', labels: 'property=alder', basis: 'cash', account: 'house-electricity', vendor: 'vendor-contractor',
+  });
+  assert.equal(fromRecipe.recipe.version, RECIPE_VERSION_WITH_ROW_FIELDS);
+  const old = ownPageFromLink('?report=my-pages&books=w1&page=Old&part=profit-and-loss~this-month~none~property%3Dalder');
+  assert.ok(old && old !== 'invalid');
+  assert.deepEqual(old.page.parts[0], { report: 'profit-and-loss', period: 'this-month', compare: 'none', labels: 'property=alder' });
+});
+
+test('a page with basis, account or vendor is saved as the newer version, and the reader of main keeps it', () => {
+  const checked = checkRecipe(recipe({ id: 'page-row', name: 'One row', bricks: [brick({ account: 'house-electricity', basis: 'cash' })] }));
+  assert.equal(checked?.version, RECIPE_VERSION_WITH_ROW_FIELDS);
+  assert.equal(checked?.version, 4);
+  const stored = withRecipe(null, checked!);
+  assert.ok('text' in stored);
+  const outer = JSON.parse(stored.text) as { version: number; pages: Array<Record<string, unknown>> };
+  assert.equal(outer.version, RECIPE_VERSION);
+  assert.equal(outer.pages[0].version, 4, 'the stored row says version 4');
+  // the reader of main knows version 2 only: item version > 2 is kept byte for byte as newer, never dropped
+  const mine: unknown[] = []; const newer: unknown[] = [];
+  for (const item of outer.pages) {
+    const v = (item as { version?: unknown }).version;
+    if (v === undefined || v === 2) mine.push(item);
+    else if (typeof v === 'number' && v > 2) newer.push(item);
+  }
+  assert.equal(mine.length, 0);
+  assert.equal(newer.length, 1);
+  assert.deepEqual(newer[0], outer.pages[0]);
+  assert.deepEqual(parseRecipeStore(stored.text).recipes.map(r => r.name), ['One row']);
 });

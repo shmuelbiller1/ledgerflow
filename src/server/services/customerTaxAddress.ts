@@ -16,7 +16,7 @@
 import { parseUsStateAndZip, US_POSTAL_REGIONS, type UsAddressProblem } from '../../lib/usAddressStateZip';
 import type { Firestore } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
-import type { UsTaxQuery } from './usTaxService';
+import type { UsTaxQuery } from '../../areas/tax/server/usTaxService';
 
 type Refusal = 'no-address' | 'not-us-address' | 'not-us-customer' | 'address-place-conflict' | 'invalid-tax-place';
 export type CustomerTaxAddress =

@@ -11,7 +11,7 @@ import { civilDateParts, workspaceToday } from '../../../lib/calendarDate';
 import { isArchivedParty } from '../../../lib/contacts';
 import { customFieldRequiredProblem, type CustomFieldDef } from '../../../lib/customFields';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../../lib/dimensionUtils';
-import { taxCodeFromRate } from '../../../lib/taxCodes';
+import { taxCodeFromRate } from '../../tax/public';
 import { formatCurrency, formatDate } from '../../../lib/utils';
 import { purchases } from '../../../locales/areas/purchases';
 import { useArea } from '../../../locales/useArea';

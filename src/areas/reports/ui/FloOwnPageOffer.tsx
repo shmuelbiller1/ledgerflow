@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useValuesWithProjects } from './useLabelValues';
 import { useOwnPages } from '../../../hooks/useOwnPages';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -36,7 +37,7 @@ function choiceValueWords(choice: RecipeChoice, value: string,
 export function FloOwnPageOffer({ recipe, workspaceId }: { recipe: PageRecipe; workspaceId: string }) {
   const page = useArea(ownPagesWords);
   const { t, periodName, reportName } = useOwnPageWords();
-  const nodes = useLedgerStore(s => s.dimensionNodes);
+  const nodes = useValuesWithProjects(true);
   const accounts = useLedgerStore(s => s.accounts);
   const vendors = useLedgerStore(s => s.vendors);
   const loaded = useDataNeedsStore(s => s.loaded);
@@ -139,7 +140,11 @@ export function FloOwnPageOffer({ recipe, workspaceId }: { recipe: PageRecipe; w
           const reportTitle = brick.report ? reportName(brick.report) : '';
           const isCustomPeriod = typeof brick.period === 'object' && brick.period !== null;
           const customPeriod = isCustomPeriod ? brick.period as { startDate: string; endDate: string } : null;
-          const periodValue = typeof brick.period === 'string' ? brick.period : '__custom__';
+          const listened = (brick.listensTo ?? []).map(id => choices.find(choice => choice.id === id))
+            .filter((choice): choice is RecipeChoice => Boolean(choice));
+          const periodChoice = [...listened].reverse().find(choice => choice.sets === 'period');
+          const compareChoice = [...listened].reverse().find(choice => choice.sets === 'compare');
+          const periodValue = periodChoice ? periodChoice.value : typeof brick.period === 'string' ? brick.period : '__custom__';
           return (
             <fieldset key={brick.id} className="space-y-1 rounded-lg border border-[var(--line)] p-2">
               <legend className="px-1 text-xs font-semibold">{reportTitle}</legend>
@@ -147,17 +152,21 @@ export function FloOwnPageOffer({ recipe, workspaceId }: { recipe: PageRecipe; w
                 <select aria-label={`${reportTitle} ${page('offerPeriod')}`} value={periodValue}
                   onChange={event => {
                     if (event.target.value === '__custom__') return;
-                    setBrick(brick.id, { period: event.target.value as MovingPeriod });
+                    if (periodChoice) setChoice(periodChoice.id, event.target.value);
+                    else setBrick(brick.id, { period: event.target.value as MovingPeriod });
                   }}
                   className="input-field mt-1 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
-                  {customPeriod && <option value="__custom__">{formatDate(customPeriod.startDate)} – {formatDate(customPeriod.endDate)}</option>}
+                  {!periodChoice && customPeriod && <option value="__custom__">{formatDate(customPeriod.startDate)} – {formatDate(customPeriod.endDate)}</option>}
                   {OWN_PAGE_PERIODS.map(period => <option key={period} value={period}>{periodName(period)}</option>)}
                 </select>
               </label>
               {report?.compare && (
                 <label className="block text-xs">{page('offerCompare')}
-                  <select aria-label={`${reportTitle} ${page('offerCompare')}`} value={brick.compare ?? 'none'}
-                    onChange={event => setBrick(brick.id, { compare: event.target.value as 'none' | 'previous' | 'lastYear' })}
+                  <select aria-label={`${reportTitle} ${page('offerCompare')}`} value={compareChoice ? compareChoice.value : brick.compare ?? 'none'}
+                    onChange={event => {
+                      if (compareChoice) setChoice(compareChoice.id, event.target.value);
+                      else setBrick(brick.id, { compare: event.target.value as 'none' | 'previous' | 'lastYear' });
+                    }}
                     className="input-field mt-1 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
                     <option value="none">{page('compareNone')}</option>
                     <option value="previous">{page('comparePrevious')}</option>
@@ -173,8 +182,8 @@ export function FloOwnPageOffer({ recipe, workspaceId }: { recipe: PageRecipe; w
       <PersonalPageBricks recipe={preview} workspaceId={workspaceId} choicesEnabled={false} />
       {error && <p role="alert" className="text-[var(--neg)]">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={keep} disabled={otherBooks} className="btn-primary min-h-11 px-4 disabled:opacity-50">{page('offerKeep')}</button>
-        <button type="button" onClick={() => setDismissed(true)} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold">{page('offerNotNow')}</button>
+        <button type="button" onClick={keep} disabled={otherBooks} className="btn-primary">{page('offerKeep')}</button>
+        <button type="button" onClick={() => setDismissed(true)} className="btn-tonal">{page('offerNotNow')}</button>
       </div>
     </div>
   );
