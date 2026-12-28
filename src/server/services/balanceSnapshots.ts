@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+import { sha256Hex } from '../../lib/auditHashChain';
 import type { ChartAccount, Transaction } from '../../types';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { calculateNetIncome, isPostable, lineAmount, transactionDate } from '../../lib/txFilters';
@@ -167,7 +167,8 @@ export function sumEntries(entries: Transaction[], kinds: Iterable<string> = [],
 
 function checksumOf(entries: Entry[]): string {
   const keys = entries.filter(isPostable).map(e => `${e.id}@${e._updated || ''}`).sort(byCodeUnit);
-  return crypto.createHash('sha256').update(keys.join('\n')).digest('hex');
+  // The same SHA-256 as node:crypto, but it also runs in a guest's browser, where the reports use this file too.
+  return sha256Hex(keys.join('\n'));
 }
 
 /** CUR-1b: the books' currency as stored on the workspace, or undefined for an old workspace without one. */
