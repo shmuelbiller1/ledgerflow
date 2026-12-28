@@ -27,6 +27,7 @@ import { receiptClaimDraft, receiptClaimProblem } from '../../lib/expenseClaims'
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { RelatedRecordEditButton } from '../common/RelatedRecordEditButton';
 import { layoutWords } from '../../locales/areas/layout';
+import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
 import { receiptInOwnUnits } from '../../lib/receiptIngestion';
 
@@ -383,6 +384,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
             ? <img src={preview} alt={t('snapReceiptDialog.snappedReceipt')} className="max-h-40 rounded-lg object-contain" />
             : <><Camera aria-hidden="true" size={18} /> {t('snapReceiptDialog.takeChoosePhoto')}</>}
         </label>
+        <p className="text-xs text-[var(--muted)]">{commonWords.t('pdfCleaned.beforeSave')}</p>
         <input id={ids.photo} data-testid="snap-receipt-photo" type="file" accept="image/*" capture="environment" disabled={!locksAvailable || Boolean(pendingRecovery) || busy !== '' || photoLoading || retryingDraft} className="sr-only"
           onChange={e => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
         {file && (

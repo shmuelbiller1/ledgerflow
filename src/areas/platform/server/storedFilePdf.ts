@@ -12,9 +12,14 @@ import {
   isPdfNameDelimiter, isPdfSpace, pdfBodyIsPlainXml, pdfHasName, pdfHexNibble, readPdfNameAt,
   skipPdfHexString, skipPdfLiteralString,
 } from './storedFilePdfText';
+import {
+  indexPdfObjectDefinitions, isPdfObjectKeyword, isPdfWord, PdfDepthLimitError, pdfChunkFileEntryEfRefs,
+  pdfChunkHasNonEmptyFields, pdfObjectRefKeyAt, readPdfTokenAt, skipPdfSpaceAndComments,
+  type PdfEfObjectInfo,
+} from './storedFilePdfEntries';
 
 export class StoredFileRefused extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly code?: string) {
     super(message);
     this.name = 'StoredFileRefused';
   }
@@ -22,6 +27,8 @@ export class StoredFileRefused extends Error {
 
 const PDF_TOTAL_INFLATE_LIMIT = 64 * 1024 * 1024;
 const PDF_TRAILING_TEXT_LIMIT = 1024;
+/** The whole PDF search has the same time limit as the cleaner, so a slow file is refused instead of waited for. */
+export const PDF_CHECK_LIMITS = { maxMs: 5_000 };
 /** So many streams the main scan could not reach are looked into; a file with more is refused. */
 const PDF_MISSED_STREAM_LIMIT = 10_000;
 
@@ -29,6 +36,7 @@ const PDF_TOO_MUCH_UNPACKED_MESSAGE = 'This PDF holds too much unpacked data to 
 const PDF_OBJSTM_UNREADABLE_MESSAGE = 'This PDF has an object stream that cannot be unpacked, so it was refused. Export it again as a plain PDF and re-attach it.';
 const PDF_ATTACHED_MESSAGE = 'This PDF carries files inside it, so it was refused. A PDF from an e-invoice with only its XML inside is allowed; send other attachments as separate files.';
 const PDF_SCRIPT_MESSAGE = 'This PDF runs a script, starts a program or sends data, so it was refused. Save it as a plain exported PDF instead.';
+const PDF_TOO_SLOW_MESSAGE = 'This PDF takes too long to check, so it was refused. Export it again as a plain PDF and re-attach it.';
 
 /** The warning kept with a locked PDF (`/Encrypt` in the trailer or cross-reference stream). */
 export const PDF_LOCKED_MESSAGE = 'This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.';
@@ -63,14 +71,6 @@ export function assertPdfEnd(b: Buffer): void {
   }
 }
 
-function isPdfDigit(code: number): boolean {
-  return code >= 0x30 && code <= 0x39;
-}
-
-function isPdfWord(code: number): boolean {
-  return isPdfDigit(code) || (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a) || code === 0x5f;
-}
-
 /** Finds `n n obj ... endobj` bodies with plain string scans, never a backtracking pattern. */
 function pdfObjectBodies(chunk: string): string[] {
   const bodies: string[] = [];
@@ -90,26 +90,8 @@ function pdfObjectBodies(chunk: string): string[] {
   return bodies;
 }
 
-function isPdfObjectKeyword(text: string, at: number): boolean {
-  if (text.slice(at, at + 3) !== 'obj') return false;
-  const before = at > 0 ? text.charCodeAt(at - 1) : 0x20;
-  const after = at + 3 < text.length ? text.charCodeAt(at + 3) : 0x20;
-  if (!isPdfSpace(before) || isPdfWord(after)) return false;
-  let i = at;
-  while (i > 0 && isPdfSpace(text.charCodeAt(i - 1))) i--;
-  if (i === at) return false;
-  let digitsEnd = i;
-  while (i > 0 && isPdfDigit(text.charCodeAt(i - 1))) i--;
-  if (i === digitsEnd) return false;
-  const spacesAfterSecond = i;
-  while (i > 0 && isPdfSpace(text.charCodeAt(i - 1))) i--;
-  if (i === spacesAfterSecond) return false;
-  digitsEnd = i;
-  while (i > 0 && isPdfDigit(text.charCodeAt(i - 1))) i--;
-  return i !== digitsEnd;
-}
-
 const PDF_SCRIPT_OR_LAUNCH = ['JavaScript', 'JS', 'Launch', 'RichMedia'];
+
 /**
  * The kind of an action (`/S`) that is kept somewhere else (`/S 7 0 R`): it can be any kind, so it counts as a script.
  * A comment in the middle of it hides the same thing.
@@ -117,19 +99,6 @@ const PDF_SCRIPT_OR_LAUNCH = ['JavaScript', 'JS', 'Launch', 'RichMedia'];
 const KEPT_ELSEWHERE = String.raw`(?:[\s\0]*%|[\s\0]+\d+(?:[\s\0]*%|[\s\0]+\d+(?:[\s\0]*%|[\s\0]+R(?![A-Za-z0-9]))))`;
 const ACTION_KIND_ELSEWHERE = new RegExp(String.raw`\/(?:S|#53)${KEPT_ELSEWHERE}`);
 const VALUE_KEPT_ELSEWHERE = new RegExp(KEPT_ELSEWHERE, 'y');
-
-function skipPdfSpaceAndComments(text: string, i: number, end: number): number {
-  while (i < end) {
-    const code = text.charCodeAt(i);
-    if (isPdfSpace(code)) { i++; continue; }
-    if (code === 0x25) {
-      while (i < end && text.charCodeAt(i) !== 0x0a && text.charCodeAt(i) !== 0x0d) i++;
-      continue;
-    }
-    break;
-  }
-  return i;
-}
 
 interface PdfStreamInfo {
   appliesFilters: boolean;
@@ -199,16 +168,6 @@ function markPdfTypeInfo(info: PdfStreamInfo, name: string, xrefAtTop: boolean):
   if (name === 'ObjStm') info.objStm = true;
   if (name === 'EmbeddedFile') info.embeddedFile = true;
   if (xrefAtTop && name === 'XRef') info.xref = true;
-}
-
-function readPdfTokenAt(text: string, start: number, end: number): { next: number; token: string } {
-  let i = start;
-  while (i < end) {
-    const c = text.charCodeAt(i);
-    if (isPdfSpace(c) || isPdfNameDelimiter(c)) break;
-    i++;
-  }
-  return { next: i, token: text.slice(start, i) };
 }
 
 function applyPdfPredictorToken(info: PdfStreamInfo, token: string): void {
@@ -500,13 +459,34 @@ function pdfStreamChunkStart(text: string, at: number, close: number, windowStar
   return -1;
 }
 
-export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
+export function assertPdfSafe(b: Buffer, options?: { maxMs?: number }): { pdfLocked: boolean } {
+  const started = Date.now();
+  const maxMs = options?.maxMs ?? PDF_CHECK_LIMITS.maxMs;
+  const checkTime = (): void => {
+    if (Date.now() - started > maxMs) throw new StoredFileRefused(PDF_TOO_SLOW_MESSAGE, 'pdf-limit');
+  };
+  checkTime();
+  let scanProgress = 0;
+  const checkTimeOften = (): void => {
+    if ((++scanProgress & 0xfff) === 0) checkTime();
+  };
   const rawText = b.toString('latin1');
   const budget = { left: PDF_TOTAL_INFLATE_LIMIT };
   const checkedObjStm = new Set<number>();
   /** The streams the main scan reached, by the place of their `stream` word. */
   const seenStreams = new Set<number>();
+  const efRefKeys = new Set<string>();
+  const efObjectCache = new Map<string, PdfEfObjectInfo>();
+  const streamByRef = new Map<string, { rawStart: number; rawEnd: number; info: PdfStreamInfo; checked: boolean }>();
+  let objectDefinitions: Map<string, number> | null = null;
+  const definitionAt = (num: string, gen: string): number => {
+    if (!objectDefinitions) objectDefinitions = indexPdfObjectDefinitions(rawText);
+    return objectDefinitions.get(`${num} ${gen}`) ?? -1;
+  };
   let hasEmbeddedName = false;
+  let hasEfName = false;
+  let hasXfa = false;
+  let hasOrdinaryFields = false;
   let embedded = 0;
   let encrypted = false;
   let deferredLimit = false;
@@ -558,14 +538,31 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   };
 
   const checkChunk = (chunk: string): void => {
+    checkTime();
+    if (!hasOrdinaryFields && pdfHasName(chunk, 'Fields') && pdfChunkHasNonEmptyFields(chunk, rawText, definitionAt)) {
+      hasOrdinaryFields = true;
+    }
+    if (pdfHasName(chunk, 'XFA')) hasXfa = true;
     if (ACTION_KIND_ELSEWHERE.test(chunk) && pdfHasName(chunk, 'S', VALUE_KEPT_ELSEWHERE)) {
-      throw new StoredFileRefused(PDF_SCRIPT_MESSAGE);
+      throw new StoredFileRefused(PDF_SCRIPT_MESSAGE, 'pdf-active');
     }
     for (const token of PDF_SCRIPT_OR_LAUNCH) {
-      if (pdfHasName(chunk, token)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE);
+      if (pdfHasName(chunk, token)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE, 'pdf-active');
     }
-    if (!pdfHasName(chunk, 'EmbeddedFile')) return;
-    hasEmbeddedName = true;
+    const embeddedName = pdfHasName(chunk, 'EmbeddedFile');
+    if (embeddedName) hasEmbeddedName = true;
+    let fileEntryEf: ReturnType<typeof pdfChunkFileEntryEfRefs>;
+    try {
+      fileEntryEf = pdfChunkFileEntryEfRefs(chunk, rawText, definitionAt, { cache: efObjectCache, checkTime });
+    } catch (err) {
+      if (err instanceof PdfDepthLimitError) throw new StoredFileRefused(PDF_TOO_SLOW_MESSAGE, 'pdf-limit');
+      throw err;
+    }
+    if (fileEntryEf.found) {
+      hasEfName = true;
+      for (const ref of fileEntryEf.refs) efRefKeys.add(ref);
+    }
+    if (!embeddedName) return;
     for (const body of pdfObjectBodies(chunk)) {
       if (!pdfHasName(body, 'EmbeddedFile')) continue;
       embedded++;
@@ -584,6 +581,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
     let lastClose = -1;
     let missedStreams = 0;
     while (pos < rawText.length) {
+      checkTime();
       const at = find('stream', pos);
       if (at < 0) break;
       pos = at + 6;
@@ -611,6 +609,10 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       const raw = b.subarray(contentStart, nextEnd);
       const info = readPdfObjectInfo(rawText, start, at);
       const chunk = rawText.slice(start, at);
+      const refKey = pdfObjectRefKeyAt(rawText, start);
+      if (refKey && !streamByRef.has(refKey)) {
+        streamByRef.set(refKey, { rawStart: contentStart, rawEnd: nextEnd, info, checked: false });
+      }
       if (pdfHasName(chunk, 'ObjStm') || (pdfHasName(chunk, 'N') && pdfHasName(chunk, 'First'))) inspectObjStm(raw, info);
       else if (missed && isZlibHeader(raw)) {
         // its dictionary may be cut short by a string that only looks like one: look inside when it can be unpacked
@@ -633,6 +635,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
     if (pdfTrailerIsEncrypted(segment)) encrypted = true;
   };
   while (scanPos < b.length) {
+    checkTimeOften();
     const code = rawText.charCodeAt(scanPos);
     if (isPdfSpace(code)) { scanPos++; continue; }
     if (code === 0x25) {
@@ -712,11 +715,18 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       const dictText = rawText.slice(objAt, at);
       const info = readPdfObjectInfo(rawText, objAt, at);
       if (info.xref && info.encryptKey) encrypted = true;
-      const isEmbedded = info.embeddedFile || pdfHasName(dictText, 'EmbeddedFile');
+      const refKey = pdfObjectRefKeyAt(rawText, objAt);
+      const isEmbedded = info.embeddedFile || pdfHasName(dictText, 'EmbeddedFile') || (refKey !== null && efRefKeys.has(refKey));
+      let checked = false;
       if (info.objStm) {
         checkedObjStm.add(at);
         inspectObjStm(raw, info);
-      } else if (isEmbedded) checkEmbeddedStream(raw, info);
+      } else if (isEmbedded) { checkEmbeddedStream(raw, info); checked = true; }
+      if (refKey) {
+        const existing = streamByRef.get(refKey);
+        if (existing) existing.checked = existing.checked || checked;
+        else streamByRef.set(refKey, { rawStart: start, rawEnd: end, info, checked });
+      }
     }
     textPos = end + 9;
     scanPos = end + 9;
@@ -727,12 +737,23 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   }
   if (textPos < b.length) reportText(textPos, b.length);
   sweepHiddenObjStm();
+  for (const key of efRefKeys) {
+    checkTime();
+    const record = streamByRef.get(key);
+    if (record && !record.checked) {
+      checkEmbeddedStream(b.subarray(record.rawStart, record.rawEnd), record.info);
+      record.checked = true;
+    }
+  }
+  checkTime();
 
   // A locked PDF cannot be unpacked without its key: keep it with the warning after all visible checks.
   if (encrypted) return { pdfLocked: true };
   if (deferredLimit) throw new StoredFileRefused(PDF_TOO_MUCH_UNPACKED_MESSAGE);
   if (deferredObjStm) throw new StoredFileRefused(PDF_OBJSTM_UNREADABLE_MESSAGE);
-  if (deferredEmbedded) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
-  if (hasEmbeddedName && embedded === 0) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
+  if (deferredEmbedded) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE, 'pdf-embedded');
+  if ((hasEmbeddedName || hasEfName) && embedded === 0) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE, 'pdf-embedded');
+  // XFA alone has no ordinary fields to keep: refuse it. With fields it is a normal form and stays as it is.
+  if (hasXfa && !hasOrdinaryFields) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE, 'pdf-form-action');
   return { pdfLocked: false };
 }

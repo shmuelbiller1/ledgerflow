@@ -47,6 +47,10 @@ export interface Attachment {
   linkedLabel?: string;
   /** Server-written: a locked PDF kept with a warning. */
   pdfLocked?: boolean;
+  /** Server-written SF-49 marks: a PDF that was cleaned, what was taken out, and whether a signature no longer counts. */
+  pdfCleaned?: boolean;
+  pdfCleanedItems?: string[];
+  pdfCleanedSigned?: boolean;
 }
 
 export type AttachmentPreviewKind = 'image' | 'pdf' | null;

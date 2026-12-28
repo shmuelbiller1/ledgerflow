@@ -163,7 +163,7 @@ describe('Server and serverless bundle boundary isolation', () => {
 
   test('a word table that travels compressed says exactly what its file says, in every language', async () => {
     const files = ['emails', 'documents', 'extensions', 'registered-reports', 'tax-both', 'flo-quality-shared', 'setup-files']
-      .flatMap(area => ['en', 'he', 'es'].map(language => `${language}/${area}`)).concat('he/notices', 'en/notices', 'en/modules', 'en/report-shared');
+      .flatMap(area => ['en', 'he', 'es'].map(language => `${language}/${area}`)).concat('he/notices', 'en/notices', 'en/modules', 'en/report-shared', 'en/tax-words');
     const contents = `${files.map((file, i) => `import t${i} from './src/locales/${file}.json';`).join('')}export const tables = [${files.map((_, i) => `t${i}`).join()}];`;
     const { entryPoints: _server, ...build } = serverBuild();
     const result = await esbuild.build({ ...build, stdin: { contents, resolveDir: process.cwd(), loader: 'js' }, ...MEASURED });
