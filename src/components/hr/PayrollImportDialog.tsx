@@ -206,8 +206,8 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
 
           <p className="text-xs text-[var(--muted)]">{t('payrollImportDialog.sameFileRefusedSecondTime')}</p>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} aria-label={t('directDepositDialog.cancel')} className="btn-quiet min-h-11">{saving ? t('payroll.importing') : t('directDepositDialog.cancel')}</button>
-            <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} aria-busy={saving} aria-label={!preview.payDates.length ? t('payrollImportDialog.recordNoEntries') : t(preview.payDates.length === 1 ? 'payrollImportDialog.recordOneEntry' : 'payrollImportDialog.recordEntries', { count: preview.payDates.length })} className="btn-primary min-h-11 font-semibold">
+            <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} className="btn-quiet min-h-11">{saving ? t('payroll.importing') : t('directDepositDialog.cancel')}</button>
+            <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} aria-busy={saving} className="btn-primary min-h-11 font-semibold">
               {saving ? t('payrollImportDialog.recording') : !preview.payDates.length ? t('payrollImportDialog.recordNoEntries') : t(preview.payDates.length === 1 ? 'payrollImportDialog.recordOneEntry' : 'payrollImportDialog.recordEntries', { count: preview.payDates.length })}
             </button>
           </div>

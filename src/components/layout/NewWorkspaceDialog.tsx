@@ -48,7 +48,7 @@ export default function NewWorkspaceDialog({ onClose, onCreate }: { onClose: () 
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="btn-tonal" onClick={close} disabled={busy} aria-busy={false}>{t('newWorkspace.cancel')}</button>
-          <button type="submit" className="btn-primary" disabled={busy || !name.trim()} aria-busy={busy || undefined} aria-label={t('newWorkspace.create')}>{busy ? t('newWorkspace.creating') : t('newWorkspace.create')}</button>
+          <button type="submit" className="btn-primary" disabled={busy || !name.trim()} aria-busy={busy || undefined}>{busy ? t('newWorkspace.creating') : t('newWorkspace.create')}</button>
         </div>
       </form>
     </ModalShell>

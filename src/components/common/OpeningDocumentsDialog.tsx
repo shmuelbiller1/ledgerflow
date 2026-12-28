@@ -219,11 +219,11 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
           )}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={requestClose} disabled={!!busy} aria-busy={false} className="px-3 py-2 text-[var(--muted)] link-affordance disabled:opacity-50">{t('mergePartyDialog.cancel')}</button>
-            <button type="button" onClick={() => void preview()} disabled={!signedIn || !file.csv || !!busy || !!current} aria-busy={busy === 'preview'} aria-label={t('openingDocumentsDialog.check')}
+            <button type="button" onClick={() => void preview()} disabled={!signedIn || !file.csv || !!busy || !!current} aria-busy={busy === 'preview'}
               className="px-4 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]" title={busy === 'preview' ? commonWords.t('loading') : undefined}>
               {busy === 'preview' ? t('openingDocumentsDialog.checking') : t('openingDocumentsDialog.check')}
             </button>
-            <button type="button" onClick={() => void add()} disabled={!signedIn || !current || !ok.length || !!problems || !!busy} aria-busy={busy === 'confirm'} aria-label={side === 'customer' ? ok.length === 1 ? t('openingDocumentsDialog.add1OpeningInvoice') : t('openingDocumentsDialog.addOpeningInvoices', { count: ok.length }) : ok.length === 1 ? t('openingDocumentsDialog.add1OpeningBill') : t('openingDocumentsDialog.addOpeningBills', { count: ok.length })}
+            <button type="button" onClick={() => void add()} disabled={!signedIn || !current || !ok.length || !!problems || !!busy} aria-busy={busy === 'confirm'}
               className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]" title={busy === 'confirm' ? commonWords.t('loading') : undefined}>
               {busy === 'confirm' ? t('openingDocumentsDialog.adding') : side === 'customer' ? ok.length === 1 ? t('openingDocumentsDialog.add1OpeningInvoice') : t('openingDocumentsDialog.addOpeningInvoices', { count: ok.length }) : ok.length === 1 ? t('openingDocumentsDialog.add1OpeningBill') : t('openingDocumentsDialog.addOpeningBills', { count: ok.length })}
             </button>

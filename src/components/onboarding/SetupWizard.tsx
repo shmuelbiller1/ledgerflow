@@ -243,7 +243,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             <p className="text-xs text-[var(--muted)]">{t('setup.currencyLocked')}</p>
             <div className="flex justify-between">
               <button type="button" className="btn-tonal min-h-11" onClick={startFromZero} disabled={busy} aria-busy={busy || undefined} title={busy ? t('setup.loading') : undefined}>{t('setup.skip')}</button>
-              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={saveBusiness} disabled={busy || kinds.length === 0} aria-busy={busy || undefined} aria-label={t('setup.next')}>{busy ? t('setup.saving') : t('setup.next')}</button>
+              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={saveBusiness} disabled={busy || kinds.length === 0} aria-busy={busy || undefined}>{busy ? t('setup.saving') : t('setup.next')}</button>
             </div>
           </section>
         )}
@@ -257,7 +257,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             <ChartTemplatesField templates={templates} hasAccounts={accounts.length > 0} onChange={setTemplates} language={language} />
             <div className="flex justify-between">
               <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(0)} disabled={busy} aria-busy={busy || undefined} title={busy ? t('setup.loading') : undefined}>{t('setup.back')}</button>
-              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={applyChart} disabled={busy || (templates.length === 0 && accounts.length === 0)} aria-busy={busy || undefined} aria-label={t('setup.next')}>
+              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={applyChart} disabled={busy || (templates.length === 0 && accounts.length === 0)} aria-busy={busy || undefined}>
                 {busy ? t('setup.applying') : t('setup.next')}
               </button>
             </div>

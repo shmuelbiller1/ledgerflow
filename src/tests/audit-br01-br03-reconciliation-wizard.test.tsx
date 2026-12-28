@@ -89,7 +89,7 @@ describe('audit BR-01/BR-03: the reconciliation wizard adds up every selected en
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
       fireEvent.click(await screen.findByRole('button', { name: /Customer receipt/ }));
       fireEvent.click(screen.getByRole('button', { name: 'Finish reconciliation' }));
-      const busy = await screen.findByRole('button', { name: 'Finish reconciliation' });
+      const busy = await screen.findByRole('button', { name: 'Finalizing…' });
       assert.equal(busy.getAttribute('aria-busy'), 'true');
       assert.equal((busy as HTMLButtonElement).disabled, true);
       await act(async () => { rejectFinish(new Error('server refused')); });

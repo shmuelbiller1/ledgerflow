@@ -395,7 +395,6 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                 <div className="sm:col-span-2 pt-4">
                   <AsyncButton
                     type="submit" variant="primary" disabled={saving || Boolean(partsProblem)} aria-busy={saving} loading={saving}
-                    aria-label={editingItem ? t('inventoryItemDialog.updateItem') : t('inventoryItemDialog.addInventory')}
                     loadingText={editingItem ? t('inventoryItemDialog.updating') : t('inventoryItemDialog.adding')}
                     className="btn-primary w-full py-5 rounded-xl font-black"
                   >

@@ -145,7 +145,7 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
           {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving || undefined} className="px-3 py-2 text-[var(--muted)] link-affordance disabled:opacity-50">{t('estimateDepositDialog.cancel')}</button>
-            <button type="button" onClick={() => void save()} disabled={Boolean(problem) || saving} aria-busy={saving || undefined} aria-label={t('estimateDepositDialog.recordDeposit', { amount: formatCurrency(cents > 0 ? cents : 0, currency) })}
+            <button type="button" onClick={() => void save()} disabled={Boolean(problem) || saving} aria-busy={saving || undefined}
               className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
               {saving ? t('estimateDepositDialog.recording') : t('estimateDepositDialog.recordDeposit', { amount: formatCurrency(cents > 0 ? cents : 0, currency) })}
             </button>

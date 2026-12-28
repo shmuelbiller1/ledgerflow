@@ -221,7 +221,6 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             onClick={onSave}
             disabled={!empName || !empSalary || employeeSaving || !canWrite}
             aria-busy={employeeSaving}
-            aria-label={t('payrollModals.saveEmployee')}
             className="min-h-11 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Check aria-hidden="true" className="w-3.5 h-3.5" />
@@ -412,7 +411,6 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
           onClick={onSubmit}
           disabled={posting || !canRunPayroll || !postingOn || staleTaxTable('us-federal-payroll', runPayDate) !== null}
           aria-busy={posting}
-          aria-label={needsApproval ? t('payrollModals.sendPayRunApproval') : t('payrollModals.postPayRunLedger')}
           title={!canRunPayroll ? t('payrollModals.ownersAccountantsPostPayRuns') : staleTaxTable('us-federal-payroll', runPayDate) ? t('payrollModals.payrollTaxTablesNeedUpdating') : postingOn ? undefined : t('payrollModals.postingEstimatedPayRunsOff')}
           className="min-h-11 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
         >

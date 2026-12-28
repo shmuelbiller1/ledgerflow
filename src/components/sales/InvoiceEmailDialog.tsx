@@ -135,7 +135,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
               {t(canSign ? 'invoiceEmailDialog.pressingSendEmailsRecordsYour' : 'invoiceEmailDialog.ownerAccountantApprovesFromInvoice', { approvalDetail: approvalDetail(approvalState, workspace?.invoiceApproval, invoice.approval, workspace?.currency) })}
             </p>
           )}
-          <button type="button" disabled={busy || !addressesOf(to).length || invoice.status === 'draft' || (held && !canSign)} aria-busy={busy} aria-label={held && canSign ? t('invoiceEmailDialog.approveSend') : paperCopy ? t('invoiceEmailDialog.emailAnyway') : t('invoiceEmailDialog.send')} onClick={send}
+          <button type="button" disabled={busy || !addressesOf(to).length || invoice.status === 'draft' || (held && !canSign)} aria-busy={busy} onClick={send}
             className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
             {busy ? t('emailStatementsButton.sending') : held && canSign ? t('invoiceEmailDialog.approveSend') : paperCopy ? t('invoiceEmailDialog.emailAnyway') : t('invoiceEmailDialog.send')}
           </button>

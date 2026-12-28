@@ -94,7 +94,6 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
     ? cashMovementProblem({ direction, amountCents, date, cashAccountId, counterAccountId }, accounts)
     : null;
   const canPost = role !== 'viewer';
-  const submitLabel = direction === 'in' ? bankText('cash.buttonIn', 'Record money in') : bankText('cash.buttonOut', 'Record money out');
 
   if (!isOpen) return null;
 
@@ -233,10 +232,9 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
               onClick={() => { void submit(); }}
               disabled={!!problem || !amountCents || Boolean(posted) || posting}
               aria-busy={posting}
-              aria-label={submitLabel}
               className="h-9 w-full rounded-lg bg-[var(--contrast-bg)] text-xs font-bold text-[var(--contrast-fg)] disabled:cursor-not-allowed disabled:bg-[var(--muted)]"
             >
-              {posting ? bankText('transfer.recording', 'Recording…') : submitLabel}
+              {posting ? bankText('transfer.recording', 'Recording…') : direction === 'in' ? bankText('cash.buttonIn', 'Record money in') : bankText('cash.buttonOut', 'Record money out')}
             </button>
           )}
         </fieldset>

@@ -197,7 +197,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                 <input list="delivery-locations" value={locationId} onChange={e => setLocationId(e.target.value)} className={`input-field ${field} w-36`} />
               </label>
               <datalist id="delivery-locations">{(nodes || []).filter(n => n.dimensionId === 'location').map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
-              <button type="button" onClick={() => void deliver()} disabled={Boolean(problem) || busy || older.state === 'waiting'} aria-busy={busy || undefined} aria-label={t('estimatesView.deliver')}
+              <button type="button" onClick={() => void deliver()} disabled={Boolean(problem) || busy || older.state === 'waiting'} aria-busy={busy || undefined}
                 className="ml-auto rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50" title={busy ? commonWords.t('loading') : undefined}>{busyAction === 'deliver' ? t('orderDeliveryDialog.delivering') : t('estimatesView.deliver')}</button>
               {problem && <p role="status" className="w-full text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
             </div>
@@ -213,7 +213,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                 </label>
               ))}
               {Object.values(back).some(v => v.trim()) && backProblem && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{backProblem}</p>}
-              <button type="button" onClick={() => void recordReturn()} disabled={Boolean(backProblem) || busy || older.state === 'waiting'} aria-busy={busy || undefined} aria-label={t('orderDeliveryDialog.recordWhatCameBack')}
+              <button type="button" onClick={() => void recordReturn()} disabled={Boolean(backProblem) || busy || older.state === 'waiting'} aria-busy={busy || undefined}
                 className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">{busyAction === 'return' ? t('estimateDepositDialog.recording') : t('orderDeliveryDialog.recordWhatCameBack')}</button>
             </fieldset>
           )}
@@ -229,7 +229,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                         {t('orderDeliveryDialog.deliveryNote')}<span className="sr-only"> {t('orderDeliveryDialog.of', { date: formatDate(d.date) })}</span>
                       </button>
                       {canWrite && (
-                        <button type="button" disabled={busy} aria-busy={busy || undefined} aria-label={`${t('orderDeliveryDialog.undo')} ${t('orderDeliveryDialog.delivery2', { date: formatDate(d.date) })}`} onClick={() => void undo(d.deliveryId, d.date)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance disabled:opacity-50" title={busy ? commonWords.t('loading') : undefined}>
+                        <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void undo(d.deliveryId, d.date)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance disabled:opacity-50" title={busy ? commonWords.t('loading') : undefined}>
                           {busyAction === 'undo' ? t('orderDeliveryDialog.undoing') : t('orderDeliveryDialog.undo')}<span className="sr-only"> {t('orderDeliveryDialog.delivery2', { date: formatDate(d.date) })}</span>
                         </button>
                       )}

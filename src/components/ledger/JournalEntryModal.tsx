@@ -672,7 +672,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   )}
                   {chosenTemplate && <span className="text-xs text-[var(--muted)]">{templateSummary(chosenTemplate, c => formatCurrency(c, activeCurrency))}</span>}
                   {chosenTemplate && canSaveTemplates && (
-                    <button type="button" onClick={() => void removeTemplate()} disabled={templateBusy} aria-busy={templateBusy} aria-label={tx('journalEntryModal.removeTemplate')} className="text-xs text-[var(--muted)] hover:text-[var(--neg)] cursor-pointer disabled:opacity-50">{templateBusy ? tx('journalEntryModal.savingTemplate') : tx('journalEntryModal.removeTemplate')}</button>
+                    <button type="button" onClick={() => void removeTemplate()} disabled={templateBusy} aria-busy={templateBusy} className="text-xs text-[var(--muted)] hover:text-[var(--neg)] cursor-pointer disabled:opacity-50">{templateBusy ? tx('journalEntryModal.savingTemplate') : tx('journalEntryModal.removeTemplate')}</button>
                   )}
                   {canSaveTemplates && (templateName === null ? (
                     <button type="button" onClick={() => setTemplateName(chosenTemplate?.name || description.trim())}
@@ -681,7 +681,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                     <span className="flex flex-wrap items-center gap-2">
                       <input aria-label={tx('journalEntryModal.templateName')} value={templateName} maxLength={60} onChange={e => setTemplateName(e.target.value)} placeholder={tx('journalEntryModal.eGMonthlyPayrollAccrual')}
                         dir="auto" className="input-field px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
-                      <button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim() || templateBusy} aria-busy={templateBusy} aria-label={tx('journalEntryModal.saveTemplate')}
+                      <button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim() || templateBusy} aria-busy={templateBusy}
                         className="px-3 py-1.5 text-xs rounded-lg bg-[var(--brass)] text-[var(--ink)] font-bold disabled:opacity-50 cursor-pointer link-affordance">{templateBusy ? tx('journalEntryModal.savingTemplate') : tx('journalEntryModal.saveTemplate')}</button>
                       <button type="button" onClick={() => setTemplateName(null)} className="text-xs text-[var(--muted)] link-affordance cursor-pointer">{tx('journalEntryModal.cancel')}</button>
                       <span className="text-xs text-[var(--muted)]">{tx('journalEntryModal.keepsAccountsAnyAmountsTyped')}</span>
@@ -761,7 +761,6 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
               <AsyncButton 
                 onClick={handleSubmit}
                 disabled={!totals.isBalanced || isLocked}
-                aria-label={isLocked ? tx('journalEntryModal.periodSealed') : tx('journalEntryModal.commitLedger')}
                 loadingText={tx('journalEntryModal.committing')}
                 className={cn(
                   "py-3 px-4 rounded-xl font-bold transition-all shadow-md order-1 sm:order-2 sm:flex-[2] text-xs uppercase tracking-wider",

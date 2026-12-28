@@ -293,10 +293,10 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
         {error && <p role="alert" className="mt-3 text-sm text-[var(--neg)]">{error}</p>}
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
           <button type="button" onClick={close} disabled={busy} aria-busy={false} className="min-h-11 rounded-lg px-3 text-sm text-[var(--muted)] hover:bg-[var(--elevated)] disabled:opacity-50">{t('Cancel')}</button>
-          <button type="button" onClick={() => void previewReport()} disabled={previewBusy || busy} aria-busy={previewBusy || busy} aria-label={t('Preview')} className="btn-tonal text-sm font-semibold text-[var(--text)] disabled:opacity-60">
+          <button type="button" onClick={() => void previewReport()} disabled={previewBusy || busy} aria-busy={previewBusy || busy} className="btn-tonal text-sm font-semibold text-[var(--text)] disabled:opacity-60">
             {previewBusy ? t('Preparing preview…') : t('Preview')}
           </button>
-          <button type="button" onClick={() => void submit()} disabled={busy} aria-busy={busy} aria-label={t('Send')} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-60">
+          <button type="button" onClick={() => void submit()} disabled={busy} aria-busy={busy} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-60">
             {busy ? t('Sending…') : t('Send')}
           </button>
         </div>

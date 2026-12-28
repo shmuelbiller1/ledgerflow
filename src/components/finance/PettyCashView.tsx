@@ -358,7 +358,7 @@ export default function PettyCashView() {
                     <input id="petty-spend-date" type="date" value={spend.date} onChange={e => setSpend(c => ({ ...c, date: e.target.value }))} className={['input-field', inputClass].filter(Boolean).join(' ')} />
                   </div>
                   {refusals['spend'] && <p role="alert" className="text-sm text-[var(--neg)]">{refusals['spend']}</p>}
-                  <button type="button" disabled={busy} aria-label={t('pettyCashView.recordSpending')} onClick={recordSpend} className={buttonClass}>{busy && busyAction === 'spend' ? t('pettyCashView.saving') : t('pettyCashView.recordSpending')}</button>
+                  <button type="button" disabled={busy} onClick={recordSpend} className={buttonClass}>{busy && busyAction === 'spend' ? t('pettyCashView.saving') : t('pettyCashView.recordSpending')}</button>
                 </section>
 
                 <section aria-labelledby="petty-cash-top-up" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
@@ -381,7 +381,7 @@ export default function PettyCashView() {
                     <input id="petty-topup-date" type="date" value={topUp.date} onChange={e => setTopUp(c => ({ ...c, date: e.target.value }))} className={['input-field', inputClass].filter(Boolean).join(' ')} />
                   </div>
                   {refusals['top-up'] && <p role="alert" className="text-sm text-[var(--neg)]">{refusals['top-up']}</p>}
-                  <button type="button" disabled={busy} aria-label={t('pettyCashView.recordTopUp')} onClick={recordTopUp} className={buttonClass}>{busy && busyAction === 'top-up' ? t('pettyCashView.saving') : t('pettyCashView.recordTopUp')}</button>
+                  <button type="button" disabled={busy} onClick={recordTopUp} className={buttonClass}>{busy && busyAction === 'top-up' ? t('pettyCashView.saving') : t('pettyCashView.recordTopUp')}</button>
                 </section>
 
                 <section aria-labelledby="petty-cash-count" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
@@ -409,7 +409,7 @@ export default function PettyCashView() {
                     </p>
                   )}
                   {refusals['count'] && <p role="alert" className="text-sm text-[var(--neg)]">{refusals['count']}</p>}
-                  <button type="button" disabled={busy} aria-label={t('pettyCashView.recordCount')} onClick={recordCount} className={buttonClass}>{busy && busyAction === 'count' ? t('pettyCashView.saving') : t('pettyCashView.recordCount')}</button>
+                  <button type="button" disabled={busy} onClick={recordCount} className={buttonClass}>{busy && busyAction === 'count' ? t('pettyCashView.saving') : t('pettyCashView.recordCount')}</button>
                 </section>
               </div>
             )}

@@ -153,7 +153,6 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                     type="button"
                     disabled={busy}
                     aria-busy={busy}
-                    aria-label={t('directDepositDialog.saveAccount')}
                     onClick={() => void saveBank()}
                     className="btn-tonal px-2.5 text-xs font-semibold disabled:opacity-50"
                   >

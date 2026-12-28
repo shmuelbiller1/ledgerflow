@@ -241,7 +241,7 @@ function ScopedEntityProfiles() {
           <input type="file" accept="image/png,image/jpeg" data-testid="entity-logo-input" className="text-xs" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; pickLogo(file); }} />
           {editing.draft.logoDataUrl && <div className="flex items-center gap-2"><img src={editing.draft.logoDataUrl} alt={t('entityProfileSettings.preview', { logo: copy.logo })} data-testid="entity-logo-preview" className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-[var(--panel)] p-1" /><button type="button" onClick={() => change({ ...editing.draft, logoDataUrl: undefined })} data-testid="entity-logo-remove" className="min-h-11 border rounded px-3 text-xs">{copy.removeLogo}</button></div>}
         </fieldset>
-        <button type="submit" data-testid="entity-profile-save" aria-busy={busy || undefined} aria-label={copy.save} className="min-h-11 border rounded px-3">{busy ? copy.saving : copy.save}</button>
+        <button type="submit" data-testid="entity-profile-save" aria-busy={busy || undefined} className="min-h-11 border rounded px-3">{busy ? copy.saving : copy.save}</button>
       </fieldset>
       <button type="button" disabled={busy} aria-busy={false} onClick={() => { setEditing(null); setError(''); }} data-testid="entity-profile-cancel" className="min-h-11 border rounded px-3">{copy.cancel}</button>
     </form>}

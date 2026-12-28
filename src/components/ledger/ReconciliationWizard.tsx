@@ -404,7 +404,6 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                 onClick={handleFinalize}
                 disabled={finalizing}
                 aria-busy={finalizing}
-                aria-label={words('reconciliationWizard.finishReconciliation')}
                 className={cn(
                   "flex items-center gap-3 px-12 py-4 rounded-xl font-black uppercase tracking-[0.2em] text-xs transition-all shadow-xl",
                   Math.abs(stats.difference) < 1 
