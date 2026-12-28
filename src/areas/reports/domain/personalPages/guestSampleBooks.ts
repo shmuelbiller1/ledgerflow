@@ -5,7 +5,7 @@
 import type { Bill, ChartAccount, Customer, DimensionNode, Invoice, Transaction, Vendor } from '../../../../types';
 import { guestRows, guestSession, guestTableNames, SAMPLE_WORKSPACE_ID, writeGuestBatch, type GuestOperation } from '../../../../lib/db/guestDatabase';
 import { publishGuestCompany } from '../../../../lib/guestCompany';
-import { getLocalDateISO } from '../../../../lib/calendarDate';
+import { dayNumber, fromDayNumber, getLocalDateISO } from '../../../../lib/calendarDate';
 import { fiveShopsBooks } from './fiveShops';
 
 export type GuestSampleBook = 'simple' | 'five-shops' | 'complex' | 'empty';
@@ -124,14 +124,14 @@ function complexBook(today: string): GuestSampleBookData {
   const projects = ['alpha', 'beta', 'gamma'];
   const transactions: Transaction[] = [];
   // Spread a fixed number of entries evenly across the whole window: last year from 1 January, and this year to today.
-  const startMs = Date.UTC(lastYear, 0, 1);
-  const endMs = Date.UTC(year, Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)));
-  const totalDays = Math.floor((endMs - startMs) / 86_400_000) + 1;
+  const startDay = dayNumber(`${lastYear}-01-01`);
+  const endDay = dayNumber(today);
+  const totalDays = endDay - startDay + 1;
   const totalEntries = 5_200;
   for (let index = 0; index < totalEntries; index++) {
     const seq = index + 1;
     const dayOffset = Math.min(totalDays - 1, Math.floor((index * totalDays) / totalEntries));
-    const date = new Date(startMs + dayOffset * 86_400_000).toISOString().slice(0, 10);
+    const date = fromDayNumber(startDay + dayOffset);
     const region = regions[(index + 1) % regions.length];
     const project = projects[(index + 1) % projects.length];
     const department = departments[(index + 1) % departments.length];
