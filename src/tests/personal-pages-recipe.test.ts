@@ -263,10 +263,42 @@ test('a label choice beneath a left-out value is refused, using the tree of valu
   assert.equal(brickPartWithChoices(excludedBeneath, [houseChoice], { house: 'birch' }), null, 'without the tree it is not certain, so it does not fit');
   // an include clause with * accepts the descendants the tree confirms, and only those
   const includedBeneath = brick({ labels: 'property=alder*', listensTo: ['house'] });
-  assert.equal(brickPartWithChoices(includedBeneath, [houseChoice], { house: 'child-of-alder' }, nodes)?.labels, 'property=child-of-alder');
+  assert.equal(brickPartWithChoices(includedBeneath, [houseChoice], { house: 'child-of-alder' }, nodes)?.labels, 'property=child-of-alder*');
   assert.equal(brickPartWithChoices(includedBeneath, [houseChoice], { house: 'grandchild-of-alder' }, nodes)?.labels, 'property=grandchild-of-alder');
   assert.equal(brickPartWithChoices(includedBeneath, [houseChoice], { house: 'birch' }, nodes), null);
   assert.equal(brickPartWithChoices(includedBeneath, [houseChoice], { house: 'unknown' }, nodes), null, 'a value the tree does not have is not certain');
+});
+
+test('a picked value with values under it asks for A*, a leaf stays A, and the brick own filter is never widened', () => {
+  const nodes = [
+    { id: 'house-a', dimensionId: 'property', description: 'House A' },
+    { id: 'unit-1', dimensionId: 'property', description: 'Unit 1', parentId: 'house-a' },
+    { id: 'unit-2', dimensionId: 'property', description: 'Unit 2', parentId: 'house-a' },
+    { id: 'house-b', dimensionId: 'property', description: 'House B' },
+  ];
+  const free = brick({ labels: '', listensTo: ['house'] });
+  assert.equal(brickPartWithChoices(free, [houseChoice], { house: 'house-a' }, nodes)?.labels, 'property=house-a*', 'a parent asks for itself and its units');
+  assert.equal(brickPartWithChoices(free, [houseChoice], { house: 'unit-1' }, nodes)?.labels, 'property=unit-1', 'a leaf stays exact');
+  assert.equal(brickPartWithChoices(free, [houseChoice], { house: 'house-a' })?.labels, 'property=house-a', 'without the tree a value has nothing known under it');
+  // the brick's own `A*` filter keeps the whole house, not only its own value
+  const ownBeneath = brick({ labels: 'property=house-a*', listensTo: ['house'] });
+  assert.equal(brickPartWithChoices(ownBeneath, [houseChoice], { house: 'house-a' }, nodes)?.labels, 'property=house-a*');
+  assert.equal(brickPartWithChoices(ownBeneath, [houseChoice], { house: 'unit-1' }, nodes)?.labels, 'property=unit-1');
+  // an exact include cannot say both `house-a` and `house-a*`: it does not fit
+  const ownExact = brick({ labels: 'property=house-a', listensTo: ['house'] });
+  assert.equal(brickPartWithChoices(ownExact, [houseChoice], { house: 'house-a' }, nodes), null, 'widening the brick own exact clause is refused');
+  assert.equal(brickPartWithChoices(ownExact, [houseChoice], { house: 'unit-1' }, nodes), null, 'a unit is outside the brick own exact clause');
+  // an exclusion under the pick keeps both conditions
+  const excludesUnit = brick({ labels: 'property!=unit-1', listensTo: ['house'] });
+  assert.equal(brickPartWithChoices(excludesUnit, [houseChoice], { house: 'house-a' }, nodes)?.labels, 'property=house-a*;property!=unit-1');
+  const excludesHouse = brick({ labels: 'property!=house-a', listensTo: ['house'] });
+  assert.equal(brickPartWithChoices(excludesHouse, [houseChoice], { house: 'house-a' }, nodes)?.labels, 'property=house-a*;property!=house-a', 'the house value is excluded but its units remain');
+  const excludesSubtree = brick({ labels: 'property!=house-a*', listensTo: ['house'] });
+  assert.equal(brickPartWithChoices(excludesSubtree, [houseChoice], { house: 'house-a' }, nodes), null, 'the whole house is excluded');
+  // two include conditions on one label cannot both be said
+  const onlyUnit = brick({ labels: 'property=unit-1', listensTo: ['house'] });
+  assert.equal(brickPartWithChoices(onlyUnit, [houseChoice], { house: 'house-a' }, nodes), null, 'two includes on one label do not fit');
+  assert.equal(choiceLabelConflict(onlyUnit, [houseChoice], { house: 'house-a' }, nodes), true);
 });
 
 test('entries requests cover parent accounts, the comparison period, cash basis and an as-of cut-off with no start date', () => {

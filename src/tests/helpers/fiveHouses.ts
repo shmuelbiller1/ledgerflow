@@ -20,6 +20,12 @@ export const FIVE_HOUSES: readonly FiveHouse[] = [
   { id: 'elm', name: 'Elm House' },
 ];
 
+/** Two units under Alder House, used by the real-report hierarchy test. */
+export const ALDER_UNITS: readonly FiveHouse[] = [
+  { id: 'alder-unit-1', name: 'Unit 1' },
+  { id: 'alder-unit-2', name: 'Unit 2' },
+];
+
 /** Monthly rent and electricity per house, in the books' minor units (cents / fils / yen). */
 const RENT: Record<string, number> = { alder: 210_000, birch: 245_000, cedar: 185_000, dogwood: 310_000, elm: 275_000 };
 const ELECTRICITY: Record<string, number> = { alder: 15_400, birch: 21_200, cedar: 11_800, dogwood: 26_300, elm: 18_600 };
@@ -76,7 +82,7 @@ export interface FiveHousesBooks {
 }
 
 /** Rent and electricity for five houses in last year and this year, two unpaid contractor bills, one split entry. */
-export function fiveHousesBooks(currency: string, workspaceId = 'five-houses'): FiveHousesBooks {
+export function fiveHousesBooks(currency: string, workspaceId = 'five-houses', withUnits = false): FiveHousesBooks {
   const transactions: Transaction[] = [];
   let seq = 1;
   for (const year of [2025, 2026]) {
@@ -119,6 +125,22 @@ export function fiveHousesBooks(currency: string, workspaceId = 'five-houses'): 
       { accountId: 'house-bank', amountCents: -amount },
     ]));
   }
+  if (withUnits) {
+    for (const year of [2025, 2026]) {
+      for (const [index, unit] of ALDER_UNITS.entries()) {
+        const rent = index === 0 ? 55_000 : 70_000;
+        const electricity = index === 0 ? 4_500 : 6_200;
+        transactions.push(entry(workspaceId, `fh-unit-rent-${unit.id}-${year}`, `${year}-07-15`, `Rent ${unit.name} ${year}`, currency, [
+          { accountId: 'house-bank', amountCents: rent },
+          { accountId: 'house-income', amountCents: -rent, dimensions: { property: unit.id }, description: `Rent ${unit.name}` },
+        ]));
+        transactions.push(entry(workspaceId, `fh-unit-power-${unit.id}-${year}`, `${year}-08-15`, `Electricity ${unit.name} ${year}`, currency, [
+          { accountId: 'house-electricity', amountCents: electricity, dimensions: { property: unit.id }, description: `Electricity ${unit.name}` },
+          { accountId: 'house-bank', amountCents: -electricity },
+        ]));
+      }
+    }
+  }
 
   const vendor = { id: 'vendor-contractor', workspaceId, name: 'Oakview Contractors', email: 'billing@oakview.example', phone: '' } as unknown as Vendor;
   const bills = [
@@ -156,9 +178,10 @@ export function fiveHousesBooks(currency: string, workspaceId = 'five-houses'): 
   }
 
   return {
-    workspaceId, currency, accounts: PROPERTY_ACCOUNTS, dimensionNodes: FIVE_HOUSES.map(house => ({
-      id: house.id, dimensionId: 'property', description: house.name, status: 'active',
-    })),
+    workspaceId, currency, accounts: PROPERTY_ACCOUNTS, dimensionNodes: [
+      ...FIVE_HOUSES.map(house => ({ id: house.id, dimensionId: 'property', description: house.name, status: 'active' as const })),
+      ...(withUnits ? ALDER_UNITS.map(unit => ({ id: unit.id, dimensionId: 'property', description: unit.name, status: 'active' as const, parentId: 'alder' })) : []),
+    ],
     transactions, vendors: [vendor], bills,
     secondBusiness: {
       workspaceId: secondId, currency, accounts: PROJECT_ACCOUNTS,

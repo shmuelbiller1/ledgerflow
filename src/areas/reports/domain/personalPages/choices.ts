@@ -5,7 +5,7 @@
  * (`!=A*`) is outside the brick too, so the value tree decides what fits; when the tree does not settle it,
  * the choice does not fit.
  */
-import { formatLabelExpression, parseLabelExpression } from '../../../../lib/labelExpression';
+import { formatLabelExpression, parseLabelExpression, type LabelClause } from '../../../../lib/labelExpression';
 import {
   LABEL_ALL_VALUE, MAX_CHOICE_VALUES, OWN_PAGE_PERIODS,
   type OwnPagePart, type RecipeBrick, type RecipeChoice, type RecipeContext,
@@ -97,56 +97,85 @@ export function labelChoiceProblem(
   return null;
 }
 
-/** How a chosen value stands to the values of a clause: equal, beneath one, outside the whole tree, or not settled. */
-function relationTo(nodes: ReadonlyArray<LabelTreeNode> | undefined, labelId: string, value: string, targets: readonly string[]): 'same' | 'beneath' | 'outside' | 'unknown' {
-  if (targets.includes(value)) return 'same';
-  if (!nodes) return 'unknown';
-  const byId = new Map<string, LabelTreeNode>();
-  for (const node of nodes) {
-    if (node.dimensionId === labelId && !byId.has(node.id)) byId.set(node.id, node);
-  }
-  if (!byId.has(value)) return 'unknown';
-  const seen = new Set([value]);
-  let current = byId.get(value);
-  while (current) {
-    const parentId = current.parentId;
-    if (!parentId) return 'outside';
-    if (targets.includes(parentId)) return 'beneath';
-    if (seen.has(parentId)) return 'unknown';
-    seen.add(parentId);
-    current = byId.get(parentId);
-    if (!current) return 'unknown';
-  }
-  return 'unknown';
+/** True when the label's tree has at least one value under this one. */
+function hasChildren(nodes: ReadonlyArray<LabelTreeNode> | undefined, labelId: string, value: string): boolean {
+  return Boolean(nodes?.some(node => node.dimensionId === labelId && node.parentId === value && node.id !== value));
 }
 
-/** Add a label choice to a brick's own labels, keeping both conditions. Null when the choice is outside the brick's own clause. */
-function applyLabelChoice(labels: string, labelId: string, value: string, nodes?: ReadonlyArray<LabelTreeNode>): { labels: string } | null {
-  if (value === LABEL_ALL_VALUE) return { labels };
-  const clauses = labels ? [...parseLabelExpression(labels).clauses] : [];
-  const at = clauses.findIndex(clause => clause.dimensionId === labelId);
-  if (at < 0) {
-    clauses.push({ dimensionId: labelId, values: [value] });
-  } else {
-    const existing = clauses[at];
-    if (existing.exclude) {
-      // the brick excludes values (and, with `beneath`, everything under them): the choice must be outside that
-      if (existing.beneath) {
-        const relation = relationTo(nodes, labelId, value, existing.values);
-        if (relation !== 'outside') return null;
-      } else if (existing.values.includes(value)) return null;
-      clauses[at] = { dimensionId: labelId, values: [value] };
-    } else if (existing.beneath) {
-      // a beneath clause includes only the values named and their descendants; the tree settles what is beneath
-      const relation = relationTo(nodes, labelId, value, existing.values);
-      if (relation !== 'same' && relation !== 'beneath') return null;
-      clauses[at] = { dimensionId: labelId, values: [value] };
-    } else {
-      if (!existing.values.includes(value)) return null;
-      clauses[at] = { dimensionId: labelId, values: [value] };
+/** A value and every value beneath it in its label, read once from the tree. */
+function valuesUnder(nodes: ReadonlyArray<LabelTreeNode> | undefined, labelId: string, value: string): Set<string> {
+  const out = new Set([value]);
+  if (!nodes) return out;
+  const children = new Map<string, string[]>();
+  for (const node of nodes) {
+    if (node.dimensionId !== labelId || !node.parentId || node.parentId === node.id) continue;
+    const list = children.get(node.parentId);
+    if (list) list.push(node.id); else children.set(node.parentId, [node.id]);
+  }
+  const stack = [value];
+  while (stack.length) {
+    for (const child of children.get(stack.pop()!) ?? []) {
+      if (out.has(child)) continue;
+      out.add(child);
+      stack.push(child);
     }
   }
-  return { labels: formatLabelExpression({ clauses }) };
+  return out;
+}
+
+/** The values a clause covers: the named values, and with `beneath` every value under each of them. */
+function clauseValues(nodes: ReadonlyArray<LabelTreeNode> | undefined, labelId: string, clause: LabelClause): Set<string> {
+  const out = new Set<string>();
+  for (const value of clause.values) {
+    if (clause.beneath) for (const id of valuesUnder(nodes, labelId, value)) out.add(id);
+    else out.add(value);
+  }
+  return out;
+}
+
+/**
+ * Add a label choice to a brick's own labels, keeping both conditions. A picked value with values under it asks for
+ * `A*`; a leaf stays `A`. The result is never wider than the brick's own filter: when the brick leaves out something
+ * beneath the pick (`property!=A1`, pick `A`), both clauses stay; when one filter cannot say both, it does not fit.
+ */
+function applyLabelChoice(labels: string, labelId: string, value: string, nodes?: ReadonlyArray<LabelTreeNode>): { labels: string } | null {
+  if (value === LABEL_ALL_VALUE) return { labels };
+  const parsed = labels ? [...parseLabelExpression(labels).clauses] : [];
+  const own = parsed.filter(clause => clause.dimensionId === labelId);
+  const includes = own.filter(clause => !clause.exclude);
+  if (includes.length > 1) return null;
+  const existingInclude = includes[0];
+  const exclusions = own.filter(clause => clause.exclude);
+  const beneath = hasChildren(nodes, labelId, value);
+  const chosenValues = beneath ? valuesUnder(nodes, labelId, value) : new Set([value]);
+  if (existingInclude) {
+    const includeValues = clauseValues(nodes, labelId, existingInclude);
+    if (![...chosenValues].every(id => includeValues.has(id))) return null;
+  }
+  const keptExclusions: LabelClause[] = [];
+  for (const exclusion of exclusions) {
+    if (exclusion.beneath) {
+      if (!nodes || !nodes.some(node => node.dimensionId === labelId && node.id === value)) return null;
+      const excluded = clauseValues(nodes, labelId, exclusion);
+      if (excluded.has(value)) return null;
+      if ([...chosenValues].some(id => excluded.has(id))) keptExclusions.push(exclusion);
+    } else {
+      const excluded = clauseValues(nodes, labelId, exclusion);
+      if ([...chosenValues].every(id => excluded.has(id))) return null;
+      if ([...chosenValues].some(id => excluded.has(id))) keptExclusions.push(exclusion);
+    }
+  }
+  const chosen: LabelClause = { dimensionId: labelId, values: [value], ...(beneath ? { beneath: true } : {}) };
+  const out: LabelClause[] = [];
+  let inserted = false;
+  for (const clause of parsed) {
+    if (clause.dimensionId !== labelId) { out.push(clause); continue; }
+    if (inserted) continue;
+    out.push(chosen, ...keptExclusions);
+    inserted = true;
+  }
+  if (!inserted) out.push(chosen);
+  return { labels: formatLabelExpression({ clauses: out }) };
 }
 
 /** True when a label choice asks for a value the brick's own label clause does not include. */

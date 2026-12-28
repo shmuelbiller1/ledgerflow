@@ -8,12 +8,13 @@ import type { Firestore } from '../server/db/firestore';
 import { executeRegisteredReport } from '../server/services/registeredReportsService';
 import { profitByLabel } from '../server/reports/byLabel';
 import {
-  brickPartWithChoices, checkRecipe, entriesRequests, OWN_PAGE_REPORTS, partRequests, type PageRecipe, type RecipeBrick,
+  brickPartWithChoices, checkRecipe, entriesRequests, linkedOwnPage, OWN_PAGE_REPORTS, ownPageFromLink, ownPageLink, partRequests,
+  type PageRecipe, type RecipeBrick,
 } from '../lib/ownPages';
 import { offerPageFromInput, parseOwnPageOffer } from '../areas/reports/domain/personalPages/offer';
 import { offerPageInput } from '../areas/reports/domain/personalPages/offer';
 import {
-  FIVE_HOUSES, FIVE_HOUSES_PAGE, PROJECT_PAGE, fiveHousesBooks, type FiveHousesBooks,
+  ALDER_UNITS, FIVE_HOUSES, FIVE_HOUSES_PAGE, PROJECT_PAGE, fiveHousesBooks, type FiveHousesBooks,
 } from './helpers/fiveHouses';
 import { MemoryDb } from './helpers/commandTestUtils';
 
@@ -133,6 +134,68 @@ for (const currency of ['USD', 'JPY', 'KWD'] as const) {
     const contractor = bills.rows.find(row => row.id === 'party:vendor-contractor');
     assert.equal(contractor?.cells.totalCents, 148_000 + 70_000, 'the contractor row holds both unpaid bills, one part paid');
     assert.equal(bills.rows.filter(row => row.id.startsWith('party:')).length, 1, 'no other vendor is on the page');
+  });
+}
+
+for (const currency of ['USD', 'JPY', 'KWD'] as const) {
+  test(`five houses with units in ${currency}: House A is its own entries and both units, now, last year and in the entries panel`, async () => {
+    const books = fiveHousesBooks(currency, 'five-houses', true);
+    const { execute } = seedBooks(books);
+    const recipe = pageOf(FIVE_HOUSES_PAGE);
+    const electricityBrick = recipe.bricks.find(brick => brick.id === 'electricity')!;
+    const houseA = brickPartWithChoices(electricityBrick, recipe.choices, {}, books.dimensionNodes)!;
+    assert.equal(houseA.labels, 'property=alder*', 'House A asks for its own value and the values under it');
+
+    // the link and the entries panel carry the same filter as the brick
+    const linked = linkedOwnPage(recipe, { house: 'alder' }, books.dimensionNodes);
+    const linkedPart = linked.parts.find(part => part.report === 'profit-and-loss' && part.account === 'house-electricity')!;
+    assert.equal(linkedPart.labels, houseA.labels, 'the link carries the House A filter');
+    const fromLink = ownPageFromLink(new URL(ownPageLink(linked, books.workspaceId, 'https://books.test/reports')).search);
+    assert.ok(fromLink && fromLink !== 'invalid');
+    assert.equal(fromLink.page.parts.find(part => part.report === 'profit-and-loss')?.labels,
+      houseA.labels, 'the opened link keeps the House A filter');
+
+    const columnsFor = (startDate: string, endDate: string) => profitByLabel(
+      books.accounts, books.transactions, 'property', startDate, endDate, currency, books.dimensionNodes).columns;
+    const houseAIds = ['alder', ...ALDER_UNITS.map(unit => unit.id)];
+    const sumHouseA = (columns: ReturnType<typeof columnsFor>, account: string) => {
+      const own = columns.find(column => column.value === 'alder')?.accounts[account] ?? 0;
+      const units = ALDER_UNITS.map(unit => columns.find(column => column.value === unit.id)?.accounts[account] ?? 0);
+      return own + units.reduce((sum, amount) => sum + amount, 0);
+    };
+    const nowColumns = columnsFor('2026-01-01', '2026-12-31');
+    const lastColumns = columnsFor('2025-01-01', '2025-12-31');
+    const nowOutput = await execute('profit-and-loss', paramsOf(partRequests(houseA, books.workspaceId, '2026-12-27').now));
+    const lastOutput = await execute('profit-and-loss', paramsOf(partRequests(houseA, books.workspaceId, '2026-12-27').earlier!));
+    assert.equal(rowAmount(nowOutput, 'acc:house-electricity'), sumHouseA(nowColumns, 'house-electricity'), 'now: House A electricity is its own entry plus Unit 1 and Unit 2');
+    assert.equal(rowAmount(nowOutput, 'acc:house-income'), sumHouseA(nowColumns, 'house-income'), 'now: House A income is its own entry plus Unit 1 and Unit 2');
+    assert.equal(rowAmount(lastOutput, 'acc:house-electricity'), sumHouseA(lastColumns, 'house-electricity'), 'last year: House A electricity is its own entry plus Unit 1 and Unit 2');
+    assert.equal(rowAmount(lastOutput, 'acc:house-income'), sumHouseA(lastColumns, 'house-income'), 'last year: House A income is its own entry plus Unit 1 and Unit 2');
+    const ownNowElectricity = nowColumns.find(column => column.value === 'alder')?.accounts['house-electricity'] ?? 0;
+    assert.ok(sumHouseA(nowColumns, 'house-electricity') > ownNowElectricity, 'the units add electricity the old exact filter lost');
+    assert.equal(nowOutput.totals?.amountCents,
+      nowColumns.filter(column => houseAIds.includes(column.value)).reduce((sum, column) => sum + column.netIncome, 0), 'House A profit adds its own and both units');
+
+    const requests = entriesRequests(houseA, ['house-electricity'], books.workspaceId, '2026-12-27');
+    const sumEntries = async (path: string) => {
+      const ledger = await execute('general-ledger', paramsOf(path));
+      return ledger.rows.filter(row => row.id.startsWith('gl:entry:'))
+        .reduce((sum, row) => sum + Number(row.cells.debitCents || 0) - Number(row.cells.creditCents || 0), 0);
+    };
+    for (const request of requests) {
+      assert.equal(new URL(request.path, 'https://books.test').searchParams.get('labels'), 'property=alder*', `entries panel ${request.which} uses the same filter`);
+    }
+    const nowEntry = requests.find(request => request.which === 'now')!;
+    const earlierEntry = requests.find(request => request.which === 'earlier')!;
+    assert.equal(await sumEntries(nowEntry.path), rowAmount(nowOutput, 'acc:house-electricity'), 'now: entries panel adds House A own entries and both units');
+    assert.equal(await sumEntries(earlierEntry.path), rowAmount(lastOutput, 'acc:house-electricity'), 'last year: entries panel adds House A own entries and both units');
+
+    // all five houses (with both units under House A) add back to the whole profit and loss
+    const allHouses = await execute('profit-and-loss', { startDate: '2026-01-01', endDate: '2026-12-31' });
+    const allColumns = nowColumns.filter(column => column.value !== 'Unassigned');
+    assert.equal(rowAmount(allHouses, 'acc:house-income'), allColumns.reduce((sum, column) => sum + (column.accounts['house-income'] ?? 0), 0));
+    assert.equal(rowAmount(allHouses, 'acc:house-electricity'), allColumns.reduce((sum, column) => sum + (column.accounts['house-electricity'] ?? 0), 0));
+    assert.equal(allHouses.totals?.amountCents, allColumns.reduce((sum, column) => sum + column.netIncome, 0));
   });
 }
 

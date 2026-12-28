@@ -140,17 +140,30 @@ change, open and remove, and something that opens again with AI turned off.
    real-report tests `five houses in <currency>: electricity, rent, profit and unpaid bills match the official
    reports` (USD, JPY, KWD) check the contractor row and the account rows.
 
-4. **A choice narrows, never widens.** `applyLabelChoice` keeps the brick's own clause on the same label:
-   - same label without a clause: the chosen value is added (other labels' clauses stay);
-   - same label with an include clause (`property=alder|birch`): only a chosen value inside that clause is
-     allowed, and the clause is narrowed to that value;
-   - same label with an exclude clause (`property!=alder`): choosing the excluded value has nothing to show;
-     choosing another value narrows to it;
+4. **A choice narrows, never widens.** `applyLabelChoice` keeps the brick's own clauses on the same label.
+   A picked value that has values under it in the label tree asks for `A*` (its own entries and all values
+   beneath it); a leaf value with nothing under it stays `A`.
+   - same label without a clause: the chosen value is added (other labels' clauses stay); `A*` for a parent,
+     `A` for a leaf;
+   - same label with an include clause (`property=alder*` or `property=alder|birch`): the pick must stay inside
+     the include clause. `property=alder*` with House A picked stays `property=alder*`, keeping the house's own
+     entries and its units; a leaf under it narrows to that leaf. An exact include cannot say both its value and
+     `A*` on one label (two includes on one label are refused), so a parent pick there does not fit;
+   - same label with an exclude clause (`property!=alder`, `property!=alder*`): a pick that the brick leaves out
+     keeps both conditions when they fit together (`property!=unit-1`, pick House A gives
+     `property=house-a*;property!=unit-1`); an exclusion that leaves out the whole picked subtree does not fit
+     (`property!=house-a*`, pick House A), and an exclusion of the picked value itself keeps the units
+     (`property=house-a*;property!=house-a`);
    - All adds no clause and keeps the brick's own filter.
-   When nothing fits, the brick returns no part, makes no report request, and shows "Not possible here" with the
-   reason that the brick's own filter does not include this choice. Tests: `a label choice narrows the brick own
-   clause and never widens it; when nothing fits it says so`, and the real-hook test `a house choice narrows a
-   brick own label clause and says so when nothing fits`.
+   The link (`linkedOwnPage`) and the entries panel (`entriesRequests`) use the same resulting filter as the
+   brick. When nothing fits, the brick returns no part, makes no report request, and shows "Not possible here"
+   with the reason that the brick's own filter does not include this choice. Tests: `a label choice narrows the
+   brick own clause and never widens it; when nothing fits it says so`, `a label choice beneath a left-out value
+   is refused, using the tree of values`, `a picked value with values under it asks for A*, a leaf stays A, and
+   the brick own filter is never widened`, the real-hook test `a house choice narrows a brick own label clause
+   and says so when nothing fits`, and the real-report tests `five houses with units in USD/JPY/KWD: House A is
+   its own entries and both units, now, last year and in the entries panel` (House A sums its own entries and
+   both units, the link and entries panel carry `property=alder*`, and all five houses add back to the total).
 
 5. **Entries.** The panel uses the existing general-ledger report, now also able to answer on cash basis
    (`basis=cash`), and requests every account in the figure's chart family (the account and accounts under it
