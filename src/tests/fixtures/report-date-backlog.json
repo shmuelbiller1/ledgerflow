@@ -1,4 +1,5 @@
 [
+  "src/areas/banking/ui/ReconciliationView.tsx",
   "src/components/ledger/BalanceSheetReport.tsx",
   "src/components/ledger/BalanceSheetView.tsx",
   "src/components/ledger/InboxView.tsx",
