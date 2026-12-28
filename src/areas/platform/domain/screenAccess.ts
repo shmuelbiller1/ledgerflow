@@ -16,7 +16,7 @@ export const DEVELOPER_ONLY_SCREEN_IDS = new Set<string>();
 
 /** Tab ID → module ID, matching `moduleOfTab` in `src/lib/modules.ts`. */
 export const SCREEN_MODULE_TABS: Readonly<Record<string, string>> = {
-  estimates: 'estimates', 'purchase-orders': 'purchase-orders', payroll: 'payroll', assets: 'fixed-assets', loans: 'loans',
+  estimates: 'estimates', crm: 'estimates', 'purchase-orders': 'purchase-orders', payroll: 'payroll', assets: 'fixed-assets', loans: 'loans',
   'petty-cash': 'petty-cash', intercompany: 'intercompany', forecaster: 'forecasting', 'query-builder': 'query-builder',
   inventory: 'inventory', projects: 'projects', budgets: 'budgets',
 };

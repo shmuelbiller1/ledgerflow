@@ -51,6 +51,8 @@
   "makeDeal": "Make deal",
   "makeEstimate": "Make estimate",
   "makeInvoice": "Make invoice",
+  "creatingEstimate": "Creating estimate…",
+  "creatingInvoice": "Creating invoice…",
   "missingRate": "No rate given",
   "moveTo": "Move to…",
   "movedTo": "{title} moved to {stage}.",

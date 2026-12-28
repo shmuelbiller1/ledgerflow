@@ -175,8 +175,8 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
           {canWrite && (
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={busy !== ''} aria-busy={busy === 'save' || undefined} onClick={() => void save()} className="btn-primary min-h-11 px-3 rounded-lg text-sm font-semibold">{busy === 'save' ? t('saving') : t('save')}</button>
-              <button type="button" disabled={busy !== ''} aria-busy={busy === 'estimate' || undefined} onClick={() => void makeDocument('estimate')} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('makeEstimate')}</button>
-              <button type="button" disabled={busy !== ''} aria-busy={busy === 'invoice' || undefined} onClick={() => void makeDocument('invoice')} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('makeInvoice')}</button>
+              <button type="button" disabled={busy !== ''} aria-busy={busy === 'estimate' || undefined} onClick={() => void makeDocument('estimate')} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{busy === 'estimate' ? t('creatingEstimate') : t('makeEstimate')}</button>
+              <button type="button" disabled={busy !== ''} aria-busy={busy === 'invoice' || undefined} onClick={() => void makeDocument('invoice')} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{busy === 'invoice' ? t('creatingInvoice') : t('makeInvoice')}</button>
             </div>
           )}
         </section>

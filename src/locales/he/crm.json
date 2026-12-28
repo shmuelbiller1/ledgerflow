@@ -51,6 +51,8 @@
   "makeDeal": "צור עסקה",
   "makeEstimate": "צור הצעת מחיר",
   "makeInvoice": "צור חשבונית",
+  "creatingEstimate": "יוצר הצעת מחיר…",
+  "creatingInvoice": "יוצר חשבונית…",
   "missingRate": "לא ניתן שער",
   "moveTo": "העבר אל…",
   "movedTo": "{title} הועבר אל {stage}.",

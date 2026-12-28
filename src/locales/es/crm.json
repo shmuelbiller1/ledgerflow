@@ -51,6 +51,8 @@
   "makeDeal": "Crear oportunidad",
   "makeEstimate": "Crear presupuesto",
   "makeInvoice": "Crear factura",
+  "creatingEstimate": "Creando presupuesto…",
+  "creatingInvoice": "Creando factura…",
   "missingRate": "Sin tipo dado",
   "moveTo": "Mover a…",
   "movedTo": "{title} se movió a {stage}.",
