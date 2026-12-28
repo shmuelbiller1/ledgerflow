@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Search, Sparkles, X } from 'lucide-react';
 import { useArea } from '../../../locales/useArea';
-import { layoutWords } from '../../../locales/areas/layout';
+import { searchWords as searchArea } from '../../../locales/areas/search';
+import { useDialog } from '../../../hooks/useDialog';
 import { highlightParts } from './searchHelpers';
 
 export type SearchResultGroup = 'records' | 'pages' | 'settings' | 'help' | 'reports' | 'commands' | 'recent' | 'other';
@@ -53,8 +54,9 @@ function markedParts(text: string, marks: string[], prefix: string) {
 }
 
 export default function SearchResultsPage({ query, onQueryChange, items, loading, onBack, onClose, onAskFlo }: Props) {
-  const words = useArea(layoutWords);
+  const words = useArea(searchArea);
   const label = (key: string) => words(key as Parameters<typeof words>[0]);
+  const { dialogProps, titleId } = useDialog(onClose);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => { inputRef.current?.focus(); }, []);
   const [filter, setFilter] = useState<'all' | SearchResultGroup>('all');
@@ -71,7 +73,8 @@ export default function SearchResultsPage({ query, onQueryChange, items, loading
 
   const markWords = (item: SearchPageItem) => [item.mark || '', ...(item.terms || [])].filter(Boolean);
   return (
-    <div className="fixed inset-0 z-[201] flex flex-col bg-[var(--surface)] text-[var(--text)]" role="dialog" aria-modal="true" aria-label={words('search.pageTitle')}>
+    <div {...dialogProps} className="fixed inset-0 z-[201] flex flex-col bg-[var(--surface)] text-[var(--text)]">
+      <h2 id={titleId} className="sr-only">{words('search.pageTitle')}</h2>
       <header className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-3 py-3 sm:px-6">
         <button type="button" onClick={onBack} className="btn-tonal min-h-11 gap-1.5 px-3 text-sm">
           <ArrowLeft size={16} aria-hidden="true" className="rtl:rotate-180" />
@@ -85,7 +88,7 @@ export default function SearchResultsPage({ query, onQueryChange, items, loading
             value={query}
             onChange={e => { onQueryChange(e.target.value); setFilter('all'); }}
             className="input-field min-h-11 w-full rounded-lg py-2 pe-3 ps-10 text-base"
-            placeholder={words('commandPalette.searchCommandsEnterTransaction')}
+            placeholder={words('search.pageTitle')}
           />
         </div>
         <button type="button" onClick={onClose} aria-label={words('search.close')} className="btn-tonal min-h-11 min-w-11 px-3">
@@ -120,7 +123,7 @@ export default function SearchResultsPage({ query, onQueryChange, items, loading
                       <button
                         type="button"
                         onClick={item.onSelect}
-                        className="flex min-h-11 w-full items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3 text-start hover:border-[var(--brass-line)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+                        className="btn-tonal flex min-h-11 w-full items-start justify-start gap-3 rounded-xl px-4 py-3 text-start whitespace-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
                       >
                         {item.icon && <span className="mt-0.5 shrink-0">{item.icon}</span>}
                         <span className="min-w-0 flex-1">

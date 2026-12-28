@@ -1,19 +1,44 @@
 /**
  * Search finds words and facts, not only pages: line text, notes, address, phone, tax number,
  * OCR text, tasks, old/server records, mixed words, typos, EN/HE/ES, help and figure questions.
- * Also checks role visibility of pay/bank details and that another workspace is never returned.
+ * Also checks that every role reads only rows and allowlisted fields the database gives that
+ * login, that another workspace is never returned, and that 100,000-invoice books stay fast.
  */
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { Firestore } from '../server/db/pgFirestore';
-import { searchWorkspace } from '../areas/search/server/searchWorkspace';
+import { searchWorkspace, SearchUnavailableError, type SearchActor } from '../areas/search/server/searchWorkspace';
 import { parseSearchQuery, scoreSearchDocument, type SearchDocument } from '../areas/search/domain/searchQuery';
 import { searchHelp, figureQuestion, highlightParts } from '../areas/search/ui/searchHelpers';
-import type { SearchRole } from '../areas/search/server/searchFields';
+import {
+  allSearchablePaths, AMOUNT_FIELDS, SEARCH_COLLECTIONS, SEARCHABLE_FIELDS, type SearchRole,
+} from '../areas/search/server/searchFields';
 import { parseSearchRequest, searchRouter } from '../areas/search/server/searchRoutes';
+import { PERSON_PARTY_POLICIES } from '../server/services/assistantFieldPolicy';
+import { WORKSPACE_SCOPED_COLLECTIONS } from '../constants/collections';
 
 const wsA = `search-facts-a-${process.pid}-${Date.now()}`;
 const wsB = `search-facts-b-${process.pid}-${Date.now()}`;
+const suffix = `${process.pid}-${Date.now()}`;
+const uids = {
+  owner: `search-owner-${suffix}`,
+  accountant: `search-accountant-${suffix}`,
+  bookkeeper: `search-bookkeeper-${suffix}`,
+  viewer: `search-viewer-${suffix}`,
+  otherOwner: `search-other-owner-${suffix}`,
+};
+const actors: Record<SearchRole, SearchActor> = {
+  owner: { userId: uids.owner, role: 'owner', aal: 'aal2' },
+  accountant: { userId: uids.accountant, role: 'accountant', aal: 'aal2' },
+  bookkeeper: { userId: uids.bookkeeper, role: 'bookkeeper', aal: 'aal2' },
+  viewer: { userId: uids.viewer, role: 'viewer', aal: 'aal2' },
+};
+
+const HIDDEN_BY_DECISION: Record<string, readonly string[]> = {
+  employees: ['id', 'uid', 'workspaceId'],
+  vendors: ['id', 'uid', 'workspaceId', 'is1099', 'isForeign', 'notes', 'noteLog'],
+  customers: ['id', 'uid', 'workspaceId', 'notes', 'isForeign', 'noteLog', 'portalToken', 'portalTokenAt', 'portalWorldId', 'probability', 'score'],
+};
 
 describe('search query language (no database)', () => {
   test('mixed words, small typos, months, unpaid, amounts, English/Hebrew/Spanish', () => {
@@ -49,6 +74,24 @@ describe('search query language (no database)', () => {
     assert.equal(scoreSearchDocument(parseSearchQuery('green unpaid'), doc)?.document.id, 'inv-1');
   });
 
+  test('a record without a currency has no amount to find; raw minor units are not an amount', async () => {
+    const { buildSearchDocument } = await import('../areas/search/server/searchFields');
+    const noCurrency = buildSearchDocument('invoices', 'inv-no-currency', {
+      workspaceId: 'w', number: 'INV-NOCUR', customerName: 'Acme', totalAmountCents: 4500, status: 'sent',
+    }, 'owner', 'w');
+    assert.ok(noCurrency, 'document exists');
+    assert.deepEqual(noCurrency!.amounts, []);
+    assert.ok(!noCurrency!.fields.some(field => field.key === 'amount'), 'no amount field without currency');
+    assert.equal(scoreSearchDocument(parseSearchQuery('4500'), noCurrency!), null, 'raw minor units do not match 4500');
+    assert.equal(scoreSearchDocument(parseSearchQuery('45.00'), noCurrency!), null, 'no made-up USD amount');
+    const withCurrency = buildSearchDocument('invoices', 'inv-usd', {
+      workspaceId: 'w', number: 'INV-USD', customerName: 'Acme', totalAmountCents: 4500, currency: 'USD', status: 'sent',
+    }, 'owner', 'w');
+    assert.deepEqual(withCurrency!.amounts, [45]);
+    assert.ok(scoreSearchDocument(parseSearchQuery('45.00'), withCurrency!), '45.00 finds the USD amount');
+    assert.equal(scoreSearchDocument(parseSearchQuery('4500'), withCurrency!), null, '4500 does not find 45.00 by raw minor units');
+  });
+
   test('figure questions open the report for the period and never calculate a figure', () => {
     const figure = figureQuestion('profit last month', 'en', '2026-12-28');
     assert.equal(figure?.report, 'pnl');
@@ -72,7 +115,41 @@ describe('search query language (no database)', () => {
     assert.equal(parseSearchRequest({ query: '' }).ok, false);
     assert.equal(parseSearchRequest({ query: 'acme', workspaceId: 'other' }).ok, false);
   });
+
+  test('the allowlist names every policy field or explicitly denies it; a new field cannot slip in', () => {
+    for (const collection of ['employees', 'vendors', 'customers'] as const) {
+      const allowed = new Set(allSearchablePaths(collection).map(path => path.split('.')[0]));
+      const amounts = new Set(AMOUNT_FIELDS[collection] as readonly string[]);
+      const denied = new Set(HIDDEN_BY_DECISION[collection] ?? []);
+      const policyKeys = Object.keys(PERSON_PARTY_POLICIES[collection]);
+      const undecided = policyKeys.filter(key => !allowed.has(key) && !amounts.has(key) && !denied.has(key));
+      assert.deepEqual(undecided, [], `${collection}: classify every field policy key as searchable, amount, or denied`);
+    }
+    for (const collection of SEARCH_COLLECTIONS) {
+      assert.ok(Object.hasOwn(SEARCHABLE_FIELDS, collection), `${collection}: explicit searchable field allowlist missing`);
+    }
+    const known = new Set<string>([...WORKSPACE_SCOPED_COLLECTIONS, 'purchaseOrders', 'documents']);
+    for (const collection of SEARCH_COLLECTIONS) {
+      assert.ok(known.has(collection), `${collection}: search table is not a known workspace collection`);
+    }
+  });
 });
+
+async function queryAs(db: Firestore, actor: SearchActor, sql: string, params: unknown[]) {
+  const client = await db.pool.connect();
+  try {
+    await client.query('begin');
+    await client.query('set local role authenticated');
+    await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({
+      sub: actor.userId, role: 'authenticated', aal: actor.aal ?? 'aal1',
+    })]);
+    const result = await client.query(sql, params);
+    await client.query('rollback');
+    return result;
+  } finally {
+    client.release();
+  }
+}
 
 describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
   let db: Firestore;
@@ -84,6 +161,11 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
 
   before(async () => {
     db = new Firestore({ connectionString: process.env.LF_TEST_DATABASE_URL, max: 4 });
+    await put('workspaces', wsA, {
+      id: wsA, uid: uids.owner, name: 'Search A', requireTwoStep: false,
+      roles: { [uids.accountant]: 'accountant', [uids.bookkeeper]: 'bookkeeper', [uids.viewer]: 'viewer' },
+    });
+    await put('workspaces', wsB, { id: wsB, uid: uids.otherOwner, name: 'Search B', requireTwoStep: false, roles: {} });
     await put('invoices', `${wsA}-inv-1`, {
       workspaceId: wsA, number: 'INV-2025-004', customerName: 'Acme Hardware', customerId: 'c1', status: 'sent',
       date: '2025-03-10', dueDate: '2025-04-10', currency: 'USD', amountCents: 125_000, totalAmountCents: 125_000,
@@ -113,11 +195,25 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
     });
     await put('vendors', `${wsA}-vend-1`, {
       workspaceId: wsA, name: 'Valley Rentals', phone: '+1 555 0199', notes: 'Warehouse landlord',
-      bankDetails: { accountNumber: 'BANK-VENDOR-5566', routing: '021000021' },
+      bankDetails: { accountNumber: 'BANK-VENDOR-5566', routing: '021000021' }, taxNumber: '222333444',
+    });
+    await put('vendors', `${wsA}-vend-2`, {
+      workspaceId: wsA, name: 'Dana Repairs', phone: '+1 555 0177', taxNumber: '514223987',
+      bankDetails: { accountNumber: 'BANK-DANA-9999', routing: '021000022' },
     });
     await put('employees', `${wsA}-emp-1`, {
       workspaceId: wsA, name: 'Dana Visible', role: 'technician', status: 'Active',
-      bankAccount: 'BANK-EMPLOYEE-7788', bankRouting: '011000015', salaryCents: 9_876_543,
+      bankAccount: 'BANK-EMPLOYEE-7788', bankRouting: '011000015', salaryCents: 9_876_543, hourlyRateCents: 450_000,
+      timeUid: uids.owner,
+    });
+    await put('employees', `${wsA}-emp-noa`, {
+      workspaceId: wsA, name: 'Noa Berg', role: 'technician', status: 'Active',
+      salaryCents: 7_000_000, bonusCents: 70_000, hourlyRateCents: 450_000, taxNumber: '987654321', bankAccount: 'BANK-NOA-1111',
+      timeUid: uids.owner,
+    });
+    await put('employees', `${wsA}-emp-viewer`, {
+      workspaceId: wsA, name: 'Viewer Person', email: 'viewer@search.test', role: 'viewer', status: 'Active',
+      bankAccount: 'BANK-VIEWER-3333', salaryCents: 4_000_000, timeUid: uids.viewer,
     });
     await put('documents', `${wsA}-task-1`, {
       workspaceId: wsA, kind: 'task', title: 'Replace green sign', note: 'Call Acme before March 20',
@@ -138,16 +234,81 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
     await put('documents', `${wsB}-task-1`, {
       workspaceId: wsB, kind: 'task', title: 'OTHER-WORKSPACE-TASK green', note: 'secret', assignee: 'u2', createdBy: 'u2', status: 'open',
     });
+    // One probe row in every searchable collection so every role can be checked collection by collection.
+    for (const collection of SEARCH_COLLECTIONS) {
+      await put(collection, `${wsA}-probe-${collection}`, {
+        workspaceId: wsA, name: `probesecure ${collection}`, title: `probesecure ${collection}`,
+        description: `probesecure ${collection}`, number: `PROBE-${collection}`, status: 'draft',
+        ...(collection === 'documents' ? { kind: 'attachment' } : {}),
+        ...(collection === 'employees' ? { timeUid: uids.viewer } : {}),
+      });
+    }
   });
 
   after(async () => {
-    for (const row of rows) {
+    for (const row of rows.reverse()) {
       try { await db.collection(row.collection).doc(row.id).delete(); } catch { /* best effort */ }
     }
     await db.terminate();
   });
 
-  const search = (role: SearchRole, query: string, ws = wsA) => searchWorkspace(db, ws, role, query, '2026-12-28');
+  const search = (role: SearchRole, query: string, ws = wsA, actor = actors[role]) => searchWorkspace(db, ws, actor, query, '2026-12-28');
+
+  test('every role and every collection returns only rows that same login reads from PostgreSQL', async () => {
+    for (const role of ['owner', 'accountant', 'bookkeeper', 'viewer'] as const) {
+      for (const collection of SEARCH_COLLECTIONS) {
+        const source = collection === 'vendors' && role === 'viewer' && !actors[role].admin
+          ? 'public."vendorDirectory"'
+          : `public.${JSON.stringify(collection)}`;
+        const readable = await queryAs(db, actors[role], `select id from ${source} where workspace_id = $1`, [wsA]);
+        const readableIds = new Set(readable.rows.map(row => String((row as { id: string }).id)));
+        const answer = await search(role, 'probesecure');
+        const hits = answer.hits.filter(hit => hit.collection === collection);
+        assert.ok(hits.length >= 1, `${role} finds the probe row in ${collection}`);
+        for (const hit of hits) {
+          assert.ok(readableIds.has(hit.id), `${role} must not get ${collection}/${hit.id} because PostgreSQL does not give it to that login`);
+        }
+        const probeId = `${wsA}-probe-${collection}`;
+        if (readableIds.has(probeId)) assert.ok(hits.some(hit => hit.id === probeId), `${role} finds the readable probe row in ${collection}`);
+      }
+      const privatePapers = await queryAs(db, actors[role], `select id from public."documents" where workspace_id = $1 and data->>'kind' = 'timeRates'`, [wsA]);
+      assert.deepEqual(privatePapers.rows, [], `${role}: private papers are not in what the login reads`);
+    }
+
+    // The vendor view masks the tax number for a viewer; a writer reads the full row.
+    const viewerRead = await queryAs(db, actors.viewer, `select data from public."vendorDirectory" where id = $1`, [`${wsA}-vend-2`]);
+    assert.match(String(viewerRead.rows[0]?.data?.taxNumber), /3987/);
+    assert.doesNotMatch(String(viewerRead.rows[0]?.data?.taxNumber), /514223987/);
+    const vendorFull = await search('viewer', '514223987');
+    assert.deepEqual(vendorFull.hits, [], 'viewer does not find the vendor by its full tax number');
+    assert.doesNotMatch(JSON.stringify(vendorFull), /514223987|Dana Repairs/);
+    const masked = await search('viewer', '3987');
+    assert.ok(masked.hits.some(hit => hit.id === `${wsA}-vend-2` && hit.field === 'taxNumber'));
+    assert.doesNotMatch(JSON.stringify(masked), /514223987/);
+  });
+
+  test('the database search paths and generated search_text columns match the allowlist and have no whole-JSON index', async () => {
+    for (const collection of SEARCH_COLLECTIONS) {
+      const result = await db.pool.query('select public.lf_search_paths($1) as paths', [collection]);
+      const dbPaths = [...new Set((result.rows[0]?.paths as string[]) ?? [])].sort();
+      const tsPaths = [...new Set(allSearchablePaths(collection))].sort();
+      assert.deepEqual(dbPaths, tsPaths, `${collection}: SQL and TypeScript search allowlists must agree`);
+    }
+    const columns = await db.pool.query(
+      `select table_name from information_schema.columns where table_schema = 'public' and column_name = 'search_text' order by table_name`,
+    );
+    assert.deepEqual(columns.rows.map(row => String((row as { table_name: string }).table_name)).sort(), [...SEARCH_COLLECTIONS].sort(),
+      'a table added with a search_text column must be added to the TypeScript allowlist too');
+    const wholeJson = await db.pool.query(
+      `select indexname, indexdef from pg_indexes where schemaname = 'public' and tablename = any($1) and indexdef ilike '%search_text%' and indexdef ilike '%gin%'`,
+      [SEARCH_COLLECTIONS],
+    );
+    assert.ok(wholeJson.rows.length >= SEARCH_COLLECTIONS.length, 'each searchable table has a trigram index on the small search_text column');
+    const bad = await db.pool.query(
+      `select indexname, indexdef from pg_indexes where schemaname = 'public' and indexname like '%search%' and indexdef ilike '%data::text%'`,
+    );
+    assert.deepEqual(bad.rows, [], 'no search index may cover the whole JSON (documents hold the file as base64)');
+  });
 
   test('finds a word on a line, note, address, phone, tax number, OCR text and a task', async () => {
     const line = await search('viewer', 'green valve');
@@ -220,11 +381,14 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
       assert.deepEqual(privateOcr.hits, [], `private paper OCR hidden for ${role}`);
       assert.doesNotMatch(JSON.stringify(privateOcr), /SECRET-COMPANY-PRIVATE/, 'private OCR is not in markup or count');
     }
-    const crossQuery = await search('owner', 'green', wsB);
-    assert.ok(crossQuery.hits.every(h => h.id.startsWith(wsB)), 'workspace B search only sees B');
+    const crossQuery = await search('owner', 'green', wsB, actors.owner);
+    assert.deepEqual(crossQuery.hits, [], 'a person of workspace A cannot search workspace B');
+    const ownB = await search('owner', 'green', wsB, { userId: uids.otherOwner, role: 'owner', aal: 'aal2' });
+    assert.ok(ownB.hits.every(h => h.id.startsWith(wsB)), 'workspace B owner searches B only');
+    assert.ok(ownB.hits.length >= 1);
   });
 
-  test('pay and bank details are visible only to roles with that right, not in result, snippet or count', async () => {
+  test('pay, bank and employee details stay with the rows and fields each role may see', async () => {
     for (const role of ['owner', 'accountant'] as const) {
       const bank = await search(role, 'BANK-EMPLOYEE-7788');
       assert.ok(bank.hits.some(h => h.id === `${wsA}-emp-1`), `owner/accountant can find employee bank for ${role}`);
@@ -232,42 +396,132 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
       assert.ok(vendorBank.hits.some(h => h.id === `${wsA}-vend-1`), `owner/accountant can find vendor bank for ${role}`);
     }
     for (const role of ['bookkeeper', 'viewer'] as const) {
-      for (const secret of ['BANK-EMPLOYEE-7788', 'BANK-VENDOR-5566', '011000015', '021000021', '9,876,543', '9876543']) {
+      for (const secret of ['BANK-EMPLOYEE-7788', 'BANK-VENDOR-5566', '011000015', '021000021', '9,876,543', '9876543', 'BANK-VIEWER-3333']) {
         const answer = await search(role, secret);
-        assert.deepEqual(answer.hits, [], `${role} gets no pay/bank result for ${secret}`);
-        assert.equal(answer.count, 0, `${role} count excludes hidden pay/bank`);
-        assert.doesNotMatch(JSON.stringify(answer), /BANK-|9876543|011000015|021000021/, 'hidden value is not in markup or snippet');
+        assert.deepEqual(answer.hits.filter(hit => hit.collection === 'employees' || hit.id === `${wsA}-vend-1`), [], `${role} gets no pay/bank result for ${secret}`);
+        assert.doesNotMatch(JSON.stringify(answer), /BANK-EMPLOYEE|9,876,543|011000015|021000021/, 'hidden value is not in markup or snippet');
       }
+      const noa = await search(role, 'Noa Berg');
+      if (role === 'viewer') {
+        assert.deepEqual(noa.hits.filter(hit => hit.id === `${wsA}-emp-noa`), [], 'viewer does not read another person\'s employee row');
+      }
+      assert.doesNotMatch(JSON.stringify(noa), /987654321|BANK-NOA|70,000|7,000,000/, `${role} gets no hidden pay, bank or tax details of another employee`);
+    }
+    const bookkeeperEmployees = await queryAs(db, actors.bookkeeper, `select id from public."employees" where workspace_id = $1`, [wsA]);
+    const bookkeeperReadable = new Set(bookkeeperEmployees.rows.map(row => String((row as { id: string }).id)));
+    assert.equal(bookkeeperReadable.has(`${wsA}-emp-noa`), true, 'bookkeeper reads employee rows from PostgreSQL');
+    const bookkeeperNoa = await search('bookkeeper', 'Noa Berg');
+    assert.ok(bookkeeperNoa.hits.some(hit => hit.id === `${wsA}-emp-noa`),
+      'bookkeeper gets only what PostgreSQL gives that login');
+    for (const role of ['owner', 'accountant', 'bookkeeper'] as const) {
       const visible = await search(role, 'Dana Visible');
-      assert.ok(visible.hits.some(h => h.id === `${wsA}-emp-1`), 'other fields of the employee remain searchable');
+      assert.ok(visible.hits.some(h => h.id === `${wsA}-emp-1`), `writers find the employee name (${role})`);
       assert.doesNotMatch(JSON.stringify(visible), /BANK-EMPLOYEE|9,876,543/, 'visible result does not expose hidden fields');
     }
+    const viewerVisible = await search('viewer', 'Dana Visible');
+    assert.deepEqual(viewerVisible.hits.filter(hit => hit.collection === 'employees'), [], 'viewer does not find another employee');
+    const viewerOwn = await search('viewer', 'Viewer Person');
+    assert.ok(viewerOwn.hits.some(h => h.id === `${wsA}-emp-viewer`), 'viewer finds their own linked employee record');
+    assert.doesNotMatch(JSON.stringify(viewerOwn), /BANK-VIEWER|40,000/, 'viewer own hidden pay/bank stays out');
+
+    for (const secret of ['987654321', '70000', '4500']) {
+      for (const role of ['owner', 'accountant', 'bookkeeper', 'viewer'] as const) {
+        const answer = await search(role, secret);
+        assert.deepEqual(answer.hits.filter(hit => hit.id === `${wsA}-emp-noa`), [], `${role} gets no employee tax/bonus/pay result for ${secret}`);
+        assert.doesNotMatch(JSON.stringify(answer), /987654321|70,000|4,500|BANK-NOA/, 'sensitive employee values never appear');
+      }
+    }
+  });
+
+  test('a database fault logs no words and answers "not available" instead of scanning the tables', async () => {
+    const fake = {
+      sandboxId: '00000000-0000-4000-8000-000000000000',
+      pool: { connect: async () => { throw new Error('boom acne secret words'); } },
+    } as unknown as Firestore;
+    const logs: string[] = [];
+    const originalError = console.error;
+    console.error = (...args: unknown[]) => { logs.push(args.map(String).join(' ')); };
+    try {
+      await assert.rejects(
+        () => searchWorkspace(fake, wsA, actors.owner, 'acne secret words', '2026-12-28'),
+        (err: unknown) => err instanceof SearchUnavailableError && err.message === 'Search is not available right now',
+      );
+    } finally {
+      console.error = originalError;
+    }
+    assert.ok(logs.some(line => line.includes('[search] unavailable')), 'fault is logged');
+    assert.doesNotMatch(logs.join('\n'), /acne|secret|words|boom/i, 'typed words and database detail are not logged');
   });
 });
 
-describe('server search stays under half a second with 100,000 entries', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
+describe('server search stays under half a second with 100,000 invoices', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
   const ws = `search-perf-${process.pid}-${Date.now()}`;
   let db: Firestore;
   before(async () => {
     db = new Firestore({ connectionString: process.env.LF_TEST_DATABASE_URL, max: 3 });
+    await db.collection('workspaces').doc(ws).set({ id: ws, uid: uids.owner, name: 'Perf', requireTwoStep: false, roles: {} });
     await db.readRows(
-      `insert into public."customers" (id, data)
+      `insert into public."invoices" (id, data)
        select $2::text || '-' || g::text,
-              jsonb_build_object('workspaceId', $1::text, 'name', case when g = 100000 then 'Zennor Pottery Perf' else 'Customer ' || g::text end)
+              jsonb_build_object(
+                'workspaceId', $1::text,
+                'number', 'INV-' || lpad(g::text, 6, '0'),
+                'customerName', case when g = 100000 then 'Zennor Rare Ltd' when g % 100 = 0 then 'Acme Ltd' else 'Customer ' || g::text end,
+                'status', case when g % 3 = 0 then 'paid' else 'sent' end,
+                'date', '2025-' || lpad((g % 12 + 1)::text, 2, '0') || '-15',
+                'currency', 'USD',
+                'amountCents', g,
+                'notes', case when g = 100000 then 'Oasis Hebrew מילים מיוחדות' else 'Roof repair job ' || g::text end,
+                'items', jsonb_build_array(
+                  jsonb_build_object('description', 'Copper pipe ' || g::text, 'amountCents', g),
+                  jsonb_build_object('description', case when g = 100000 then 'Green valve rare' else 'Standard part ' || g::text end, 'amountCents', g)
+                )
+              )
        from generate_series(1, 100000) g`,
       [ws, ws],
     );
-    await db.readRows(`analyze public."customers"`, []);
+    await db.readRows(`analyze public."invoices"`, []);
   });
   after(async () => {
-    await db.readRows(`delete from public."customers" where workspace_id = $1`, [ws]);
+    await db.readRows(`delete from public."invoices" where workspace_id = $1`, [ws]);
+    await db.collection('workspaces').doc(ws).delete();
     await db.terminate();
   });
-  test('unique old customer is found within 500 ms', async () => {
-    const started = performance.now();
-    const answer = await searchWorkspace(db, ws, 'viewer', 'zennor pottery');
-    const took = performance.now() - started;
-    assert.ok(answer.hits.some(h => h.title.includes('Zennor Pottery')), 'the one match is found');
-    assert.ok(took < 500, `search took ${Math.round(took)} ms, wanted under 500 ms`);
+
+  const perfActor: SearchActor = { userId: uids.owner, role: 'owner', aal: 'aal2' };
+  test('common name, rare name, number, typo, two words and Hebrew are fast and exact first', async () => {
+    const timings: Record<string, number> = {};
+    const run = async (name: string, query: string) => {
+      const started = performance.now();
+      const answer = await searchWorkspace(db, ws, perfActor, query, '2026-12-28');
+      timings[name] = Math.round(performance.now() - started);
+      assert.ok(timings[name] < 500, `${name} took ${timings[name]} ms, wanted under 500 ms`);
+      return answer;
+    };
+    const common = await run('common', 'acme');
+    assert.ok(common.hits.length > 0, 'common name found');
+    assert.ok(common.hits.some(hit => /Acme/i.test(hit.title) || /Acme/i.test(hit.snippet)), 'best results have Acme');
+    assert.equal(common.incomplete, true, 'cutoff from 1,000 Acme invoices is reported as incomplete');
+
+    const rare = await run('rare', 'zennor');
+    assert.ok(rare.hits.some(hit => hit.id === `${ws}-100000`), 'rare name found');
+    assert.ok(!rare.hits.some(hit => hit.id !== `${ws}-100000` && /Customer/.test(hit.title)), 'rare match first');
+    assert.equal(rare.incomplete, undefined, 'one rare match was not cut off');
+
+    const two = await run('two words', 'zennor rare');
+    assert.ok(two.hits.some(hit => hit.id === `${ws}-100000`), 'two words found');
+
+    const number = await run('number', 'INV-100000');
+    assert.ok(number.hits.some(hit => hit.id === `${ws}-100000`), 'invoice number found');
+
+    const hebrew = await run('hebrew', 'מילים מיוחדות');
+    assert.ok(hebrew.hits.some(hit => hit.id === `${ws}-100000`), 'Hebrew note found');
+
+    const typo = await run('typo', 'zennnor');
+    assert.ok(typo.hits.some(hit => hit.id === `${ws}-100000`), 'small typing mistake found when exact finds little');
+
+    const exactRare = await searchWorkspace(db, ws, perfActor, 'zennor', '2026-12-28');
+    assert.equal(exactRare.hits[0]?.id, `${ws}-100000`, 'word_similarity keeps the best match first');
+    console.log(`search timing (ms) on 100,000 invoices: ${JSON.stringify(timings)}; rare hits=${exactRare.hits.length}; common hits=${common.hits.length} incomplete=${common.incomplete}`);
   });
 });

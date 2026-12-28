@@ -57,6 +57,7 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/components/intelligence/AICommandCenter.tsx': 'AI assistant command drawer with persistent chat session store',
   'src/components/intelligence/AICustomBlueprint.tsx': 'multi-step AI blueprint generator wizard',
   'src/components/intelligence/FloDraftSteps.tsx': 'AI step-approval review modal',
+  'src/areas/search/ui/SearchResultsPage.tsx': 'ephemeral search results palette; closing loses no saved draft',
   'src/areas/stock/ui/StockHistoryDialog.tsx': 'read-only stock movement history dialog',
   'src/components/layout/CommandPalette.tsx': 'ephemeral command/search navigation palette',
   'src/components/layout/DrillDownModal.tsx': 'read-only report drill-down ledger modal',

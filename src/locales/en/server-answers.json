@@ -3212,5 +3212,7 @@
   "quickBooks.connectionNoCompanyOrToken": "The QuickBooks connection has no company or token; reconnect QuickBooks",
   "quickBooks.browserBindingMissing": "The QuickBooks sign-in could not be tied to this browser. Start the connection again from the app",
   "quickBooks.linkExpiredOrOtherBrowser": "The QuickBooks sign-in link has expired, was already used, or belongs to another browser. Start the connection again from the app",
-  "quickBooks.connectionIdentityMismatch": "This QuickBooks connection is for another company. Disconnect it before connecting a different company"
+  "quickBooks.connectionIdentityMismatch": "This QuickBooks connection is for another company. Disconnect it before connecting a different company",
+  "search.needsFewWords": "Search needs a few words",
+  "search.notAvailable": "Search is not available right now"
 }

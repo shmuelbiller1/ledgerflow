@@ -278,7 +278,9 @@ export function parseSearchQuery(raw: string, today = ''): ParsedSearchQuery {
   const wordsBefore: string[] = [];
   for (const token of tokens) {
     const clean = token.replace(/^["']|["']$/g, '');
-    const bare = clean.replace(/[.,;:!?]+$/g, '');
+    let bareEnd = clean.length;
+    while (bareEnd > 0 && '.,;:!?'.includes(clean[bareEnd - 1])) bareEnd -= 1;
+    const bare = clean.slice(0, bareEnd);
     const money = /^(?:[$€£₪]\s*)?(\d[\d,]*(?:\.\d+)?)$/.exec(bare);
     const isYear = Boolean(money && /^(?:19|20|21)\d{2}$/.test(money[1].replace(/,/g, '')));
     if (money && !isYear) {
@@ -397,7 +399,7 @@ export function scoreSearchDocument(query: ParsedSearchQuery, doc: SearchDocumen
       hits.push({ field: amountField, term: number.digits, kind: 'amount', weight: 10 });
       continue;
     }
-    const textMatch = fieldTexts.find(item => item.foldedValue.replace(/\s+/g, '').includes(number.digits));
+    const textMatch = fieldTexts.find(item => item.field.key !== 'amount' && item.foldedValue.replace(/\s+/g, '').includes(number.digits));
     if (!textMatch) return null;
     score += 7;
     hits.push({ field: textMatch.field, term: number.digits, kind: 'number', weight: 7 });

@@ -108,7 +108,7 @@ export function figureQuestion(query: string, language: string, today: string = 
   if (!report) return null;
   const label = (report.label as Record<string, string>)[language] || report.label.en || report.id;
   const { startDate, endDate } = parsed.figure;
-  const periodLabel = language === 'he' ? `${formatDate(startDate)} – ${formatDate(endDate)}` : `${formatDate(startDate)} – ${formatDate(endDate)}`;
+  const periodLabel = `${formatDate(startDate)} – ${formatDate(endDate)}`;
   return { report: report.id, reportTitle: label, periodLabel, startDate, endDate };
 }
 

@@ -1,7 +1,7 @@
 import express from 'express';
 import { z } from '../../../lib/validation';
 import { getDb } from '../../../server/db/firestore';
-import { searchWorkspace, type SearchAnswer } from './searchWorkspace';
+import { searchWorkspace, type SearchAnswer, type SearchActor } from './searchWorkspace';
 import type { SearchRole } from './searchFields';
 
 export const searchRouter = express.Router({ mergeParams: true });
@@ -26,13 +26,21 @@ searchRouter.post('/', async (req, res) => {
     return;
   }
   const workspaceId = String((req.params as Record<string, string>).workspaceId || '');
-  const role = String((req as unknown as { userRole?: string }).userRole || '');
-  if (!workspaceId || !ROLES.includes(role as SearchRole)) {
+  const authReq = req as unknown as { userRole?: string; user?: { uid?: string; aal?: unknown; admin?: boolean } };
+  const role = String(authReq.userRole || '');
+  const userId = String(authReq.user?.uid || '');
+  if (!workspaceId || !userId || !ROLES.includes(role as SearchRole)) {
     res.status(403).json({ status: 'error', message: 'Forbidden' });
     return;
   }
+  const actor: SearchActor = {
+    userId,
+    role: role as SearchRole,
+    ...(typeof authReq.user?.aal === 'string' ? { aal: authReq.user.aal } : {}),
+    ...(authReq.user?.admin ? { admin: true } : {}),
+  };
   try {
-    const answer: SearchAnswer = await searchWorkspace(getDb(), workspaceId, role as SearchRole, request.query);
+    const answer: SearchAnswer = await searchWorkspace(getDb(), workspaceId, actor, request.query);
     res.json({ status: 'success', ...answer });
   } catch {
     res.status(500).json({ status: 'error', message: 'Search is not available right now' });
