@@ -14,6 +14,7 @@ import { applyFieldPolicy, fieldPolicyFor, isReadablePath, RECORD_METADATA } fro
 import { PAPER_LISTS, PRIVATE_PAPER_KINDS } from '../../areas/work/domain/papers';
 import { PARTNER_COLLECTIONS, PARTNER_SAVED_LISTS } from '../../lib/agentPartnerContract';
 import { partnerPolicyOf, cutTypedText, isTypedText } from './partnerRecordView';
+import { RECORD_SEARCH_FIELDS, searchTokens } from '../../areas/search/domain/searchQuery';
 
 /**
  * The assistant's read tools (CMD-1 "Tools for the assistant", built here on the sandbox handle as
@@ -38,8 +39,8 @@ export type ReadCollection = (typeof READ_COLLECTIONS)[number];
 /** Keys never returned by a read tool, at any depth. */
 const HIDDEN_KEY = /(secret|token|hash|password|passcode|otp|apikey|signature|paymentlink|portallink|portalurl|signlink|accesscode)/i;
 
-/** The text fields `search_records` matches, in the order they are shown. */
-const SEARCH_FIELDS = ['name', 'number', 'invoiceNumber', 'billNumber', 'poNumber', 'assetTag', 'contactName', 'lender', 'periodId', 'itemName', 'reference', 'description', 'memo', 'notes', 'email', 'title', 'customerName', 'vendorName', 'entityName', 'payee', 'sku', 'code'];
+/** The text fields `search_records` matches, in the order they are shown. Shared with app search. */
+const SEARCH_FIELDS = RECORD_SEARCH_FIELDS;
 
 // A deliberately small scalar projection for the live, read-only assistant. It is not a
 // general-purpose field-level permission system. Unknown/custom fields and nested objects never
@@ -479,7 +480,7 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
     ({ ...m, record: (await withOwnCurrency(db, workspaceId, m.collection, [{ raw: raws.get(`${m.collection}/${m.id}`)!, shown: m.record }]))[0] })));
   // "Operating Checking Reserve Savings" names two accounts: with nothing for the whole text, records that hold at least two
   // of its words and half of them. One shared word ("Client") would answer a name that is not here with somebody else.
-  const words = [...new Set(needle.split(/\s+/).filter(word => word.length > 2))];
+  const words = [...new Set(searchTokens(input.text).filter(word => word.length > 2))];
   const some: Array<{ hits: number; match: (typeof matches)[number] }> = [];
   // "not found" is not "not there" when a collection holds more than was read
   const cut: string[] = [];

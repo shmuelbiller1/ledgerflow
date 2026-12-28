@@ -12,7 +12,13 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-28 (CRM plan questions added).
+Last updated: 2026-12-28 (search owner questions added).
+
+## 28 Dec — Search: who sees pay/bank details and scanned text (search words and facts)
+
+- [ ] **Who may find pay and bank details in search?** Today only owners and accountants find an employee's salary or bank account, and a customer's or vendor's bank details. Bookkeepers and view-only members do not get them in results, count, snippet or marked word. Should a bookkeeper who may edit the books see them too? **Safe default used now:** owner and accountant only; bookkeeper and view-only stay hidden.
+- [ ] **What about text read from a file (OCR)?** Today OCR text on a record is searchable by every role that may see the record; private papers (time rates, other people's hours, watchers) are hidden for every role. If the owner wants OCR text that contains bank or pay details handled like those fields, say so. **Safe default used now:** OCR follows the record the same way for every role in the workspace; no extra external service receives search text (only Flo if a person presses "Ask Flo").
+- [ ] **How long are search indexes kept?** The trigram indexes are part of the database tables and stay only as long as their rows stay; no search text is stored or logged. **Safe default used now:** no separate search history, no retention change. Tell me if you want a different retention rule or a plan limit for search.
 
 ## 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md)
 

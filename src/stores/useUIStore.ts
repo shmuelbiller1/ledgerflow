@@ -137,6 +137,18 @@ interface UIState {
   groupSummaryRequest: { startDate: string; endDate: string } | null;
   openGroupSummary: (period: { startDate: string; endDate: string }) => void;
   takeGroupSummaryRequest: () => { startDate: string; endDate: string } | null;
+  /** A search figure question opens one report for its own period; the report fetches the figure. */
+  reportPeriodRequest: { sub: string; startDate: string; endDate: string } | null;
+  openReportPeriod: (sub: string, startDate: string, endDate: string) => void;
+  clearReportPeriodRequest: () => void;
+  /** A help result opens the help page on its article. */
+  helpFocus: { articleId?: string; query: string; at: number } | null;
+  openHelpFocus: (focus: { articleId?: string; query: string }) => void;
+  clearHelpFocus: () => void;
+  /** "Nothing found" offers Flo with the same words. */
+  floDraft: { text: string; at: number } | null;
+  askFlo: (text: string) => void;
+  clearFloDraft: () => void;
   navigateTool: (id: string) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (val: boolean) => void;
@@ -283,6 +295,9 @@ export const useUIStore = create<UIState>((set, get) => ({
     : (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stripe') ? 'online-payments' : 'billing'),
   activeReportTab: initialHash.tab === 'reports' && initialHashSub ? initialHashSub : 'pnl',
   groupSummaryRequest: null,
+  reportPeriodRequest: null,
+  helpFocus: null,
+  floDraft: null,
   lexiconOverrides: (() => {
     try {
       const saved = typeof window !== 'undefined' ? localStorage.getItem('lf_lexicon_overrides') : null;
@@ -431,6 +446,18 @@ export const useUIStore = create<UIState>((set, get) => ({
   setActiveReportTab: (activeReportTab) => set({ activeReportTab }),
   openGroupSummary: (period) => set({ groupSummaryRequest: period, activeReportTab: 'group-summary', activeTab: 'reports' }),
   takeGroupSummaryRequest: () => { const request = get().groupSummaryRequest; if (request) set({ groupSummaryRequest: null }); return request; },
+  openReportPeriod: (sub, startDate, endDate) => {
+    if (typeof window !== 'undefined' && window.location.hash !== '#reports') window.location.hash = 'reports';
+    set({ reportPeriodRequest: { sub, startDate, endDate }, activeReportTab: sub, activeTab: 'reports', focusRecord: null });
+  },
+  clearReportPeriodRequest: () => set({ reportPeriodRequest: null }),
+  openHelpFocus: (focus) => {
+    if (typeof window !== 'undefined' && window.location.hash !== '#help') window.location.hash = 'help';
+    set({ helpFocus: { ...focus, at: Date.now() }, activeTab: 'help', focusRecord: null });
+  },
+  clearHelpFocus: () => set({ helpFocus: null }),
+  askFlo: (text) => set({ floDraft: { text, at: Date.now() } }),
+  clearFloDraft: () => set({ floDraft: null }),
   navigateTool: (id: string) => set((state) => {
     // Basic heuristics:
     const s = { ...state, newRecord: null };

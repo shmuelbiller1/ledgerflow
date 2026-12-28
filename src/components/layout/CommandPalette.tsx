@@ -5,12 +5,15 @@ import type { RecordRef } from '../../lib/recordLinks';
 import { useRecentRecordsStore } from '../../stores/useRecentRecordsStore';
 import { recentRecordLabel } from '../../lib/recentRecordLabel';
 import { RecentRecordName } from './RecentRecordName';
-interface PaletteResult { record?: RecordRef; id: string; type: string; label: string; category: string; actionId?: string; payload?: unknown; icon?: React.ReactNode }
+interface PaletteResult { record?: RecordRef; id: string; type: string; label: string; category: string; actionId?: string; payload?: unknown; icon?: React.ReactNode; snippet?: string; mark?: string; terms?: string[]; nav?: { recordType?: string; tab?: string; sub?: string }; recordKey?: string }
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, Loader2, ArrowRight, FileText, User, Building, FolderKanban, Tags, DollarSign, Zap, FolderPlus } from 'lucide-react';
+import { Search, Loader2, ArrowRight, FileText, User, Building, FolderKanban, Tags, DollarSign, Zap, FolderPlus, BookOpen, Activity, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { SYSTEM_COMMANDS, ANALYTICAL_LENSES_REGISTRY } from '../../config/registry';
+import { parseSearchQuery } from '../../areas/search/domain/searchQuery';
+import { figureQuestion, highlightParts, runServerSearch, searchHelp, type ServerSearchAnswer } from '../../areas/search/ui/searchHelpers';
+import SearchResultsPage, { type SearchPageItem, type SearchResultGroup } from '../../areas/search/ui/SearchResultsPage';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -55,6 +58,12 @@ function readSearchTerms(text: string): string[] {
   return terms;
 }
 
+function MarkedText({ text, marks }: { text: string; marks: string[] }) {
+  return <>{highlightParts(text, marks).map((part, index) => part.mark
+    ? <mark key={index} className="rounded bg-[var(--brass-soft)] px-0.5 font-semibold text-[var(--text)] underline decoration-[var(--brass)] decoration-2 underline-offset-2">{part.text}</mark>
+    : <React.Fragment key={index}>{part.text}</React.Fragment>)}</>;
+}
+
 interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
@@ -71,6 +80,9 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const { dialogProps, titleId } = useDialog(closePalette, isOpen);
   const [query, setQuery] = useState('');
   const [isExecuting, setIsExecuting] = useState(false);
+  const [serverAnswer, setServerAnswer] = useState<ServerSearchAnswer | null>(null);
+  const [serverLoading, setServerLoading] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const { setSafeTimeout } = useTimeout();
   const language = useUIStore(state => state.language);
   const ledger = useLedgerStore(useShallow(state => ({
@@ -122,6 +134,25 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     setConfirming(false);
   }
   const workspaceId = workspace?.id;
+  // Search runs server-side after a short pause; the browser's own results are already on screen.
+  // The query travels only to this app's own endpoint, never to an outside company.
+  useEffect(() => {
+    if (!isOpen || !workspaceId || query.trim().length < 2) {
+      setServerAnswer(null);
+      setServerLoading(false);
+      return;
+    }
+    setServerAnswer(null);
+    setServerLoading(true);
+    let active = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void runServerSearch(workspaceId, query, controller.signal)
+        .then(answer => { if (active) { setServerAnswer(answer); setServerLoading(false); } })
+        .catch(() => { if (active) { setServerAnswer(null); setServerLoading(false); } });
+    }, 140);
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
+  }, [isOpen, workspaceId, query]);
   const [rules] = useBankRules(workspaceId, isOpen);
   const historyIncomplete = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'transactions'));
   const plan = useMemo(() => {
@@ -204,6 +235,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const switcherUid = useAuthStore(s => s.user?.uid || '');
   const ft = useArea(featureSearch);
+  const tKey = useCallback((id: string, values?: Record<string, string | number>) => words(id as Parameters<typeof words>[0], values), [words]);
   const catalog = featureCatalog({ language, developerMode, modules, isOwner: isAdmin, role });
 
   // Map commands to the currently active UI language
@@ -488,6 +520,9 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         setChosenMoneyAccountId('');
         setConfirming(false);
         setIsExecuting(false);
+        setShowAll(false);
+        setServerAnswer(null);
+        setServerLoading(false);
       }, 0);
     }
   }, [isOpen, setSafeTimeout]);
@@ -511,7 +546,8 @@ const pageResults: PaletteResult[] = useMemo(() => {
         return { id: `feature-${entry.id}`, type: 'feature-action', label: entry.kind === 'page' ? words('commandPalette.go', { label: name }) : name, category, actionId: entry.actionId, payload: entry, icon };
       }
       if (entry.availability === 'available' && entry.page) {
-        return { id: `page-${entry.id}`, type: 'page', label: words('commandPalette.go', { label: name }), category, payload: entry.page, icon };
+        const setting = entry.kind === 'page' && entry.page.tab === 'settings';
+        return { id: `page-${entry.id}`, type: setting ? 'setting' : 'page', label: words('commandPalette.go', { label: name }), category, payload: entry.page, icon };
       }
       const note = entry.availability === 'module-off' ? '' : entry.availability === 'permission-limited' ? ` · ${ft('search.permissionLimited')}` : ` · ${ft('search.developerOnly')}`;
       return { id: `feature-${entry.id}`, type: 'feature-guidance', label: `${name}${note}`, category: entry.disabledModuleId ? words('commandPalette.modulesTurnSettings') : featureAreaLabel(entry.area, language), payload: entry, icon };
@@ -524,10 +560,88 @@ const pageResults: PaletteResult[] = useMemo(() => {
       id: `workspace-${w.id}`, type: 'workspace', label: words('commandPalette.switch', { name: w.name }), category: words('workspaceSwitcher.workspaces'), payload: w.id, icon: <ArrowRight aria-hidden="true" size={16} />,
     }))), [query, workspaces, switcherUid, currentWorkspaceId, words]);
 
+  const termsForMarks = useMemo(() => {
+    const parsed = parseSearchQuery(query);
+    return [...new Set([...parsed.textTerms, ...parsed.numbers.map(number => number.raw), ...(serverAnswer?.terms || [])])];
+  }, [query, serverAnswer]);
+
+  const figureResults: PaletteResult[] = useMemo(() => {
+    if (query.trim().length < 3) return [];
+    const figure = figureQuestion(query, language);
+    if (!figure) return [];
+    return [{
+      id: `figure-${figure.report}-${figure.startDate}-${figure.endDate}`,
+      type: 'figure',
+      label: tKey('search.figureLabel', { report: figure.reportTitle, period: figure.periodLabel }),
+      category: figure.periodLabel,
+      payload: { sub: figure.report, startDate: figure.startDate, endDate: figure.endDate },
+      icon: <Activity aria-hidden="true" size={16} />,
+    }];
+  }, [query, language, tKey]);
+
+  const helpResults: PaletteResult[] = useMemo(() => {
+    if (query.trim().length < 2) return [];
+    return searchHelp(query, language).map(result => ({
+      id: result.id,
+      type: 'help',
+      label: result.title,
+      category: tKey('search.helpHint'),
+      payload: { articleId: result.articleId, query: result.helpQuery },
+      icon: <BookOpen aria-hidden="true" size={16} />,
+    }));
+  }, [query, language, tKey]);
+
+  const serverResults: PaletteResult[] = useMemo(() => {
+    if (!serverAnswer || query.trim().length < 2) return [];
+    return serverAnswer.hits.map(hit => {
+      const typeKey = `search.type.${hit.type}`;
+      const typeRaw = tKey(typeKey);
+      const typeLabel = typeRaw === typeKey ? hit.type : typeRaw;
+      const fieldKey = `search.field.${hit.field}`;
+      const fieldRaw = tKey(fieldKey);
+      const fieldLabel = fieldRaw === fieldKey ? hit.field : fieldRaw;
+      const lineText = hit.line ? tKey('search.line', { line: hit.line }) : '';
+      const whereField = hit.field === 'line' && hit.line ? lineText : `${fieldLabel}${lineText ? ` · ${lineText}` : ''}`;
+      const recordType = hit.nav.recordType as RecordRef['type'] | undefined;
+      const record = recordType ? { type: recordType, id: hit.id } : undefined;
+      return {
+        id: `record-${hit.collection}-${hit.id}`,
+        type: 'record',
+        label: hit.title,
+        category: tKey('search.where', { type: typeLabel, field: whereField }),
+        snippet: hit.snippet,
+        ...(hit.mark ? { mark: hit.mark } : {}),
+        terms: termsForMarks,
+        ...(record ? { record } : {}),
+        ...(record ? { recordKey: `${record.type}:${record.id}` } : { nav: hit.nav, payload: hit.nav, actionId: 'switch-tab' }),
+        icon: <FileText aria-hidden="true" size={16} />,
+      };
+    });
+  }, [serverAnswer, query, termsForMarks, tKey]);
+
   const exactResults: PaletteResult[] = exactMatches.map(found => numberedResult(found, booksCurrency));
-  const otherResults = exactResults.length ? dataResults.filter(r => !exactResults.some(e => e.record?.type === r.record?.type && e.record?.id === r.record?.id)) : dataResults;
-  const combinedResults: PaletteResult[] = [...exactResults, ...recentResults, ...workspaceResults, ...pageResults, ...otherResults, ...filteredCommands];
+  const serverRecordKeys = new Set(serverResults.map(result => result.recordKey).filter(Boolean));
+  const otherResults = (exactResults.length ? dataResults.filter(r => !exactResults.some(e => e.record?.type === r.record?.type && e.record?.id === r.record?.id)) : dataResults)
+    .filter(r => !r.record || !serverRecordKeys.has(`${r.record.type}:${r.record.id}`));
+  const combinedResults: PaletteResult[] = [...figureResults, ...exactResults, ...serverResults, ...otherResults, ...recentResults, ...workspaceResults, ...pageResults, ...helpResults, ...filteredCommands];
   const groupedResults = groupPaletteResults(combinedResults);
+  const groupLabel = (label: string) => {
+    if (label === 'Your records') return tKey('search.group.records');
+    if (label === 'Settings') return tKey('search.group.settings');
+    if (label === 'Help') return tKey('search.group.help');
+    if (label === 'Reports') return tKey('search.group.reports');
+    if (label === 'Pages') return tKey('search.group.pages');
+    return label;
+  };
+  const groupOf = (item: PaletteResult): SearchResultGroup => {
+    if (item.type === 'figure') return 'reports';
+    if (item.type === 'record' || item.type === 'data' || item.type === 'recent') return 'records';
+    if (item.type === 'setting') return 'settings';
+    if (item.type === 'help') return 'help';
+    if (item.type === 'page' || item.type === 'feature-guidance') return 'pages';
+    if (item.type === 'command' || item.type === 'feature-action') return 'commands';
+    return 'other';
+  };
 
   const handleSelect = async (item: PaletteResult) => {
     // go to any page, report or settings tab (BB-09); no artificial wait before acting
@@ -538,8 +652,27 @@ const pageResults: PaletteResult[] = useMemo(() => {
       closePalette();
       return;
     }
-    if (item.type === 'page') {
+    if (item.type === 'figure') {
+      const report = item.payload as { sub: string; startDate: string; endDate: string };
+      useUIStore.getState().openReportPeriod(report.sub, report.startDate, report.endDate);
+      setQuery('');
+      closePalette();
+      return;
+    }
+    if (item.type === 'help') {
+      useUIStore.getState().openHelpFocus(item.payload as { articleId?: string; query: string });
+      setQuery('');
+      closePalette();
+      return;
+    }
+    if (item.type === 'page' || item.type === 'setting') {
       useUIStore.getState().goToPage(item.payload as PinnedPage);
+      setQuery('');
+      closePalette();
+      return;
+    }
+    if (item.type === 'record' && !item.record && item.nav?.tab) {
+      useUIStore.getState().goToPage({ tab: item.nav.tab, ...(item.nav.sub ? { sub: item.nav.sub } : {}) });
       setQuery('');
       closePalette();
       return;
@@ -577,6 +710,31 @@ const pageResults: PaletteResult[] = useMemo(() => {
     closePalette();
   };
 
+  if (showAll && isOpen) {
+    const pageItems: SearchPageItem[] = combinedResults.map(item => ({
+      id: item.id,
+      group: groupOf(item),
+      label: item.label,
+      category: item.category,
+      ...(item.snippet ? { snippet: item.snippet } : {}),
+      ...(item.mark ? { mark: item.mark } : {}),
+      ...(item.terms ? { terms: item.terms } : {}),
+      icon: item.icon,
+      onSelect: () => { setShowAll(false); void handleSelect(item); },
+    }));
+    return (
+      <SearchResultsPage
+        query={query}
+        onQueryChange={value => { setQuery(value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
+        items={pageItems}
+        loading={serverLoading}
+        onBack={() => setShowAll(false)}
+        onClose={() => { setShowAll(false); setQuery(''); closePalette(); }}
+        onAskFlo={text => { useUIStore.getState().askFlo(text); setShowAll(false); setQuery(''); closePalette(); }}
+      />
+    );
+  }
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -605,6 +763,13 @@ const pageResults: PaletteResult[] = useMemo(() => {
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
                 onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-palette-result]'));
+                    if (!buttons.length) return;
+                    e.preventDefault();
+                    (e.key === 'ArrowDown' ? buttons[0] : buttons[buttons.length - 1])?.focus();
+                    return;
+                  }
                   if (e.key === 'Enter' && exactResults.length) {
                     e.preventDefault();
                     inBackground(handleSelect(exactResults[0]));
@@ -620,7 +785,17 @@ const pageResults: PaletteResult[] = useMemo(() => {
               </div>
             </div>
             
-            <div role="region" aria-label={words('commandPalette.results')} tabIndex={0} className="max-h-[60dvh] overflow-y-auto bg-[var(--ink)]">
+            <div role="region" aria-label={words('commandPalette.results')} tabIndex={0}
+              onKeyDown={e => {
+                if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+                const buttons = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-palette-result]'));
+                if (!buttons.length) return;
+                e.preventDefault();
+                const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+                const next = e.key === 'ArrowDown' ? (at + 1) % buttons.length : (at <= 0 ? buttons.length - 1 : at - 1);
+                buttons[next]?.focus();
+              }}
+              className="max-h-[60dvh] overflow-y-auto bg-[var(--ink)]">
               {parsedIntent.type !== 'unknown' && (
                 <div className="p-3 bg-[var(--brass-soft)] border-b border-[var(--brass-line)]">
                   <button
@@ -678,22 +853,25 @@ const pageResults: PaletteResult[] = useMemo(() => {
                 </div>
               ) : combinedResults.length > 0 ? (
                 <div className="p-3 space-y-1">
+                  {serverLoading && <p role="status" className="px-5 py-1 text-xs text-[var(--muted)]">{words('search.loading')}</p>}
                   {groupedResults.map(group => (
-                    <section key={group.label} aria-label={group.label}>
-                      <h3 className="px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">{group.label}</h3>
+                    <section key={group.label} aria-label={groupLabel(group.label)}>
+                      <h3 className="px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">{groupLabel(group.label)}</h3>
                       {group.items.map(item => (
                     <button
                       key={item.id}
+                      data-palette-result
                       onClick={() => handleSelect(item)}
-                      className="w-full flex items-center justify-between px-5 py-4 hover:bg-[var(--surface)] hover:shadow-sm rounded-xl transition-all group text-start border border-transparent hover:border-[var(--line)]"
+                      className="w-full flex items-center justify-between px-5 py-4 hover:bg-[var(--surface)] hover:shadow-sm rounded-xl transition-all group text-start border border-transparent hover:border-[var(--line)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
                     >
                       <div className="flex items-center gap-4 min-w-0 flex-1 me-4">
                         <div className="p-2 bg-[var(--surface)] rounded-lg group-hover:bg-[var(--brass-soft)] group-hover:text-[var(--brass-text)] transition-colors shrink-0">
                           {item.icon}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-base font-semibold text-[var(--text)] truncate">{item.type === 'recent' && item.record ? <RecentRecordName record={item.record} fallback={item.label} /> : item.label}</p>
+                          <p className="text-base font-semibold text-[var(--text)] truncate">{item.type === 'recent' && item.record ? <RecentRecordName record={item.record} fallback={item.label} /> : <MarkedText text={item.label} marks={[...(item.terms || []), item.mark || '']} />}</p>
                           <p className="text-xs font-medium text-[var(--muted)] truncate">{item.category}</p>
+                          {item.snippet && <p className="text-xs text-[var(--muted)] truncate"><MarkedText text={item.snippet} marks={[...(item.terms || []), item.mark || '']} /></p>}
                         </div>
                       </div>
                       <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex items-center shrink-0">
@@ -704,12 +882,24 @@ const pageResults: PaletteResult[] = useMemo(() => {
                       ))}
                     </section>
                   ))}
+                  {query.trim().length >= 2 && (
+                    <div className="border-t border-[var(--line)] pt-2 text-center">
+                      <button type="button" onClick={() => setShowAll(true)} className="btn-tonal min-h-11 px-4 text-sm font-semibold">
+                        {words('search.seeAll')}
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : query.length > 0 ? (
                 <div role="status" className="p-16 text-center text-[var(--muted)]">
                   <Tags aria-hidden="true" size={48} className="mx-auto mb-4 text-[var(--faint)]" />
                   <p className="text-lg font-bold text-[var(--text)]">{words('commandPalette.noResultsMatched')}</p>
                   <p className="text-sm font-medium mt-1">{words('commandPalette.trySearchingTagsUnitsCategories')}</p>
+                  {serverLoading && <p className="mt-2 text-xs">{words('search.loading')}</p>}
+                  <button type="button" onClick={() => { useUIStore.getState().askFlo(query); setQuery(''); closePalette(); }} className="btn-tonal mt-4 min-h-11 gap-2 px-4 text-sm font-semibold">
+                    <Sparkles aria-hidden="true" size={16} />
+                    {words('search.askFlo')}
+                  </button>
                 </div>
               ) : (
                  <div className="p-10 flex items-center justify-center opacity-50">

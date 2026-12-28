@@ -60,6 +60,7 @@ import { SetupError } from '../services/openingBalanceService';
 import { ModuleSettingError, moduleRecords } from '../services/moduleService';
 import { allocationRuleRouter, priceListRouter, salesRepRouter, roleDashboardRouter, approvalDelegateRouter, taxProfileRouter, factSourceRouter, entityProfileRouter, paymentTypeRouter, customerGroupRouter } from './savedListRoutes';
 import { recentAssistantTurns, workspaceUsage } from '../middleware/planCapacity';
+import { searchRouter } from '../../areas/search/server/searchRoutes';
 
 export const workspaceRouter = express.Router();
 
@@ -226,6 +227,8 @@ workspaceRouter.put('/:workspaceId/alerts', requireWorkspaceRole(['owner', 'acco
 // src/lib/recordImport.ts): `workspace.importrecords` and `workspace.undoimport`, which own the schemas
 // and check that a bookkeeper cannot change the chart of accounts.
 workspaceRouter.use('/:workspaceId/agent-runs', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), agentRunRouter);
+// Search words and facts in this workspace only; members of every role, role-filtered fields.
+workspaceRouter.use('/:workspaceId/search', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), searchRouter);
 
 const LEDGER_ADMIN_ROLES = ['owner', 'accountant'];
 
