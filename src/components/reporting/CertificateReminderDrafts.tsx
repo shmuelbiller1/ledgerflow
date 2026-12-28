@@ -2,7 +2,7 @@ import { directionOf } from '../../lib/i18n/uiLanguage';
 import { isMenuLanguage, languageEndonym, localized, MENU_LANGUAGES } from '../../locales/config';
 import { useMemo, useState } from 'react';
 import { Mail, Copy } from 'lucide-react';
-import { certificateReminderRows, type CertificateReminderRow, type ReminderLanguage } from '../../lib/tax/certificateReminder';
+import { certificateReminderRows, type CertificateReminderRow, type ReminderLanguage } from '../../areas/tax/domain/tax/certificateReminder';
 import { useReportText } from './useReportText';
 
 /**

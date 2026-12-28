@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { usNexusWatch, US_NEXUS_SUPPORTED_STATES, type NexusSaleDocument, type NexusYear, type UsNexusWatch } from '../../lib/tax/usNexusWatch';
+import { usNexusWatch, US_NEXUS_SUPPORTED_STATES, type NexusSaleDocument, type NexusYear, type UsNexusWatch } from '../../areas/tax/domain/tax/usNexusWatch';
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import ReportSchedule from './ReportSchedule';

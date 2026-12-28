@@ -28,12 +28,12 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { filedRegistrationChanges } from '../lib/tax/filedReturns';
-import { usSalesTaxReturnBoxes } from '../lib/tax/usSalesTaxReturn';
+import { filedRegistrationChanges } from '../areas/tax/domain/tax/filedReturns';
+import { usSalesTaxReturnBoxes } from '../areas/tax/domain/tax/usSalesTaxReturn';
 import { usQuarterJourney, usQuarterJourneyCsvRows, US_QUARTER_JOURNEY_CSV_HEADERS } from '../lib/usQuarterJourney';
 import { israelMonthJourney } from '../lib/israelMonthJourney';
-import type { TaxProfiles } from '../lib/tax/profile';
-import type { TaxReturnBox } from '../lib/taxCodes';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
+import type { TaxReturnBox } from '../areas/tax/domain/taxCodes';
 
 const box = (key: string, cents: number, label = key): TaxReturnBox => ({ key, label, cents });
 

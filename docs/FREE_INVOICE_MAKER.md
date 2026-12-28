@@ -10,7 +10,7 @@ _Updated 21 Dec 2026 (job 1: public server PDF and email)._
   with the same v2 fields the main invoice form saves (`amountCents`, `lineSumCents`, `taxAmountCents`,
   `taxInclusive: true`, `taxVersion: 2`, `pricesIncludeTax: false`, `taxBreakdown`).
 - **Line arithmetic**: `lineAmount()` calls `lineAmountCents()` from `src/lib/invoiceLines.ts`.
-- **Tax**: `freeInvoiceTotals()` calls `documentTotals()` in `src/lib/taxCodes.ts` with
+- **Tax**: `freeInvoiceTotals()` calls `documentTotals()` in `src/areas/tax/domain/taxCodes.ts` with
   `percentRateCode()`. The main form uses the same `documentTotals` and `customRateCode`. The tax
   percent display/storage helpers (`taxPercentShown`, `taxPercentStored`) are shared too.
 - **Currency**: both forms use `WORLD_CURRENCIES` (`src/lib/currencyMinorUnits.ts`) and the same

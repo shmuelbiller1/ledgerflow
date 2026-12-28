@@ -44,7 +44,7 @@ import StockRevalueDialog from '../../areas/stock/ui/StockRevalueDialog';
 import StockCountDialog from '../../areas/stock/ui/StockCountDialog';
 import CategoryManagerDialog from '../../areas/stock/ui/CategoryManagerDialog';
 import { categoryCounts } from '../../lib/itemCategories';
-import { TAX_CATEGORIES, taxCategoryLabel, effectiveTaxCategory } from '../../lib/tax/taxCategories';
+import { TAX_CATEGORIES, taxCategoryLabel, effectiveTaxCategory } from '../../areas/tax/domain/tax/taxCategories';
 import { isBundle, bundleSummary, type BundlePart } from '../../lib/itemBundles';
 import { kitBuildableSummary } from '../../lib/kitAssembly';
 import { parseLocationLevelsJson } from '../../lib/locationLevels';

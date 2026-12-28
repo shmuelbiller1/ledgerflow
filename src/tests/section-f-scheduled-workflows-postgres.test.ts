@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { Firestore } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
 import { runDailyBankMatchingWorkflow, runDailyMonthEndWorkflow, runDailyReceiptWorkflow } from '../server/services/scheduledWorkflows';
-import { findBankLineMatches } from '../server/services/bankLineMatchService';
+import { findBankLineMatches } from '../areas/banking/server/bankLineMatchService';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const tables = ['bankLines', 'invoices', 'bills', 'customers', 'chartAccounts', 'documents', 'notifications', 'transactions', 'outboxEvents', 'auditLogs'];

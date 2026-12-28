@@ -4,7 +4,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { allocationNumberProblem, allocationThresholdCents, needsAllocationNumber } from '../lib/tax/ilAllocation';
+import { allocationNumberProblem, allocationThresholdCents, needsAllocationNumber } from '../areas/tax/domain/tax/ilAllocation';
 import AllocationNumberField from '../components/sales/AllocationNumberField';
 import { layoutDocumentPdf } from '../server/services/pdfService';
 

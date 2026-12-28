@@ -5,7 +5,7 @@ import { budgetPeriodMonths } from '../lib/bookAlerts';
 import { computeBudgetActual, type SavedBudget } from '../lib/budgetActual';
 import { IntercompanyEliminationEngine } from '../lib/intercompanyElimination';
 import { keepCompany, mapReceiptToCoordinates } from '../lib/receiptIngestion';
-import { findTaxDifferences, taxAdjustmentEntry } from '../lib/taxRecompute';
+import { findTaxDifferences, taxAdjustmentEntry } from '../areas/tax/domain/taxRecompute';
 import { partitionGroups } from '../server/commands/reviewManifest';
 import { documentLinkEditRefusal, documentPostedByServer } from '../server/services/serverPostedDocuments';
 import { buildWorldEliminationPlan } from '../server/services/worldEliminationService';

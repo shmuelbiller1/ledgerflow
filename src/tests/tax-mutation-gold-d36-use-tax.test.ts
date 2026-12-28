@@ -1,12 +1,12 @@
 /**
- * D-36 step 3: the US use-tax review (src/lib/tax/usUseTax.ts), for the mutants Stryker left alive: which
+ * D-36 step 3: the US use-tax review (src/areas/tax/domain/tax/usUseTax.ts), for the mutants Stryker left alive: which
  * bills count, the workspace and period they must fall in, reduced-rate lines, the order of the rows, the
  * totals and the CSV. Tennessee, March 2026: 7% state rate, groceries at the reduced 4% (from 1 Jan 2026),
  * prescription medicine exempt. Every amount is worked by hand in cents. Tests only — no tax code changed.
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { USE_TAX_CSV_HEADERS, reviewUseTax, reviewUseTaxCsvRows, usUseTaxPack, type UseTaxBill, type UseTaxReview } from '../lib/tax/usUseTax';
+import { USE_TAX_CSV_HEADERS, reviewUseTax, reviewUseTaxCsvRows, usUseTaxPack, type UseTaxBill, type UseTaxReview } from '../areas/tax/domain/tax/usUseTax';
 
 const items = [{ id: 'groceries', productTaxCategory: 'groceries' }, { id: 'general' }, { id: 'rx', productTaxCategory: 'prescription-medicine' }];
 const line = (itemId: string, amountCents: number) => ({ itemId, amountCents });

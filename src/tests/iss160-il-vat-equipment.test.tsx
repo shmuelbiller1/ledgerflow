@@ -22,9 +22,9 @@ import { formatCurrency } from '../lib/utils';
 import { ilPcn874Preview } from '../lib/israelMonthJourney';
 import { IsraelMonthJourneyPanel } from '../components/reporting/IsraelMonthJourneyReportView';
 import { israelMonthJourney } from '../lib/israelMonthJourney';
-import { billEquipmentKind, withEquipment } from '../lib/tax/ilVatEquipment';
+import { billEquipmentKind, withEquipment } from '../areas/tax/domain/tax/ilVatEquipment';
 import { makeChartAccount } from './fixtures';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const profiles = { books: { name: 'Tel Aviv Ltd', registrations: [{ kind: 'vat', number: '514000000', place: { country: 'IL' }, filing: 'monthly' }] } } as TaxProfiles;
 const accounts = [

@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   IL_VAT_SPECIAL_AREAS, ilVatAreaFacts, ilVatAreaKeyFor, ilVatAreaNames, ilVatAreaRow, ilVatRateTable, isIlZeroArea,
-} from '../lib/tax/ilVat';
+} from '../areas/tax/domain/tax/ilVat';
 import { ilVatPack } from '../lib/rules/packs/ilVatPack';
 import { composeFacts } from '../lib/rules/facts';
 import { evaluateRules } from '../lib/rules/rules';

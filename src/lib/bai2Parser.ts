@@ -1,5 +1,5 @@
 import type { ParsedBankLine } from './mt940Parser';
-import { bankStatementDate } from './bankStatementDate';
+import { bankStatementDate } from '../areas/banking/domain/bankStatementDate';
 import { importWords } from '../locales/areas/import-words';
 
 interface RecordLine { text: string; line: number; count: number }

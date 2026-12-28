@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { lastCoveredDay, taxTableLastDay } from './helpers/taxTableCoverage';
-import { staleTaxTable, staleTaxTablesOn, TAX_TABLES, type TaxTableFamily } from '../lib/tax/taxTableLastDays';
+import { staleTaxTable, staleTaxTablesOn, TAX_TABLES, type TaxTableFamily } from '../areas/tax/domain/tax/taxTableLastDays';
 import { assistantFacts } from '../server/services/assistantFacts';
 import MileageRatesReportView from '../components/reporting/MileageRatesReportView';
 import IlSelfEmploymentNiReportView from '../components/reporting/IlSelfEmploymentNiReportView';

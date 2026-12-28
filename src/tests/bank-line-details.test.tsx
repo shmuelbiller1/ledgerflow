@@ -3,7 +3,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import BankLineDetails from '../components/ledger/BankLineDetails';
+import BankLineDetails from '../areas/banking/ui/BankLineDetails';
 import { useUIStore } from '../stores/useUIStore';
 import type { BankStatementLine } from '../types';
 import { makeTransaction } from './fixtures';

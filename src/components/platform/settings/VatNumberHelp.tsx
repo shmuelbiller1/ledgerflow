@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { checkVatNumber, vatFormatWarning } from '../../../lib/tax/vatNumberFormat';
+import { checkVatNumber, vatFormatWarning } from '../../../areas/tax/domain/tax/vatNumberFormat';
 import ExpandableSection from '../../ui/ExpandableSection';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';

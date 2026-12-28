@@ -1,13 +1,13 @@
 /**
- * Tax codes and the tax return (src/lib/taxCodes.ts): parts, compound parts, tax-inclusive
+ * Tax codes and the tax return (src/areas/tax/domain/taxCodes.ts): parts, compound parts, tax-inclusive
  * amounts that add up exactly, zero-rated / exempt / reverse charge, and the return boxes in the
  * home currency. Every number below is worked out by hand in the comment next to it.
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeTax, computeTaxReturn, customRateCode, documentTotals, effectiveRate, roundTaxCents, taxCodeFromRate } from '../lib/taxCodes';
+import { computeTax, computeTaxReturn, customRateCode, documentTotals, effectiveRate, roundTaxCents, taxCodeFromRate } from '../areas/tax/domain/taxCodes';
 import { calculateDocumentNet, calculateDocumentTax } from '../lib/documentMath';
-import type { TaxCode, TaxReturnDocument } from '../lib/taxCodes';
+import type { TaxCode, TaxReturnDocument } from '../areas/tax/domain/taxCodes';
 
 const vat20: TaxCode = { id: 'vat', name: 'VAT 20%', treatment: 'standard', components: [{ name: 'VAT', rate: 20 }] };
 const compound: TaxCode = { id: 'c', name: 'GST + PST', treatment: 'standard', components: [{ name: 'GST', rate: 5 }, { name: 'PST', rate: 10, compound: true }] };

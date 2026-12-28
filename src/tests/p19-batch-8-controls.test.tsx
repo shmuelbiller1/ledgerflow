@@ -55,7 +55,7 @@ test('P1.9 batch 8: small custom-clickable files use shared controls and keep th
   assert.equal((templates.match(/<AsyncButton/g) || []).length, 2);
   assert.equal((templates.match(/role="button"/g) || []).length, 2);
 
-  const bankFeed = read('src/components/ledger/BankFeedImport.tsx');
+  const bankFeed = read('src/areas/banking/ui/BankFeedImport.tsx');
   assert.match(bankFeed, /data-dropzone-ignore-click/);
   assert.equal(bankFeed.includes('role="presentation" className="mt-6 text-left" onClick'), false);
   assert.equal(bankFeed.includes('role="presentation" className="flex gap-4 items-center mt-4" onClick'), false);

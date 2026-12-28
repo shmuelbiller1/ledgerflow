@@ -2,22 +2,22 @@
  * A-23 (PLAN IL-5): the yearly report of tax withheld at source from vendor payments — Israel's
  * Form 856. Per vendor for one tax year: what was paid, the base the rate applied to, what was
  * withheld and the certificate numbers relied on, plus what is still missing. Read-only: nothing
- * here files the form, posts or pays anything (src/lib/tax/form856.ts does the arithmetic).
+ * here files the form, posts or pays anything (src/areas/tax/domain/tax/form856.ts does the arithmetic).
  */
 import { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { isViewOnlyMember } from '../../lib/guestActor';
-import { maskRecordedTaxId } from '../../lib/vendorTaxRecords';
+import { maskRecordedTaxId } from '../../areas/tax/domain/vendorTaxRecords';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { form856Notes, form856Rows, form856Summary, form856Year } from '../../lib/tax/form856';
-import { form856Dataset, form856ReviewExport, type Form856ReviewPayment } from '../../lib/tax/form856ReviewExport';
-import { form856AuthorityCsv, form856AuthorityPayees, ilWithholdingFileNo } from '../../lib/tax/form856AuthorityCsv';
+import { form856Notes, form856Rows, form856Summary, form856Year } from '../../areas/tax/domain/tax/form856';
+import { form856Dataset, form856ReviewExport, type Form856ReviewPayment } from '../../areas/tax/domain/tax/form856ReviewExport';
+import { form856AuthorityCsv, form856AuthorityPayees, ilWithholdingFileNo } from '../../areas/tax/domain/tax/form856AuthorityCsv';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';

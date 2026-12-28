@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assignedFrequency, frequencyCheck, IL_VAT_REPORT_FREQUENCY, ilVatFrequencyProblems, ilVatReportPeriod } from '../lib/tax/ilVatFilingFrequency';
+import { assignedFrequency, frequencyCheck, IL_VAT_REPORT_FREQUENCY, ilVatFrequencyProblems, ilVatReportPeriod } from '../areas/tax/domain/tax/ilVatFilingFrequency';
 
 test('D-36 il-tax: the band edge, the first day of the table, and a figure that is not a turnover', () => {
   assert.equal(assignedFrequency(150_000_000, '2000-01-01'), 'bimonthly');

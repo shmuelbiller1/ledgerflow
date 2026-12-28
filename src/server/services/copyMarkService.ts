@@ -6,7 +6,7 @@
  * cannot both be originals. Drafts and void documents carry no mark.
  */
 import type { Firestore } from '../db/firestore';
-import type { TaxProfiles } from '../../lib/tax/profile';
+import type { TaxProfiles } from '../../areas/tax/domain/tax/profile';
 
 const MARKED: Record<string, string> = { invoice: 'invoices', creditNote: 'creditNotes', payment: 'payments' };
 

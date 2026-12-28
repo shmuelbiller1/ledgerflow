@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { US_MILEAGE_RATES, mileageRateOn, usMileageRateProblems } from '../lib/tax/usMileageRates';
+import { US_MILEAGE_RATES, mileageRateOn, usMileageRateProblems } from '../areas/tax/domain/tax/usMileageRates';
 
 test('US mileage rates are dated, sourced and correctly answer known dates', () => {
   assert.deepEqual(usMileageRateProblems(), []);

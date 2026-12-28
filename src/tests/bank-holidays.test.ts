@@ -13,7 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BANK_CALENDARS, addBankWorkingDays, bankHolidays, isBankWorkingDay, moveDueDate, nextBankWorkingDay,
-} from '../lib/bankHolidays';
+} from '../areas/banking/domain/bankHolidays';
 
 const closedOn = (calendar: Parameters<typeof bankHolidays>[0], year: number) =>
   bankHolidays(calendar, year).filter(h => h.kind === 'closed').map(h => h.date);

@@ -10,13 +10,13 @@
 import { createHash } from 'node:crypto';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EU_VAT_RATES } from '../lib/tax/euVat';
+import { EU_VAT_RATES } from '../areas/tax/domain/tax/euVat';
 import { ISO_CURRENCY_REFERENCE, getIsoCurrency } from '../lib/isoCurrencyReference';
 import { CORE_BUSINESS_TEMPLATES } from '../lib/businessTemplatesCore';
 import { INDUSTRY_BUSINESS_TEMPLATES } from '../lib/businessTemplatesIndustry';
 import { EXTENDED_BUSINESS_TEMPLATES } from '../lib/businessTemplatesExtended';
 import { BUSINESS_TEMPLATES } from '../lib/businessTemplates';
-import { PAY_PERIODS_PER_YEAR, US_FEDERAL_WITHHOLDING_ANNUAL, US_FICA_FUTA_HISTORY } from '../lib/tax/usFederalPayroll';
+import { PAY_PERIODS_PER_YEAR, US_FEDERAL_WITHHOLDING_ANNUAL, US_FICA_FUTA_HISTORY } from '../areas/tax/domain/tax/usFederalPayroll';
 
 function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalize);

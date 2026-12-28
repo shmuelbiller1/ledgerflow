@@ -155,7 +155,7 @@ export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
       + 'list of commands in memory; no book record is read or written.',
   },
   {
-    file: 'src/server/routes/transactions/reconcileRoutes.ts',
+    file: 'src/areas/banking/routes/reconcileRoutes.ts',
     route: '/reconciliation/match',
     why: 'Suggests which uncleared entry an outside bank line matches, by amount, date and text. It '
       + 'reads the workspace and answers suggestions; nothing is marked, written or audited, so a '

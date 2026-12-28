@@ -4,7 +4,7 @@ import {
   GOLDEN_IL_YEAR, GOLDEN_TX_YEAR, goldenIlYearTotals, goldenTxYearTotals, verifyGoldenYearFixtures,
   type GoldenYearCheck,
 } from '../../lib/goldenYearFixtures';
-import { US_1099_THRESHOLDS } from '../../lib/tax/us1099Thresholds';
+import { US_1099_THRESHOLDS } from '../../areas/tax/domain/tax/us1099Thresholds';
 import { formatCurrency } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';

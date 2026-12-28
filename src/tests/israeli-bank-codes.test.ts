@@ -9,7 +9,7 @@ import {
   ISRAELI_BANK_CODES, bankByCode, branchCodeProblem, describeIsraeliBankAccount,
   israeliBankCodesCsvRows, normaliseBankCode, normaliseBranchCode, parseIsraeliIban,
   searchIsraeliBanks,
-} from '../lib/israeliBankCodes';
+} from '../areas/banking/domain/israeliBankCodes';
 
 describe('A-138 Israeli bank codes', () => {
   test('the table is well formed: unique two-digit codes, every row sourced from the Bank of Israel', () => {
