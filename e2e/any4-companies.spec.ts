@@ -55,6 +55,8 @@ for (const company of COMPANIES) test(`${company.name}: set up, invoice for one 
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Chart of accounts' }), `refused: ${refused.join(' | ')}`).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Connect your own AI' })).toBeVisible();
+    await page.getByRole('button', { name: 'Not now', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Your books are set up' })).toBeVisible();
     const workspace = await server.workspace();
     expect(workspace).toMatchObject({ name: company.name, currency: company.currency, timezone: company.timezone });

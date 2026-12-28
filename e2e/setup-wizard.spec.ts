@@ -92,7 +92,9 @@ test('A-234 browser: the set-up wizard saves every step and re-opens on the save
   ).toBe(1);
   expect(requests.find((r) => r.url.endsWith('/apply-template'))?.body).toEqual({ templateId: template.id });
 
-  // Setup is complete before optional migration figures are requested.
+  // Setup is complete before optional migration figures are requested; the calm AI step can be skipped.
+  await expect(page.getByRole('heading', { name: 'Connect your own AI' })).toBeVisible();
+  await page.getByRole('button', { name: 'Not now', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your books are set up' })).toBeVisible();
   await page.getByRole('button', { name: 'Go to Overview', exact: true }).click();
   await expect.poll(() => captured(page, 'done')).toHaveLength(1);

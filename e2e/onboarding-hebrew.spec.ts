@@ -18,8 +18,8 @@ const workspace = {
   fiscalYearStartMonth: 1, roles: { 'journey-user': 'owner' },
 };
 
-/** Words that are names, not copy: they stay in Latin letters in both languages. */
-const NAMES = /LedgerFlow|Google|Microsoft|QuickBooks|Xero|Wave|SaaS/g;
+/** Product names, not copy: they stay in Latin letters in both languages. Only names belong here; real English copy must still fail the check. */
+const NAMES = /LedgerFlow|Google|Microsoft|QuickBooks|Xero|Wave|SaaS|Claude|ChatGPT/g;
 
 async function latinWordsLeft(region: import('@playwright/test').Locator): Promise<string[]> {
   // <option> text is data, not copy: a currency code and an IANA zone name read the same in every

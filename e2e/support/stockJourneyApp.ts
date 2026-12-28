@@ -27,6 +27,7 @@ async function start() {
   // the side panel asks how many assistant drafts wait (#1470 B02)
   const { createSandboxPersonRouter } = await import('../../src/server/routes/sandboxRoutes');
   const { createSetupPlanRouter } = await import('../../src/server/routes/setupPlanRoutes');
+  const { registerConnectAiRoutes } = await import('../../src/areas/connect-ai/server/connectAiRoutes');
   // The email route, its PDF and its send log are real. Only the external provider is a test
   // mailbox; never send an email from a browser test, even if a developer has provider keys set.
   const mail: CapturedMail[] = [];
@@ -43,6 +44,11 @@ async function start() {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => { Object.assign(req, { user: { uid: JOURNEY_USER.uid, email: JOURNEY_USER.email } }); next(); });
+  registerConnectAiRoutes(app, db, {
+    authenticate: (_req, _res, next) => next(),
+    requireEventRole: (_req, _res, next) => next(),
+    requireOwner: (_req, _res, next) => next(),
+  });
   app.use('/api/v1/commands', commandRouter);
   app.use('/api/v1/documents', documentPostRouter);
   app.use('/api/v1/workspaces/:workspaceId/sandboxes', createSandboxPersonRouter(db));

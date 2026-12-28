@@ -76,6 +76,18 @@ export const COMMAND_INPUT_SCHEMA = {
         "language"
       ],
       "additionalProperties": false
+    },
+    "connectAiDismissed": {
+      "type": "object",
+      "properties": {
+        "workspaceId": COMMAND_SCHEMA_PARTS.part112,
+        "dismissed": COMMAND_SCHEMA_PARTS.part30
+      },
+      "required": [
+        "workspaceId",
+        "dismissed"
+      ],
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

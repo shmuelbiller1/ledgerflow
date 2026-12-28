@@ -232,6 +232,8 @@
   "registry.rule.label": "IA y copiloto",
   "registry.developer.label": "Desarrollador",
   "registry.developer.searchWords": "aplicaciones conectadas, clave de conexión, revocar acceso, desconectar",
+  "registry.connect-ai.label": "Conecta tu IA",
+  "registry.connect-ai.searchWords": "IA, Claude, ChatGPT, asistente, robot, conectar, MCP",
   "registry.import.label": "Importar datos",
   "registry.emails.label": "Correos y recordatorios",
   "registry.branding.label": "Marca y PDF",

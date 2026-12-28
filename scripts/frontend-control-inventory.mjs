@@ -83,6 +83,7 @@ const SOURCE_AREA_LABELS = {
   'areas/banking': 'Banking', 'areas/stock': 'Inventory', 'areas/assets': 'Assets', 'areas/payroll': 'Payroll',
   'areas/work': 'Projects', 'areas/tax': 'Journal and Accounts', 'areas/reports': 'Reports',
   'areas/assistant': 'Other modules', 'areas/platform': 'Other modules', 'areas/search': 'Other modules',
+  'areas/connect-ai': 'Settings',
   'components/sales': 'Sales', 'components/purchases': 'Purchases', 'components/banking': 'Banking',
   'components/ledger': 'Journal and Accounts', 'components/finance': 'Journal and Accounts',
   'components/transactions': 'Journal and Accounts', 'components/reporting': 'Reports',

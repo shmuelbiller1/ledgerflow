@@ -22,6 +22,7 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import { meetsTwoStep, type RequestUser } from './requestUser';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
 import { AGENT_GRANTS_COLLECTION, recordAgentGrantError, recordRevokedConnectionKey } from '../../areas/platform/server/agentGrantRefusals';
+import { recordConnectAiEvent } from '../../areas/connect-ai/server/funnel';
 export { AGENT_GRANTS_COLLECTION, recordAgentGrantError } from '../../areas/platform/server/agentGrantRefusals';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
@@ -52,7 +53,6 @@ export class AgentGrantRefused extends Error {
     this.retryAfter = options.retryAfter;
   }
 }
-
 export interface AgentClientRecord {
   id: string;
   workspaceId: string;
@@ -67,7 +67,6 @@ export interface AgentClientRecord {
   updatedAt: string;
 }
 export interface AgentGrantUsage { day: string; requests: number; evidence: number; proposals: number }
-
 /** E12: one call that prepared drafts. The steps themselves live in the person's review sandbox and carry this id. */
 export interface AgentPreparedDraft {
   id: string; requestHash: string; sandboxId: string; createdAt: string;
@@ -416,6 +415,7 @@ export async function consentAgentGrant(
       },
     }, { db, tx });
   });
+  await recordConnectAiEvent(db, workspaceId, actor.uid, 'finished');
   return {
     grant: publicGrantView(grant!, now), authorizationCode: code, codeExpiresAt,
     codeChallengeRequired: Boolean(input.codeChallenge), tokenEndpoint: '/api/v1/agent/v1/oauth/token',

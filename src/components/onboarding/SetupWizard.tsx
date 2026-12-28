@@ -1,7 +1,11 @@
 import { runCommand } from '../../lib/runCommand';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Copy } from 'lucide-react';
+import { copyWithFeedback } from '../../lib/clipboard';
+import { connectAppWords } from '../../locales/areas/connect-app';
+import { useArea } from '../../locales/useArea';
+import { defaultAssistantAddress, recordConnectAiSeen, recordConnectAiStage } from '../../areas/connect-ai/ui/connectAi';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -26,7 +30,7 @@ import { WORLD_CURRENCIES, openBooksCurrency } from '../../lib/currencyMinorUnit
  * The kinds of business (as many as fit) suggest starter accounts and labels; the person ticks what they want, and any
  * label goes with any business. Opening figures live on Overview.
  */
-const STEP_KEYS = ['setup.step.business', 'setup.step.chart', 'setup.step.done'] as const;
+const STEP_KEYS = ['setup.step.business', 'setup.step.chart', 'setup.step.connectAi', 'setup.step.done'] as const;
 
 function supportedTimeZones(): string[] {
   try {
@@ -54,7 +58,9 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
   // AI12-N10-01 (#838): the wizard speaks the language chosen in Accessibility & language.
   const language = useUiLanguage();
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
+  const connectT = useArea(connectAppWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const userId = useAuthStore(s => s.user?.uid ?? null);
   const role = useCurrentRole();
   const accounts = useLedgerStore(s => s.accounts);
   const [step, setStep] = useState(0);
@@ -75,6 +81,12 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
   const [ownBalance, setOwnBalance] = useState<Record<string, boolean>>({});
   const [names, setNames] = useState<Record<string, string>>({});
   const [ownLabels, setOwnLabels] = useState<DimensionDefinition[]>([]);
+  const [showAiSteps, setShowAiSteps] = useState(false);
+  const [assistantAddress, setAssistantAddress] = useState(defaultAssistantAddress);
+
+  useEffect(() => {
+    if (step === 2 && workspace?.id) recordConnectAiSeen(workspace.id, userId);
+  }, [step, workspace?.id, userId]);
 
   // as they were when this step opened: a retry after a half-saved step still holds the names that were typed
   const [existing, setExisting] = useState(() => ownDimensions(workspace?.dimensions));
@@ -174,8 +186,21 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
 
   const startFromZero = () => run(async () => {
     await call('setup-complete');
-    setStep(2);
+    setStep(3);
   });
+
+  const openAiSteps = () => {
+    setShowAiSteps(true);
+    if (role !== 'owner') return;
+    void runCommand<{ assistantAddress?: string }>({ path: `/api/v1/workspaces/${workspace.id}/connected-apps` })
+      .then(body => { if (body.assistantAddress) setAssistantAddress(body.assistantAddress); })
+      .catch(() => undefined);
+  };
+
+  const copyAiAddress = () => {
+    void copyWithFeedback(assistantAddress, connectT('address.copied'));
+    recordConnectAiStage(workspace.id, 'started');
+  };
 
   const finish = (tab?: string) => {
     const store = useAuthStore.getState();
@@ -265,6 +290,45 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
         )}
 
         {step === 2 && (
+          <section className="space-y-4" aria-labelledby="setup-ai">
+            <h2 id="setup-ai" className="text-lg font-semibold">{t('setup.connectAi.heading')}</h2>
+            <p className="text-base font-medium">{t('setup.connectAi.question')}</p>
+            {role !== 'owner' ? (
+              <>
+                <p className="text-sm text-[var(--muted)]">{t('setup.connectAi.ownerOnly')}</p>
+                <div className="flex justify-end">
+                  <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(3)}>{t('setup.connectAi.continue')}</button>
+                </div>
+              </>
+            ) : !showAiSteps ? (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={openAiSteps}>{t('setup.connectAi.yes')}</button>
+                <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(3)}>{t('setup.connectAi.notNow')}</button>
+              </div>
+            ) : (
+              <>
+                <ol className="list-decimal space-y-1 ps-5 text-sm text-[var(--text)]">
+                  <li>{t('setup.connectAi.step1')}</li>
+                  <li>{t('setup.connectAi.step2')}</li>
+                  <li>{t('setup.connectAi.step3')}</li>
+                </ol>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code dir="ltr" className="min-w-0 flex-1 basis-64 break-all rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2.5 py-2 font-mono text-xs">{assistantAddress}</code>
+                  <button type="button" className="btn-tonal min-h-11 px-3 text-sm flex items-center gap-2" onClick={copyAiAddress}>
+                    <Copy size={15} aria-hidden="true" /> {connectT('address.copy')}
+                  </button>
+                </div>
+                <p className="text-xs text-[var(--muted)]">{t('setup.connectAi.onTheDay')}</p>
+                <div className="flex justify-between">
+                  <button type="button" className="btn-tonal min-h-11" onClick={() => setShowAiSteps(false)}>{t('setup.back')}</button>
+                  <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(3)}>{t('setup.connectAi.continue')}</button>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {step === 3 && (
           <section className="space-y-4" aria-labelledby="setup-done">
             <h2 id="setup-done" className="text-lg font-semibold flex items-center gap-2"><CheckCircle2 className="text-[var(--pos)]" aria-hidden="true" /> {t('setup.done.heading')}</h2>
             <p className="text-sm text-[var(--muted)]">
