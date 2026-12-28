@@ -3249,5 +3249,10 @@
   "quickBooks.connectionNoCompanyOrToken": "La conexión de QuickBooks no tiene empresa ni token; vuelve a conectar QuickBooks",
   "quickBooks.browserBindingMissing": "No se pudo vincular el inicio de sesión de QuickBooks con este navegador. Inicia la conexión de nuevo desde la aplicación",
   "quickBooks.linkExpiredOrOtherBrowser": "El enlace de inicio de sesión de QuickBooks ha caducado, ya se usó o pertenece a otro navegador. Inicia la conexión de nuevo desde la aplicación",
-  "quickBooks.connectionIdentityMismatch": "Esta conexión de QuickBooks es para otra empresa. Desconéctala antes de conectar una empresa diferente"
+  "quickBooks.connectionIdentityMismatch": "Esta conexión de QuickBooks es para otra empresa. Desconéctala antes de conectar una empresa diferente",
+  "storedFileCheck.sf49PdfCannotCleanActive": "Este PDF ejecuta un script, inicia un programa o envía datos, y no se puede limpiar porque está bloqueado, dañado o hecho solo de scripts, así que se rechazó. Guárdalo como un PDF exportado sencillo",
+  "storedFileCheck.sf49PdfFormScriptsOnly": "Este PDF es un formulario hecho solo de scripts, así que no se puede limpiar y se rechazó. Guárdalo como un PDF exportado sencillo",
+  "storedFileCheck.sf49PdfCannotCleanAttached": "Este PDF contiene archivos dentro, y no se puede limpiar porque está bloqueado o dañado, así que se rechazó. Se permite un PDF de factura electrónica con solo su XML; envía los demás archivos adjuntos como archivos separados",
+  "storedFileCheck.sf49PdfCleanActiveTooLarge": "Este PDF ejecuta un script, inicia un programa o envía datos, y su copia limpia es demasiado grande para guardarla, así que se rechazó. Guárdalo como un PDF exportado sencillo",
+  "storedFileCheck.sf49PdfCleanAttachedTooLarge": "Este PDF contiene archivos dentro, y su copia limpia es demasiado grande para guardarla, así que se rechazó. Envía los demás archivos adjuntos como archivos separados"
 }

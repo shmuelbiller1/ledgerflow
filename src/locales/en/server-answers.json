@@ -3249,5 +3249,10 @@
   "quickBooks.connectionNoCompanyOrToken": "The QuickBooks connection has no company or token; reconnect QuickBooks",
   "quickBooks.browserBindingMissing": "The QuickBooks sign-in could not be tied to this browser. Start the connection again from the app",
   "quickBooks.linkExpiredOrOtherBrowser": "The QuickBooks sign-in link has expired, was already used, or belongs to another browser. Start the connection again from the app",
-  "quickBooks.connectionIdentityMismatch": "This QuickBooks connection is for another company. Disconnect it before connecting a different company"
+  "quickBooks.connectionIdentityMismatch": "This QuickBooks connection is for another company. Disconnect it before connecting a different company",
+  "storedFileCheck.sf49PdfCannotCleanActive": "This PDF runs a script, starts a program or sends data, and it cannot be cleaned because it is locked, damaged or built only from scripts, so it was refused. Save it as a plain exported PDF instead",
+  "storedFileCheck.sf49PdfFormScriptsOnly": "This PDF is a form built only from scripts, so it cannot be cleaned and was refused. Save it as a plain exported PDF instead",
+  "storedFileCheck.sf49PdfCannotCleanAttached": "This PDF carries files inside it, and it cannot be cleaned because it is locked or damaged, so it was refused. A PDF from an e-invoice with only its XML inside is allowed; send other attachments as separate files",
+  "storedFileCheck.sf49PdfCleanActiveTooLarge": "This PDF runs a script, starts a program or sends data, and its cleaned copy is too large to keep, so it was refused. Save it as a plain exported PDF instead",
+  "storedFileCheck.sf49PdfCleanAttachedTooLarge": "This PDF carries files inside it, and its cleaned copy is too large to keep, so it was refused. Send other attachments as separate files"
 }

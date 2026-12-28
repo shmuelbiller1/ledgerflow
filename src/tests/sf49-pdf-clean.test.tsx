@@ -1,0 +1,291 @@
+import './helpers/dom';
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import PDFDocument from 'pdfkit';
+import {
+  PDFArray, PDFDocument as PdfLibDocument, PDFHexString, PDFName,
+} from 'pdf-lib';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import { assertStorableFile, assertStorableUpload, StoredFileRefused } from '../server/services/storedFileCheck';
+import { cleanPdfBytes, PdfCleanError, PDF_CLEAN_LIMITS } from '../areas/platform/server/storedFilePdfClean';
+import PdfCleanedNotice from '../areas/platform/ui/PdfCleanedNotice';
+import { documentSaveCommand } from '../server/commands/attachments';
+import { billCreateCommand } from '../server/commands/documents';
+import { receiveVendorUpload } from '../server/services/vendorUploadService';
+import { runRegisteredCommand } from '../server/utils/commandExecutor';
+import { fakeRequest, MemoryDb, owner, runnerDependencies, seedBooks, seedWorkspace } from './helpers/commandTestUtils';
+import { buildEmailStagedDraftBill } from '../lib/receiptEmailParser';
+import { loadAreaText } from '../locales/load';
+import { useUIStore } from '../stores/useUIStore';
+
+const dataUrl = (bytes: Buffer) => `data:application/pdf;base64,${bytes.toString('base64')}`;
+
+afterEach(() => {
+  cleanup();
+  useUIStore.setState({ language: 'en' });
+});
+
+function basePage(): Promise<Buffer> {
+  return new Promise(resolve => {
+    const doc = new PDFDocument({ size: [420, 260], margin: 24 });
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.fontSize(24).fillColor('#111111').text('Invoice 1042', 32, 36);
+    doc.fontSize(12).fillColor('#444444').text('Paid to: North Wind Ltd', 32, 72);
+    doc.rect(32, 110, 160, 54).fill('#2b6cb0');
+    doc.circle(300, 150, 34).fill('#c05621');
+    doc.end();
+  });
+}
+
+async function renderPage(bytes: Buffer | Uint8Array): Promise<Uint8ClampedArray> {
+  const doc = await pdfjs.getDocument({
+    data: new Uint8Array(bytes), disableFontFace: true, verbosity: 0,
+  }).promise;
+  const page = await doc.getPage(1);
+  const viewport = page.getViewport({ scale: 1 });
+  const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+  const ctx = canvas.getContext('2d');
+  await page.render({ canvasContext: ctx as never, viewport, canvas: canvas as never }).promise;
+  return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+}
+
+type ActiveKind = 'script' | 'launch' | 'form' | 'hidden' | 'all' | 'xml' | 'signed' | 'submit-only' | 'xfa' | 'plain';
+
+async function activePdf(kind: ActiveKind): Promise<Buffer> {
+  const pdf = await PdfLibDocument.load(await basePage());
+  const ctx = pdf.context;
+  const page = pdf.getPage(0);
+  if (kind === 'script' || kind === 'all') {
+    const js = ctx.register(ctx.obj('app.alert(1)'));
+    pdf.catalog.set(PDFName.of('OpenAction'), ctx.register(ctx.obj({ Type: 'Action', S: 'JavaScript', JS: js })));
+    pdf.catalog.set(PDFName.of('AA'), ctx.obj({ WC: ctx.register(ctx.obj({ Type: 'Action', S: 'JavaScript', JS: 'evil()' })) }));
+    const names = ctx.obj({ Names: ctx.obj([ctx.obj('x'), ctx.register(ctx.obj({ S: 'JavaScript', JS: 'more()' }))]) });
+    pdf.catalog.set(PDFName.of('Names'), ctx.obj({ JavaScript: ctx.register(names) }));
+  }
+  if (kind === 'launch' || kind === 'all') {
+    const launch = ctx.obj({ Type: 'Action', S: 'Launch', F: 'calc.exe' });
+    const annot = ctx.obj({ Type: 'Annot', Subtype: 'Link', Rect: [32, 190, 100, 220], Border: [0, 0, 0], A: ctx.register(launch) });
+    const annots = page.node.get(PDFName.of('Annots'));
+    if (annots instanceof PDFArray) annots.push(ctx.register(annot)); else page.node.set(PDFName.of('Annots'), ctx.obj([ctx.register(annot)]));
+  }
+  if (kind === 'form' || kind === 'all' || kind === 'submit-only') {
+    const submit = ctx.obj({ Type: 'Action', S: 'SubmitForm', F: 'https://example.test/submit' });
+    const annot = ctx.obj({ Type: 'Annot', Subtype: 'Widget', Rect: [250, 30, 320, 54], F: 4, A: ctx.register(submit) });
+    const annots = page.node.get(PDFName.of('Annots'));
+    if (annots instanceof PDFArray) annots.push(ctx.register(annot)); else page.node.set(PDFName.of('Annots'), ctx.obj([ctx.register(annot)]));
+  }
+  if (kind === 'hidden' || kind === 'all' || kind === 'signed' || kind === 'xml') {
+    await pdf.attach(Buffer.from('MZ fake program payload'), 'setup.exe', { mimeType: 'application/octet-stream', description: 'setup' });
+  }
+  if (kind === 'xml' || kind === 'all') {
+    await pdf.attach(Buffer.from('<?xml version="1.0"?><Invoice><Total>10.00</Total></Invoice>'), 'factur-x.xml', { mimeType: 'application/xml' });
+  }
+  if (kind === 'signed' || kind === 'all') {
+    const sig = ctx.register(ctx.obj({
+      Type: 'Sig', Filter: 'Adobe.PPKLite', SubFilter: 'adbe.pkcs7.detached', ByteRange: [0, 0, 0, 0], Contents: PDFHexString.of('00'),
+    }));
+    pdf.catalog.set(PDFName.of('AcroForm'), ctx.register(ctx.obj({ Fields: [sig], SigFlags: 3 })));
+  }
+  if (kind === 'xfa') {
+    pdf.catalog.set(PDFName.of('AcroForm'), ctx.register(ctx.obj({ Fields: [], XFA: ctx.obj('form script only') })));
+  }
+  return Buffer.from(await pdf.save({ useObjectStreams: false }));
+}
+
+function lockPdf(bytes: Buffer): Buffer {
+  const text = bytes.toString('latin1');
+  const at = text.lastIndexOf('trailer');
+  const dict = text.indexOf('<<', at);
+  if (at < 0 || dict < 0) return bytes;
+  return Buffer.from(`${text.slice(0, dict + 2)} /Encrypt << /Filter /Standard >> ${text.slice(dict + 2)}`, 'latin1');
+}
+
+test('SF-49 (1): a PDF that runs something becomes a cleaned copy without its active content',
+  async () => {
+    const bad = await activePdf('all');
+    const result = assertStorableFile(dataUrl(bad), 'application/pdf', 'invoice.pdf');
+    assert.equal(result.pdfCleaned, true);
+    assert.equal(result.pdfLocked, false);
+    assert.equal(result.pdfCleanedSigned, true, 'the original was signed');
+    assert.ok(result.cleanedFileUrl && result.cleanedBytes);
+    assert.ok(result.cleanedSizeBytes && result.cleanedSizeBytes > 0);
+    assert.notEqual(result.cleanedFileUrl, dataUrl(bad), 'the original is not kept');
+    for (const item of ['script', 'program-start', 'form-send', 'start-action', 'hidden-file']) {
+      assert.ok(result.pdfCleanedItems?.includes(item as never), `taken out: ${item}`);
+    }
+    const kept = result.cleanedBytes.toString('latin1');
+    assert.doesNotMatch(kept, /app\.alert|evil\(\)|\/JavaScript|\/JS |SubmitForm|\/Type \/Launch/);
+    assert.equal(kept.includes('MZ fake program payload'), false, 'the hidden file bytes are removed');
+    assert.match(kept, /\/Subtype \/application#2fxml/, 'an e-invoice XML file inside stays');
+    const xmlNameHex = Buffer.from('factur-x.xml', 'utf16le').swap16().toString('hex');
+    assert.ok(kept.toLowerCase().includes(xmlNameHex), 'the XML file name inside stays');
+    assert.match(kept, /\/Type \/Sig/, 'the signature dictionary is recorded for the warning');
+    const again = assertStorableFile(result.cleanedFileUrl, 'application/pdf', 'invoice.pdf');
+    assert.notEqual(again.pdfCleaned, true, 'the cleaned copy passes the same check without another cleaning');
+  });
+
+test('SF-49 (1): script, program start, form send and hidden file are each cleaned alone', async () => {
+  for (const kind of ['script', 'launch', 'form', 'hidden', 'submit-only'] as const) {
+    const result = assertStorableFile(dataUrl(await activePdf(kind)), 'application/pdf', 'invoice.pdf');
+    assert.equal(result.pdfCleaned, true, kind);
+    assert.ok(result.pdfCleanedItems && result.pdfCleanedItems.length > 0, kind);
+  }
+});
+
+test('SF-49 (2): a cleaned copy that would fail the shared check is refused', async () => {
+  const bad = await activePdf('script');
+  assert.throws(
+    () => cleanPdfBytes(bad, { verify: () => { throw new StoredFileRefused('would not pass'); } }),
+    (err: unknown) => err instanceof PdfCleanError && err.reason === 'damaged',
+  );
+  const xfa = await activePdf('xfa');
+  assert.throws(
+    () => assertStorableFile(dataUrl(xfa), 'application/pdf', 'form.pdf'),
+    (err: unknown) => err instanceof StoredFileRefused && /form built only from scripts/.test(err.message),
+  );
+});
+
+test('SF-49 (3): pages, text and pictures look the same before and after cleaning', async () => {
+  for (const kind of ['script', 'all', 'hidden'] as const) {
+    const bad = await activePdf(kind);
+    const before = await renderPage(bad);
+    const result = assertStorableFile(dataUrl(bad), 'application/pdf', 'invoice.pdf');
+    assert.ok(result.cleanedBytes);
+    const after = await renderPage(result.cleanedBytes);
+    assert.equal(after.length, before.length, `${kind}: same page size`);
+    assert.deepEqual(Buffer.from(after), Buffer.from(before), `${kind}: same page picture`);
+  }
+});
+
+test('SF-49 (4): the mark shows in English, Hebrew and Spanish with what was taken out and the signature note', async () => {
+  await loadAreaText('he', 'common');
+  await loadAreaText('es', 'common');
+  const mark = { pdfCleaned: true, pdfCleanedItems: ['script', 'program-start', 'hidden-file'], pdfCleanedSigned: true };
+  useUIStore.setState({ language: 'en' });
+  render(<PdfCleanedNotice mark={mark} />);
+  assert.ok(screen.getByText('For your security we took a program out of this PDF. A program hidden in a file can harm your computer or steal data. The pages look the same.'));
+  assert.ok(screen.getByText(/a script, a program start, a hidden file/));
+  assert.ok(screen.getByText(/The signature no longer counts/));
+  act(() => useUIStore.setState({ language: 'he' }));
+  await waitFor(() => assert.ok(screen.getByText(/למען הביטחון שלכם/)));
+  assert.ok(screen.getByText(/סקריפט/));
+  assert.ok(screen.getByText(/החתימה כבר לא תקפה/));
+  act(() => useUIStore.setState({ language: 'es' }));
+  await waitFor(() => assert.ok(screen.getByText(/Por su seguridad/)));
+  assert.ok(screen.getByText(/un script/));
+  assert.ok(screen.getByText(/La firma ya no cuenta/));
+});
+
+test('SF-49 (5): a signed PDF says the signature no longer counts; an unsigned one does not', async () => {
+  const signed = assertStorableFile(dataUrl(await activePdf('signed')), 'application/pdf', 'signed.pdf');
+  assert.equal(signed.pdfCleanedSigned, true);
+  const unsigned = assertStorableFile(dataUrl(await activePdf('script')), 'application/pdf', 'plain.pdf');
+  assert.equal(unsigned.pdfCleanedSigned, false);
+});
+
+test('SF-49 (6): the person is told before saving that the original is not kept', async () => {
+  const fs = await import('node:fs');
+  const vault = fs.readFileSync('src/components/forensics/Vault.tsx', 'utf8');
+  const attachments = fs.readFileSync('src/components/common/AttachmentsPanel.tsx', 'utf8');
+  const staged = fs.readFileSync('src/components/common/StagedAttachmentsField.tsx', 'utf8');
+  const snap = fs.readFileSync('src/components/layout/SnapReceiptDialog.tsx', 'utf8');
+  for (const source of [vault, attachments, staged, snap]) assert.match(source, /pdfCleaned\.beforeSave/);
+  const commonEn = JSON.parse(fs.readFileSync('src/locales/en/common.json', 'utf8')) as Record<string, string>;
+  assert.match(commonEn['pdfCleaned.beforeSave'], /do not keep the original/);
+});
+
+test('SF-49 (7): locked, damaged and XFA-only PDFs are refused; limits protect time and memory', async () => {
+  const bad = await activePdf('script');
+  const locked = lockPdf(bad);
+  assert.throws(() => assertStorableFile(dataUrl(locked), 'application/pdf', 'locked.pdf'),
+    (err: unknown) => err instanceof StoredFileRefused && /runs a script|cannot be cleaned/.test(err.message));
+  const damaged = bad.subarray(0, Math.floor(bad.length / 2));
+  assert.throws(() => assertStorableFile(dataUrl(damaged), 'application/pdf', 'damaged.pdf'),
+    (err: unknown) => err instanceof StoredFileRefused);
+  assert.throws(() => cleanPdfBytes(bad, { limits: { maxBytes: 100 } }), (err: unknown) => err instanceof PdfCleanError && err.reason === 'limit');
+  assert.throws(() => cleanPdfBytes(bad, { limits: { maxObjects: 1 } }), (err: unknown) => err instanceof PdfCleanError && err.reason === 'limit');
+  assert.throws(() => cleanPdfBytes(bad, { limits: { maxMs: -1 } }), (err: unknown) => err instanceof PdfCleanError && err.reason === 'limit');
+  assert.ok(PDF_CLEAN_LIMITS.maxMs <= 10_000 && PDF_CLEAN_LIMITS.maxObjects <= 100_000 && PDF_CLEAN_LIMITS.maxBytes <= 8 * 1024 * 1024);
+  const started = Date.now();
+  assert.equal(assertStorableFile(dataUrl(await activePdf('all')), 'application/pdf', 'fast.pdf').pdfCleaned, true);
+  assert.ok(Date.now() - started < PDF_CLEAN_LIMITS.maxMs, 'cleaning a small PDF stays within the time limit');
+});
+
+test('SF-49 (8): the server keeps the cleaned copy and marks for upload, supplier link and e-mail inbox', async () => {
+  const bad = await activePdf('script');
+  const originalUrl = dataUrl(bad);
+
+  // Upload and connected apps: document.save is the one command.
+  const uploadDb = new MemoryDb();
+  seedWorkspace(uploadDb, 'ws_sf49_upload');
+  const input = { name: 'invoice.pdf', fileUrl: originalUrl, mimeType: 'application/pdf' };
+  const upload = await runRegisteredCommand(fakeRequest(owner, input), {
+    definition: documentSaveCommand, workspaceId: 'ws_sf49_upload', input,
+  }, runnerDependencies(uploadDb));
+  assert.equal(upload.ok, true, upload.ok ? '' : upload.message);
+  const uploadRow = uploadDb.entries('documents')[0]?.data;
+  assert.equal(uploadRow?.pdfCleaned, true);
+  assert.deepEqual(uploadRow?.pdfCleanedItems, ['script', 'start-action']);
+  assert.equal(uploadRow?.pdfCleanedSigned, false);
+  assert.notEqual(uploadRow?.fileUrl, originalUrl);
+  assert.equal(assertStorableFile(String(uploadRow?.fileUrl), 'application/pdf').pdfCleaned, undefined);
+
+  // A client cannot set the cleaned mark itself.
+  const forgedDb = new MemoryDb();
+  seedWorkspace(forgedDb, 'ws_sf49_forged');
+  const clean = (await activePdf('plain'));
+  const forged = { name: 'plain.pdf', fileUrl: dataUrl(clean), mimeType: 'application/pdf', pdfCleaned: true, pdfCleanedItems: ['script'] };
+  const permissive = documentSaveCommand.input.passthrough() as typeof documentSaveCommand.input;
+  const forgedResult = await runRegisteredCommand(fakeRequest(owner, forged), {
+    definition: { ...documentSaveCommand, input: permissive }, workspaceId: 'ws_sf49_forged', input: forged,
+  }, runnerDependencies(forgedDb));
+  assert.equal(forgedResult.ok, true, forgedResult.ok ? '' : forgedResult.message);
+  assert.notEqual(forgedDb.entries('documents')[0]?.data.pdfCleaned, true, 'a client mark is ignored');
+
+  // Supplier link: the upload row and the document row keep the cleaned bytes and marks.
+  const vendorDb = new MemoryDb();
+  seedWorkspace(vendorDb, 'ws_sf49_vendor');
+  await receiveVendorUpload(vendorDb as never, { id: 'link_sf49', workspaceId: 'ws_sf49_vendor', vendorId: 'vendor_sf49' } as never, {
+    fileName: 'invoice.pdf', fileUrl: originalUrl,
+  }, new Date('2026-12-28T00:00:00Z'));
+  const vendorDoc = vendorDb.entries('documents')[0]?.data;
+  const vendorUpload = vendorDb.entries('vendorUploads')[0]?.data;
+  for (const row of [vendorDoc, vendorUpload]) {
+    assert.equal(row?.pdfCleaned, true);
+    assert.deepEqual(row?.pdfCleanedItems, ['script', 'start-action']);
+  }
+  assert.notEqual(vendorDoc?.fileUrl, originalUrl);
+  assert.equal(assertStorableFile(String(vendorDoc?.fileUrl), 'application/pdf').pdfCleaned, undefined);
+
+  // E-mail inbox: bill.create stores the cleaned receipt and its marks with the draft bill.
+  const inboxDb = new MemoryDb();
+  seedBooks(inboxDb, 'ws_sf49_inbox', 'USD');
+  for (const acc of [
+    { id: 'ws_sf49_inbox_ap', name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' },
+    { id: 'ws_sf49_inbox_exp', name: 'Operating Expense', type: 'expense', category: 'Expense', code: '6000' },
+  ]) inboxDb.seed(`chartAccounts/${acc.id}`, { workspaceId: 'ws_sf49_inbox', uid: owner.uid, balanceCents: 0, ...acc });
+  const vendorId = 'ws_sf49_inbox_v1';
+  inboxDb.seed(`vendors/${vendorId}`, { id: vendorId, workspaceId: 'ws_sf49_inbox', uid: owner.uid, name: 'CloudHost Inc' });
+  const receiptBytes = bad.length;
+  const billInput = {
+    bill: buildEmailStagedDraftBill({
+      vendorId, vendorName: 'CloudHost Inc', currency: 'USD', amountCents: 12_500, taxAmountCents: 0, date: '2026-11-20', receiptDocId: '',
+    }),
+    emailReceipt: { name: 'receipt.pdf', mimeType: 'application/pdf' as const, sizeBytes: receiptBytes, fileUrl: originalUrl, messageId: '<sf49@example.test>' },
+  };
+  const inbox = await runRegisteredCommand(fakeRequest(owner, billInput), {
+    definition: billCreateCommand, workspaceId: 'ws_sf49_inbox', input: billInput,
+  }, runnerDependencies(inboxDb));
+  assert.equal(inbox.ok, true, inbox.ok ? '' : inbox.message);
+  const receipt = inboxDb.entries('documents')[0]?.data;
+  assert.equal(receipt?.pdfCleaned, true);
+  assert.deepEqual(receipt?.pdfCleanedItems, ['script', 'start-action']);
+  assert.notEqual(receipt?.fileUrl, originalUrl);
+  assert.equal(receipt?.sizeBytes, Buffer.from(String(receipt?.fileUrl).split(',')[1], 'base64').length);
+  assert.equal(assertStorableUpload({ name: 'receipt.pdf', fileUrl: String(receipt?.fileUrl), mimeType: 'application/pdf' }).pdfCleaned, undefined);
+});

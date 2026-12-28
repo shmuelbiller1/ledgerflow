@@ -3249,5 +3249,10 @@
   "quickBooks.connectionNoCompanyOrToken": "לחיבור QuickBooks אין חברה או אסימון; התחבר מחדש ל-QuickBooks.",
   "quickBooks.browserBindingMissing": "לא ניתן היה לקשר את ההתחברות ל-QuickBooks לדפדפן הזה. התחל את החיבור מחדש מהאפליקציה.",
   "quickBooks.linkExpiredOrOtherBrowser": "תוקף קישור ההתחברות ל-QuickBooks פג, הוא כבר היה בשימוש, או שהוא שייך לדפדפן אחר. התחל את החיבור מחדש מהאפליקציה.",
-  "quickBooks.connectionIdentityMismatch": "חיבור QuickBooks הזה מיועד לחברה אחרת. נתק אותו לפני חיבור חברה אחרת."
+  "quickBooks.connectionIdentityMismatch": "חיבור QuickBooks הזה מיועד לחברה אחרת. נתק אותו לפני חיבור חברה אחרת.",
+  "storedFileCheck.sf49PdfCannotCleanActive": "ה-PDF הזה מריץ סקריפט, מפעיל תוכנית או שולח נתונים, ואי אפשר לנקות אותו כי הוא נעול, פגום או בנוי רק מסקריפטים, ולכן הוא נדחה. שמרו אותו כ-PDF מיוצא ופשוט במקום",
+  "storedFileCheck.sf49PdfFormScriptsOnly": "ה-PDF הזה הוא טופס הבנוי רק מסקריפטים, ולכן אי אפשר לנקות אותו והוא נדחה. שמרו אותו כ-PDF מיוצא ופשוט במקום",
+  "storedFileCheck.sf49PdfCannotCleanAttached": "ה-PDF הזה מכיל קבצים בתוכו, ואי אפשר לנקות אותו כי הוא נעול או פגום, ולכן הוא נדחה. PDF מחשבונית אלקטרונית עם ה-XML שלו בלבד מותר; שלחו קבצים מצורפים אחרים כקבצים נפרדים",
+  "storedFileCheck.sf49PdfCleanActiveTooLarge": "ה-PDF הזה מריץ סקריפט, מפעיל תוכנית או שולח נתונים, והעותק המנוקה שלו גדול מדי לשמירה, ולכן הוא נדחה. שמרו אותו כ-PDF מיוצא ופשוט במקום",
+  "storedFileCheck.sf49PdfCleanAttachedTooLarge": "ה-PDF הזה מכיל קבצים בתוכו, והעותק המנוקה שלו גדול מדי לשמירה, ולכן הוא נדחה. שלחו קבצים מצורפים אחרים כקבצים נפרדים"
 }

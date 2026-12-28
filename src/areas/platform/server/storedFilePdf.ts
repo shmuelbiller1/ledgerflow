@@ -14,7 +14,7 @@ import {
 } from './storedFilePdfText';
 
 export class StoredFileRefused extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly code?: string) {
     super(message);
     this.name = 'StoredFileRefused';
   }
@@ -110,6 +110,7 @@ function isPdfObjectKeyword(text: string, at: number): boolean {
 }
 
 const PDF_SCRIPT_OR_LAUNCH = ['JavaScript', 'JS', 'Launch', 'RichMedia'];
+const PDF_FORM_ACTION = ['SubmitForm', 'ResetForm', 'ImportData', 'GoToR', 'GoToE', 'XFA'];
 /**
  * The kind of an action (`/S`) that is kept somewhere else (`/S 7 0 R`): it can be any kind, so it counts as a script.
  * A comment in the middle of it hides the same thing.
@@ -559,10 +560,13 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
 
   const checkChunk = (chunk: string): void => {
     if (ACTION_KIND_ELSEWHERE.test(chunk) && pdfHasName(chunk, 'S', VALUE_KEPT_ELSEWHERE)) {
-      throw new StoredFileRefused(PDF_SCRIPT_MESSAGE);
+      throw new StoredFileRefused(PDF_SCRIPT_MESSAGE, 'pdf-active');
     }
     for (const token of PDF_SCRIPT_OR_LAUNCH) {
-      if (pdfHasName(chunk, token)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE);
+      if (pdfHasName(chunk, token)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE, 'pdf-active');
+    }
+    for (const token of PDF_FORM_ACTION) {
+      if (pdfHasName(chunk, token)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE, 'pdf-form-action');
     }
     if (!pdfHasName(chunk, 'EmbeddedFile')) return;
     hasEmbeddedName = true;
@@ -732,7 +736,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   if (encrypted) return { pdfLocked: true };
   if (deferredLimit) throw new StoredFileRefused(PDF_TOO_MUCH_UNPACKED_MESSAGE);
   if (deferredObjStm) throw new StoredFileRefused(PDF_OBJSTM_UNREADABLE_MESSAGE);
-  if (deferredEmbedded) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
-  if (hasEmbeddedName && embedded === 0) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
+  if (deferredEmbedded) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE, 'pdf-embedded');
+  if (hasEmbeddedName && embedded === 0) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE, 'pdf-embedded');
   return { pdfLocked: false };
 }
