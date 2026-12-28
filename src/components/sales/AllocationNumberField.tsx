@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { allocationNumberProblem, allocationOpenQuestion, allocationThresholdCents, assessAllocationNumber } from '../../lib/tax/ilAllocation';
+import { allocationNumberProblem, allocationOpenQuestion, allocationThresholdCents, assessAllocationNumber } from '../../areas/tax/domain/tax/ilAllocation';
 import { formatCurrency } from '../../lib/utils';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';

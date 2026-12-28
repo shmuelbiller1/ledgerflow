@@ -1,7 +1,7 @@
 import { StaleTaxTablesNotice } from '../common/StaleTaxTablesNotice';
-import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
+import { staleTaxTable } from '../../areas/tax/domain/tax/taxTableLastDays';
 import React, { useState } from 'react';
-import { US_MILEAGE_RATES, mileageRateOn } from '../../lib/tax/usMileageRates';
+import { US_MILEAGE_RATES, mileageRateOn } from '../../areas/tax/domain/tax/usMileageRates';
 import { downloadCsv } from '../../lib/csvExport';
 import { getLocalDateISO, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';

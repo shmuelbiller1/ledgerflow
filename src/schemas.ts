@@ -276,7 +276,7 @@ export const BankLineImportSchema = /* @__PURE__ */ (() => z.object({
   importRow: integer.min(1).max(1_000_000).optional(),
 }).strict())();
 
-/** Discount, retainage and tax fields shared by invoices and bills (src/lib/taxCodes.ts, documentMath.ts). */
+/** Discount, retainage and tax fields shared by invoices and bills (src/areas/tax/domain/taxCodes.ts, documentMath.ts). */
 const documentTaxFields = {
   discountCents: optionalCents,
   retainageCents: optionalCents,

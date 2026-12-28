@@ -9,7 +9,7 @@ const base = JSON.parse(readFileSync(new URL('./stryker.config.json', import.met
  */
 export default {
   ...base,
-  mutate: ['src/lib/tax/ilVatReturn.ts', 'src/lib/tax/usSalesTaxReturn.ts', 'src/lib/tax/resolveLineTax.ts', 'src/lib/tax/ilVat.ts', 'src/lib/tax/ukVat.ts'],
+  mutate: ['src/areas/tax/domain/tax/ilVatReturn.ts', 'src/areas/tax/domain/tax/usSalesTaxReturn.ts', 'src/areas/tax/domain/tax/resolveLineTax.ts', 'src/areas/tax/domain/tax/ilVat.ts', 'src/areas/tax/domain/tax/ukVat.ts'],
   commandRunner: { command: 'npm run test:mutation:tax-unit' },
   tempDirName: 'work/stryker-tax-tmp',
   jsonReporter: { fileName: 'work/mutation-tax/mutation.json' },

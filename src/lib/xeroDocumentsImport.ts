@@ -29,7 +29,7 @@
  */
 import { csvMoneyIn } from './csvExport';
 import { parseCsv } from './csv';
-import { bankStatementDate } from './bankStatementDate';
+import { bankStatementDate } from '../areas/banking/domain/bankStatementDate';
 import { currencyDigits } from './currencyMinorUnits';
 import type { LineLabelPick } from './importLineLabels';
 

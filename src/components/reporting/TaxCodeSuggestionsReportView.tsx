@@ -5,7 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../../lib/tax/taxSuggestions';
+import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../../areas/tax/domain/tax/taxSuggestions';
 import { historyFromDocuments } from './taxCodeSuggestionHistory';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';

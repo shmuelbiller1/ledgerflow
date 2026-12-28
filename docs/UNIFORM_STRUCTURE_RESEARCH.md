@@ -3,7 +3,7 @@
 **What this is:** the research fixture for E-33 (the Uniform Structure writer). It records what
 the Israel Tax Authority's "open format" requires, where the field layouts came from, and what
 E-33 still has to build and verify. The transcribed layouts and the sample fixture live in
-`src/lib/tax/uniformStructure.ts`; the tests pinning them are in
+`src/areas/tax/domain/tax/uniformStructure.ts`; the tests pinning them are in
 `src/tests/uniform-structure-fixture.test.ts`.
 
 **What it is not:** a writer, a filing, or a claim that any file produced from this fixture is
@@ -78,7 +78,7 @@ D120 222, M100 294, Z900 110).
 
 ## What E-33 still has to build and verify
 
-1. **The writer** (`src/lib/tax/uniformStructureWriter.ts` or similar): turn the books into
+1. **The writer** (`src/areas/tax/domain/tax/uniformStructureWriter.ts` or similar): turn the books into
    `INI.TXT` + `BKMVDATA.TXT` from the `UniformFixtureInput` shape, with fixed-width encoding,
    sequential record numbers, the `&OF1.31&` constant, and the A000/Z900 total agreement.
 2. **Encoding**: emit ISO-8859-8-i bytes (not UTF-8) for Hebrew text fields; the simulator

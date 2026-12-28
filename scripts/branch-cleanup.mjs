@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const DAY_MS = 86_400_000;
 /** Branches that robots write to again and again. */
-const STANDING = /^(?:main$|automation\/)/;
+const STANDING = /^(?:main$|code-count$|automation\/)/;
 const PICTURES = /^visual-baselines\/\d+$/;
 
 /** The merged pull requests old enough to count: a later push to their branch had a day to show up. */

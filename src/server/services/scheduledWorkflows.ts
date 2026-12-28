@@ -13,7 +13,7 @@ import { NOTIFICATION_TYPES, notificationRecipients as nr, type NotificationPref
 import { automationStopped, booksAtRest, scheduledWorkOn, type ScheduledWork, type ScheduledWorkflows } from '../../lib/scheduledWork';
 import { monthCloseState, type PeriodLockSettings } from '../../lib/periodLock';
 import { notificationId } from './notificationService';
-import { findBankLineMatches, MATCH_ROWS } from './bankLineMatchService';
+import { findBankLineMatches, MATCH_ROWS } from '../../areas/banking/server/bankLineMatchService';
 import { leftToDo, monthEndChecklist } from './monthEndChecklist';
 
 export type WorkflowKey = Exclude<ScheduledWork, 'prepareBills'>;

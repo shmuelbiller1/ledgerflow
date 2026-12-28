@@ -5,7 +5,7 @@
  */
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
-import { staleTaxTablesOn } from '../../lib/tax/taxTableLastDays';
+import { staleTaxTablesOn } from '../../areas/tax/domain/tax/taxTableLastDays';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 

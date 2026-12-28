@@ -8,8 +8,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   calculateFederalIncomeTaxWithholding, calculateFicaTax, calculateFutaTax, getFederalWithholdingTable, getFicaRatesOn,
-} from '../lib/tax/usFederalPayroll';
-import { mileageRateFor, perDiemRateFor, rateSuggestionText, type MileageSuggestion } from '../lib/tax/expenseRateTables';
+} from '../areas/tax/domain/tax/usFederalPayroll';
+import { mileageRateFor, perDiemRateFor, rateSuggestionText, type MileageSuggestion } from '../areas/tax/domain/tax/expenseRateTables';
 
 const error = (fn: () => unknown) => {
   try {

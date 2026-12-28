@@ -103,7 +103,7 @@ test-results/
 /src/lib/releaseNotes.ts
 /src/lib/flakyReport.ts
 /src/server/services/fieldReencryption.ts
-/src/server/services/taxRecomputeService.ts
+/src/areas/tax/server/taxRecomputeService.ts
 /src/server/services/historicExposureService.ts
 /perf/
 /.vscode/

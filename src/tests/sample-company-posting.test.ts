@@ -13,8 +13,8 @@ import { postCreditNoteLedger, postVendorCreditLedger } from '../services/ledger
 import type { LedgerPostContext } from '../services/ledgerPost/postingKit';
 import { getSupabase } from '../lib/db/client';
 import { findPostingMismatches } from '../lib/postingCheck';
-import { findTaxDifferences } from '../lib/taxRecompute';
-import { documentTotals, taxCodeFromRate } from '../lib/taxCodes';
+import { findTaxDifferences } from '../areas/tax/domain/taxRecompute';
+import { documentTotals, taxCodeFromRate } from '../areas/tax/domain/taxCodes';
 
 after(async () => { getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 

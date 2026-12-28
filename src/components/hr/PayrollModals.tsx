@@ -1,5 +1,5 @@
 import { StaleTaxTablesNotice } from '../common/StaleTaxTablesNotice';
-import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
+import { staleTaxTable } from '../../areas/tax/domain/tax/taxTableLastDays';
 import React from 'react';
 import { Check, X } from 'lucide-react';
 import type { ChartAccount, Employee } from '../../types';

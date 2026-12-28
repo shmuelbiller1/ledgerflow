@@ -1,6 +1,6 @@
 import React from 'react';
-import { exemptionOn } from '../../lib/taxExemption';
-import type { TaxJurisdictionPart } from '../../lib/tax/resolveLineTax';
+import { exemptionOn } from '../../areas/tax/domain/taxExemption';
+import type { TaxJurisdictionPart } from '../../areas/tax/domain/tax/resolveLineTax';
 import TaxPlaceSuggestion from './TaxPlaceSuggestion';
 import AllocationNumberField from './AllocationNumberField';
 import { salesWords } from '../../locales/areas/sales';

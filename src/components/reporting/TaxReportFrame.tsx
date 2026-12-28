@@ -1,7 +1,7 @@
 import React from 'react';
 import { Download, Printer } from 'lucide-react';
 import { printElementById } from '../../lib/printRoot';
-import type { TaxProfiles } from '../../lib/tax/profile';
+import type { TaxProfiles } from '../../areas/tax/domain/tax/profile';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import ReportEmptyState from './ReportEmptyState';
 import TaxCapabilityNotice from './TaxCapabilityNotice';

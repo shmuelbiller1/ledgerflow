@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import AsyncButton from '../../../components/ui/AsyncButton';
 import { useDialog, useGuardedClose } from '../../../hooks/useDialog';
-import { TAX_CATEGORIES } from '../../../lib/tax/taxCategories';
+import { TAX_CATEGORIES } from '../../tax/public';
 import { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { bundlePartChoices, bundleProblem, type BundlePart } from '../../../lib/itemBundles';

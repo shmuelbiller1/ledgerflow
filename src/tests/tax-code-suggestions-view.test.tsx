@@ -5,7 +5,7 @@ import React from 'react';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import TaxCodeSuggestionsReportView from '../components/reporting/TaxCodeSuggestionsReportView';
 import { historyFromDocuments } from '../components/reporting/taxCodeSuggestionHistory';
-import { suggestTaxCode } from '../lib/tax/taxSuggestions';
+import { suggestTaxCode } from '../areas/tax/domain/tax/taxSuggestions';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';

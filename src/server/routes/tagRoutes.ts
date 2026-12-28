@@ -11,7 +11,7 @@
 import express from 'express';
 import { getDb } from '../db/firestore';
 import { listTags } from '../services/tagService';
-import { tagChangeCommand } from '../commands/tagAndTax';
+import { tagChangeCommand } from '../../areas/tax/commands/tagAndTax';
 import { executeCommand } from '../utils/commandExecutor';
 
 export const tagRouter = express.Router({ mergeParams: true });

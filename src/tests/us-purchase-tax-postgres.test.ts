@@ -11,8 +11,8 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/firestore';
 import { executeRegisteredReport } from '../server/services/registeredReportsService';
-import { recomputeDocumentTax } from '../server/services/taxRecomputeService';
-import { computeWorkspaceTaxReturn } from '../server/services/taxReturnService';
+import { recomputeDocumentTax } from '../areas/tax/server/taxRecomputeService';
+import { computeWorkspaceTaxReturn } from '../areas/tax/server/taxReturnService';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const US = { taxProfiles: { books: { place: { country: 'US', state: 'OH' }, registrations: [{ kind: 'sales_tax', number: '1', place: { country: 'US', state: 'OH' }, filing: 'quarterly' }] } } };

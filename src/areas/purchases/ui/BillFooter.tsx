@@ -2,7 +2,7 @@ import React from 'react';
 import { Save } from 'lucide-react';
 import AsyncButton from '../../../components/ui/AsyncButton';
 import { formatCurrency } from '../../../lib/utils';
-import type { documentTotals } from '../../../lib/taxCodes';
+import type { documentTotals } from '../../tax/domain/taxCodes';
 import { purchases } from '../../../locales/areas/purchases';
 import { useArea } from '../../../locales/useArea';
 import type { Bill } from '../../../types';

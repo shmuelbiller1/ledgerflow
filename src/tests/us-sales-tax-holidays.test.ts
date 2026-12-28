@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import {
   holidayItemAnswer, holidayRowsForYear, holidayRowsInForce, holidayStates,
   US_SALES_TAX_HOLIDAYS, holidayCsvRows, HOLIDAY_CSV_HEADERS,
-} from '../lib/tax/usSalesTaxHolidays';
+} from '../areas/tax/domain/tax/usSalesTaxHolidays';
 import { usSalesTaxHolidayPack } from '../lib/rules/packs/usSalesTaxHolidayPack';
 import { allTaxRules } from '../lib/rules/packs/index';
 import { lintRule } from '../lib/rules/lint';

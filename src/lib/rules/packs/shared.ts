@@ -193,13 +193,13 @@ export interface ForeignResidentServicesEffect {
  * being taxed. The rule's `when` cannot see an item's price (prices are not facts), so the
  * per-item test lives in the effect: a line is exempt only inside one band and under (or at) that
  * band's `capCents` (`capInclusive` is the state's own "under $100" vs "$100 or less" wording).
- * `holidayItemAnswer()` in `src/lib/tax/usSalesTaxHolidays.ts` is the reference application of
+ * `holidayItemAnswer()` in `src/areas/tax/domain/tax/usSalesTaxHolidays.ts` is the reference application of
  * this effect; an engine reading the override must apply it only to a line that passes one band's
  * cap — outside the caps the named rate rules stand, exactly as before the holiday.
  */
 export interface SalesTaxHolidayEffect {
   kind: 'sales-tax-holiday';
-  /** the row id in `src/lib/tax/usSalesTaxHolidays.ts` (state + holiday + year) */
+  /** the row id in `src/areas/tax/domain/tax/usSalesTaxHolidays.ts` (state + holiday + year) */
   holiday: string;
   /** the bands a line may qualify under; one line uses at most one band */
   bands: Array<{

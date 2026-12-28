@@ -15,8 +15,8 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { usNexusWatch, US_NEXUS_SUPPORTED_STATES, type NexusSaleDocument } from '../lib/tax/usNexusWatch';
-import type { TaxProfiles } from '../lib/tax/profile';
+import { usNexusWatch, US_NEXUS_SUPPORTED_STATES, type NexusSaleDocument } from '../areas/tax/domain/tax/usNexusWatch';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 import { UsNexusWatchPanel } from '../components/reporting/UsNexusWatchReportView';
 
 const customers = [

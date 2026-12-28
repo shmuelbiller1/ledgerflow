@@ -910,7 +910,7 @@
   "usLocalRatePack.rowHasNoJurisdictionName": "בשורה אין שם רשות שמזהה אותה",
   "usLocalRatePack.usCountyCityDistrictRates": "שיעורים של מחוזות, ערים ואזורים בארה״ב (שורות ייבוא שנבדקו)",
   "usLocalRatePack.washingtonRowZipHasNo": "בשורת וושינגטון למיקוד {zip} אין קוד מיקום שמזהה את האזור",
-  "usSalesTaxHolidayPack.109SrcLibTaxUssalestaxholidaycalendar": "A-109 (src/lib/tax/usSalesTaxHolidayCalendar.ts) מציין מתי ב-21 מדינות ובפוארטו ריקו חלים החלונות של 2026, עם הדף של כל מדינה לידם; חלון הופך לכלל רק כשהטבלה הזו כוללת את המדרגות והתקרות שלו מהפרסום של המדינה, והיום אלה טקסס (שני חלונות) ופלורידה (אחד)",
+  "usSalesTaxHolidayPack.109SrcLibTaxUssalestaxholidaycalendar": "A-109 (src/areas/tax/domain/tax/usSalesTaxHolidayCalendar.ts) מציין מתי ב-21 מדינות ובפוארטו ריקו חלים החלונות של 2026, עם הדף של כל מדינה לידם; חלון הופך לכלל רק כשהטבלה הזו כוללת את המדרגות והתקרות שלו מהפרסום של המדינה, והיום אלה טקסס (שני חלונות) ופלורידה (אחד)",
   "usSalesTaxHolidayPack.2026DatesMay2325": "התאריכים של 2026 (23–25 במאי) רשומים בלוח A-109, כך שאפשר לראות את החלון בתכנון; רשימת המוצרים הזכאים ותקרת הסכום עוד לא נרשמו כאן בשורה עם תאריך, ולכן אין כלל — יש להוסיף אותן מהפרסומים 98-1018 ו-96-1331 לפני שמסתמכים על כך",
   "usSalesTaxHolidayPack.everyOtherStatesSalesTax": "חופשות מס המכירה בכל שאר המדינות",
   "usSalesTaxHolidayPack.exemptOnlyLineInsideOne": "פטור רק לשורה שנמצאת בתוך מדרגה אחת ובמחיר המכירה המרבי לפריט (או מתחתיו, לפי הנוסח של המדרגה); מעל המחיר הזה או מחוץ למדרגות חלים כללי השיעור הרגילים. דמי משלוח וטיפול נספרים במחיר המכירה. רשימת הפריטים הזכאים של המקור קובעת אילו פריטים נכללים בכל מדרגה.",

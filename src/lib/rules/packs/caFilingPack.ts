@@ -5,7 +5,7 @@
  * the entity's own revenue; the rule itself never concludes which period an entity files on — the
  * authority assigns it. Status 'calculation'; nothing files, posts or pays.
  */
-import { CA_FILING_CALENDAR } from '../../tax/caFilingCalendar';
+import { CA_FILING_CALENDAR } from '../../../areas/tax/domain/tax/caFilingCalendar';
 import { rateRule, where, slug, type FilingEffect, type TaxRulePack } from './shared';
 import { taxWords } from '../../../locales/areas/tax-words';
 

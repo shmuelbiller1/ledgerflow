@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { allocateCents } from '../lib/Allocation';
-import { computeTax, effectiveRate, roundTaxCents, type TaxCode } from '../lib/taxCodes';
+import { computeTax, effectiveRate, roundTaxCents, type TaxCode } from '../areas/tax/domain/taxCodes';
 import {
   ALLOCATIONS,
   AllocationError,

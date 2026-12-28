@@ -3,7 +3,7 @@ import { ShieldAlert } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { summarizeProfileFacts, taxCapabilityFor } from '../../lib/tax/capability';
-import type { TaxProfiles } from '../../lib/tax/profile';
+import type { TaxProfiles } from '../../areas/tax/domain/tax/profile';
 import { fill, useSharedReportText } from './reportTextShared';
 
 interface Props {

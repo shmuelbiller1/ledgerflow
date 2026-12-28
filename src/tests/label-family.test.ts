@@ -9,8 +9,8 @@ import { brandingForLabels } from '../lib/entityBranding';
 import { familyOf, labelChain } from '../areas/accounting/domain/labelFamily';
 import { composeFacts } from '../lib/rules/facts';
 import { factSources } from '../lib/rules/fromTaxProfiles';
-import { israelVatReturn, type IlVatDocument } from '../lib/tax/ilVatReturn';
-import { resolveSellerProfile, withSellersOfCredits, type TaxProfiles } from '../lib/tax/profile';
+import { israelVatReturn, type IlVatDocument } from '../areas/tax/domain/tax/ilVatReturn';
+import { resolveSellerProfile, withSellersOfCredits, type TaxProfiles } from '../areas/tax/domain/tax/profile';
 import { purchaseTaxClaimable } from '../lib/tax/purchaseTax';
 import type { DimensionNode } from '../types';
 

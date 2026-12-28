@@ -6,7 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UNIFORM_FIXTURE, type UniformFixtureInput } from '../lib/tax/uniformStructure';
+import { UNIFORM_FIXTURE, type UniformFixtureInput } from '../areas/tax/domain/tax/uniformStructure';
 import {
   writeUniformFiles,
   encodeUniformIso88598,
@@ -15,7 +15,7 @@ import {
   uniformCharByte,
   uniformOutputPath,
   type UniformWriteOptions,
-} from '../lib/tax/uniformStructureWriter';
+} from '../areas/tax/domain/tax/uniformStructureWriter';
 
 const OPTIONS: UniformWriteOptions = {
   processDate: '20260115',

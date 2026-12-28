@@ -145,7 +145,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   });
 
   test('when the rows cannot be stored, neither they nor the cursor are kept, and the next sync brings them again', async () => {
-    const { storePlaidSync, plaidRowsAsBankLines } = await import('../server/services/plaidIngest');
+    const { storePlaidSync, plaidRowsAsBankLines } = await import('../areas/banking/server/plaidIngest');
     pages.c2 = { next: 'c3', added: [{ account_id: 'plaid-chk', transaction_id: 'tx-late', date: '2026-10-25', name: 'Late', amount: 3 }] };
     // the cursor update fails (no such bank document): the line written before it in the same
     // transaction must not survive, or the connection would read past rows it never stored
@@ -163,7 +163,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   });
 
   test('a second account of the same bank login, or another currency, is stored without a ledger account (CodeRabbit on #439)', async () => {
-    const { plaidRowsAsBankLines, plaidAccountFor } = await import('../server/services/plaidIngest');
+    const { plaidRowsAsBankLines, plaidAccountFor } = await import('../areas/banking/server/plaidIngest');
     const connection = { id: 'b1', accountId: 'acc-checking', workspaceCurrency: 'USD' };
     const rows = [
       { transaction_id: 'a', account_id: 'plaid-chk', date: '2026-10-01', name: 'A', amount: 1 },
@@ -216,7 +216,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   });
 
   test('a correction to another currency takes the line off the bank account of the old one (#1671 BUG-19)', async () => {
-    const { storePlaidSync, plaidRowsAsBankLines } = await import('../server/services/plaidIngest');
+    const { storePlaidSync, plaidRowsAsBankLines } = await import('../areas/banking/server/plaidIngest');
     const row = { account_id: 'plaid-chk', transaction_id: 'tx-money', date: '2026-10-28', name: 'Fee', amount: 4, iso_currency_code: 'USD' };
     const lines = (...rows: unknown[]) => plaidRowsAsBankLines(rows, { id: bankId, workspaceCurrency: 'USD', accountId: 'acc-usd' }, ws, 'plaid-chk');
     const store = (input: object) => storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: bankId }, lines: [], bankUpdate: { syncCursor: 'currency' }, ...input });
@@ -229,7 +229,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   });
 
   test('a long first history is stored in bounded chunks; the cursor still moves only with the last one (Codex on #439)', async () => {
-    const { storePlaidSync, plaidRowsAsBankLines, PLAID_STORE_CHUNK } = await import('../server/services/plaidIngest');
+    const { storePlaidSync, plaidRowsAsBankLines, PLAID_STORE_CHUNK } = await import('../areas/banking/server/plaidIngest');
     const rows = Array.from({ length: PLAID_STORE_CHUNK + 20 }, (_, i) => ({ account_id: 'plaid-chk', transaction_id: `bulk-${i}`, date: '2026-09-01', name: `Row ${i}`, amount: 1 }));
     const lines = plaidRowsAsBankLines(rows, { id: bankId, workspaceCurrency: 'USD' }, ws);
     const count = async () => (await db.pool.query(`select count(*)::int as n from public."bankLines" where workspace_id = $1 and data->>'importIdentity' like 'plaid:bulk-%'`, [ws])).rows[0].n;
@@ -265,7 +265,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   });
 
   test('a bank line in another currency is not paid or split as home-currency money (Codex on #439)', async () => {
-    const { splitBankLine } = await import('../server/services/bankLineService');
+    const { splitBankLine } = await import('../areas/banking/server/bankLineService');
     const { dayRateSource } = await import('../server/services/dayRateService');
     const read = dayRateSource.read;
     await db.collection('workspaces').doc(ws).update({ currency: 'USD' });
@@ -283,7 +283,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   });
 
   test('an older sync that commits last cannot put its cursor back (CodeRabbit on #439)', async () => {
-    const { storePlaidSync } = await import('../server/services/plaidIngest');
+    const { storePlaidSync } = await import('../areas/banking/server/plaidIngest');
     const saved = (await bank(bankId)).syncCursor as string | undefined;
     // this request started before another sync moved the bank on: it expected a cursor that is no longer saved
     await assert.rejects(storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: bankId }, lines: [], expectedCursor: 'stale-cursor', bankUpdate: { syncCursor: 'older' } }), /synced by another request/);
@@ -293,7 +293,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   });
 
   test('a stale sync commits no chunk at all, not only no cursor (Codex on #439)', async () => {
-    const { storePlaidSync, plaidRowsAsBankLines, PLAID_STORE_CHUNK } = await import('../server/services/plaidIngest');
+    const { storePlaidSync, plaidRowsAsBankLines, PLAID_STORE_CHUNK } = await import('../areas/banking/server/plaidIngest');
     const rows = Array.from({ length: PLAID_STORE_CHUNK + 1 }, (_, i) => ({ account_id: 'plaid-chk', transaction_id: `tx-stale-${i}`, date: '2026-10-28', name: `Stale ${i}`, amount: 1 }));
     const lines = plaidRowsAsBankLines(rows, { id: bankId, workspaceCurrency: 'USD' }, ws);
     await assert.rejects(storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: bankId }, lines, expectedCursor: 'stale-cursor', bankUpdate: { syncCursor: 'older' } }), /synced by another request/);
@@ -302,7 +302,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   });
 
   test('one sync per bank: a second sync waits while the first holds the lease (CodeRabbit on #455)', async () => {
-    const { claimPlaidSyncLease, releasePlaidSyncLease, storePlaidSync, PLAID_SYNC_LEASE_MS } = await import('../server/services/plaidIngest');
+    const { claimPlaidSyncLease, releasePlaidSyncLease, storePlaidSync, PLAID_SYNC_LEASE_MS } = await import('../areas/banking/server/plaidIngest');
     const ref = { id: bankId };
     const first = await claimPlaidSyncLease(db, ref);
     assert.ok(first);
@@ -314,7 +314,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
     await releasePlaidSyncLease(db, ref, first!);
     assert.equal((await bank(bankId)).syncLease?.id, second, 'releasing an old lease leaves the new one');
     // the first sync's late error is not written over the bank the second sync now holds
-    const { updateBankIfLeaseHeld } = await import('../server/services/plaidIngest');
+    const { updateBankIfLeaseHeld } = await import('../areas/banking/server/plaidIngest');
     assert.equal(await updateBankIfLeaseHeld(db, ref, first!, { status: 'error' }), false);
     assert.notEqual((await bank(bankId)).status, 'error');
     assert.equal(await updateBankIfLeaseHeld(db, ref, second!, { lastErrorProbe: true }), true);
@@ -323,7 +323,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   });
 
   test('a correction for a row never stored becomes a new line instead of being lost (CodeRabbit on #439)', async () => {
-    const { storePlaidSync, plaidRowsAsBankLines } = await import('../server/services/plaidIngest');
+    const { storePlaidSync, plaidRowsAsBankLines } = await import('../areas/banking/server/plaidIngest');
     const modified = plaidRowsAsBankLines([{ account_id: 'plaid-chk', transaction_id: 'tx-orphan', date: '2026-10-28', name: 'Only the correction', amount: 4 }], { id: bankId, workspaceCurrency: 'USD' }, ws);
     const r = await storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: bankId }, lines: [], modified, bankUpdate: { syncCursor: 'c-orphan' } });
     assert.equal(r.stored, 1);

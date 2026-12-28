@@ -14,8 +14,8 @@ import assert from 'node:assert/strict';
 import {
   MILEAGE_RATE_ROWS, PER_DIEM_ROWS, mileageRateFor, perDiemRateFor,
   rateTextFromThousandths, rateSuggestionText,
-} from '../lib/tax/expenseRateTables';
-import { US_MILEAGE_RATES } from '../lib/tax/usMileageRates';
+} from '../areas/tax/domain/tax/expenseRateTables';
+import { US_MILEAGE_RATES } from '../areas/tax/domain/tax/usMileageRates';
 
 test('A-75 every mileage row has a period, a source and a unit, and rows do not overlap', () => {
   for (const r of MILEAGE_RATE_ROWS) {

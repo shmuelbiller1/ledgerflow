@@ -3,7 +3,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import PlaidConnectButton from '../components/finance/PlaidConnectButton';
+import PlaidConnectButton from '../areas/banking/ui/PlaidConnectButton';
 import { auth } from '../firebase';
 import { getSupabase } from '../lib/db/client';
 import { useAuthStore } from '../stores/useAuthStore';

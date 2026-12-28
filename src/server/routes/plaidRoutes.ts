@@ -2,17 +2,17 @@ import { guardEffect } from '../services/sandboxEffects';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom, requireBookCurrency } from '../../lib/bookCurrency';
 import express from "express";
 import { nonempty, optionalNonempty, z } from '../../lib/validation';
-import { getPlaidClient, plaidErrorCode, type PlaidClientLike } from '../services/plaidClient';
-import { bankReconnectCommand } from '../commands/bankFeeds';
+import { getPlaidClient, plaidErrorCode, type PlaidClientLike } from '../../areas/banking/server/plaidClient';
+import { bankReconnectCommand } from '../../areas/banking/commands/bankFeeds';
 import { executeCommand } from '../utils/commandExecutor';
 import { getDb, validateWorkspaceMember, type DocumentData } from "../db/firestore.ts";
 import { SecurityService } from "../../services/securityService.ts";
 import { getDateInTimezoneISO } from "../../lib/calendarDate.ts";
-import { appendSyncLog, readSyncLog } from "../../lib/bankFeedStatus.ts";
+import { appendSyncLog, readSyncLog } from "../../areas/banking/domain/bankFeedStatus.ts";
 import { requireWorkspaceRole } from "./workspaceRoutes.ts";
 import { notify } from "../services/notificationService.ts";
 import { writeServerAuditLog } from "../services/auditLogService.ts";
-import { PLAID_MALFORMED_ROWS, PLAID_SYNC_CONFLICT, unusablePostedPlaidRows, claimPlaidSyncLease, releasePlaidSyncLease, updateBankIfLeaseHeld, plaidAccountFor, plaidRowsAsBankLines, storePlaidSync } from "../services/plaidIngest.ts";
+import { PLAID_MALFORMED_ROWS, PLAID_SYNC_CONFLICT, unusablePostedPlaidRows, claimPlaidSyncLease, releasePlaidSyncLease, updateBankIfLeaseHeld, plaidAccountFor, plaidRowsAsBankLines, storePlaidSync } from "../../areas/banking/server/plaidIngest.ts";
 
 import { BRAND_NAME } from '../../config/brand';
 /**
@@ -25,7 +25,7 @@ import { BRAND_NAME } from '../../config/brand';
 export const plaidRouter = express.Router();
 
 // Kept for integration tests and callers of the original module.
-export { getPlaidClient, setPlaidClientForTests, type PlaidClientLike } from '../services/plaidClient';
+export { getPlaidClient, setPlaidClientForTests, type PlaidClientLike } from '../../areas/banking/server/plaidClient';
 
 type AuthedRequest = express.Request & { user: { uid: string; email?: string; admin?: boolean; developerWorkspaceId?: string } };
 

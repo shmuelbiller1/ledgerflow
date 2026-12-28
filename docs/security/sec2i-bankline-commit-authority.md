@@ -34,11 +34,11 @@ changes. The existing `cashMovementRefusal` and ledger-door checks are unchanged
 
 Files and functions:
 
-- `src/server/services/reconciliationSessionWriteService.ts`
+- `src/areas/banking/server/reconciliationSessionWriteService.ts`
   - `updateBankLineInTransaction`
   - `clearEntriesInTransaction`
   - `completeReconciliationInTransaction`
-- `src/server/commands/reconciliations.ts`
+- `src/areas/banking/commands/reconciliations.ts`
   - `reconciliations.bankline` handler
 
 Financial rules that must still hold:

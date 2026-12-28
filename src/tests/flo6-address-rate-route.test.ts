@@ -10,7 +10,7 @@ import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
-import { usTaxCacheKey } from '../server/services/usTaxService';
+import { usTaxCacheKey } from '../areas/tax/server/usTaxService';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 describe('FLO-6: the address rate by customer (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {

@@ -57,7 +57,7 @@ const LOOKED_UP: Record<string, number> = {
   'src/components/common/DocumentLineEditor.tsx': 1,
   'src/components/ledger/SandboxStepEditor.tsx': 1,
   'src/hooks/transactionActions/entryActions.ts': 1,
-  'src/lib/bankRules.ts': 1,
+  'src/areas/banking/domain/bankRules.ts': 1,
   'src/lib/documentDefaults.ts': 1,
   'src/lib/exchangeDifferenceDraft.ts': 2,
   'src/lib/labelSearch.ts': 3,

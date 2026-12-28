@@ -1,5 +1,5 @@
 import { csvMoneyForCurrency } from './csvExport';
-import type { IlVatReturn } from './tax/ilVatReturn';
+import type { IlVatReturn } from '../areas/tax/domain/tax/ilVatReturn';
 
 /**
  * The CSV amount column names the currency the figures are actually in. The Israel VAT screen
