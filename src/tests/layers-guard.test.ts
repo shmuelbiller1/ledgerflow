@@ -95,6 +95,7 @@ export function isPureAccountingKernelFile(file: string): boolean {
     file.startsWith('src/accounting/')
     || file.startsWith('src/domain/')
     || file.startsWith('src/lib/tax/')
+    || file.startsWith('src/areas/tax/domain/')
     || PURE_ACCOUNTING_KERNEL_FILES.has(file)
   );
 }
