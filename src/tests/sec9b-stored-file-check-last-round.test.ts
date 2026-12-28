@@ -360,3 +360,31 @@ test('SF-47 (C4): a client that sends the mark itself changes nothing', async ()
   const lockedRow = rows.find(row => row.data.name === 'bank.pdf');
   assert.equal(lockedRow?.data.pdfLocked, true, 'a client cannot clear the server mark of a locked PDF');
 });
+
+test('SF-47 (names): a script is found also where it is written inside a string or a comment, because a reader jumps to it by its place', () => {
+  const script = '6 0 obj <</OpenAction <</S /JavaScript /JS (x)>>>> endobj';
+  const pdf = (body: string) => dataUrl('application/pdf', Buffer.from(`%PDF-1.7\n1 0 obj <</Type /Catalog>> endobj\n${body}\ntrailer\n<</Root 1 0 R>>\n%%EOF\n`));
+  const hiding: Array<[string, string]> = [
+    ['in a string that never closes', `2 0 obj <</Title (open ${script.replace('(x)', '7 0 R')}`],
+    ['in a hex string that never closes', `2 0 obj <</Title <41 ${script.replaceAll('>', '')}`],
+    ['in a closed string', `2 0 obj <</Title (${script})>> endobj`],
+    ['deep in brackets', `2 0 obj <</Title ${'('.repeat(50)}${script}${')'.repeat(50)}>> endobj`],
+    ['in a comment', `% ${script}`],
+    ['with the kind of the action kept elsewhere', '2 0 obj <</A <</S 7 0 R /F (x)>>>> endobj\n7 0 obj % /Launch\nendobj'],
+  ];
+  for (const [label, body] of hiding) refused(() => assertStorableFile(pdf(body), 'application/pdf'), /runs a script/, label);
+  const packed = pdfWithStream('/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode', zlib.deflateSync(Buffer.from(`6 0 <</Title (<</S /JavaScript /JS 7 0 R>>)>>`)));
+  refused(() => assertStorableFile(dataUrl('application/pdf', packed), 'application/pdf'), /runs a script/, 'packed in a string');
+  for (const title of ['(a << b)', '(smile :\\( and /Launch day)', '(100% /JS free)']) {
+    assert.doesNotThrow(() => assertStorableFile(pdf(`2 0 obj <</Title ${title}>> endobj`), 'application/pdf'), title);
+  }
+});
+
+test('SF-47 (names): half a million short comments are read once, not again to the end for each one', () => {
+  const text = `%PDF-1.7\n1 0 obj <</Note (/JavaScript)>>\n${'%a\n'.repeat(500_000)}endobj\n%%EOF\n`;
+  const url = dataUrl('application/pdf', Buffer.from(text));
+  const started = performance.now();
+  assert.doesNotThrow(() => assertStorableFile(url, 'application/pdf'));
+  // reading to the end for each comment took over 40 seconds here, reading once takes about one
+  assert.ok(performance.now() - started < 15_000);
+});

@@ -108,6 +108,8 @@ function isPdfObjectKeyword(text: string, at: number): boolean {
 }
 
 const PDF_SCRIPT_OR_LAUNCH = ['JavaScript', 'JS', 'Launch', 'RichMedia'];
+/** The kind of an action (`/S`) that is kept somewhere else (`/S 7 0 R`): it can be any kind, so it counts as a script. */
+const PDF_ACTION_KIND_ELSEWHERE = /\/(?:S|#53)[\s\0]+\d+[\s\0]+\d+[\s\0]+R(?![A-Za-z0-9])/;
 
 function skipPdfSpaceAndComments(text: string, i: number, end: number): number {
   while (i < end) {
@@ -537,6 +539,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   };
 
   const checkChunk = (chunk: string): void => {
+    if (PDF_ACTION_KIND_ELSEWHERE.test(chunk)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE);
     for (const token of PDF_SCRIPT_OR_LAUNCH) {
       if (pdfHasName(chunk, token)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE);
     }

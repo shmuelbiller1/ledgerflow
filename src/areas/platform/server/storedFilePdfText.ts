@@ -56,8 +56,37 @@ export function skipPdfHexString(text: string, i: number, end: number): number {
   return Math.min(end, pos + 1);
 }
 
-/** True when a name with this decoded value appears outside strings and comments (so `/J#61vaScript` matches `JavaScript`). */
+/**
+ * A string or a comment is only text when nothing in it can be an object. A PDF reader jumps to an object by its
+ * place in the file, also into the middle of what looks like a string or a comment here.
+ */
+const HOLDS_AN_OBJECT = /<<|\d[\s\0]+obj/;
+
+const spellings = new Map<string, RegExp>();
+/** Every way to write a name: each letter as itself or as `#xx`. */
+function spellingOf(name: string): RegExp {
+  let pattern = spellings.get(name);
+  if (!pattern) {
+    const letters = [...name].map(ch => {
+      const hex = ch.charCodeAt(0).toString(16).padStart(2, '0');
+      return `(?:${ch}|#${hex.replace(/[a-f]/g, digit => `[${digit}${digit.toUpperCase()}]`)})`;
+    });
+    pattern = new RegExp(`/${letters.join('')}(?![^\\s\\0()<>\\[\\]{}/%])`);
+    spellings.set(name, pattern);
+  }
+  return pattern;
+}
+
+/**
+ * True when a name with this decoded value appears (so `/J#61vaScript` matches `JavaScript`). Names in a closed string
+ * or a comment without an object in it are text and do not count: `/Title (the /Launch day)`.
+ */
 export function pdfHasName(text: string, name: string): boolean {
+  // most files do not have the name anywhere: then there is no need to look at strings and comments
+  if (!spellingOf(name).test(text)) return false;
+  const lineEnd = /[\r\n]/g;
+  /** Up to here nothing is skipped: the string or comment that ends here holds an object, or a string never closes. */
+  let countAllUntil = 0;
   let nextComment = text.indexOf('%', 0);
   let nextString = text.indexOf('(', 0);
   let nextAngle = text.indexOf('<', 0);
@@ -67,6 +96,12 @@ export function pdfHasName(text: string, name: string): boolean {
     if (nextString >= 0 && nextString < from) nextString = text.indexOf('(', from);
     if (nextAngle >= 0 && nextAngle < from) nextAngle = text.indexOf('<', from);
     if (nextName >= 0 && nextName < from) nextName = text.indexOf('/', from);
+  };
+  /** Jumps over plain text; anything else is read on name by name, so nothing is read twice. */
+  const skipText = (from: number, to: number, closed: boolean): void => {
+    if (!closed) countAllUntil = text.length;
+    else if (HOLDS_AN_OBJECT.test(text.slice(from + 1, to))) countAllUntil = to;
+    advanceTo(countAllUntil > from ? from + 1 : to);
   };
   while (true) {
     let next = -1;
@@ -79,15 +114,22 @@ export function pdfHasName(text: string, name: string): boolean {
     consider(nextAngle, 2);
     consider(nextName, 3);
     if (next < 0) return false;
+    if (kind !== 3 && next < countAllUntil) { advanceTo(next + 1); continue; }
     if (kind === 0) {
-      const lf = text.indexOf('\n', next + 1);
-      const cr = text.indexOf('\r', next + 1);
-      advanceTo(lf < 0 ? (cr < 0 ? text.length : cr) : cr < 0 ? lf : Math.min(lf, cr));
+      lineEnd.lastIndex = next + 1;
+      skipText(next, lineEnd.exec(text)?.index ?? text.length, true);
       continue;
     }
-    if (kind === 1) { advanceTo(skipPdfLiteralString(text, next, text.length)); continue; }
+    if (kind === 1) {
+      const end = skipPdfLiteralString(text, next, text.length);
+      skipText(next, end, end <= text.length && text.charCodeAt(end - 1) === 0x29);
+      continue;
+    }
     if (kind === 2) {
-      advanceTo(text.charCodeAt(next + 1) === 0x3c ? next + 2 : skipPdfHexString(text, next, text.length));
+      if (text.charCodeAt(next + 1) === 0x3c) { advanceTo(next + 2); continue; }
+      const end = skipPdfHexString(text, next, text.length);
+      // a hex string holds digits only: anything else is not one
+      skipText(next, end, /^[\da-f\s\0]*$/i.test(text.slice(next + 1, end - 1)) && text.charCodeAt(end - 1) === 0x3e);
       continue;
     }
     let i = next + 1;
