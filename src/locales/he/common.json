@@ -163,5 +163,6 @@
   "labelFilterTexts.add": "הוספת תגית נוספת",
   "labelFilterTexts.remove": "הסרת תגית {n}",
   "recordPage.copy": "העתקת {value}",
-  "recordPage.copied": "הועתק"
+  "recordPage.copied": "הועתק",
+  "loading": "טוען…"
 }

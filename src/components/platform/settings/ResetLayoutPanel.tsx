@@ -37,12 +37,12 @@ export default function ResetLayoutPanel({ reload = () => window.location.reload
     {!signedIn
       ? <p className="text-sm text-[var(--muted)]">{t('resetLayoutPanel.signSaveYourLayoutYour')}</p>
       : !confirming
-      ? <button type="button" onClick={() => setConfirming(true)} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('resetLayoutPanel.resetLayoutDefault')}</button>
+      ? <button type="button" onClick={() => setConfirming(true)} className="btn-tonal text-sm font-semibold">{t('resetLayoutPanel.resetLayoutDefault')}</button>
       : <div role="alertdialog" aria-labelledby="reset-layout-confirm" className="space-y-3 rounded-lg border border-[var(--line)] p-4">
           <p id="reset-layout-confirm" className="text-sm">{t('resetLayoutPanel.putEveryButtonPinnedPage')}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={confirm} disabled={busy} className="min-h-11 rounded-lg bg-[var(--neg)] px-4 text-sm font-semibold text-[var(--on-neg)] disabled:opacity-50">{busy ? t('resetLayoutPanel.resetting') : t('resetLayoutPanel.resetLayout')}</button>
-            <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('brandingProfilesSettings.cancel')}</button>
+            <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="btn-tonal text-sm font-semibold">{t('brandingProfilesSettings.cancel')}</button>
           </div>
         </div>}
   </section>;

@@ -38,22 +38,22 @@ export default function PlaidConnectButton(props: { onSuccessSync?: () => void; 
   const [startedFor, setStartedFor] = useState<string | null>(null);
   const closed = useCallback(() => setStartedFor(null), []);
   const label = props.label || (props.bankId ? t('plaidConnectButton.reconnectBank') : t('plaidConnectButton.connectBank'));
-  if (startedFor !== scope || !workspaceId || !uid) return <ConnectButton label={label} onClick={() => setStartedFor(scope)} busy={!workspaceId || !uid} />;
+  if (startedFor !== scope || !workspaceId || !uid) return <ConnectButton label={label} onClick={() => setStartedFor(scope)} disabled={!workspaceId || !uid} />;
   // A Link handler belongs to the identity and workspace for which its token was requested.
   return <PlaidLauncher key={scope} {...props} workspaceId={workspaceId} uid={uid} label={label} onClosed={closed} />;
 }
 
-function ConnectButton({ label, onClick, busy = false }: { label: string; onClick: () => void; busy?: boolean }) {
+function ConnectButton({ label, onClick, disabled = false, busy = false, loadingText }: { label: string; onClick: () => void; disabled?: boolean; busy?: boolean; loadingText?: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={busy}
+      disabled={disabled || busy}
       aria-busy={busy || undefined}
       className="btn-tonal"
     >
       <Link2 size={14} aria-hidden="true" />
-      <span>{label}</span>
+      <span>{busy ? (loadingText || label) : label}</span>
     </button>
   );
 }
@@ -128,5 +128,5 @@ function PlaidLauncher({ onSuccessSync, bankId, label, onClosed, workspaceId, ui
   }, [linkError, isCurrent, onClosed]);
   useEffect(() => { if (ready) open(); }, [ready, open]);
 
-  return <ConnectButton label={label} onClick={() => { if (ready) open(); }} busy={!ready} />;
+  return <ConnectButton label={label} onClick={() => { if (ready) open(); }} busy={!ready} loadingText={financeWords.t('plaidConnectButton.connecting')} />;
 }

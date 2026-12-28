@@ -89,8 +89,8 @@ export default function WatchingPanel() {
         {watches && watches.length === 0 && <li className="py-2 text-[var(--muted)]">{words('watchingPanel.youNotWatchingAnything')}</li>}
         {(watches || []).map(w => (
           <li key={w.id} className="py-2 flex items-center justify-between gap-2">
-            <button type="button" onClick={() => openRecord({ type: w.record.type, id: w.record.id })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"><bdi>{w.record.label}</bdi></button>
-            <button type="button" onClick={() => void stop(w)} className="text-xs text-[var(--neg)] hover:underline">{words('watchingPanel.stopWatching')}<span className="sr-only"> {w.record.label}</span></button>
+            <button type="button" onClick={() => openRecord({ type: w.record.type, id: w.record.id })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"><bdi>{w.record.label}</bdi></button>
+            <button type="button" onClick={() => void stop(w)} className="text-xs text-[var(--neg)] link-affordance">{words('watchingPanel.stopWatching')}<span className="sr-only"> {w.record.label}</span></button>
           </li>
         ))}
       </ul>

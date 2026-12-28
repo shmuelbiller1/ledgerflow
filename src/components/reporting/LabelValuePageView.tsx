@@ -121,7 +121,7 @@ function RecordList({ title, empty, rows }: { title: string; empty: string; rows
       {rows.length === 0 ? <p className="text-sm text-[var(--muted)]">{empty}</p> : (
         <ul className="divide-y divide-[var(--line)] text-sm">
           {rows.map(r => (
-            <li key={r.key}><button type="button" className="w-full flex justify-between py-1.5 text-left hover:underline" onClick={r.open}>
+            <li key={r.key}><button type="button" className="w-full flex justify-between py-1.5 text-left link-affordance" onClick={r.open}>
               <span>{r.text}</span><span className="tabular-nums">{r.amount}</span>
             </button></li>
           ))}

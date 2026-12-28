@@ -42,6 +42,7 @@
   "setup.skip": "Skip setup",
   "setup.next": "Next",
   "setup.saving": "Saving…",
+  "setup.loading": "Loading…",
   "setup.chart.heading": "Chart of accounts",
   "setup.chart.existing": "This workspace has {count} accounts. Keep them, or pick ready-made lists to replace them (only possible before the first entry).",
   "setup.chart.legend": "Ready-made lists of accounts. Tick more than one and they become one list, without doubles.",

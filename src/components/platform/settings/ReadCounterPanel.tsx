@@ -14,7 +14,7 @@ export default function ReadCounterPanel() {
     <section aria-labelledby="reads-title" className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h2 id="reads-title" className="text-base font-black text-[var(--text)] uppercase tracking-tight">{t('readCounterPanel.rowsReadTab')}</h2>
-        <button type="button" onClick={resetReadCounts} className="text-xs font-semibold text-[var(--muted)] hover:underline">{t('readCounterPanel.startAgain')}</button>
+        <button type="button" onClick={resetReadCounts} className="text-xs font-semibold text-[var(--muted)] link-affordance">{t('readCounterPanel.startAgain')}</button>
       </div>
       <p className="text-xs text-[var(--muted)]">{t('readCounterPanel.rowsAllSinceTabOpened', { total })}</p>
       {rows.length > 0 && (

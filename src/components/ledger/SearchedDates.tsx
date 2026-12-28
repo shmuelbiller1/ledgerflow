@@ -10,7 +10,7 @@ export function SearchedDates({ searching, criteria, onChange }: { searching: bo
   return (
     <p className="flex flex-wrap items-center gap-x-3 px-4 text-sm text-[var(--muted)]">
       <span>{words('searchedDates.onlyBetween', { from: formatDate(criteria.startDate), to: formatDate(criteria.endDate) })}</span>
-      <button type="button" className="min-h-11 font-semibold text-[var(--brass-text)] hover:underline"
+      <button type="button" className="min-h-11 font-semibold text-[var(--brass-text)] link-affordance"
         onClick={() => onChange({ ...criteria, startDate: undefined, endDate: undefined })}>{words('searchedDates.allDates')}</button>
     </p>
   );

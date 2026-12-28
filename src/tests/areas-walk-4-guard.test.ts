@@ -25,14 +25,12 @@ const areaFiles = [
 /** Waiting controls in Settings and Access that still lack aria-busy. Only shrinks. */
 const WAITING_LEFTOVERS: Record<string, number> = {
   'src/components/platform/settings/AlertsSettings.tsx': 1,
-  'src/components/platform/settings/AllocationRulesSettings.tsx': 2,
   'src/components/platform/settings/BrandingProfilesSettings.tsx': 1,
   'src/components/platform/settings/BrandingSettings.tsx': 2,
   'src/components/platform/settings/ConnectionKeyCard.tsx': 2,
   'src/components/platform/settings/CorrectHomeCurrency.tsx': 2,
   'src/components/platform/settings/CustomFieldsSettings.tsx': 3,
   'src/components/platform/settings/CustomerGroupsSettings.tsx': 1,
-  'src/components/platform/settings/EntityProfileSettings.tsx': 1,
   'src/components/platform/settings/FactsSettings.tsx': 5,
   'src/components/platform/settings/IifListExport.tsx': 1,
   'src/components/platform/settings/MigrationTrialBalanceProof.tsx': 1,

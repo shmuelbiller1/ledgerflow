@@ -162,7 +162,7 @@ columns={[
                           </p>
                           {canWrite && (
                             <button type="button" onClick={() => void unmarkReview(account)()}
-                              className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
+                              className="text-xs font-semibold text-[var(--brass-text)] link-affordance">
                               {t('workpapersPanel.removeReview')}
                             </button>
                           )}

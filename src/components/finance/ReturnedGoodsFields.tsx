@@ -45,7 +45,7 @@ export default function ReturnedGoodsFields({ lines, value, onChange, currency, 
         ]}
       />
       {priceCents > 0 && (
-        <button type="button" onClick={() => onUsePrice(priceCents)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
+        <button type="button" onClick={() => onUsePrice(priceCents)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">
           {t('returnedGoodsFields.creditTheirPrice', { amount: formatCurrency(priceCents, currency) })}
         </button>
       )}

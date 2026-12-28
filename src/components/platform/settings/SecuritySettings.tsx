@@ -1,4 +1,6 @@
 import { readUnsavedCodesFlag, writeUnsavedCodesFlag } from '../../../lib/recoveryCodesReminder';
+import { commonWords } from '../../../locales/areas/common';
+
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { screenLazy as lazy } from '../../../lib/screenLazy';
@@ -279,7 +281,7 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
       {available && !setup && !codesPending && <>
         <ul className="space-y-3">{factors?.map(factor => <li key={factor.id} className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 break-words text-sm">{t(factor.status === 'verified' ? 'securitySettings.verified' : 'securitySettings.unfinishedSetup', { friendlyname: factor.friendly_name || t('securitySettings.authenticator') })}</span>
-          {factor.status === 'verified' ? <button type="button" disabled={busy} aria-busy={busy || undefined} className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} onClick={() => { setRemoving(factor); setCode(''); setError(''); setNotice(''); }}>{t('securitySettings.remove', { friendlyname: factor.friendly_name || t('securitySettings.authenticator2') })}</button> : <AsyncButton type="button" disabled={busy} variant="secondary" className={buttonClass} onClick={() => run('cancel', factor)}>{t('securitySettings.cancelUnfinishedSetup')}</AsyncButton>}
+          {factor.status === 'verified' ? <button type="button" disabled={busy} aria-busy={busy || undefined} className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} onClick={() => { setRemoving(factor); setCode(''); setError(''); setNotice(''); }} title={busy ? commonWords.t('loading') : undefined}>{t('securitySettings.remove', { friendlyname: factor.friendly_name || t('securitySettings.authenticator2') })}</button> : <AsyncButton type="button" disabled={busy} variant="secondary" className={buttonClass} onClick={() => run('cancel', factor)}>{t('securitySettings.cancelUnfinishedSetup')}</AsyncButton>}
         </li>)}</ul>
         <div className="flex flex-wrap gap-3">
           <button type="button" disabled={busy || factors === null} aria-busy={busy || undefined} className={`${buttonClass} px-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl`} onClick={() => run('add')}>{busy ? t('recoveryCodesPanel.working') : t('securitySettings.addAuthenticator')}</button>
@@ -297,7 +299,7 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
         <input ref={codeRef} id={`${id}-code`} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={9} value={code} readOnly={busy} onChange={e => setCode(totpDigits(e.target.value))} className="input-field min-h-11 w-full max-w-48 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
         <div className="flex flex-wrap gap-3">
           <AsyncButton type="button" disabled={busy || !/^\d{6}$/.test(code)} className={buttonClass} variant={secret ? 'primary' : 'danger'} onClick={() => run(secret ? 'verify' : 'remove')}>{secret ? t('securitySettings.verifyAdd') : t('securitySettings.verifyRemove')}</AsyncButton>
-          {secret ? <AsyncButton type="button" variant="secondary" className={buttonClass} disabled={busy} onClick={() => run('cancel')}>{t('securitySettings.cancelSetup')}</AsyncButton> : <button type="button" className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} disabled={busy} aria-busy={busy || undefined} onClick={() => { setRemoving(null); setCode(''); setError(''); statusRef.current?.focus(); }}>{t('securitySettings.cancelRemoval')}</button>}
+          {secret ? <AsyncButton type="button" variant="secondary" className={buttonClass} disabled={busy} onClick={() => run('cancel')}>{t('securitySettings.cancelSetup')}</AsyncButton> : <button type="button" className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} disabled={busy} aria-busy={busy || undefined} onClick={() => { setRemoving(null); setCode(''); setError(''); statusRef.current?.focus(); }} title={busy ? commonWords.t('loading') : undefined}>{t('securitySettings.cancelRemoval')}</button>}
         </div>
       </div>}
     </section>
