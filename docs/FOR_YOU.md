@@ -398,6 +398,7 @@ These are built with the default shown. Say so if you want one changed. The full
 - Unused AI credits do not roll over. No free trial. Each client's books pay for themselves. After a downgrade everyone keeps access, but no new invites.
 - 1 AI credit = $0.001 with a 20% markup.
 - Flo uses GPT-6 Luna (17 Dec). Its memory is off until a person turns it on.
+- Old chats with Flo are kept by default for 365 days, seen only by the person who wrote them, who can delete them or turn it off (28 Dec, not built yet: `docs/prompts/FLO-CHATS.md`). Flo using them for new answers stays off.
 
 **Security and access**
 - API keys cannot close a year, restate FX or change workspace settings. A repeat of the same request without a key within 10 minutes is not posted twice (#942).
