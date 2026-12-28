@@ -46,6 +46,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/hooks/useChartKind.ts', // chart-kind preference
   'src/lib/formDrafts.ts', // unsaved financial drafts (cleared on sign-out — handleLogout)
   'src/hooks/useOwnPages.ts', // a person's own report pages (report ids, periods, label ids) per person+workspace; never figures
+  'src/tests/helpers/ownPagesScreen.ts', // test set-up only: writes one made-up report page and clears the storage again
   'src/hooks/useListSavedFilters.ts', // saved list filters (names + filter values) per person+workspace+list
   'src/hooks/useLedgerData.ts', // per-session login marker in sessionStorage
   'src/hooks/useReportPreferencesSync.ts', // local report preferences per person

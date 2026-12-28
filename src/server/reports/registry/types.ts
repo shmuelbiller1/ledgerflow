@@ -62,6 +62,8 @@ export interface ReportColumnSpec {
 export interface ReportDrilldownTarget {
   kind: 'account' | 'transaction' | 'party' | 'document';
   targetId: string;
+  /** which record a `document` is, so the row opens that record */
+  recordType?: 'invoice' | 'bill' | 'creditNote' | 'vendorCredit';
   startDate?: string;
   endDate?: string;
 }

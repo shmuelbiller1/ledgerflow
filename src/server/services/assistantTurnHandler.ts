@@ -19,6 +19,7 @@
 import { learnedDifferences } from './rememberedDecisions';
 import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { assistantFacts, todayIn } from './assistantFacts';
+import { parseOwnPageOffer } from '../../lib/ownPages';
 import type express from 'express';
 import type { FunctionDeclaration } from '@google/genai';
 import { trimmedNonempty, z } from '../../lib/validation';
@@ -405,6 +406,8 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
 
     // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
+    // the last valid page Flo offers this turn; never saved here, the person presses Keep in the browser
+    let offeredPage: import('../../areas/reports/domain/personalPages/recipe').PageRecipe | null = null;
     // C04: what the figures this turn read cover (saved books or the draft, dates, basis), from the tools
     const figures: FigureScope[] = [];
     // FLO-Q: the cleaner uses this turn's own books (names, document numbers, amounts) to remove them from
@@ -552,6 +555,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
           if (twice !== undefined) return { error: `The tool refused this request. ${twice} is already normal money (its field ends in "Major"): do not divide it.` };
         }
         const { status, body } = await helpers.runReadTool(live, req, res, sandbox, name, name === 'ask_books' ? readArgs : safeArgs, passThrough, 'live-assistant');
+        if (name === 'offer_page' && status === 200) {
+          offeredPage = parseOwnPageOffer((body as { page?: unknown } | null)?.page);
+        }
         if (status !== 200) {
           const problem = readProblem(status === 400 ? body : null);
           return status === 400 && name === 'run_report' && !(body as { code?: unknown } | null)?.code ? { error: 'The report did not accept these parameters. Compare them with its description: names, dates as YYYY-MM-DD, nothing missing.' } : problem;
@@ -701,6 +707,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       // FLO-Q Phase 1/2: the link a rating needs. It is not a secret and names no book content.
       executionId,
       ...(recording ? { recording } : {}),
+      ...(metric.ok && offeredPage ? { ownPage: offeredPage } : {}),
       ...(askMemory ? { memoryOffer: { settings: { ...memory, enabled: true }, maxTokens: memoryCostRange(memory).maxTokens, retentionDays: MEMORY_RETENTION_DAYS } } : {}),
     });
     };

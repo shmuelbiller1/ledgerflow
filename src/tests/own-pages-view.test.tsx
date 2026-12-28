@@ -80,7 +80,7 @@ test('a link with a part that cannot be read says so and asks nothing', () => {
 
 test('a page from a newer version is shown for reading only and is kept when another page is saved', async () => {
   books();
-  const future = { version: 3, name: 'From the future', bricks: [{ id: 'x1', kind: 'sheet' }] };
+  const future = { version: 4, name: 'From the future', bricks: [{ id: 'x1', kind: 'sheet' }] };
   const key = `ledgerflow:own-pages:v2:${JSON.stringify(['test-user', 'component-workspace'])}`;
   localStorage.setItem(key, JSON.stringify({ version: 2, pages: [future] }));
   render(<OwnPagesView />);
