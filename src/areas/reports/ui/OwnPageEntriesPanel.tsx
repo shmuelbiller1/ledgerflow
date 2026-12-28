@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { runCommand } from '../../../lib/runCommand';
+import { runOwnPageReport } from './guestReport';
 import { formatDate, workspaceToday } from '../../../lib/utils';
 import { entriesRequests, figureAccounts, type OwnPagePart } from '../../../lib/ownPages';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
@@ -31,7 +31,7 @@ export function OwnPageEntriesPanel({ part, accountId, workspaceId, fiscalStart,
   const [result, setResult] = useState<{ key: string; output?: ReportOutput; error?: string } | null>(null);
   useEffect(() => {
     let live = true;
-    Promise.all(requests.map(request => runCommand<ReportOutput>({ path: request.path })))
+    Promise.all(requests.map(request => runOwnPageReport(request.path)))
       .then(outputs => {
         if (!live) return;
         if (!outputs.length) { setResult({ key, output: undefined }); return; }

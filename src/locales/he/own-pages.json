@@ -37,5 +37,7 @@
   "entriesNow": "התקופה הזאת",
   "entriesFromTo": "תנועות מ-{start} עד {end}",
   "entriesThrough": "תנועות עד {date}",
-  "offerOtherBooks": "העמוד הזה נוצר ב{name}. פתחו את הספרים האלה כדי לשמור אותו."
+  "offerOtherBooks": "העמוד הזה נוצר ב{name}. פתחו את הספרים האלה כדי לשמור אותו.",
+  "guestOfferHelp": "ספרי הדוגמה עובדים כאן בלי חשבון. Flo יכולה להראות עמוד דוגמה קבוע לניסיון.",
+  "guestOfferTry": "נסו הצעה לדוגמה"
 }

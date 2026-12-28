@@ -37,5 +37,7 @@
   "entriesNow": "Este periodo",
   "entriesFromTo": "Movimientos del {start} al {end}",
   "entriesThrough": "Movimientos hasta el {date}",
-  "offerOtherBooks": "Esta página se hizo en {name}. Abra esos libros para guardarla."
+  "offerOtherBooks": "Esta página se hizo en {name}. Abra esos libros para guardarla.",
+  "guestOfferHelp": "Estos libros de ejemplo funcionan aquí sin cuenta. Flo puede mostrar una página de ejemplo fija para probar.",
+  "guestOfferTry": "Probar una oferta de ejemplo"
 }

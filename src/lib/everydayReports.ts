@@ -11,3 +11,5 @@ export function paymentPeriodByInvoiceDate(invoices: Invoice[], period: CustomRe
   if (!validCustomReportPeriod(period)) throw new Error(reportWords.t('everydayReports.chooseValidReportPeriod'));
   return invoicePaymentPoints(invoices.filter(invoice=>(invoice.date||'')>=period.startDate&&(invoice.date||'').slice(0,10)<=period.endDate), baseCurrency);
 }
+
+export { executeRegisteredReport } from '../server/reports/reportCoverage';

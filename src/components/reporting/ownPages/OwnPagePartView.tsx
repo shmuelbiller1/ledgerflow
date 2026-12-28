@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useUIStore } from '../../../stores/useUIStore';
-import { runCommand } from '../../../lib/runCommand';
+import { runOwnPageReport } from '../../../areas/reports/ui/guestReport';
 import { formatDate, workspaceToday } from '../../../lib/utils';
 import { brickProblem, checkBrick, compareOutputs, OWN_PAGE_REPORTS, partRequests, type OwnPagePart } from '../../../lib/ownPages';
 import { filterOfText, labelFilterScreenWords } from '../../../lib/labelFilterRows';
@@ -37,7 +37,7 @@ export function OwnPagePartView({ part, workspaceId, onDrilldown }: { part: OwnP
   useEffect(() => {
     if (blocked) return;
     let live = true;
-    Promise.all([runCommand<ReportOutput>({ path: now }), earlier ? runCommand<ReportOutput>({ path: earlier }) : null])
+    Promise.all([runOwnPageReport(now), earlier ? runOwnPageReport(earlier) : null])
       .then(([current, before]) => { if (live) setResult({ key, now: current, earlier: before }); })
       .catch((err: unknown) => { if (live) setResult({ key, error: err instanceof Error ? err.message : reportingWords.t('registeredReportExplorer.reportCouldNotBeLoaded') }); });
     return () => { live = false; };

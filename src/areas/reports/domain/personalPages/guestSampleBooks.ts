@@ -1,0 +1,228 @@
+/**
+ * Made-up books for guest mode, used by My pages and the sample picker. Everything is deterministic and stays in the
+ * guest's browser; nothing here goes into a real workspace.
+ */
+import type { Bill, ChartAccount, Customer, DimensionNode, Invoice, Transaction, Vendor } from '../../../../types';
+import { guestRows, guestSession, guestTableNames, SAMPLE_WORKSPACE_ID, writeGuestBatch, type GuestOperation } from '../../../../lib/db/guestDatabase';
+import { publishGuestCompany } from '../../../../lib/guestCompany';
+import { getLocalDateISO } from '../../../../lib/calendarDate';
+import { fiveShopsBooks } from './fiveShops';
+
+export type GuestSampleBook = 'simple' | 'five-shops' | 'complex' | 'empty';
+export interface GuestSampleBookData {
+  name: string;
+  currency: string;
+  tables: Record<string, Array<Record<string, unknown>>>;
+  dimensions: Array<{ id: string; name: string; role: string }>;
+}
+
+const UID = 'owner-sample';
+const monthOf = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`;
+
+function account(id: string, code: string, name: string, type: string, subtype?: string): ChartAccount {
+  return { id, uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, code, name, type, subtype, balanceCents: 0, currency: 'USD' } as unknown as ChartAccount;
+}
+
+function tx(id: string, date: string, description: string, currency: string, lines: Array<{ accountId: string; amountCents: number; dimensions?: Record<string, string>; splitAllocations?: Array<{ dimensions: Record<string, string>; weight: number }>; description?: string }>, exchangeRate = 1, metadata?: Record<string, unknown>): Transaction {
+  const total = lines.reduce((sum, line) => sum + (line.amountCents > 0 ? line.amountCents : 0), 0);
+  return {
+    id, uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, date, description, status: 'posted', type: 'journal', currency,
+    exchangeRate, totalAmountCents: total, ...(metadata ? { metadata } : {}),
+    lines: lines.map((line, index) => ({
+      id: `${id}-L${index + 1}`, accountId: line.accountId, amountCents: line.amountCents,
+      baseAmountCents: Math.sign(line.amountCents) * Math.round(Math.abs(line.amountCents) * exchangeRate), debitCents: line.amountCents > 0 ? line.amountCents : 0,
+      creditCents: line.amountCents < 0 ? -line.amountCents : 0,
+      ...(line.dimensions ? { dimensions: line.dimensions } : {}),
+      ...(line.splitAllocations ? { splitAllocations: line.splitAllocations } : {}),
+      ...(line.description ? { description: line.description } : {}),
+    })),
+  } as unknown as Transaction;
+}
+
+function simpleBook(): GuestSampleBookData {
+  const accounts = [
+    account('simple-bank', '1000', 'Bank', 'asset', 'bank'),
+    account('simple-equity', '3200', 'Opening balance equity', 'equity', 'equity'),
+    account('simple-income', '4000', 'Consulting income', 'income', 'sales'),
+    account('simple-expense', '5000', 'Office costs', 'expense', 'operating-expenses'),
+  ];
+  const transactions = [
+    tx('simple-1', '2026-01-01', 'Opening bank balance', 'USD', [
+      { accountId: 'simple-bank', amountCents: 800_000 }, { accountId: 'simple-equity', amountCents: -800_000 },
+    ]),
+    tx('simple-2', '2026-02-12', 'Client payment', 'USD', [
+      { accountId: 'simple-bank', amountCents: 250_000 }, { accountId: 'simple-income', amountCents: -250_000 },
+    ]),
+    tx('simple-3', '2026-03-18', 'Office costs', 'USD', [
+      { accountId: 'simple-expense', amountCents: 45_000 }, { accountId: 'simple-bank', amountCents: -45_000 },
+    ]),
+    tx('simple-4', '2026-09-09', 'Client payment', 'USD', [
+      { accountId: 'simple-bank', amountCents: 180_000 }, { accountId: 'simple-income', amountCents: -180_000 },
+    ]),
+  ];
+  return {
+    name: 'Simple sample business', currency: 'USD', dimensions: [],
+    tables: {
+      chartAccounts: accounts as unknown as Array<Record<string, unknown>>, transactions: transactions as unknown as Array<Record<string, unknown>>,
+      customers: [{ id: 'simple-customer', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, name: 'Sample Client', status: 'active' }],
+      vendors: [{ id: 'simple-vendor', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, name: 'Sample Supplier', status: 'active' }],
+      invoices: [{ id: 'simple-invoice', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, number: 'S-001', customerId: 'simple-customer', customerName: 'Sample Client', date: '2026-02-10', dueDate: '2026-03-12', status: 'paid', amountCents: 250_000, amountPaidCents: 250_000, currency: 'USD', items: [] } as unknown as Record<string, unknown>],
+      bills: [], payments: [], paymentAllocations: [], dimensionNodes: [], projects: [],
+    },
+  };
+}
+
+/** The five-shops book is the same made-up test data used by the five-shops page tests of part 2. */
+function fiveShopsBook(): GuestSampleBookData {
+  const shops = fiveShopsBooks('USD', SAMPLE_WORKSPACE_ID);
+  const mine = <T extends Record<string, unknown>>(row: T) => ({ ...row, uid: UID, workspaceId: SAMPLE_WORKSPACE_ID });
+  return {
+    name: 'Five shops sample business', currency: 'USD',
+    dimensions: [{ id: 'location', name: 'Location', role: 'informational' }],
+    tables: {
+      chartAccounts: shops.accounts.map(account => mine(account as unknown as Record<string, unknown>)),
+      transactions: shops.transactions.map(txRow => ({ ...mine(txRow as unknown as Record<string, unknown>), type: 'journal' })),
+      dimensionNodes: shops.dimensionNodes.map(node => mine(node as unknown as Record<string, unknown>)),
+      customers: [],
+      vendors: shops.vendors.map(vendor => mine(vendor as unknown as Record<string, unknown>)),
+      bills: shops.bills.map(bill => mine(bill as unknown as Record<string, unknown>)),
+      invoices: [], payments: [], paymentAllocations: [], projects: [],
+    },
+  };
+}
+
+function complexBook(): GuestSampleBookData {
+  const accounts = [
+    account('cx-bank', '1000', 'Operating bank', 'asset', 'bank'),
+    account('cx-bank-eur', '1010', 'Euro bank', 'asset', 'bank'),
+    account('cx-income', '4000', 'Consulting income', 'income', 'sales'),
+    account('cx-rent', '5100', 'Rent', 'expense', 'rent'),
+    account('cx-costs', '5200', 'Project costs', 'expense', 'costs'),
+    account('cx-wages', '5300', 'Wages', 'expense', 'wages'),
+  ];
+  const dimensionNodes: DimensionNode[] = [
+    ...['north', 'south', 'east'].map(id => ({ id, dimensionId: 'region', description: `${id[0].toUpperCase()}${id.slice(1)} Region`, status: 'active' } as DimensionNode)),
+    ...['sales', 'delivery', 'admin'].map(id => ({ id, dimensionId: 'department', description: `${id[0].toUpperCase()}${id.slice(1)}`, status: 'active' } as DimensionNode)),
+    ...['alpha', 'beta', 'gamma'].map(id => ({ id, dimensionId: 'project', description: `Project ${id[0].toUpperCase()}${id.slice(1)}`, status: 'active' } as DimensionNode)),
+  ];
+  const regions = ['north', 'south', 'east'];
+  const departments = ['sales', 'delivery', 'admin'];
+  const projects = ['alpha', 'beta', 'gamma'];
+  const transactions: Transaction[] = [];
+  let seq = 0;
+  for (const year of [2025, 2026]) {
+    for (let month = 1; month <= 12; month++) {
+      const days = year === 2026 && month === 12 ? 20 : 28;
+      for (let day = 1; day <= days; day++) {
+        for (let n = 0; n < 8; n++) {
+          seq += 1;
+          const date = `${monthOf(year, month)}-${String(day).padStart(2, '0')}`;
+          const region = regions[(day + n) % regions.length];
+          const project = projects[(day + n) % projects.length];
+          const department = departments[(day + n) % departments.length];
+          const amount = 12_000 + ((seq * 977) % 35_000);
+          if (n % 5 === 4) {
+            transactions.push(tx(`cx-${seq}`, date, `Euro consulting ${seq}`, 'EUR', [
+              { accountId: 'cx-bank-eur', amountCents: amount },
+              { accountId: 'cx-income', amountCents: -amount, dimensions: { region, department, project } },
+            ], 1.1, { type: 'actual' }));
+          } else if (n % 4 === 3) {
+            transactions.push(tx(`cx-${seq}`, date, `Shared project costs ${seq}`, 'USD', [
+              { accountId: 'cx-costs', amountCents: amount, dimensions: { region, department, project },
+                splitAllocations: [
+                  { dimensions: { region, department: departments[(departments.indexOf(department) + 1) % 3], project }, weight: 0.6 },
+                  { dimensions: { region, department: departments[(departments.indexOf(department) + 2) % 3], project: projects[(projects.indexOf(project) + 1) % 3] }, weight: 0.4 },
+                ] },
+              { accountId: 'cx-bank', amountCents: -amount },
+            ], 1, { type: 'actual' }));
+          } else {
+            const cost = Math.round(amount * 0.35);
+            transactions.push(tx(`cx-${seq}`, date, `Consulting receipt ${seq}`, 'USD', [
+              { accountId: 'cx-bank', amountCents: amount },
+              { accountId: 'cx-income', amountCents: -amount, dimensions: { region, department, project } },
+            ], 1, { type: 'actual' }));
+            seq += 1;
+            transactions.push(tx(`cx-${seq}`, date, `Project cost ${seq}`, 'USD', [
+              { accountId: 'cx-costs', amountCents: cost, dimensions: { region, department, project } },
+              { accountId: 'cx-bank', amountCents: -cost },
+            ], 1, { type: 'actual' }));
+          }
+          if (transactions.length >= 5200) break;
+        }
+        if (transactions.length >= 5200) break;
+      }
+      if (transactions.length >= 5200) break;
+    }
+    if (transactions.length >= 5200) break;
+  }
+  while (transactions.length < 5000) {
+    seq += 1;
+    const date = `2026-11-${String((seq % 28) + 1).padStart(2, '0')}`;
+    const amount = 10_000 + (seq % 9_000);
+    transactions.push(tx(`cx-extra-${seq}`, date, `Additional receipt ${seq}`, 'USD', [
+      { accountId: 'cx-bank', amountCents: amount }, { accountId: 'cx-income', amountCents: -amount, dimensions: { region: 'north', department: 'sales', project: 'alpha' } },
+    ]));
+  }
+  const customers: Customer[] = ['Cedar Client', 'Dune Client', 'Elm Client'].map((name, i) => ({ id: `cx-customer-${i + 1}`, uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, name, status: 'active' } as unknown as Customer));
+  const vendors: Vendor[] = ['Cedar Supplier', 'Dune Supplier', 'Elm Supplier'].map((name, i) => ({ id: `cx-vendor-${i + 1}`, uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, name, status: 'active' } as unknown as Vendor));
+  const invoices: Invoice[] = [
+    { id: 'cx-inv-1', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, number: 'CX-001', customerId: customers[0].id, customerName: customers[0].name, date: '2026-02-01', dueDate: '2026-03-01', status: 'paid', amountCents: 220_000, amountPaidCents: 220_000, currency: 'USD', items: [] },
+    { id: 'cx-inv-2', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, number: 'CX-002', customerId: customers[1].id, customerName: customers[1].name, date: '2026-06-01', dueDate: '2026-07-01', status: 'partially_paid', amountCents: 180_000, amountPaidCents: 90_000, currency: 'USD', items: [] },
+    { id: 'cx-inv-3', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, number: 'CX-003', customerId: customers[2].id, customerName: customers[2].name, date: '2026-10-01', dueDate: '2026-11-01', status: 'sent', amountCents: 150_000, amountPaidCents: 0, currency: 'USD', items: [] },
+  ] as unknown as Invoice[];
+  const bills = [
+    { id: 'cx-bill-1', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, vendorId: vendors[0].id, vendorName: vendors[0].name, number: 'CB-001', date: '2026-02-15', dueDate: '2026-03-15', status: 'paid', currency: 'USD', exchangeRate: 1, amountCents: 90_000, taxAmountCents: 0, amountPaidCents: 90_000, settledByRecordsCents: 0 },
+    { id: 'cx-bill-2', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, vendorId: vendors[1].id, vendorName: vendors[1].name, number: 'CB-002', date: '2026-05-15', dueDate: '2026-06-15', status: 'partially_paid', currency: 'USD', exchangeRate: 1, amountCents: 120_000, taxAmountCents: 0, amountPaidCents: 50_000, settledByRecordsCents: 0 },
+    { id: 'cx-bill-3', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, vendorId: vendors[2].id, vendorName: vendors[2].name, number: 'CB-003', date: '2026-10-15', dueDate: '2026-11-15', status: 'unpaid', currency: 'USD', exchangeRate: 1, amountCents: 75_000, taxAmountCents: 0, amountPaidCents: 0, settledByRecordsCents: 0 },
+  ] as unknown as Bill[];
+  return {
+    name: 'Complex sample business', currency: 'USD',
+    dimensions: [
+      { id: 'region', name: 'Region', role: 'informational' },
+      { id: 'department', name: 'Department', role: 'informational' },
+      { id: 'project', name: 'Project', role: 'informational' },
+    ],
+    tables: {
+      chartAccounts: accounts as unknown as Array<Record<string, unknown>>, transactions: transactions as unknown as Array<Record<string, unknown>>,
+      dimensionNodes: dimensionNodes as unknown as Array<Record<string, unknown>>,
+      customers: customers as unknown as Array<Record<string, unknown>>, vendors: vendors as unknown as Array<Record<string, unknown>>,
+      invoices: invoices as unknown as Array<Record<string, unknown>>, bills: bills as unknown as Array<Record<string, unknown>>,
+      payments: [], paymentAllocations: [], projects: [],
+    },
+  };
+}
+
+function emptyBook(): GuestSampleBookData {
+  return { name: 'Empty sample books', currency: 'USD', dimensions: [], tables: { chartAccounts: [], transactions: [], dimensionNodes: [], customers: [], vendors: [], invoices: [], bills: [], payments: [], paymentAllocations: [], projects: [] } };
+}
+
+export function buildGuestSampleBook(kind: GuestSampleBook): GuestSampleBookData {
+  if (kind === 'simple') return simpleBook();
+  if (kind === 'five-shops') return fiveShopsBook();
+  if (kind === 'complex') return complexBook();
+  return emptyBook();
+}
+
+/** Replace the guest books with one made-up sample book; only the guest copy changes. */
+export function loadGuestSampleBook(kind: GuestSampleBook): GuestSampleBookData {
+  const book = buildGuestSampleBook(kind);
+  const session = guestSession();
+  if (!session) throw new Error('The sample books are not open.');
+  const oldWorkspace = guestRows('workspaces').find(row => row.id === SAMPLE_WORKSPACE_ID)?.data || {};
+  const operations: GuestOperation[] = guestTableNames(session).filter(table => table !== 'workspaces')
+    .flatMap(table => guestRows(table).map(row => ({ op: 'delete' as const, table, id: row.id })));
+  for (const [table, rows] of Object.entries(book.tables)) {
+    for (const row of rows) {
+      const id = String(row.id);
+      operations.push({ op: 'set' as const, table, id, data: { ...row, workspaceId: SAMPLE_WORKSPACE_ID } });
+    }
+  }
+  const created = getLocalDateISO();
+  operations.push({ op: 'set', table: 'workspaces', id: SAMPLE_WORKSPACE_ID, data: {
+    ...oldWorkspace, id: SAMPLE_WORKSPACE_ID, uid: UID, workspaceId: SAMPLE_WORKSPACE_ID,
+    name: book.name, currency: book.currency, defaultCurrency: book.currency, dimensions: book.dimensions, taxProfiles: {}, createdAt: created,
+  } });
+  writeGuestBatch(operations, session);
+  publishGuestCompany();
+  return book;
+}
