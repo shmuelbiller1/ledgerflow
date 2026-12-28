@@ -7,3 +7,4 @@ export {
   listProposalsInput, previewProposalInput, rememberedChoicesInput, lookupUsSalesTaxInput, planMyDayInput,
   findCommandInput, accountMergePreviewInput, reportSchedulePreviewInput,
 } from './agentOperations';
+export { offerPageInput } from '../../areas/reports/domain/personalPages/offer';

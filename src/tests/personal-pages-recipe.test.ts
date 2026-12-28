@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  brickProblem, checkBrick, checkRecipe, MAX_OWN_PAGES, MAX_PAGE_PARTS, OWN_PAGE_REPORTS, pageIdFor, parseRecipeStore,
-  parseOwnPages, RECIPE_LAYERS, RECIPE_VERSION, recipeFromLink, recipeFromOwnPage, recipeProblems, recipeToOwnPage,
-  serializeRecipeStore, withRecipe, type PageRecipe, type RecipeBrick, type RecipeChoice,
+  accountFamily, brickPartWithChoices, brickProblem, checkBrick, checkChoice, checkRecipe, choiceLabelConflict, entriesRequest,
+  entriesRequests, LABEL_ALL_VALUE, labelChoiceProblem, labelChoiceValues, MAX_OWN_PAGES, MAX_PAGE_PARTS, OWN_PAGE_REPORTS,
+  pageIdFor, parseRecipeStore, parseOwnPages, RECIPE_LAYERS, RECIPE_VERSION, RECIPE_VERSION_WITH_CHOICE_SETS,
+  recipeFromLink, recipeFromOwnPage, recipeProblems, recipeToOwnPage, serializeRecipeStore, withRecipe,
+  type PageRecipe, type RecipeBrick, type RecipeChoice,
 } from '../lib/ownPages';
 
 const brick = (over: Partial<RecipeBrick> = {}): RecipeBrick => ({
@@ -96,7 +98,7 @@ test('the form holds named choices, the four layers and what depends on what, wi
 });
 
 test('a page from a newer version opens for reading only and is kept byte for byte, never emptied or overwritten', () => {
-  const future = { version: 3, name: 'Future page', layer: 'person', bricks: [{ id: 'n1', kind: 'sheet', columns: ['a'] }], choices: [], note: 'from a later version' };
+  const future = { version: 4, name: 'Future page', layer: 'person', bricks: [{ id: 'n1', kind: 'sheet', columns: ['a'] }], choices: [], note: 'from a later version' };
   const stored = JSON.stringify({ version: RECIPE_VERSION, pages: [future, recipe()] });
   const opened = parseRecipeStore(stored);
   assert.deepEqual(opened.recipes.map(r => r.name), ['Morning']);
@@ -117,7 +119,7 @@ test('a page from a newer version opens for reading only and is kept byte for by
 });
 
 test('a page keeps as many as fit, each name once, and all newer pages beside them', () => {
-  let raw = JSON.stringify({ version: RECIPE_VERSION, pages: [{ version: 3, name: 'Later', raw: true }] });
+  let raw = JSON.stringify({ version: RECIPE_VERSION, pages: [{ version: 4, name: 'Later', raw: true }] });
   for (let i = 0; i < MAX_OWN_PAGES; i++) {
     const result = withRecipe(raw, recipe({ id: `page-${i}`, name: `Page ${i}`, bricks: [brick({ id: `r${i % 8 + 1}` })] }));
     assert.ok('text' in result);
@@ -162,4 +164,140 @@ test('the outside link reads into the same recipe, at most 8 parts, and old page
   // old recipe and new recipe give the same parts
   const old = recipeFromOwnPage({ name: 'Linked', parts: [{ report: 'profit-and-loss', period: 'this-month', compare: 'none', labels: 'p0' }] });
   assert.deepEqual(recipeToOwnPage(old), { name: 'Linked', parts: [{ report: 'profit-and-loss', period: 'this-month', compare: 'none', labels: 'p0' }] });
+});
+
+
+const houseChoice: RecipeChoice = { id: 'house', name: 'House', values: [], value: 'alder', sets: 'label', label: 'property' };
+
+test('version: a page with sets is version 3, a page without sets stays version 2, and the older reader keeps version 3 aside', () => {
+  const plain = recipe();
+  assert.equal(plain.version, 2);
+  const checkedPlain = checkRecipe(plain);
+  assert.equal(checkedPlain?.version, 2);
+  // a version 2 page may not carry a sets choice, and a version 3 page may not lack one
+  assert.equal(checkRecipe({ ...plain, version: 3 }), null);
+  assert.equal(checkRecipe({ ...plain, version: 2, choices: [houseChoice], bricks: [brick({ listensTo: ['house'] })] }), null);
+  const checkedSet = checkRecipe({ ...plain, id: 'page-set', name: 'Set', version: 3, choices: [houseChoice], bricks: [brick({ listensTo: ['house'] })] });
+  assert.equal(checkedSet?.version, RECIPE_VERSION_WITH_CHOICE_SETS);
+  assert.equal(checkRecipe({ ...checkedSet, version: undefined })?.version, 3, 'the version follows the choices, never the saved label');
+
+  const text = serializeRecipeStore({ recipes: [checkedPlain!, checkedSet!], newer: [] });
+  const outer = JSON.parse(text) as { version: number; pages: Array<Record<string, unknown>> };
+  assert.equal(outer.version, RECIPE_VERSION, 'the outer store stays version 2 for the live reader');
+  assert.equal(outer.pages[0].version, undefined, 'a page without sets stays version 2');
+  assert.equal(outer.pages[1].version, 3, 'a page with sets says version 3 in the stored row');
+  assert.equal(outer.pages[1].choices && (outer.pages[1].choices as Array<Record<string, unknown>>)[0].values, undefined, 'a label choice has no fixed values list');
+
+  const read = parseRecipeStore(text);
+  assert.deepEqual(read.recipes.map(r => [r.name, r.version]), [['Morning', 2], ['Set', 3]]);
+  assert.equal(read.newer.length, 0, 'this program opens its own version 3 pages');
+
+  // the reader from #2007 reads only item version 2 as its own and keeps item version 3 byte for byte as newer
+  const oldReader = (raw: string) => {
+    const parsed = JSON.parse(raw) as { pages: Array<Record<string, unknown>> };
+    const mine: unknown[] = [];
+    const newer: unknown[] = [];
+    for (const item of parsed.pages) {
+      const v = item.version;
+      if (v === undefined || v === 2) { if (checkRecipe(item)) mine.push(item); }
+      else if (typeof v === 'number' && v > 2) newer.push(item);
+    }
+    return { mine, newer };
+  };
+  const old = oldReader(text);
+  assert.deepEqual(old.mine.map(item => (item as { name: string }).name), ['Morning']);
+  assert.equal(old.newer.length, 1);
+  assert.deepEqual(old.newer[0], outer.pages[1], 'the older program keeps the version 3 page exactly');
+});
+
+test('label choices: values come from the books each time, a renamed value stays chosen, and a deleted one never means all', () => {
+  const dims = [{ id: 'property' }];
+  const nodes = ['alder', 'birch', 'cedar'].map(id => ({ id, dimensionId: 'property', description: id[0].toUpperCase() + id.slice(1), status: 'active' }));
+  nodes.push({ id: 'hidden', dimensionId: 'property', description: 'Hidden', status: 'archived' });
+  assert.deepEqual(labelChoiceValues('property', dims, nodes).values.map(v => v.id), ['alder', 'birch', 'cedar']);
+  const six = [...nodes, { id: 'fir', dimensionId: 'property', description: 'Fir House', status: 'active' }];
+  assert.ok(labelChoiceValues('property', dims, six).values.some(v => v.id === 'fir'), 'a sixth house appears without changing the page');
+  // renamed value: the id stays chosen, the new name is shown
+  const renamed = nodes.map(node => (node.id === 'alder' ? { ...node, description: 'Alder Manor' } : node));
+  assert.equal(labelChoiceValues('property', dims, renamed).values.find(v => v.id === 'alder')?.name, 'Alder Manor');
+  assert.equal(labelChoiceProblem(houseChoice, dims, renamed, { house: 'alder' }), null);
+  // deleted value or deleted label: said, never turned into all
+  assert.equal(labelChoiceProblem(houseChoice, dims, nodes.filter(node => node.id !== 'alder')), 'missing-value');
+  assert.equal(labelChoiceProblem(houseChoice, [], nodes), 'unknown-label');
+  assert.equal(brickPartWithChoices(brick({ labels: 'project=P1', listensTo: ['house'] }), [houseChoice], { house: LABEL_ALL_VALUE })?.labels, 'project=P1', 'All adds no clause and keeps the brick');
+  // a label choice has no fixed values list in the schema
+  assert.equal(checkChoice({ id: 'house', name: 'House', values: ['alder'], value: 'alder', sets: 'label', label: 'property' }), null);
+  assert.ok(checkChoice({ id: 'house', name: 'House', value: 'alder', sets: 'label', label: 'property' }));
+});
+
+test('a label choice narrows the brick own clause and never widens it; when nothing fits it says so', () => {
+  const narrowed = brick({ labels: 'property=alder|birch', listensTo: ['house'] });
+  assert.equal(brickPartWithChoices(narrowed, [houseChoice], { house: 'alder' })?.labels, 'property=alder');
+  assert.equal(brickPartWithChoices(narrowed, [houseChoice], { house: 'birch' })?.labels, 'property=birch');
+  const cedar = brickPartWithChoices(narrowed, [houseChoice], { house: 'cedar' });
+  assert.equal(cedar, null, 'house C is outside the brick clause A or B, so nothing is shown');
+  assert.equal(choiceLabelConflict(narrowed, [houseChoice], { house: 'cedar' }), true);
+  assert.equal(choiceLabelConflict(narrowed, [houseChoice], { house: 'alder' }), false);
+  assert.equal(brickPartWithChoices(narrowed, [houseChoice], { house: LABEL_ALL_VALUE })?.labels, 'property=alder|birch');
+  // a clause on another label stays
+  assert.equal(brickPartWithChoices(brick({ labels: 'project=P1', listensTo: ['house'] }), [houseChoice], { house: 'alder' })?.labels, 'project=P1;property=alder');
+  // an exclusion is kept too
+  const excluded = brick({ labels: 'property!=alder', listensTo: ['house'] });
+  assert.equal(brickPartWithChoices(excluded, [houseChoice], { house: 'alder' }), null);
+  assert.equal(brickPartWithChoices(excluded, [houseChoice], { house: 'birch' })?.labels, 'property=birch');
+});
+
+test('a label choice beneath a left-out value is refused, using the tree of values', () => {
+  const nodes = [
+    { id: 'alder', dimensionId: 'property', description: 'Alder' },
+    { id: 'child-of-alder', dimensionId: 'property', description: 'Child', parentId: 'alder' },
+    { id: 'grandchild-of-alder', dimensionId: 'property', description: 'Grandchild', parentId: 'child-of-alder' },
+    { id: 'birch', dimensionId: 'property', description: 'Birch' },
+  ];
+  const excludedBeneath = brick({ labels: 'property!=alder*', listensTo: ['house'] });
+  assert.equal(brickPartWithChoices(excludedBeneath, [houseChoice], { house: 'child-of-alder' }, nodes), null, 'a child of a left-out value is left out');
+  assert.equal(brickPartWithChoices(excludedBeneath, [houseChoice], { house: 'grandchild-of-alder' }, nodes), null, 'a grandchild of a left-out value is left out');
+  assert.equal(choiceLabelConflict(excludedBeneath, [houseChoice], { house: 'child-of-alder' }, nodes), true);
+  assert.equal(choiceLabelConflict(excludedBeneath, [houseChoice], { house: 'grandchild-of-alder' }, nodes), true);
+  assert.equal(brickPartWithChoices(excludedBeneath, [houseChoice], { house: 'birch' }, nodes)?.labels, 'property=birch', 'another branch stays');
+  assert.equal(brickPartWithChoices(excludedBeneath, [houseChoice], { house: 'birch' }), null, 'without the tree it is not certain, so it does not fit');
+  // an include clause with * accepts the descendants the tree confirms, and only those
+  const includedBeneath = brick({ labels: 'property=alder*', listensTo: ['house'] });
+  assert.equal(brickPartWithChoices(includedBeneath, [houseChoice], { house: 'child-of-alder' }, nodes)?.labels, 'property=child-of-alder');
+  assert.equal(brickPartWithChoices(includedBeneath, [houseChoice], { house: 'grandchild-of-alder' }, nodes)?.labels, 'property=grandchild-of-alder');
+  assert.equal(brickPartWithChoices(includedBeneath, [houseChoice], { house: 'birch' }, nodes), null);
+  assert.equal(brickPartWithChoices(includedBeneath, [houseChoice], { house: 'unknown' }, nodes), null, 'a value the tree does not have is not certain');
+});
+
+test('entries requests cover parent accounts, the comparison period, cash basis and an as-of cut-off with no start date', () => {
+  const accounts = [{ id: 'parent' }, { id: 'child', parentId: 'parent' }, { id: 'grand', parentId: 'child' }, { id: 'other' }];
+  assert.deepEqual(accountFamily(accounts, 'parent'), ['parent', 'child', 'grand']);
+  const part = { report: 'profit-and-loss', period: 'this-year' as const, compare: 'lastYear' as const, labels: 'property=alder', basis: 'cash' as const };
+  const requests = entriesRequests(part, ['child'], 'w1', '2026-12-27');
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].which, 'now');
+  assert.equal(requests[1].which, 'earlier');
+  const now = new URL(requests[0].path, 'https://x.test').searchParams;
+  assert.equal(now.get('accountId'), 'child');
+  assert.equal(now.get('startDate'), '2026-01-01');
+  assert.equal(now.get('endDate'), '2026-12-31');
+  assert.equal(now.get('basis'), 'cash');
+  assert.equal(now.get('labels'), 'property=alder');
+  assert.equal(new URL(requests[1].path, 'https://x.test').searchParams.get('startDate'), '2025-01-01');
+  // a report at a date sends no startDate and its heading has none either
+  const asOf = { report: 'balance-sheet', period: 'this-year' as const, compare: 'none' as const, labels: '' };
+  const single = entriesRequest(asOf, 'parent', 'w1', '2026-12-27');
+  assert.deepEqual(single.period, { endDate: '2026-12-31' });
+  assert.equal(new URL(single.path, 'https://x.test').searchParams.get('startDate'), null);
+  assert.equal(entriesRequests(asOf, ['parent'], 'w1', '2026-12-27').length, 1);
+});
+
+test('checkChoice checks a label id against the real labels of these books, including a label a person made', () => {
+  const customId = 'owner-made-label-with-more-than-thirty-two-characters';
+  const context = { labelIds: ['property', customId], labelValues: { [customId]: ['unit-a', 'unit-b'] } };
+  const custom = { id: 'pick', name: 'Unit', value: 'unit-a', sets: 'label' as const, label: customId };
+  assert.ok(checkChoice(custom, context), 'a long custom label id is accepted when these books have it');
+  assert.equal(checkChoice({ ...custom, label: 'property' }, context), null, 'an unknown label id is refused');
+  assert.equal(checkChoice({ ...custom, value: 'unit-gone' }, context), null, 'a value these books do not have is refused');
+  assert.ok(checkChoice({ ...custom, value: LABEL_ALL_VALUE }, context), 'All is allowed');
 });
