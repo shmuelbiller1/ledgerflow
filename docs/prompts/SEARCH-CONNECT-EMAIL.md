@@ -1,6 +1,6 @@
 # Prompt: search that finds everything, AI connections people know about, email that goes out
 
-Owner, 28 Dec 2026. For **one** agent: AI #21, after the file moves (`docs/design/STRUCTURE.md`, step 3) are finished. Checked against the code by AI #1.
+Owner, 28 Dec 2026. For **one** agent: AI #21, after personal pages (`docs/prompts/PERSONAL-PAGES.md`, all three parts, with what testers said) and the file moves (`docs/design/STRUCTURE.md`, part 5) it has started. Checked against the code by AI #1.
 Read `AGENTS.md`, `CURRENT_WORK.md`, `docs/RECIPES.md` and the design part of `docs/prompts/CRM.md` first.
 
 Three pull requests, one after the other. Start the next one when the one before it is ready for review. Say on the board (#1697) that you take them.
