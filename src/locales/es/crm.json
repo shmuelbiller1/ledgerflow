@@ -8,6 +8,7 @@
   "boardPartial": "Aquí solo hay {count} oportunidades cargadas, así que estos totales no están completos. La previsión cuenta todas.",
   "cancel": "Cancelar",
   "closeDate": "Fecha de cierre esperada",
+  "closeDateInvalid": "Usa una fecha real como AAAA-MM-DD.",
   "company": "Empresa",
   "companyField": "Etiqueta de empresa",
   "conversionHint": "La conversión usa solo el tipo que escribes. Sin un tipo exacto la fila dice que no hay tipo.",

@@ -8,6 +8,7 @@
   "boardPartial": "Only {count} deals are loaded here, so these totals are not complete. The Forecast counts all deals.",
   "cancel": "Cancel",
   "closeDate": "Expected close date",
+  "closeDateInvalid": "Use a real date as YYYY-MM-DD.",
   "company": "Company",
   "companyField": "Company label",
   "conversionHint": "Conversion uses only the rate you type. Without an exact rate the row says no rate.",

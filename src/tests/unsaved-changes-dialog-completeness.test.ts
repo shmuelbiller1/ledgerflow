@@ -43,6 +43,7 @@ const READ_ONLY_OR_DEFERRED_DIALOGS = new Set<string>([
 
 const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/areas/crm/ui/CrmView.tsx': 'lost-reason confirmation dialog; closing it leaves the deal on its current stage and discards the reason text',
+  'src/areas/crm/ui/DealPage.tsx': 'lost-reason confirmation dialog; closing it leaves the deal on its current stage and discards the reason text',
   'src/areas/platform/ui/AskDialog.tsx': 'one short question with one field; closing it is an answer too',
   'src/areas/assets/ui/AssetLabels.tsx': 'read-only printable QR/barcode label sheet preview',
   'src/components/common/AttachmentsPanel.tsx': 'attachment list / file upload drawer without text draft state',

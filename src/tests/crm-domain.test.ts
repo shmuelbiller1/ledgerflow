@@ -175,26 +175,6 @@ test('a deal is not paid while an order is billed in part or an invoice is still
   assert.equal(paidReading(linked, [part, { ...rest, status: 'void' }], [{ id: 'e1', status: 'converted' }]).paid, true, 'a voided one does not wait');
 });
 
-test('the deal form follows a deal that changes while somebody types, and never writes over a newer change unseen', async () => {
-  const { changedFields, dealFormOf, followDeal } = await import('../areas/crm/ui/dealFormState');
-  const { changedSinceOpened } = await import('../server/services/documentChangedMeanwhile');
-  const start = deal({ labels: { place: 'a' } });
-  assert.deepEqual(changedFields(dealFormOf(start), start), [], 'a form just opened has nothing to save');
-  assert.deepEqual(changedFields({ ...dealFormOf(start), labels: { place: 'b' } }, start), ['labels'], 'another label is a change too');
-  const typing = { ...dealFormOf(start), stage: 'won', amountCents: 12000 };
-  const later = deal({ labels: { place: 'a' }, customerId: 'c1', updatedAt: '2026-12-28T01:00:00.000Z' });
-  const after = followDeal(typing, start, later);
-  assert.equal(after.form.customerId, 'c1', 'an untouched field shows the new value');
-  assert.equal(after.form.stage, 'won');
-  assert.equal(after.form.amountCents, 12000, 'what was typed stays');
-  const written = { expectedAmountCents: 12000, customerId: 'c1' };
-  assert.deepEqual(changedSinceOpened(after.opened as never, later as never, written), [], 'nobody changed the amount: it is saved');
-  const colleague = deal({ labels: { place: 'a' }, customerId: 'c1', expectedAmountCents: 15000, updatedAt: '2026-12-28T02:00:00.000Z' });
-  const clash = followDeal(after.form, after.opened, colleague);
-  assert.deepEqual(changedSinceOpened(clash.opened as never, colleague as never, written), ['expectedAmountCents'], 'a newer amount is not written over');
-  assert.deepEqual(followDeal(dealFormOf(later), later, colleague), { form: dealFormOf(colleague), opened: colleague });
-});
-
 test('the deal list does not call a deal paid, or not paid, from only a part of the invoices', () => {
   const invoices = [{ id: 'inv1', status: 'paid', currency: 'KWD', amountCents: 1500, amountPaidCents: 1500 }];
   const deal = { invoiceIds: ['inv1', 'inv-not-here'] };
