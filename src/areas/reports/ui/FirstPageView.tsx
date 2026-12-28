@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { Loader2 } from 'lucide-react';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useUIStore } from '../../../stores/useUIStore';
@@ -308,7 +309,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
           <button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:feedback'))} className="min-h-11 text-sm text-[var(--muted)] underline">{t('newFeedback')}</button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={retry} className="btn-tonal min-h-11 px-3 text-sm" disabled={loading} aria-busy={loading}>{t('retry')}</button>
+          <button type="button" onClick={retry} className="btn-tonal min-h-11 px-3 text-sm" disabled={loading} aria-busy={loading}>{loading ? t('loading') : t('retry')}</button>
           <button type="button" onClick={onBack} className="btn-tonal min-h-11 px-4 text-sm">{t('back')}</button>
         </div>
       </div>
@@ -493,7 +494,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
                         <button type="button" aria-label={t('openAria', { what: row.text })} onClick={() => openRecord(row.record!)} className="btn-tonal min-h-11 px-3 text-sm">{t('open')}</button>
                       )}
                       {canUndo && row.undo && !row.undone && (
-                        <button type="button" aria-label={t('undoAria', { what: row.text })} disabled={busyUndo === row.id} aria-busy={busyUndo === row.id} onClick={() => void undo(row)} className="btn-tonal min-h-11 px-3 text-sm">{busyUndo === row.id ? t('undoing') : t('undo')}</button>
+                        <button type="button" aria-label={t('undoAria', { what: row.text })} disabled={busyUndo === row.id} aria-busy={busyUndo === row.id} onClick={() => void undo(row)} className="btn-tonal min-h-11 px-3 text-sm">{busyUndo === row.id ? <><Loader2 aria-hidden="true" size={14} className="animate-spin" />{t('undoing')}</> : t('undo')}</button>
                       )}
                     </div>
                   </li>
