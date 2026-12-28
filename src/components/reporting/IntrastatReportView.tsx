@@ -1,13 +1,13 @@
 /**
  * T-11 Intrastat: goods sent to (dispatches) or bought from (arrivals) businesses in other EU
  * countries in one month, per commodity code and partner country, with value and net mass.
- * Read-only; computed on the server (src/lib/tax/euTradeReports.ts). Lines that cannot be placed
+ * Read-only; computed on the server (src/areas/tax/domain/tax/euTradeReports.ts). Lines that cannot be placed
  * are listed, never guessed. Nothing is filed from here.
  */
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
-import { INTRASTAT_CSV_HEADERS, intrastatCsvRows, type IntrastatResult } from '../../lib/tax/euTradeReports';
+import { INTRASTAT_CSV_HEADERS, intrastatCsvRows, type IntrastatResult } from '../../areas/tax/domain/tax/euTradeReports';
 import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';

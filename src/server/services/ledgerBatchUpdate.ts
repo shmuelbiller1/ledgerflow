@@ -28,7 +28,7 @@ import { checkLedgerEntry } from './ledgerDoor';
 import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
 import { writeServerAuditLog } from './auditLogService';
 import { auditSnapshot, recordEntryEditRefusal, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
-import { settlesUnpostedRefusal } from './reconciliationAudit';
+import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliationAudit';
 
 /** The entry's home-currency debits, read the way the reports read them (a line's own base amount or rate first). */
 function homeDebits(tx: Transaction, homeCurrency: string): number {

@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { needYouFirst, reconciliationSummary } from '../lib/reconciliationSummary';
+import { needYouFirst, reconciliationSummary } from '../areas/banking/domain/reconciliationSummary';
 
 const open = Array.from({ length: 10 }, (_, i) => ({ id: `b${i}` }));
 const suggestions = new Map<string, string | undefined>([['b1', 't1'], ['b3', 't3'], ['b5', 't5'], ['b7', 't7']]);

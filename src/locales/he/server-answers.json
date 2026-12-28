@@ -793,6 +793,7 @@
   "adminOperationsRoutes.platformAdminExecuteAccountDeletionRequest": "רק מנהל פלטפורמה יכול לבצע בקשה למחיקת חשבון",
   "adminRoutes.failedRetrieveTelemetryData": "לא ניתן היה להביא את נתוני הניטור",
   "adminRoutes.invalidRole": "התפקיד אינו תקין",
+  "adminRoutes.invalidMonth": "החודש אינו תקין",
   "adminRoutes.recurringProcessingFailed": "העיבוד המחזורי נכשל",
   "adminRoutes.errorDigestFailed": "סיכום השגיאות נכשל",
   "adminRoutes.workspaceFound": "סביבת העבודה לא נמצאה",

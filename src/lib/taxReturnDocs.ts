@@ -1,14 +1,14 @@
 /**
  * Turns invoices, bills, credit notes and vendor credits into the tax return's inputs
- * (src/lib/taxCodes.ts computeTaxReturn), using the one money rule for net and tax
+ * (src/areas/tax/domain/taxCodes.ts computeTaxReturn), using the one money rule for net and tax
  * (documentMath.ts). Used by the Tax return screen and by the server when a return is filed.
  */
 import { calculateDocumentNet, calculateDocumentTax } from './documentMath';
 import type { DocumentTaxInput } from './documentMath';
 import { minorUnitRate, roundConverted } from './currencyMinorUnits';
-import { computeTaxReturn, COUNTED_PURCHASES, COUNTED_SALES } from './taxCodes';
-import type { TaxReturn, TaxReturnDocument, TaxTreatment } from './taxCodes';
-import { creditsOfSellers } from './tax/profile';
+import { computeTaxReturn, COUNTED_PURCHASES, COUNTED_SALES } from '../areas/tax/domain/taxCodes';
+import type { TaxReturn, TaxReturnDocument, TaxTreatment } from '../areas/tax/domain/taxCodes';
+import { creditsOfSellers } from '../areas/tax/domain/tax/profile';
 
 export interface TaxableDocument extends DocumentTaxInput {
   id: string;

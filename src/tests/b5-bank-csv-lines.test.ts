@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseUsBankCsv, parseUsBankCsvWithLines } from '../lib/usBankCsv';
-import { readIsraeliBankCsv, readIsraeliBankCsvWithLines } from '../lib/israeliBankCsv';
+import { parseUsBankCsv, parseUsBankCsvWithLines } from '../areas/banking/domain/usBankCsv';
+import { readIsraeliBankCsv, readIsraeliBankCsvWithLines } from '../areas/banking/domain/israeliBankCsv';
 
 import { US_CSV, IL_CSV } from './b5-bank-csv-fixtures';
 

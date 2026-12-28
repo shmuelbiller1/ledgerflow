@@ -10484,7 +10484,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.remove#1",
-      "fingerprint": "9e8a8e30ae594666d4a0741db18f88c933aebd72529d06048695d623060cba20",
+      "fingerprint": "0b1be82b06fe6745b43a4c9f87ef93982d0ce3a75a125fed246d56f56ad1e6a2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10517,7 +10517,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.save#1",
-      "fingerprint": "9e8a8e30ae594666d4a0741db18f88c933aebd72529d06048695d623060cba20",
+      "fingerprint": "0b1be82b06fe6745b43a4c9f87ef93982d0ce3a75a125fed246d56f56ad1e6a2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10735,8 +10735,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/bankFeeds.ts:bank.reconnect#1",
-      "fingerprint": "6fa26268a6677c221e7c17824c3258162de2bf12d968e898e06f7296bade95a6",
+      "id": "command:src/areas/banking/commands/bankFeeds.ts:bank.reconnect#1",
+      "fingerprint": "a7f170c21788961308872c61d784ccd6b2df8cfddb9d299c03ff9c5b918d0352",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13691,7 +13691,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.delete#1",
-      "fingerprint": "86ccd0a31097c72c2a093ba8df6a48222238d3a6fe317bbdc3c02e155128ae3d",
+      "fingerprint": "edca13edd3368ca88ce9726a53662def46d0042f518c694c77d67b89b73e003b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13722,7 +13722,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.edit#1",
-      "fingerprint": "86ccd0a31097c72c2a093ba8df6a48222238d3a6fe317bbdc3c02e155128ae3d",
+      "fingerprint": "edca13edd3368ca88ce9726a53662def46d0042f518c694c77d67b89b73e003b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13783,7 +13783,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "7b3f3798f2bb81f274594f7ac77c11583de3cbc0097d71ed120cad3d2dca4beb",
+      "fingerprint": "ab445ed45522b905d7819fe05f814b0b19ec971b7fa823d09fe0a24562cc19f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13814,7 +13814,7 @@
     },
     {
       "id": "command:src/server/commands/ledger.ts:journal.create#1",
-      "fingerprint": "0c6845c87fca290a25bb64d916fa62399bb3c6054bc4a6c31fd9001d1d46a96d",
+      "fingerprint": "24a4963495abe8e5a33744a457594e5a25e29566feea589e1fcf9729dd2ff7cc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14905,8 +14905,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.bankline#1",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.bankline#1",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14937,8 +14937,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinepay#1",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.banklinepay#1",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14969,8 +14969,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinesplit#1",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.banklinesplit#1",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15001,8 +15001,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.bankrules#1",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.bankrules#1",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15032,8 +15032,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.clear#1",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.clear#1",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15064,8 +15064,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.complete#1",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.complete#1",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15096,8 +15096,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.reconcile#1",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.reconcile#1",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15285,7 +15285,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.allocationrules#1",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15314,7 +15314,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.approvaldelegate#1",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15343,7 +15343,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.customergroup#1",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15370,7 +15370,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.paymenttype#1",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15397,7 +15397,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.pricelists#1",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15426,7 +15426,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.roledashboard#1",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15453,7 +15453,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.salesreps#1",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15482,7 +15482,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.taxprofiles#1",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15758,8 +15758,8 @@
       "reviewedPolicy": "command-person"
     },
     {
-      "id": "command:src/server/commands/tagAndTax.ts:tag.change#1",
-      "fingerprint": "ba9ce43734d99aea32246efb716f3582bed1d7e708350e001796870d1ebd0e15",
+      "id": "command:src/areas/tax/commands/tagAndTax.ts:tag.change#1",
+      "fingerprint": "bbeb858f9f955e26f3e9677d596d3a6bb58295d3cc4c7845f21ffa81273a49e5",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15789,8 +15789,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/tagAndTax.ts:tax.file#1",
-      "fingerprint": "ba9ce43734d99aea32246efb716f3582bed1d7e708350e001796870d1ebd0e15",
+      "id": "command:src/areas/tax/commands/tagAndTax.ts:tax.file#1",
+      "fingerprint": "bbeb858f9f955e26f3e9677d596d3a6bb58295d3cc4c7845f21ffa81273a49e5",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21060,7 +21060,7 @@
     },
     {
       "id": "express-route:src/server/routes/aiRoutes.ts:aiRouter.post '/process'#1",
-      "fingerprint": "68bb8e8cdd0e5fe1a753596220683f8e8bd395af97c52fc0b5d62f5a8040ef7a",
+      "fingerprint": "29d9c9b6de83b75c1f69c565f830e88aa1cf2c9cea450a6d910efeb1be33bad5",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21082,7 +21082,7 @@
       ],
       "assertions": "CR4/CR7/SEC-13(f): signed-out callers receive 401 and cross-workspace callers 403; an authorized parse-receipt uses the configured OCR provider and workspace reservation/settlement rather than fixed task weights, with non-sensitive call traces for reconciliation. The OCR service tests cover parse-receipt/read-document and failed configuration; non-OCR legacy tasks return 503 without a provider call or charge.",
       "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
-      "reviewedFingerprint": "68bb8e8cdd0e5fe1a753596220683f8e8bd395af97c52fc0b5d62f5a8040ef7a",
+      "reviewedFingerprint": "29d9c9b6de83b75c1f69c565f830e88aa1cf2c9cea450a6d910efeb1be33bad5",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -27618,7 +27618,7 @@
       "reviewedPolicy": "route-unreviewed"
     },
     {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.get '/reconciliation/status'#1",
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.get '/reconciliation/status'#1",
       "fingerprint": "6f0489d3ad278a38b8a0f975d1f1fd8035e335d45bb7939a14d44918404611c3",
       "policy": "route-unreviewed",
       "details": {
@@ -27638,7 +27638,7 @@
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.patch '/bank-lines/:id'#1",
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.patch '/bank-lines/:id'#1",
       "fingerprint": "4a385532e5b903fbab694c7bd33d0ad3127a502354854a6d2f64a23328c15b38",
       "policy": "route-unreviewed",
       "details": {
@@ -27658,7 +27658,7 @@
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
     },
     {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/pay'#1",
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/pay'#1",
       "fingerprint": "c63e2388a6edc96590699b97431b74473816f9fe733c754f1f6d3888c13fbcfb",
       "policy": "route-unreviewed",
       "details": {
@@ -27678,7 +27678,7 @@
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
     },
     {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/split'#1",
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/split'#1",
       "fingerprint": "1fda17597ede01721891aad34ef6843bf202c395ca3a1fa855abdd1fa12c7bc8",
       "policy": "route-unreviewed",
       "details": {
@@ -27698,7 +27698,7 @@
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
     },
     {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/apply-rules'#1",
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/bank-lines/apply-rules'#1",
       "fingerprint": "16a3fa3711dda7d93cf42bc06932d5fe53da7a04d59e57fc8ba4e3100298e7e3",
       "policy": "route-unreviewed",
       "details": {
@@ -27718,7 +27718,7 @@
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
     },
     {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconcile'#1",
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/reconcile'#1",
       "fingerprint": "7388771f1c6d1de726b6c2a204bff8c24cb879aaf7399106ef99fb94a33b6b23",
       "policy": "route-unreviewed",
       "details": {
@@ -27738,7 +27738,7 @@
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
     },
     {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/clear'#1",
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/reconciliation/clear'#1",
       "fingerprint": "67975f8027f268aa0f86b2f2586ca4dbcca70e7313fb147ded32e3f32fa3c30e",
       "policy": "route-unreviewed",
       "details": {
@@ -27758,7 +27758,7 @@
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
     },
     {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/complete'#1",
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/reconciliation/complete'#1",
       "fingerprint": "ccf0d3e64dfc2009d8316d5f9b15781b65acf2dc5e7c538545a312a1716d2b1b",
       "policy": "route-unreviewed",
       "details": {
@@ -27778,7 +27778,7 @@
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
     },
     {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/match'#1",
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/reconciliation/match'#1",
       "fingerprint": "2f995efcf375f1cfa3860b861a60c9d0ec71e02f4f7ff4eb833e4e2bdfae0b59",
       "policy": "route-unreviewed",
       "details": {
@@ -28272,7 +28272,7 @@
     },
     {
       "id": "express-route:src/server/routes/workspaceRoutes.ts:workspaceRouter.get '/:workspaceId/usage'#1",
-      "fingerprint": "9c5c3dba9c44a21b0b881db3c8199f70ff1df3dd5d731959c6032feafebcc013",
+      "fingerprint": "9418c0078e265cc0e0df3b12c7e4b6face0bafa0f26d31280846db8977ffd038",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

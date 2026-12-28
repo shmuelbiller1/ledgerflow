@@ -17,10 +17,10 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ilVatReportPeriod } from '../lib/tax/ilVatFilingFrequency';
-import { buildPcn874FixtureDraft } from '../lib/tax/pcn874Draft';
+import { ilVatReportPeriod } from '../areas/tax/domain/tax/ilVatFilingFrequency';
+import { buildPcn874FixtureDraft } from '../areas/tax/domain/tax/pcn874Draft';
 import { ilMonthJourneyCsvRows, ilPcn874Preview, ilPcn874Rows, ilReturnForDealer, israelMonthJourney } from '../lib/israelMonthJourney';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const profilesWith = (filing: 'monthly' | 'bimonthly' | undefined): TaxProfiles => ({
   books: { name: 'Tel Aviv Ltd', registrations: [{ kind: 'vat', number: '514000000', place: { country: 'IL' }, ...(filing ? { filing } : {}) }] },

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {
   buildEcSalesList, buildIntrastat, euReportPeriod, splitMinorUnits, itemTradeFacts, ecSalesListCsvRows, intrastatCsvRows,
   type EuSaleDocument, type EuSaleCredit, type EuPurchaseDocument, type EuReportItem, type EuReportParty,
-} from '../lib/tax/euTradeReports';
+} from '../areas/tax/domain/tax/euTradeReports';
 
 const Q = { startDate: '2026-07-01', endDate: '2026-09-30' };
 

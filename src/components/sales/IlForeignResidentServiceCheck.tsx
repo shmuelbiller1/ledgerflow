@@ -3,7 +3,7 @@
  * calculation checklist for outbound services to a foreign resident (תושב חוץ).
  */
 import React, { useMemo, useState } from 'react';
-import { evaluateIlForeignResidentService } from '../../lib/tax/ilForeignResidentServices';
+import { evaluateIlForeignResidentService } from '../../areas/tax/domain/tax/ilForeignResidentServices';
 import ExpandableSection from '../ui/ExpandableSection';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import SalesTaxByPlaceReportView from '../components/reporting/SalesTaxByPlaceReportView';
-import { computeSalesTaxByPlace } from '../lib/tax/salesTaxByPlace';
+import { computeSalesTaxByPlace } from '../areas/tax/domain/tax/salesTaxByPlace';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';

@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { startCompanies, type Companies, type Row } from './helpers/companyJourney';
-import { prepareUsSalesTaxReturn } from '../lib/tax/returnsByRegistration';
+import { prepareUsSalesTaxReturn } from '../areas/tax/domain/tax/returnsByRegistration';
 import { purchaseTaxClaimable } from '../lib/tax/purchaseTax';
-import { israelVatReturnWithBoxes } from '../lib/tax/ilVatReturn';
+import { israelVatReturnWithBoxes } from '../areas/tax/domain/tax/ilVatReturn';
 import { taxByRate, type TaxableDocument } from '../lib/taxReturnDocs';
 import { dice, playsOf } from './helpers/dice';
 

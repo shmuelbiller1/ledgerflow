@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import BankFeedHealth from '../components/dashboard/BankFeedHealth';
-import { appendSyncLog, bankHealth, MAX_SYNC_LOG, readBankStatuses } from '../lib/bankFeedStatus';
+import { appendSyncLog, bankHealth, MAX_SYNC_LOG, readBankStatuses } from '../areas/banking/domain/bankFeedStatus';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
 afterEach(async () => { cleanup(); await getSupabase().auth.dispose(); });

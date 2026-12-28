@@ -14,7 +14,7 @@ import {
   ilAdvanceTaxPeriodStatus,
   ilAdvanceTaxProblems,
   type IlAdvanceTaxScheduleRow,
-} from '../lib/tax/ilAdvanceTaxCalendar';
+} from '../areas/tax/domain/tax/ilAdvanceTaxCalendar';
 
 describe('Israel advance income-tax payment calendar (A-101)', () => {
   test('schedule table structure and problem checks', () => {

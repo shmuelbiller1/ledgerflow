@@ -21,7 +21,7 @@ import { parseQIFStatement } from '../lib/qifParser';
 import { parseMT940Statement } from '../lib/mt940Parser';
 import { parseCamt053Statement } from '../lib/camt053Parser';
 import { parseBAI2Statement } from '../lib/bai2Parser';
-import { parseUsBankCsv } from '../lib/usBankCsv';
+import { parseUsBankCsv } from '../areas/banking/domain/usBankCsv';
 import { parseCsv } from '../lib/csv';
 
 type Line = { date: string; amountCents: number; type: string };

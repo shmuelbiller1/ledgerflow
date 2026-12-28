@@ -1,11 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
-import { PER_DIEM_ROWS } from '../../lib/tax/expenseRateTables';
+import { PER_DIEM_ROWS } from '../../areas/tax/domain/tax/expenseRateTables';
 import {
   GSA_LOCALITIES_CSV_HEADERS, GSA_PER_DIEM_FILES_URL, gsaLocalitiesCsvRows,
   gsaLocalityLabel, readGsaPerDiemCsv, type GsaPerDiemImport,
-} from '../../lib/tax/gsaPerDiemImport';
+} from '../../areas/tax/domain/tax/gsaPerDiemImport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';

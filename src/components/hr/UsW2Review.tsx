@@ -9,7 +9,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import { downloadCsv } from '../../lib/csvExport';
-import { exactW2Cents, usW2Review, US_W2_REVIEW_YEARS, type W2ReviewEmployee } from '../../lib/tax/usW2Review';
+import { exactW2Cents, usW2Review, US_W2_REVIEW_YEARS, type W2ReviewEmployee } from '../../areas/tax/domain/tax/usW2Review';
 import { formatDecimal } from '../../lib/utils';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';

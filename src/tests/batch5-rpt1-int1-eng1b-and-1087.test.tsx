@@ -31,7 +31,7 @@ import {
 } from '../server/reports/computeReports';
 import { formatRegisteredReportCsv, summarizeRegisteredReportForSchedule } from '../server/reports/registry';
 import { createReportRouter } from '../server/routes/reportRoutes';
-import { storePlaidSync, type PlaidBankLine } from '../server/services/plaidIngest';
+import { storePlaidSync, type PlaidBankLine } from '../areas/banking/server/plaidIngest';
 import { importRecords, undoImport } from '../server/services/recordImportService';
 import { captureEffects } from '../server/services/sandboxEffects';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';

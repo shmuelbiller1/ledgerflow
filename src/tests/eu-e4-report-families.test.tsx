@@ -16,7 +16,7 @@ import TaxLiabilityView from '../components/reporting/TaxLiabilityView';
 import { scopeDocumentsToLabel, scopeTaxReturnDocuments } from '../lib/reportLabelScope';
 import { buildTaxReturn, taxByRate, type TaxableDocument } from '../lib/taxReturnDocs';
 import { calculateDocumentNet, calculateDocumentTax } from '../lib/documentMath';
-import { documentEntityLabels } from '../lib/tax/ilVatReturn';
+import { documentEntityLabels } from '../areas/tax/domain/tax/ilVatReturn';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';

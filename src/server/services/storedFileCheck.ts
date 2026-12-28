@@ -303,6 +303,26 @@ class ZipProblem extends Error {
   }
 }
 
+/** Reads an Info-ZIP Unicode Path extra field (0x7075); null when there is none. */
+function zipUnicodePath(extra: Buffer): string | null {
+  let pos = 0;
+  let unicodeName: string | null = null;
+  while (pos + 4 <= extra.length) {
+    const id = extra.readUInt16LE(pos);
+    const size = extra.readUInt16LE(pos + 2);
+    const dataStart = pos + 4;
+    const end = dataStart + size;
+    if (end > extra.length) throw new ZipProblem('unreadable');
+    if (id === 0x7075) {
+      if (size < 5 || extra[dataStart] !== 1 || unicodeName !== null) throw new ZipProblem('unreadable');
+      unicodeName = extra.subarray(dataStart + 5, end).toString('utf8');
+    }
+    pos = end;
+  }
+  if (pos !== extra.length) throw new ZipProblem('unreadable');
+  return unicodeName;
+}
+
 /** Reads only the central directory (names and flags); the archive is never unpacked. */
 function readZipEntries(b: Buffer): ZipEntry[] {
   if (b.length < 22) throw new ZipProblem('unreadable');
@@ -347,6 +367,8 @@ function readZipEntries(b: Buffer): ZipEntry[] {
     if (next > b.length) throw new ZipProblem('unreadable');
     const rawName = b.subarray(pos + 46, pos + 46 + nameLength);
     const name = (flags & 0x0800) !== 0 ? rawName.toString('utf8') : rawName.toString('latin1');
+    const centralExtra = b.subarray(pos + 46 + nameLength, pos + 46 + nameLength + extraLength);
+    const centralUnicodeName = zipUnicodePath(centralExtra);
     if (localOffset + 30 > b.length || b.readUInt32LE(localOffset) !== 0x04034b50) throw new ZipProblem('unreadable');
     const localNameLength = b.readUInt16LE(localOffset + 26);
     const localExtraLength = b.readUInt16LE(localOffset + 28);
@@ -354,7 +376,14 @@ function readZipEntries(b: Buffer): ZipEntry[] {
     const localFlags = b.readUInt16LE(localOffset + 6);
     const rawLocalName = b.subarray(localOffset + 30, localOffset + 30 + localNameLength);
     const localName = (localFlags & 0x0800) !== 0 ? rawLocalName.toString('utf8') : rawLocalName.toString('latin1');
+    const localExtra = b.subarray(localOffset + 30 + localNameLength, localOffset + 30 + localNameLength + localExtraLength);
+    const localUnicodeName = zipUnicodePath(localExtra);
     if (localName !== name) throw new ZipProblem('unreadable');
+    if ((centralUnicodeName !== null && centralUnicodeName !== name)
+      || (localUnicodeName !== null && localUnicodeName !== localName)
+      || (centralUnicodeName !== null && localUnicodeName !== null && centralUnicodeName !== localUnicodeName)) {
+      throw new ZipProblem('unreadable');
+    }
     entries.push({ name, flags, directory: name.endsWith('/') || name.endsWith('\\') });
     pos = next;
   }

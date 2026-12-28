@@ -1,7 +1,7 @@
 /** Tax code suggestions that learn from history and corrections (PLAN §6). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../lib/tax/taxSuggestions';
+import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../areas/tax/domain/tax/taxSuggestions';
 
 const h = (date: string, taxCodeId: string, contactId = 'c1', itemId = 'i1', entity = 'il'): TaxHistoryRow => ({ date, taxCodeId, contactId, itemId, entity });
 

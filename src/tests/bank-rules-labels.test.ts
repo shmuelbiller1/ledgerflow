@@ -5,8 +5,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestFromRules } from '../lib/bankRules';
-import { loadBankRuleInputs } from '../server/services/bankRuleService';
+import { suggestFromRules } from '../areas/banking/domain/bankRules';
+import { loadBankRuleInputs } from '../areas/banking/server/bankRuleService';
 import type { Firestore } from '../server/db/firestore';
 import type { AutoRule, DimensionNode } from '../types';
 

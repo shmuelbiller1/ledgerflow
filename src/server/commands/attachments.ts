@@ -68,12 +68,17 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     const now = new Date().toISOString();
     const { id, ocrText, pdfLocked: _clientPdfLocked, ...fields } = input as SaveInput & { pdfLocked?: unknown };
     let fileCheck: StoredFileCheckResult | null = null;
+    const docRef = id ? ctx.db.collection('documents').doc(id) : null;
+    const existingSnapshot = docRef ? await tx.get(docRef) : null;
+    const existingDoc = existingSnapshot?.data() as Record<string, unknown> | undefined;
+    if (docRef && (!existingSnapshot?.exists || existingDoc?.workspaceId !== ctx.workspaceId)) {
+      throw Object.assign(new HttpError('This document is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
+    }
     // SEC-9(b) / DEF-079 / SF-47: the one shared check of the name and the real bytes before a file is kept.
     if (fields.fileUrl !== undefined || fields.mimeType !== undefined || fields.name !== undefined) {
       let checkName = fields.name;
       if (checkName === undefined && id && fields.fileUrl !== undefined) {
-        const existingRow = (await tx.get(ctx.db.collection('documents').doc(id))).data() as { name?: unknown } | undefined;
-        if (typeof existingRow?.name === 'string') checkName = existingRow.name;
+        if (typeof existingDoc?.name === 'string') checkName = existingDoc.name;
       }
       try {
         fileCheck = assertStorableUpload({ name: checkName, fileUrl: fields.fileUrl ?? 'https://placeholder.invalid/', mimeType: fields.mimeType });
@@ -124,12 +129,8 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       writeStorageBytesCache(tx, ctx.db, storageCache);
       return { id: rowId, created: true };
     }
-    const ref = ctx.db.collection('documents').doc(id);
-    const snapshot = await tx.get(ref);
-    const existing = snapshot.data() as Record<string, unknown> | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-      throw Object.assign(new HttpError('This document is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
-    }
+    const ref = docRef!;
+    const existing = existingDoc!;
     const existingMeta =
       existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata)
         ? (existing.metadata as Record<string, unknown>)

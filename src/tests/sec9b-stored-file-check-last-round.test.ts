@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import zlib from 'node:zlib';
 import { assertStorableFile, assertStorableUpload, StoredFileRefused } from '../server/services/storedFileCheck';
 import { documentSaveCommand, documentSaveInput } from '../server/commands/attachments';
@@ -22,7 +23,43 @@ function pdfWithStream(dict: string, bytes: Buffer): Buffer {
   ]);
 }
 
+/** Best of three timings in milliseconds for N and 2N, alternating in one fresh process. */
+function bestOfThreeInChild(kind: 'streams' | 'unclosed'): { one: number; two: number } {
+  const makePdf = (size: number): string => kind === 'streams'
+    ? `Buffer.concat([Buffer.from('%PDF-1.4\\n% '), Buffer.from('stream\\nendstream\\n'.repeat(${Math.ceil(size / 17)})), Buffer.from('\\n%%EOF\\n')])`
+    : `Buffer.concat([Buffer.from('%PDF-1.4\\n'), Buffer.from('5 0 obj<</Type/ObjStm/Filter/FlateDecode>>stream\\n'.repeat(${size})), Buffer.from('%%EOF\\n')])`;
+  const one = kind === 'streams' ? 650_000 : 15_000;
+  const script = [
+    "import { assertStorableFile } from './src/server/services/storedFileCheck.ts';",
+    `const one = 'data:application/pdf;base64,' + ${makePdf(one)}.toString('base64');`,
+    `const two = 'data:application/pdf;base64,' + ${makePdf(one * 2)}.toString('base64');`,
+    'let bestOne = Infinity;',
+    'let bestTwo = Infinity;',
+    'for (let i = 0; i < 3; i++) {',
+    '  global.gc();',
+    '  let started = process.hrtime.bigint();',
+    "  assertStorableFile(one, 'application/pdf');",
+    '  bestOne = Math.min(bestOne, Number(process.hrtime.bigint() - started) / 1e6);',
+    '  global.gc();',
+    '  started = process.hrtime.bigint();',
+    "  assertStorableFile(two, 'application/pdf');",
+    '  bestTwo = Math.min(bestTwo, Number(process.hrtime.bigint() - started) / 1e6);',
+    '}',
+    'console.log(JSON.stringify({ one: bestOne, two: bestTwo }));',
+  ].join('\n');
+  const result = spawnSync(process.execPath, ['--import', 'tsx', '--expose-gc', '--max-semi-space-size=64', '--input-type=module', '-e', script], {
+    cwd: process.cwd(), env: { ...process.env, NODE_ENV: 'test' }, encoding: 'utf8', timeout: 30_000,
+  });
+  assert.equal(result.status, 0, `growth child failed: ${result.stderr || result.stdout}`);
+  const line = result.stdout.trim().split('\n').pop() ?? '{}';
+  const parsed = JSON.parse(line) as { one?: number; two?: number };
+  return { one: Number(parsed.one), two: Number(parsed.two) };
+}
+
 test('SF-47 (A): PDF streams that are not object streams are left alone, even with picture bytes and many parts', () => {
+  // stream/endstream without obj: the time grows evenly from N to 2N instead of restarting a search.
+  const { one: oneMs, two: twoMs } = bestOfThreeInChild('streams');
+  assert.ok(twoMs < oneMs * 3, `stream/endstream grew from ${oneMs.toFixed(1)} ms at N to ${twoMs.toFixed(1)} ms at 2N (must be under 3x)`);
   // Three big compressed picture streams: more than 64 MB if unpacked, still kept.
   const big = zlib.deflateSync(Buffer.alloc(25_000_000, 0x20), { level: 1 });
   const parts: Buffer[] = [Buffer.from('%PDF-1.7\n')];
@@ -36,16 +73,6 @@ test('SF-47 (A): PDF streams that are not object streams are left alone, even wi
   const picture = Buffer.concat([Buffer.from('/JS /JavaScript /Launch /EmbeddedFile /Encrypt'), Buffer.from([0, 1, 2, 3, 0xff, 0xd9])]);
   const picturePdf = pdfWithStream('/Type /XObject /Subtype /Image /Filter /FlateDecode', picture);
   assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', picturePdf), 'application/pdf', 'photo.pdf'));
-  // 1.3 MB of stream/endstream without obj finishes quickly instead of restarting a search for every part.
-  const noObjects = Buffer.concat([
-    Buffer.from('%PDF-1.4\n% '),
-    Buffer.from('stream\nendstream\n'.repeat(Math.ceil(1_300_000 / 17))),
-    Buffer.from('\n%%EOF\n'),
-  ]);
-  const started = process.hrtime.bigint();
-  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', noObjects), 'application/pdf'));
-  const ms = Number(process.hrtime.bigint() - started) / 1e6;
-  assert.ok(ms < 1000, `1.3 MB of stream/endstream took ${ms.toFixed(1)} ms, limit 1000 ms`);
 });
 
 test('SF-47 (A keys): encoded Type and Filter keys and predictors cannot hide an object stream script', () => {
@@ -178,16 +205,9 @@ test('SF-47 (D1): a false stream word cannot hide a script', () => {
   }
 });
 
-test('SF-47 (D2): 30,000 unclosed object-stream starts stay under 1.5 seconds', () => {
-  const repeated = Buffer.concat([
-    Buffer.from('%PDF-1.4\n'),
-    Buffer.from('5 0 obj<</Type/ObjStm/Filter/FlateDecode>>stream\n'.repeat(30_000)),
-    Buffer.from('%%EOF\n'),
-  ]);
-  const started = process.hrtime.bigint();
-  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', repeated), 'application/pdf'));
-  const ms = Number(process.hrtime.bigint() - started) / 1e6;
-  assert.ok(ms < 1500, `30,000 unclosed streams took ${ms.toFixed(1)} ms, limit 1500 ms`);
+test('SF-47 (D2): unclosed object-stream starts grow evenly from N to 2N', () => {
+  const { one: oneMs, two: twoMs } = bestOfThreeInChild('unclosed');
+  assert.ok(twoMs < oneMs * 3, `unclosed streams grew from ${oneMs.toFixed(1)} ms at N to ${twoMs.toFixed(1)} ms at 2N (must be under 3x)`);
 });
 
 test('SF-47 (D3): a real small JPEG is kept; a malformed, cut-short or trailing-data JPEG is refused', () => {
@@ -235,6 +255,85 @@ test('SF-47 (D4): a locked vendor upload writes the locked mark in the upload ro
   assert.equal(uploads.length, 1);
   assert.equal(uploads[0].data.pdfLocked, true, 'the upload row carries the locked mark');
   assert.equal(documents[0].data.pdfLocked, true, 'the document row keeps the locked mark');
+});
+
+test('SF-47 (A ends): 3,000 random object streams are all kept, including ones whose packed data ends in 0x0a or 0x0d', () => {
+  let state = 0x5f3759df;
+  const next = (): number => {
+    state = (state ^ (state << 13)) >>> 0;
+    state = (state ^ (state >>> 17)) >>> 0;
+    state = (state ^ (state << 5)) >>> 0;
+    return state & 0xff;
+  };
+  let newlineEnds = 0;
+  for (let i = 0; i < 3_000; i++) {
+    const length = 8 + (i % 43);
+    let text = `1 0 << /Type /Page /Tag (`;
+    for (let j = 0; j < length; j++) text += String.fromCharCode(0x41 + (next() % 26));
+    text += ') >>';
+    const packed = zlib.deflateSync(Buffer.from(text, 'latin1'));
+    if (packed[packed.length - 1] === 0x0a || packed[packed.length - 1] === 0x0d) newlineEnds++;
+    const pdf = pdfWithStream('/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode', packed);
+    assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', pdf), 'application/pdf'), `random object stream ${i}`);
+  }
+  assert.ok(newlineEnds > 0, 'the random streams include packed data ending in 0x0a or 0x0d');
+});
+
+test('SF-47 (BOM): e-invoice XML with a UTF-8 or UTF-16 byte-order mark is kept in both embedded checks', () => {
+  const xml = '<?xml version="1.0"?><Invoice/>';
+  const utf16be = (text: string) => Buffer.from(Buffer.from(text, 'utf16le')).swap16();
+  const cases: Array<[string, Buffer]> = [
+    ['utf8', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(xml, 'utf8')])],
+    ['utf16le', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(xml, 'utf16le')])],
+    ['utf16be', Buffer.concat([Buffer.from([0xfe, 0xff]), utf16be(xml)])],
+  ];
+  for (const [label, bytes] of cases) {
+    const plain = Buffer.concat([
+      Buffer.from('%PDF-1.4\n1 0 obj << /Type /EmbeddedFile /Subtype /text#2Fxml >>\nstream\n'),
+      bytes,
+      Buffer.from('\nendstream\nendobj\n%%EOF\n'),
+    ]);
+    assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', plain), 'application/pdf'), `${label} plain`);
+    const compressed = Buffer.concat([
+      Buffer.from('%PDF-1.4\n1 0 obj << /Type /EmbeddedFile /Subtype /text#2Fxml /Filter /FlateDecode >>\nstream\n'),
+      zlib.deflateSync(bytes),
+      Buffer.from('\nendstream\nendobj\n%%EOF\n'),
+    ]);
+    assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', compressed), 'application/pdf'), `${label} compressed`);
+    const inner = Buffer.concat([
+      Buffer.from('1 0 obj << /Type /EmbeddedFile /Subtype /text#2Fxml /Filter /FlateDecode >>\nstream\n'),
+      zlib.deflateSync(bytes),
+      Buffer.from('\nendstream\nendobj\n'),
+    ]);
+    const outer = pdfWithStream('/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode', zlib.deflateSync(inner));
+    assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', outer), 'application/pdf'), `${label} object body`);
+  }
+});
+
+test('SF-47 (C5): a locked PDF with an XML inside keeps the locked warning instead of being refused', () => {
+  const makeLocked = (stream: Buffer) => Buffer.concat([
+    Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [] /Count 0 >> endobj\n'),
+    Buffer.from('3 0 obj << /Type /EmbeddedFile /Subtype /text#2Fxml /Filter /FlateDecode >>\nstream\n'),
+    stream,
+    Buffer.from('\nendstream\nendobj\n'),
+    Buffer.from('trailer\n<< /Root 1 0 R /Encrypt << /Filter /Standard /V 2 /R 3 /Length 128 >> >>\n%%EOF\n'),
+  ]);
+  for (const stream of [Buffer.from('locked bytes cannot be inflated'), zlib.deflateSync(Buffer.from('<?xml version="1.0"?><Invoice/>'))]) {
+    const pdf = makeLocked(stream);
+    assert.equal(assertStorableFile(dataUrl('application/pdf', pdf), 'application/pdf').pdfLocked, true);
+    assert.equal(assertStorableUpload({ name: 'bank.pdf', fileUrl: dataUrl('application/pdf', pdf), mimeType: 'application/pdf' }).pdfLocked, true);
+  }
+});
+
+test('SF-47 (names): names count only outside strings and comments, also inside packed object streams', () => {
+  const plain = Buffer.from('%PDF-1.7\n% /JavaScript in a comment\n1 0 obj << /Title (Quarterly /Launch schedule) /Note (/JavaScript and (nested /Launch)) /Hex <2F4A617661536372697074> >> endobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n');
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', plain), 'application/pdf'));
+  const escaped = Buffer.from('%PDF-1.7\n1 0 obj << /Title (Quarterly \\( /Launch \\) schedule) /OpenAction << /S /JavaScript /JS (x) >> >> endobj\n%%EOF\n');
+  refused(() => assertStorableFile(dataUrl('application/pdf', escaped), 'application/pdf'), /runs a script/);
+  const packedText = pdfWithStream('/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode', zlib.deflateSync(Buffer.from('1 0 << /Title (Quarterly /Launch schedule) /Note (/JavaScript) >>')));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', packedText), 'application/pdf'));
+  const packedScript = pdfWithStream('/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode', zlib.deflateSync(Buffer.from('1 0 << /Title (Quarterly /Launch schedule) /S /JavaScript >>')));
+  refused(() => assertStorableFile(dataUrl('application/pdf', packedScript), 'application/pdf'), /runs a script/);
 });
 
 test('SF-47 (C4): a client that sends the mark itself changes nothing', async () => {

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import PlaidConnectButton from '../finance/PlaidConnectButton';
+import PlaidConnectButton from '../../areas/banking/ui/PlaidConnectButton';
 
-import { readBankStatuses } from '../../lib/bankFeedStatus';
-import type { BankStatus } from '../../lib/bankFeedStatus';
+import { readBankStatuses } from '../../areas/banking/domain/bankFeedStatus';
+import type { BankStatus } from '../../areas/banking/domain/bankFeedStatus';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
 import { dashboardWords } from '../../locales/areas/dashboard';
 import { useArea } from '../../locales/useArea';

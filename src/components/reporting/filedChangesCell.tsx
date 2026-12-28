@@ -6,7 +6,7 @@
  */
 import type { ComponentType } from 'react';
 import { formatCurrency } from '../../lib/utils';
-import type { FiledReturnChange } from '../../lib/tax/filedReturns';
+import type { FiledReturnChange } from '../../areas/tax/domain/tax/filedReturns';
 
 export type ReportText = (key: string, fallback: string) => string;
 

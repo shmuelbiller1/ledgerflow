@@ -3,7 +3,7 @@
  * the reduced and zero rows become rules that also require the item's `productCategory` where the
  * row names a category, and are listed under `unmapped` where nothing matches.
  */
-import { UK_VAT_RATES } from '../../tax/ukVat';
+import { UK_VAT_RATES } from '../../../areas/tax/domain/tax/ukVat';
 import { rateRule, where, slug, type TaxRulePack, type UnmappedRow } from './shared';
 import { categoriesInWords } from './euVatPack';
 import { taxWords } from '../../../locales/areas/tax-words';

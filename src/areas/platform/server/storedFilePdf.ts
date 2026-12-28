@@ -8,6 +8,10 @@
  */
 
 import zlib from 'node:zlib';
+import {
+  isPdfNameDelimiter, isPdfSpace, pdfHasName, pdfHexNibble, pdfXmlBodyStartsWithTag, readPdfNameAt,
+  skipPdfHexString, skipPdfLiteralString,
+} from './storedFilePdfText';
 
 export class StoredFileRefused extends Error {
   constructor(message: string) {
@@ -57,76 +61,12 @@ export function assertPdfEnd(b: Buffer): void {
   }
 }
 
-function isPdfSpace(code: number): boolean {
-  return code === 0x20 || (code >= 0x09 && code <= 0x0d) || code === 0x00;
-}
-
 function isPdfDigit(code: number): boolean {
   return code >= 0x30 && code <= 0x39;
 }
 
 function isPdfWord(code: number): boolean {
   return isPdfDigit(code) || (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a) || code === 0x5f;
-}
-
-function pdfHexNibble(code: number): number {
-  if (code >= 0x30 && code <= 0x39) return code - 0x30;
-  if (code >= 0x41 && code <= 0x46) return code - 0x41 + 10;
-  if (code >= 0x61 && code <= 0x66) return code - 0x61 + 10;
-  return -1;
-}
-
-function isPdfNameDelimiter(code: number): boolean {
-  return isPdfSpace(code) || code === 0x28 || code === 0x29 || code === 0x3c || code === 0x3e
-    || code === 0x5b || code === 0x5d || code === 0x7b || code === 0x7d || code === 0x2f || code === 0x25;
-}
-
-/** Reads a PDF name after `/` at `start`, decoding `#xx` escapes. */
-function readPdfNameAt(text: string, start: number, end: number): { name: string; next: number } | null {
-  if (start >= end || text[start] !== '/') return null;
-  let i = start + 1;
-  let name = '';
-  while (i < end) {
-    const code = text.charCodeAt(i);
-    if (isPdfNameDelimiter(code)) break;
-    if (code === 0x23 && i + 2 < end) {
-      const hi = pdfHexNibble(text.charCodeAt(i + 1));
-      const lo = pdfHexNibble(text.charCodeAt(i + 2));
-      if (hi >= 0 && lo >= 0) { name += String.fromCharCode(hi * 16 + lo); i += 3; continue; }
-    }
-    name += text[i];
-    i++;
-  }
-  return { name, next: i };
-}
-
-/** True when a name with exactly this decoded value appears (so `/J#61vaScript` matches `JavaScript`). */
-function pdfHasName(text: string, name: string): boolean {
-  let pos = 0;
-  while (pos < text.length) {
-    const slash = text.indexOf('/', pos);
-    if (slash < 0) return false;
-    let i = slash + 1;
-    let j = 0;
-    let matched = true;
-    while (i < text.length) {
-      const code = text.charCodeAt(i);
-      if (isPdfNameDelimiter(code)) break;
-      let ch = code;
-      if (code === 0x23 && i + 2 < text.length) {
-        const hi = pdfHexNibble(text.charCodeAt(i + 1));
-        const lo = pdfHexNibble(text.charCodeAt(i + 2));
-        if (hi >= 0 && lo >= 0) { ch = hi * 16 + lo; i += 3; } else i++;
-      } else i++;
-      if (matched) {
-        if (j >= name.length || ch !== name.charCodeAt(j)) matched = false;
-        j++;
-      }
-    }
-    if (matched && j === name.length) return true;
-    pos = slash + 1;
-  }
-  return false;
 }
 
 /** Finds `n n obj ... endobj` bodies with plain string scans, never a backtracking pattern. */
@@ -180,27 +120,6 @@ function skipPdfSpaceAndComments(text: string, i: number, end: number): number {
     break;
   }
   return i;
-}
-
-function skipPdfLiteralString(text: string, i: number, end: number): number {
-  let depth = 0;
-  while (i < end) {
-    const code = text.charCodeAt(i);
-    if (code === 0x5c) { i += 2; continue; }
-    if (code === 0x28) depth++;
-    else if (code === 0x29) {
-      depth--;
-      if (depth === 0) return i + 1;
-    }
-    i++;
-  }
-  return end;
-}
-
-function skipPdfHexString(text: string, i: number, end: number): number {
-  let pos = i + 1;
-  while (pos < end && text.charCodeAt(pos) !== 0x3e) pos++;
-  return Math.min(end, pos + 1);
 }
 
 interface PdfStreamInfo {
@@ -519,14 +438,12 @@ function pdfEmbeddedBodyIsXml(body: string, budget: { left: number }): boolean {
   const end = body.indexOf('endstream', start);
   if (end < 0) return true;
   let bytes: Buffer = Buffer.from(body.slice(start, end), 'latin1');
-  while (bytes.length && (bytes[bytes.length - 1] === 0x0a || bytes[bytes.length - 1] === 0x0d)) bytes = bytes.subarray(0, bytes.length - 1);
   if (info.filters.length > 0) {
     const decoded = decodePdfStream(bytes, info.filters, budget);
     if (!decoded.ok) return false;
     bytes = decoded.data;
   }
-  const content = bytes.toString('latin1').replace(/^\uFEFF/, '').trimStart();
-  return content.startsWith('<');
+  return pdfXmlBodyStartsWithTag(bytes);
 }
 
 function isPdfStreamKeyword(text: string, at: number): boolean {
@@ -573,6 +490,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   let encrypted = false;
   let deferredLimit = false;
   let deferredObjStm = false;
+  let deferredEmbedded = false;
 
   const inspectObjStm = (raw: Buffer, info: PdfStreamInfo): void => {
     if (deferredLimit || deferredObjStm) return;
@@ -598,20 +516,23 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   const checkEmbeddedStream = (raw: Buffer, info: PdfStreamInfo): void => {
     if (info.subtypes.length === 0 || !info.subtypes.every(isXmlSubtype)
       || info.filterUnsupported || info.predictorUnsupported || info.predictors.some(p => p !== 1)) {
-      throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
+      deferredEmbedded = true;
+      return;
     }
     let bytes = raw;
     if (info.filters.length > 0) {
       const decoded = decodePdfStream(bytes, info.filters, budget);
       if (!decoded.ok) {
         if (decoded.reason === 'limit') deferredLimit = true;
-        else throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
+        else deferredEmbedded = true;
         return;
       }
       bytes = decoded.data;
     }
-    const content = bytes.toString('latin1').replace(/^\uFEFF/, '').trimStart();
-    if (!content.startsWith('<')) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
+    if (!pdfXmlBodyStartsWithTag(bytes)) {
+      deferredEmbedded = true;
+      return;
+    }
     embedded++;
   };
 
@@ -624,7 +545,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
     for (const body of pdfObjectBodies(chunk)) {
       if (!pdfHasName(body, 'EmbeddedFile')) continue;
       embedded++;
-      if (!pdfEmbeddedBodyIsXml(body, budget)) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
+      if (!pdfEmbeddedBodyIsXml(body, budget)) deferredEmbedded = true;
     }
   };
 
@@ -656,8 +577,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       else continue;
       while (nextEnd >= 0 && nextEnd < contentStart) nextEnd = rawText.indexOf('endstream', contentStart);
       if (nextEnd < 0) break;
-      let raw = b.subarray(contentStart, nextEnd);
-      while (raw.length && (raw[raw.length - 1] === 0x0a || raw[raw.length - 1] === 0x0d)) raw = raw.subarray(0, raw.length - 1);
+      const raw = b.subarray(contentStart, nextEnd);
       const info = readPdfObjectInfo(rawText, start, at);
       inspectObjStm(raw, info);
     }
@@ -745,8 +665,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       break;
     }
     reportText(textPos, at);
-    let raw = b.subarray(start, end);
-    while (raw.length && (raw[raw.length - 1] === 0x0a || raw[raw.length - 1] === 0x0d)) raw = raw.subarray(0, raw.length - 1);
+    const raw = b.subarray(start, end);
     const hiddenAt = hiddenPdfObjectStart(rawText, start, end);
     if (hiddenAt >= 0) checkChunk(rawText.slice(hiddenAt, end));
     const objAt = lastObjAt;
@@ -774,6 +693,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   if (encrypted) return { pdfLocked: true };
   if (deferredLimit) throw new StoredFileRefused(PDF_TOO_MUCH_UNPACKED_MESSAGE);
   if (deferredObjStm) throw new StoredFileRefused(PDF_OBJSTM_UNREADABLE_MESSAGE);
+  if (deferredEmbedded) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
   if (hasEmbeddedName && embedded === 0) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
   return { pdfLocked: false };
 }

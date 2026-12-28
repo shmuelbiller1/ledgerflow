@@ -1,14 +1,14 @@
 /**
- * T-10 EC Sales List and T-11 Intrastat for one workspace (src/lib/tax/euTradeReports.ts). Read-only:
+ * T-10 EC Sales List and T-11 Intrastat for one workspace (src/areas/tax/domain/tax/euTradeReports.ts). Read-only:
  * loads the posted documents, the parties, the items and the books' country and currency, and
  * never writes. The books' country is the books' tax profile place (Settings → Taxes).
  */
 import type { DocumentData, Firestore } from '../db/firestore';
-import type { TaxProfiles } from '../../lib/tax/profile';
+import type { TaxProfiles } from '../../areas/tax/domain/tax/profile';
 import {
   buildEcSalesList, buildIntrastat, euReportPeriod,
   type EuPurchaseDocument, type EuReportItem, type EuReportParty, type EuSaleCredit, type EuSaleDocument,
-} from '../../lib/tax/euTradeReports';
+} from '../../areas/tax/domain/tax/euTradeReports';
 
 export class EuTradeReportError extends Error {
   constructor(public status: number, message: string) { super(message); }

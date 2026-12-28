@@ -30,7 +30,7 @@ function crc32(bytes: Buffer): number {
 
 /** A small stored (not compressed) ZIP. Only its list of names is ever read by the checker. */
 function makeZip(
-  entries: Array<{ name: string; data?: Buffer | string; encrypted?: boolean; utf8?: boolean; localName?: string }>,
+  entries: Array<{ name: string; data?: Buffer | string; encrypted?: boolean; utf8?: boolean; localName?: string; centralExtra?: Buffer; localExtra?: Buffer }>,
   options: { trailing?: Buffer } = {},
 ): Buffer {
   const localParts: Buffer[] = [];
@@ -40,6 +40,8 @@ function makeZip(
     const data = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data ?? '', 'utf8');
     const name = Buffer.from(entry.name, 'utf8');
     const localName = Buffer.from(entry.localName ?? entry.name, 'utf8');
+    const centralExtra = entry.centralExtra ?? Buffer.alloc(0);
+    const localExtra = entry.localExtra ?? Buffer.alloc(0);
     const flags = entry.encrypted ? 0x0001 : entry.utf8 ? 0x0800 : 0;
     const crc = crc32(data);
     const local = Buffer.alloc(30);
@@ -53,7 +55,7 @@ function makeZip(
     local.writeUInt32LE(data.length, 18);
     local.writeUInt32LE(data.length, 22);
     local.writeUInt16LE(localName.length, 26);
-    local.writeUInt16LE(0, 28);
+    local.writeUInt16LE(localExtra.length, 28);
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0);
     central.writeUInt16LE(20, 4);
@@ -66,15 +68,15 @@ function makeZip(
     central.writeUInt32LE(data.length, 20);
     central.writeUInt32LE(data.length, 24);
     central.writeUInt16LE(name.length, 28);
-    central.writeUInt16LE(0, 30);
+    central.writeUInt16LE(centralExtra.length, 30);
     central.writeUInt16LE(0, 32);
     central.writeUInt16LE(0, 34);
     central.writeUInt16LE(0, 36);
     central.writeUInt32LE(0, 38);
     central.writeUInt32LE(offset, 42);
-    localParts.push(local, localName, data);
-    centralParts.push(central, name);
-    offset += 30 + localName.length + data.length;
+    localParts.push(local, localName, localExtra, data);
+    centralParts.push(central, name, centralExtra);
+    offset += 30 + localName.length + localExtra.length + data.length;
   }
   const directory = Buffer.concat(centralParts);
   const eocd = Buffer.alloc(22);
@@ -87,6 +89,19 @@ function makeZip(
   eocd.writeUInt32LE(offset, 16);
   eocd.writeUInt16LE(0, 20);
   return Buffer.concat([...localParts, directory, eocd, ...(options.trailing ? [options.trailing] : [])]);
+}
+
+function unicodePathExtra(name: string): Buffer {
+  const nameBytes = Buffer.from(name, 'utf8');
+  const data = Buffer.alloc(5 + nameBytes.length);
+  data[0] = 1;
+  data.writeUInt32LE(crc32(nameBytes), 1);
+  nameBytes.copy(data, 5);
+  const extra = Buffer.alloc(4 + data.length);
+  extra.writeUInt16LE(0x7075, 0);
+  extra.writeUInt16LE(data.length, 2);
+  data.copy(extra, 4);
+  return extra;
 }
 
 function pngChunk(type: string, data: Buffer): Buffer {
@@ -820,4 +835,47 @@ test('SF-47 (11): fillable forms with SubmitForm and ImportData are allowed; scr
   const form = Buffer.from('%PDF-1.7\n1 0 obj << /AcroForm << /Fields [] /DR << >> >> >> endobj\n2 0 obj << /S /SubmitForm /F (https://example.test/submit) >> endobj\n3 0 obj << /S /ImportData >> endobj\n%%EOF\n');
   assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', form), 'application/pdf', 'form.pdf'));
   refused(() => assertStorableFile(dataUrl('application/pdf', pdfWithScript()), 'application/pdf'), /runs a script/);
+});
+
+test('SF-47 (6): ZIP Unicode path extra fields must match the entry name in both headers', () => {
+  const name = 'invoice.txt';
+  const bothSame = makeZip([{ name, data: 'ok', centralExtra: unicodePathExtra(name), localExtra: unicodePathExtra(name) }]);
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'scan.zip', fileUrl: dataUrl('application/zip', bothSame), mimeType: 'application/zip' }));
+  const centralOnlySame = makeZip([{ name, data: 'ok', centralExtra: unicodePathExtra(name) }]);
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'scan.zip', fileUrl: dataUrl('application/zip', centralOnlySame), mimeType: 'application/zip' }));
+  const centralBad = makeZip([{ name, data: 'ok', centralExtra: unicodePathExtra('invoice.cmd') }]);
+  refused(() => assertStorableUpload({ name: 'scan.zip', fileUrl: dataUrl('application/zip', centralBad), mimeType: 'application/zip' }), /cannot be read|ZIP archive/);
+  const localBad = makeZip([{ name, data: 'ok', localExtra: unicodePathExtra('invoice.cmd') }]);
+  refused(() => assertStorableUpload({ name: 'scan.zip', fileUrl: dataUrl('application/zip', localBad), mimeType: 'application/zip' }), /cannot be read|ZIP archive/);
+  const headersDiffer = makeZip([{ name, data: 'ok', centralExtra: unicodePathExtra(name), localExtra: unicodePathExtra('invoice.cmd') }]);
+  refused(() => assertStorableUpload({ name: 'scan.zip', fileUrl: dataUrl('application/zip', headersDiffer), mimeType: 'application/zip' }), /cannot be read|ZIP archive/);
+});
+
+test('SF-47 (5): document.save checks the document workspace before reading a foreign file name', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId);
+  db.seed('documents/foreign-doc', {
+    id: 'foreign-doc', workspaceId: 'other-workspace', name: 'stranger.xlsx',
+    fileUrl: 'https://placeholder.invalid/old', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', uid: 'other-user',
+  });
+  const foreignInput = { id: 'foreign-doc', fileUrl: dataUrl('text/plain', 'new bytes'), mimeType: 'text/plain' };
+  const missingInput = { id: 'missing-doc', fileUrl: dataUrl('text/plain', 'new bytes'), mimeType: 'text/plain' };
+  const foreign = await runRegisteredCommand(fakeRequest(owner, foreignInput), {
+    definition: documentSaveCommand, workspaceId, input: foreignInput,
+  }, runnerDependencies(db));
+  const missing = await runRegisteredCommand(fakeRequest(owner, missingInput), {
+    definition: documentSaveCommand, workspaceId, input: missingInput,
+  }, runnerDependencies(db));
+  assert.equal(foreign.ok, false);
+  assert.equal(missing.ok, false);
+  if (!foreign.ok && !missing.ok) {
+    assert.equal(foreign.status, 404);
+    assert.equal(foreign.status, missing.status);
+    assert.equal(foreign.message, missing.message);
+    assert.equal(foreign.message, 'This document is not in the selected workspace.');
+    assert.doesNotMatch(foreign.message, /stranger/);
+  }
+  assert.equal(db.read('documents/foreign-doc')?.name, 'stranger.xlsx');
+  assert.equal(db.read('documents/foreign-doc')?.fileUrl, 'https://placeholder.invalid/old');
+  assert.equal(db.entries('documents').length, 1);
 });

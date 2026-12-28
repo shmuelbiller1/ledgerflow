@@ -5,7 +5,7 @@ import { TransactionTemplates } from '../../kernel/templates/TransactionTemplate
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
-import { freeBankLinesOf } from './freedBankLines';
+import { freeBankLinesOf } from '../../areas/banking/server/freedBankLines';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 
 /** The kinds of entry taken back here; the opposite entry is of the same kind, so the cash flow puts both in one section. */

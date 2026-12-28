@@ -8,7 +8,7 @@ import { monthTitle } from '../../lib/monthTitle';
 import { useMemo, useState } from 'react';
 import type { PayRun } from '../../types';
 import { getLocalDateISO, formatCurrency, formatDate, formatDecimal } from '../../lib/utils';
-import { exactIlsCents, israel102Review, type Israel102ReviewRun } from '../../lib/tax/israel102Review';
+import { exactIlsCents, israel102Review, type Israel102ReviewRun } from '../../areas/tax/domain/tax/israel102Review';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';

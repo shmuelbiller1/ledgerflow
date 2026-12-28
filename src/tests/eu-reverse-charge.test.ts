@@ -13,7 +13,7 @@ import { euVatPack } from '../lib/rules/packs/euVatPack';
 import { taxRulePackProblems } from '../lib/rules/packs/index';
 import { evaluateRules } from '../lib/rules/rules';
 import { composeFacts, type Fact } from '../lib/rules/facts';
-import { EU_VAT_RATES } from '../lib/tax/euVat';
+import { EU_VAT_RATES } from '../areas/tax/domain/tax/euVat';
 
 const DATE = '2026-10-13';
 const verifiedVies = { kind: 'registration' as const, ref: 'VIES FR12345678901', verifiedBy: 'uid-accountant', verifiedAt: '2026-10-01' };

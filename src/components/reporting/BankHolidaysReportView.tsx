@@ -6,7 +6,7 @@ import {
   BANK_CALENDARS, BANK_CALENDAR_IDS, BANK_HOLIDAYS_CSV_HEADERS,
   bankHolidays, bankHolidaysCsvRows, isBankWorkingDay, moveDueDate,
   type BankCalendarId,
-} from '../../lib/bankHolidays';
+} from '../../areas/banking/domain/bankHolidays';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -21,7 +21,7 @@ const banksText = (kind: 'closed' | 'short-day' | 'note') =>
 
 /**
  * A-137: bank holiday calendars and the due-date move. The lists are generated from each
- * authority's own rules (see src/lib/bankHolidays.ts for the sources and the limits) and a due
+ * authority's own rules (see src/areas/banking/domain/bankHolidays.ts for the sources and the limits) and a due
  * date can be checked against the chosen calendar here: it is kept when banks work that day and
  * moved to the next day they do. Reference only — no document's date is changed from this screen.
  */

@@ -171,7 +171,7 @@ test('reconciliation wizard step two speaks plain language', async ({ page }, te
     useAuthStore.setState({ user, isGuest: false, currentWorkspaceId: workspace.id, workspaces: [workspace] } as never);
     useLedgerStore.setState({ accounts, transactions: [], bankLines: [], autoRules: [], truncatedCollections: {}, baseCurrency: 'USD' } as never);
     useDataNeedsStore.setState({ loaded: { bankLines: true, transactions: true, accounts: true, reconciliations: true }, loadedWorkspaceId: workspace.id, failed: {} } as never);
-    const [{ default: ReconciliationWizard }] = await Promise.all([import('/src/components/ledger/ReconciliationWizard.tsx')]);
+    const [{ default: ReconciliationWizard }] = await Promise.all([import('/src/areas/banking/ui/ReconciliationWizard.tsx')]);
     const root = createRoot(document.getElementById('root')!);
     root.render(React.createElement(ReconciliationWizard, {
       isOpen: true,

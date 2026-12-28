@@ -13,8 +13,8 @@
  * and the 1099 preview read one number.
  */
 import { vendorsPaid1099, type ReadinessPayment, type ReadinessVendor } from '../areas/reports/domain/vendorsPaid1099';
-import { assertTaxYear } from './tax/us1099Preview';
-import { maskRecordedTaxId } from './vendorTaxRecords';
+import { assertTaxYear } from '../areas/tax/domain/tax/us1099Preview';
+import { maskRecordedTaxId } from '../areas/tax/domain/vendorTaxRecords';
 import { taxWords } from '../locales/areas/tax-words';
 
 export type { ReadinessPayment, ReadinessVendor };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { israel102Review, type Israel102ReviewRun } from '../lib/tax/israel102Review';
+import { israel102Review, type Israel102ReviewRun } from '../areas/tax/domain/tax/israel102Review';
 
 const first: Israel102ReviewRun = {
   id: 'oct-01', period: '2026-10', status: 'processed', currency: 'ILS',
