@@ -188,6 +188,53 @@ describe('search query language (no database)', () => {
     assert.match((amountField?.value || '').replace(/\u00a0/g, ' '), /€|EUR/, 'amount field shows the entry currency');
   });
 
+  test('CRM leads and deals join search, and deals obey the CRM company scope before the limit', async () => {
+    const { buildSearchDocument } = await import('../areas/search/server/searchFields');
+    const lead = buildSearchDocument('leads', 'lead-1', {
+      workspaceId: 'w', name: 'Ada Lovelace', companyName: 'Northwind Traders', email: 'ada@northwind.test',
+      phone: '+1 555 0188', source: 'referral', notes: 'wants a yearly plan',
+    }, 'viewer', 'w');
+    assert.ok(lead);
+    assert.equal(lead!.nav.recordType, 'lead');
+    assert.match(lead!.title, /Ada Lovelace/);
+    assert.match(lead!.title, /Northwind Traders/);
+    assert.ok(scoreSearchDocument(parseSearchQuery('northwind'), lead!), 'lead found by company');
+    assert.ok(scoreSearchDocument(parseSearchQuery('yearly plan'), lead!), 'lead found in notes');
+
+    const deal = buildSearchDocument('deals', 'deal-1', {
+      workspaceId: 'w', title: 'Alpine upgrade', currency: 'USD', expectedAmountCents: 450_000,
+      stage: 'proposal', expectedCloseDate: '2026-11-20', labels: { world: 'north' },
+    }, 'viewer', 'w');
+    assert.ok(deal);
+    assert.equal(deal!.nav.recordType, 'deal');
+    assert.deepEqual(deal!.amounts, [4500]);
+    assert.ok(scoreSearchDocument(parseSearchQuery('alpine 4,500'), deal!), 'deal found by title and expected amount');
+    assert.ok(deal!.dates.includes('2026-11-20'), 'expected close date is searchable');
+
+    const queries: Array<{ sql: string; params: unknown[] }> = [];
+    const client = {
+      query: async (sql: string, params: unknown[]) => {
+        queries.push({ sql, params });
+        if (sql.startsWith('select data from public."workspaces"')) {
+          return { rows: [{ data: {
+            id: wsA, currency: 'USD', dimensions: [{ id: 'world', isWorld: true }], assistantWorldScope: 'north',
+          } }] };
+        }
+        return { rows: [] };
+      },
+      release: () => {},
+    };
+    const fake = {
+      sandboxId: '00000000-0000-4000-8000-000000000000',
+      pool: { connect: async () => client },
+    } as unknown as Firestore;
+    await searchWorkspace(fake, wsA, actors.owner, 'alpine', '2026-12-28');
+    const dealsQuery = queries.find(q => q.sql.includes('from public."deals"'));
+    assert.ok(dealsQuery, 'deals candidate query ran');
+    assert.match(dealsQuery!.sql, /data->'labels'->> \$\d+ = \$\d+/, 'deal scope is applied before the limit');
+    assert.ok(dealsQuery!.params.includes('world') && dealsQuery!.params.includes('north'), 'same world axis and value as dealInScope');
+  });
+
   test('figure questions open the report for the period and never calculate a figure', () => {
     const figure = figureQuestion('profit last month', 'en', '2026-12-28');
     assert.equal(figure?.report, 'pnl');

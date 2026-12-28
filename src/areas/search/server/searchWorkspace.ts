@@ -4,6 +4,8 @@ import { tableSource as pgTableSource } from '../../../server/db/pg/sandbox';
 import { foldSearchText, parseSearchQuery, rankSearchDocuments, type SearchDocument, type ScoredSearchDocument } from '../domain/searchQuery';
 import { buildSearchDocument, SEARCH_COLLECTIONS, type SearchRole } from './searchFields';
 import { PRIVATE_PAPER_KINDS } from '../../work/server';
+import { companyScopeFor, dealInScope, type CompanyScope } from '../../crm/domain/companyScope';
+import type { Deal } from '../../crm/model';
 
 export interface SearchHit {
   collection: string;
@@ -160,10 +162,19 @@ function privatePaperCondition(collection: string, add: (value: unknown) => stri
   return ` and not (coalesce(data->>'kind', '') = any(${add([...PRIVATE_PAPER_KINDS])}::text[]))`;
 }
 
+function dealScopeCondition(collection: string, scope: CompanyScope, add: (value: unknown) => string): string {
+  if (collection !== 'deals' || !scope) return '';
+  // Same fail-closed company scope as dealInScope: a missing or different label is hidden before the limit.
+  const dimension = add(scope.dimensionId);
+  const value = add(scope.value);
+  return ` and jsonb_typeof(data->'labels') = 'object' and data->'labels'->> ${dimension} = ${value}`;
+}
+
 async function exactCandidateIds(
   client: pg.PoolClient,
   workspaceId: string,
   query: ReturnType<typeof parseSearchQuery>,
+  dealScope: CompanyScope,
 ): Promise<{ ids: CandidateId[]; cut: boolean }> {
   const ids: CandidateId[] = [];
   let cut = false;
@@ -172,7 +183,7 @@ async function exactCandidateIds(
     const add = (value: unknown) => { params.push(value); return `$${params.length}`; };
     const conditions = sharedConditions(query, add);
     if (!conditions.length) continue;
-    const privateCondition = privatePaperCondition(collection, add);
+    const privateCondition = privatePaperCondition(collection, add) + dealScopeCondition(collection, dealScope, add);
     const scoreParts: string[] = [];
     for (const term of query.textTerms) {
       const termPattern = add(`%${escapeLike(term)}%`);
@@ -201,6 +212,7 @@ async function typoCandidateIds(
   client: pg.PoolClient,
   workspaceId: string,
   query: ReturnType<typeof parseSearchQuery>,
+  dealScope: CompanyScope,
 ): Promise<{ ids: CandidateId[]; cut: boolean }> {
   const typoTerms = query.textTerms.filter(typoEligible);
   if (!typoTerms.length) return { ids: [], cut: false };
@@ -224,7 +236,7 @@ async function typoCandidateIds(
     if (date) conditions.push(date);
     if (query.unpaid) conditions.push(unpaidCondition(add));
     if (!conditions.length) continue;
-    const privateCondition = privatePaperCondition(collection, add);
+    const privateCondition = privatePaperCondition(collection, add) + dealScopeCondition(collection, dealScope, add);
     const simParts = typoTerms.map(term => `word_similarity(${add(term)}, search_text)`).join(' + ');
     const sql = `select id from (
         select id, search_text, (${simParts}) as sim
@@ -352,9 +364,11 @@ export async function searchWorkspace(
     const homeCurrency = typeof workspaceData?.currency === 'string' && workspaceData.currency.trim()
       ? workspaceData.currency.trim().toUpperCase()
       : 'USD';
+    // The CRM's central company scope decides which deals this caller may see.
+    const dealScope = companyScopeFor(workspaceData, db.sandboxId ? 'assistant' : 'person');
 
     // Step 1: candidate ids using the trigram index, before taking on the signed-in person's role.
-    const exactIds = await exactCandidateIds(client, workspaceId, query);
+    const exactIds = await exactCandidateIds(client, workspaceId, query, dealScope);
     cut = cut || exactIds.cut;
 
     // Step 2: read those ids as the person; RLS and column masks apply here.
@@ -363,6 +377,7 @@ export async function searchWorkspace(
     const exactRead = await readRowsByIds(client, workspaceId, actor, exactIds.ids);
     cut = cut || exactRead.cut;
     const buildDocs = (rows: CandidateRow[]) => dedupeDocs(rows
+      .filter(row => row.collection !== 'deals' || dealInScope(row.data as unknown as Pick<Deal, 'labels'>, dealScope))
       .map(row => buildSearchDocument(row.collection, row.id, row.data, actor.role, workspaceId, homeCurrency))
       .filter((doc): doc is SearchDocument => Boolean(doc)));
     let docs = buildDocs(exactRead.rows);
@@ -370,7 +385,7 @@ export async function searchWorkspace(
     if (ranked.length < TYPO_MIN_HITS && !cut) {
       // A typo lookup also starts from index candidate ids, then reads them as the person.
       await client.query('reset role');
-      const typoIds = await typoCandidateIds(client, workspaceId, query);
+      const typoIds = await typoCandidateIds(client, workspaceId, query, dealScope);
       cut = cut || typoIds.cut;
       await client.query('set local role authenticated');
       await client.query("select set_config('request.jwt.claims', $1, true)", [claimsFor(actor)]);

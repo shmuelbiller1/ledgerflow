@@ -13,7 +13,7 @@ export type SearchRole = 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
 export const SEARCH_COLLECTIONS = [
   'invoices', 'bills', 'estimates', 'purchaseOrders', 'creditNotes', 'vendorCredits',
   'customers', 'vendors', 'transactions', 'journalEntries', 'payments', 'projects',
-  'inventory', 'documents', 'employees', 'chartAccounts', 'recurring',
+  'inventory', 'documents', 'employees', 'chartAccounts', 'recurring', 'leads', 'deals',
 ] as const satisfies readonly SearchCollection[];
 
 const LINE_TEXT_PATHS = [
@@ -77,6 +77,8 @@ export const SEARCHABLE_FIELDS = {
     'contacts.name', 'contacts.email', 'contacts.phone', 'contacts.role',
     ...META_TEXT_PATHS,
   ],
+  leads: ['name', 'companyName', 'email', 'phone', 'taxNumber', 'source', 'notes', 'createdAt', 'updatedAt'],
+  deals: ['title', 'currency', 'stage', 'lostReason', 'expectedCloseDate', 'closedAt', 'labels'],
 } as const satisfies Record<(typeof SEARCH_COLLECTIONS)[number], readonly string[]>;
 
 /** Policy-hidden fields that owners and accountants may still search, per the safe defaults. */
@@ -108,6 +110,8 @@ export const AMOUNT_FIELDS = {
   recurring: ['amountCents', 'totalAmountCents'],
   documents: [],
   employees: ['salaryCents', 'hourlyRateCents', 'preTaxDeductionsCents'],
+  leads: [],
+  deals: ['expectedAmountCents'],
 } as const satisfies Record<(typeof SEARCH_COLLECTIONS)[number], readonly string[]>;
 
 export const LINE_AMOUNT_FIELDS = ['amountCents', 'rateCents', 'unitPriceCents', 'totalCents', 'priceCents', 'valueCents'] as const;
@@ -144,7 +148,7 @@ function roleCanSeeSensitive(role: SearchRole): boolean {
   return role === 'owner' || role === 'accountant';
 }
 
-const DATE_KEYS = new Set(['date', 'issueDate', 'dueDate', 'expectedDate', 'expectedDeliveryDate', 'createdAt', 'updatedAt', 'paidAt', 'paymentDate', 'startDate', 'endDate', 'receivedDate', 'deliveryDate', 'closedAt', 'doneAt', 'nextDate']);
+const DATE_KEYS = new Set(['date', 'issueDate', 'dueDate', 'expectedDate', 'expectedDeliveryDate', 'expectedCloseDate', 'createdAt', 'updatedAt', 'paidAt', 'paymentDate', 'startDate', 'endDate', 'receivedDate', 'deliveryDate', 'closedAt', 'doneAt', 'nextDate']);
 const STATUS_KEYS = ['status', 'approvalStatus', 'paymentStatus', 'state'];
 const NUMERIC_TEXT_KEYS = new Set(['code', 'accountCode', 'quantity', 'hours', 'ptoHoursPerYear', 'ptoOpeningHours', 'rating', 'score', 'probability']);
 
@@ -166,6 +170,8 @@ const RECORD_TYPE: Record<string, { type: string; recordType?: string; tab?: str
   recurring: { type: 'recurring', recordType: 'recurring' },
   employees: { type: 'employee', tab: 'payroll' },
   documents: { type: 'document', recordType: 'document' },
+  leads: { type: 'lead', recordType: 'lead' },
+  deals: { type: 'deal', recordType: 'deal' },
 };
 
 function labelOf(key: string, asTask = false): string {
@@ -431,7 +437,9 @@ export function buildSearchDocument(
     : collection === 'documents'
       ? [pick('name', 'fileName', 'title', 'number') || id]
       : [pick('number', 'invoiceNumber', 'billNumber', 'poNumber', 'name', 'title', 'reference', 'description') || id];
-  const partyName = !asTask && collection !== 'documents' ? pick('customerName', 'vendorName', 'contactName', 'payee') : undefined;
+  const partyName = !asTask && collection !== 'documents'
+    ? pick('customerName', 'vendorName', 'contactName', 'payee') || (collection === 'leads' ? pick('companyName') : undefined)
+    : undefined;
   const title = [...ownTitle, ...(partyName ? [partyName] : [])].filter(Boolean).map(String).join(' · ') || id;
   const subtitle = asTask
     ? [pick('status'), pick('due')].filter(Boolean).join(' · ')

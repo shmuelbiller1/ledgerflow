@@ -40,6 +40,8 @@
   "tasks.chooseWhoDoes": "Elige quién lo hace",
   "tasks.invoice": "Factura",
   "tasks.item": "Artículo",
+  "tasks.lead": "Cliente potencial",
+  "tasks.deal": "Oportunidad",
   "tasks.keepNoteUnderCharacters": "Mantén la nota por debajo de {maxTaskNote} caracteres",
   "tasks.sayWhatBeDone3": "Di qué hay que hacer (de 3 a {maxTaskTitle} caracteres)"
 }

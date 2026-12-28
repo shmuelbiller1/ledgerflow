@@ -66,5 +66,7 @@
   "search.field.vendorName": "proveedor",
   "search.field.payee": "beneficiario",
   "search.field.reference": "referencia",
-  "search.field.memo": "nota"
+  "search.field.memo": "nota",
+  "search.type.lead": "Prospecto",
+  "search.type.deal": "Oportunidad"
 }

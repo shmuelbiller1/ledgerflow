@@ -11,7 +11,7 @@ export const RECORD_SEARCH_FIELDS = ['name', 'number', 'invoiceNumber', 'billNum
 export type SearchCollection =
   | 'invoices' | 'bills' | 'estimates' | 'purchaseOrders' | 'creditNotes' | 'vendorCredits'
   | 'customers' | 'vendors' | 'transactions' | 'journalEntries' | 'payments' | 'projects'
-  | 'inventory' | 'documents' | 'employees' | 'chartAccounts' | 'recurring';
+  | 'inventory' | 'documents' | 'employees' | 'chartAccounts' | 'recurring' | 'leads' | 'deals';
 
 export interface SearchField {
   /** A stable word the screen turns into "found on a line", "found in a note", etc. */

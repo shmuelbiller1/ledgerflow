@@ -66,5 +66,7 @@
   "search.field.vendorName": "ספק",
   "search.field.payee": "מקבל התשלום",
   "search.field.reference": "אסמכתא",
-  "search.field.memo": "תזכורת"
+  "search.field.memo": "תזכורת",
+  "search.type.lead": "ליד",
+  "search.type.deal": "עסקה"
 }

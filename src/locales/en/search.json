@@ -66,5 +66,7 @@
   "search.field.vendorName": "vendor",
   "search.field.payee": "payee",
   "search.field.reference": "reference",
-  "search.field.memo": "memo"
+  "search.field.memo": "memo",
+  "search.type.lead": "Lead",
+  "search.type.deal": "Deal"
 }

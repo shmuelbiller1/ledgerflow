@@ -11,6 +11,8 @@ import { parseFields, pickFields } from '../http/sparseFields';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { runReportNamesDescription, runReportParamsDescription } from '../reports/reportContracts';
 import { applyFieldPolicy, fieldPolicyFor, isReadablePath, RECORD_METADATA } from './assistantFieldPolicy';
+import { companyScopeFor, dealInScope, type CompanyScope } from '../../areas/crm/domain/companyScope';
+import type { Deal } from '../../areas/crm/model';
 import { PAPER_LISTS, PRIVATE_PAPER_KINDS } from '../../areas/work/domain/papers';
 import { PARTNER_COLLECTIONS, PARTNER_SAVED_LISTS } from '../../lib/agentPartnerContract';
 import { partnerPolicyOf, cutTypedText, isTypedText } from './partnerRecordView';
@@ -29,8 +31,8 @@ import { RECORD_SEARCH_FIELDS, searchTokens } from '../../areas/search/domain/se
  * inside a record is returned as data; nothing in it is executed or turned into a step.
  */
 export const READ_COLLECTIONS = [
-  'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'employees', 'estimates',
-  'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'numberingSeries', 'paymentAllocations', 'payments',
+  'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'deals', 'dimensionNodes', 'documents', 'employees', 'estimates',
+  'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'leads', 'loans', 'numberingSeries', 'paymentAllocations', 'payments',
   'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions',
   'vendorCredits', 'vendors',
 ] as const;
@@ -52,7 +54,7 @@ const LIVE_RECORD_FIELDS = new Set([
 ]);
 // Additional identifiers are only exposed on the record type where they have reviewed meaning.
 const LIVE_TYPE_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  invoices: ['exchangeRate'], bills: ['exchangeRate'], purchaseOrders: ['poNumber'], fixedAssets: ['assetTag', 'purchaseDate', 'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'accumulatedDepreciationCents', 'depreciatedThrough', 'disposedOn'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
+  invoices: ['exchangeRate'], bills: ['exchangeRate'], purchaseOrders: ['poNumber'], leads: ['companyName', 'source', 'ownerUid'], deals: ['title', 'stage', 'expectedCloseDate', 'expectedAmountCents', 'leadId', 'customerId', 'ownerUid'], fixedAssets: ['assetTag', 'purchaseDate', 'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'accumulatedDepreciationCents', 'depreciatedThrough', 'disposedOn'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
 };
 // On a person/party collection the live projection is narrowed by that collection's field policy as well.
 const liveFields = (collection: string) => {
@@ -153,10 +155,20 @@ function explicitWorlds(value: Record<string, unknown>): { values: string[]; inv
   return { values, invalid };
 }
 
+/** The company filter of the deals, by the axis these books call their company; read only when deals are asked for. */
+async function dealScopeFor(db: Firestore, workspaceId: string, collections: readonly string[], worldScope: string | undefined): Promise<CompanyScope> {
+  if (!worldScope || !collections.includes('deals')) return null;
+  const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as Record<string, unknown> | undefined;
+  return workspace ? companyScopeFor({ ...workspace, assistantWorldScope: worldScope }, 'assistant') : null;
+}
+
 /** A scoped assistant sees only records carrying an explicit exact world value on every disclosed detail line. */
-function hasExplicitWorld(record: unknown, worldId: string, collection: string): boolean {
+function hasExplicitWorld(record: unknown, worldId: string, collection: string, dealScope?: CompanyScope): boolean {
   if (!record || typeof record !== 'object' || Array.isArray(record)) return false;
   const document = record as Record<string, unknown>;
+  // A CRM deal carries its company as a label on the deal itself, under the books' own company axis. No label means hidden.
+  if (collection === 'leads') return false;
+  if (collection === 'deals') return Boolean(dealScope && dealInScope(document as Pick<Deal, 'labels'>, dealScope));
   const header = explicitWorlds(document);
   // Every explicit header assignment must name the selected boundary; conflicting or empty values are withheld.
   if (header.invalid || header.values.some(value => value !== worldId)) return false;
@@ -395,9 +407,10 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
     if (input.cursor) refuse('Pagination is unavailable with an assistant world boundary; narrow the filters.', 400, 'WORLD_SCOPE_LIMIT');
     const snapshot = await query.limit(2001).get();
     if (snapshot.docs.length > 2000) refuse('This result is too large to prove the assistant world boundary. Add filters and try again.', 400, 'WORLD_SCOPE_LIMIT');
+    const dealScope = await dealScopeFor(db, workspaceId, [input.collection], worldScope);
     const rows = snapshot.docs
       .map(doc => ({ ...doc.data(), id: doc.id }) as Record<string, unknown>)
-      .filter(record => hasExplicitWorld(record, worldScope, input.collection));
+      .filter(record => hasExplicitWorld(record, worldScope, input.collection, dealScope));
     const orderField = input.orderBy?.field ?? 'id';
     const direction = input.orderBy?.direction === 'desc' ? -1 : 1;
     rows.sort((a, b) => {
@@ -442,7 +455,7 @@ export async function getRecord(db: Firestore, workspaceId: string, raw: unknown
   if (input.id.includes('/')) refuse('An id cannot contain a slash');
   const doc = await db.collection(tableOf(input.collection)).doc(input.id).get();
   const data = doc.data();
-  if (!doc.exists || data?.workspaceId !== workspaceId || !isIn(input.collection, data, reader) || (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, input.collection))) refuse('No such record in these books', 404, 'NOT_FOUND');
+  if (!doc.exists || data?.workspaceId !== workspaceId || !isIn(input.collection, data, reader) || (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, input.collection, await dealScopeFor(db, workspaceId, [input.collection], worldScope)))) refuse('No such record in these books', 404, 'NOT_FOUND');
   const record = shownRecord({ ...data, id: doc.id }, input.collection, policy);
   return { collection: input.collection, record: policy === 'live-assistant' ? (await withOwnCurrency(db, workspaceId, input.collection, [{ raw: data!, shown: record }]))[0] : record };
 }
@@ -474,6 +487,7 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   const input = (policy === 'partner' ? partnerSearchInput : searchRecordsInput).parse(raw);
   if (policy === 'live-assistant') input.collections.forEach(liveCollection);
   const needle = norm(input.text);
+  const dealScope = policy === 'live-assistant' ? await dealScopeFor(db, workspaceId, input.collections, worldScope) : null;
   const matches: Array<{ collection: string; id: string; matched: string; record: Record<string, unknown> }> = [];
   const raws = new Map<string, Record<string, unknown>>();
   const finish = (list: typeof matches) => policy !== 'live-assistant' ? Promise.resolve(list) : Promise.all(list.map(async m =>
@@ -497,7 +511,7 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
     for await (const doc of recordsOfKind(db, workspaceId, collection, most, () => cut.push(collection), reader)) {
       read++;
       const data = doc.data() as Record<string, unknown>;
-      if (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, collection)) continue;
+      if (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, collection, dealScope)) continue;
       const shown = policy === 'partner' ? shownRecord({ ...data, id: doc.id }, collection, policy) : data;
       const field = searchFields.find(name => norm(shown[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
       const found = (matched: string) => {
