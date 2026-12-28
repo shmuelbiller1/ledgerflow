@@ -1,6 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { toast } from 'sonner';
+import { runCommand } from '../../../lib/runCommand';
 import { runNamedCommand } from '../../../lib/commandByName';
+import { ModalShell } from '../../../components/ui/ModalShell';
+import { useDialog } from '../../../hooks/useDialog';
+import { personLabel, type CrmPerson } from './crmUi';
 import { formatDate } from '../../../lib/utils';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
@@ -22,6 +26,11 @@ import CrmToday from './CrmToday';
 import CrmForecastView from './CrmForecastView';
 
 type Tab = 'board' | 'list' | 'today' | 'forecast';
+
+/** The first day of the last 90 days, for the closed columns. */
+function recentCutoffDay(): string {
+  return new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+}
 type Panel = { kind: 'deal'; id: string } | { kind: 'lead'; id: string } | { kind: 'newLead' } | { kind: 'newDeal'; leadId?: string } | null;
 
 /**
@@ -47,6 +56,21 @@ export default function CrmView() {
   const [panel, setPanel] = useState<Panel>(null);
   const [live, setLive] = useState('');
   const [showStages, setShowStages] = useState(false);
+  const [people, setPeople] = useState<CrmPerson[]>([]);
+  const [allClosed, setAllClosed] = useState(false);
+  const [lostFor, setLostFor] = useState<Deal | null>(null);
+  const [lostReason, setLostReason] = useState('');
+  const [lostProblem, setLostProblem] = useState('');
+  const { dialogProps: lostDialogProps, titleId: lostTitleId } = useDialog(() => { setLostFor(null); setLostReason(''); setLostProblem(''); }, !!lostFor);
+
+  useEffect(() => {
+    if (!workspaceId) return undefined;
+    let active = true;
+    void runCommand<{ people?: CrmPerson[] }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/crm/leads`, method: 'GET' })
+      .then(data => { if (active) setPeople(data.people || []); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [workspaceId]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -61,18 +85,36 @@ export default function CrmView() {
   const openDeal = (id: string) => openRecord({ type: 'deal', id });
   const openLead = (id: string) => openRecord({ type: 'lead', id });
   const back = () => { clearFocusRecord(); setPanel(null); };
-  const moveDeal = async (deal: Deal, stage: string) => {
+  const applyStage = async (deal: Deal, stage: string, lostReasonText?: string) => {
     if (!canWrite) return;
     try {
-      let lostReason: string | undefined;
-      if (stage === 'lost') {
-        const answer = typeof window !== 'undefined' ? window.prompt(t('lostReason')) : '';
-        if (!answer || !answer.trim()) return;
-        lostReason = answer.trim();
-      }
-      await runNamedCommand('crm.dealstage', { dealId: deal.id, stage, ...(lostReason ? { lostReason } : {}) }, { workspaceId });
+      await runNamedCommand('crm.dealstage', { dealId: deal.id, stage, ...(lostReasonText ? { lostReason: lostReasonText } : {}) }, { workspaceId });
       setLive(t('movedTo', { title: deal.title, stage: stageTitle({ id: stage }, t as never) }));
     } catch (error) { toast.error(error instanceof Error ? error.message : String(error)); }
+  };
+  const moveDeal = async (deal: Deal, stage: string) => {
+    if (!canWrite) return;
+    if (stage === 'lost') {
+      setLostFor(deal); setLostReason(''); setLostProblem('');
+      return;
+    }
+    await applyStage(deal, stage);
+  };
+  const confirmLost = async () => {
+    if (!lostFor) return;
+    const reason = lostReason.trim();
+    if (!reason) { setLostProblem(t('lostReasonRequired')); return; }
+    const target = lostFor;
+    setLostFor(null); setLostReason(''); setLostProblem('');
+    await applyStage(target, 'lost', reason);
+  };
+  const [cutoffDay] = useState(recentCutoffDay);
+  const closedDay = (deal: Deal) => String(deal.closedAt || deal.updatedAt || deal.createdAt || '').slice(0, 10);
+  const dropOnStage = (event: DragEvent<HTMLElement>, stageId: string) => {
+    event.preventDefault();
+    const id = event.dataTransfer.getData('text/plain');
+    const dragged = scoped.find(entry => entry.id === id);
+    if (dragged && dragged.stage !== stageId) void moveDeal(dragged, stageId);
   };
 
   if (panel?.kind === 'deal') return <DealPage dealId={panel.id} onBack={back} canWrite={canWrite} />;
@@ -98,8 +140,8 @@ export default function CrmView() {
           </div>
           {canWrite && (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-primary min-h-11 px-3 py-1.5 rounded-lg text-sm font-semibold" onClick={() => setPanel({ kind: 'newDeal' })}>{t('newDeal')}</button>
-              <button type="button" className="btn-tonal min-h-11 px-3 py-1.5 rounded-lg text-sm border border-[var(--line)]" onClick={() => setPanel({ kind: 'newLead' })}>{t('newLead')}</button>
+              <button type="button" className="btn-primary" onClick={() => setPanel({ kind: 'newDeal' })}>{t('newDeal')}</button>
+              <button type="button" className="btn-tonal" onClick={() => setPanel({ kind: 'newLead' })}>{t('newLead')}</button>
             </div>
           )}
         </header>
@@ -110,7 +152,7 @@ export default function CrmView() {
               {t(item === 'board' ? 'tabBoard' : item === 'list' ? 'tabList' : item === 'today' ? 'tabToday' : 'tabForecast')}
             </button>
           ))}
-          {tab === 'board' && <button type="button" onClick={() => setShowStages(v => !v)} aria-expanded={showStages} className="min-h-11 px-3 py-1.5 rounded-lg border border-[var(--line)] text-sm">{t('stageSettings')}</button>}
+          {tab === 'board' && <button type="button" onClick={() => setShowStages(v => !v)} aria-expanded={showStages} className="btn-quiet">{t('stageSettings')}</button>}
         </div>
         {tab === 'board' && showStages && <StageSettings workspaceId={workspaceId} stages={stages.filter(stage => !isClosedStage(stage.id))} canWrite={canWrite} onClose={() => setShowStages(false)} />}
         {loading && <LoadingState label={t('loading')} />}
@@ -120,9 +162,13 @@ export default function CrmView() {
             {scoped.length === 0 && <EmptyState title={t('emptyDeals')} description={t('subtitle')} />}
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {stages.map(stage => {
-                const columnDeals = scoped.filter(deal => deal.stage === stage.id);
+                const closedColumn = isClosedStage(stage.id);
+                const columnDeals = scoped.filter(deal => deal.stage === stage.id && (!closedColumn || allClosed || closedDay(deal) >= cutoffDay));
+                const olderHidden = closedColumn && !allClosed && scoped.some(deal => deal.stage === stage.id && closedDay(deal) < cutoffDay);
                 return (
-                  <section key={stage.id} aria-label={stageTitle(stage, t as never)} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2">
+                  <section key={stage.id} aria-label={stageTitle(stage, t as never)} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2"
+                    onDragOver={event => { if (canWrite) event.preventDefault(); }}
+                    onDrop={event => { if (canWrite) dropOnStage(event, stage.id); }}>
                     <div className="flex items-baseline justify-between gap-2">
                       <h2 className="font-semibold text-[var(--text)]">{stageTitle(stage, t as never)}</h2>
                       <span className="text-xs text-[var(--muted)]">{columnDeals.length}</span>
@@ -132,7 +178,9 @@ export default function CrmView() {
                     </ul>
                     <ul className="space-y-2">
                       {columnDeals.map(deal => (
-                        <li key={deal.id} className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2 space-y-1">
+                        <li key={deal.id} draggable={canWrite}
+                          onDragStart={event => { event.dataTransfer.setData('text/plain', deal.id); event.dataTransfer.effectAllowed = 'move'; }}
+                          className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2 space-y-1">
                           <button type="button" onClick={() => openDeal(deal.id)} className="text-start font-semibold text-[var(--text)] link-affordance"><bdi>{deal.title}</bdi></button>
                           <p className="text-xs text-[var(--muted)]"><bdi>{companyOf(deal, workspace, nodes) || (deal.leadId ? leadById.get(deal.leadId)?.name || '' : '')}</bdi></p>
                           <p className="text-xs text-[var(--text)]">{expectedText(t as never, deal.expectedAmountCents, deal.currency)}</p>
@@ -145,16 +193,36 @@ export default function CrmView() {
                         </li>
                       ))}
                     </ul>
+                    {closedColumn && (olderHidden || allClosed) && (
+                      <button type="button" className="link-affordance text-xs" onClick={() => setAllClosed(value => !value)}>
+                        {allClosed ? t('showRecentClosed') : t('showOlderClosed')}
+                      </button>
+                    )}
                   </section>
                 );
               })}
             </div>
           </div>
         )}
-        {tab === 'list' && !loading && <CrmList scoped={scoped} leads={leads} customers={customers} workspace={workspace} stages={stages} invoices={invoices} nodes={nodes} onOpenDeal={openDeal} onOpenLead={openLead} />}
+        {tab === 'list' && !loading && <CrmList scoped={scoped} leads={leads} customers={customers} workspace={workspace} stages={stages} invoices={invoices} nodes={nodes} people={people} onOpenDeal={openDeal} onOpenLead={openLead} />}
         {tab === 'today' && <CrmToday workspaceId={workspaceId} deals={scoped} leads={leads} canWrite={canWrite} onOpenDeal={openDeal} onOpenLead={openLead} />}
         {tab === 'forecast' && <CrmForecastView deals={scoped} stages={stages} workspace={workspace} />}
       </div>
+      {lostFor && (
+        <ModalShell dialogProps={lostDialogProps} onClose={() => { setLostFor(null); setLostReason(''); setLostProblem(''); }}
+          panelClassName="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4 text-sm">
+          <h2 id={lostTitleId} className="text-base font-semibold text-[var(--text)]">{t('lostReason')}</h2>
+          <p className="text-xs text-[var(--muted)]"><bdi>{lostFor.title}</bdi></p>
+          <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lostReason')}
+            <textarea className="input-field text-sm" rows={3} maxLength={500} value={lostReason} onChange={event => setLostReason(event.target.value)} />
+          </label>
+          {lostProblem && <p role="alert" className="text-sm text-[var(--neg)]">{lostProblem}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className="btn-quiet" onClick={() => { setLostFor(null); setLostReason(''); setLostProblem(''); }}>{t('cancel')}</button>
+            <button type="button" className="btn-tonal" onClick={() => void confirmLost()}>{t('save')}</button>
+          </div>
+        </ModalShell>
+      )}
     </div>
   );
 }
@@ -162,10 +230,11 @@ export default function CrmView() {
 function CrmList(props: {
   scoped: Deal[]; leads: Lead[]; customers: Array<{ id: string; name: string }>; workspace: Record<string, unknown> | undefined; stages: CrmStage[];
   invoices: Parameters<typeof paidReading>[1]; nodes: Array<{ id: string; dimensionId: string; description?: string }>;
+  people: CrmPerson[];
   onOpenDeal: (id: string) => void; onOpenLead: (id: string) => void;
 }) {
   const t = useArea(crmWords);
-  const { scoped, leads, customers, workspace, stages, invoices, nodes, onOpenDeal, onOpenLead } = props;
+  const { scoped, leads, customers, workspace, stages, invoices, nodes, people, onOpenDeal, onOpenLead } = props;
   const [kind, setKind] = useState<'deals' | 'leads'>('deals');
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState('');
@@ -224,7 +293,7 @@ function CrmList(props: {
               { header: t('stage'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => row.stage },
               { header: t('amount'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => expectedText(t as never, row.deal.expectedAmountCents, row.deal.currency) },
               { header: t('closeDate'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => formatDate(row.deal.expectedCloseDate) },
-              { header: t('owner'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => <bdi>{row.deal.ownerUid}</bdi> },
+              { header: t('owner'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => <bdi>{personLabel(people, row.deal.ownerUid)}</bdi> },
               { header: t('won'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => row.deal.stage === 'won' ? t('won') : '' },
               { header: t('paid'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => row.paid ? t('paid') : t('notPaid') },
             ]}
@@ -272,9 +341,9 @@ function StageSettings({ workspaceId, stages, canWrite, onClose }: { workspaceId
       </ul>
       {canWrite && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setRows(list => [...list, { id: `stage-${Date.now().toString(36)}`.slice(0, 40), name: '' }])} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('addStage')}</button>
-          <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void save()} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm font-semibold">{busy ? t('saving') : t('saveStages')}</button>
-          <button type="button" onClick={onClose} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('cancel')}</button>
+          <button type="button" onClick={() => setRows(list => [...list, { id: `stage-${Date.now().toString(36)}`.slice(0, 40), name: '' }])} className="btn-tonal">{t('addStage')}</button>
+          <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void save()} className="btn-tonal">{busy ? t('saving') : t('saveStages')}</button>
+          <button type="button" onClick={onClose} className="btn-quiet">{t('cancel')}</button>
         </div>
       )}
       {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}

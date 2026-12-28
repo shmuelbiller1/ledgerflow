@@ -58,7 +58,7 @@ export default function CrmForecastView({ deals, stages, workspace }: { deals: D
         <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('rateFrom')}<input className="input-field text-sm" maxLength={3} value={rateFrom} onChange={event => setRateFrom(event.target.value.toUpperCase())} /></label>
         <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('rateTo')}<input className="input-field text-sm" maxLength={3} value={rateTo} onChange={event => setRateTo(event.target.value.toUpperCase())} /></label>
         <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('rate')}<input className="input-field text-sm" type="number" min="0" step="any" value={rate} onChange={event => setRate(event.target.value)} /></label>
-        <button type="button" onClick={exportCsv} className="min-h-11 px-3 rounded-lg border border-[var(--line)]">{t('exportCsv')}</button>
+        <button type="button" onClick={exportCsv} className="btn-tonal">{t('exportCsv')}</button>
       </div>
       <p className="text-xs text-[var(--muted)]">{t('conversionHint')}</p>
       {rows.length === 0 ? <p className="text-[var(--muted)]">{t('emptyDeals')}</p> : (

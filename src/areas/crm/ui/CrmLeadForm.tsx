@@ -16,6 +16,7 @@ export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { 
   const workspaceId = String(useAuthStore(s => s.currentWorkspaceId) || '');
   useLedgerCollections('leads');
   const existing = useLedgerStore(s => s.leads.find(lead => lead.id === leadId));
+  const opened = existing;
   const [draft, setDraft] = useState(() => ({
     name: existing?.name || '', companyName: existing?.companyName || '', email: existing?.email || '',
     phone: existing?.phone || '', taxNumber: existing?.taxNumber || '', source: existing?.source || '', notes: existing?.notes || '',
@@ -36,7 +37,7 @@ export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { 
         taxNumber: draft.taxNumber.trim(), source: draft.source.trim(), notes: draft.notes.trim(),
       };
       const result = leadId
-        ? await runNamedCommand<{ lead: Lead; warnings?: LeadWarning[] }>('crm.leadupdate', { id: leadId, data }, { workspaceId })
+        ? await runNamedCommand<{ lead: Lead; warnings?: LeadWarning[] }>('crm.leadupdate', { id: leadId, data, ...(opened ? { opened } : {}) }, { workspaceId })
         : await runNamedCommand<{ lead: Lead; warnings?: LeadWarning[] }>('crm.leadcreate', { lead: data }, { workspaceId });
       setSaved(result.lead);
       setWarnings(result.warnings || []);
@@ -48,7 +49,7 @@ export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { 
     <div role="region" aria-label={t('newLead')} className="h-full overflow-auto p-4 md:p-6">
       <div className="max-w-2xl mx-auto space-y-4 text-sm">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onDone} className="min-h-11 px-3 rounded-lg border border-[var(--line)]">{t('back')}</button>
+          <button type="button" onClick={onDone} className="btn-quiet">{t('back')}</button>
           <h1 className="text-xl font-bold text-[var(--text)]">{t('newLead')}</h1>
         </div>
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 grid gap-3 md:grid-cols-2">
@@ -56,6 +57,7 @@ export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { 
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('leadCompany')}<input className="input-field text-sm" maxLength={200} value={draft.companyName} disabled={!canWrite} onChange={event => setDraft(d => ({ ...d, companyName: event.target.value }))} /></label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('leadEmail')}<input className="input-field text-sm" type="email" maxLength={320} value={draft.email} disabled={!canWrite} onChange={event => setDraft(d => ({ ...d, email: event.target.value }))} /></label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('leadPhone')}<input className="input-field text-sm" maxLength={60} value={draft.phone} disabled={!canWrite} onChange={event => setDraft(d => ({ ...d, phone: event.target.value }))} /></label>
+          <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('leadTaxNumber')}<input className="input-field text-sm" maxLength={100} value={draft.taxNumber} disabled={!canWrite} onChange={event => setDraft(d => ({ ...d, taxNumber: event.target.value }))} /></label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('leadSource')}<input className="input-field text-sm" maxLength={80} value={draft.source} disabled={!canWrite} onChange={event => setDraft(d => ({ ...d, source: event.target.value }))} /></label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)] md:col-span-2">{t('leadNotes')}<textarea className="input-field text-sm" rows={3} maxLength={4000} value={draft.notes} disabled={!canWrite} onChange={event => setDraft(d => ({ ...d, notes: event.target.value }))} /></label>
           {problem && <p role="alert" className="text-sm text-[var(--neg)] md:col-span-2">{problem}</p>}
@@ -66,8 +68,8 @@ export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { 
           ))}
           {saved?.convertedCustomerId && <p className="text-xs text-[var(--muted)] md:col-span-2">{t('convertedCustomer')}</p>}
           <div className="flex flex-wrap gap-2 md:col-span-2">
-            {canWrite && <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void save()} className="btn-primary min-h-11 px-3 rounded-lg font-semibold">{busy ? t('saving') : t('save')}</button>}
-            {(saved?.id || leadId) && canWrite && <button type="button" onClick={() => onMakeDeal(String(saved?.id || leadId))} className="min-h-11 px-3 rounded-lg border border-[var(--line)]">{t('makeDeal')}</button>}
+            {canWrite && <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void save()} className="btn-primary">{busy ? t('saving') : t('save')}</button>}
+            {(saved?.id || leadId) && canWrite && <button type="button" onClick={() => onMakeDeal(String(saved?.id || leadId))} className="btn-tonal">{t('makeDeal')}</button>}
           </div>
         </div>
       </div>

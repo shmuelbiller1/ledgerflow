@@ -134,3 +134,23 @@ test('paid is read from linked invoices only; won is a separate deal stage readi
   assert.equal(paidReading({ invoiceIds: ['inv1'] }, invoices).paid, true);
   assert.equal(paidReading({ invoiceIds: [] }, invoices).paid, false, 'no invoice means not paid');
 });
+
+test('paid excludes voided, cancelled and deleted invoices; paidSummary uses the same open/paid helpers', async () => {
+  const { paidSummary, isLivePaidInvoice } = await import('../areas/crm/domain/paid');
+  const invoices = [
+    { id: 'paid', currency: 'USD', amountCents: 250000, amountPaidCents: 250000, status: 'paid' },
+    { id: 'void', currency: 'USD', amountCents: 250000, amountPaidCents: 250000, status: 'void' },
+    { id: 'deleted', currency: 'USD', amountCents: 1000, amountPaidCents: 1000, status: 'open', deletedAt: '2026-12-28T00:00:00.000Z' },
+    { id: 'draft', currency: 'USD', amountCents: 1000, amountPaidCents: 0, status: 'draft' },
+    { id: 'open', currency: 'USD', amountCents: 500, amountPaidCents: 200, status: 'open' },
+  ];
+  const reading = paidReading({ invoiceIds: ['paid', 'void', 'deleted', 'open'] }, invoices);
+  assert.deepEqual(reading.byCurrency, { USD: { invoicedCents: 250500, paidCents: 250200 } });
+  assert.equal(reading.paid, false, 'a void invoice neither pays nor invoices the deal');
+  assert.equal(paidReading({ invoiceIds: ['paid', 'void'] }, invoices).paid, true, 'void is ignored, the paid one counts');
+  const summary = paidSummary(invoices.filter(invoice => invoice.id !== 'draft'));
+  assert.equal(summary.invoices.some(invoice => invoice.id === 'void'), false);
+  assert.equal(summary.invoices.some(invoice => invoice.id === 'deleted'), false);
+  assert.equal(summary.paidCents, 250200);
+  assert.equal(isLivePaidInvoice({ id: 'cancelled', status: 'cancelled' }), false);
+});

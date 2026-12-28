@@ -317,6 +317,8 @@ export interface Estimate {
     quantity: number;
     unitPriceCents: number;
     amountCents: number;
+    /** CRM labels carried from the deal: section and location */
+    dimensions?: Record<string, string>;
   }>;
   /** CC-03: extras the customer may take, outside the total; the ones taken move to `lines` when the quote is accepted */
   optionalLines?: Estimate['lines'];

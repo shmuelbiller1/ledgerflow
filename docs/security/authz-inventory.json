@@ -11753,7 +11753,7 @@
       "kind": "command",
       "operation": "crm.dealcreate",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "3b19620084d00f9389c9598d62fe279858b26144fd07b3796182154379b27878",
+      "fingerprint": "7f29468f5c98b074c09bd03c8a36763e48850a3f0717c798542f22b32de7690f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11780,7 +11780,7 @@
       "kind": "command",
       "operation": "crm.dealremove",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "3b19620084d00f9389c9598d62fe279858b26144fd07b3796182154379b27878",
+      "fingerprint": "7f29468f5c98b074c09bd03c8a36763e48850a3f0717c798542f22b32de7690f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11807,7 +11807,7 @@
       "kind": "command",
       "operation": "crm.dealstage",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "3b19620084d00f9389c9598d62fe279858b26144fd07b3796182154379b27878",
+      "fingerprint": "7f29468f5c98b074c09bd03c8a36763e48850a3f0717c798542f22b32de7690f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11834,7 +11834,7 @@
       "kind": "command",
       "operation": "crm.dealupdate",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "3b19620084d00f9389c9598d62fe279858b26144fd07b3796182154379b27878",
+      "fingerprint": "7f29468f5c98b074c09bd03c8a36763e48850a3f0717c798542f22b32de7690f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13942,7 +13942,7 @@
       "kind": "command",
       "operation": "customer.create",
       "source": "src/server/commands/customers.ts",
-      "fingerprint": "0153dc789dc0a81eed20281b8e059fe4cab2268e9e525b32ead71b8bd6984f45",
+      "fingerprint": "ab48a74f157b18078f21d3a24e0a0287920f2c313235ec15bfb0d37c50db8611",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13969,7 +13969,7 @@
       "kind": "command",
       "operation": "customer.update",
       "source": "src/server/commands/customers.ts",
-      "fingerprint": "0153dc789dc0a81eed20281b8e059fe4cab2268e9e525b32ead71b8bd6984f45",
+      "fingerprint": "ab48a74f157b18078f21d3a24e0a0287920f2c313235ec15bfb0d37c50db8611",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13996,7 +13996,7 @@
       "kind": "command",
       "operation": "warranty.update",
       "source": "src/server/commands/customers.ts",
-      "fingerprint": "0153dc789dc0a81eed20281b8e059fe4cab2268e9e525b32ead71b8bd6984f45",
+      "fingerprint": "ab48a74f157b18078f21d3a24e0a0287920f2c313235ec15bfb0d37c50db8611",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21627,7 +21627,7 @@
       "kind": "express-route",
       "source": "src/areas/crm/server/crmRoutes.ts",
       "operation": "crmRouter.get '/deals'",
-      "fingerprint": "ceb09d286ae10352d4b33df0baed7723759e7eb6b160b5d45bd6c91c577fe6a1",
+      "fingerprint": "0876ad2520ab53dd622ce468c53a8623ee8bf029f97245b7211c0ac677c16e63",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21648,15 +21648,14 @@
       "kind": "express-route",
       "source": "src/areas/crm/server/crmRoutes.ts",
       "operation": "crmRouter.get '/deals/:dealId'",
-      "fingerprint": "0e2218442a78cc4fdf9b82de2a4c4f0b09ee0d8caccc796b8f19ffed9a326152",
+      "fingerprint": "dc8f6161f6a578650be5045f375618986cf3ce56e866e4cdefa8525329c73a25",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/deals/:dealId'",
         "middleware": [],
         "guardCallCandidates": [
-          "companyScopeFor",
-          "visibleDeals(deals, scope).find"
+          "companyScopeFor"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -21687,7 +21686,7 @@
       "kind": "express-route",
       "source": "src/areas/crm/server/crmRoutes.ts",
       "operation": "crmRouter.get '/leads'",
-      "fingerprint": "9b8a95d70b4d7dbf32c7fdc7a7446eebaf4d169802850f332f8b8056051d0b35",
+      "fingerprint": "8509b352f64cbcad67a1b660dcaa3f65bf76b54c215922664fb5f2c9c1e8c543",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

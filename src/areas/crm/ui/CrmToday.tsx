@@ -72,7 +72,10 @@ export default function CrmToday({ workspaceId, deals, leads, canWrite, onOpenDe
       await load();
     } catch (error) { toast.error(error instanceof Error ? error.message : String(error)); }
   };
-  const nameOf = (id: string) => people.find(person => person.uid === id)?.email || id;
+  const nameOf = (id: string) => {
+    const person = people.find(entry => entry.uid === id) as { uid: string; name?: string; email?: string } | undefined;
+    return person?.name || person?.email || id;
+  };
 
   return (
     <div className="space-y-4 text-sm">
@@ -88,7 +91,7 @@ export default function CrmToday({ workspaceId, deals, leads, canWrite, onOpenDe
               {options.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
             </select>
           </label>
-          <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void add()} className="btn-primary min-h-11 px-3 rounded-lg font-semibold">{busy ? t('saving') : t('addTask')}</button>
+          <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void add()} className="btn-primary">{busy ? t('saving') : t('addTask')}</button>
         </fieldset>
       )}
       <div className="flex gap-2" role="group" aria-label={t('todayTitle')}>

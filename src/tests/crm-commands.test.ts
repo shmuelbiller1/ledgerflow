@@ -16,7 +16,7 @@ interface OutcomeData {
   deal: Row & { id: string; stage?: string; closedAt?: string | null; lostReason?: string; expectedAmountCents?: number; currency?: string };
   warnings?: Array<{ type?: string; id?: string; matchedOn?: string }>;
   stages: CrmStagesResult['stages']; previousStages: CrmStagesResult['previousStages'];
-  id?: string; created?: boolean; customerCreated?: boolean; customerId?: string; estimateId?: string; invoiceId?: string;
+  id?: string; created?: boolean; customerCreated?: boolean; customerId?: string; customerName?: string; number?: string; customer?: Row; estimateId?: string; invoiceId?: string;
 }
 type Outcome = { ok: boolean; status: number; data?: OutcomeData; code?: string; message?: string };
 
@@ -213,4 +213,137 @@ test('crm read router registers its four read only routes', () => {
   const paths = ((crmRouter as unknown as { stack: Array<{ route?: { path?: string; methods?: Record<string, boolean> } }> }).stack)
     .filter(layer => layer.route).map(layer => `${Object.keys(layer.route!.methods || {})[0] || ''} ${layer.route!.path}`);
   assert.deepEqual(paths, ['get /leads', 'get /deals', 'get /deals/:dealId', 'get /forecast']);
+});
+
+test('deal labels go to estimate and invoice line dimensions, and carry into the invoice made from the estimate', async () => {
+  const { convertEstimateToInvoice } = await import('../lib/estimateConverter');
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const dimensions = { project: 'proj-a', location: 'loc-1' };
+  // seed books has a project axis and maybe world; use labels that match the workspace axes
+  const workspace = db.read(`workspaces/${workspaceId}`) || {};
+  const dims = Array.isArray(workspace.dimensions) ? workspace.dimensions as Array<{ id: string; isWorld?: boolean; nodes?: unknown[] }> : [];
+  const axis = dims.find(dim => !dim.isWorld)?.id;
+  const node = dims.find(dim => dim.id === axis)?.nodes?.[0] as { id?: string } | undefined;
+  const labels = axis && node?.id ? { [axis]: node.id } : dimensions;
+  if (!axis || !node?.id) {
+    db.seed(`dimensionNodes/n1`, { id: 'n1', workspaceId, dimensionId: 'project', description: 'Alpha', status: 'active' });
+    db.seed(`dimensionNodes/n2`, { id: 'n2', workspaceId, dimensionId: 'location', description: 'Tel Aviv', status: 'active' });
+    db.seed(`workspaces/${workspaceId}`, { ...workspace, dimensions: [{ id: 'project', name: 'Project' }, { id: 'location', name: 'Location' }] });
+  }
+  const chosenLabels = axis && node?.id ? labels : { project: 'n1', location: 'n2' };
+  const lead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Dana Levi', companyName: 'Northwind Ltd', email: 'dana@example.test', taxNumber: 'IL-514-123-456' } }), 'lead');
+  const deal = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Office refit', leadId: lead.lead.id, expectedAmountCents: 250000, expectedCloseDate: '2027-01-31', labels: chosenLabels } }), 'deal');
+  const estimate = ok(await run(db, crmDealEstimateCommand, { dealId: deal.deal.id }), 'estimate');
+  const estimateDoc = db.read(`estimates/${estimate.estimateId}`)!;
+  const estimateLines = estimateDoc.lines as Array<{ dimensions?: Record<string, string> }>;
+  assert.deepEqual(estimateLines[0].dimensions, chosenLabels);
+  assert.equal(estimate.number, estimateDoc.number);
+  assert.equal(estimate.customerName, 'Northwind Ltd');
+  const customer = db.read(`customers/${estimate.customerId}`)!;
+  assert.equal(customer.taxNumber, 'IL-514-123-456', 'tax number copied to the new customer');
+  assert.equal(estimate.customerCreated, true);
+
+  const invoice = ok(await run(db, crmDealInvoiceCommand, { dealId: deal.deal.id }), 'invoice');
+  const invoiceDoc = db.read(`invoices/${invoice.invoiceId}`)!;
+  const items = invoiceDoc.items as Array<{ dimensions?: Record<string, string> }>;
+  assert.deepEqual(items[0].dimensions, chosenLabels);
+  assert.equal(invoice.number, invoiceDoc.number);
+  const converted = convertEstimateToInvoice({ ...estimateDoc, status: 'draft', customerName: 'Northwind Ltd' } as never);
+  assert.deepEqual(converted.items?.[0]?.dimensions, chosenLabels, 'an invoice converted from the estimate keeps the labels');
+});
+
+test('a voided linked document is skipped: void the first invoice, make one, press again makes no third', async () => {
+  const { convertEstimateToInvoice } = await import('../lib/estimateConverter');
+  void convertEstimateToInvoice;
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const lead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Dana', email: 'dana@example.test' } }), 'lead');
+  const deal = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Chair order', leadId: lead.lead.id, expectedAmountCents: 1000, expectedCloseDate: '2027-01-31', labels: {} } }), 'deal');
+  const first = ok(await run(db, crmDealInvoiceCommand, { dealId: deal.deal.id }), 'first invoice');
+  db.seed(`invoices/${first.invoiceId}`, { ...db.read(`invoices/${first.invoiceId}`), status: 'void' });
+  const second = ok(await run(db, crmDealInvoiceCommand, { dealId: deal.deal.id }), 'invoice after void');
+  assert.equal(second.created, true, 'a void invoice is not alive');
+  assert.notEqual(second.invoiceId, first.invoiceId);
+  const again = ok(await run(db, crmDealInvoiceCommand, { dealId: deal.deal.id }), 'press again');
+  assert.equal(again.created, false);
+  assert.equal(again.invoiceId, second.invoiceId);
+  assert.equal(again.number, db.read(`invoices/${second.invoiceId}`)!.number);
+  assert.equal(db.entries('invoices').length, 2, 'never a third invoice');
+  assert.deepEqual(db.read(`deals/${deal.deal.id}`)?.invoiceIds, [first.invoiceId, second.invoiceId]);
+
+  // Same rule for estimates: void the first estimate, the next call makes one more, then returns it.
+  const est1 = ok(await run(db, crmDealEstimateCommand, { dealId: deal.deal.id }), 'first estimate');
+  db.seed(`estimates/${est1.estimateId}`, { ...db.read(`estimates/${est1.estimateId}`), status: 'void' });
+  const est2 = ok(await run(db, crmDealEstimateCommand, { dealId: deal.deal.id }), 'estimate after void');
+  assert.equal(est2.created, true);
+  assert.notEqual(est2.estimateId, est1.estimateId);
+  const est3 = ok(await run(db, crmDealEstimateCommand, { dealId: deal.deal.id }), 'press estimate again');
+  assert.equal(est3.created, false);
+  assert.equal(est3.estimateId, est2.estimateId);
+  assert.equal(db.entries('estimates').length, 2);
+});
+
+test('tax number finds an existing customer with the same name; phone, short number and different name ask', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  db.seed('customers/acme', { id: 'acme', workspaceId, uid: owner.uid, name: 'Acme Ltd', email: 'old@example.test', phone: '+1 555 0100', taxNumber: 'IL-514-123-456', status: 'active' });
+  // A tax number match with the same company name reuses the customer without asking.
+  const byTax = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Dana', companyName: 'Acme Ltd', email: 'new@example.test', taxNumber: '514123456' } }), 'tax lead');
+  const dealTax = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Tax deal', leadId: byTax.lead.id, expectedAmountCents: 1000, expectedCloseDate: '2027-01-31', labels: {} } }), 'tax deal');
+  const reused = ok(await run(db, crmDealInvoiceCommand, { dealId: dealTax.deal.id }), 'reuse by tax');
+  assert.equal(reused.customerId, 'acme');
+  assert.equal(reused.customerCreated, false);
+  assert.equal(reused.customerName, 'Acme Ltd');
+
+  // Email match under a different name asks instead of silently reusing.
+  const byEmail = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Someone', companyName: 'Totally Different', email: 'old@example.test' } }), 'email lead');
+  const dealEmail = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Email deal', leadId: byEmail.lead.id, expectedAmountCents: 1000, expectedCloseDate: '2027-01-31', labels: {} } }), 'email deal');
+  refused(await run(db, crmDealInvoiceCommand, { dealId: dealEmail.deal.id }), 409, 'CONFLICT', 'different name asks');
+
+  // One short digit never matches a phone.
+  db.seed('customers/digit5', { id: 'digit5', workspaceId, uid: owner.uid, name: 'Other Co', phone: '5', status: 'active' });
+  const shortLead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Other Co', phone: '5' } }), 'short phone lead');
+  const shortDeal = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Short phone', leadId: shortLead.lead.id, expectedAmountCents: 1000, expectedCloseDate: '2027-01-31', labels: {} } }), 'short phone deal');
+  refused(await run(db, crmDealInvoiceCommand, { dealId: shortDeal.deal.id }), 409, 'CONFLICT', 'same name without email or tax asks');
+  assert.equal(db.entries('customers').length, 3, 'no customer was made by the refused calls');
+
+  // A real phone match asks even when the name matches.
+  db.seed('customers/phoneco', { id: 'phoneco', workspaceId, uid: owner.uid, name: 'Phone Co', phone: '054-123-4567', status: 'active' });
+  const phoneLead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Phone Co', phone: '054-123-4567' } }), 'phone lead');
+  const phoneDeal = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Phone deal', leadId: phoneLead.lead.id, expectedAmountCents: 1000, expectedCloseDate: '2027-01-31', labels: {} } }), 'phone deal');
+  const answer = await run(db, crmDealInvoiceCommand, { dealId: phoneDeal.deal.id });
+  refused(answer, 409, 'CONFLICT', 'phone match asks');
+  assert.match(String(answer.message), /Phone Co \(phoneco\)/);
+  const chosen = ok(await run(db, crmDealInvoiceCommand, { dealId: phoneDeal.deal.id, customerId: 'phoneco' }), 'choose on phone match');
+  assert.equal(chosen.customerId, 'phoneco');
+  assert.equal(chosen.customerName, 'Phone Co');
+});
+
+test('previews use shared money format in USD, JPY and KWD and show names instead of ids', async () => {
+  const { crmDealCreateCommand } = await import('../areas/crm/commands/deals');
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const workspace = db.read(`workspaces/${workspaceId}`)!;
+  const previewCtx = { db, workspace, workspaceId, user: owner } as never;
+  const add = await crmDealCreateCommand.preview!(previewCtx, { deal: { title: 'Yen job', expectedAmountCents: 250000, currency: 'JPY', expectedCloseDate: '2027-01-31', labels: {} } } as never);
+  assert.match(add.lines[1], /¥?250,000|JPY 250,000/, `JPY preview: ${add.lines[1]}`);
+  assert.equal(/\b250000\b/.test(add.lines[1]), false);
+  const kne = await crmDealCreateCommand.preview!(previewCtx, { deal: { title: 'Dinar job', expectedAmountCents: 250000, currency: 'KWD', expectedCloseDate: '2027-01-31', labels: {} } } as never);
+  assert.match(kne.lines[1], /250\.000/, `KWD preview: ${kne.lines[1]}`);
+  assert.equal(/\b250000\b/.test(kne.lines[1]), false);
+  const usd = await crmDealCreateCommand.preview!(previewCtx, { deal: { title: 'Dollar job', expectedAmountCents: 250000, currency: 'USD', expectedCloseDate: '2027-01-31', labels: {} } } as never);
+  assert.match(usd.lines[1], /2,500\.00/, `USD preview: ${usd.lines[1]}`);
+
+  const customer = ok(await run(db, (await import('../server/commands/customers')).customerCreateCommand, { customer: { name: 'Northwind Ltd', email: 'n@example.test' } }), 'customer');
+  const customerId = String(customer.customer?.id);
+  const lead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Dana', companyName: 'Northwind Ltd', email: 'dana@example.test' } }), 'lead');
+  const deal = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Office refit', leadId: lead.lead.id, expectedAmountCents: 250000, expectedCloseDate: '2027-01-31', labels: {} } }), 'deal');
+  const convert = await crmDealEstimateCommand.preview!(previewCtx, { dealId: deal.deal.id, customerId } as never);
+  assert.match(convert.lines[0], /(\$|USD )?2,500\.00/, `convert preview: ${convert.lines[0]}`);
+  assert.equal(convert.lines[1], 'Customer: Northwind Ltd');
+  assert.equal(convert.lines.some(line => line.includes(customerId)), false);
+  const update = await crmDealUpdateCommand.preview!(previewCtx, { id: deal.deal.id, data: { title: 'Renamed' } } as never);
+  assert.equal(update.title, 'Change deal Office refit');
+  assert.equal(update.title.includes(deal.deal.id), false);
 });

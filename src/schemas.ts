@@ -570,7 +570,8 @@ export const EstimateSchema = /* @__PURE__ */ (() => z.object({
     description: nonempty,
     quantity: positiveNumber,
     unitPriceCents: nonnegativeCents,
-    amountCents: nonnegativeCents
+    amountCents: nonnegativeCents,
+    dimensions: z.record(z.string(), z.string()).optional()
   })),
   notes: optionalLongText,
   createdAt: optionalText,

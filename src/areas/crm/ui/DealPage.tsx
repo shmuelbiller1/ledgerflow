@@ -6,12 +6,14 @@ import { formatMoney } from '../../../lib/moneyFormat';
 import { formatDate, getLocalDateISO } from '../../../lib/utils';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
+import { useUIStore } from '../../../stores/useUIStore';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { crmWords } from '../../../locales/areas/crm';
 import { useArea } from '../../../locales/useArea';
+import { MoneyInput } from '../../../components/ui/MoneyInput';
 import RecordNotesPanel from '../../../components/common/RecordNotesPanel';
 import type { Deal, Lead } from '../model';
-import { centsToMoney, expectedText, memberIds, moneyToCents, stageTitle, stagesWithClosed } from './crmUi';
+import { docStatusLabel, expectedText, memberIds, personLabel, stageTitle, stagesWithClosed, type CrmPerson } from './crmUi';
 
 interface Row { [key: string]: unknown }
 interface Detail {
@@ -19,7 +21,11 @@ interface Detail {
   paid?: boolean; byCurrency?: Record<string, { invoicedCents: number; paidCents: number }>;
   tasks?: Array<{ id: string; title: string; due?: string; status?: string; assignee?: string }>;
   history?: Row[];
+  people?: CrmPerson[];
 }
+interface MadeDocument { kind: 'estimate' | 'invoice'; id: string; number: string; customerName: string; customerCreated: boolean }
+
+const sortedLabels = (labels: Record<string, string>) => Object.fromEntries(Object.entries(labels || {}).filter(([, value]) => Boolean(value)).sort(([a], [b]) => a.localeCompare(b)));
 
 /** The deal page: details edited in place, labels, stage, conversion, notes, tasks, linked documents and history. */
 export default function DealPage({ dealId, onBack, canWrite }: { dealId: string; onBack: () => void; canWrite: boolean }) {
@@ -31,15 +37,18 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   const customers = useLedgerStore(s => s.customers);
   const leads = useLedgerStore(s => s.leads);
   const nodes = useLedgerStore(s => s.dimensionNodes);
+  const openRecord = useUIStore(s => s.openRecord);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState('');
   const [problem, setProblem] = useState('');
+  const [made, setMade] = useState<MadeDocument | null>(null);
   const deal = detail?.deal || storeDeal;
   const stages = useMemo(() => stagesWithClosed(workspace), [workspace]);
   const owners = useMemo(() => memberIds(workspace), [workspace]);
+  const people = detail?.people || [];
   const dimensions = useMemo(() => (Array.isArray(workspace?.dimensions) ? (workspace.dimensions as Array<Record<string, unknown>>) : []).filter(dim => typeof dim.id === 'string'), [workspace]);
-  const [form, setForm] = useState({ title: '', amount: '', closeDate: '', ownerUid: '', stage: '', lostReason: '', leadId: '', customerId: '', labels: {} as Record<string, string> });
+  const [form, setForm] = useState({ title: '', amountCents: 0, closeDate: '', ownerUid: '', stage: '', lostReason: '', leadId: '', customerId: '', labels: {} as Record<string, string> });
 
   const fetchDetail = useCallback(async () => runCommand<Detail>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/crm/deals/${encodeURIComponent(dealId)}`, method: 'GET' }), [workspaceId, dealId]);
   const load = useCallback(async () => {
@@ -60,7 +69,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   if (deal && formFor !== formKey) {
     setFormFor(formKey);
     setForm({
-      title: deal.title, amount: centsToMoney(deal.expectedAmountCents, deal.currency), closeDate: deal.expectedCloseDate,
+      title: deal.title, amountCents: Number(deal.expectedAmountCents) || 0, closeDate: deal.expectedCloseDate,
       ownerUid: deal.ownerUid, stage: deal.stage, lostReason: deal.lostReason || '', leadId: deal.leadId || '',
       customerId: deal.customerId || '', labels: { ...(deal.labels || {}) },
     });
@@ -69,23 +78,38 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   if (!deal) {
     return (
       <div className="p-6 space-y-3">
-        <button type="button" onClick={onBack} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('back')}</button>
+        <button type="button" onClick={onBack} className="btn-quiet">{t('back')}</button>
         {failed ? <p role="alert" className="text-sm text-[var(--neg)]">{failed}</p> : <p role="status" className="text-sm text-[var(--muted)]">{t('loading')}</p>}
       </div>
     );
   }
+
+  const labelsText = JSON.stringify(sortedLabels(form.labels));
+  const savedText = JSON.stringify({
+    title: deal.title, amountCents: Number(deal.expectedAmountCents) || 0, closeDate: deal.expectedCloseDate,
+    ownerUid: deal.ownerUid, stage: deal.stage, lostReason: deal.lostReason || '', leadId: deal.leadId || '',
+    customerId: deal.customerId || '', labels: labelsText,
+  });
+  const formText = JSON.stringify({
+    title: form.title.trim(), amountCents: form.amountCents, closeDate: form.closeDate,
+    ownerUid: form.ownerUid, stage: form.stage, lostReason: form.stage === 'lost' ? form.lostReason.trim() : (deal.lostReason || ''),
+    leadId: form.leadId, customerId: form.customerId, labels: labelsText,
+  });
+  const dirty = savedText !== formText;
 
   const save = async () => {
     if (!canWrite) return;
     setProblem('');
     const title = form.title.trim();
     if (!title) { setProblem(t('titleRequired')); return; }
-    const cents = moneyToCents(form.amount, deal.currency);
-    if (cents === null) { setProblem(t('amountInvalid')); return; }
+    if (!Number.isSafeInteger(form.amountCents) || form.amountCents < 0) { setProblem(t('amountInvalid')); return; }
+    if (form.stage === 'lost' && !form.lostReason.trim()) { setProblem(t('lostReasonRequired')); return; }
+    const cents = form.amountCents;
     setBusy('save');
     try {
       const labels = Object.fromEntries(Object.entries(form.labels).filter(([, value]) => Boolean(value)));
-      await runNamedCommand('crm.dealupdate', { id: deal.id, data: {
+      // `opened` carries the copy the screen showed, so a colleague's newer change is not put back unseen.
+      await runNamedCommand('crm.dealupdate', { id: deal.id, opened: deal, data: {
         title, expectedAmountCents: cents, expectedCloseDate: form.closeDate, ownerUid: form.ownerUid,
         leadId: form.leadId || null, customerId: form.customerId || null, labels,
       } }, { workspaceId });
@@ -98,10 +122,23 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   };
 
   const makeDocument = async (kind: 'estimate' | 'invoice') => {
+    setProblem('');
+    if (dirty) {
+      setProblem(t('saveFirst'));
+      toast.error(t('saveFirst'));
+      return;
+    }
     setBusy(kind);
     try {
-      const result = await runNamedCommand<{ estimateId?: string; invoiceId?: string }>(kind === 'estimate' ? 'crm.dealestimate' : 'crm.dealinvoice', { dealId: deal.id }, { workspaceId });
-      toast.success(`${kind === 'estimate' ? t('statusDraft') : t('statusDraftInvoice')} ${result.estimateId || result.invoiceId || ''}`);
+      const result = await runNamedCommand<{ estimateId?: string; invoiceId?: string; number?: string; customerName?: string; customerCreated?: boolean }>(
+        kind === 'estimate' ? 'crm.dealestimate' : 'crm.dealinvoice', { dealId: deal.id }, { workspaceId },
+      );
+      const id = String(result.estimateId || result.invoiceId || '');
+      const number = String(result.number || id);
+      const customerName = String(result.customerName || deal.title);
+      setMade({ kind, id, number, customerName, customerCreated: Boolean(result.customerCreated) });
+      const documentLine = `${kind === 'estimate' ? t('estimateMade', { number }) : t('invoiceMade', { number })} · ${result.customerCreated ? t('customerMade', { name: customerName }) : t('customerUsed', { name: customerName })}`;
+      toast.success(documentLine);
       await load();
     } catch (error) { toast.error(error instanceof Error ? error.message : String(error)); } finally { setBusy(''); }
   };
@@ -113,11 +150,14 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     } catch (error) { toast.error(error instanceof Error ? error.message : String(error)); }
   };
 
+  const ownerChoices = [...new Set([form.ownerUid, ...owners, ...people.map(person => person.uid)])].filter(Boolean);
+  const openLinked = (kind: 'estimate' | 'invoice', id: string) => openRecord({ type: kind, id });
+
   return (
     <div role="region" aria-label={deal.title} className="h-full overflow-auto p-4 md:p-6">
       <div className="max-w-4xl mx-auto space-y-5">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={onBack} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('back')}</button>
+          <button type="button" onClick={onBack} className="btn-quiet">{t('back')}</button>
           <h1 className="text-xl font-bold text-[var(--text)] flex-1 min-w-40"><bdi>{deal.title}</bdi></h1>
           {deal.stage === 'won' && <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs font-semibold">{t('won')}</span>}
           <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs font-semibold">{detail?.paid ? t('paid') : t('notPaid')}</span>
@@ -126,14 +166,16 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
         <section aria-label={t('details')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
           <div className="flex flex-wrap gap-3">
             <label className="flex flex-col gap-1 text-xs text-[var(--muted)] flex-1 min-w-48">{t('titleField')}<input className="input-field text-sm" value={form.title} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, title: event.target.value }))} /></label>
-            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('amount')}<input className="input-field text-sm" type="number" min="0" step="0.01" value={form.amount} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, amount: event.target.value }))} /></label>
+            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('amount')}
+              <MoneyInput value={form.amountCents} currency={deal.currency} disabled={!canWrite} onChange={amountCents => setForm(f => ({ ...f, amountCents }))} className="input-field text-sm" />
+            </label>
             <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('currency')}<input className="input-field text-sm" value={deal.currency} readOnly disabled /></label>
             <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('closeDate')}<input className="input-field text-sm" type="date" value={form.closeDate} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, closeDate: event.target.value }))} /></label>
           </div>
           <div className="flex flex-wrap gap-3">
             <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('ownerField')}
               <select className="input-field text-sm" value={form.ownerUid} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, ownerUid: event.target.value }))}>
-                {[...new Set([form.ownerUid, ...owners])].map(uid => <option key={uid} value={uid}>{uid}</option>)}
+                {ownerChoices.map(uid => <option key={uid} value={uid}>{personLabel(people, uid)}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('stageField')}
@@ -174,20 +216,34 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
           {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
           {canWrite && (
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy !== ''} aria-busy={busy === 'save' || undefined} onClick={() => void save()} className="btn-primary min-h-11 px-3 rounded-lg text-sm font-semibold">{busy === 'save' ? t('saving') : t('save')}</button>
-              <button type="button" disabled={busy !== ''} aria-busy={busy === 'estimate' || undefined} onClick={() => void makeDocument('estimate')} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{busy === 'estimate' ? t('creatingEstimate') : t('makeEstimate')}</button>
-              <button type="button" disabled={busy !== ''} aria-busy={busy === 'invoice' || undefined} onClick={() => void makeDocument('invoice')} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{busy === 'invoice' ? t('creatingInvoice') : t('makeInvoice')}</button>
+              <button type="button" disabled={busy !== ''} aria-busy={busy === 'save' || undefined} onClick={() => void save()} className="btn-primary">{busy === 'save' ? t('saving') : t('save')}</button>
+              <button type="button" disabled={busy !== ''} aria-busy={busy === 'estimate' || undefined} onClick={() => void makeDocument('estimate')} className="btn-tonal">{busy === 'estimate' ? t('creatingEstimate') : t('makeEstimate')}</button>
+              <button type="button" disabled={busy !== ''} aria-busy={busy === 'invoice' || undefined} onClick={() => void makeDocument('invoice')} className="btn-tonal">{busy === 'invoice' ? t('creatingInvoice') : t('makeInvoice')}</button>
             </div>
+          )}
+          {made && (
+            <p role="status" className="text-xs text-[var(--muted)]">
+              {made.kind === 'estimate' ? t('estimateMade', { number: made.number }) : t('invoiceMade', { number: made.number })}
+              {' · '}{made.customerCreated ? t('customerMade', { name: made.customerName }) : t('customerUsed', { name: made.customerName })}
+              {' · '}
+              <button type="button" className="link-affordance" onClick={() => openLinked(made.kind, made.id)}>{t('openDocument')}</button>
+            </p>
           )}
         </section>
         <section aria-label={t('invoices')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-sm">
           <h2 className="font-semibold">{t('estimates')}</h2>
           {(detail?.estimates ?? []).length === 0 ? <p className="text-[var(--muted)]">{t('none')}</p> : (
-            <ul className="space-y-1">{detail!.estimates.map(row => <li key={String(row.id)}><bdi>{String(row.number || row.id)}</bdi> — {String(row.status || '')} — {formatMoney(Number(row.amountCents) || 0, String(row.currency || deal.currency))}</li>)}</ul>
+            <ul className="space-y-1">{detail!.estimates.map(row => <li key={String(row.id)}>
+              <button type="button" className="link-affordance" onClick={() => openLinked('estimate', String(row.id))}><bdi>{String(row.number || row.id)}</bdi></button>
+              {' — '}{docStatusLabel(t as never, row.status)}{' — '}{formatMoney(Number(row.amountCents) || 0, String(row.currency || deal.currency))}
+            </li>)}</ul>
           )}
           <h2 className="font-semibold pt-2">{t('invoices')}</h2>
           {(detail?.invoices ?? []).length === 0 ? <p className="text-[var(--muted)]">{t('none')}</p> : (
-            <ul className="space-y-1">{detail!.invoices.map(row => <li key={String(row.id)}><bdi>{String(row.number || row.id)}</bdi> — {String(row.status || '')} — {formatMoney(Number(row.amountCents) || 0, String(row.currency || deal.currency))}</li>)}</ul>
+            <ul className="space-y-1">{detail!.invoices.map(row => <li key={String(row.id)}>
+              <button type="button" className="link-affordance" onClick={() => openLinked('invoice', String(row.id))}><bdi>{String(row.number || row.id)}</bdi></button>
+              {' — '}{docStatusLabel(t as never, row.status)}{' — '}{formatMoney(Number(row.amountCents) || 0, String(row.currency || deal.currency))}
+            </li>)}</ul>
           )}
           {Object.entries(detail?.byCurrency ?? {}).map(([currency, sums]) => (
             <p key={currency} className="text-xs text-[var(--muted)]">{t('paidOf', { paid: formatMoney(sums.paidCents, currency), invoiced: formatMoney(sums.invoicedCents, currency) })}</p>

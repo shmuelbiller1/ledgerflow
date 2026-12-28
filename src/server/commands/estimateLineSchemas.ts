@@ -12,6 +12,8 @@ export const lineSchema = z.object({
   quantity: positiveNumber.max(1_000_000),
   unitPriceCents: cents,
   amountCents: cents,
+  /** CRM labels carried from the deal (section 3, step 4 of docs/design/CRM.md): section and location */
+  dimensions: z.record(z.string(), z.string()).optional(),
 }).strict();
 
 /** A milestone is a share of the order with an optional date; invoicing one writes `invoicedAt`. */

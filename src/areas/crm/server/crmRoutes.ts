@@ -8,6 +8,7 @@ import { getDb } from '../../../server/db/firestore';
 import { companyScopeFor, visibleDeals } from '../domain/companyScope';
 import { forecastRows, type ForecastRate } from '../domain/forecast';
 import { crmStagesOf, type Deal, type Lead } from '../model';
+import { paidReading } from '../domain/paid';
 
 export const crmRouter = express.Router({ mergeParams: true });
 
@@ -34,22 +35,32 @@ function matchesQuery(deal: Deal, q: string, lead: Lead | undefined): boolean {
   return [deal.title, deal.currency, deal.stage, lead?.name, lead?.companyName].some(value => String(value || '').toLowerCase().includes(needle));
 }
 
-function paidSummary(invoices: Row[]): { byCurrency: Record<string, { invoicedCents: number; paidCents: number }>; paid: boolean } {
-  const byCurrency: Record<string, { invoicedCents: number; paidCents: number }> = {};
-  let counted = 0;
-  for (const invoice of invoices) {
-    const currency = String(invoice.currency || '').toUpperCase();
-    if (!currency) continue;
-    counted++;
-    const amount = Number(invoice.amountCents) || 0;
-    const status = String(invoice.status || '').toLowerCase();
-    const paidAmount = invoice.amountPaidCents !== undefined ? Number(invoice.amountPaidCents) || 0 : (status === 'paid' ? amount : 0);
-    const bucket = byCurrency[currency] ?? { invoicedCents: 0, paidCents: 0 };
-    bucket.invoicedCents += amount;
-    bucket.paidCents += paidAmount;
-    byCurrency[currency] = bucket;
-  }
-  return { byCurrency, paid: counted > 0 && Object.values(byCurrency).every(bucket => bucket.invoicedCents > 0 && bucket.paidCents >= bucket.invoicedCents) };
+interface PersonRow { uid: string; name: string; email?: string }
+
+/** People choices show a name or email, never only the raw uid. */
+async function peopleOf(workspace: Row): Promise<PersonRow[]> {
+  const uids = [...new Set([
+    ...(workspace.uid ? [String(workspace.uid)] : []),
+    ...(Array.isArray(workspace.members) ? workspace.members.map(String) : []),
+    ...(workspace.roles && typeof workspace.roles === 'object' ? Object.keys(workspace.roles as Row) : []),
+  ])].filter(Boolean);
+  if (uids.length === 0) return [];
+  const docs = await getDb().getAll(...uids.map(uid => getDb().collection('users').doc(uid)));
+  return uids.map((uid, index) => {
+    const data = (docs[index]?.data() as Row | undefined) || {};
+    const email = typeof data.email === 'string' ? data.email : undefined;
+    const name = String(data.displayName || email || uid);
+    return { uid, name, ...(email ? { email } : {}) };
+  });
+}
+
+async function rowsByIds(collection: string, workspaceId: string, ids: string[]): Promise<Row[]> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return [];
+  const docs = await getDb().getAll(...unique.map(id => getDb().collection(collection).doc(id)));
+  return docs
+    .filter(doc => doc.exists && (doc.data() as Row | undefined)?.workspaceId === workspaceId)
+    .map(doc => ({ ...(doc.data() as Row), id: doc.id }));
 }
 
 crmRouter.get('/leads', async (req, res) => {
@@ -57,11 +68,13 @@ crmRouter.get('/leads', async (req, res) => {
     const workspaceId = param(req, 'workspaceId');
     const q = queryText(req, 'q').toLowerCase();
     const owner = queryText(req, 'ownerUid');
+    const workspace = await workspaceOf(workspaceId);
     const leads = (await rowsOf('leads', workspaceId)) as unknown as Lead[];
+    const people = await peopleOf(workspace);
     const shown = leads
       .filter(lead => (!owner || lead.ownerUid === owner) && (!q || [lead.name, lead.companyName, lead.email, lead.phone, lead.source].some(value => String(value || '').toLowerCase().includes(q))))
       .sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)));
-    res.json({ status: 'success', leads: shown });
+    res.json({ status: 'success', leads: shown, people });
   } catch (err) {
     res.status(500).json({ status: 'error', message: 'The leads could not be read', details: err instanceof Error ? err.message : String(err) });
   }
@@ -80,7 +93,7 @@ crmRouter.get('/deals', async (req, res) => {
     const shown = visibleDeals(deals, scope)
       .filter(deal => (!stage || deal.stage === stage) && (!owner || deal.ownerUid === owner) && matchesQuery(deal, q, deal.leadId ? leadById.get(deal.leadId) : undefined))
       .sort((a, b) => String(a.expectedCloseDate || '').localeCompare(String(b.expectedCloseDate || '')) || a.title.localeCompare(b.title));
-    res.json({ status: 'success', deals: shown, stages: crmStagesOf(workspace), scope });
+    res.json({ status: 'success', deals: shown, stages: crmStagesOf(workspace), scope, people: await peopleOf(workspace) });
   } catch (err) {
     res.status(500).json({ status: 'error', message: 'The deals could not be read', details: err instanceof Error ? err.message : String(err) });
   }
@@ -92,28 +105,40 @@ crmRouter.get('/deals/:dealId', async (req, res) => {
     const dealId = param(req, 'dealId');
     const workspace = await workspaceOf(workspaceId);
     const scope = companyScopeFor(workspace, 'person');
-    const [deals, leads, estimates, invoices, tasks, audit] = await Promise.all([
-      rowsOf('deals', workspaceId) as unknown as Promise<Deal[]>, rowsOf('leads', workspaceId) as unknown as Promise<Lead[]>,
-      rowsOf('estimates', workspaceId), rowsOf('invoices', workspaceId),
-      rowsOf('documents', workspaceId).then(rows => rows.filter(row => row.kind === 'task')), rowsOf('auditLogs', workspaceId),
-    ]);
-    const deal = visibleDeals(deals, scope).find(entry => entry.id === dealId);
+    const dealSnapshot = await getDb().collection('deals').doc(dealId).get();
+    const dealData = dealSnapshot.data() as Row | undefined;
+    const deal = dealSnapshot.exists && dealData && dealData.workspaceId === workspaceId
+      ? visibleDeals([{ ...dealData, id: dealId } as unknown as Deal], scope)[0]
+      : undefined;
     if (!deal) return res.status(404).json({ status: 'error', message: 'That deal is not in this workspace.', code: 'NOT_FOUND' });
-    const linkedEstimates = (deal.estimateIds ?? []).map(id => estimates.find(row => row.id === id)).filter((row): row is Row => Boolean(row));
-    const linkedInvoices = (deal.invoiceIds ?? []).map(id => invoices.find(row => row.id === id)).filter((row): row is Row => Boolean(row));
-    const dealTasks = tasks.filter(task => {
-      const record = task.record as { type?: unknown; id?: unknown } | undefined;
-      return record?.type === 'deal' && record?.id === deal.id;
-    });
-    const history = audit
-      .filter(row => (row.entityType === 'deals' && row.entityId === deal.id) || (deal.invoiceIds ?? []).includes(String(row.entityId)) || (deal.estimateIds ?? []).includes(String(row.entityId)))
+    const linkedIds = [...(deal.estimateIds ?? []), ...(deal.invoiceIds ?? [])];
+    const historyIds = [...new Set([deal.id, ...linkedIds])];
+    const [leadRows, linkedEstimates, linkedInvoices, taskRows, history, people] = await Promise.all([
+      deal.leadId ? rowsByIds('leads', workspaceId, [deal.leadId]) : Promise.resolve([]),
+      rowsByIds('estimates', workspaceId, deal.estimateIds ?? []),
+      rowsByIds('invoices', workspaceId, deal.invoiceIds ?? []),
+      // The deal's own task rows only: indexed by the record they point at.
+      getDb().collection('documents').where('workspaceId', '==', workspaceId).where('kind', '==', 'task')
+        .where('record.type', '==', 'deal').where('record.id', '==', deal.id).get()
+        .then(snapshot => snapshot.docs.map(doc => ({ ...(doc.data() as Row), id: doc.id }))),
+      // The audit trail is searched by entity id rather than read whole.
+      getDb().collection('auditLogs').where('workspaceId', '==', workspaceId).where('entityId', 'in', historyIds).get()
+        .then((snapshot): Row[] => snapshot.docs.map(doc => ({ ...(doc.data() as Row), id: doc.id }))),
+      peopleOf(workspace),
+    ]);
+    const estimateOrder = new Map((deal.estimateIds ?? []).map((id, index) => [id, index]));
+    const invoiceOrder = new Map((deal.invoiceIds ?? []).map((id, index) => [id, index]));
+    linkedEstimates.sort((a, b) => (estimateOrder.get(String(a.id)) ?? 0) - (estimateOrder.get(String(b.id)) ?? 0));
+    linkedInvoices.sort((a, b) => (invoiceOrder.get(String(a.id)) ?? 0) - (invoiceOrder.get(String(b.id)) ?? 0));
+    const sortedHistory = history
+      .filter(row => (row.entityType === 'deals' && row.entityId === deal.id) || linkedIds.includes(String(row.entityId)))
       .sort((a, b) => String(b.timestamp || b.createdAt || '').localeCompare(String(a.timestamp || a.createdAt || '')))
       .slice(0, 100);
     res.json({
       status: 'success', deal,
-      lead: deal.leadId ? leads.find(lead => lead.id === deal.leadId) || null : null,
-      estimates: linkedEstimates, invoices: linkedInvoices, ...paidSummary(linkedInvoices),
-      tasks: dealTasks, history,
+      lead: leadRows[0] || null,
+      estimates: linkedEstimates, invoices: linkedInvoices, ...paidReading(deal, linkedInvoices),
+      tasks: taskRows, history: sortedHistory, people,
       notes: (deal.metadata as Row | undefined)?.recordNotes || [],
     });
   } catch (err) {

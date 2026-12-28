@@ -7,7 +7,8 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { crmWords } from '../../../locales/areas/crm';
 import { useArea } from '../../../locales/useArea';
 import { worldAxisId } from '../domain/companyScope';
-import { moneyToCents, monthOffset, stageTitle, stagesWithClosed } from './crmUi';
+import { MoneyInput } from '../../../components/ui/MoneyInput';
+import { monthOffset, stageTitle, stagesWithClosed } from './crmUi';
 
 /** Add a deal: customer or lead, amount and currency, close date, owner, stage and the company label. */
 export default function CrmDealForm({ leadId, onDone, canWrite }: { leadId?: string; onDone: () => void; canWrite: boolean }) {
@@ -26,7 +27,7 @@ export default function CrmDealForm({ leadId, onDone, canWrite }: { leadId?: str
   const currency = String(workspace?.currency || '').toUpperCase();
   const [form, setForm] = useState({
     title: lead?.companyName || lead?.name || '', leadId: leadId || '', customerId: '',
-    amount: '', currency, expectedCloseDate: `${monthOffset(1)}-28`, stage: stages[0]?.id || 'new', ownerUid: uid,
+    amountCents: 0, currency, expectedCloseDate: `${monthOffset(1)}-28`, stage: stages[0]?.id || 'new', ownerUid: uid,
     labels: {} as Record<string, string>,
   });
   const [problem, setProblem] = useState('');
@@ -39,8 +40,8 @@ export default function CrmDealForm({ leadId, onDone, canWrite }: { leadId?: str
     if (!title) { setProblem(t('titleRequired')); return; }
     const code = form.currency.trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(code)) { setProblem(t('currencyRequired')); return; }
-    const cents = moneyToCents(form.amount || '0', code);
-    if (cents === null) { setProblem(t('amountInvalid')); return; }
+    const cents = form.amountCents;
+    if (!Number.isSafeInteger(cents) || cents < 0) { setProblem(t('amountInvalid')); return; }
     const labels = Object.fromEntries(Object.entries(form.labels).filter(([, value]) => Boolean(value)));
     if (world && !labels[world]) { setProblem(t('selectCompany')); return; }
     setBusy(true);
@@ -58,12 +59,12 @@ export default function CrmDealForm({ leadId, onDone, canWrite }: { leadId?: str
     <div role="region" aria-label={t('newDeal')} className="h-full overflow-auto p-4 md:p-6">
       <div className="max-w-3xl mx-auto space-y-4 text-sm">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onDone} className="min-h-11 px-3 rounded-lg border border-[var(--line)]">{t('back')}</button>
+          <button type="button" onClick={onDone} className="btn-quiet">{t('back')}</button>
           <h1 className="text-xl font-bold text-[var(--text)]">{t('newDeal')}</h1>
         </div>
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 grid gap-3 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)] md:col-span-2">{t('titleField')}<input className="input-field text-sm" maxLength={200} value={form.title} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, title: event.target.value }))} /></label>
-          <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('amount')}<input className="input-field text-sm" type="number" min="0" step="0.01" value={form.amount} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, amount: event.target.value }))} /></label>
+          <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('amount')}<MoneyInput value={form.amountCents} currency={form.currency} disabled={!canWrite} onChange={amountCents => setForm(f => ({ ...f, amountCents }))} className="input-field text-sm" /></label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('currency')}<input className="input-field text-sm" maxLength={3} value={form.currency} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, currency: event.target.value.toUpperCase() }))} /></label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('closeDate')}<input className="input-field text-sm" type="date" value={form.expectedCloseDate} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, expectedCloseDate: event.target.value }))} /></label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('stageField')}
@@ -99,7 +100,7 @@ export default function CrmDealForm({ leadId, onDone, canWrite }: { leadId?: str
           {problem && <p role="alert" className="text-sm text-[var(--neg)] md:col-span-2">{problem}</p>}
           {canWrite && (
             <div className="md:col-span-2">
-              <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void save()} className="btn-primary min-h-11 px-3 rounded-lg font-semibold">{busy ? t('saving') : t('save')}</button>
+              <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void save()} className="btn-primary">{busy ? t('saving') : t('save')}</button>
             </div>
           )}
         </div>

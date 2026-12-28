@@ -1,5 +1,4 @@
 /** Small shared helpers for the CRM screens: stage words, labels, paid reading and money input. */
-import { currencyDigits } from '../../../lib/currencyMinorUnits';
 import { formatMoney } from '../../../lib/moneyFormat';
 import { getLocalDateISO } from '../../../lib/utils';
 import { worldAxisId } from '../domain/companyScope';
@@ -14,6 +13,14 @@ export function stagesWithClosed(workspace: Record<string, unknown> | undefined)
 
 export function stageTitle(stage: CrmStage, t: (id: string, values?: Record<string, string | number>) => string): string {
   return stageLabel(stage, id => t(`stage${id.charAt(0).toUpperCase()}${id.slice(1)}`));
+}
+
+export interface CrmPerson { uid: string; name: string; email?: string }
+
+/** The name or email of a person in this workspace, never only the raw uid when known. */
+export function personLabel(people: CrmPerson[] | undefined, uid: string): string {
+  const person = (people || []).find(entry => entry.uid === uid);
+  return person ? (person.name || person.email || uid) : uid;
 }
 
 export function memberIds(workspace: Record<string, unknown> | undefined): string[] {
@@ -34,37 +41,7 @@ export function companyOf(deal: Pick<Deal, 'labels'>, workspace: Record<string, 
   return labelName(axis, deal.labels?.[axis], nodes);
 }
 
-export interface PaidReading { paid: boolean; byCurrency: Record<string, { invoicedCents: number; paidCents: number }> }
-
-/** "Paid" is read from the linked invoices only; nothing writes a paid flag onto a deal. */
-export function paidReading(deal: Pick<Deal, 'invoiceIds'>, invoices: Array<{ id: string; currency?: string; amountCents?: number; amountPaidCents?: number; status?: string }>): PaidReading {
-  const byCurrency: Record<string, { invoicedCents: number; paidCents: number }> = {};
-  for (const id of deal.invoiceIds ?? []) {
-    const invoice = invoices.find(entry => entry.id === id);
-    if (!invoice) continue;
-    const currency = String(invoice.currency || '').toUpperCase();
-    if (!currency) continue;
-    const amount = Number(invoice.amountCents) || 0;
-    const paidCents = invoice.amountPaidCents !== undefined ? Number(invoice.amountPaidCents) || 0 : (String(invoice.status || '').toLowerCase() === 'paid' ? amount : 0);
-    const bucket = byCurrency[currency] ?? { invoicedCents: 0, paidCents: 0 };
-    bucket.invoicedCents += amount;
-    bucket.paidCents += paidCents;
-    byCurrency[currency] = bucket;
-  }
-  const buckets = Object.values(byCurrency);
-  return { paid: buckets.length > 0 && buckets.every(bucket => bucket.invoicedCents > 0 && bucket.paidCents >= bucket.invoicedCents), byCurrency };
-}
-
-export function moneyToCents(text: string, currency: string): number | null {
-  const value = Number(String(text).trim());
-  if (!Number.isFinite(value) || value < 0) return null;
-  const cents = Math.round(value * 10 ** currencyDigits(currency));
-  return Number.isSafeInteger(cents) ? cents : null;
-}
-
-export function centsToMoney(cents: number, currency: string): string {
-  return String(Math.round(cents) / 10 ** currencyDigits(currency));
-}
+export { paidReading, paidSummary, isLivePaidInvoice, type PaidReading } from '../domain/paid';
 
 export function monthOffset(offset: number): string {
   const [year, month] = getLocalDateISO().split('-').map(Number);
@@ -74,6 +51,20 @@ export function monthOffset(offset: number): string {
 
 export function expectedText(t: (id: string, values?: Record<string, string | number>) => string, cents: number, currency: string): string {
   return `${t('expected')} ${formatMoney(cents, currency)}`;
+}
+
+const DOC_STATUS_KEYS: Record<string, string> = {
+  draft: 'docStatusDraft', sent: 'docStatusSent', accepted: 'docStatusAccepted', declined: 'docStatusDeclined',
+  expired: 'docStatusExpired', converted: 'docStatusConverted', open: 'docStatusOpen', paid: 'docStatusPaid',
+  partially_paid: 'docStatusPartiallyPaid', void: 'docStatusVoid', overdue: 'docStatusOverdue',
+  cancelled: 'docStatusCancelled', rejected: 'docStatusRejected',
+};
+
+/** A linked estimate's or invoice's status in the reader's words, never raw English. */
+export function docStatusLabel(t: (id: never) => string, status: unknown): string {
+  const raw = String(status || '').trim().toLowerCase();
+  const key = DOC_STATUS_KEYS[raw];
+  return key ? t(key as never) : String(status || '');
 }
 
 export type { Lead };

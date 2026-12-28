@@ -11264,7 +11264,7 @@
     },
     {
       "id": "command:src/server/commands/customers.ts:customer.create#1",
-      "fingerprint": "0153dc789dc0a81eed20281b8e059fe4cab2268e9e525b32ead71b8bd6984f45",
+      "fingerprint": "ab48a74f157b18078f21d3a24e0a0287920f2c313235ec15bfb0d37c50db8611",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11295,7 +11295,7 @@
     },
     {
       "id": "command:src/server/commands/customers.ts:customer.update#1",
-      "fingerprint": "0153dc789dc0a81eed20281b8e059fe4cab2268e9e525b32ead71b8bd6984f45",
+      "fingerprint": "ab48a74f157b18078f21d3a24e0a0287920f2c313235ec15bfb0d37c50db8611",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11325,7 +11325,7 @@
     },
     {
       "id": "command:src/server/commands/customers.ts:warranty.update#1",
-      "fingerprint": "0153dc789dc0a81eed20281b8e059fe4cab2268e9e525b32ead71b8bd6984f45",
+      "fingerprint": "ab48a74f157b18078f21d3a24e0a0287920f2c313235ec15bfb0d37c50db8611",
       "policy": "command-workspace",
       "details": {
         "roles": [

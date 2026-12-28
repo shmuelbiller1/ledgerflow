@@ -3245,5 +3245,6 @@
   "crm.notInWorkspace": "Ese {what} no está en este espacio de trabajo",
   "crm.chooseMember": "Elige una persona que sea miembro de este espacio de trabajo",
   "crm.notesFieldsUnknown": "Este comando no cambia estos campos de metadatos: {unknown}. Usa el panel de notas para las notas",
-  "crm.notesMetadataList": "Los metadatos de las notas deben ser una lista"
+  "crm.notesMetadataList": "Los metadatos de las notas deben ser una lista",
+  "crm.customerMaybeMatch": "Un cliente {why}: {name} ({id}). Elige ese cliente o crea uno nuevo"
 }

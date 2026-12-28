@@ -5,6 +5,7 @@
 import type { CommandContext, CommandDefinition } from '../../../server/commands/types';
 import { refuseIfChangedSinceOpened } from '../../../server/services/documentChangedMeanwhile';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../../lib/bookCurrency';
+import { formatMoney } from '../../../lib/moneyFormat';
 import { nonnegativeSafeInteger, optionalDict, recordId, trimmedText, z } from '../../../lib/validation';
 import { dealInScope } from '../domain/companyScope';
 import { closeDayProblem, labelsProblem, stageAllowed } from '../domain/rules';
@@ -96,8 +97,9 @@ export const crmDealCreateCommand: CommandDefinition<typeof crmDealCreateInput, 
     tx.create(ctx.db.collection('deals').doc(id), record);
     return { deal: record };
   },
-  async preview(_ctx, input) {
-    return { title: `Add deal ${input.deal.title}`, lines: [input.deal.expectedCloseDate, `${input.deal.expectedAmountCents} ${input.deal.currency || 'book currency'} (expected)`] };
+  async preview(ctx, input) {
+    const currency = input.deal.currency || bookCurrencyFrom(ctx.workspace) || '';
+    return { title: `Add deal ${input.deal.title}`, lines: [input.deal.expectedCloseDate, `${formatMoney(input.deal.expectedAmountCents, currency)} (expected)`] };
   },
   audit(_input, result) {
     return { action: 'CRM_DEAL_CREATED', entityType: 'deals', entityId: result.deal.id, description: `Added deal "${result.deal.title}"` };
@@ -154,8 +156,11 @@ export const crmDealUpdateCommand: CommandDefinition<typeof crmDealUpdateInput, 
     tx.update(ctx.db.collection('deals').doc(input.id), { ...patch, updatedAt: now });
     return { deal: { ...current, ...patch, updatedAt: now } as Deal };
   },
-  async preview(_ctx, input) {
-    return { title: `Change deal ${input.id}`, lines: [Object.keys(input.data).join(', ') || 'No changes'] };
+  async preview(ctx, input) {
+    const snapshot = await ctx.db.collection('deals').doc(input.id).get();
+    const data = snapshot.data() as { workspaceId?: unknown; title?: unknown } | undefined;
+    const title = snapshot.exists && data && data.workspaceId === ctx.workspaceId ? String(data.title || input.id) : input.id;
+    return { title: `Change deal ${title}`, lines: [Object.keys(input.data).join(', ') || 'No changes'] };
   },
   audit(_input, result) {
     return { action: 'CRM_DEAL_UPDATED', entityType: 'deals', entityId: result.deal.id, description: `Changed deal "${result.deal.title}"` };
