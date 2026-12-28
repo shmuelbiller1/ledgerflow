@@ -3251,6 +3251,8 @@
   "quickBooks.browserBindingMissing": "לא ניתן היה לקשר את ההתחברות ל-QuickBooks לדפדפן הזה. התחל את החיבור מחדש מהאפליקציה.",
   "quickBooks.linkExpiredOrOtherBrowser": "תוקף קישור ההתחברות ל-QuickBooks פג, הוא כבר היה בשימוש, או שהוא שייך לדפדפן אחר. התחל את החיבור מחדש מהאפליקציה.",
   "quickBooks.connectionIdentityMismatch": "חיבור QuickBooks הזה מיועד לחברה אחרת. נתק אותו לפני חיבור חברה אחרת.",
+  "search.needsFewWords": "החיפוש צריך כמה מילים",
+  "search.notAvailable": "החיפוש אינו זמין כרגע",
   "crm.madeDraft": "נוצרה טיוטה {docName} {id} עבור {customerName}",
   "crm.returnedDoc": "נפתח המסמך הקיים {docName} {id} עבור {customerName}",
   "crm.alreadyInvoiced": "לעסקה הזאת כבר יש חשבונית {number}. שנו את החשבונית הזאת, או בטלו אותה לפני שתכינו הצעת מחיר",
