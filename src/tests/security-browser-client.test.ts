@@ -61,7 +61,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/lib/recoveryCodesReminder.ts', // a per-account "codes shown, not confirmed" flag; never the codes
   'src/lib/feedbackTriage.ts', // per-workspace feedback tag state
   'src/lib/firstMonthChecklist.ts', // per-person checklist state
-  'src/lib/firstPageTrial.ts', // per-tab flag that the trial first page is open; UI state only, no figures
+  'src/areas/reports/ui/firstPageTrial.ts', // per-tab flag that the trial first page is open; UI state only, no figures
   'src/lib/firstWeekChecklist.ts', // per-person checklist state
   'src/lib/layoutSync.ts', // sync helper over the layoutPreferences registry keys
   'src/lib/ledgerBackupHealth.ts', // last-backup timestamp per workspace

@@ -16,7 +16,7 @@ import { useArea } from '../../locales/useArea';
 import { FIVE_SHOPS_PAGE } from '../../areas/reports/domain/personalPages/fiveShops';
 import FirstPageView from '../../areas/reports/ui/FirstPageView';
 import { firstPageWords } from '../../locales/areas/first-page';
-import { firstPageTrialOpen, setFirstPageTrialOpen } from '../../lib/firstPageTrial';
+import { firstPageTrialOpen, setFirstPageTrialOpen } from '../../areas/reports/ui/firstPageTrial';
 
 const quiet = 'btn-tonal inline-flex min-h-11 items-center gap-1 px-3 text-sm';
 
