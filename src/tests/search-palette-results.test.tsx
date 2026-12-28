@@ -9,6 +9,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import CommandPalette from '../components/layout/CommandPalette';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetchWithBodies } from './helpers/dom';
@@ -76,6 +77,26 @@ test('nothing found says so and offers Flo with the same words', async () => {
   const ask = screen.getByRole('button', { name: 'Ask Flo with these words' });
   await act(async () => { fireEvent.click(ask); });
   assert.equal(useUIStore.getState().floDraft?.text, 'Zorblex quantum');
+});
+
+test('a guest searches only the browser, asks the server never, and gets No results when nothing matches', async () => {
+  useAuthStore.setState({ isGuest: true, user: null } as never);
+  const calls = stubFetchWithBodies(503, { error: 'Search is not available right now' });
+  useLedgerStore.setState({ customers: [{ id: 'guest-search-customer', name: 'Blue Harbor Guest' }] } as never);
+  render(<CommandPalette isOpen onClose={() => {}} />);
+  const input = screen.getByLabelText('Search commands or enter a transaction');
+  await act(async () => { fireEvent.change(input, { target: { value: 'Blue Harbor' } }); });
+  await settle();
+  assert.equal(calls.filter(call => call.url.includes('/search')).length, 0, 'a guest sends no search request');
+  assert.ok(screen.getByText('Blue Harbor Guest'));
+  assert.doesNotMatch(document.body.textContent || '', /Search is not available right now/);
+  assert.doesNotMatch(document.body.textContent || '', /Searching your books/);
+
+  await act(async () => { fireEvent.change(input, { target: { value: 'Zorblex quantum' } }); });
+  await settle();
+  assert.equal(calls.filter(call => call.url.includes('/search')).length, 0, 'a guest still sends no search request');
+  assert.match(document.body.textContent || '', /No results matched/);
+  assert.doesNotMatch(document.body.textContent || '', /Search is not available right now/);
 });
 
 test('a figure question opens the report for that period and shows no calculated number', async () => {
