@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
 import { runNamedCommand } from '../../../lib/commandByName';
@@ -11,7 +11,7 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useDialog } from '../../../hooks/useDialog';
 import { crmWords } from '../../../locales/areas/crm';
 import { useArea } from '../../../locales/useArea';
-import InlineEdit from '../../../components/ui/InlineEdit';
+import InlineEdit, { type InlineEditStatus } from '../../../components/ui/InlineEdit';
 import { ModalShell } from '../../../components/ui/ModalShell';
 import RecordNotesPanel from '../../../components/common/RecordNotesPanel';
 import { isRealDay, type Deal, type Lead } from '../model';
@@ -48,8 +48,12 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   const [lostProblem, setLostProblem] = useState('');
   const [savingLost, setSavingLost] = useState(false);
   const lostSaving = useRef(false);
-  const openedDeal = useRef<Deal | null>(null);
+  const openedDeal = useRef<Partial<Record<string, Deal>>>({});
+  const editStates = useRef<Partial<Record<string, InlineEditStatus>>>({});
+  const pendingSaves = useRef(new Set<Promise<void>>());
+  const lostReasonBox = useRef<HTMLTextAreaElement>(null);
   const { dialogProps: lostDialogProps, titleId: lostTitleId } = useDialog(() => { setLostOpen(false); setLostReason(''); setLostProblem(''); }, lostOpen);
+  useLayoutEffect(() => { if (lostOpen) lostReasonBox.current?.focus(); }, [lostOpen]);
   const deal = detail?.deal || storeDeal;
   const stages = useMemo(() => stagesWithClosed(workspace), [workspace]);
   const owners = useMemo(() => memberIds(workspace), [workspace]);
@@ -79,22 +83,28 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     );
   }
 
-  const rememberOpened = () => { openedDeal.current = deal; };
-  const saveFields = async (data: Record<string, unknown>, opened = openedDeal.current ?? deal) => {
-    try {
-      // `opened` carries the copy the screen showed when the field was opened, so a colleague's newer change is not put back unseen.
-      const answer = await runNamedCommand<{ deal?: Deal }>('crm.dealupdate', { id: deal.id, opened, data }, { workspaceId });
-      if (answer.deal) {
-        const saved = answer.deal;
-        setDetail(shown => (shown ? { ...shown, deal: saved } : shown));
+  const rememberOpened = (field: string) => { openedDeal.current[field] = deal; };
+  const rememberState = (field: string) => (status: InlineEditStatus) => { editStates.current[field] = status; };
+  const saveFields = (field: string, data: Record<string, unknown>, opened = openedDeal.current[field] ?? deal): Promise<void> => {
+    const request = (async () => {
+      try {
+        // `opened` carries the copy the screen showed when this field was opened, so a colleague's newer change is not put back unseen.
+        const answer = await runNamedCommand<{ deal?: Deal }>('crm.dealupdate', { id: deal.id, opened, data }, { workspaceId });
+        if (answer.deal) {
+          const saved = answer.deal;
+          setDetail(shown => (shown ? { ...shown, deal: saved } : shown));
+        }
+        delete openedDeal.current[field];
+        toast.success(t('dealSaved'));
+        await load();
+      } catch (error) {
+        await load(); // show what is saved now; what was typed stays in the inline field
+        throw error;
       }
-      openedDeal.current = null;
-      toast.success(t('dealSaved'));
-      await load();
-    } catch (error) {
-      await load(); // show what is saved now; what was typed stays in the inline field
-      throw error;
-    }
+    })();
+    pendingSaves.current.add(request);
+    void request.then(() => pendingSaves.current.delete(request), () => pendingSaves.current.delete(request));
+    return request;
   };
 
   const saveStage = async (value: string | number) => {
@@ -105,7 +115,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
       setLostOpen(true);
       return;
     }
-    await saveFields({ stage });
+    await saveFields('stage', { stage });
   };
 
   const confirmLost = async () => {
@@ -115,7 +125,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     setLostProblem('');
     lostSaving.current = true; setSavingLost(true);
     try {
-      await saveFields({ stage: 'lost', lostReason: reason });
+      await saveFields('stage', { stage: 'lost', lostReason: reason });
       setLostOpen(false); setLostReason('');
     } catch (error) { setLostProblem(error instanceof Error ? error.message : String(error)); }
     finally { lostSaving.current = false; setSavingLost(false); }
@@ -124,6 +134,15 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   const makeDocument = async (kind: 'estimate' | 'invoice') => {
     setBusy(kind);
     try {
+      while (pendingSaves.current.size > 0) {
+        const results = await Promise.allSettled([...pendingSaves.current]);
+        // A refused save already says why in its field; create no document from the old deal.
+        if (results.some(result => result.status === 'rejected')) return;
+      }
+      const fields = Object.values(editStates.current);
+      const refusedField = fields.find(field => field?.state === 'refused');
+      if (refusedField?.state === 'refused') { toast.error(refusedField.message); return; }
+      if (fields.some(field => field?.state === 'editing' || field?.state === 'saving')) { toast.error(t('saveFirst')); return; }
       const result = await runNamedCommand<{ estimateId?: string; invoiceId?: string; number?: string; customerName?: string; customerCreated?: boolean; created?: boolean }>(
         kind === 'estimate' ? 'crm.dealestimate' : 'crm.dealinvoice', { dealId: deal.id }, { workspaceId },
       );
@@ -169,54 +188,54 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
         <section aria-label={t('details')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
           <div className="flex flex-wrap gap-3">
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)] flex-1 min-w-48">{t('titleField')}
-              <InlineEdit value={deal.title} label={t('titleField')} canEdit={canWrite} onEditStart={rememberOpened}
+              <InlineEdit value={deal.title} label={t('titleField')} canEdit={canWrite} onEditStart={() => rememberOpened('title')} onEditStateChange={rememberState('title')}
                 validate={value => String(value).trim() ? null : t('titleRequired')}
-                onSave={value => saveFields({ title: String(value).trim() })} className="text-base font-semibold text-[var(--text)]" />
+                onSave={value => saveFields('title', { title: String(value).trim() })} className="text-base font-semibold text-[var(--text)]" />
             </div>
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('amount')}
               <InlineEdit kind="money" currency={deal.currency} value={deal.expectedAmountCents} display={formatMoney(deal.expectedAmountCents, deal.currency)}
-                label={t('amount')} canEdit={canWrite} onEditStart={rememberOpened}
+                label={t('amount')} canEdit={canWrite} onEditStart={() => rememberOpened('amount')} onEditStateChange={rememberState('amount')}
                 validate={value => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? null : t('amountInvalid')}
-                onSave={value => saveFields({ expectedAmountCents: Number(value) })} />
+                onSave={value => saveFields('amount', { expectedAmountCents: Number(value) })} />
             </div>
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('currency')}
               <span className="px-0.5 py-1 text-sm text-[var(--text)]">{deal.currency}</span>
             </div>
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('closeDate')}
               <InlineEdit kind="date" value={deal.expectedCloseDate} display={deal.expectedCloseDate ? formatDate(deal.expectedCloseDate) : t('noDate')}
-                label={t('closeDate')} canEdit={canWrite} onEditStart={rememberOpened}
+                label={t('closeDate')} canEdit={canWrite} onEditStart={() => rememberOpened('closeDate')} onEditStateChange={rememberState('closeDate')}
                 validate={value => isRealDay(String(value)) ? null : t('closeDateInvalid')}
-                onSave={value => saveFields({ expectedCloseDate: String(value) })} />
+                onSave={value => saveFields('closeDate', { expectedCloseDate: String(value) })} />
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('ownerField')}
-              <InlineEdit kind="select" value={deal.ownerUid} display={personLabel(people, deal.ownerUid)} label={t('ownerField')} canEdit={canWrite} onEditStart={rememberOpened}
+              <InlineEdit kind="select" value={deal.ownerUid} display={personLabel(people, deal.ownerUid)} label={t('ownerField')} canEdit={canWrite} onEditStart={() => rememberOpened('owner')} onEditStateChange={rememberState('owner')}
                 options={ownerChoices.map(uid => ({ value: uid, label: personLabel(people, uid) }))}
-                onSave={value => saveFields({ ownerUid: String(value) })} />
+                onSave={value => saveFields('owner', { ownerUid: String(value) })} />
             </div>
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('stageField')}
-              <InlineEdit kind="select" value={deal.stage} display={stageLabel(deal.stage)} label={t('stageField')} canEdit={canWrite} onEditStart={rememberOpened}
+              <InlineEdit kind="select" value={deal.stage} display={stageLabel(deal.stage)} label={t('stageField')} canEdit={canWrite} onEditStart={() => rememberOpened('stage')} onEditStateChange={rememberState('stage')}
                 options={stages.map(stage => ({ value: stage.id, label: stageTitle(stage, t as never) }))}
                 onSave={saveStage} />
             </div>
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lead')}
               <InlineEdit kind="select" value={deal.leadId || ''} display={leadChoices.find(lead => lead.id === deal.leadId)?.name || t('selectLead')}
-                label={t('lead')} canEdit={canWrite} onEditStart={rememberOpened}
+                label={t('lead')} canEdit={canWrite} onEditStart={() => rememberOpened('lead')} onEditStateChange={rememberState('lead')}
                 options={[{ value: '', label: t('selectLead') }, ...leadChoices.map(lead => ({ value: lead.id, label: lead.name }))]}
-                onSave={value => saveFields({ leadId: String(value) || null })} />
+                onSave={value => saveFields('lead', { leadId: String(value) || null })} />
             </div>
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('customer')}
               <InlineEdit kind="select" value={deal.customerId || ''} display={customerChoices.find(customer => customer.id === deal.customerId)?.name || t('selectCustomer')}
-                label={t('customer')} canEdit={canWrite} onEditStart={rememberOpened}
+                label={t('customer')} canEdit={canWrite} onEditStart={() => rememberOpened('customer')} onEditStateChange={rememberState('customer')}
                 options={[{ value: '', label: t('selectCustomer') }, ...customerChoices.map(customer => ({ value: customer.id, label: customer.name }))]}
-                onSave={value => saveFields({ customerId: String(value) || null })} />
+                onSave={value => saveFields('customer', { customerId: String(value) || null })} />
             </div>
           </div>
           {deal.stage === 'lost' && <div className="flex flex-col gap-1 text-xs text-[var(--muted)] max-w-md">{t('lostReason')}
-            <InlineEdit value={deal.lostReason || ''} label={t('lostReason')} canEdit={canWrite} onEditStart={rememberOpened}
+            <InlineEdit value={deal.lostReason || ''} label={t('lostReason')} canEdit={canWrite} onEditStart={() => rememberOpened('lostReason')} onEditStateChange={rememberState('lostReason')}
               validate={value => String(value).trim() ? null : t('lostReasonRequired')}
-              onSave={value => saveFields({ stage: 'lost', lostReason: String(value).trim() })} />
+              onSave={value => saveFields('lostReason', { stage: 'lost', lostReason: String(value).trim() })} />
           </div>}
           {dimensions.length > 0 && <fieldset className="flex flex-wrap gap-3">
             <legend className="text-xs text-[var(--muted)]">{t('otherLabels')}</legend>
@@ -226,16 +245,17 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
               if (!options.length) return null;
               const current = options.find(node => node.id === deal.labels?.[axisId]);
               const label = String(dim.name || axisId);
+              const field = `label:${axisId}`;
               return (
                 <div key={axisId} className="flex flex-col gap-1 text-xs text-[var(--muted)]">{label}
                   <InlineEdit kind="select" value={deal.labels?.[axisId] || ''} display={current?.description || deal.labels?.[axisId] || t('selectCompany')}
-                    label={label} canEdit={canWrite} onEditStart={rememberOpened}
+                    label={label} canEdit={canWrite} onEditStart={() => rememberOpened(field)} onEditStateChange={rememberState(field)}
                     options={[{ value: '', label: t('selectCompany') }, ...options.map(node => ({ value: node.id, label: node.description || node.id }))]}
                     onSave={value => {
-                      const next = dealFormOf(openedDeal.current ?? deal).labels;
+                      const next = dealFormOf(openedDeal.current[field] ?? deal).labels;
                       const id = String(value);
                       if (id) next[axisId] = id; else delete next[axisId];
-                      return saveFields({ labels: next });
+                      return saveFields(field, { labels: next });
                     }} />
                 </div>
               );
@@ -317,7 +337,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
         <h2 id={lostTitleId} className="text-base font-semibold text-[var(--text)]">{t('lostReason')}</h2>
         <p className="text-xs text-[var(--muted)]"><bdi>{deal.title}</bdi></p>
         <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lostReason')}
-          <textarea className="input-field text-sm" rows={3} maxLength={500} value={lostReason} onChange={event => setLostReason(event.target.value)} />
+          <textarea ref={lostReasonBox} className="input-field text-sm" rows={3} maxLength={500} value={lostReason} onChange={event => setLostReason(event.target.value)} />
         </label>
         {lostProblem && <p role="alert" className="text-sm text-[var(--neg)]">{lostProblem}</p>}
         <div className="flex flex-wrap justify-end gap-2">

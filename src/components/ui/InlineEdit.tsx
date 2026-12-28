@@ -7,6 +7,12 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { uiWords } from '../../locales/areas/ui';
 import { useArea } from '../../locales/useArea';
 
+export type InlineEditStatus =
+  | { state: 'idle' }
+  | { state: 'editing' }
+  | { state: 'saving' }
+  | { state: 'refused'; message: string };
+
 export interface InlineEditProps {
   /** The stored value (money in cents). */
   value: unknown;
@@ -27,6 +33,8 @@ export interface InlineEditProps {
   canEdit?: boolean;
   /** Called when editing starts, so a caller can keep the copy it showed before a later live change. */
   onEditStart?: () => void;
+  /** Tells a caller whether this field still has an edit waiting, saving, or refused. */
+  onEditStateChange?: (status: InlineEditStatus) => void;
   /** How the value is shown when not editing. */
   display?: React.ReactNode;
   /** Return a message to refuse a value before saving. */
@@ -45,7 +53,7 @@ export interface InlineEditProps {
  * Suggestions from the workspace's own data appear while typing (I-23).
  */
 export default function InlineEdit({
-  value, label, onSave, kind = 'text', options, suggestions, placeholder, canEdit = true, onEditStart, display, validate, className, inputClassName, reopenOnFailure = true, currency,
+  value, label, onSave, kind = 'text', options, suggestions, placeholder, canEdit = true, onEditStart, onEditStateChange, display, validate, className, inputClassName, reopenOnFailure = true, currency,
 }: InlineEditProps) {
   const t = useArea(uiWords);
   const listId = useId();
@@ -62,12 +70,22 @@ export default function InlineEdit({
   useLayoutEffect(() => {
     if (!editing && !saving && returnFocus.current) {
       returnFocus.current = false;
+      const active = document.activeElement;
+      const dialog = active instanceof Element
+        ? active.closest('[role="dialog"], [role="alertdialog"]')
+        : null;
+      // A dialog opened by the save owns the focus now; do not pull it back behind the dialog.
+      if (dialog && !dialog.contains(editButton.current)) return;
+      // The person already moved to another field or control; do not take focus from it.
+      if (active instanceof HTMLElement && active !== document.body && active !== editButton.current) return;
       editButton.current?.focus();
     }
   }, [editing, saving]);
 
   const shown = display ?? (value === null || value === undefined || value === '' ? null : String(value));
   if (!canEdit) return <span className={className}>{shown ?? <span className="text-[var(--faint)]">—</span>}</span>;
+
+  const report = (status: InlineEditStatus) => onEditStateChange?.(status);
 
   const start = () => {
     if (saving) return; // the last value is still being saved
@@ -76,20 +94,25 @@ export default function InlineEdit({
     setDraft(inlineEditText(kind, value, moneyCurrency));
     setError('');
     setEditing(true);
+    report({ state: 'editing' });
   };
 
   const finish = async (save: boolean) => {
     if (done.current) return;
-    if (!save) { done.current = true; setEditing(false); return; }
+    if (!save) { done.current = true; setEditing(false); report({ state: 'idle' }); return; }
     const parsed = parseInlineValue(kind, draft, moneyCurrency);
     // a refused value keeps the box open: the next leave must not jump focus back to the edit button
-    if (parsed === null) { returnFocus.current = false; setError(kind === 'email' ? t('inlineEdit.enterEmailAddress') : kind === 'date' ? t('inlineEdit.enterDate') : t('inlineEdit.enterNumber')); return; }
-    if (sameInlineValue(kind, value, parsed, draft)) { done.current = true; setEditing(false); return; }
+    if (parsed === null) {
+      const message = kind === 'email' ? t('inlineEdit.enterEmailAddress') : kind === 'date' ? t('inlineEdit.enterDate') : t('inlineEdit.enterNumber');
+      returnFocus.current = false; setError(message); report({ state: 'refused', message }); return;
+    }
+    if (sameInlineValue(kind, value, parsed, draft)) { done.current = true; setEditing(false); report({ state: 'idle' }); return; }
     const refused = validate?.(parsed);
-    if (refused) { returnFocus.current = false; setError(refused); return; }
+    if (refused) { returnFocus.current = false; setError(refused); report({ state: 'refused', message: refused }); return; }
     done.current = true;
     setSaving(true);
     setEditing(false);
+    report({ state: 'saving' });
     let failure: string | null = null;
     try {
       await onSave(parsed);
@@ -100,12 +123,15 @@ export default function InlineEdit({
     }
     if (failure !== null) {
       toast.error(t('inlineEdit.notSaved', { label }), { description: failure });
-      if (!reopenOnFailure) return;
+      if (!reopenOnFailure) { report({ state: 'idle' }); return; }
       // what was typed isn't lost: the box opens again with it and the reason (Esc gives up)
       returnFocus.current = false;
       done.current = false;
       setError(failure);
       setEditing(true);
+      report({ state: 'refused', message: failure });
+    } else {
+      report({ state: 'idle' });
     }
   };
 

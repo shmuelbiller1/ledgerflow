@@ -216,6 +216,7 @@ test('the lost-reason window sends the copy from when the stage field opened, an
   await act(async () => { fireEvent.keyDown(select, { key: 'Enter' }); });
   const dialog = await screen.findByRole('dialog');
   const reason = within(dialog).getByLabelText('Why was it lost?');
+  assert.equal(document.activeElement, reason, 'focus stands in the lost reason field');
   fireEvent.change(reason, { target: { value: 'Price too high' } });
   const save = screen.getByRole('button', { name: 'Save' });
   fireEvent.click(save);
@@ -230,6 +231,113 @@ test('the lost-reason window sends the copy from when the stage field opened, an
   await act(async () => { release?.(answer({ status: 'success', deal: { ...colleague, stage: 'lost', lostReason: 'Price too high' } })); await Promise.resolve(); });
   await waitFor(() => assert.equal(screen.queryByRole('dialog'), null));
   assert.equal(sent.length, 1, 'a double click sent one save only');
+});
+
+test('Make invoice waits for a slow inline save and then makes one invoice from the saved amount', async () => {
+  setComponentWorkspace('owner', 'USD');
+  let serverDeal = dealRow('a');
+  const order: string[] = [];
+  let invoiceAmount: number | null = null;
+  let invoiceCalls = 0;
+  let updateData: Record<string, unknown> = {};
+  let release: ((response: Response) => void) | null = null;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (!url.includes('/commands/')) return answer({ status: 'success', deal: serverDeal, estimates: [], invoices: [] });
+    const name = url.split('/commands/')[1];
+    const { input: payload } = JSON.parse(String(init?.body)) as { input: { data: Record<string, unknown> } };
+    order.push(name);
+    if (name === 'crm.dealupdate') {
+      updateData = payload.data;
+      return await new Promise<Response>(resolve => { release = resolve; });
+    }
+    if (name === 'crm.dealinvoice') {
+      invoiceCalls++;
+      invoiceAmount = serverDeal.expectedAmountCents;
+      return answer({ status: 'success', data: { invoiceId: 'inv1', number: 'INV-1', customerName: 'Deal a', customerCreated: false, created: true } });
+    }
+    return answer({ status: 'error', message: 'unexpected command' }, 500);
+  }) as typeof fetch;
+  render(<DealPage dealId="a" onBack={() => {}} canWrite />);
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: inlineEditName('Edit Expected amount') })));
+  fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Expected amount') }));
+  const box = screen.getByLabelText('Expected amount') as HTMLInputElement;
+  fireEvent.change(box, { target: { value: '250.00' } });
+  await act(async () => { fireEvent.blur(box); });
+  await waitFor(() => assert.deepEqual(order, ['crm.dealupdate']));
+  fireEvent.click(screen.getByRole('button', { name: 'Make invoice' }));
+  await waitFor(() => assert.equal(invoiceCalls, 0, 'no invoice is made while the save is still running'));
+  assert.deepEqual(order, ['crm.dealupdate']);
+  serverDeal = { ...serverDeal, ...(updateData as Partial<ReturnType<typeof dealRow>>), updatedAt: '2026-12-02T00:00:00.000Z' };
+  await act(async () => { release?.(answer({ status: 'success', deal: serverDeal })); await Promise.resolve(); });
+  await waitFor(() => assert.equal(invoiceCalls, 1));
+  assert.deepEqual(order, ['crm.dealupdate', 'crm.dealinvoice'], 'the save finishes before document creation');
+  assert.equal(invoiceAmount, 25000, 'the invoice command sees the saved amount');
+});
+
+test('a refused inline save says why and makes no invoice', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const commands: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (!url.includes('/commands/')) return answer({ status: 'success', deal: dealRow('a'), estimates: [], invoices: [] });
+    const name = url.split('/commands/')[1];
+    commands.push(name);
+    if (name === 'crm.dealupdate') return answer({ status: 'error', code: 'CONFLICT', message: 'Somebody changed this' }, 409);
+    return answer({ status: 'success', data: { invoiceId: 'inv1', number: 'INV-1', customerName: 'Deal a', created: true } });
+  }) as typeof fetch;
+  render(<DealPage dealId="a" onBack={() => {}} canWrite />);
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: inlineEditName('Edit Expected amount') })));
+  fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Expected amount') }));
+  const box = screen.getByLabelText('Expected amount') as HTMLInputElement;
+  fireEvent.change(box, { target: { value: '250.00' } });
+  fireEvent.blur(box);
+  fireEvent.click(screen.getByRole('button', { name: 'Make invoice' }));
+  await waitFor(() => assert.match(document.body.textContent!, /Somebody changed this/));
+  await act(async () => { await Promise.resolve(); });
+  assert.deepEqual(commands, ['crm.dealupdate'], 'a refused save makes no document');
+  assert.equal((screen.getByRole('button', { name: 'Make invoice' }) as HTMLButtonElement).disabled, false, 'the button is usable again after the refusal');
+});
+
+test('a second open field keeps its own opening copy after the first save finishes', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const initial = dealRow('a');
+  let serverDeal = initial;
+  const sent: Array<{ opened: ReturnType<typeof dealRow>; data: Record<string, unknown> }> = [];
+  let releaseTitle: ((response: Response) => void) | null = null;
+  const conflict = 'Somebody changed this after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours.';
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (!url.includes('/commands/')) return answer({ status: 'success', deal: serverDeal, estimates: [], invoices: [] });
+    const { input: payload } = JSON.parse(String(init?.body)) as { input: { opened: ReturnType<typeof dealRow>; data: Record<string, unknown> } };
+    sent.push(payload);
+    if (payload.data.title) return await new Promise<Response>(resolve => { releaseTitle = resolve; });
+    if (payload.opened.expectedAmountCents !== serverDeal.expectedAmountCents) return answer({ status: 'error', code: 'CONFLICT', message: conflict }, 409);
+    serverDeal = { ...serverDeal, ...(payload.data as Partial<ReturnType<typeof dealRow>>), updatedAt: '2026-12-03T00:00:00.000Z' };
+    return answer({ status: 'success', deal: serverDeal });
+  }) as typeof fetch;
+  useLedgerStore.setState({ deals: [initial] } as never);
+  render(<DealPage dealId="a" onBack={() => {}} canWrite />);
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: inlineEditName('Edit Title') })));
+  fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Title') }));
+  const titleBox = screen.getByLabelText('Title') as HTMLInputElement;
+  fireEvent.change(titleBox, { target: { value: 'Renamed' } });
+  await act(async () => { fireEvent.keyDown(titleBox, { key: 'Enter' }); });
+  await waitFor(() => assert.equal(sent.length, 1));
+  // start a second field while the title save is still pending
+  fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Expected amount') }));
+  const amountBox = screen.getByLabelText('Expected amount') as HTMLInputElement;
+  fireEvent.change(amountBox, { target: { value: '125.00' } });
+  // a colleague changes the amount before the title save lands
+  serverDeal = { ...serverDeal, title: 'Renamed', expectedAmountCents: 99900, updatedAt: '2026-12-02T00:00:00.000Z' };
+  await act(async () => { releaseTitle?.(answer({ status: 'success', deal: serverDeal })); await Promise.resolve(); });
+  await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'Renamed' })));
+  await waitFor(() => assert.ok(screen.getByText(/Expected \$999\.00/)));
+  await act(async () => { fireEvent.keyDown(amountBox, { key: 'Enter' }); });
+  await waitFor(() => assert.equal(sent.length, 2));
+  assert.equal(sent[1].opened.expectedAmountCents, 100, 'the second field sends the copy from when it opened, not the colleague change');
+  await waitFor(() => assert.match(document.body.textContent!, /Somebody changed this after you opened it/));
+  assert.equal(serverDeal.expectedAmountCents, 99900, 'the colleague change is not overwritten');
 });
 
 test('a viewer sees the deal fields as plain text, with no InlineEdit controls', async () => {
