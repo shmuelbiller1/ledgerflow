@@ -45,6 +45,18 @@ test('does not mask a book name that is only a common English word', () => {
   assert.deepEqual(cleaned.placeholdersByType, { CUSTOMER: 1 }, 'only the real name is masked');
 });
 
+test('masks a customer called May, while an ordinary English “the” in a sentence is still left alone', () => {
+  const cleaned = cleanTrace({
+    text: { question: 'May paid the invoice. The total is ready.' },
+    books: { customers: ['May', 'The'] },
+  });
+  assert.ok(!cleaned.text.includes('May'), 'the customer name May is masked');
+  assert.match(cleaned.text, /\[CUSTOMER_1\]/);
+  assert.match(cleaned.text, /the invoice/, 'lowercase the is left alone');
+  assert.match(cleaned.text, /The total/, 'sentence-start The is left alone');
+  assert.deepEqual(cleaned.placeholdersByType, { CUSTOMER: 1 }, 'only May is masked');
+});
+
 test('keeps one placeholder per distinct value inside a trace, so arithmetic stays readable', () => {
   const cleaned = cleanTrace({
     text: { answer: 'Office costs rose: 1,800.00 - 800.00 = 1,000.00, then 1,800.00 again.' },

@@ -123,7 +123,8 @@ const bounded = (value: string) => new RegExp(
   `(?<![\\p{L}\\p{N}])${escapeRegExp(value)}(?![\\p{L}\\p{N}])`, 'giu',
 );
 
-/** English function words that can be a book name by accident, but are never masked when they are the whole name. */
+/** English function words that can be a book name by accident, but are never masked when they are the whole name.
+ * First names like Will and May are left out, so a customer saved only as "May" is still masked. */
 const COMMON_WORD_NAMES = new Set([
   'a', 'an', 'the', 'and', 'or', 'but', 'nor', 'so', 'yet',
   'of', 'to', 'in', 'on', 'at', 'by', 'for', 'from', 'with', 'about', 'into', 'over', 'after', 'before',
@@ -134,7 +135,7 @@ const COMMON_WORD_NAMES = new Set([
   'who', 'whom', 'whose', 'which', 'what', 'where', 'when', 'why', 'how',
   'all', 'any', 'each', 'some', 'no', 'every', 'both', 'few', 'many', 'much', 'other', 'such',
   'is', 'are', 'was', 'were', 'am', 'be', 'been', 'being', 'has', 'have', 'had', 'do', 'does', 'did', 'not',
-  'will', 'would', 'shall', 'should', 'can', 'could', 'may', 'might', 'must',
+  'would', 'shall', 'should', 'can', 'could', 'might', 'must',
   'if', 'then', 'else', 'than', 'too', 'very', 'just', 'also', 'there', 'here',
 ]);
 
