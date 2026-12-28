@@ -320,7 +320,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
                 </div>
                 <p className="text-xs text-[var(--muted)]">{t('setup.connectAi.onTheDay')}</p>
                 <div className="flex justify-between">
-                  <button type="button" className="btn-tonal min-h-11" onClick={() => setShowAiSteps(false)} disabled={busy}>{t('setup.back')}</button>
+                  <button type="button" className="btn-tonal min-h-11" onClick={() => setShowAiSteps(false)}>{t('setup.back')}</button>
                   <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(3)}>{t('setup.connectAi.continue')}</button>
                 </div>
               </>

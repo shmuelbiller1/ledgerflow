@@ -141,7 +141,7 @@ export default function ConnectAiSettings() {
               <h2 id="connect-ai-connected-heading" className={sectionHeading}>{t('page.connected.title')}</h2>
               <button type="button" onClick={() => void load()} disabled={loading} aria-busy={loading || undefined}
                 className="btn-quiet min-h-11 px-2 text-xs flex items-center gap-1.5 disabled:opacity-50">
-                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" /> {t('page.connected.reload')}
+                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" /> {loading ? t('page.connected.refreshing') : t('page.connected.reload')}
               </button>
             </div>
             {loading && activeGrants.length === 0 && <p role="status" className="text-sm text-[var(--muted)]">{t('page.connected.loading')}</p>}
@@ -158,7 +158,7 @@ export default function ConnectAiSettings() {
                 <button type="button" onClick={() => void stopAccess(grant.id)} disabled={Boolean(busyId)}
                   aria-busy={busyId === grant.id || undefined}
                   className="btn-tonal min-h-11 px-3 text-xs text-[var(--neg)] flex items-center gap-1.5 disabled:opacity-50">
-                  <Square size={13} aria-hidden="true" /> {busyId === grant.id ? t('page.connected.stopping') : t('page.connected.stop')}
+                  <Square size={13} aria-hidden="true" /> {busyId === grant.id ? t('page.connected.loadingStop') : t('page.connected.stop')}
                 </button>
               </article>
             ))}
