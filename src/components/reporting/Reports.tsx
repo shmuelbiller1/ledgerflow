@@ -13,6 +13,7 @@ import { AnimatePresence } from 'motion/react';
 import { cn, formatCurrency, workspaceYearMonth } from '../../lib/utils';
 const ReportPackDialog = lazy(() => import('./reportPack/ReportPackDialog'));
 const RegisteredReportExplorer = lazy(() => import('./RegisteredReportExplorer'));
+const DIRECT_REGISTERED_REPORTS = new Set(['open-invoices', 'open-bills']);
 const DrillDownModal = lazy(() => import('../layout/DrillDownModal'));
 type ExplainRequest = import('../layout/DrillDownModal').ExplainRequest;
 
@@ -523,6 +524,14 @@ const Reports = React.memo(() => {
       <div className="min-h-[600px]">
         <ReportMoneyContext.Provider value={reading.money}>
         <React.Suspense fallback={<ReportSkeleton rows={9} columns={4} label={reportText('r.loading-report', 'Loading report…')} className="p-2 min-h-[600px]" />}>
+          {DIRECT_REGISTERED_REPORTS.has(activeTab) && (
+            <RegisteredReportExplorer
+              activeTab={activeTab}
+              startDate={period.startDate}
+              endDate={period.endDate}
+              onClose={() => setActiveTab('pnl')}
+            />
+          )}
           <AnimatePresence mode="wait">
             {REPORT_TABS_REGISTRY.map(tab => {
               if (tab.id !== activeTab) return null;

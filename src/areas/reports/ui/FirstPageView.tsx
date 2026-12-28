@@ -20,6 +20,7 @@ import {
 import { ServerCommandError, commandErrorMessage, runCommand } from '../../../lib/runCommand';
 import { runNamedCommand } from '../../../lib/commandByName';
 import { formatCurrency, formatDate, safeConfirm, workspaceToday } from '../../../lib/utils';
+import { monthTitle } from '../../../lib/monthTitle';
 import { formatLabelExpression, singleLabelExpression } from '../../../lib/labelExpression';
 import { reportFilterLabels } from '../../../lib/dimensionUtils';
 import type { WhoDidWhat as WhoAnswer, WhoRow } from '../../../lib/whoDidWhat';
@@ -75,7 +76,8 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const openRecord = useUIStore(s => s.openRecord);
   const goToPage = useUIStore(s => s.goToPage);
   const openNewRecord = useUIStore(s => s.openNewRecord);
-  useLedgerCollections('accounts', 'transactions', 'invoices', 'bills', 'projects');
+  // Signed in, the first page reads the reports, not the entries, invoices and bills: only the sample books need them locally.
+  useLedgerCollections(...(isGuest ? ['accounts', 'transactions', 'invoices', 'bills', 'projects'] as const : ['accounts'] as const));
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
   const invoices = useLedgerStore(s => s.invoices);
@@ -99,8 +101,6 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
     const expression = singleLabelExpression({ dimensionId, value: value ?? '' });
     return expression ? { dimensionId, value: value ?? '', expression: formatLabelExpression(expression) } : null;
   }, [activePickedLabel]);
-  const hasInvoices = invoices.length > 0;
-  const hasBills = bills.length > 0;
   const hasProjects = projects.length > 0;
   const fiscalStartMonth = workspace?.fiscalYearStartMonth || 1;
   const today = workspaceToday();
@@ -112,26 +112,36 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const [whoResult, setWhoResult] = useState<{ key: string; answer?: WhoAnswer; status?: number; failed?: boolean } | null>(null);
   const run = useRef(0);
 
-  const emptyBooks = isGuest
-    ? accounts.length === 0 && transactions.length === 0 && !hasInvoices && !hasBills && !hasProjects
-    : false;
-  const key = `${workspaceId}|${activePickedLabel}|${round}|${hasInvoices}|${hasBills}|${hasProjects}`;
+  const key = `${workspaceId}|${activePickedLabel}|${round}`;
   const currentLoaded = loaded?.key === key ? loaded : null;
+  const guestEmptyBooks = isGuest && accounts.length === 0 && transactions.length === 0 && invoices.length === 0 && bills.length === 0 && projects.length === 0;
+  // Signed in, whether documents exist comes from the open-document reports themselves; no full collection is read for it.
+  const hasInvoices = isGuest ? invoices.length > 0 : currentLoaded?.openInvoices?.metadata?.hasDocuments === true;
+  const hasBills = isGuest ? bills.length > 0 : currentLoaded?.openBills?.metadata?.hasDocuments === true;
+  const plEmpty = Boolean(currentLoaded?.pl && currentLoaded.pl.rows.length === 0
+    && ['incomeTotalCents', 'cogsTotalCents', 'expenseTotalCents', 'netIncomeCents'].every(name => !Number(currentLoaded.pl!.metadata?.[name] ?? 0)));
+  const bsEmpty = (currentLoaded?.balanceSheet?.rows ?? []).every(row => !Number(row.cells.balanceCents ?? 0));
+  const openEmpty = Boolean(currentLoaded?.openInvoices && currentLoaded.openBills
+    && !currentLoaded.errors.openInvoices && !currentLoaded.errors.openBills
+    && currentLoaded.openInvoices.metadata?.hasDocuments === false && currentLoaded.openBills.metadata?.hasDocuments === false);
+  const emptyBooks = isGuest ? guestEmptyBooks : Boolean(currentLoaded && !currentLoaded.errors.pl && plEmpty && bsEmpty && openEmpty && !hasProjects);
   const loading = !emptyBooks && !currentLoaded;
   const fatal = currentLoaded?.errors.pl || currentLoaded?.errors.plBefore || null;
   const whoKey = `${workspaceId}|${round}`;
   const who = whoResult?.key === whoKey ? whoResult : null;
   const whoLoading = !isGuest && Boolean(workspaceId) && !who;
+  const guestHasInvoices = isGuest && invoices.length > 0;
+  const guestHasBills = isGuest && bills.length > 0;
 
   useEffect(() => {
-    if (!workspaceId || emptyBooks) return undefined;
+    if (!workspaceId || (isGuest && guestEmptyBooks)) return undefined;
     const mine = ++run.current;
     let live = true;
     const params: Record<string, string> = label ? { labels: label.expression } : {};
     const dates = firstPagePeriods(today, fiscalStartMonth);
-    const needBills = hasBills;
-    const needInvoices = hasInvoices;
-    const needCash = !needBills && !needInvoices;
+    const needBills = isGuest ? guestHasBills : true;
+    const needInvoices = isGuest ? guestHasInvoices : true;
+    const needCash = isGuest ? (!needBills && !needInvoices) : true;
     const ask = {
       pl: settleReport(reportPath(workspaceId, 'profit-and-loss', { startDate: dates.period.startDate, endDate: dates.period.endDate, ...params })),
       plBefore: settleReport(reportPath(workspaceId, 'profit-and-loss', { startDate: dates.before.startDate, endDate: dates.before.endDate, ...params })),
@@ -161,7 +171,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
       setLoaded({ key, errors: { pl: { ok: false, status: error instanceof ServerCommandError ? error.status : 0, message: error instanceof Error ? error.message : String(error) } } });
     });
     return () => { live = false; };
-  }, [workspaceId, key, label, today, fiscalStartMonth, hasInvoices, hasBills, hasProjects, emptyBooks]);
+  }, [workspaceId, key, label, today, fiscalStartMonth, isGuest, guestEmptyBooks, guestHasInvoices, guestHasBills]);
 
   useEffect(() => {
     if (isGuest || !workspaceId) return undefined;
@@ -178,7 +188,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
     if (emptyBooks) return buildFirstPage({
       today, fiscalStartMonth, currency: baseCurrency, emptyBooks: true, hasInvoices: false, hasBills: false, hasProjects: false,
       profitAndLoss: { rows: [], metadata: {} }, profitAndLossBefore: { rows: [], metadata: {} }, balanceSheet: { rows: [] }, overview: { rows: [] },
-      accounts, transactions,
+      accounts,
     });
     if (!currentLoaded) return null;
     return buildFirstPage({
@@ -187,12 +197,12 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
       profitAndLoss: currentLoaded.pl ?? { rows: [], metadata: {} },
       profitAndLossBefore: currentLoaded.plBefore ?? { rows: [], metadata: {} },
       openInvoices: currentLoaded.openInvoices, openBills: currentLoaded.openBills, balanceSheet: currentLoaded.balanceSheet,
-      overview: currentLoaded.overview, accounts, transactions,
+      overview: currentLoaded.overview, accounts,
     });
-  }, [emptyBooks, currentLoaded, today, fiscalStartMonth, baseCurrency, hasInvoices, hasBills, hasProjects, accounts, transactions]);
+  }, [emptyBooks, currentLoaded, today, fiscalStartMonth, baseCurrency, hasInvoices, hasBills, hasProjects, accounts]);
 
   const canUndo = !isGuest && hasRoleAtLeast(role, 'bookkeeper');
-  const canCreate = !isGuest && role !== 'viewer';
+  const canCreate = isGuest || role !== 'viewer';
   const canUseSnap = canCreate;
   const { first, rest } = splitFirstNeed(model?.needs ?? []);
   const shownNeeds = showAll ? rest : rest.slice(0, 5);
@@ -203,13 +213,17 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const openNeed = (need: FirstPageNeed) => {
     if (need.kind === 'bill' && need.recordId) openRecord({ type: 'bill', id: need.recordId });
     else if (need.kind === 'invoice' && need.recordId) openRecord({ type: 'invoice', id: need.recordId });
+    else if (need.kind === 'late-invoices') goToPage({ tab: 'reports', sub: 'open-invoices' });
+    else if (need.kind === 'late-bills') goToPage({ tab: 'reports', sub: 'open-bills' });
     else if (need.kind === 'bank') goToPage({ tab: 'reconciliation' });
     else if (need.kind === 'month-end') goToPage({ tab: 'month-end-close' });
   };
-  const needButton = (need: FirstPageNeed) => (need.kind === 'bill' ? t('openBill') : need.kind === 'invoice' ? t('openInvoice') : need.kind === 'bank' ? t('openBanking') : t('openMonthEnd'));
+  const needButton = (need: FirstPageNeed) => (need.kind === 'bill' ? t('openBill') : need.kind === 'invoice' ? t('openInvoice') : need.kind === 'late-invoices' ? t('openLateInvoices') : need.kind === 'late-bills' ? t('openUnpaidBills') : need.kind === 'bank' ? t('openBanking') : t('openMonthEnd'));
   const needHeadline = (need: FirstPageNeed): string => {
     if (need.kind === 'bank') return t('bankLinesTitle', { count: need.count ?? 0 });
     if (need.kind === 'month-end') return t('monthEndTitle', { count: need.count ?? 0 });
+    if (need.kind === 'late-invoices') return t('lateInvoices', { count: need.count ?? 0, amount: formatCurrency(need.lateCents ?? need.amountCents ?? 0, baseCurrency) });
+    if (need.kind === 'late-bills') return t('lateBills', { count: need.count ?? 0, amount: formatCurrency(need.lateCents ?? need.amountCents ?? 0, baseCurrency) });
     const party = need.party || '';
     const number = need.number || '';
     const kind = need.kind === 'bill' ? t('bill') : t('invoice');
@@ -218,7 +232,8 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   };
   const needLine = (need: FirstPageNeed): string => {
     if (need.kind === 'bank') return t('bankLinesSince');
-    if (need.kind === 'month-end') return need.month ? t('monthEndSince', { month: need.month }) : t('monthEndSinceUnknown');
+    if (need.kind === 'month-end') return need.month ? t('monthEndSince', { month: monthTitle(need.month) }) : t('monthEndSinceUnknown');
+    if (need.kind === 'late-invoices' || need.kind === 'late-bills') return '';
     const amount = formatCurrency(need.amountCents ?? 0, baseCurrency);
     const due = need.dueDate ? formatDate(need.dueDate) : '';
     if (!due) return amount;
@@ -234,6 +249,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
     if (figure.beforeCents === null || figure.changeCents === null) return '';
     const before = figure.beforeCents;
     const change = figure.changeCents;
+    if (before === 0) return t('noLastYear');
     if (change === 0) return t('sameAsLastYear');
     const amount = formatCurrency(Math.abs(change), baseCurrency);
     const percent = formatPercent(change, before);
@@ -281,15 +297,20 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const firstFigureCap = (figure: FirstPageFigure) => figure.beforeCents === null;
   const forbidden = (name: ReportName) => currentLoaded?.errors[name]?.status === 403;
   const partialErrors = Object.entries(currentLoaded?.errors ?? {})
-    .filter(([name]) => name !== 'pl' && name !== 'plBefore')
+    .filter(([name]) => name !== 'pl' && name !== 'plBefore' && (name !== 'balanceSheet' || (!hasInvoices && !hasBills)))
     .map(([, error]) => error.message);
   const firstActionLabel = first ? needButton(first)
-    : canCreate && hasInvoices ? t('newInvoice')
-      : canCreate && hasBills ? t('enterBill')
-        : hasProjects ? t('openProjects')
-          : canCreate ? t('newJournal') : t('openReports');
+    : emptyBooks ? (canCreate ? t('recordFirstSale') : t('bringInData'))
+      : canCreate && hasInvoices ? t('newInvoice')
+        : canCreate && hasBills ? t('enterBill')
+          : hasProjects ? t('openProjects')
+            : canCreate ? t('newJournal') : t('openReports');
   const firstAction = () => {
     if (first) { openNeed(first); return; }
+    if (emptyBooks) {
+      if (canCreate) { openNewRecord('invoice'); return; }
+      goToPage({ tab: 'settings', sub: 'import' }); return;
+    }
     if (canCreate && hasInvoices) { openNewRecord('invoice'); return; }
     if (canCreate && hasBills) { openNewRecord('bill'); return; }
     if (hasProjects) { goToPage({ tab: 'projects' }); return; }
@@ -299,7 +320,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const firstHeadline = first ? needHeadline(first)
     : emptyBooks ? t('emptyBooks')
       : t('nothingNeedsYou');
-  const firstSub = first ? needLine(first) : '';
+  const firstSub = first ? needLine(first) : emptyBooks ? t('emptyFirstSub') : '';
 
   return (
     <section aria-labelledby="first-page-title" className="space-y-5" data-testid="first-page">
@@ -329,7 +350,6 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
               ))}
             </select>
           </label>
-          <span className="text-[var(--muted)]">{scopeName}</span>
         </div>
       )}
       {labelMissing && <p role="status" className="text-sm text-[var(--muted)]">{t('labelGone')}</p>}
@@ -353,7 +373,12 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
                 <p className="text-lg font-bold"><bdi>{firstHeadline}</bdi></p>
                 {firstSub && <p className="text-sm text-[var(--muted)]">{firstSub}</p>}
               </div>
-              <button type="button" onClick={firstAction} className="btn-primary min-h-11 shrink-0 px-5 text-sm">{firstActionLabel}</button>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <button type="button" onClick={firstAction} className="btn-primary min-h-11 px-5 text-sm">{firstActionLabel}</button>
+                {emptyBooks && canCreate && (
+                  <button type="button" onClick={() => goToPage({ tab: 'settings', sub: 'import' })} className="btn-tonal min-h-11 px-4 text-sm">{t('bringInData')}</button>
+                )}
+              </div>
             </div>
           </section>
 
@@ -370,7 +395,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
                   <li key={need.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0 text-sm">
                       <p className="font-semibold"><bdi>{needHeadline(need)}</bdi></p>
-                      <p className="text-[var(--muted)]"><bdi>{needLine(need)}</bdi></p>
+                      {needLine(need) && <p className="text-[var(--muted)]"><bdi>{needLine(need)}</bdi></p>}
                     </div>
                     <button type="button" onClick={() => openNeed(need)} className="btn-tonal min-h-11 shrink-0 px-3 text-sm">{needButton(need)}</button>
                   </li>
@@ -448,7 +473,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
             <div className="flex flex-wrap gap-2">
               {canCreate && hasInvoices && <button type="button" onClick={() => openNewRecord('invoice')} className="btn-tonal min-h-11 px-3 text-sm">{t('newInvoice')}</button>}
               {canCreate && hasBills && <button type="button" onClick={() => openNewRecord('bill')} className="btn-tonal min-h-11 px-3 text-sm">{t('enterBill')}</button>}
-              {canCreate && !hasInvoices && !hasBills && <button type="button" onClick={() => openNewRecord('journalEntry')} className="btn-tonal min-h-11 px-3 text-sm">{t('newJournal')}</button>}
+              {canCreate && !emptyBooks && !hasInvoices && !hasBills && <button type="button" onClick={() => openNewRecord('journalEntry')} className="btn-tonal min-h-11 px-3 text-sm">{t('newJournal')}</button>}
               {canUseSnap && <button type="button" onClick={() => setSnapping(true)} className="btn-tonal min-h-11 px-3 text-sm">{t('uploadReceipt')}</button>}
               {hasProjects && <button type="button" onClick={() => goToPage({ tab: 'projects' })} className="btn-tonal min-h-11 px-3 text-sm">{t('openProjects')}</button>}
               {!canCreate && (

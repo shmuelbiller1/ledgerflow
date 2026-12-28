@@ -6,7 +6,8 @@
  */
 import { getFiscalYearBounds } from '../../../../lib/fiscalCalendar';
 import { holdsMoney } from '../../../../lib/accountUtils';
-import type { ChartAccount, Transaction } from '../../../../types';
+import { addDaysYMD } from '../../../../lib/calendarDate';
+import type { ChartAccount } from '../../../../types';
 
 export interface FirstPageReportOutput {
   reportId?: string;
@@ -17,7 +18,7 @@ export interface FirstPageReportOutput {
 
 export interface FirstPageNeed {
   id: string;
-  kind: 'bill' | 'invoice' | 'bank' | 'month-end';
+  kind: 'bill' | 'invoice' | 'bank' | 'month-end' | 'late-invoices' | 'late-bills';
   /** the document's own id, when the need is a bill or an invoice */
   recordId?: string;
   party?: string;
@@ -75,7 +76,6 @@ export interface FirstPageInput {
   balanceSheet?: FirstPageReportOutput;
   overview?: FirstPageReportOutput;
   accounts?: readonly ChartAccount[];
-  transactions?: readonly Transaction[];
 }
 
 const cellNumber = (value: string | number | null | undefined): number | null =>
@@ -129,6 +129,35 @@ export function openDocumentNeeds(output: FirstPageReportOutput | undefined, kin
     || a.id.localeCompare(b.id));
 }
 
+/** Open documents that need a person now: late, or due within 7 days. Many late ones of one kind are one line. */
+export function urgentDocumentNeeds(output: FirstPageReportOutput | undefined, kind: 'bill' | 'invoice', today: string): FirstPageNeed[] {
+  if (!output) return [];
+  const cutoff = addDaysYMD(today, 7);
+  const all = openDocumentNeeds(output, kind);
+  const late = all.filter(item => (item.daysLate ?? 0) > 0);
+  const soon = all.filter(item => {
+    if ((item.daysLate ?? 0) > 0) return false;
+    const due = item.dueDate;
+    return typeof due === 'string' && due <= cutoff;
+  });
+  if (late.length > 1) {
+    const reported = output.metadata?.lateCents;
+    const lateTotal = typeof reported === 'number' && Number.isFinite(reported) ? reported : late.reduce((sum, item) => sum + (item.lateCents ?? 0), 0);
+    const dueDates = late.map(item => item.dueDate).filter((date): date is string => Boolean(date)).sort();
+    const group: FirstPageNeed = {
+      id: kind === 'bill' ? 'late-bills' : 'late-invoices',
+      kind: kind === 'bill' ? 'late-bills' : 'late-invoices',
+      count: late.length,
+      amountCents: lateTotal,
+      lateCents: lateTotal,
+      daysLate: Math.max(...late.map(item => item.daysLate ?? 0)),
+      dueDate: dueDates[0] ?? null,
+    };
+    return [group, ...soon];
+  }
+  return [...late, ...soon];
+}
+
 /** Bank lines and month-end steps from the books overview, and how many late bills the open-bills report counts. */
 export function overviewNeeds(overview: FirstPageReportOutput | undefined): FirstPageNeed[] {
   if (!overview) return [];
@@ -145,20 +174,18 @@ export function overviewNeeds(overview: FirstPageReportOutput | undefined): Firs
   return needs;
 }
 
-/** The rates the entries themselves carry, for every currency that is not the books' own. */
-export function ratesUsed(transactions: readonly Transaction[] | undefined, baseCurrency: string): FirstPageRate[] {
-  const base = (baseCurrency || '').toUpperCase();
-  if (!base || !transactions?.length) return [];
-  const byCurrency = new Map<string, { min: number; max: number }>();
-  for (const tx of transactions) {
-    const currency = typeof tx.currency === 'string' ? tx.currency.toUpperCase() : '';
-    const rate = Number(tx.exchangeRate);
-    if (!currency || currency === base || !Number.isFinite(rate) || rate <= 0) continue;
-    const kept = byCurrency.get(currency);
-    if (kept) { kept.min = Math.min(kept.min, rate); kept.max = Math.max(kept.max, rate); }
-    else byCurrency.set(currency, { min: rate, max: rate });
+/** The rates the shown profit-and-loss period used, as its own report metadata gives them. */
+export function ratesUsed(output: FirstPageReportOutput | undefined): FirstPageRate[] {
+  const raw = output?.metadata?.ratesUsed;
+  if (!Array.isArray(raw)) return [];
+  const rates: FirstPageRate[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const { currency, min, max } = item as { currency?: unknown; min?: unknown; max?: unknown };
+    if (typeof currency !== 'string' || typeof min !== 'number' || typeof max !== 'number' || !Number.isFinite(min) || !Number.isFinite(max)) continue;
+    rates.push({ currency, min, max });
   }
-  return [...byCurrency.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, range]) => ({ currency, ...range }));
+  return rates;
 }
 
 function cashFromBalanceSheet(output: FirstPageReportOutput | undefined, accounts: readonly ChartAccount[] | undefined): number {
@@ -183,8 +210,8 @@ function figureFromProfitAndLoss(now: FirstPageReportOutput, before: FirstPageRe
 /** Arrange the official report answers into the first page. */
 export function buildFirstPage(input: FirstPageInput): FirstPageModel {
   const { period, before } = firstPagePeriods(input.today, input.fiscalStartMonth);
-  const bills = input.hasBills ? openDocumentNeeds(input.openBills, 'bill') : [];
-  const invoices = input.hasInvoices ? openDocumentNeeds(input.openInvoices, 'invoice') : [];
+  const bills = input.hasBills ? urgentDocumentNeeds(input.openBills, 'bill', input.today) : [];
+  const invoices = input.hasInvoices ? urgentDocumentNeeds(input.openInvoices, 'invoice', input.today) : [];
   const documents = [...bills, ...invoices].sort((a, b) =>
     (b.daysLate ?? 0) - (a.daysLate ?? 0)
     || String(a.dueDate ?? '9999').localeCompare(String(b.dueDate ?? '9999'))
@@ -223,7 +250,7 @@ export function buildFirstPage(input: FirstPageInput): FirstPageModel {
     emptyBooks: input.emptyBooks,
     hasInvoices: input.hasInvoices, hasBills: input.hasBills, hasProjects: input.hasProjects,
     needs, figures,
-    rates: ratesUsed(input.transactions, input.currency),
+    rates: ratesUsed(input.profitAndLoss),
   };
 }
 

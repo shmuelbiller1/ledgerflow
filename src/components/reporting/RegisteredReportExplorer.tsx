@@ -44,6 +44,8 @@ const TAB_TO_REGISTERED_ID: Readonly<Record<string, string>> = {
   'budget-actual': 'budget-vs-actual',
   'tax-liability': 'tax-summary',
   'inventory-valuation': 'inventory-valuation',
+  'open-invoices': 'open-invoices',
+  'open-bills': 'open-bills',
 };
 
 const AS_OF_DATE_REPORTS = new Set([

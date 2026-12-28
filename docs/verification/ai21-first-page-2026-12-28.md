@@ -7,10 +7,11 @@ It follows idea B with the light top of idea A: Do this first (one line, one mai
 
 ## How it is built
 
-- `src/areas/reports/domain/personalPages/firstPage.ts` arranges official report answers only. It reads `profit-and-loss` for this year and the same dates last year, `books-overview`, `open-bills` and `open-invoices` when those documents are in use, and `balance-sheet` when neither invoices nor bills are in use. It never sums money a second way.
-- `src/areas/reports/ui/FirstPageView.tsx` renders the page, uses the existing `who-did-what` command and existing undo commands, and makes no AI or credit calls. Guest mode runs the same report code locally from the made-up books; nothing is sent to the server.
-- `src/components/reporting/OwnPagesView.tsx` adds the trial card and the session flag; nothing outside Reports → My pages changes.
-- Locales: `first-page` word area with English, Hebrew and Spanish files.
+- `src/areas/reports/domain/personalPages/firstPage.ts` arranges official report answers only. It reads `profit-and-loss` for this year and the same dates last year (including its period `ratesUsed`), `books-overview`, `open-bills` and `open-invoices` (including whether documents exist), and `balance-sheet` for cash. Needs you holds only what is late or due within 7 days; many late invoices or bills are one group with the report `lateCents`. It never sums money a second way.
+- `src/areas/reports/ui/FirstPageView.tsx` renders the page, uses the existing `who-did-what` command and existing undo commands, and makes no AI or credit calls. Signed in, it loads no full entries, invoices or bills collections: presence and rates come from the official reports. Guest mode runs the same report code locally from the made-up books; nothing is sent to the server, and a guest sees the same quick buttons as an owner.
+- `src/server/services/registeredReportsService.ts` adds period `ratesUsed` to `profit-and-loss` metadata; `src/areas/reports/server/openDocuments.ts` / `openByDocument.ts` add `hasDocuments` metadata.
+- `src/components/reporting/OwnPagesView.tsx` adds the trial card and the session flag; nothing outside Reports → My pages changes. Reports → registered report route supports the Open late invoices / Open unpaid bills buttons.
+- Locales: `first-page` word area with English, Hebrew and Spanish files (Sales and other income / הכנסות / Ingresos, Refresh, corrected guest note, group lines, empty-book steps).
 
 ## Automated proof
 
@@ -20,15 +21,17 @@ Focused tests:
 NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --no-concurrent-recompilation --import tsx --test --test-force-exit --test-timeout=300000 src/tests/personal-pages-first-page.test.ts src/tests/personal-pages-first-page-screen.test.tsx
 ```
 
-Result: 12 tests, 12 passed (3 pure, 9 screen).
+Result: 19 tests, 19 passed (4 pure, 15 screen).
 
 Existing personal-pages regression tests: 75 tests, 75 passed (`personal-pages-recipe`, `personal-pages-guest-mode`, `personal-pages-keep`, `personal-pages-review`, `personal-pages-review-fixes`, `personal-pages-five-shops`).
 
 What the tests check:
 
-- Figures equal the official report in USD, JPY and KWD: income, costs, profit and earlier-year comparison equal `profit-and-loss` metadata; unpaid bills equal `open-bills` metadata; both overdue Oakview bills are counted ($1,480 due 20 May 2025 and $700 due 8 Oct 2025 = $2,180, two late bills).
+- Review round (AI #1, 8 points): Sales and other income label; `noLastYear` when last year is zero (no `() %`); guest has the same quick buttons and truthful note; Needs you holds only late or due-within-7-days documents (a bill due in a month is left out); late documents group as `N bills are late, $X` / `N invoices are late, $X` with Open unpaid bills / Open late invoices and report `lateCents`, while one is named as before; Show All books once; Refresh button; month-end in words (`Since November 2026 ended.`); empty book starts with Record your first sale / Bring in your data; signed-in reads reports once, loads no entries/invoices/bills collections, and rates come only from the shown `profit-and-loss` period.
+- Figures equal the official report in USD, JPY and KWD: income, costs, profit and earlier-year comparison equal `profit-and-loss` metadata; unpaid bills equal `open-bills` metadata; both overdue Oakview bills are counted ($1,480 due 20 May 2025 and $700 due 8 Oct 2025 = $2,180, two late bills, grouped into one line).
 - Complex guest book: Euro entries converted at the entry rate agree with the official report; split entries and part payments agree with `profit-and-loss`, `open-bills` and `open-invoices`; part-paid Dune invoice shows $900 left and part-paid supplier bill shows $700 left; open-document rows sum to the report totals.
-- Two currencies: `Rates used: 1 EUR = 1.10 USD` is shown (complex guest book).
+- Two currencies: `Rates used: 1 EUR = 1.10 USD` is shown from the shown period report only (the earlier period rate is not shown).
+- Request count: opening signed in makes six official report requests and one who-did-what request; loading collections adds none; Refresh makes the same seven again. `useDataNeedsStore.asked` has no `transactions`, `invoices` or `bills`.
 - Deleted label: when a picked label disappears from the books, the page says "That label is no longer in these books. Showing all books." and reloads all books; no empty filter is left behind.
 - Person with fewer rights: a viewer sees no Undo button; opening records stays allowed; a refused report says "Not allowed for you" and "Your role cannot see these figures."
 - Guest: the sample books open with no server requests; the page says what a guest cannot do ("Not possible here", sample books keep no history of who did what).
@@ -38,7 +41,7 @@ What the tests check:
 
 ## Browser screenshots
 
-All in `docs/verification/images/first-page/`. They show the real first page in the running app as a guest with the made-up sample books (five shops unless named complex), light and dark, English and Hebrew, computer (1280 px wide) and phone (390 px wide).
+All in `docs/verification/images/first-page/`. These pictures are from the first build before the 28 December review wording changes (for example they still show "Money in" and a single named Oakview bill); updated browser pictures were not taken in this round. They show the real first page in the running app as a guest with the made-up sample books (five shops unless named complex), light and dark, English and Hebrew, computer (1280 px wide) and phone (390 px wide).
 
 - `five-shops-en-1280-light.png`: Do this first with Oakview bill BILL-2025-001 ($1,480, 587 days late), Needs you with BILL-2025-002 ($700) and month-end steps, four figures, quick actions, guest "What was done".
 - `five-shops-en-1280-dark.png`: the same page in dark mode.
