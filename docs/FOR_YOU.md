@@ -164,6 +164,7 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 - [x] `supabase/migrations/20261227020000_document_settled_base_cents.sql` (from #1961) applied to the live database on 27 Dec.
 - [x] `supabase/migrations/20261228030000_ai_cost_traces_admin_only.sql` (from #2027) applied to the live database on 28 Dec. Members of a business can no longer read the real AI cost, also not from the database.
 - [x] `supabase/migrations/20261228040000_crm_leads_and_deals.sql` (from #2031) applied to the live database on 28 Dec. Leads and deals can be saved in real books.
+- [x] `supabase/migrations/20261228060000_search_trigram_indexes.sql` (from #2026) applied to the live database on 28 Dec, and checked there: all 19 tables have the search text and its index. Search in real books finds words and amounts; no amount changed.
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
