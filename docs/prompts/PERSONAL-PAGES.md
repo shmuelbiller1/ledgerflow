@@ -84,6 +84,16 @@ fair comparison), **What was done** (by whom or which agent, to open and, where 
     5. "Views" with "Default" badges has the best place. It belongs lower down or in Settings.
     6. No quick buttons for the things done every day (invoice, bill, money received, receipt). Show a few that fit this business.
     7. Keep what is good: the four main figures seen at once, and no advertising.
+  - **Which picture (28 Dec):** the owner left the choice to AI #1 and gave the measure: *nothing looks messy, everything is clear, I know what to do and what is
+    going on.* AI #1 chose **idea B with the light top of idea A** (pictures: #2042). Build that:
+    - Order: do this first (one line, one button), needs you, how you stand (four figures in one strip), quick buttons, what was done.
+    - "Needs you" shows at most five, the most urgent first, then "Show all". What stands in "Do this first" is not repeated there. Nothing waiting: one calm line.
+    - One main button on the page; the others are quiet. One accent colour, the colours and parts the app has already, and no new ones. Amber or red only for
+      something late or wrong.
+    - Every line says in plain words what it is, how much, since when, and what the button does. Late means past its due date: count every late bill.
+    - A control that does not exist yet (the question about a split, the check of a rate) is left out until it works. No button that does nothing.
+    - It stands first as **a new page to try**, marked "New: tell us what you think", with one press to go back. Nobody's opening page changes until the
+      owner has tried it and says so.
 - The test: after ten seconds a tester can say how the business stands and what needs them.
 
 **Then stop.** Step 7 starts when the owner says so, with what testers said.
