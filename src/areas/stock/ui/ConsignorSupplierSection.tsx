@@ -268,7 +268,7 @@ export default function ConsignorSupplierSection({
                 disabled={busy}
                 aria-busy={busy}
                 onClick={() => void saveConsignorMark(cn.id, null)}
-                className="btn-danger px-2 py-1 text-xs font-semibold link-affordance"
+                className="btn-danger px-2 py-1 text-xs font-semibold"
                title={busy ? commonWords.t('loading') : undefined}>
                 {busy ? t('inventory.removing') : t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
               </button>

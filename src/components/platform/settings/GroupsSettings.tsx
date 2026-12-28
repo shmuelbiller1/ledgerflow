@@ -67,7 +67,7 @@ function SharePanel({ group, onChanged }: { group: WorkspaceGroup; onChanged: ()
       {(group.sharedWith || []).map(p => (
         <p key={p.uid} className="flex items-center gap-2 text-[var(--muted)]">
           {fillNodes(t('groupsSettings.shared'), { email: <bdi>{p.email}</bdi>, link: <button type="button" disabled={busy} aria-busy={working === `stop:${p.uid}` || undefined} onClick={() => void run(() => call(`/${encodeURIComponent(group.id)}/share/${encodeURIComponent(p.uid)}`, 'DELETE'), t('groupsSettings.noLongerShared', { name: group.name, email: p.email }), `stop:${p.uid}`)} className="text-[var(--neg)] link-affordance">
-            {working === `stop:${p.uid}` ? t('rememberedChoices.working') : t('groupsSettings.stopSharing')}<span className="sr-only link-affordance"> {t('groupsSettings.with', { name: group.name, email: p.email })}</span>
+            {working === `stop:${p.uid}` ? t('rememberedChoices.working') : t('groupsSettings.stopSharing')}<span className="sr-only"> {t('groupsSettings.with', { name: group.name, email: p.email })}</span>
           </button> })}
         </p>
       ))}
@@ -200,17 +200,17 @@ export default function GroupsSettings() {
               {g.mine === false ? (
                 <div className="flex gap-2 text-xs">
                   <button type="button" disabled={busy || !myUid} aria-busy={working === `leave:${g.id}` || undefined} onClick={() => void leave(g)} className="text-[var(--neg)] link-affordance">
-                    {working === `leave:${g.id}` ? t('rememberedChoices.working') : t('groupsSettings.leave')}<span className="sr-only link-affordance"> {g.name}</span>
+                    {working === `leave:${g.id}` ? t('rememberedChoices.working') : t('groupsSettings.leave')}<span className="sr-only"> {g.name}</span>
                   </button>
                 </div>
               ) : (
                 <div className="flex gap-2 text-xs">
                   <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => edit(g)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance" title={busy ? commonWords.t('loading') : undefined}>
-                    {t('allocationRulesSettings.change')}<span className="sr-only link-affordance"> {g.name}</span>
+                    {t('allocationRulesSettings.change')}<span className="sr-only"> {g.name}</span>
                     
                   </button>
                   <button type="button" disabled={busy} aria-busy={working === `remove:${g.id}` || undefined} onClick={() => void remove(g)} className="text-[var(--neg)] link-affordance">
-                    {working === `remove:${g.id}` ? t('rememberedChoices.working') : t('allocationRulesSettings.remove')}<span className="sr-only link-affordance"> {g.name}</span>
+                    {working === `remove:${g.id}` ? t('rememberedChoices.working') : t('allocationRulesSettings.remove')}<span className="sr-only"> {g.name}</span>
                   </button>
                 </div>
               )}

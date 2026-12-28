@@ -164,8 +164,8 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
                   <li key={key} className="flex items-center justify-between py-1.5">
                     <span>{formatDate(t.date)}: {t.hours} h{t.note ? ` · ${t.note}` : ''}</span>
                     {canWrite && (
-                      <button type="button" disabled={busy} aria-busy={busy} onClick={() => remove(i)} className="btn-danger px-2 text-xs font-semibold disabled:opacity-50 link-affordance">
-                        {busy ? words('payroll.saving') : words('deductionsCell.remove')}<span className="sr-only link-affordance"> {words('timeOffCell.timeOff4', { date: formatDate(t.date) })}</span>
+                      <button type="button" disabled={busy} aria-busy={busy} onClick={() => remove(i)} className="btn-danger px-2 text-xs font-semibold disabled:opacity-50">
+                        {busy ? words('payroll.saving') : words('deductionsCell.remove')}<span className="sr-only"> {words('timeOffCell.timeOff4', { date: formatDate(t.date) })}</span>
                       </button>
                     )}
                   </li>

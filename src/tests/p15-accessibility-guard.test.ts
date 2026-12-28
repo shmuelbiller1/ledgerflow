@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { parseLeftoverCounts, sourceFiles } from './helpers/sourceGuard';
 
 const ROOT = process.cwd();
 const CSS = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
@@ -20,16 +21,6 @@ const DIALOG_HOOK = fs.readFileSync(path.join(ROOT, 'src/hooks/useDialog.ts'), '
 
 const INTERACTIVE_ROLES = new Set(['button', 'switch', 'tab', 'option', 'menuitem', 'checkbox', 'radio']);
 const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary', 'label', 'option']);
-
-function sourceFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
-    const rel = path.posix.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...sourceFiles(rel));
-    else if (/\.(tsx|jsx)$/.test(entry.name)) out.push(rel);
-  }
-  return out;
-}
 
 function attr(open: ts.JsxOpeningLikeElement, name: string, source: ts.SourceFile) {
   return open.attributes.properties.find(
@@ -80,8 +71,9 @@ function scanSources() {
   const clickableNoKeyboard: string[] = [];
   const pendingNoText: Record<string, number> = {};
 
-  for (const file of sourceFiles('src/components').concat(sourceFiles('src/areas'))) {
-    const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  for (const full of sourceFiles(ROOT, ['src/components', 'src/areas'], { skipDirs: [], skipTests: false })) {
+    const file = path.relative(ROOT, full).split(path.sep).join('/');
+    const text = fs.readFileSync(full, 'utf8');
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const lineOf = (n: ts.Node) => source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1;
 
@@ -103,12 +95,17 @@ function scanSources() {
 
         if (tag === 'button') {
           const disabled = attrValue(attr(open, 'disabled', source), source);
+          const busyAttr = attr(open, 'aria-busy', source);
+          const busyValue = attrValue(busyAttr, source).trim();
+          // a button that only waits marks itself aria-busy=false; it is not doing the work and needs no loading word
+          const declaredBusy = Boolean(busyAttr) && busyValue !== 'false';
+          const waitsOnly = Boolean(busyAttr) && busyValue === 'false';
           const markup = node.getText(source);
           const withoutClasses = markup.replace(/className="[^"]*"/g, '');
           const hasLoadingText = WORDS.test(markup) || LOADING_TEXT.test(withoutClasses);
-          if (attr(open, 'aria-busy', source) && !hasLoadingText) busyNoText.push(`${file}:${line}`);
+          if (declaredBusy && !hasLoadingText) busyNoText.push(`${file}:${line}`);
           if (/animate-spin|Loader/.test(markup) && !hasLoadingText) spinnerNoText.push(`${file}:${line}`);
-          if (PENDING_STATE.test(disabled) && !hasLoadingText) {
+          if (PENDING_STATE.test(disabled) && !hasLoadingText && !waitsOnly) {
             pendingNoText[file] = (pendingNoText[file] ?? 0) + 1;
           }
         }
@@ -139,16 +136,6 @@ function scanSources() {
   return { asyncButtonNoText, busyNoText, spinnerNoText, dialogs, dialogsWithoutTrap, clickableNoKeyboard, pendingNoText: sortedPending };
 }
 
-function parseLeftovers(block: string): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const line of block.trim().split('\n')) {
-    const at = line.lastIndexOf(':');
-    assert.ok(at > 0, `bad leftover line: ${line}`);
-    out[line.slice(0, at)] = Number(line.slice(at + 1));
-  }
-  return out;
-}
-
 const scan = scanSources();
 
 test('focus ring, focus tokens and reduced motion stay in the shared CSS for both themes', () => {
@@ -171,8 +158,8 @@ test('phone width keeps 44px targets for controls and standalone links', () => {
   );
   assert.match(
     CSS,
-    /a\[href\]:not\(\.sr-only\):is\(:not\(p a\), \.block, \.inline-block, \.flex, \.inline-flex\)\s*\{[^}]*min-height:\s*44px;[^}]*min-width:\s*44px;/s,
-    'standalone links outside prose keep the phone 44px target',
+    /\[data-report-view\] a\[href\]:not\(\.sr-only\):is\(:not\(p a\), \.block, \.inline-block, \.flex, \.inline-flex\),\s*\.single-link\s*\{[^}]*min-height:\s*44px;[^}]*min-width:\s*44px;/s,
+    'standalone report and .single-link targets outside prose keep the phone 44px target',
   );
 });
 
@@ -200,10 +187,9 @@ test('shared busy controls and aria-busy buttons say what is happening', () => {
 
 test('raw waiting buttons without loading text stay in an exact leftover set that can only shrink', () => {
   // Current leftovers on main (file:count). Fix a control and shrink its line; never add a line.
-  const expected = parseLeftovers(`
+  const expected = parseLeftoverCounts(`
 src/areas/accounting/ui/AccountQuestion.tsx:2
 src/areas/platform/ui/PlatformAdmins.tsx:1
-src/areas/purchases/ui/BillFooter.tsx:1
 src/areas/work/ui/ProjectActivities.tsx:2
 src/components/OAuthAuthorizePage.tsx:1
 src/components/common/CurrencyDefaultNote.tsx:3

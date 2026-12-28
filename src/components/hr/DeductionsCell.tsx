@@ -135,8 +135,8 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                         )}
                       </span>
                       {canWrite && (
-                        <button type="button" disabled={busy} aria-busy={busy} onClick={() => void store(list.filter(x => x.id !== d.id), `${d.name} removed`)} className="btn-danger px-2 text-xs font-semibold disabled:opacity-50 link-affordance">
-                          {busy ? t('payroll.saving') : t('deductionsCell.remove')}<span className="sr-only link-affordance"> {d.name}</span>
+                        <button type="button" disabled={busy} aria-busy={busy} onClick={() => void store(list.filter(x => x.id !== d.id), `${d.name} removed`)} className="btn-danger px-2 text-xs font-semibold disabled:opacity-50">
+                          {busy ? t('payroll.saving') : t('deductionsCell.remove')}<span className="sr-only"> {d.name}</span>
                         </button>
                       )}
                     </li>

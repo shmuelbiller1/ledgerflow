@@ -157,7 +157,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
     const undoable = !(asset.accumulatedDepreciationCents || 0) && !asset.depreciatedThrough;
     return undoable && canWrite ? (
       <button type="button" disabled={busy} aria-busy={busy} onClick={() => void undo()} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold link-affordance" title={busy ? commonWords.t('loading') : undefined}>
-        {busy ? t('fixedAssetsView.undoing') : t('constructionActions.undoPlacingService')}<span className="sr-only link-affordance"> {asset.name}</span>
+        {busy ? t('fixedAssetsView.undoing') : t('constructionActions.undoPlacingService')}<span className="sr-only"> {asset.name}</span>
       </button>
     ) : null;
   }
@@ -167,12 +167,12 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
     <>
       {canAddCost && (
         <button type="button" onClick={() => open('cost')} className="btn-quiet block ml-auto px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] link-affordance">
-          {t('constructionActions.addCost')}<span className="sr-only link-affordance"> {t('constructionActions.to', { name: asset.name })}</span>
+          {t('constructionActions.addCost')}<span className="sr-only"> {t('constructionActions.to', { name: asset.name })}</span>
         </button>
       )}
       {canWrite && (
         <button type="button" onClick={() => open('service')} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] link-affordance">
-          {t('constructionActions.placeService')}<span className="sr-only link-affordance"> {asset.name}</span>
+          {t('constructionActions.placeService')}<span className="sr-only"> {asset.name}</span>
         </button>
       )}
       {mode && (
@@ -226,7 +226,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
               </>
             )}
             <div className="flex justify-end gap-3">
-              <button type="button" disabled={busy} aria-busy={busy} onClick={closeDialog} className="btn-quiet" title={busy ? commonWords.t('loading') : undefined}>{t('constructionActions.cancel')}</button>
+              <button type="button" disabled={busy} aria-busy={false} onClick={closeDialog} className="btn-quiet">{t('constructionActions.cancel')}</button>
               <button type="button" disabled={busy || (mode === 'service' && !accountId)} aria-busy={busy} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="btn-primary font-semibold" title={busy ? commonWords.t('loading') : undefined}>
                 {busy
                   ? (mode === 'cost' ? t('constructionActions.addingCost') : t('constructionActions.placingService'))

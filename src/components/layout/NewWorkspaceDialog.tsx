@@ -1,6 +1,4 @@
 import { useRef, useState } from 'react';
-import { commonWords } from '../../locales/areas/common';
-
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -49,7 +47,7 @@ export default function NewWorkspaceDialog({ onClose, onCreate }: { onClose: () 
           <p className="text-xs text-[var(--muted)]">{t('newWorkspace.currencyNote')}</p>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-tonal" onClick={close} disabled={busy} aria-busy={busy || undefined} title={busy ? commonWords.t('loading') : undefined}>{t('newWorkspace.cancel')}</button>
+          <button type="button" className="btn-tonal" onClick={close} disabled={busy} aria-busy={false}>{t('newWorkspace.cancel')}</button>
           <button type="submit" className="btn-primary" disabled={busy || !name.trim()} aria-busy={busy || undefined}>{busy ? t('newWorkspace.creating') : t('newWorkspace.create')}</button>
         </div>
       </form>

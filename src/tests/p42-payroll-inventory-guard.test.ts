@@ -13,9 +13,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readSource } from './helpers/sourceGuard';
 
 const root = process.cwd();
-const read = (relativePath: string) => fs.readFileSync(path.join(root, relativePath), 'utf8');
+const read = (relativePath: string) => readSource(root, relativePath);
 
 /** Payroll and inventory controls on the P4.2 surfaces (not every stock dialog in the app). */
 function p42ControlFiles(): string[] {

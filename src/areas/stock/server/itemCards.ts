@@ -38,9 +38,10 @@ export async function removeItemCard(db: Firestore, t: DbTransaction, input: { w
 async function fromHistory(db: Firestore, t: DbTransaction | undefined, workspaceId: string, itemId: string): Promise<DocumentData | undefined> {
   if (!await stockMovesReady(db, t)) return undefined;
   const query = db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId);
+  const dbOrder = (m: StockMove) => (m.dbSeq !== undefined && m.dbSeq !== null && Number.isSafeInteger(Number(m.dbSeq)) ? Number(m.dbSeq) : -1);
   const moves = ownedStockMoves((await (t ? t.get(query) : query.get())).docs.map(d => d.data() as StockMove))
     .sort((a, b) => byCodeUnit(String(a.seq || ''), String(b.seq || ''))
-      || byCodeUnit(String(a.createdAt || ''), String(b.createdAt || ''))
+      || dbOrder(a) - dbOrder(b)
       || byCodeUnit(String(a.id || ''), String(b.id || '')));
   const last = moves.at(-1);
   if (!last) return undefined;

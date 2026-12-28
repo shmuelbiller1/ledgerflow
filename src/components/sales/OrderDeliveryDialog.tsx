@@ -230,7 +230,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                       </button>
                       {canWrite && (
                         <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void undo(d.deliveryId, d.date)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance disabled:opacity-50" title={busy ? commonWords.t('loading') : undefined}>
-                          {busyAction === 'undo' ? t('orderDeliveryDialog.undoing') : t('orderDeliveryDialog.undo')}<span className="sr-only link-affordance"> {t('orderDeliveryDialog.delivery2', { date: formatDate(d.date) })}</span>
+                          {busyAction === 'undo' ? t('orderDeliveryDialog.undoing') : t('orderDeliveryDialog.undo')}<span className="sr-only"> {t('orderDeliveryDialog.delivery2', { date: formatDate(d.date) })}</span>
                         </button>
                       )}
                     </span>

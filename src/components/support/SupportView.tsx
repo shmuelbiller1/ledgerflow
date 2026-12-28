@@ -662,7 +662,7 @@ export default function SupportView() {
                     {isAdmin && (
                       <button 
                         onClick={() => updateStatus('open')}
-                        className="btn-quiet ml-2 min-h-11 px-2 text-xs link-affordance"
+                        className="btn-quiet ml-2 min-h-11 px-2 text-xs"
                       >
                         {supportText('supportView.reopen', 'Re-open Ticket')}
                       </button>

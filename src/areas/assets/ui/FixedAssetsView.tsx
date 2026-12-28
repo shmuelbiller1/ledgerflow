@@ -384,7 +384,7 @@ columns={[
                         </button>
                       ) : asset.disposalTransactionId ? (
                         <button type="button" disabled={undoing === asset.id} aria-busy={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50" title={undoing === asset.id ? commonWords.t('loading') : undefined}>
-                          {undoing === asset.id ? words('fixedAssetsView.undoing') : words('fixedAssetsView.undoDisposal')}<span className="sr-only link-affordance"> {words('fixedAssetsView.of', { name: asset.name })}</span>
+                          {undoing === asset.id ? words('fixedAssetsView.undoing') : words('fixedAssetsView.undoDisposal')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       ) : null}
                       {workspace && <ConstructionActions asset={asset} accounts={chart} workspaceId={workspace.id} today={today} currency={workspace.currency || openBooksCurrency()} />}
@@ -395,12 +395,12 @@ columns={[
                       )}
                       {asset.status !== 'disposed' && (asset.transfers || []).length > 0 && (
                         <button type="button" disabled={undoing === asset.id} aria-busy={undoing === asset.id} onClick={() => void undoMove(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50" title={undoing === asset.id ? commonWords.t('loading') : undefined}>
-                          {undoing === asset.id ? words('fixedAssetsView.undoing') : words('fixedAssetsView.undoLastMove')}<span className="sr-only link-affordance"> {words('fixedAssetsView.of', { name: asset.name })}</span>
+                          {undoing === asset.id ? words('fixedAssetsView.undoing') : words('fixedAssetsView.undoLastMove')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       )}
                       {asset.status !== 'disposed' && (asset.partialDisposals || []).length > 0 && (
                         <button type="button" disabled={undoing === asset.id} aria-busy={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50" title={undoing === asset.id ? commonWords.t('loading') : undefined}>
-                          {undoing === asset.id ? words('fixedAssetsView.undoing') : words('fixedAssetsView.undoLastPartSold')}<span className="sr-only link-affordance"> {words('fixedAssetsView.of', { name: asset.name })}</span>
+                          {undoing === asset.id ? words('fixedAssetsView.undoing') : words('fixedAssetsView.undoLastPartSold')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       )}</>}</div>) }] : [])
 ]}

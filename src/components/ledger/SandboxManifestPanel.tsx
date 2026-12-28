@@ -1,5 +1,5 @@
 import { localeOf } from '../../locales/config';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { ReviewManifestView } from '../../lib/reviewManifestContract';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { useAssistantText } from '../intelligence/assistantText';
@@ -21,12 +21,14 @@ export default function SandboxManifestPanel({
 }) {
   const t = useAssistantText();
   const language = useUiLanguage();
+  const [pending, setPending] = useState<string | null>(null);
+  useEffect(() => { if (!busy) setPending(null); }, [busy]);
   const when = (iso: string) => new Date(iso).toLocaleString(localeOf(language));
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label={t('Frozen approval')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold text-[var(--text)]">{t('Frozen approval')}</h3>
-        <button type="button" className={button} disabled={busy || !canFreeze} onClick={onFreeze}>{busy ? t('Loading…') : t('Freeze ready steps')}</button>
+        <button type="button" className={button} disabled={busy || !canFreeze} onClick={() => { if (busy) return; setPending('freeze'); onFreeze(); }}>{busy && pending === 'freeze' ? t('Loading…') : t('Freeze ready steps')}</button>
       </div>
       {manifests.length > 1 && (
         <select aria-label={t('Frozen list')} className="input-field px-2 py-1.5 text-sm" value={manifest?.id || ''} onChange={e => onSelect(e.target.value)}>
@@ -47,8 +49,8 @@ export default function SandboxManifestPanel({
                     <p className="text-xs font-semibold text-[var(--text)]">{group.groupId} · {group.stepIds.length} {t('steps')} · {t(state === 'pending' ? 'Pending' : state === 'accepted' ? 'Accepted' : state === 'paused' ? 'Paused' : 'Uncertain')}</p>
                     {state !== 'accepted' && (
                       <div className="flex flex-wrap gap-2">
-                        {needsConfirm && <button type="button" className={primary} disabled={busy} onClick={() => onApprove(group.groupId, group.stepIds)}>{busy ? t('Loading…') : t('Confirm rechecked steps and approve')}</button>}
-                        {!needsConfirm && <button type="button" className={button} disabled={busy} onClick={() => onApprove(group.groupId)}>{busy ? t('Loading…') : t('Approve group')}</button>}
+                        {needsConfirm && <button type="button" className={primary} disabled={busy} onClick={() => { if (busy) return; setPending(`approve:${group.groupId}`); onApprove(group.groupId, group.stepIds); }}>{busy && pending === `approve:${group.groupId}` ? t('Loading…') : t('Confirm rechecked steps and approve')}</button>}
+                        {!needsConfirm && <button type="button" className={button} disabled={busy} onClick={() => { if (busy) return; setPending(`approve:${group.groupId}`); onApprove(group.groupId); }}>{busy && pending === `approve:${group.groupId}` ? t('Loading…') : t('Approve group')}</button>}
                       </div>
                     )}
                   </div>

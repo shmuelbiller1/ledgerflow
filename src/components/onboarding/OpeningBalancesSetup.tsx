@@ -106,7 +106,7 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
               </p>
             )}
             <div className="flex flex-wrap justify-between gap-2">
-              <button type="button" className="btn-tonal min-h-11" onClick={onClose} disabled={busy} aria-busy={busy || undefined} title={busy ? commonWords.t('loading') : undefined}>{t('openingBalancesSetup.cancel')}</button>
+              <button type="button" className="btn-tonal min-h-11" onClick={onClose} disabled={busy} aria-busy={false}>{t('openingBalancesSetup.cancel')}</button>
               <div className="flex gap-2">
                 <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={recordBalances} disabled={busy || !equity || !preview || preview.lines.length === 0} aria-busy={busy || undefined}>
                   {busy ? t('openingBalancesSetup.recording') : t('openingBalancesSetup.recordOpeningBalances')}

@@ -15,24 +15,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { forEachStringText, sourceFiles } from './helpers/sourceGuard';
 
 const ROOT = process.cwd();
 const FIXED_CLASS = 'min-h-11 px-4 rounded border border-[var(--line)]';
 const LEFTOVER_FILE = 'src/tests/fixtures/p19-standard-buttons-leftover.json';
 const BASELINE = JSON.parse(fs.readFileSync(path.join(ROOT, LEFTOVER_FILE), 'utf8')) as Record<string, number>;
-
-function sourceFiles(dir: string, out: string[] = []): string[] {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name === 'tests' || entry.name === 'node_modules') continue;
-      sourceFiles(full, out);
-    } else if (/\.(tsx|jsx)$/.test(entry.name)) {
-      out.push(full);
-    }
-  }
-  return out;
-}
 
 /** A one-off standard action: 44px, horizontal button padding, bordered, not on the shared family. */
 function isLegacyStandardButton(text: string): boolean {
@@ -47,19 +35,14 @@ function isLegacyStandardButton(text: string): boolean {
 function scan() {
   const counts = new Map<string, number>();
   const fixed: string[] = [];
-  for (const full of sourceFiles(path.join(ROOT, 'src'))) {
+  for (const full of sourceFiles(ROOT, 'src')) {
     const relative = path.relative(ROOT, full).replace(/\\/g, '/');
     const text = fs.readFileSync(full, 'utf8');
     const file = ts.createSourceFile(full, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-    const visit = (node: ts.Node) => {
-      if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)
-        || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
-        if (node.text.includes(FIXED_CLASS)) fixed.push(relative);
-        if (isLegacyStandardButton(node.text)) counts.set(relative, (counts.get(relative) ?? 0) + 1);
-      }
-      ts.forEachChild(node, visit);
-    };
-    visit(file);
+    forEachStringText(file, value => {
+      if (value.includes(FIXED_CLASS)) fixed.push(relative);
+      if (isLegacyStandardButton(value)) counts.set(relative, (counts.get(relative) ?? 0) + 1);
+    });
   }
   return { counts, fixed };
 }
