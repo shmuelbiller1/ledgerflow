@@ -3256,6 +3256,7 @@
   "storedFileCheck.sf49PdfCannotCleanAttached": "ה-PDF הזה מכיל קבצים בתוכו, ואי אפשר לנקות אותו כי הוא נעול או פגום, ולכן הוא נדחה. PDF מחשבונית אלקטרונית עם ה-XML שלו בלבד מותר; שלחו קבצים מצורפים אחרים כקבצים נפרדים",
   "storedFileCheck.sf49PdfCleanActiveTooLarge": "ה-PDF הזה מריץ סקריפט, מפעיל תוכנית או שולח נתונים, והעותק המנוקה שלו גדול מדי לשמירה, ולכן הוא נדחה. שמרו אותו כ-PDF מיוצא ופשוט במקום",
   "storedFileCheck.sf49PdfCleanAttachedTooLarge": "ה-PDF הזה מכיל קבצים בתוכו, והעותק המנוקה שלו גדול מדי לשמירה, ולכן הוא נדחה. שלחו קבצים מצורפים אחרים כקבצים נפרדים",
+  "storedFileCheck.sf49PdfTooLong": "בדיקת ה-PDF הזה אורכת זמן רב מדי, ולכן הוא נדחה. יש לייצא אותו מחדש כ-PDF פשוט ולצרף אותו מחדש",
   "crm.madeDraft": "נוצרה טיוטה {docName} {id} עבור {customerName}",
   "crm.returnedDoc": "נפתח המסמך הקיים {docName} {id} עבור {customerName}",
   "crm.alreadyInvoiced": "לעסקה הזאת כבר יש חשבונית {number}. שנו את החשבונית הזאת, או בטלו אותה לפני שתכינו הצעת מחיר",
