@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T00:11:35.817Z",
+  "generatedAt": "2026-12-28T09:57:23.257Z",
   "issues": [
     {
       "number": 150,
@@ -1926,7 +1926,7 @@
       "number": 1333,
       "title": "Frontend unification, readable controls & feature discoverability — master customer-experience checklist",
       "state": "open",
-      "owner": "AI #3",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "P0.1",
@@ -1978,9 +1978,8 @@
         },
         {
           "id": "P1.2",
-          "checked": false,
-          "partial": true,
-          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants; menus and lists: rule and repairs in #1830 (0c69b443a), 8 column-filter windows and 1 info window left",
+          "checked": true,
+          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants; menus and lists: rule and repairs in #1830 (0c69b443a). The last 8 column-filter windows and the info window are done in #2015 (20d5ad6c6); the rule ",
           "grade": "P1"
         },
         {
@@ -1999,7 +1998,7 @@
           "id": "P1.5",
           "checked": false,
           "partial": true,
-          "text": "P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no standardized focus/touch-target/loading feedback work under #1333",
+          "text": "P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — focus, keyboard, touch and loading are standard and guarded since #2015 (20d5ad6c6, `p15-accessibility-guard`). Lef",
           "grade": "P1"
         },
         {
@@ -2024,7 +2023,7 @@
           "id": "P1.9",
           "checked": false,
           "partial": true,
-          "text": "P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: buttons and custom clickables in each area (fields, selected stat",
+          "text": "P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). The rest of the 44 px buttons is moved in #2008 (85dd32a16) and #2015 (",
           "grade": "P1"
         },
         {
@@ -2169,9 +2168,8 @@
         },
         {
           "id": "P4.5",
-          "checked": false,
-          "partial": true,
-          "text": "P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up. — partly done: Payroll and Inventory are in the screen walk since #1942 (05033cede). Drafts run fewer checks since #1938 (4aca4f772). Left: one currency for every pull request (#1956).",
+          "checked": true,
+          "text": "P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up. — partly done: Payroll and Inventory are in the screen walk since #1942 (05033cede). Drafts run fewer checks since #1938 (4aca4f772). One currency for every pull request since #1956. `npm run ready` works again since #2015 (20d5ad6c6)",
           "grade": "P3"
         },
         {
@@ -3810,8 +3808,33 @@
         },
         {
           "id": "SF-47",
+          "checked": true,
+          "text": "SF-47 [P2] (fixed in #2028) The check of stored files (`src/server/services/storedFileCheck.ts`) keeps disk images (`.iso`, `.img`, `.vhd`, `.vhdx`), `.7z`/`.rar` and any `.zip`, also when the zip is called `.xlsx` or `.pdf` with the type `application/octet-stream`. A common trick hides a program inside a disk image inside a zip. The supplier link, Gmail and the email inbox (#1965) take only a short list of types, so the plain zip is refused there, but \"safe\" (written here earlier) was too stron"
+        },
+        {
+          "id": "SF-48",
           "checked": false,
-          "text": "SF-47 [P2] The check of stored files (`src/server/services/storedFileCheck.ts`) keeps disk images (`.iso`, `.img`, `.vhd`, `.vhdx`), `.7z`/`.rar` and any `.zip`, also when the zip is called `.xlsx` or `.pdf` with the type `application/octet-stream`. A common trick hides a program inside a disk image inside a zip. The supplier link, Gmail and the email inbox (#1965) take only a short list of types, so the plain zip is refused there, but \"safe\" (written here earlier) was too strong: points 6 to 9 "
+          "text": "SF-48 [P3] 104 places in 50 files give a waiting button the hint \"Loading…\" (`title={… commonWords.t('loading')}`), also Close and Cancel, which load nothing. Take the hint off buttons that only wait, and let the working button say its own word (\"Saving…\"). From: #2015."
+        },
+        {
+          "id": "SF-49",
+          "checked": false,
+          "text": "SF-49 [P2] Owner's idea (28 Dec): instead of only refusing a PDF that runs a script or starts a program, keep a cleaned copy that looks the same, with a warning. After #2014, in its own pull request. Wanted: (1) the server takes out what runs (scripts, start actions, program starts, sending of forms, files inside except the XML of an e-invoice) and never runs anything while doing so; (2) the cleaned copy goes through the same check of stored files again, and is refused when it does not pass, so "
+        },
+        {
+          "id": "SF-50",
+          "checked": false,
+          "text": "SF-50 [P3] A PDF with very many open `<<` (400,000) is refused with \"Maximum call stack size exceeded\" (`parsePdfDictionary` calls itself). Safe, but limit the depth and say our own sentence. From: #2014."
+        },
+        {
+          "id": "SF-51",
+          "checked": false,
+          "text": "SF-51 [P3] A PDF with a page that is not packed and shows the word `endstream` followed by a name such as `/JavaScript` is refused, although it is only text. Rare and on the safe side. The file check could use the stream's `/Length` when it is right. `src/areas/platform/server/storedFilePdf.ts`, from #2028."
+        },
+        {
+          "id": "SF-52",
+          "checked": false,
+          "text": "SF-52 [P3] A real PDF sent inside a `data:image/png` address, with the name and type of a PDF, is kept, and then cannot be shown in the Vault. Check both types against the bytes, or write the right type into the address. `assertStorableFile` in `src/server/services/storedFileCheck.ts`, from #2028."
         }
       ]
     },
@@ -3867,7 +3890,7 @@
       "number": 1671,
       "title": "Deep Audit (Dec 21–24): 40 verified bugs across accounting, inventory, tax, locks, labels, security, sandbox & SQL",
       "state": "open",
-      "owner": "AI #3",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "BUG-01",
@@ -3913,8 +3936,8 @@
         },
         {
           "id": "BUG-08",
-          "checked": false,
-          "text": "BUG-08 — `itemCards.fromHistory` uses non-antisymmetric `seq` comparator and drops sub-cent precision (`src/server/services/itemCards.ts`)",
+          "checked": true,
+          "text": "BUG-08 — `itemCards.fromHistory` uses non-antisymmetric `seq` comparator and drops sub-cent precision (`src/server/services/itemCards.ts`) — order fixed in #2015 (20d5ad6c6): `seq`, then `dbSeq`, then `id`. The sub-cent part is not a defect: a stock move keeps whole cents only.",
           "grade": "P0"
         },
         {
