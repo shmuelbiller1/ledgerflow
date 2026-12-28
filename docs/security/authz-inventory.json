@@ -34611,6 +34611,19 @@
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228040000_crm_leads_and_deals.sql:sandbox.has_live_book_read#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228040000_crm_leads_and_deals.sql",
+      "operation": "sandbox.has_live_book_read",
+      "fingerprint": "65c6de8f81d9634f2366d8bada8ffb7fe0e7e8ac126585ecc346854e0af9a45c",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
     }
   ]
 }
