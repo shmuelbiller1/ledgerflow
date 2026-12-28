@@ -72,7 +72,7 @@ describe('Schema drift & index consistency guard (database rules)', () => {
       'movedFrom',
       // every kind of business the books are for, server-written (migration 20261223120000)
       'businessTypes',
-      // CRM open deal stages, server-written by crm.stages (migration 20261228010000)
+      // CRM open deal stages, server-written by crm.stages (migration 20261228040000)
       'crmStages'
     ];
     for (const key of expectedWorkspaceKeys) {

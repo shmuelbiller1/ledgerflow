@@ -130,7 +130,7 @@ test('lead, deal, move, follow-up, estimate, win, invoice and payment in the rea
 
     // 6. Win the deal on the deal page. Winning posts nothing either.
     await dealRegion.getByRole('combobox', { name: 'Stage', exact: true }).selectOption('won');
-    const [won] = await Promise.all([command('crm.dealstage'), dealRegion.getByRole('button', { name: 'Save', exact: true }).click()]);
+    const [won] = await Promise.all([command('crm.dealupdate'), dealRegion.getByRole('button', { name: 'Save', exact: true }).click()]);
     expect(won.status()).toBe(200);
     expect((await server.all('deals'))[0].stage).toBe('won');
     expect(await server.all('transactions'), 'winning posts nothing').toEqual([]);

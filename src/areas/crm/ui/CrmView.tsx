@@ -6,6 +6,7 @@ import { ModalShell } from '../../../components/ui/ModalShell';
 import { useDialog } from '../../../hooks/useDialog';
 import { personLabel, type CrmPerson } from './crmUi';
 import { formatDate } from '../../../lib/utils';
+import { addDaysYMD, workspaceToday } from '../../../lib/calendarDate';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
@@ -29,7 +30,7 @@ type Tab = 'board' | 'list' | 'today' | 'forecast';
 
 /** The first day of the last 90 days, for the closed columns. */
 function recentCutoffDay(): string {
-  return new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+  return addDaysYMD(workspaceToday(), -90);
 }
 type Panel = { kind: 'deal'; id: string } | { kind: 'lead'; id: string } | { kind: 'newLead' } | { kind: 'newDeal'; leadId?: string; lead?: Lead } | null;
 
