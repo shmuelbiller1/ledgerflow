@@ -120,7 +120,9 @@ export async function purgePendingWorkspaces(db: Firestore, only?: string[]): Pr
           await pool.query('delete from assistant."turnExecutions" where workspace_id = $1', [workspaceId]);
           await pool.query('delete from assistant."turnResults" where workspace_id = $1', [workspaceId]);
           await pool.query('delete from assistant."conversationMessages" where workspace_id = $1', [workspaceId]);
-          await pool.query('delete from assistant."conversationChats" where workspace_id = $1', [workspaceId]);
+          // Before the old-chats database update runs, this new table is not there yet; purge must still finish.
+          try { await pool.query('delete from assistant."conversationChats" where workspace_id = $1', [workspaceId]); }
+          catch (err) { if ((err as { code?: string }).code !== '42P01') throw err; }
           await pool.query('delete from assistant."memorySettings" where workspace_id = $1', [workspaceId]);
         }
 

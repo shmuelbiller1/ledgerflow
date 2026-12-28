@@ -43,7 +43,7 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { isCashAccount } from '../../lib/txFilters';
 import type { ChartAccount } from '../../types';
 import { BILL_PAID_BEFORE_APPROVAL } from './billApprovalGuard';
-import { DEFAULT_MEMORY_SETTINGS, memoryCostRange, planContext, renderHistory } from './conversationMemory';
+import { memoryCostRange, planContext, renderHistory } from './conversationMemory';
 import { askAboutMemoryOnce, chatTitleFromQuestion, MEMORY_RETENTION_DAYS, newChatId, readChat, readMemorySettings, readMessages, readTurnResult, saveChatTurn, saveTurnResult, CHAT_ID_PATTERN } from './conversationStore';
 import type { RequestUser } from '../auth/requestUser';
 import { SCREEN_MESSAGE_LIMIT, SCREEN_MESSAGES } from '../../lib/floScreenChat';
@@ -301,8 +301,15 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     if (rawWorldScope !== undefined && rawWorldScope !== null && !worldScope) {
       throw new CommandRefusal('The assistant world boundary is invalid. Ask a workspace owner to correct it.', 403, 'ASSISTANT_WORLD_SCOPE');
     }
+    // Optional memory (issue #1067): OFF unless this person turned it on for this workspace. A failure to read it
+    // never stops the turn; the turn simply runs without history. Prior chats can contain answers from before a
+    // world boundary was enabled; never include or extend them in a scoped turn.
+    const memory = worldScope ? null : await readMemorySettings(live.pool, workspaceId, user.uid).catch(() => null);
     // An old chat must belong to this person in this workspace, and still be live. Never let a bad id start a new chat.
-    const loadedChat = !worldScope && requestedChatId ? await readChat(live.pool, workspaceId, user.uid, requestedChatId) : null;
+    // With memory off only its live mark is needed; its saved messages are not read or sent.
+    const loadedChat = !worldScope && requestedChatId
+      ? await readChat(live.pool, workspaceId, user.uid, requestedChatId, memory?.enabled ? undefined : 1)
+      : null;
     if (!worldScope && requestedChatId && !loadedChat) throw new CommandRefusal('Chat not found', 404, 'CHAT_NOT_FOUND');
     let execution: TurnExecution | undefined;
     // A live-read turn has no sandbox to bind to: it claims in the 'live' scope, keyed by the person and
@@ -377,22 +384,18 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return stepId;
     };
 
-    // Optional memory (issue #1067): OFF unless this person turned it on for this workspace. A failure to read it
-    // never stops the turn; the turn simply runs without history.
-    // Prior chats can contain answers from before a world boundary was enabled; never include or extend them in a scoped turn.
-    const memory = worldScope ? null : await readMemorySettings(live.pool, workspaceId, user.uid).catch(() => null);
     // the database's own clock, the same one the settings and delete times are written with
     const turnStartedAt = !worldScope
       ? await live.pool.query<{ t: Date }>('select now() as t').then(r => r.rows[0]?.t, () => undefined)
       : undefined;
-    // Continuing one old chat gives Flo that chat's messages only, even while memory use stays off.
-    // Starting a new question reads older chats only when memory is on.
+    // With memory on, continuing one old chat gives Flo that chat's messages only; a new question reads older chats.
+    // With memory off, no saved chat is read or sent, even in an old chat: only the last screen messages, as today.
     const history = worldScope ? null
-      : loadedChat ? planContext(loadedChat.messages, memory ?? DEFAULT_MEMORY_SETTINGS, Date.now())
-      : memory?.enabled ? await readMessages(live.pool, workspaceId, user.uid).then(m => planContext(m, memory, Date.now())).catch(() => null)
-      : null;
-    // with memory on, the remembered history already holds this chat; otherwise the chat on screen keeps the thread
-    const historyText = worldScope ? 'Conversation history is withheld while a world read boundary is active.' : history ? renderHistory(history) : renderScreenChat(loadedChat ? [] : recent ?? []);
+      : memory?.enabled
+        ? (loadedChat ? planContext(loadedChat.messages, memory, Date.now())
+          : await readMessages(live.pool, workspaceId, user.uid).then(m => planContext(m, memory, Date.now())).catch(() => null))
+        : null;
+    const historyText = worldScope ? 'Conversation history is withheld while a world read boundary is active.' : history ? renderHistory(history) : renderScreenChat(recent ?? []);
     const usage = await assistantUsage(live, workspaceId, workspace);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     const decision = routeQuestion(question);

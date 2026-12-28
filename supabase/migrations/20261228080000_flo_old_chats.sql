@@ -1,5 +1,6 @@
 -- Flo old chats: saved by default for 365 days, per person AND workspace, separate from memory use.
 -- Existing saved messages stay as one older chat named 'legacy'. No memory switch is changed.
+-- A deleted chat row keeps only an empty title as a short tombstone (24 hours, enforced by the app).
 alter table assistant."memorySettings" add column if not exists keep_chats boolean not null default true;
 -- The moment keeping chats was last turned off/on (epoch until changed), so a turn that began before
 -- the change saves nothing.

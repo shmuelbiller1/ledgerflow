@@ -217,3 +217,96 @@ test('concurrent chat deletes and clears leave no stale messages behind', { skip
   assert.equal((await listChats(pool, ws, 'u1')).length, 0);
   assert.equal((await exportMessages(pool, ws, 'u1')).length, 0);
 });
+
+test('a delete that holds the chat lock keeps a late save out, counted in conversationMessages', { skip: !url }, async t => {
+  const pool = new pg.Pool({ connectionString: url, max: 10 });
+  const ws = `ws_chat_lock_${Date.now()}`;
+  const holder = await pool.connect();
+  t.after(async () => { await forgetWorkspace(pool, ws); holder.release(); await pool.end(); });
+  const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+  const lock = async () => {
+    await holder.query('begin');
+    await holder.query('select pg_advisory_xact_lock(hashtext($1))', [`${ws}:u1:flo-chats`]);
+  };
+  const release = async () => { await holder.query('commit'); };
+  const rowsForChat = async (chatId: string) => Number((await pool.query<{ n: number }>(
+    'select count(*)::int as n from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 and chat_id = $3',
+    [ws, 'u1', chatId])).rows[0].n);
+  const rowsForPerson = async () => Number((await pool.query<{ n: number }>(
+    'select count(*)::int as n from assistant."conversationMessages" where workspace_id = $1 and user_id = $2',
+    [ws, 'u1'])).rows[0].n);
+
+  // Delete one chat: start the delete under a held lock, then start the save, then let the lock go.
+  await saveChatTurn(pool, ws, 'u1', { chatId: 'held', createChat: true, title: 'Held', messages: [{ role: 'user', content: 'first q' }, { role: 'assistant', content: 'first a' }] });
+  await lock();
+  const deleting = deleteChat(pool, ws, 'u1', 'held');
+  await sleep(60);
+  const lateSave = saveChatTurn(pool, ws, 'u1', { chatId: 'held', createChat: false, messages: [{ role: 'user', content: 'late q' }, { role: 'assistant', content: 'late a' }] });
+  await sleep(60);
+  await release();
+  const [removed, late] = await Promise.all([deleting, lateSave]);
+  assert.equal(removed.found, true);
+  assert.equal(removed.deleted, 2);
+  assert.equal(late.saved, false);
+  assert.equal(await rowsForChat('held'), 0, 'the late question and answer are not stored');
+  assert.equal((await exportMessages(pool, ws, 'u1')).filter(m => m.chatId === 'held').length, 0);
+
+  // Delete all: a new chat's turn that waits behind it must not store its messages either.
+  await saveChatTurn(pool, ws, 'u1', { chatId: 'all-held', createChat: true, title: 'All held', messages: [{ role: 'user', content: 'kept q' }, { role: 'assistant', content: 'kept a' }] });
+  await lock();
+  const clearing = clearMessages(pool, ws, 'u1');
+  await sleep(60);
+  const lateNew = saveChatTurn(pool, ws, 'u1', { chatId: 'late-new', createChat: true, title: 'Late new', messages: [{ role: 'user', content: 'late new q' }, { role: 'assistant', content: 'late new a' }] });
+  await sleep(60);
+  await release();
+  const [cleared, lateAfterClear] = await Promise.all([clearing, lateNew]);
+  assert.equal(cleared, 2);
+  assert.equal(lateAfterClear.saved, false);
+  assert.equal(await rowsForPerson(), 0, 'no late rows remain after delete all');
+  assert.equal((await exportMessages(pool, ws, 'u1')).length, 0);
+});
+
+test('a deleted chat keeps no title and its tombstone is dropped after one day', { skip: !url }, async t => {
+  const pool = new pg.Pool({ connectionString: url, max: 10 });
+  const ws = `ws_chat_tomb_${Date.now()}`;
+  t.after(async () => { await forgetWorkspace(pool, ws); await pool.end(); });
+  await saveChatTurn(pool, ws, 'u1', { chatId: 'tomb', createChat: true, title: 'My private first question', messages: [{ role: 'user', content: 'My private first question' }] });
+  const removed = await deleteChat(pool, ws, 'u1', 'tomb');
+  assert.equal(removed.found, true);
+  const row = await pool.query<{ title: string }>('select title from assistant."conversationChats" where workspace_id = $1 and user_id = $2 and chat_id = $3', [ws, 'u1', 'tomb']);
+  assert.equal(row.rows[0]?.title, '', 'the deleted row no longer holds the person’s question');
+  // still there within a day (a late answer can still meet the mark), then gone after a day
+  await listChats(pool, ws, 'u1');
+  assert.equal((await pool.query('select 1 from assistant."conversationChats" where workspace_id = $1 and user_id = $2 and chat_id = $3', [ws, 'u1', 'tomb'])).rowCount, 1);
+  await pool.query(`update assistant."conversationChats" set deleted_at = now() - interval '25 hours' where workspace_id = $1 and user_id = $2 and chat_id = 'tomb'`, [ws, 'u1']);
+  await listChats(pool, ws, 'u1');
+  assert.equal((await pool.query('select 1 from assistant."conversationChats" where workspace_id = $1 and user_id = $2 and chat_id = $3', [ws, 'u1', 'tomb'])).rowCount, 0, 'the mark does not stay for a year');
+});
+
+test('account and book deletion still finish before the chat table exists', async () => {
+  const statements: string[] = [];
+  const oldDb = {
+    query: async (sql: string) => {
+      statements.push(sql);
+      if (sql.includes('"conversationChats"')) throw Object.assign(new Error('relation "assistant.conversationChats" does not exist'), { code: '42P01' });
+      return { rows: [], rowCount: 0 };
+    },
+  } as unknown as import('../server/db/pg/sql').Runner;
+  await forgetPerson(oldDb, 'u1');
+  await forgetWorkspace(oldDb, 'ws1');
+  assert.ok(statements.some(sql => sql.includes('delete from assistant."memorySettings" where user_id = $1')));
+  assert.ok(statements.some(sql => sql.includes('delete from assistant."memorySettings" where workspace_id = $1')));
+});
+
+test('chat search treats typed % and _ as literal characters, not wildcards', { skip: !url }, async t => {
+  const pool = new pg.Pool({ connectionString: url, max: 10 });
+  const ws = `ws_chat_search_${Date.now()}`;
+  t.after(async () => { await forgetWorkspace(pool, ws); await pool.end(); });
+  await saveChatTurn(pool, ws, 'u1', { chatId: 'pct', createChat: true, title: '100% match', messages: [{ role: 'user', content: 'plain text' }] });
+  await saveChatTurn(pool, ws, 'u1', { chatId: 'half', createChat: true, title: 'half percent', messages: [{ role: 'user', content: 'only 50% off' }] });
+  await saveChatTurn(pool, ws, 'u1', { chatId: 'under', createChat: true, title: 'a_b', messages: [{ role: 'user', content: 'underscore title' }] });
+  await saveChatTurn(pool, ws, 'u1', { chatId: 'plain', createChat: true, title: 'axb', messages: [{ role: 'user', content: 'plain underscore' }] });
+  assert.deepEqual((await listChats(pool, ws, 'u1', '%')).map(c => c.id).sort(), ['half', 'pct'], '% is literal');
+  assert.deepEqual((await listChats(pool, ws, 'u1', '100%')).map(c => c.id), ['pct']);
+  assert.deepEqual((await listChats(pool, ws, 'u1', '_')).map(c => c.id), ['under'], '_ is literal');
+});

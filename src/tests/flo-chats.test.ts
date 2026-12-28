@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startFloTurnServer } from './helpers/floTurnServer';
+import { SCREEN_MESSAGE_LIMIT, SCREEN_MESSAGES } from '../lib/floScreenChat';
 
 interface RowChat { chat_id: string; title: string; created_at: string; updated_at: string }
 interface RowMessage { seq: number; role: 'user' | 'assistant'; content: string; created_at: string; chat_id: string }
@@ -33,7 +34,7 @@ function chatQuery(tables: ReturnType<typeof chatTables>, saves: unknown[][]) {
     if (sql.startsWith('with lock') && sql.includes('delete from assistant."conversationMessages"')) return { rows: [], rowCount: 0 };
     if (sql.startsWith('delete from assistant."conversationChats"')) return { rows: [], rowCount: 0 };
     // saving a chat turn
-    if (sql.startsWith('with lock') && sql.includes('insert into assistant."conversationChats"')) { saves.push(values); return { rows: [], rowCount: 1 }; }
+    if (sql.includes('insert into assistant."conversationChats"') && sql.includes('guard')) { saves.push(values); return { rows: [], rowCount: 1 }; }
     if (sql.includes('"memorySettings"') && sql.startsWith('select')) return { rows: [] };
     if (sql.includes('"conversationMessages"') && sql.startsWith('insert')) return { rows: [], rowCount: 0 };
     if (sql === 'select 1 from assistant."conversationChats" where workspace_id = $1 and user_id = $2 and chat_id = $3 and deleted_at is null') {
@@ -135,18 +136,30 @@ test('old chats are readable only by their person in those books; another member
   assert.doesNotMatch(await bodyOf(otherOpen), /Viewer cash|OLD-V1-AMOUNT/);
 });
 
-test('a new question with memory off reads no old chats; continuing one old chat gives Flo that chat only; secrets are redacted before saving', async t => {
+test('a new question with memory off reads no old chats; continuing one old chat sends only the last screen messages, never the saved chat; secrets are redacted before saving', async t => {
   const tables = chatTables();
   const saves: unknown[][] = [];
   const calls: Array<Record<string, unknown>> = [];
+  // One old chat holds a large saved history; memory off must not send it.
+  const viewerKey = tables.key('w', 'viewer');
+  tables.chats.set(viewerKey, [...(tables.chats.get(viewerKey) ?? []), {
+    chat_id: 'long', title: 'Long chat', created_at: '2026-12-20T09:00:00.000Z', updated_at: '2026-12-20T09:00:00.000Z',
+  }]);
+  tables.messages.set(viewerKey, [...(tables.messages.get(viewerKey) ?? []), ...Array.from({ length: 10 }, (_, i) => ({
+    seq: 100 + i, role: (i % 2 ? 'assistant' : 'user') as 'assistant' | 'user',
+    content: `SAVED-OLD-${i} ` + 'x'.repeat(1100), created_at: '2026-12-20T09:00:00.000Z', chat_id: 'long',
+  }))]);
   const base = await startFloTurnServer(t, chatQuery(tables, saves),
     () => ({ models: { generateContent: async request => { calls.push(request); return { text: 'Continuing.' }; } } }));
   const turn = async (uid: string, body: Record<string, unknown>) => {
     const r = await fetch(`${base}/assistant/turn`, { method: 'POST', headers: headers(uid), body: JSON.stringify(body) });
     return { status: r.status, body: await r.json() as Record<string, unknown> };
   };
+  const screenMessages = (prefix: string) => Array.from({ length: SCREEN_MESSAGES }, (_, i) => ({
+    role: i % 2 ? 'flo' as const : 'person' as const, text: `${prefix}-${i} ` + 'y'.repeat(SCREEN_MESSAGE_LIMIT),
+  }));
 
-  // memory is off (no settings row); old chats v1/v2 exist, but a new question must not read them
+  // memory is off (no settings row); old chats v1/v2/long exist, but a new question must not read them
   const fresh = await turn('viewer', { question: 'Continue what we were doing yesterday, please explain it sk_live_abcdef1234567890' });
   assert.equal(fresh.status, 200, JSON.stringify(fresh.body));
   const freshContents = JSON.stringify(calls.at(-1)?.contents);
@@ -160,15 +173,26 @@ test('a new question with memory off reads no old chats; continuing one old chat
   assert.match(savedText, /\[removed\]/);
   assert.equal(fresh.body.chatId, saves[0][2]);
 
-  // continuing v1 gives Flo v1's messages only, not v2's and not another person's chat
-  const continued = await turn('viewer', { question: 'Continue what we were doing yesterday, please explain it', chatId: 'v1' });
+  // continuing v1 with memory off sends only the recent screen messages, never v1's saved message
+  const recent = screenMessages('SCREEN');
+  const continued = await turn('viewer', { question: 'Continue what we were doing yesterday, please explain it', chatId: 'v1', recent });
   assert.equal(continued.status, 200, JSON.stringify(continued.body));
   const continuedContents = JSON.stringify(calls.at(-1)?.contents);
-  assert.match(continuedContents, /OLD-V1-AMOUNT \$999/);
-  assert.doesNotMatch(continuedContents, /OLD-V2-PRIVATE|OWNER-ONLY-CHAT|MEMBER-ONLY-CHAT|OTHER-BOOKS-ONLY/);
+  assert.match(continuedContents, /SCREEN-5/);
+  assert.doesNotMatch(continuedContents, /OLD-V1-AMOUNT|OLD-V2-PRIVATE|OWNER-ONLY-CHAT|MEMBER-ONLY-CHAT|OTHER-BOOKS-ONLY/);
+  assert.equal(continued.body.memory, undefined, 'memory off sends no saved memory');
   assert.equal(continued.body.chatId, 'v1');
   assert.equal(saves.at(-1)?.[5], false, 'continuing an old chat does not create a new one');
   assert.equal(saves.at(-1)?.[2], 'v1');
+
+  // a long saved chat with memory off is still bounded to the screen's six messages and their limit
+  const longRecent = screenMessages('SCREEN-LONG');
+  const longTurn = await turn('viewer', { question: 'Continue this old chat, please explain it', chatId: 'long', recent: longRecent });
+  assert.equal(longTurn.status, 200, JSON.stringify(longTurn.body));
+  const longContents = JSON.stringify(calls.at(-1)?.contents);
+  assert.doesNotMatch(longContents, /SAVED-OLD-/, 'the saved chat is not sent');
+  assert.equal([...longContents.matchAll(/SCREEN-LONG-/g)].length, SCREEN_MESSAGES, 'only the six screen messages are sent');
+  assert.ok(longContents.length <= SCREEN_MESSAGES * (SCREEN_MESSAGE_LIMIT + 40) + 3000, `the history is bounded (${longContents.length} characters)`);
 
   // an old chat of someone else or another set of books is not found and does not call the model
   const beforeCalls = calls.length;

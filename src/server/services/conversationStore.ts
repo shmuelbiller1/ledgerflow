@@ -12,12 +12,56 @@ import type { Runner } from '../db/pg/sql';
 import { DEFAULT_MEMORY_SETTINGS, redactSecrets, type MemoryRole, type MemorySettings, type StoredMessage } from './conversationMemory';
 
 export const MEMORY_RETENTION_DAYS = 365;
+/** A deleted chat keeps only its empty tombstone for this many hours, at most as long as an answer can take. */
+const DELETED_CHAT_RETENTION_HOURS = 24;
 /** At most this many originals are read for one turn's context. */
 const CONTEXT_ROWS = 400;
 /** Most chats returned by one list/search read. */
 export const CHAT_LIST_LIMIT = 500;
 export const CHAT_TITLE_MAX = 120;
 export const CHAT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+type LockableRunner = Runner & { connect?: () => Promise<Runner & { release?: (err?: Error) => void }> };
+const chatLockKey = (workspaceId: string, userId: string) => `${workspaceId}:${userId}:flo-chats`;
+
+/**
+ * Takes the per-person chat lock in its own statement, inside one transaction, before any read or write.
+ * PostgreSQL evaluates a same-statement lock after the rows it already read, so a following save could miss a
+ * delete that was waiting on that lock. The lock is held until commit, and every later statement sees what the
+ * delete committed. A simple test runner without connect runs the lock before the work on its own connection.
+ */
+async function withChatLock<T>(db: Runner, workspaceId: string, userId: string, work: (runner: Runner) => Promise<T>): Promise<T> {
+  const connect = (db as LockableRunner).connect;
+  if (!connect) {
+    await db.query('select pg_advisory_xact_lock(hashtext($1))', [chatLockKey(workspaceId, userId)]);
+    return work(db);
+  }
+  const client = await connect.call(db);
+  try {
+    await client.query('begin');
+    await client.query('select pg_advisory_xact_lock(hashtext($1))', [chatLockKey(workspaceId, userId)]);
+    const result = await work(client);
+    await client.query('commit');
+    return result;
+  } catch (err) {
+    try { await client.query('rollback'); } catch { /* keep the original error */ }
+    throw err;
+  } finally {
+    client.release?.();
+  }
+}
+
+const isMissingRelation = (err: unknown) => (err as { code?: string }).code === '42P01';
+
+/** Before the chat update runs, the new table is not there yet; account and workspace deletion must still work. */
+async function deleteChatRowsIfPresent(db: Runner, sql: string, values: unknown[]): Promise<void> {
+  try { await db.query(sql, values); } catch (err) { if (!isMissingRelation(err)) throw err; }
+}
+
+async function chatTableExists(db: Runner): Promise<boolean> {
+  const { rows } = await db.query<{ present: boolean }>("select to_regclass('assistant.\"conversationChats\"') is not null as present");
+  return Boolean(rows[0]?.present);
+}
 
 export interface ChatSummary { id: string; title: string; createdAt: string; updatedAt: string }
 export interface StoredChatMessage extends StoredMessage { chatId: string }
@@ -57,11 +101,12 @@ export async function readKeepChats(db: Runner, workspaceId: string, userId: str
 
 /** Turning keeping off stops new saves; existing chats stay until the person deletes them. */
 export async function saveKeepChats(db: Runner, workspaceId: string, userId: string, keep: boolean): Promise<void> {
-  await db.query(`with lock as (select pg_advisory_xact_lock(hashtext($1 || ':' || $2 || ':flo-chats')))
-    insert into assistant."memorySettings" (workspace_id, user_id, keep_chats, chats_updated_at, updated_at)
-    select $1, $2, $3, now(), now() from lock
-    on conflict (workspace_id, user_id) do update set keep_chats = excluded.keep_chats, chats_updated_at = now(), updated_at = now()`,
-  [workspaceId, userId, keep]);
+  await withChatLock(db, workspaceId, userId, async runner => {
+    await runner.query(`insert into assistant."memorySettings" (workspace_id, user_id, keep_chats, chats_updated_at, updated_at)
+      values ($1, $2, $3, now(), now())
+      on conflict (workspace_id, user_id) do update set keep_chats = excluded.keep_chats, chats_updated_at = now(), updated_at = now()`,
+    [workspaceId, userId, keep]);
+  });
 }
 
 /** A chat counts as an earlier one when it is at least this old, so a second question of the same sitting does not. */
@@ -104,15 +149,15 @@ export async function saveChatTurn(db: Runner, workspaceId: string, userId: stri
   const title = cleanChatTitle(input.title ?? '');
   for (let attempt = 0; ; attempt++) {
     try {
-      const result = await db.query(`with lock as (select pg_advisory_xact_lock(hashtext($1 || ':' || $2 || ':flo-chats'))),
-        guard as (
+      const saved = await withChatLock(db, workspaceId, userId, async runner => {
+        const result = await runner.query(`with guard as (
           select (
             not exists (select 1 from assistant."memorySettings" s where s.workspace_id = $1 and s.user_id = $2)
             or exists (select 1 from assistant."memorySettings" s where s.workspace_id = $1 and s.user_id = $2
               and s.keep_chats
               and ($5::timestamptz is null or s.chats_updated_at <= $5::timestamptz)
               and ($5::timestamptz is null or s.chats_cleared_at is null or s.chats_cleared_at < $5::timestamptz))
-          ) and exists (select 1 from lock) as ok
+          ) as ok
         ),
         newchat as (
           insert into assistant."conversationChats" (workspace_id, user_id, chat_id, title, created_at, updated_at)
@@ -139,8 +184,10 @@ export async function saveChatTurn(db: Runner, workspaceId: string, userId: stri
         update assistant."conversationChats" c
         set updated_at = greatest(c.updated_at, coalesce($5::timestamptz, now()))
         where c.workspace_id = $1 and c.user_id = $2 and c.chat_id = $3 and c.deleted_at is null and exists (select 1 from inserted)`,
-      [workspaceId, userId, input.chatId, title, turnAt, input.createChat, rows.map(r => r.role), rows.map(r => r.content)]);
-      if ((result.rowCount ?? 0) > 0) return { saved: true, chatId: input.chatId };
+        [workspaceId, userId, input.chatId, title, turnAt, input.createChat, rows.map(r => r.role), rows.map(r => r.content)]);
+        return (result.rowCount ?? 0) > 0;
+      });
+      if (saved) return { saved: true, chatId: input.chatId };
       return { saved: false, chatId: input.createChat ? null : await chatIsLive(db, workspaceId, userId, input.chatId) ? input.chatId : null };
     } catch (err) {
       // every round of collisions has one winner, so N writers in flight need at most N tries; a short random pause
@@ -195,14 +242,16 @@ export async function importMessages(db: Runner, workspaceId: string, userId: st
 
 /** Removes this person's messages and empty/old chats older than the retention limit; run before every read. */
 async function applyRetention(db: Runner, workspaceId: string, userId: string): Promise<void> {
-  await db.query(`with lock as (select pg_advisory_xact_lock(hashtext($1 || ':' || $2 || ':flo-chats')))
-    delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2
-      and created_at < now() - make_interval(days => $3) and exists (select 1 from lock)`,
-  [workspaceId, userId, MEMORY_RETENTION_DAYS]);
-  await db.query(`delete from assistant."conversationChats" where workspace_id = $1 and user_id = $2
-    and ((deleted_at is null and updated_at < now() - make_interval(days => $3))
-      or (deleted_at is not null and deleted_at < now() - make_interval(days => $3)))`,
-  [workspaceId, userId, MEMORY_RETENTION_DAYS]);
+  await withChatLock(db, workspaceId, userId, async runner => {
+    await runner.query(`delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2
+      and created_at < now() - make_interval(days => $3)`,
+    [workspaceId, userId, MEMORY_RETENTION_DAYS]);
+    if (!(await chatTableExists(runner))) return;
+    await runner.query(`delete from assistant."conversationChats" where workspace_id = $1 and user_id = $2
+      and ((deleted_at is null and updated_at < now() - make_interval(days => $3))
+        or (deleted_at is not null and deleted_at < now() - make_interval(hours => $4)))`,
+    [workspaceId, userId, MEMORY_RETENTION_DAYS, DELETED_CHAT_RETENTION_HOURS]);
+  });
 }
 
 export async function readMessages(db: Runner, workspaceId: string, userId: string, limit = CONTEXT_ROWS): Promise<StoredMessage[]> {
@@ -217,16 +266,18 @@ export async function readMessages(db: Runner, workspaceId: string, userId: stri
 export async function listChats(db: Runner, workspaceId: string, userId: string, q = '', limit = CHAT_LIST_LIMIT): Promise<ChatSummary[]> {
   await applyRetention(db, workspaceId, userId);
   const search = q.trim().slice(0, 200);
+  // Typed % and _ stay literal; only the search's own outer wildcards are wildcards.
+  const pattern = search.replace(/[\\%_]/g, ch => `\\${ch}`);
   const capped = Math.max(1, Math.min(CHAT_LIST_LIMIT, Math.trunc(limit)));
   const { rows } = search
     ? await db.query<{ chat_id: string; title: string; created_at: Date | string; updated_at: Date | string }>(
       `select c.chat_id, c.title, c.created_at, c.updated_at from assistant."conversationChats" c
        where c.workspace_id = $1 and c.user_id = $2 and c.deleted_at is null
-         and (c.title ilike '%' || $3 || '%' or exists (
+         and (c.title ilike '%' || $3 || '%' escape E'\\\\' or exists (
            select 1 from assistant."conversationMessages" m
            where m.workspace_id = c.workspace_id and m.user_id = c.user_id and m.chat_id = c.chat_id
-             and m.content ilike '%' || $3 || '%'))
-       order by c.updated_at desc, c.chat_id desc limit $4`, [workspaceId, userId, search, capped])
+             and m.content ilike '%' || $3 || '%' escape E'\\\\'))
+       order by c.updated_at desc, c.chat_id desc limit $4`, [workspaceId, userId, pattern, capped])
     : await db.query<{ chat_id: string; title: string; created_at: Date | string; updated_at: Date | string }>(
       `select chat_id, title, created_at, updated_at from assistant."conversationChats"
        where workspace_id = $1 and user_id = $2 and deleted_at is null
@@ -267,22 +318,18 @@ export async function renameChat(db: Runner, workspaceId: string, userId: string
   return r ? { id: r.chat_id, title: r.title, createdAt: new Date(r.created_at).toISOString(), updatedAt: new Date(r.updated_at).toISOString() } : null;
 }
 
-/** Deletes one chat of this person: marks it gone and removes its messages under the same lock a turn uses. */
+/** Deletes one chat of this person: marks it gone, empties its saved name and removes its messages under the turn lock. */
 export async function deleteChat(db: Runner, workspaceId: string, userId: string, chatId: string): Promise<{ found: boolean; deleted: number }> {
   if (!CHAT_ID_PATTERN.test(chatId)) return { found: false, deleted: 0 };
-  const { rows } = await db.query<{ found: boolean; deleted: number }>(`with lock as (select pg_advisory_xact_lock(hashtext($1 || ':' || $2 || ':flo-chats'))),
-    marked as (
-      update assistant."conversationChats" set deleted_at = now(), updated_at = now()
-      where workspace_id = $1 and user_id = $2 and chat_id = $3 and deleted_at is null and exists (select 1 from lock)
-      returning chat_id
-    ),
-    gone as (
-      delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 and chat_id = $3
-        and exists (select 1 from marked) returning 1
-    )
-    select exists (select 1 from marked) as found, (select count(*) from gone)::int as deleted`,
-  [workspaceId, userId, chatId]);
-  return { found: Boolean(rows[0]?.found), deleted: Number(rows[0]?.deleted ?? 0) };
+  return withChatLock(db, workspaceId, userId, async runner => {
+    const marked = await runner.query(`update assistant."conversationChats" set deleted_at = now(), updated_at = now(), title = ''
+      where workspace_id = $1 and user_id = $2 and chat_id = $3 and deleted_at is null
+      returning chat_id`, [workspaceId, userId, chatId]);
+    if ((marked.rowCount ?? 0) === 0) return { found: false, deleted: 0 };
+    const gone = await runner.query('delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 and chat_id = $3',
+      [workspaceId, userId, chatId]);
+    return { found: true, deleted: gone.rowCount ?? 0 };
+  });
 }
 
 /** How many messages are saved, without reading them (Codex #1071). */
@@ -313,21 +360,15 @@ export async function exportMessages(db: Runner, workspaceId: string, userId: st
 /** Deletes this person's saved conversation and chats in this workspace. Returns how many messages went. */
 export async function clearMessages(db: Runner, workspaceId: string, userId: string): Promise<number> {
   // marks the moment, so an answer still being written cannot bring the messages or chats back (Codex #1071)
-  const { rows } = await db.query<{ deleted: number }>(`with lock as (select pg_advisory_xact_lock(hashtext($1 || ':' || $2 || ':flo-chats'))),
-    settings as (
-      insert into assistant."memorySettings" (workspace_id, user_id, cleared_at, chats_cleared_at, chats_updated_at)
-      select $1, $2, now(), now(), now() from lock
-      on conflict (workspace_id, user_id) do update set cleared_at = now(), chats_cleared_at = now(), chats_updated_at = now()
-      returning 1
-    ),
-    gone as (
-      delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 and exists (select 1 from settings) returning 1
-    ),
-    chats as (
-      delete from assistant."conversationChats" where workspace_id = $1 and user_id = $2 and exists (select 1 from settings) returning 1
-    )
-    select (select count(*) from gone)::int as deleted`, [workspaceId, userId]);
-  return Number(rows[0]?.deleted ?? 0);
+  return withChatLock(db, workspaceId, userId, async runner => {
+    await runner.query(`insert into assistant."memorySettings" (workspace_id, user_id, cleared_at, chats_cleared_at, chats_updated_at)
+      values ($1, $2, now(), now(), now())
+      on conflict (workspace_id, user_id) do update set cleared_at = now(), chats_cleared_at = now(), chats_updated_at = now()`,
+    [workspaceId, userId]);
+    const gone = await runner.query('delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 returning 1', [workspaceId, userId]);
+    await runner.query('delete from assistant."conversationChats" where workspace_id = $1 and user_id = $2', [workspaceId, userId]);
+    return gone.rowCount ?? 0;
+  });
 }
 
 /** Account deletion: everything this person saved, in every workspace. */
@@ -335,7 +376,7 @@ export async function forgetPerson(db: Runner, userId: string): Promise<void> {
   await db.query('delete from assistant."turnExecutions" where user_id = $1', [userId]);
   await db.query('delete from assistant."turnResults" where user_id = $1', [userId]);
   await db.query('delete from assistant."conversationMessages" where user_id = $1', [userId]);
-  await db.query('delete from assistant."conversationChats" where user_id = $1', [userId]);
+  await deleteChatRowsIfPresent(db, 'delete from assistant."conversationChats" where user_id = $1', [userId]);
   await db.query('delete from assistant."memorySettings" where user_id = $1', [userId]);
 }
 
@@ -344,17 +385,24 @@ export async function forgetWorkspace(db: Runner, workspaceId: string): Promise<
   await db.query('delete from assistant."turnExecutions" where workspace_id = $1', [workspaceId]);
   await db.query('delete from assistant."turnResults" where workspace_id = $1', [workspaceId]);
   await db.query('delete from assistant."conversationMessages" where workspace_id = $1', [workspaceId]);
-  await db.query('delete from assistant."conversationChats" where workspace_id = $1', [workspaceId]);
+  await deleteChatRowsIfPresent(db, 'delete from assistant."conversationChats" where workspace_id = $1', [workspaceId]);
   await db.query('delete from assistant."memorySettings" where workspace_id = $1', [workspaceId]);
 }
 
 /** Daily sweep for people who never come back: messages and chats past 365 days go without a read. */
 export async function pruneExpiredConversations(db: Runner, now = new Date()): Promise<{ messages: number; chats: number }> {
   const cutoff = new Date(now.getTime() - MEMORY_RETENTION_DAYS * 86_400_000).toISOString();
+  const deletedCutoff = new Date(now.getTime() - DELETED_CHAT_RETENTION_HOURS * 3_600_000).toISOString();
   const messages = await db.query('delete from assistant."conversationMessages" where created_at < $1', [cutoff]);
-  const chats = await db.query(`delete from assistant."conversationChats"
-    where updated_at < $1 or (deleted_at is not null and deleted_at < $1)`, [cutoff]);
-  return { messages: messages.rowCount ?? 0, chats: chats.rowCount ?? 0 };
+  let chats = 0;
+  try {
+    const gone = await db.query(`delete from assistant."conversationChats"
+      where (deleted_at is null and updated_at < $1) or (deleted_at is not null and deleted_at < $2)`, [cutoff, deletedCutoff]);
+    chats = gone.rowCount ?? 0;
+  } catch (err) {
+    if (!isMissingRelation(err)) throw err;
+  }
+  return { messages: messages.rowCount ?? 0, chats };
 }
 
 /** How long a finished Flo reply waits for a person whose connection dropped. */

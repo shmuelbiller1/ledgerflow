@@ -15,13 +15,14 @@ type Memory = { settings: Settings; keepChats?: boolean; savedMessages: number; 
  * "Remember conversations across sessions" (issue #1067): OFF by default, for this person in this workspace only.
  * Shows what memory stores and costs, and lets the person export or delete what was saved.
  */
-export function FloMemorySettings({ base, workspaceId, startOpen = false }: { base: string; workspaceId: string; startOpen?: boolean }) {
+export function FloMemorySettings({ base, workspaceId, startOpen = false, onChatsDeleted }: { base: string; workspaceId: string; startOpen?: boolean; onChatsDeleted?: () => void }) {
   const id = useId();
   const [memory, setMemory] = useState<Memory | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState(startOpen);
+  const [confirmClear, setConfirmClear] = useState(false);
   const t = useAssistantText();
   const loading = open && !memory && !error;
 
@@ -68,9 +69,13 @@ export function FloMemorySettings({ base, workspaceId, startOpen = false }: { ba
     } catch { setError(t('The saved conversation could not be exported.')); }
   };
   const clearAll = async () => {
-    if (!window.confirm(t('Delete all your saved Flo chats and messages in this workspace? This cannot be undone.'))) return;
-    setBusy(true);
-    try { await runNamedCommand('assistant.forgetmemory', {}, { workspaceId }); setTick(t => t + 1); }
+    setBusy(true); setError('');
+    try {
+      await runNamedCommand('assistant.forgetmemory', {}, { workspaceId });
+      setConfirmClear(false);
+      setTick(t => t + 1);
+      onChatsDeleted?.();
+    }
     catch { setError(t('The saved conversation could not be deleted.')); }
     finally { setBusy(false); }
   };
@@ -111,8 +116,15 @@ export function FloMemorySettings({ base, workspaceId, startOpen = false }: { ba
       <p>{t('Shortened messages stay saved word for word; only what Flo sees is shorter.')}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={exportAll} disabled={!memory || busy} aria-busy={busy} className="btn-tonal font-semibold text-[var(--text)]">{busy ? t('Saving…') : t('Export chats and messages')}</button>
-        <button type="button" onClick={clearAll} disabled={!memory || busy} aria-busy={busy} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-4 font-semibold text-[var(--neg)] dark:text-[var(--neg)] disabled:opacity-50">{busy ? t('Saving…') : t('Delete all chats and messages')}</button>
+        {!confirmClear && <button type="button" onClick={() => { setError(''); setConfirmClear(true); }} disabled={!memory || busy} aria-busy={busy} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-4 font-semibold text-[var(--neg)] dark:text-[var(--neg)] disabled:opacity-50">{busy ? t('Saving…') : t('Delete all chats')}</button>}
       </div>
+      {confirmClear && <div className="space-y-1">
+        <p className="text-sm text-[var(--text)]">{t('Delete all your saved Flo chats and messages in this workspace? This cannot be undone.')}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => void clearAll()} disabled={busy} aria-busy={busy} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-4 font-semibold text-[var(--neg)] dark:text-[var(--neg)] disabled:opacity-50">{busy ? t('Saving…') : t('Confirm delete all')}</button>
+          <button type="button" onClick={() => setConfirmClear(false)} disabled={busy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold disabled:opacity-50">{t('Cancel')}</button>
+        </div>
+      </div>}
     </div>
   </ExpandableSection>;
 }

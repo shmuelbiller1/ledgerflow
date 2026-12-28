@@ -17,7 +17,6 @@ interface Props {
   onOpen: (id: string) => void;
   onRenamed: (chat: FloChatSummary) => void;
   onDeleted: (id: string) => void;
-  onAllDeleted: () => void;
 }
 
 /** Sorts chats newest-first (updated time) and groups them into local calendar days. */
@@ -44,20 +43,21 @@ export function groupChatsByDay(chats: ReadonlyArray<FloChatSummary>): Array<{ k
 }
 
 /** The Flo window's list of this person's old chats: newest first by day, open, rename, search, delete. */
-export function FloChatHistory({ chats, loading, error, search, activeChatId, disabled, workspaceId, onSearch, onNewChat, onOpen, onRenamed, onDeleted, onAllDeleted }: Props) {
+export function FloChatHistory({ chats, loading, error, search, activeChatId, disabled, workspaceId, onSearch, onNewChat, onOpen, onRenamed, onDeleted }: Props) {
   const id = useId();
   const t = useAssistantText();
   const language = useUiLanguage();
   const [renamingId, setRenamingId] = useState('');
   const [renameText, setRenameText] = useState('');
   const [deletingId, setDeletingId] = useState('');
-  const [confirmAll, setConfirmAll] = useState(false);
+  const [menuId, setMenuId] = useState('');
   const [acting, setActing] = useState(false);
   const [actionError, setActionError] = useState('');
 
   const startRename = (chat: FloChatSummary) => {
     setActionError('');
     setDeletingId('');
+    setMenuId('');
     setRenamingId(chat.id);
     setRenameText(chat.title);
   };
@@ -79,17 +79,6 @@ export function FloChatHistory({ chats, loading, error, search, activeChatId, di
       onDeleted(chatId);
       setDeletingId('');
     } catch { setActionError(t('The chat could not be deleted.')); }
-    finally { setActing(false); }
-  };
-  const deleteAll = async () => {
-    setActing(true); setActionError('');
-    try {
-      await runNamedCommand('assistant.forgetmemory', {}, { workspaceId });
-      onAllDeleted();
-      setConfirmAll(false);
-      setRenamingId('');
-      setDeletingId('');
-    } catch { setActionError(t('The chats could not be deleted.')); }
     finally { setActing(false); }
   };
 
@@ -123,19 +112,28 @@ export function FloChatHistory({ chats, loading, error, search, activeChatId, di
                   <button type="button" disabled={acting} onClick={() => setRenamingId('')} className="min-h-11 rounded-lg border border-[var(--line)] px-2 text-xs font-semibold disabled:opacity-50">{t('Cancel')}</button>
                 </div>
               </form> : <>
-                <button type="button" onClick={() => onOpen(chat.id)} disabled={disabled} aria-current={active ? 'true' : undefined}
-                  className="block min-h-11 w-full rounded px-2 py-1 text-start text-sm font-semibold text-[var(--text)] disabled:opacity-50">
-                  <span className="block break-words">{title}</span>
-                </button>
-                {deletingId === chat.id ? <div className="space-y-1 px-2 pb-1">
+                <div className="flex items-start gap-1">
+                  <button type="button" onClick={() => { setMenuId(''); onOpen(chat.id); }} disabled={disabled} aria-current={active ? 'true' : undefined}
+                    className="block min-h-11 min-w-0 flex-1 rounded px-2 py-1 text-start text-sm font-semibold text-[var(--text)] disabled:opacity-50">
+                    <span className="block break-words">{title}</span>
+                  </button>
+                  <button type="button" onClick={() => setMenuId(menuId === chat.id ? '' : chat.id)} disabled={disabled || acting}
+                    aria-label={t('Chat options for {title}', { title })} aria-haspopup="menu" aria-expanded={menuId === chat.id}
+                    className="min-h-11 min-w-11 shrink-0 rounded-lg px-2 text-base font-bold text-[var(--text)] disabled:opacity-50">…</button>
+                </div>
+                {menuId === chat.id && <div role="menu" aria-label={t('Chat options for {title}', { title })}
+                  className="ms-2 mt-1 flex flex-wrap gap-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-1">
+                  <button type="button" role="menuitem" onClick={() => startRename(chat)} disabled={disabled || acting}
+                    aria-label={t('Rename chat {title}', { title })} className="min-h-11 rounded px-2 text-xs font-semibold underline disabled:opacity-50">{t('Rename')}</button>
+                  <button type="button" role="menuitem" onClick={() => { setActionError(''); setMenuId(''); setDeletingId(chat.id); setRenamingId(''); }} disabled={disabled || acting}
+                    aria-label={t('Delete chat {title}', { title })} className="min-h-11 rounded px-2 text-xs font-semibold underline disabled:opacity-50">{t('Delete')}</button>
+                </div>}
+                {deletingId === chat.id && <div className="space-y-1 px-2 pb-1">
                   <p className="text-xs text-[var(--text)]">{t('Delete “{title}”? This cannot be undone.', { title })}</p>
                   <div className="flex flex-wrap gap-1">
                     <button type="button" onClick={() => void deleteOne(chat.id)} disabled={acting} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-2 text-xs font-semibold text-[var(--neg)] disabled:opacity-50">{t('Confirm delete')}</button>
                     <button type="button" onClick={() => setDeletingId('')} disabled={acting} className="min-h-11 rounded-lg border border-[var(--line)] px-2 text-xs font-semibold disabled:opacity-50">{t('Cancel')}</button>
                   </div>
-                </div> : <div className="flex flex-wrap gap-1 px-2 pb-1">
-                  <button type="button" onClick={() => startRename(chat)} disabled={disabled || acting} aria-label={t('Rename chat {title}', { title })} className="min-h-9 rounded px-2 text-xs font-semibold underline disabled:opacity-50">{t('Rename')}</button>
-                  <button type="button" onClick={() => { setActionError(''); setDeletingId(chat.id); setRenamingId(''); }} disabled={disabled || acting} aria-label={t('Delete chat {title}', { title })} className="min-h-9 rounded px-2 text-xs font-semibold underline disabled:opacity-50">{t('Delete')}</button>
                 </div>}
               </>}
             </li>;
@@ -143,15 +141,5 @@ export function FloChatHistory({ chats, loading, error, search, activeChatId, di
         </ul>
       </div>)}
     </div>
-    {chats && chats.length > 0 && <div className="mt-3 border-t border-[var(--line)] pt-2">
-      {confirmAll ? <div className="space-y-1">
-        <p className="text-sm text-[var(--text)]">{t('Delete all your saved Flo chats? This cannot be undone.')}</p>
-        <div className="flex flex-wrap gap-1">
-          <button type="button" onClick={() => void deleteAll()} disabled={acting} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-3 text-sm font-semibold text-[var(--neg)] disabled:opacity-50">{t('Confirm delete all')}</button>
-          <button type="button" onClick={() => setConfirmAll(false)} disabled={acting} className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50">{t('Cancel')}</button>
-        </div>
-      </div> : <button type="button" onClick={() => { setActionError(''); setConfirmAll(true); setDeletingId(''); }} disabled={disabled || acting}
-        className="min-h-11 rounded-lg px-2 text-sm font-semibold underline text-[var(--neg)] disabled:opacity-50">{t('Delete all chats')}</button>}
-    </div>}
   </section>;
 }

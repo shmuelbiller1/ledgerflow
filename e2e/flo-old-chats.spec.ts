@@ -138,8 +138,9 @@ test('signed-in person: keyboard-only open, continue one chat, search, rename, d
   await page.keyboard.press('Backspace');
   await expect(page.getByRole('button', { name: 'March bills', exact: true })).toBeVisible();
 
-  // rename inline, keyboard only
-  await press(page, page.getByRole('button', { name: 'Rename chat March bills' }));
+  // rename is behind each row's one "…" menu, keyboard only
+  await press(page, page.getByRole('button', { name: 'Chat options for March bills' }));
+  await press(page, page.getByRole('menuitem', { name: 'Rename chat March bills' }));
   const nameBox = page.getByLabel('Chat name');
   await nameBox.focus();
   await page.keyboard.press('Control+A');
@@ -148,8 +149,9 @@ test('signed-in person: keyboard-only open, continue one chat, search, rename, d
   await expect(page.getByRole('button', { name: 'Renamed March', exact: true })).toBeVisible();
   expect((seen.find(item => item.url.endsWith('/commands/assistant.renamechat'))?.body as { input: unknown }).input).toEqual({ chatId: 'chat-march', title: 'Renamed March' });
 
-  // delete one: asks first, confirm with the keyboard
-  await press(page, page.getByRole('button', { name: 'Delete chat Renamed March' }));
+  // delete one is behind the same menu: asks first, confirm with the keyboard
+  await press(page, page.getByRole('button', { name: 'Chat options for Renamed March' }));
+  await press(page, page.getByRole('menuitem', { name: 'Delete chat Renamed March' }));
   await expect(page.getByText(/Delete “Renamed March”\? This cannot be undone/)).toBeVisible();
   expect(seen.some(item => item.url.endsWith('/commands/assistant.deletechat'))).toBe(false);
   await press(page, page.getByRole('button', { name: 'Confirm delete' }));
@@ -165,17 +167,17 @@ test('signed-in person: keyboard-only open, continue one chat, search, rename, d
   const turns = seen.filter(item => item.url.endsWith('/assistant/turn') && item.method === 'POST');
   expect((turns.at(-1)?.body as { chatId?: string }).chatId).toBeUndefined();
 
-  // delete all asks first
-  await press(page, page.getByRole('button', { name: 'Delete all chats' }));
-  await expect(page.getByText('Delete all your saved Flo chats? This cannot be undone.')).toBeVisible();
-  expect(seen.some(item => item.url.endsWith('/commands/assistant.forgetmemory'))).toBe(false);
-  await press(page, page.getByRole('button', { name: 'Confirm delete all' }));
-  await expect(page.getByText(/No saved chats here yet/)).toBeVisible();
-
-  // turn keeping off from Flo settings, keyboard only; memory use stays off
+  // delete all lives in Flo settings, where keeping is switched off; keyboard only
   await press(page, page.getByRole('button', { name: 'Flo settings' }));
   await page.locator('summary').filter({ hasText: /^Memory/ }).first().focus();
   await page.keyboard.press('Enter');
+  const deleteAll = page.getByRole('button', { name: 'Delete all chats' });
+  await expect(deleteAll).toBeEnabled();
+  await press(page, deleteAll);
+  await expect(page.getByText('Delete all your saved Flo chats and messages in this workspace? This cannot be undone.')).toBeVisible();
+  expect(seen.some(item => item.url.endsWith('/commands/assistant.forgetmemory'))).toBe(false);
+  await press(page, page.getByRole('button', { name: 'Confirm delete all' }));
+  await expect(page.getByText(/No saved chats here yet/)).toBeVisible();
   const keep = page.getByRole('checkbox', { name: 'Keep new Flo chats for 365 days' });
   await expect(keep).toBeChecked();
   await keep.focus();
@@ -204,8 +206,10 @@ for (const { width, height, theme, lang } of matrix) {
     const { errors } = await openFlo(page);
     await setLanguageAndTheme(page, lang, theme);
     const title = lang === 'he' ? 'השיחות שלכם' : 'Your chats';
+    // On a phone the list opens from one button; on a computer it stands beside the chat.
+    if (width < 768) await press(page, page.getByRole('button', { name: title }));
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
-    await press(page, page.getByRole('button', { name: lang === 'he' ? 'March bills' : 'March bills', exact: true }));
+    await press(page, page.getByRole('button', { name: 'March bills', exact: true }));
     await expect(page.getByText('Invoice INV-9 is open for $42.00.')).toBeVisible();
     await expect(page.locator('html')).toHaveClass(new RegExp(theme));
     if (lang === 'he') await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
