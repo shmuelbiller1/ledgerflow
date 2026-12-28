@@ -53,7 +53,7 @@ export function AdminAiCostsPanel() {
         <span className="block text-xs font-bold text-[var(--muted)]">{t('adminAiCostsPanel.month')}</span>
         <input type="month" value={month} onChange={e => setMonth(e.target.value)} className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm" />
       </label>
-      <button type="button" onClick={() => setVersion(v => v + 1)} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('adminAiCostsPanel.refresh')}</button>
+      <button type="button" onClick={() => setVersion(v => v + 1)} className="btn-tonal">{t('adminAiCostsPanel.refresh')}</button>
     </div>
     {!current && <p role="status" className="text-sm text-[var(--muted)]">{t('adminAiCostsPanel.loading')}</p>}
     {current?.error && <p role="alert" className="text-sm text-[var(--neg)]">{current.error}</p>}
