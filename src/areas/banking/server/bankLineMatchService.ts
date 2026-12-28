@@ -13,6 +13,7 @@ import { rateKey, type RateOf } from '../../../lib/dayRates';
 import { dayRateOf } from '../../../server/services/dayRateService';
 import { loadBankRuleInputs } from './bankRuleService';
 import type { AutoRule, BankStatementLine, Bill, ChartAccount, Invoice, Transaction, TransactionLine } from '../../../types';
+import { addDaysYMD } from '../../../lib/calendarDate';
 
 /** Rows of one kind that are read at most. Past it a match is never called clear. */
 export const MATCH_ROWS = 5000;
@@ -20,7 +21,7 @@ export const MATCH_ROWS = 5000;
 const RATES_AT_ONCE = 24;
 const OPEN = `lower(coalesce(data->>'status','')) not in ('draft','void','cancelled','rejected','paid')`;
 const code = (value: unknown) => String(value || '').trim().toUpperCase();
-const shift = (date: string, days: number) => { const at = Date.parse(`${date}T00:00:00Z`); return Number.isFinite(at) ? new Date(at + days * 86_400_000).toISOString().slice(0, 10) : ''; };
+const shift = (date: string, days: number) => (Number.isFinite(Date.parse(`${date}T00:00:00Z`)) ? addDaysYMD(date, days) : '');
 
 type RowReader = Pick<Firestore, 'readRows'>;
 interface BankRead { id: string; accountId?: string; syncLoopStart?: unknown; syncLease?: { until?: number } | null }
