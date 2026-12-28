@@ -32,16 +32,20 @@ jobs:
           ref: code-count
           path: .code-count
           persist-credentials: false
-      # only the TypeScript of package-lock.json is needed, not the whole program
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+        env:
+          HUSKY: 0
+          NODE_ENV: development
+          npm_config_production: false
       - name: Check the counter, then count
         run: |
-          tool="$RUNNER_TEMP/code-count"
-          mkdir -p "$tool"
-          cp scripts/code-count.mjs scripts/code-count.check.mjs "$tool/"
-          version="$(node -p "require('./package-lock.json').packages['node_modules/typescript'].version")"
-          npm install --prefix "$tool" --ignore-scripts --no-audit --no-fund "typescript@$version"
-          node --test "$tool/code-count.check.mjs"
-          node "$tool/code-count.mjs" --out .code-count
+          node --test scripts/code-count.check.mjs
+          node scripts/code-count.mjs --out .code-count
           cat .code-count/README.md >> "$GITHUB_STEP_SUMMARY"
       # the token is handed only to this push, never stored in .git/config
       - name: Write the page

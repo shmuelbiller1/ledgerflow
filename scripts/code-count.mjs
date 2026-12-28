@@ -19,8 +19,8 @@ import ts from 'typescript';
 const ENTRANCES = ['src/main.tsx', 'server.ts', 'api/index.mjs'];
 const SCRIPT = /\.(?:tsx?|mts|cts|mjs|cjs|js|jsx)$/;
 const COUNTED = /\.(?:tsx?|mts|cts|mjs|cjs|js|jsx|sql|css|html|sh)$/;
-const TEST = /(?:^|\/)(?:tests?|e2e|__tests__|fixtures)\/|\.(?:test|spec)\.[a-z]+$/;
-const GENERATED = /(?:^|\/)generated\/|\.generated\./;
+const TEST = /(?:(?:^|\/)(?:tests?|e2e|__tests__|fixtures)\/)|(?:\.(?:test|spec)\.[a-z]+$)/;
+const GENERATED = /(?:(?:^|\/)generated\/)|(?:\.generated\.)/;
 
 /** Which box a file belongs to; null when it is not code (documents, data, pictures, translations in JSON). */
 export function kindOf(file) {
@@ -115,7 +115,7 @@ export function reached(files, entrances = ENTRANCES) {
   return seen;
 }
 
-const git = (args, input) => execFileSync('git', args, { input, maxBuffer: 1 << 30 });
+const git = (args, input) => execFileSync('/usr/bin/git', args, { input, maxBuffer: 1 << 30 });
 
 /** Counts one commit. `known` keeps what was read before, so that the same file is not read twice. */
 export function countCommit(ref, known = new Map()) {
