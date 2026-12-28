@@ -173,8 +173,8 @@ export function FloOwnPageOffer({ recipe, workspaceId }: { recipe: PageRecipe; w
       <PersonalPageBricks recipe={preview} workspaceId={workspaceId} choicesEnabled={false} />
       {error && <p role="alert" className="text-[var(--neg)]">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={keep} disabled={otherBooks} className="btn-primary min-h-11 px-4 disabled:opacity-50">{page('offerKeep')}</button>
-        <button type="button" onClick={() => setDismissed(true)} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold">{page('offerNotNow')}</button>
+        <button type="button" onClick={keep} disabled={otherBooks} className="btn-primary">{page('offerKeep')}</button>
+        <button type="button" onClick={() => setDismissed(true)} className="btn-tonal">{page('offerNotNow')}</button>
       </div>
     </div>
   );
