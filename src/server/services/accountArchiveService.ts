@@ -21,7 +21,7 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import type { Firestore, Transaction } from '../db/firestore';
 import type { Runner } from '../db/pg/sql';
 import { backupHmacSecret, exportWorkspaceBackup, isStoredFile, NOT_IN_BACKUP, restoreWorkspaceBackup, type RestoreResult } from './workspaceRestoreService';
-import { clearMessages, exportChats, exportMessages, importChats, importMessages, readMemorySettings, saveMemorySettings } from './conversationStore';
+import { clearMessages, clearMessagesInTransaction, exportChats, exportMessages, importChats, importMessages, readKeepChats, readMemorySettings, saveKeepChats, saveKeepChatsInTransaction, saveMemorySettings } from './conversationStore';
 
 export const ARCHIVE_KIND = 'ledgerflow-account-archive';
 export const ARCHIVE_VERSION = 1;
@@ -74,7 +74,7 @@ interface ArchivedWorkspace {
   backup: Record<string, unknown>;
   /** document id → the stored file (data URI or URL), each matching the backup's fileSha256 */
   files: Record<string, string>;
-  floMemory?: { settings: unknown; chats?: Array<{ id: string; title: string; createdAt: string; updatedAt: string }>; messages: Array<{ seq: number; role: 'user' | 'assistant'; content: string; createdAt: string; chatId?: string }> };
+  floMemory?: { settings: unknown; keepChats?: boolean; chats?: Array<{ id: string; title: string; createdAt: string; updatedAt: string }>; messages: Array<{ seq: number; role: 'user' | 'assistant'; content: string; createdAt: string; chatId?: string }> };
   /** Over the import upload limit (IMPORT_LIMIT_BYTES): exported, but the screen warns it cannot be imported in one piece. */
   tooLargeToImport?: boolean;
   signature?: string;
@@ -118,7 +118,7 @@ export async function exportAccountArchive(db: Firestore, pool: Runner | undefin
     // a file changed or deleted between the backup and this read is never silently left out (Codex #1072)
     const missing = [...listed.keys()].filter(fileId => !(fileId in files));
     if (missing.length) throw new ArchiveError(409, `${missing.length} attached file(s) changed while the archive was being made; nothing was downloaded. Try again.`);
-    const floMemory = pool ? { settings: await readMemorySettings(pool, id, uid), chats: await exportChats(pool, id, uid), messages: await exportMessages(pool, id, uid) } : undefined;
+    const floMemory = pool ? { settings: await readMemorySettings(pool, id, uid), keepChats: await readKeepChats(pool, id, uid), chats: await exportChats(pool, id, uid), messages: await exportMessages(pool, id, uid) } : undefined;
     const part: ArchivedWorkspace = { id, name: String(data.name || id), backup, files, ...(floMemory ? { floMemory } : {}) };
     // measured in UTF-8 bytes as the request carries it, with room for the signature, templates and envelope (CodeRabbit #1072)
     if (Buffer.byteLength(JSON.stringify(part), 'utf8') + IMPORT_ENVELOPE_BYTES > IMPORT_LIMIT_BYTES) part.tooLargeToImport = true;
@@ -317,7 +317,12 @@ export async function importAccountArchive(db: Firestore, pool: Runner | undefin
       const settings = ws.floMemory.settings as Parameters<typeof saveMemorySettings>[3];
       if (isRecord(settings)) await saveMemorySettings(pool, target, user.uid, settings);
       // the archive's messages replace what this person has saved in the target, so importing twice never doubles them
-      await clearMessages(pool, target, user.uid);
+      if (tx) await clearMessagesInTransaction(pool, target, user.uid);
+      else await clearMessages(pool, target, user.uid);
+      // the keeping switch comes back too; an old archive without it means keeping is on
+      const keepChats = ws.floMemory.keepChats !== false;
+      if (tx) await saveKeepChatsInTransaction(pool, target, user.uid, keepChats);
+      else await saveKeepChats(pool, target, user.uid, keepChats);
       const msgs = [...ws.floMemory.messages].sort((a, b) => a.seq - b.seq);
       const chats = ws.floMemory.chats ?? (msgs.length ? [{ id: 'legacy', title: '', createdAt: msgs[0].createdAt, updatedAt: msgs[msgs.length - 1].createdAt }] : []);
       await importChats(pool, target, user.uid, chats);

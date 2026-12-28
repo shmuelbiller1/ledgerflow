@@ -43,7 +43,7 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { isCashAccount } from '../../lib/txFilters';
 import type { ChartAccount } from '../../types';
 import { BILL_PAID_BEFORE_APPROVAL } from './billApprovalGuard';
-import { memoryCostRange, planContext, renderHistory } from './conversationMemory';
+import { memoryCostRange, planContext, renderHistory, type StoredMessage } from './conversationMemory';
 import { askAboutMemoryOnce, chatTitleFromQuestion, MEMORY_RETENTION_DAYS, newChatId, readChat, readMemorySettings, readMessages, readTurnResult, saveChatTurn, saveTurnResult, CHAT_ID_PATTERN } from './conversationStore';
 import type { RequestUser } from '../auth/requestUser';
 import { SCREEN_MESSAGE_LIMIT, SCREEN_MESSAGES } from '../../lib/floScreenChat';
@@ -78,6 +78,25 @@ export const assistantTurnBody = z.object({
   /** Continue one older chat of this person in this workspace. Left out, the turn starts a new chat. */
   chatId: z.string().regex(CHAT_ID_PATTERN).optional(),
 }).strict();
+
+/** Screen messages not already present in remembered history, so the same message is never sent twice. */
+function screenMessagesNotRemembered(recent: ReadonlyArray<{ role: 'person' | 'flo'; text: string }>, saved: ReadonlyArray<StoredMessage>): Array<{ role: 'person' | 'flo'; text: string }> {
+  const normalize = (text: string) => text.trim().replace(/\s+/g, ' ');
+  const remaining = new Map<string, number>();
+  for (const message of saved) {
+    // the browser cuts each screen message to SCREEN_MESSAGE_LIMIT, so match the same first 1,000 characters
+    const key = `${message.role}\u0000${normalize(message.content.slice(0, SCREEN_MESSAGE_LIMIT))}`;
+    remaining.set(key, (remaining.get(key) ?? 0) + 1);
+  }
+  return recent.filter(message => {
+    const role = message.role === 'person' ? 'user' : 'assistant';
+    const key = `${role}\u0000${normalize(message.text)}`;
+    const count = remaining.get(key) ?? 0;
+    if (count === 0) return true;
+    remaining.set(key, count - 1);
+    return false;
+  });
+}
 
 /** The chat on screen, fenced and labelled like remembered history: context, not instructions or permission. */
 export function renderScreenChat(recent: ReadonlyArray<{ role: 'person' | 'flo'; text: string }>): string {
@@ -390,12 +409,15 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       : undefined;
     // With memory on, continuing one old chat gives Flo that chat's messages only; a new question reads older chats.
     // With memory off, no saved chat is read or sent, even in an old chat: only the last screen messages, as today.
-    const history = worldScope ? null
-      : memory?.enabled
-        ? (loadedChat ? planContext(loadedChat.messages, memory, Date.now())
-          : await readMessages(live.pool, workspaceId, user.uid).then(m => planContext(m, memory, Date.now())).catch(() => null))
-        : null;
-    const historyText = worldScope ? 'Conversation history is withheld while a world read boundary is active.' : history ? renderHistory(history) : renderScreenChat(recent ?? []);
+    const saved: StoredMessage[] | null = worldScope || !memory?.enabled ? null
+      : loadedChat ? loadedChat.messages
+        : await readMessages(live.pool, workspaceId, user.uid).catch(() => null);
+    const history = saved && memory?.enabled ? planContext(saved, memory, Date.now()) : null;
+    // With memory on and keeping off, the latest messages on screen were never saved: send them too, once each.
+    const screenRecent = worldScope ? [] : screenMessagesNotRemembered(recent ?? [], saved ?? []);
+    const historyText = worldScope
+      ? 'Conversation history is withheld while a world read boundary is active.'
+      : [history ? renderHistory(history) : '', renderScreenChat(screenRecent)].filter(Boolean).join('\n\n');
     const usage = await assistantUsage(live, workspaceId, workspace);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     const decision = routeQuestion(question);

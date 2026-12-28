@@ -9,6 +9,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import type { Runner } from '../db/pg/sql';
+import { retentionFor } from '../../lib/retentionPolicy';
 import { DEFAULT_MEMORY_SETTINGS, redactSecrets, type MemoryRole, type MemorySettings, type StoredMessage } from './conversationMemory';
 
 export const MEMORY_RETENTION_DAYS = 365;
@@ -50,6 +51,19 @@ async function withPoolChatLock<T>(db: Runner, workspaceId: string, userId: stri
   } finally {
     client.release?.();
   }
+}
+
+/** Legal hold pauses automatic pruning, including chat retention, until the hold is lifted. */
+async function workspaceOnLegalHold(db: Runner, workspaceId: string): Promise<boolean> {
+  const { rows } = await db.query<{ data: { retention?: { legalHold?: boolean } | null } | null }>(
+    'select data from public.workspaces where id = $1', [workspaceId]);
+  return retentionFor(rows[0]?.data).legalHold;
+}
+
+async function heldWorkspaceIds(db: Runner): Promise<string[]> {
+  const { rows } = await db.query<{ id: string; data: { retention?: { legalHold?: boolean } | null } | null }>(
+    'select id, data from public.workspaces');
+  return rows.filter(row => retentionFor(row.data).legalHold).map(row => row.id);
 }
 
 const isMissingRelation = (err: unknown) => (err as { code?: string }).code === '42P01';
@@ -251,6 +265,7 @@ export async function importMessages(db: Runner, workspaceId: string, userId: st
 
 /** Removes this person's messages and empty/old chats older than the retention limit; run before every read. */
 async function applyRetention(db: Runner, workspaceId: string, userId: string): Promise<void> {
+  if (await workspaceOnLegalHold(db, workspaceId)) return;
   await withPoolChatLock(db, workspaceId, userId, async runner => {
     await runner.query(`delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2
       and created_at < now() - make_interval(days => $3)`,
@@ -422,19 +437,21 @@ export async function forgetWorkspace(db: Runner, workspaceId: string): Promise<
 export async function pruneExpiredConversations(db: Runner, now = new Date()): Promise<{ messages: number; chats: number }> {
   const cutoff = new Date(now.getTime() - MEMORY_RETENTION_DAYS * 86_400_000).toISOString();
   const deletedCutoff = new Date(now.getTime() - DELETED_CHAT_RETENTION_HOURS * 3_600_000).toISOString();
-  const messages = await db.query('delete from assistant."conversationMessages" where created_at < $1', [cutoff]);
+  const held = await heldWorkspaceIds(db);
+  const messages = await db.query('delete from assistant."conversationMessages" where created_at < $1 and not (workspace_id = any($2::text[]))', [cutoff, held]);
   let messageCount = messages.rowCount ?? 0;
   let chats = 0;
   try {
     const gone = await db.query<{ chats: number; messages: number }>(`with oldchats as (
         delete from assistant."conversationChats"
-        where (deleted_at is null and updated_at < $1) or (deleted_at is not null and deleted_at < $2)
+        where ((deleted_at is null and updated_at < $1) or (deleted_at is not null and deleted_at < $2))
+          and not (workspace_id = any($3::text[]))
         returning workspace_id, user_id, chat_id
       ), gone as (
         delete from assistant."conversationMessages" m using oldchats c
         where m.workspace_id = c.workspace_id and m.user_id = c.user_id and m.chat_id = c.chat_id returning 1
       )
-      select (select count(*) from oldchats)::int as chats, (select count(*) from gone)::int as messages`, [cutoff, deletedCutoff]);
+      select (select count(*) from oldchats)::int as chats, (select count(*) from gone)::int as messages`, [cutoff, deletedCutoff, held]);
     chats = Number(gone.rows[0]?.chats ?? 0);
     messageCount += Number(gone.rows[0]?.messages ?? 0);
   } catch (err) {

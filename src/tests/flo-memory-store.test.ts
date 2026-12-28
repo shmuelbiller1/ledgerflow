@@ -302,6 +302,32 @@ test('account and book deletion still finish before the chat table exists', asyn
   assert.ok(statements.some(sql => sql.includes('delete from assistant."memorySettings" where workspace_id = $1')));
 });
 
+test('legal hold pauses chat retention in the daily sweep and on list open, but a person’s own delete stays deleted', { skip: !url }, async t => {
+  const pool = new pg.Pool({ connectionString: url, max: 10 });
+  const ws = `ws_chat_hold_${Date.now()}`;
+  t.after(async () => { await forgetWorkspace(pool, ws); await pool.query('delete from public.workspaces where id = $1', [ws]); await pool.end(); });
+  await pool.query('insert into public.workspaces (id, data) values ($1, $2::jsonb)',
+    [ws, JSON.stringify({ id: ws, name: 'Held books', retention: { legalHold: true } })]);
+
+  await saveChatTurn(pool, ws, 'u1', { chatId: 'held-old', createChat: true, title: 'Held old', messages: [{ role: 'user', content: 'kept' }] });
+  await pool.query(`update assistant."conversationChats" set updated_at = now() - interval '400 days' where workspace_id = $1 and user_id = 'u1' and chat_id = 'held-old'`, [ws]);
+  await pool.query(`update assistant."conversationMessages" set created_at = now() - interval '400 days' where workspace_id = $1 and user_id = 'u1' and chat_id = 'held-old'`, [ws]);
+
+  await pruneExpiredConversations(pool, new Date());
+  assert.equal((await readChat(pool, ws, 'u1', 'held-old'))?.messages.length, 1, 'the daily sweep keeps chats of books on legal hold');
+  assert.deepEqual((await listChats(pool, ws, 'u1')).map(c => c.id), ['held-old'], 'opening the list also keeps them');
+
+  assert.equal((await deleteChat(pool, ws, 'u1', 'held-old')).found, true, 'a person may still delete their own chat');
+  assert.equal(await readChat(pool, ws, 'u1', 'held-old'), null, 'what they delete stays deleted');
+  assert.deepEqual((await listChats(pool, ws, 'u1')).map(c => c.id), []);
+
+  await saveChatTurn(pool, ws, 'u1', { chatId: 'old-after', createChat: true, title: 'Old after', messages: [{ role: 'user', content: 'old again' }] });
+  await pool.query(`update assistant."conversationChats" set updated_at = now() - interval '400 days' where workspace_id = $1 and user_id = 'u1' and chat_id = 'old-after'`, [ws]);
+  await pool.query(`update assistant."conversationMessages" set created_at = now() - interval '400 days' where workspace_id = $1 and user_id = 'u1' and chat_id = 'old-after'`, [ws]);
+  await pool.query(`update public.workspaces set data = jsonb_set(data, '{retention,legalHold}', 'false'::jsonb) where id = $1`, [ws]);
+  assert.deepEqual((await listChats(pool, ws, 'u1')).map(c => c.id), [], 'once the hold is lifted, opening the list prunes old chats again');
+});
+
 test('chat search treats typed % and _ as literal characters, not wildcards', { skip: !url }, async t => {
   const pool = new pg.Pool({ connectionString: url, max: 10 });
   const ws = `ws_chat_search_${Date.now()}`;
