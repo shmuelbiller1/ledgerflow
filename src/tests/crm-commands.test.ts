@@ -564,3 +564,20 @@ test('a stage move that would put back a colleague\'s newer one is refused; with
   assert.equal((db.read(`deals/${id}`) as Row).stage, 'won');
   ok(await run(db, crmDealStageCommand, { dealId: id, stage: 'qualified', opened: db.read(`deals/${id}`) as Row }), 'from the newest copy');
 });
+
+test('stage and details in one change: all is saved or nothing, with the closing details', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const id = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Office refit', expectedAmountCents: 1000, expectedCloseDate: '2027-01-10', stage: 'new', labels: {} } }), 'create deal').deal.id;
+  const opened = { ...db.read(`deals/${id}`), updatedAt: '2026-01-01T00:00:00.000Z' };
+  ok(await run(db, crmDealUpdateCommand, { id, data: { title: 'A colleague renamed it' } }), 'colleague');
+  refused(await run(db, crmDealUpdateCommand, { id, opened, data: { title: 'Mine', stage: 'won' } }), 409, 'CONFLICT', 'the title changed meanwhile');
+  assert.equal((db.read(`deals/${id}`) as Row).stage, 'new', 'the stage was not moved either');
+  refused(await run(db, crmDealUpdateCommand, { id, data: { stage: 'lost' } }), 400, 'INVALID_INPUT', 'lost needs a reason');
+  refused(await run(db, crmDealUpdateCommand, { id, data: { lostReason: 'Price' } }), 400, 'INVALID_INPUT', 'a reason needs its stage');
+  const lost = ok(await run(db, crmDealUpdateCommand, { id, data: { title: 'Mine', stage: 'lost', lostReason: 'Price' } }), 'lost').deal;
+  assert.ok(lost.closedAt);
+  assert.deepEqual([lost.title, lost.stage, lost.lostReason], ['Mine', 'lost', 'Price']);
+  const back = ok(await run(db, crmDealUpdateCommand, { id, data: { stage: 'qualified' } }), 'open again').deal;
+  assert.deepEqual([back.closedAt, back.lostReason], [undefined, undefined]);
+});

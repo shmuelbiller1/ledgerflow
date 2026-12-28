@@ -5,6 +5,7 @@
   "amount": "Expected amount",
   "amountInvalid": "Use a whole amount of money, zero or more.",
   "back": "Back",
+  "boardPartial": "Only {count} deals are loaded here, so these totals are not complete. The Forecast counts all deals.",
   "cancel": "Cancel",
   "closeDate": "Expected close date",
   "company": "Company",

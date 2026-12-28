@@ -40,6 +40,8 @@ const dealUpdateData = {
   expectedCloseDate: dayShape.optional(),
   ownerUid: recordId.optional(),
   labels: labelsShape.optional(),
+  stage: z.string().trim().min(1).max(40).optional(),
+  lostReason: z.string().trim().max(500).optional(),
   metadata: optionalDict,
 };
 export const crmDealUpdateInput = z.object({ id: recordId, data: z.object(dealUpdateData).strict(), opened: optionalDict }).strict();
@@ -56,6 +58,23 @@ async function checkedLabels(ctx: Pick<CommandContext, 'db' | 'workspaceId'>, tx
 
 function scopedOrRefuse(ctx: Pick<CommandContext, 'db'>, workspace: Record<string, unknown>, labels: Record<string, string>): void {
   if (!dealInScope({ labels }, dealScope(ctx, workspace))) notFound('deal');
+}
+
+/** The fields a move to a stage writes: when and by whom a deal was closed, and why it was lost. */
+function stagePatch(ctx: Pick<CommandContext, 'actor'>, workspace: Record<string, unknown>, stage: string, reason: string | undefined, now: string) {
+  if (!stageAllowed(stage, stagesOf(workspace))) refuse(`"${stage}" is not an open stage of this workspace.`, 400, 'INVALID_INPUT');
+  const lostReason = optionalText(reason);
+  if (stage === 'lost' && !lostReason) refuse('Say why the deal was lost.', 400, 'INVALID_INPUT');
+  const closed = isClosedStage(stage);
+  return { stage, closedAt: closed ? now : null, closedBy: closed ? ctx.actor : null, lostReason: stage === 'lost' ? lostReason : null };
+}
+
+/** The deal after a change, without the closing details that the change took away. */
+function movedDeal(current: Deal, patch: Record<string, unknown>): Deal {
+  const deal = { ...current, ...patch } as unknown as Deal;
+  if (patch.lostReason === null) delete deal.lostReason;
+  if (patch.closedAt === null) { delete deal.closedAt; delete deal.closedBy; }
+  return deal;
 }
 
 export const crmDealCreateCommand: CommandDefinition<typeof crmDealCreateInput, DealResult> = {
@@ -153,8 +172,11 @@ export const crmDealUpdateCommand: CommandDefinition<typeof crmDealUpdateInput, 
     if (data.leadId !== undefined) patch.leadId = data.leadId || null;
     if (data.customerId !== undefined) patch.customerId = data.customerId || null;
     const now = new Date().toISOString();
-    tx.update(ctx.db.collection('deals').doc(input.id), { ...patch, updatedAt: now });
-    return { deal: { ...current, ...patch, updatedAt: now } as Deal };
+    if (data.lostReason !== undefined && data.stage === undefined) refuse('Send the stage "lost" together with the reason.', 400, 'INVALID_INPUT');
+    if (data.stage !== undefined) Object.assign(patch, stagePatch(ctx, workspace, data.stage, data.lostReason, now));
+    patch.updatedAt = now;
+    tx.update(ctx.db.collection('deals').doc(input.id), patch);
+    return { deal: movedDeal(current, patch) };
   },
   async preview(ctx, input) {
     const snapshot = await ctx.db.collection('deals').doc(input.id).get();
@@ -162,13 +184,14 @@ export const crmDealUpdateCommand: CommandDefinition<typeof crmDealUpdateInput, 
     const title = snapshot.exists && data && data.workspaceId === ctx.workspaceId ? String(data.title || input.id) : input.id;
     return { title: `Change deal ${title}`, lines: [Object.keys(input.data).join(', ') || 'No changes'] };
   },
-  audit(_input, result) {
+  audit(input, result) {
+    if (input.data.stage !== undefined) return { action: 'CRM_DEAL_STAGE_CHANGED', entityType: 'deals', entityId: result.deal.id, description: `Moved deal "${result.deal.title}" to ${result.deal.stage}` };
     return { action: 'CRM_DEAL_UPDATED', entityType: 'deals', entityId: result.deal.id, description: `Changed deal "${result.deal.title}"` };
   },
   inverse() { return null; },
   risk: 'normal',
   describe: {
-    sentence: 'Change the expected money, close date, owner, links or labels of a deal; do not use this command to move its stage or post income.',
+    sentence: 'Change the expected money, close date, owner, links or labels of a deal, with its stage when both change together; do not use this command to post income.',
     example: { id: 'deal_123', data: { expectedAmountCents: 300000, expectedCloseDate: '2027-02-15' } },
     refusals: [
       { code: 'NOT_FOUND', when: 'The deal is missing, in another workspace, or hidden by the company scope.', next: 'Reload the deals and choose one you may see.' },
@@ -186,27 +209,12 @@ export const crmDealStageCommand: CommandDefinition<typeof crmDealStageInput, De
   async handler(ctx: CommandContext, tx, input) {
     const workspace = await workspaceOf(ctx, tx);
     const current = await scopedDeal(ctx, tx, input.dealId, dealScope(ctx, workspace));
-    const stages = stagesOf(workspace);
-    if (!stageAllowed(input.stage, stages)) refuse(`"${input.stage}" is not an open stage of this workspace.`, 400, 'INVALID_INPUT');
-    const lostReason = optionalText(input.lostReason);
-    if (input.stage === 'lost' && !lostReason) refuse('Say why the deal was lost.', 400, 'INVALID_INPUT');
-    refuseIfChangedSinceOpened(input.opened, current as unknown as Record<string, unknown>, { stage: input.stage, ...(lostReason ? { lostReason } : {}) });
     const now = new Date().toISOString();
-    const patch: Record<string, unknown> = { stage: input.stage, updatedAt: now };
-    if (isClosedStage(input.stage)) {
-      patch.closedAt = now;
-      patch.closedBy = ctx.actor;
-    } else {
-      patch.closedAt = null;
-      patch.closedBy = null;
-    }
-    if (input.stage === 'lost') patch.lostReason = lostReason;
-    else patch.lostReason = null;
+    const { lostReason, ...moved } = stagePatch(ctx, workspace, input.stage, input.lostReason, now);
+    refuseIfChangedSinceOpened(input.opened, current as unknown as Record<string, unknown>, { stage: input.stage, ...(lostReason ? { lostReason } : {}) });
+    const patch: Record<string, unknown> = { ...moved, lostReason, updatedAt: now };
     tx.update(ctx.db.collection('deals').doc(input.dealId), patch);
-    const deal = { ...current, ...patch, updatedAt: now } as unknown as Deal;
-    if (patch.lostReason === null) delete deal.lostReason;
-    if (patch.closedAt === null) { delete deal.closedAt; delete deal.closedBy; }
-    return { deal };
+    return { deal: movedDeal(current, patch) };
   },
   async preview(_ctx, input) {
     return { title: `Move deal ${input.dealId} to ${input.stage}`, lines: [input.lostReason ? `Reason: ${input.lostReason}` : 'Winning or losing posts nothing to the ledger.'] };

@@ -3283,5 +3283,6 @@
   "crm.chooseMember": "יש לבחור אדם שהוא חבר בסביבת העבודה הזו",
   "crm.notesFieldsUnknown": "הפקודה הזו לא משנה את שדות המטא-דאטה האלה: {unknown}. יש להשתמש בפאנל ההערות עבור הערות",
   "crm.notesMetadataList": "מטא-דאטה של הערות חייבת להיות רשימה",
-  "crm.customerMaybeMatch": "לקוח {why}: {name} ({id}). יש לבחור את הלקוח הזה או ליצור לקוח חדש"
+  "crm.customerMaybeMatch": "לקוח {why}: {name} ({id}). יש לבחור את הלקוח הזה או ליצור לקוח חדש",
+  "crm.reasonNeedsStage": "שולחים את השלב \"lost\" יחד עם הסיבה"
 }

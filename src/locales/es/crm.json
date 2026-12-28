@@ -5,6 +5,7 @@
   "amount": "Importe esperado",
   "amountInvalid": "Usa un importe entero, cero o más.",
   "back": "Volver",
+  "boardPartial": "Aquí solo hay {count} oportunidades cargadas, así que estos totales no están completos. La previsión cuenta todas.",
   "cancel": "Cancelar",
   "closeDate": "Fecha de cierre esperada",
   "company": "Empresa",

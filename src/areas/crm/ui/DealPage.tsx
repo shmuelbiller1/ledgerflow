@@ -97,14 +97,13 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     try {
       const labels = Object.fromEntries(Object.entries(form.labels).filter(([, value]) => Boolean(value)));
       const changed = changedFields(form, deal);
-      // the stage goes first: when a colleague moved the deal meanwhile, that is refused and nothing at all is saved
-      if (changed.includes('stage') || changed.includes('lostReason')) {
-        await runNamedCommand('crm.dealstage', { dealId: deal.id, stage: form.stage, opened: opened ?? deal, ...(form.stage === 'lost' ? { lostReason: form.lostReason.trim() } : {}) }, { workspaceId });
-      }
+      const moved = changed.includes('stage') || changed.includes('lostReason');
       // `opened` carries the copy the screen showed, so a colleague's newer change is not put back unseen.
       await runNamedCommand('crm.dealupdate', { id: deal.id, opened: opened ?? deal, data: {
         title, expectedAmountCents: cents, expectedCloseDate: form.closeDate, ownerUid: form.ownerUid,
         leadId: form.leadId || null, customerId: form.customerId || null, labels,
+        // the stage goes in the same save: all of it is written, or nothing
+        ...(moved ? { stage: form.stage, ...(form.stage === 'lost' ? { lostReason: form.lostReason.trim() } : {}) } : {}),
       } }, { workspaceId });
       toast.success(t('dealSaved'));
       await load();

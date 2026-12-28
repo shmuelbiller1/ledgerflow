@@ -16,6 +16,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "expectedCloseDate": COMMAND_SCHEMA_PARTS.part133,
         "ownerUid": COMMAND_SCHEMA_PARTS.part112,
         "labels": COMMAND_SCHEMA_PARTS.part_9daffa0f5a38f96420906638f5c282954a9477eefcc1035de024d8799cbbfffb,
+        "stage": COMMAND_SCHEMA_PARTS.part103,
+        "lostReason": COMMAND_SCHEMA_PARTS.part68,
         "metadata": COMMAND_SCHEMA_PARTS.part169
       },
       "additionalProperties": false

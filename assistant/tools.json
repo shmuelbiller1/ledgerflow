@@ -3901,7 +3901,7 @@
     },
     {
       "name": "propose_crm_dealupdate",
-      "description": "Propose crm.dealupdate for review; never apply it to the live books. Change the expected money, close date, owner, links or labels of a deal; do not use this command to move its stage or post income.\nExample input: {\"id\":\"deal_123\",\"data\":{\"expectedAmountCents\":300000,\"expectedCloseDate\":\"2027-02-15\"}}\nNOT_FOUND: The deal is missing, in another workspace, or hidden by the company scope. Reload the deals and choose one you may see.\nCONFLICT: A colleague changed the deal after the copy the caller opened. Reload the deal and review the change before saving again.\nINVALID_INPUT: A field is one this command does not own, the amount is not whole minor units, or a label is not active. Send only deal details allowed here, with active labels.",
+      "description": "Propose crm.dealupdate for review; never apply it to the live books. Change the expected money, close date, owner, links or labels of a deal, with its stage when both change together; do not use this command to post income.\nExample input: {\"id\":\"deal_123\",\"data\":{\"expectedAmountCents\":300000,\"expectedCloseDate\":\"2027-02-15\"}}\nNOT_FOUND: The deal is missing, in another workspace, or hidden by the company scope. Reload the deals and choose one you may see.\nCONFLICT: A colleague changed the deal after the copy the caller opened. Reload the deal and review the change before saving again.\nINVALID_INPUT: A field is one this command does not own, the amount is not whole minor units, or a label is not active. Send only deal details allowed here, with active labels.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -3970,6 +3970,15 @@
                   "minLength": 1,
                   "maxLength": 200
                 }
+              },
+              "stage": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "lostReason": {
+                "type": "string",
+                "maxLength": 500
               },
               "metadata": {
                 "type": "object",

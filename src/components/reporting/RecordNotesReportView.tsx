@@ -6,6 +6,8 @@
  * so in plain words.
  */
 import { RowTable } from '../ui/RowTable';
+import { toast } from 'sonner';
+import { runNamedCommand } from '../../lib/commandByName';
 import { useKeptState } from '../../hooks/useKeptState';
 import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -102,6 +104,12 @@ export default function RecordNotesReportView() {
   const counts = noteCountsByType(allNotes);
   const ofType = catalog.filter(row => row.entityType === type).sort((a, b) => a.name.localeCompare(b.name));
   const selected = ofType.find(row => row.entityId === selectedId) || ofType[0];
+  /** Leads and deals are changed only by their own commands. */
+  const saveCrmNotes = async (metadata: Record<string, unknown>) => {
+    if (!selected || !workspaceId) return false;
+    try { await runNamedCommand(selected.entityType === 'lead' ? 'crm.leadupdate' : 'crm.dealupdate', { id: selected.entityId, data: { metadata } }, { workspaceId }); return true; }
+    catch (error) { toast.error(error instanceof Error ? error.message : String(error)); return false; }
+  };
   const partial = Object.keys(NOTE_COLLECTIONS).some((t) => {
     const key = NOTE_COLLECTIONS[t as NoteableType] === 'inventory' ? 'inventory' : NOTE_COLLECTIONS[t as NoteableType];
     return Boolean(isCollectionCapped(truncated, key) || failed[key]);
@@ -207,7 +215,8 @@ export default function RecordNotesReportView() {
         <div className="border border-[var(--line)] rounded p-3 max-w-3xl">
           <RecordNotesPanel key={`${selected.entityType}:${selected.entityId}`}
             entityType={selected.entityType} entityId={selected.entityId} entityName={selected.name}
-            metadata={selected.metadata} canEdit={canEdit} />
+            metadata={selected.metadata} canEdit={canEdit}
+            onSaveNotes={selected.entityType === 'lead' || selected.entityType === 'deal' ? saveCrmNotes : undefined} />
         </div>
       )}
     </section>

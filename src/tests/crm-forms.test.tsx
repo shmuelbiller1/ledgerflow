@@ -7,6 +7,7 @@ import CrmLeadForm from '../areas/crm/ui/CrmLeadForm';
 import CrmDealForm from '../areas/crm/ui/CrmDealForm';
 import DealPage from '../areas/crm/ui/DealPage';
 import RecordNotesReportView from '../components/reporting/RecordNotesReportView';
+import CrmToday from '../areas/crm/ui/CrmToday';
 import CrmForecastView from '../areas/crm/ui/CrmForecastView';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -81,9 +82,9 @@ test('a new deal starts in the currency of its customer; an amount already typed
 
 const dealRow = (id: string, more = {}) => ({ id, workspaceId: 'component-workspace', uid: 'test-user', title: `Deal ${id}`, expectedAmountCents: 100, currency: 'USD', expectedCloseDate: '2027-01-31', stage: 'new', ownerUid: 'test-user', labels: {}, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', ...more });
 
-test('the deal page moves the stage first, with the copy it opened, and sends nothing more when that is refused', async () => {
+test('the deal page saves the stage and the details as one change, with the copy it opened; refused, what was typed stays', async () => {
   setComponentWorkspace('owner', 'USD');
-  const sent: Array<{ name: string; body: { input: { opened?: { stage?: string } } } }> = [];
+  const sent: Array<{ name: string; body: { input: { opened?: { stage?: string }; data: { stage?: string; title?: string } } } }> = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (!url.includes('/commands/')) return answer({ status: 'success', deal: dealRow('a'), estimates: [], invoices: [] });
@@ -96,7 +97,8 @@ test('the deal page moves the stage first, with the copy it opened, and sends no
   fireEvent.change(screen.getByLabelText('Stage'), { target: { value: 'qualified' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => assert.match(document.body.textContent!, /Somebody changed this/));
-  assert.deepEqual(sent.map(call => call.name), ['crm.dealstage']);
+  assert.deepEqual(sent.map(call => call.name), ['crm.dealupdate']);
+  assert.deepEqual([sent[0].body.input.data.stage, sent[0].body.input.data.title], ['qualified', 'Renamed']);
   assert.equal(sent[0].body.input.opened?.stage, 'new');
   assert.equal((screen.getByLabelText('Title') as HTMLInputElement).value, 'Renamed');
 });
@@ -114,4 +116,28 @@ test('the notes report lists the notes of leads and deals', () => {
   fireEvent.change(screen.getByLabelText('Record kind'), { target: { value: 'deal' } });
   assert.match(document.body.textContent!, /Wants blue tiles/);
   assert.ok(screen.getByRole('option', { name: 'Deal a' }));
+});
+
+test('a note added to a deal from the notes report is saved by the command of deals', async () => {
+  setComponentWorkspace('owner', 'USD');
+  useLedgerStore.setState({ deals: [dealRow('a')] } as never);
+  const sent: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => { sent.push(String(input).split('/commands/')[1] ?? ''); return answer({ status: 'success', deal: dealRow('a') }); }) as typeof fetch;
+  render(<RecordNotesReportView />);
+  fireEvent.change(screen.getByLabelText('Record kind'), { target: { value: 'deal' } });
+  fireEvent.change(document.querySelector('textarea')!, { target: { value: 'Prefers mornings' } });
+  fireEvent.click(screen.getByRole('button', { name: /^(Add|Save) note/ }));
+  await waitFor(() => assert.ok(sent.includes('crm.dealupdate')));
+});
+
+test('a viewer ticks off a follow-up of their own, and not one of somebody else', async () => {
+  setComponentWorkspace('viewer', 'USD');
+  const task = (id: string, assignee: string) => ({ id, title: `Call ${id}`, assignee, createdBy: 'another-owner', due: '2026-01-01', status: 'open', record: { type: 'deal', id: 'a', label: 'Deal a' } });
+  globalThis.fetch = (async () => answer({ status: 'success', tasks: [task('mine', 'test-user'), task('theirs', 'u2')], people: [] })) as typeof fetch;
+  render(<CrmToday workspaceId="component-workspace" deals={[]} leads={[]} canWrite={false} onOpenDeal={() => {}} onOpenLead={() => {}} />);
+  await waitFor(() => assert.ok(screen.getByText('Call mine')));
+  fireEvent.click(screen.getByRole('button', { name: 'Everyone' }));
+  const box = (name: RegExp) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
+  assert.equal(box(/Call mine/).disabled, false);
+  assert.equal(box(/Call theirs/).disabled, true);
 });

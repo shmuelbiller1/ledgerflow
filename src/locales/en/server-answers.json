@@ -3283,5 +3283,6 @@
   "crm.chooseMember": "Choose a person who is a member of this workspace",
   "crm.notesFieldsUnknown": "This command does not change these metadata fields: {unknown}. Use the notes panel for notes",
   "crm.notesMetadataList": "Notes metadata must be a list",
-  "crm.customerMaybeMatch": "A customer {why}: {name} ({id}). Choose that customer or make a new one"
+  "crm.customerMaybeMatch": "A customer {why}: {name} ({id}). Choose that customer or make a new one",
+  "crm.reasonNeedsStage": "Send the stage \"lost\" together with the reason"
 }

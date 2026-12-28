@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
 import { formatDate, getLocalDateISO } from '../../../lib/utils';
+import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { crmWords } from '../../../locales/areas/crm';
 import { useArea } from '../../../locales/useArea';
@@ -17,6 +18,9 @@ export default function CrmToday({ workspaceId, deals, leads, canWrite, onOpenDe
 }) {
   const t = useArea(crmWords);
   const uid = String(useAuthStore(s => s.user?.uid) || '');
+  const role = useCurrentRole();
+  // who may tick a task off: the same people as on the Tasks page, a viewer with a task of their own too
+  const mayTick = (task: Task) => role === 'owner' || task.assignee === uid || task.createdBy === uid;
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [failed, setFailed] = useState('');
@@ -106,7 +110,7 @@ export default function CrmToday({ workspaceId, deals, leads, canWrite, onOpenDe
         <ul className="rounded-xl border border-[var(--line)] bg-[var(--surface)] divide-y divide-[var(--line)]">
           {shown.map(task => (
             <li key={task.id} className="p-3 flex flex-wrap items-start gap-3">
-              <input type="checkbox" checked={false} disabled={!canWrite} aria-label={`${t('tickDone')}: ${task.title}`} onChange={() => void tick(task)} className="mt-1" />
+              <input type="checkbox" checked={false} disabled={!mayTick(task)} aria-label={`${t('tickDone')}: ${task.title}`} onChange={() => void tick(task)} className="mt-1" />
               <div className="flex-1 min-w-0 space-y-1">
                 <p className="font-semibold text-[var(--text)]"><bdi>{task.title}</bdi></p>
                 <p className="text-xs text-[var(--muted)]">{task.due ? formatDate(task.due) : ''} · {nameOf(task.assignee)}</p>

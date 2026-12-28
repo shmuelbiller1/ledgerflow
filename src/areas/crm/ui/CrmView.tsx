@@ -49,6 +49,7 @@ export default function CrmView() {
   const invoices = useLedgerStore(s => s.invoices);
   const estimates = useLedgerStore(s => s.estimates);
   const nodes = useLedgerStore(s => s.dimensionNodes);
+  const dealsCut = useLedgerStore(s => s.truncatedCollections.deals === true);
   const cut = useLedgerStore(s => s.truncatedCollections.invoices === true || s.truncatedCollections.estimates === true);
   const { loading } = useLedgerCollections('leads', 'deals', 'customers', 'estimates', 'invoices');
   const focus = useUIStore(s => s.focusRecord);
@@ -161,6 +162,7 @@ export default function CrmView() {
         {tab === 'board' && !loading && (
           <div className="space-y-2">
             <p role="status" aria-live="polite" className="sr-only">{live}</p>
+            {dealsCut && <p role="note" className="text-sm text-[var(--muted)]">{t('boardPartial', { count: deals.length })}</p>}
             {scoped.length === 0 && <EmptyState title={t('emptyDeals')} description={t('subtitle')} />}
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {stages.map(stage => {
