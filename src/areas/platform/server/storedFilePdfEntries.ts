@@ -122,8 +122,19 @@ export function pdfChunkHasNonEmptyFields(chunk: string, rawText: string, defini
   return false;
 }
 
+/** Too many nested PDF values to read safely. */
+export class PdfDepthLimitError extends Error {
+  constructor() {
+    super('PDF value nesting is too deep');
+    this.name = 'PdfDepthLimitError';
+  }
+}
+
+const PDF_VALUE_DEPTH_LIMIT = 64;
+
 /** Jumps over one PDF value in a dictionary; comments and strings are skipped, never read as keys. */
-function skipPdfValueAt(text: string, start: number, end: number, checkTime?: () => void): number {
+function skipPdfValueAt(text: string, start: number, end: number, checkTime?: () => void, depth = 0): number {
+  if (depth > PDF_VALUE_DEPTH_LIMIT) throw new PdfDepthLimitError();
   let i = skipPdfSpaceAndComments(text, start, end);
   if (i >= end) return i;
   const code = text.charCodeAt(i);
@@ -159,7 +170,7 @@ function skipPdfValueAt(text: string, start: number, end: number, checkTime?: ()
       i = skipPdfSpaceAndComments(text, i, end);
       if (i >= end) break;
       if (text.charCodeAt(i) === 0x5d) { i++; break; }
-      const next = skipPdfValueAt(text, i, end, checkTime);
+      const next = skipPdfValueAt(text, i, end, checkTime, depth + 1);
       i = next > i ? next : i + 1;
     }
     return i;
@@ -248,8 +259,20 @@ function pdfDictNameValue(text: string, entries: PdfRawDictEntries, key: string)
   return readPdfNameAt(text, at, entry.end)?.name ?? null;
 }
 
+const PDF_FILE_ENTRY_KEYS = ['F', 'UF', 'DOS', 'Mac', 'Unix'] as const;
+
+function pdfRawDictHasFileEntryKeys(entries: PdfRawDictEntries): boolean {
+  return PDF_FILE_ENTRY_KEYS.some(key => entries.has(key));
+}
+
+/** A file entry has `/F`-family names or `/Type /Filespec`; it is never surely a resource. */
+function pdfRawDictIsFileEntry(text: string, entries: PdfRawDictEntries): boolean {
+  return pdfRawDictHasFileEntryKeys(entries) || pdfDictNameValue(text, entries, 'Type') === 'Filespec';
+}
+
 /** True only when the dictionary surely describes a font, a picture or another PDF resource. */
-function pdfRawDictIsResource(text: string, entries: PdfRawDictEntries): boolean {
+function pdfRawDictIsResource(text: string, entries: PdfRawDictEntries, besideFileEntry = false): boolean {
+  if (besideFileEntry || pdfRawDictIsFileEntry(text, entries)) return false;
   const type = pdfDictNameValue(text, entries, 'Type');
   if (type && PDF_RESOURCE_TYPES.has(type)) return true;
   const subtype = pdfDictNameValue(text, entries, 'Subtype');
@@ -294,17 +317,17 @@ function collectPdfRefsInValue(
 
 function classifyPdfEfReference(
   rawText: string, refKey: string, definitionAt: (num: string, gen: string) => number,
-  cache: Map<string, PdfEfObjectInfo> | undefined, checkTime: () => void,
+  cache: Map<string, PdfEfObjectInfo> | undefined, checkTime: () => void, besideFileEntry: boolean,
 ): PdfEfObjectInfo {
   const cached = cache?.get(refKey);
-  if (cached) return cached;
+  if (cached && (!besideFileEntry || !cached.resource)) return cached;
   const info: PdfEfObjectInfo = { resource: false, refs: [refKey] };
   const [num, gen] = refKey.split(' ');
   const at = definitionAt(num, gen);
   if (at >= 0) {
     const entries = parsePdfRawDict(rawText, at, rawText.length, checkTime);
     if (entries) {
-      if (pdfRawDictIsResource(rawText, entries)) {
+      if (pdfRawDictIsResource(rawText, entries, besideFileEntry)) {
         info.resource = true;
         info.refs = [];
       } else {
@@ -321,14 +344,15 @@ function classifyPdfEfReference(
 /** Takes every `/EF` at any depth (and in unpacked object streams); only a sure resource target is left out. */
 function inspectPdfEfValue(
   text: string, start: number, end: number, rawText: string, definitionAt: (num: string, gen: string) => number,
-  cache: Map<string, PdfEfObjectInfo> | undefined, checkTime: () => void, result: { found: boolean; refs: string[] },
+  cache: Map<string, PdfEfObjectInfo> | undefined, checkTime: () => void, besideFileEntry: boolean,
+  result: { found: boolean; refs: string[] },
 ): void {
   const i = skipPdfSpaceAndComments(text, start, end);
   if (i >= end) { result.found = true; return; }
   const code = text.charCodeAt(i);
   if (code === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
     const entries = parsePdfRawDict(text, i, end, checkTime);
-    if (entries && pdfRawDictIsResource(text, entries)) return;
+    if (entries && pdfRawDictIsResource(text, entries, besideFileEntry)) return;
     result.found = true;
     if (entries) {
       for (const entry of entries.values()) collectPdfRefsInValue(text, entry.start, entry.end, result.refs, checkTime);
@@ -340,7 +364,7 @@ function inspectPdfEfValue(
   }
   const ref = readPdfRawReference(text, i, end);
   if (ref) {
-    const info = classifyPdfEfReference(rawText, ref, definitionAt, cache, checkTime);
+    const info = classifyPdfEfReference(rawText, ref, definitionAt, cache, checkTime, besideFileEntry);
     if (info.resource) return;
     result.found = true;
     result.refs.push(...info.refs);
@@ -358,6 +382,16 @@ export function pdfChunkFileEntryEfRefs(
   const cache = options?.cache;
   const checkTime = options?.checkTime ?? (() => {});
   checkTime();
+  const dictStack: number[] = [];
+  const outerFileEntryCache = new Map<number, boolean>();
+  const enclosingIsFileEntry = (dictStart: number): boolean => {
+    const known = outerFileEntryCache.get(dictStart);
+    if (known !== undefined) return known;
+    const entries = parsePdfRawDict(chunk, dictStart, chunk.length, checkTime);
+    const isFileEntry = entries ? pdfRawDictIsFileEntry(chunk, entries) : false;
+    outerFileEntryCache.set(dictStart, isFileEntry);
+    return isFileEntry;
+  };
   let i = 0;
   while (i < chunk.length) {
     if ((i & 0x3fff) === 0) checkTime();
@@ -369,8 +403,14 @@ export function pdfChunkFileEntryEfRefs(
       continue;
     }
     if (c === 0x28) { i = skipPdfLiteralString(chunk, i, chunk.length); continue; }
+    if (c === 0x3e) {
+      if (chunk.charCodeAt(i + 1) === 0x3e) { dictStack.pop(); i += 2; continue; }
+      i++;
+      continue;
+    }
     if (c === 0x3c) {
-      i = chunk.charCodeAt(i + 1) === 0x3c ? i + 2 : skipPdfHexString(chunk, i, chunk.length);
+      if (chunk.charCodeAt(i + 1) === 0x3c) { dictStack.push(i); i += 2; continue; }
+      i = skipPdfHexString(chunk, i, chunk.length);
       continue;
     }
     if (c === 0x2f) {
@@ -378,8 +418,10 @@ export function pdfChunkFileEntryEfRefs(
       if (!name) { i++; continue; }
       if (name.name === 'EF') {
         checkTime();
+        const outerStart = dictStack.length > 0 ? dictStack[dictStack.length - 1] : -1;
+        const besideFileEntry = outerStart >= 0 ? enclosingIsFileEntry(outerStart) : false;
         const valueEnd = skipPdfValueAt(chunk, name.next, chunk.length, checkTime);
-        inspectPdfEfValue(chunk, name.next, valueEnd, rawText, definitionAt, cache, checkTime, result);
+        inspectPdfEfValue(chunk, name.next, valueEnd, rawText, definitionAt, cache, checkTime, besideFileEntry, result);
       }
       i = name.next;
       continue;

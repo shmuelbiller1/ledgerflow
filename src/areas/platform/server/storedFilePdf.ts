@@ -13,7 +13,7 @@ import {
   skipPdfHexString, skipPdfLiteralString,
 } from './storedFilePdfText';
 import {
-  indexPdfObjectDefinitions, isPdfObjectKeyword, isPdfWord, pdfChunkFileEntryEfRefs,
+  indexPdfObjectDefinitions, isPdfObjectKeyword, isPdfWord, PdfDepthLimitError, pdfChunkFileEntryEfRefs,
   pdfChunkHasNonEmptyFields, pdfObjectRefKeyAt, readPdfTokenAt, skipPdfSpaceAndComments,
   type PdfEfObjectInfo,
 } from './storedFilePdfEntries';
@@ -551,7 +551,13 @@ export function assertPdfSafe(b: Buffer, options?: { maxMs?: number }): { pdfLoc
     }
     const embeddedName = pdfHasName(chunk, 'EmbeddedFile');
     if (embeddedName) hasEmbeddedName = true;
-    const fileEntryEf = pdfChunkFileEntryEfRefs(chunk, rawText, definitionAt, { cache: efObjectCache, checkTime });
+    let fileEntryEf: ReturnType<typeof pdfChunkFileEntryEfRefs>;
+    try {
+      fileEntryEf = pdfChunkFileEntryEfRefs(chunk, rawText, definitionAt, { cache: efObjectCache, checkTime });
+    } catch (err) {
+      if (err instanceof PdfDepthLimitError) throw new StoredFileRefused(PDF_TOO_SLOW_MESSAGE, 'pdf-limit');
+      throw err;
+    }
     if (fileEntryEf.found) {
       hasEfName = true;
       for (const ref of fileEntryEf.refs) efRefKeys.add(ref);

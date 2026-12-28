@@ -486,6 +486,51 @@ test('SF-49 review 5: a hidden program in names, annotations, AF or a packed obj
   }
 });
 
+function hiddenClaimingResourcePdf(form: 'font-type' | 'image-subtype' | 'separate-font'): Buffer {
+  const secret = 'MZ fake program payload';
+  const hidden = `9 0 obj << /Subtype /application#2Foctet-stream /Length ${secret.length} >>\nstream\n${secret}\nendstream\nendobj\n`;
+  const base = `%PDF-1.7\n`
+    + `1 0 obj << /Type /Catalog /Pages 2 0 R /Names 4 0 R >> endobj\n`
+    + `2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n`
+    + `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj\n`
+    + `4 0 obj << /Names [(a) 5 0 R] >> endobj\n`;
+  if (form === 'font-type') {
+    return Buffer.from(`${base}5 0 obj << /Type /Filespec /F (a.exe) /EF << /Type /Font /F 9 0 R >> >> endobj\n${hidden}trailer << /Root 1 0 R >>\n%%EOF\n`, 'latin1');
+  }
+  if (form === 'image-subtype') {
+    return Buffer.from(`${base}5 0 obj << /Type /Filespec /F (a.exe) /EF << /Subtype /Image /F 9 0 R >> >> endobj\n${hidden}trailer << /Root 1 0 R >>\n%%EOF\n`, 'latin1');
+  }
+  return Buffer.from(`${base}5 0 obj << /Type /Filespec /F (a.exe) /EF 8 0 R >> endobj\n8 0 obj << /Type /Font /F 9 0 R >> endobj\n${hidden}trailer << /Root 1 0 R >>\n%%EOF\n`, 'latin1');
+}
+
+test('SF-49 review 6: a hidden program is taken out even when its entry says Font or Image', () => {
+  for (const form of ['font-type', 'image-subtype', 'separate-font'] as const) {
+    const pdf = hiddenClaimingResourcePdf(form);
+    const result = assertStorableFile(dataUrl(pdf), 'application/pdf', `${form}.pdf`);
+    assert.equal(result.pdfCleaned, true, `${form}: cleaning starts`);
+    assert.ok(result.pdfCleanedItems?.includes('hidden-file'), `${form}: the hidden file is named`);
+    assert.ok(result.cleanedBytes, `${form}: a cleaned copy is kept`);
+    assert.equal(result.cleanedBytes.toString('latin1').includes('MZ fake program payload'), false,
+      `${form}: the hidden program bytes are taken out`);
+    const kept = assertStorableFile(dataUrl(result.cleanedBytes), 'application/pdf', `${form}-clean.pdf`);
+    assert.equal(kept.pdfCleaned, undefined, `${form}: the cleaned copy passes the check without another cleaning`);
+  }
+});
+
+test('SF-49 review 6: 100,000 nested brackets in /EF are refused with the normal time message, not a stack overflow', () => {
+  const deep = '['.repeat(100_000);
+  const pdf = Buffer.from(`%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R /Names 4 0 R >> endobj\n`
+    + `2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n`
+    + `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj\n`
+    + `4 0 obj << /Names [(a) 5 0 R] >> endobj\n`
+    + `5 0 obj << /Type /Filespec /F (a.exe) /EF ${deep}${']'.repeat(100_000)} >> endobj\n`
+    + `trailer << /Root 1 0 R >>\n%%EOF\n`, 'latin1');
+  assert.throws(
+    () => assertStorableFile(dataUrl(pdf), 'application/pdf', 'deep.pdf'),
+    (err: unknown) => err instanceof StoredFileRefused && /takes too long to check/.test(err.message),
+  );
+});
+
 test('SF-49 review 5: 2,000 file entries that share one big list are read once, and the search has a time limit', () => {
   const names = Array.from({ length: 100_000 }, (_, i) => `(n${i})`).join(' ');
   const entries = Array.from({ length: 2_000 }, (_, i) =>

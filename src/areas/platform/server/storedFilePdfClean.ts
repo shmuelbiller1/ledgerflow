@@ -110,11 +110,10 @@ function isXmlSubtype(name: string | null): boolean {
   return lower === 'text/xml' || lower === 'application/xml';
 }
 
-/** Only a file entry (`/Type /Filespec`, or `/F` or `/UF` beside `/EF`) owns embedded files. */
+/** A file entry has `/F`-family names or `/Type /Filespec`; it owns embedded files. */
 function isPdfFileEntry(dict: PDFDict): boolean {
   return nameOf(dict, 'Type') === 'Filespec'
-    || dict.get(PDFName.of('F')) !== undefined
-    || dict.get(PDFName.of('UF')) !== undefined;
+    || ['F', 'UF', 'DOS', 'Mac', 'Unix'].some(key => dict.get(PDFName.of(key)) !== undefined);
 }
 
 /** True only when an embedded stream holds real XML, not a program that only calls itself XML. */
@@ -525,7 +524,7 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
           continue;
         }
       }
-      if (keyName === 'EF' && isPdfFileEntry(value)) {
+      if (keyName === 'EF' && (isPdfFileEntry(value) || (resolved instanceof PDFDict && isPdfFileEntry(resolved)))) {
         const ef = resolved instanceof PDFDict ? resolved : null;
         if (ef) {
           let keepsXml = false;
