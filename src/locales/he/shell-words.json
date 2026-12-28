@@ -566,5 +566,7 @@
   "booksFindings.largePayment": "{payee}: {amount} בתאריך {date}, לעומת {usual} בממוצע לפני כן.",
   "booksFindings.oneAccount": "{percent}% מההוצאות ב-12 החודשים האחרונים הן בחשבון אחד: {name}.",
   "booksFindings.projectNearBudget": "פרויקט {name}: הוצאו {spent} מתוך תקציב של {budget}.",
-  "farFromUsual.reason": "{account}: כאן {amount}, הסכום הרגיל הוא {usual}."
+  "farFromUsual.reason": "{account}: כאן {amount}, הסכום הרגיל הוא {usual}.",
+  "recentRecordLabel.lead": "לידים {id}",
+  "recentRecordLabel.deal": "עסקאות {id}"
 }

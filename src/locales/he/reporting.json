@@ -561,5 +561,7 @@
   "groupSummaryExport.eliminatedInvestment": "הוצא: השקעת חברת האם בחברות",
   "groupSummaryExport.goodwill": "מוניטין שנשאר בסכום (הערכה לפי ערך בספרים)",
   "groupSummaryExport.belowBookValue": "שולם פחות מהחלק בערך בספרים (נשאר בהון)",
-  "emailMeMondays.saving": "שומרים…"
+  "emailMeMondays.saving": "שומרים…",
+  "recordNotesReportView.leads": "לידים",
+  "recordNotesReportView.deals": "עסקאות"
 }

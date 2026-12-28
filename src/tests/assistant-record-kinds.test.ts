@@ -94,7 +94,7 @@ describe('what only a person does', () => {
     for (const [words, page] of [
       ['send invoice reminder', 'sales'], ['email an invoice to the customer', 'sales'], ['send the quote to Alder', 'sales'], ['remind customers who are late', 'sales'],
       ['run payroll', 'payroll'], ['pay my employees', 'payroll'], ['close the month', 'month-end-close'], ['close last month', 'month-end-close'], ['reopen the period', 'month-end-close'],
-      ['file the sales tax return', 'taxes'], ['invite a user', 'settings'], ['connect a bank', 'banking'], ['send money to a supplier', 'purchases'], ['wire money to Harbor', 'purchases'], ['please email the statement', 'sales'], ['create invoice payment link', 'sales'], ['pay vendor bill by ACH', 'purchases'], ['create sales lead', 'sales'], ['send invoice email', 'sales'], ['submit 1099 forms', 'taxes'],
+      ['file the sales tax return', 'taxes'], ['invite a user', 'settings'], ['connect a bank', 'banking'], ['send money to a supplier', 'purchases'], ['wire money to Harbor', 'purchases'], ['please email the statement', 'sales'], ['create invoice payment link', 'sales'], ['pay vendor bill by ACH', 'purchases'], ['send invoice email', 'sales'], ['submit 1099 forms', 'taxes'],
     ] as const) {
       assert.equal(personOnlyFor(words)?.page, page, words);
       assert.ok(registry.includes(`  '${page}': lazy(`), `the app has no page ${page}`);
@@ -108,7 +108,7 @@ describe('what only a person does', () => {
       'recurring invoice to send to customer every month', 'create an invoice and send it to the customer', 'send back goods to supplier', 'send stock to customer', 'send a refund to a customer',
       'record the payment we send to suppliers', 'send a vendor payment by check', 'add a task to send the invoice on Friday', 'add a task to chase overdue invoices', 'post the payroll journal', 'journal entry for pay wages',
       'record bill to pay the staff agency', 'link bank transaction to an invoice', 'connect bank deposit with invoice', 'prepare month-end close entries', 'add task close the month', 'record transfer: send money to savings account',
-      'remove user from project', 'remove the member discount item', 'supplier lead time', 'bill payment by ach', 'remind me to call the customer', 'change the email of a customer', 'customer email address', 'move money to the savings account', 'submit tax rate change', 'customer paid by wire',
+      'remove user from project', 'remove the member discount item', 'supplier lead time', 'bill payment by ach', 'remind me to call the customer', 'change the email of a customer', 'customer email address', 'move money to the savings account', 'submit tax rate change', 'customer paid by wire', 'create sales lead',
     ]) assert.equal(personOnlyFor(words), undefined, words);
   });
 });

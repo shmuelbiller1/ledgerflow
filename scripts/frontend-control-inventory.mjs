@@ -79,7 +79,7 @@ const BUSINESS_AREA_LABELS = [
 // Repeatable source-path mapping. A new folder with controls must be added here (or deliberately
 // mapped to Other modules); otherwise its rows get area null and the inventory guard test fails.
 const SOURCE_AREA_LABELS = {
-  'areas/accounting': 'Journal and Accounts', 'areas/sales': 'Sales', 'areas/purchases': 'Purchases',
+  'areas/accounting': 'Journal and Accounts', 'areas/sales': 'Sales', 'areas/crm': 'Sales', 'areas/purchases': 'Purchases',
   'areas/banking': 'Banking', 'areas/stock': 'Inventory', 'areas/assets': 'Assets', 'areas/payroll': 'Payroll',
   'areas/work': 'Projects', 'areas/tax': 'Journal and Accounts', 'areas/reports': 'Reports',
   'areas/assistant': 'Other modules', 'areas/platform': 'Other modules',

@@ -26,6 +26,7 @@ import { RMA_COMMANDS } from '../returns';
 import { GOODS_RECEIVED_COMMANDS } from '../../../areas/purchases/commands/goodsReceived';
 import { INVOICE_EMAIL_COMMANDS } from '../../../areas/sales/commands/invoiceEmail';
 import { vendorCreateCommand, vendorUpdateCommand } from '../vendors';
+import { CRM_COMMANDS } from '../../../areas/crm/commands';
 
 /** Commercial documents, parties, employees, projects, estimates, and RMA commands. */
 export const DOCUMENT_AND_PARTY_COMMANDS: readonly AnyCommandDefinition[] = [
@@ -65,4 +66,5 @@ export const DOCUMENT_AND_PARTY_COMMANDS: readonly AnyCommandDefinition[] = [
   ...RMA_COMMANDS,
   ...GOODS_RECEIVED_COMMANDS,
   ...INVOICE_EMAIL_COMMANDS,
+  ...CRM_COMMANDS,
 ];
