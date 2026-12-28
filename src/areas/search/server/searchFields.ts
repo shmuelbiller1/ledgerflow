@@ -1,4 +1,4 @@
-import { minorToMajor, UNNAMED_BOOKS_CURRENCY } from '../../../lib/currencyMinorUnits';
+import { minorToMajor } from '../../../lib/currencyMinorUnits';
 import { getIsoCurrency } from '../../../lib/isoCurrencyReference';
 import { byCodeUnit } from '../../../lib/codeUnitOrder';
 import { formatMoney } from '../../../lib/moneyFormat';
@@ -300,7 +300,11 @@ export function buildSearchDocument(
         }
       }
       if (text.length) fields.push({ key: 'line', value: text.join(' ').slice(0, 40_000), line: index + 1, weight: 2 });
-      for (const amountKey of LINE_AMOUNT_FIELDS) addAmount(item[amountKey]);
+      for (const amountKey of LINE_AMOUNT_FIELDS) {
+        // Entries without a books currency show no amount, not even from a line, never a dollar default.
+        if ((collection === 'transactions' || collection === 'journalEntries') && !homeCurrency) continue;
+        addAmount(item[amountKey]);
+      }
     });
   }
 
@@ -310,8 +314,9 @@ export function buildSearchDocument(
     ? (SENSITIVE_SEARCHABLE_FIELDS as Record<string, readonly string[]>)[collection] ?? []
     : [];
   if (collection === 'transactions' || collection === 'journalEntries') {
-    // A foreign entry keeps its total in the books' currency and its lines in their own.
-    if (currency) addAmount(entryCurrencyTotal(raw as unknown as Transaction, homeCurrency || UNNAMED_BOOKS_CURRENCY));
+    // A foreign entry keeps its total in the books' currency and its lines in their own. Without
+    // the books' own currency there is no safe amount to show, never a dollar default.
+    if (currency && homeCurrency) addAmount(entryCurrencyTotal(raw as unknown as Transaction, homeCurrency));
   } else {
     for (const key of AMOUNT_FIELDS[collection as keyof typeof AMOUNT_FIELDS] ?? []) {
       if (!readableKey(key)) continue;

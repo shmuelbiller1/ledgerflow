@@ -93,6 +93,10 @@ begin
       'metadata.businessNumber', 'metadata.memo', 'metadata.note', 'metadata.notes',
       'bankDetails'
     ]::text[];
+  elsif p_collection = 'leads' then
+    chosen := array['name', 'companyName', 'email', 'phone', 'taxNumber', 'source', 'notes', 'createdAt', 'updatedAt']::text[];
+  elsif p_collection = 'deals' then
+    chosen := array['title', 'currency', 'stage', 'lostReason', 'expectedCloseDate', 'closedAt', 'labels']::text[];
   else
     chosen := array[]::text[];
   end if;
@@ -115,7 +119,7 @@ create or replace function public.lf_json_search_scalars(p_value jsonb, p_depth 
 language plpgsql immutable parallel safe set search_path = '' as $$
 declare
   parts text[] := array[]::text[];
-  elem jsonb;
+  elem_value jsonb;
   item record;
 begin
   if p_value is null or jsonb_typeof(p_value) in ('null', 'boolean') then return ''; end if;
@@ -123,11 +127,11 @@ begin
   if jsonb_typeof(p_value) = 'number' then return left(p_value #>> '{}', 100); end if;
   if p_depth <= 0 then return ''; end if;
   if jsonb_typeof(p_value) = 'array' then
-    for elem in select * from jsonb_array_elements(p_value) loop
-      if jsonb_typeof(elem) in ('string', 'number') then
-        parts := array_append(parts, public.lf_json_search_scalars(elem, p_depth - 1));
-      elsif jsonb_typeof(elem) = 'object' and p_depth > 1 then
-        parts := array_append(parts, public.lf_json_search_scalars(elem, p_depth - 1));
+    for elem_value in select value from jsonb_array_elements(p_value) loop
+      if jsonb_typeof(elem_value) in ('string', 'number') then
+        parts := array_append(parts, public.lf_json_search_scalars(elem_value, p_depth - 1));
+      elsif jsonb_typeof(elem_value) = 'object' and p_depth > 1 then
+        parts := array_append(parts, public.lf_json_search_scalars(elem_value, p_depth - 1));
       end if;
     end loop;
   else
@@ -165,39 +169,56 @@ declare
   line_fields text[] := array['amountCents', 'rateCents', 'unitPriceCents', 'totalCents', 'priceCents', 'valueCents']::text[];
   field text;
   arr text;
-  elem jsonb;
+  line_elem jsonb;
   txt text;
   cur text := upper(btrim(coalesce(p_data->>'currency', '')));
+  entry_total numeric;
   parts text[] := array[]::text[];
 begin
   if cur = '' then return ''; end if;
-  case p_collection
-    when 'invoices', 'bills', 'estimates', 'purchaseOrders' then
-      fields := array['amountCents', 'totalAmountCents', 'subtotalCents', 'taxAmountCents', 'balanceCents', 'amountDueCents']::text[];
-    when 'creditNotes', 'vendorCredits' then
-      fields := array['amountCents', 'remainingCents', 'subtotalCents', 'taxAmountCents', 'refundedCents']::text[];
-    when 'payments' then fields := array['amountCents', 'totalAmountCents', 'appliedCents']::text[];
-    when 'transactions', 'journalEntries' then fields := array['amountCents', 'totalAmountCents']::text[];
-    when 'projects' then fields := array['budgetCents', 'actualCents', 'estimatedCents']::text[];
-    when 'inventory' then fields := array['unitCostCents', 'priceCents', 'salePriceCents', 'purchasePriceCents']::text[];
-    when 'customers' then fields := array['balanceCents', 'expectedRevenueCents']::text[];
-    when 'vendors' then fields := array['balanceCents']::text[];
-    when 'chartAccounts' then fields := array['balanceCents', 'openingBalanceCents']::text[];
-    when 'recurring' then fields := array['amountCents', 'totalAmountCents']::text[];
-    when 'employees' then fields := array['salaryCents', 'hourlyRateCents', 'preTaxDeductionsCents']::text[];
-    else fields := array[]::text[];
-  end case;
-  foreach field in array fields loop
-    txt := public.lf_search_amount(p_data -> field, cur);
+  if p_collection in ('transactions', 'journalEntries') then
+    -- The lines of an entry are always in the entry's own currency. Its total is the sum of the
+    -- positive line amounts; totalAmountCents is only used when the entry has no lines at all.
+    if jsonb_typeof(p_data -> 'lines') = 'array' and jsonb_array_length(p_data -> 'lines') > 0 then
+      select coalesce(sum(case when jsonb_typeof(line_row.value -> 'amountCents') = 'number'
+                                and (line_row.value ->> 'amountCents')::numeric > 0
+                               then (line_row.value ->> 'amountCents')::numeric else 0 end), 0)
+        into entry_total
+        from jsonb_array_elements(p_data -> 'lines') as line_row(value);
+      txt := public.lf_search_amount(to_jsonb(entry_total), cur);
+    else
+      txt := public.lf_search_amount(p_data -> 'totalAmountCents', cur);
+    end if;
     if txt <> '' then parts := array_append(parts, txt); end if;
-  end loop;
+  else
+    case p_collection
+      when 'invoices', 'bills', 'estimates', 'purchaseOrders' then
+        fields := array['amountCents', 'totalAmountCents', 'subtotalCents', 'taxAmountCents', 'balanceCents', 'amountDueCents']::text[];
+      when 'creditNotes', 'vendorCredits' then
+        fields := array['amountCents', 'remainingCents', 'subtotalCents', 'taxAmountCents', 'refundedCents']::text[];
+      when 'payments' then fields := array['amountCents', 'totalAmountCents', 'appliedCents']::text[];
+      when 'projects' then fields := array['budgetCents', 'actualCents', 'estimatedCents']::text[];
+      when 'inventory' then fields := array['unitCostCents', 'priceCents', 'salePriceCents', 'purchasePriceCents']::text[];
+      when 'customers' then fields := array['balanceCents', 'expectedRevenueCents']::text[];
+      when 'vendors' then fields := array['balanceCents']::text[];
+      when 'chartAccounts' then fields := array['balanceCents', 'openingBalanceCents']::text[];
+      when 'recurring' then fields := array['amountCents', 'totalAmountCents']::text[];
+      when 'employees' then fields := array['salaryCents', 'hourlyRateCents', 'preTaxDeductionsCents']::text[];
+      when 'deals' then fields := array['expectedAmountCents']::text[];
+      else fields := array[]::text[];
+    end case;
+    foreach field in array fields loop
+      txt := public.lf_search_amount(p_data -> field, cur);
+      if txt <> '' then parts := array_append(parts, txt); end if;
+    end loop;
+  end if;
   if p_collection in ('invoices', 'bills', 'estimates', 'purchaseOrders', 'creditNotes', 'vendorCredits', 'journalEntries', 'transactions', 'payments') then
     foreach arr in array array['items', 'lines'] loop
       if jsonb_typeof(p_data -> arr) = 'array' then
-        for elem in select * from jsonb_array_elements(p_data -> arr) loop
-          if jsonb_typeof(elem) = 'object' then
+        for line_elem in select value from jsonb_array_elements(p_data -> arr) loop
+          if jsonb_typeof(line_elem) = 'object' then
             foreach field in array line_fields loop
-              txt := public.lf_search_amount(elem -> field, cur);
+              txt := public.lf_search_amount(line_elem -> field, cur);
               if txt <> '' then parts := array_append(parts, txt); end if;
             end loop;
           end if;
@@ -216,8 +237,9 @@ declare
   dot int;
   key1 text;
   rest text;
-  value jsonb;
-  elem jsonb;
+  field_value jsonb;
+  line_elem jsonb;
+  digits text;
   txt text;
   parts text[] := array[]::text[];
 begin
@@ -227,29 +249,44 @@ begin
   foreach path in array paths loop
     dot := strpos(path, '.');
     if dot = 0 then
-      value := p_data -> path;
-      txt := public.lf_json_search_scalars(value, 3);
+      field_value := p_data -> path;
+      txt := public.lf_json_search_scalars(field_value, 3);
       if txt <> '' then parts := array_append(parts, txt); end if;
+      if path = 'phone' and jsonb_typeof(field_value) in ('string', 'number') then
+        digits := regexp_replace(field_value #>> '{}', '[^0-9]', '', 'g');
+        if digits <> '' then parts := array_append(parts, digits); end if;
+      end if;
     else
       key1 := left(path, dot - 1);
       rest := substr(path, dot + 1);
-      value := p_data -> key1;
-      if jsonb_typeof(value) = 'array' then
-        for elem in select * from jsonb_array_elements(value) loop
-          if jsonb_typeof(elem) = 'object' then
-            txt := public.lf_json_search_scalars(elem -> rest, 1);
+      field_value := p_data -> key1;
+      if jsonb_typeof(field_value) = 'array' then
+        for line_elem in select arr.value from jsonb_array_elements(field_value) as arr(value) loop
+          if jsonb_typeof(line_elem) = 'object' then
+            txt := public.lf_json_search_scalars(line_elem -> rest, 1);
             if txt <> '' then parts := array_append(parts, txt); end if;
+            if path = 'contacts.phone' and jsonb_typeof(line_elem -> rest) in ('string', 'number') then
+              digits := regexp_replace(line_elem ->> rest, '[^0-9]', '', 'g');
+              if digits <> '' then parts := array_append(parts, digits); end if;
+            end if;
           end if;
         end loop;
-      elsif jsonb_typeof(value) = 'object' then
-        txt := public.lf_json_search_scalars(value -> rest, 3);
+      elsif jsonb_typeof(field_value) = 'object' then
+        txt := public.lf_json_search_scalars(field_value -> rest, 3);
         if txt <> '' then parts := array_append(parts, txt); end if;
+        if path = 'contacts.phone' and jsonb_typeof(field_value -> rest) in ('string', 'number') then
+          digits := regexp_replace(field_value ->> rest, '[^0-9]', '', 'g');
+          if digits <> '' then parts := array_append(parts, digits); end if;
+        end if;
       end if;
     end if;
   end loop;
   txt := public.lf_search_amounts(p_collection, p_data);
   if txt <> '' then parts := array_append(parts, txt); end if;
   return left(array_to_string(parts, ' '), 32000);
+exception when others then
+  -- A search text must never stop a save. A value nobody can read simply adds no searchable text.
+  return '';
 end $$;
 
 alter table public."invoices" add column if not exists search_text text generated always as (public.lf_search_fold(public.lf_search_text('invoices', data))) stored;
@@ -269,6 +306,8 @@ alter table public."documents" add column if not exists search_text text generat
 alter table public."employees" add column if not exists search_text text generated always as (public.lf_search_fold(public.lf_search_text('employees', data))) stored;
 alter table public."chartAccounts" add column if not exists search_text text generated always as (public.lf_search_fold(public.lf_search_text('chartAccounts', data))) stored;
 alter table public."recurring" add column if not exists search_text text generated always as (public.lf_search_fold(public.lf_search_text('recurring', data))) stored;
+alter table public."leads" add column if not exists search_text text generated always as (public.lf_search_fold(public.lf_search_text('leads', data))) stored;
+alter table public."deals" add column if not exists search_text text generated always as (public.lf_search_fold(public.lf_search_text('deals', data))) stored;
 
 -- Drop the old whole-JSON indexes if an earlier copy of this draft migration created them.
 drop index if exists public."invoices_search_trgm";
@@ -288,6 +327,8 @@ drop index if exists public."documents_search_trgm";
 drop index if exists public."employees_search_trgm";
 drop index if exists public."chartAccounts_search_trgm";
 drop index if exists public."recurring_search_trgm";
+drop index if exists public."leads_search_trgm";
+drop index if exists public."deals_search_trgm";
 
 create index if not exists "invoices_search_text_trgm" on public."invoices" using gin (search_text gin_trgm_ops);
 create index if not exists "bills_search_text_trgm" on public."bills" using gin (search_text gin_trgm_ops);
@@ -306,3 +347,5 @@ create index if not exists "documents_search_text_trgm" on public."documents" us
 create index if not exists "employees_search_text_trgm" on public."employees" using gin (search_text gin_trgm_ops);
 create index if not exists "chartAccounts_search_text_trgm" on public."chartAccounts" using gin (search_text gin_trgm_ops);
 create index if not exists "recurring_search_text_trgm" on public."recurring" using gin (search_text gin_trgm_ops);
+create index if not exists "leads_search_text_trgm" on public."leads" using gin (search_text gin_trgm_ops);
+create index if not exists "deals_search_text_trgm" on public."deals" using gin (search_text gin_trgm_ops);

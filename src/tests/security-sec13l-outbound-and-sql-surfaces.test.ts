@@ -14,8 +14,8 @@
  *      - Behavioral SSRF, DNS-rebinding, redirect, slowloris/oversized body, `runCommandStage`
  *        transaction-stage refusal, browser `fetchWithTimeout` stream deadline, and `runCommand`
  *        `x-request-id` capture tests.
- *   2. `sql-function-definition` (122 surfaces across 54 migration files -> 72 deployed routines):
- *      - Migration-chain resolution across all 118 definitions (71 declared `schema.name` pairs ->
+ *   2. `sql-function-definition` (119 surfaces across 52 migration files -> 69 deployed routines):
+ *      - Migration-chain resolution across all 119 definitions (71 declared `schema.name` pairs ->
  *        69 deployed routines after `20261013030000_private_helpers.sql` moves `lf_ws_role`,
  *        `lf_mfa_ok`, and `lf_assert_table` out of `public` into `private`).
  *      - Proves 100% of final `SECURITY DEFINER` definitions pin `SET search_path`, and after
@@ -346,7 +346,7 @@ describe('SEC-13(l) Part 1 — All outbound-call-candidate surfaces & SSRF/egres
   });
 });
 
-describe('SEC-13(l) Part 2 — All 122 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
+describe('SEC-13(l) Part 2 — All 119 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
   /** Three helpers created in `public` in Sep 2026 and moved to `private` by 20261013030000_private_helpers.sql. */
   const MOVED_TO_PRIVATE = new Set(['public.lf_ws_role', 'public.lf_mfa_ok', 'public.lf_assert_table']);
 
@@ -434,9 +434,9 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
   return out;
 }
 
-  test('all 122 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
+  test('all 119 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
         const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
-        assert.equal(sqlSurfaces.length, 122, `Expected 122 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
+        assert.equal(sqlSurfaces.length, 119, `Expected 119 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
 
     // Guard helper sanity: semicolon boundary prevents adjacent function bleed
     const syntheticAdjacent = [

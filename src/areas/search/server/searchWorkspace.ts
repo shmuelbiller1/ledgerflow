@@ -5,6 +5,8 @@ import { foldSearchText, parseSearchQuery, rankSearchDocuments, type SearchDocum
 import { buildSearchDocument, SEARCH_COLLECTIONS, type SearchRole } from './searchFields';
 import { PRIVATE_PAPER_KINDS } from '../../work/server';
 import { companyScopeFor, dealInScope, type CompanyScope, type Deal } from '../../crm/server';
+import { bookCurrencyFrom } from '../../../lib/bookCurrency';
+import { workspaceToday as workspaceDay } from '../../../lib/approvalDelegation';
 
 export interface SearchHit {
   collection: string;
@@ -119,11 +121,9 @@ function numberConditions(query: ReturnType<typeof parseSearchQuery>, add: (valu
       if (canonical) conditions.push(`(' ' || search_text || ' ') LIKE ${add(`% ${escapeLike(canonical)} %`)} ESCAPE '\\'`);
       continue;
     }
-    const likes = [
-      `search_text LIKE ${add(`%${escapeLike(number.digits)}%`)} ESCAPE '\\'`,
-      // A phone number typed as digits only finds its spaced form, e.g. 15550188 -> +1 555 0188.
-      `replace(search_text, ' ', '') LIKE ${add(`%${escapeLike(number.digits)}%`)} ESCAPE '\\'`,
-    ];
+    // Phone fields store their compact digits in search_text too, so 15550188 finds +1 555 0188
+    // without a non-indexable replace(...) over the whole text.
+    const likes = [`search_text LIKE ${add(`%${escapeLike(number.digits)}%`)} ESCAPE '\\'`];
     const folded = foldSearchText(number.raw);
     if (folded && folded !== number.digits) likes.push(`search_text LIKE ${add(`%${escapeLike(folded)}%`)} ESCAPE '\\'`);
     conditions.push(`(${likes.join(' OR ')})`);
@@ -341,11 +341,9 @@ export async function searchWorkspace(
   actor: SearchActor,
   rawQuery: string,
   today?: string,
+  nowIso: string = new Date().toISOString(),
 ): Promise<SearchAnswer> {
-  const query = parseSearchQuery(rawQuery, today);
-  if (!query.textTerms.length && !query.numbers.length && !query.month && !query.year && !query.unpaid) {
-    return { hits: [], count: 0, terms: [] };
-  }
+  if (!rawQuery.trim()) return { hits: [], count: 0, terms: [] };
   let client: pg.PoolClient | null = null;
   try {
     if (!actor.userId || !actor.role) throw new SearchUnavailableError();
@@ -360,9 +358,13 @@ export async function searchWorkspace(
     );
     const rawWorkspace = workspaceRow.rows[0]?.data;
     const workspaceData = typeof rawWorkspace === 'string' ? JSON.parse(rawWorkspace) as Record<string, unknown> : rawWorkspace;
-    const homeCurrency = typeof workspaceData?.currency === 'string' && workspaceData.currency.trim()
-      ? workspaceData.currency.trim().toUpperCase()
-      : 'USD';
+    // "last month" is the workspace's own day, not the server's day, unless a test supplies one.
+    const query = parseSearchQuery(rawQuery, today ?? workspaceDay(workspaceData, nowIso));
+    if (!query.textTerms.length && !query.numbers.length && !query.month && !query.year && !query.unpaid) {
+      await client.query('rollback');
+      return { hits: [], count: 0, terms: [] };
+    }
+    const homeCurrency = bookCurrencyFrom(workspaceData);
     // The CRM's central company scope decides which deals this caller may see.
     const dealScope = companyScopeFor(workspaceData, db.sandboxId ? 'assistant' : 'person');
 

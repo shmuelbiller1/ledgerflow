@@ -186,6 +186,13 @@ describe('search query language (no database)', () => {
     assert.equal(scoreSearchDocument(parseSearchQuery('110.00'), foreign!), null, '110.00 does not match');
     const amountField = foreign!.fields.find(field => field.key === 'amount');
     assert.match((amountField?.value || '').replace(/\u00a0/g, ' '), /€|EUR/, 'amount field shows the entry currency');
+    const noBooksCurrency = buildSearchDocument('transactions', 'tx-no-books-currency', {
+      workspaceId: 'w', description: 'Entry with no books currency', currency: 'USD', totalAmountCents: 13000,
+      lines: [{ amountCents: 20000 }, { amountCents: -20000 }], date: '2025-05-06',
+    }, 'owner', 'w');
+    assert.ok(noBooksCurrency);
+    assert.deepEqual(noBooksCurrency!.amounts, [], 'no books currency means no amount, never a USD default');
+    assert.ok(!noBooksCurrency!.fields.some(field => field.key === 'amount'));
   });
 
   test('CRM leads and deals join search, and deals obey the CRM company scope before the limit', async () => {
@@ -497,6 +504,8 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
 
     const phone = await search('viewer', '555 0188');
     assert.ok(phone.hits.some(h => h.id === `${wsA}-cust-1` && h.field === 'phone'));
+    const phoneDigits = await search('viewer', '15550188');
+    assert.ok(phoneDigits.hits.some(h => h.id === `${wsA}-cust-1` && h.field === 'phone'), 'digits-only phone finds the formatted number');
 
     for (const role of ['owner', 'accountant', 'bookkeeper', 'viewer'] as const) {
       const tax = await search(role, '515987654');
@@ -663,11 +672,34 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
     await searchWorkspace(fake, wsA, actors.owner, 'acme last month 15550188', '2026-12-28');
     assert.ok(queries.some(q => q.sql.includes('search_text LIKE') && q.params.some(p => p === '%2026 11%')),
       'acme last month asks SQL for November 2026');
-    assert.ok(queries.some(q => q.sql.includes("replace(search_text, ' ', '') LIKE") && q.params.some(p => p === '%15550188%')),
-      'digits-only phone finds its spaced form');
+    assert.ok(queries.some(q => q.sql.includes('search_text LIKE') && q.params.some(p => p === '%15550188%')),
+      'digits-only phone finds its compact digits in search_text');
+    assert.ok(!queries.some(q => /replace\(search_text/i.test(q.sql)), 'no whole-text replace that cannot use the index');
     const documentsQuery = queries.find(q => q.sql.includes('from public."documents"'));
     assert.ok(documentsQuery, 'documents candidate query ran');
     assert.match(documentsQuery!.sql, /not \(coalesce\(data->>'kind', ''\) = any\(/, 'private paper kinds are left out before the limit');
+  });
+
+  test('relative dates use the workspace time zone day when no day is passed', async () => {
+    const queries: Array<{ sql: string; params: unknown[] }> = [];
+    const client = {
+      query: async (sql: string, params: unknown[]) => {
+        queries.push({ sql, params });
+        if (sql.startsWith('select data from public."workspaces"')) {
+          return { rows: [{ data: { id: wsA, currency: 'USD', timezone: 'America/Los_Angeles', roles: {} } }] };
+        }
+        return { rows: [] };
+      },
+      release: () => {},
+    };
+    const fake = {
+      sandboxId: '00000000-0000-4000-8000-000000000000',
+      pool: { connect: async () => client },
+    } as unknown as Firestore;
+    await searchWorkspace(fake, wsA, actors.owner, 'acme last month', undefined, '2027-01-01T00:00:30.000Z');
+    assert.ok(queries.some(q => q.sql.includes('search_text LIKE') && (q.params ?? []).some(p => p === '%2026 11%')),
+      'in Los Angeles it is still 31 December, so last month is November 2026');
+    assert.ok(!queries.some(q => (q.params ?? []).some(p => p === '%2026 12%')), 'never the server UTC day in January');
   });
 
   test('a database fault logs no words and answers "not available" instead of scanning the tables', async () => {
