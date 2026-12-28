@@ -1,4 +1,6 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
 
@@ -68,11 +70,11 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
       {!rejecting ? (
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button type="button" disabled={busy} aria-busy={busy} onClick={() => void send('approved')}
-            className="btn-primary">
+            className="btn-primary" title={busy ? commonWords.t('loading') : undefined}>
             {t('billApproval.approve')}
           </button>
           <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setRejecting(true); setRefused(false); }}
-            className="btn-danger">
+            className="btn-danger" title={busy ? commonWords.t('loading') : undefined}>
             {t('billApproval.reject')}
           </button>
         </div>
@@ -89,11 +91,11 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
           </p>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <button type="button" disabled={busy} aria-busy={busy} onClick={confirmReject}
-              className="btn-danger">
+              className="btn-danger" title={busy ? commonWords.t('loading') : undefined}>
               {t('billApproval.confirmReject')}
             </button>
             <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setRejecting(false); setReasonError(false); }}
-              className="btn-tonal">
+              className="btn-tonal" title={busy ? commonWords.t('loading') : undefined}>
               {t('billApproval.cancel')}
             </button>
           </div>

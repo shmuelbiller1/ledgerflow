@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { assertStorableFile, assertStorableName, assertStorableUpload, StoredFileRefused } from '../server/services/storedFileCheck';
@@ -13,6 +12,7 @@ import { buildEmailStagedDraftBill } from '../lib/receiptEmailParser';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 import type { RequestUser } from '../server/auth/requestUser';
+import { runStoredFileChild, samsungTail } from './helpers/storedFileFixtures';
 
 const dataUrl = (type: string, bytes: Buffer | string) => `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
 const refused = (fn: () => void, pattern: RegExp) => assert.throws(fn, (err: unknown) => err instanceof StoredFileRefused && pattern.test(err.message));
@@ -157,35 +157,6 @@ function pdfWithEmbeddedFile(subtype: string, name: string, bytes: Buffer): Buff
     bytes,
     Buffer.from('\nendstream\nendobj\n%%EOF\n'),
   ]);
-}
-function samsungTail(): Buffer {
-  const blocks = [
-    { kind: 0x0a01, name: 'Image_UTC_Data', value: Buffer.from('1700000000000') },
-    { kind: 0x0aa1, name: 'MCC_Data', value: Buffer.from('440') },
-  ];
-  const parts = blocks.map(block => {
-    const name = Buffer.from(block.name, 'latin1');
-    const head = Buffer.alloc(8);
-    head.writeUInt16LE(block.kind, 2);
-    head.writeUInt32LE(name.length, 4);
-    return Buffer.concat([head, name, block.value]);
-  });
-  const data = Buffer.concat(parts);
-  const directory = Buffer.alloc(12 + blocks.length * 12);
-  directory.write('SEFH', 0, 'latin1');
-  directory.writeUInt32LE(107, 4);
-  directory.writeUInt32LE(blocks.length, 8);
-  let offset = data.length;
-  for (let i = 0; i < blocks.length; i++) {
-    const at = 12 + i * 12;
-    directory.writeUInt16LE(blocks[i].kind, at + 2);
-    directory.writeUInt32LE(offset, at + 4);
-    directory.writeUInt32LE(parts[i].length, at + 8);
-    offset -= parts[i].length;
-  }
-  const size = Buffer.alloc(4);
-  size.writeUInt32LE(directory.length, 0);
-  return Buffer.concat([data, directory, size, Buffer.from('SEFT')]);
 }
 function isoImage(): Buffer {
   const b = Buffer.alloc(0x8006, 0);
@@ -761,10 +732,7 @@ test('SF-47 (A1): a small PDF with many large unpacked parts stays inside a smal
     "try { assertStorableFile(url, 'application/pdf', 'many.pdf'); console.log('KEPT'); }",
     "catch (err) { console.log(err instanceof StoredFileRefused ? 'REFUSED:' + err.message : 'ERROR:' + err); }",
   ].join('\n');
-  const result = spawnSync(process.execPath, [
-    '--max-old-space-size=256', '--no-concurrent-sparkplug', '--no-concurrent-recompilation',
-    '--import', 'tsx', '--input-type=module', '-e', script,
-  ], { cwd: process.cwd(), env: { ...process.env, NODE_ENV: 'test' }, encoding: 'utf8', timeout: 30_000 });
+  const result = runStoredFileChild(script);
   assert.equal(result.status, 0, `child failed or ran out of memory: ${result.stderr || result.stdout}`);
   assert.match(result.stdout, /REFUSED:.*too much unpacked/);
 });

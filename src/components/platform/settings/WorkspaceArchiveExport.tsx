@@ -4,6 +4,8 @@
  * workspace's older rows may not be loaded.
  */
 import { useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { Archive, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -69,7 +71,7 @@ function WorkspaceArchiveExportBody() {
         {t('workspaceArchiveExport.zipDownloadStartedButReminder')}
       </p>}
       <button type="button" onClick={() => void start()} disabled={!allowed || busy} aria-busy={busy || undefined}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-40">
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-40" title={busy ? commonWords.t('loading') : undefined}>
         <Download size={16} aria-hidden="true" />
         {busy ? t('workspaceArchiveExport.preparingVerifiedArchive') : t('workspaceArchiveExport.downloadWorkspaceZipArchive')}
       </button>

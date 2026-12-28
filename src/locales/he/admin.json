@@ -555,6 +555,7 @@
   "systemUsersPanel.subscription": "מנוי: {subscriptionStatus}{value}",
   "systemUsersPanel.subscriptionPlanBeforeGrant": "מנוי: {subscriptionStatus}{value} · המסלול לפני ההענקה: {planBeforeGrant}",
   "systemUsersPanel.suspend": "השעיה",
+  "systemUsersPanel.working": "בתהליך…",
   "systemUsersPanel.suspended": "מושעה",
   "systemUsersPanel.suspended2": "· מושעה",
   "systemUsersPanel.syncing": "מסנכרן...",

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { CreditCard } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -171,7 +173,7 @@ function CompanyPayments({ workspaceId }: { workspaceId: string | null }) {
             {busy ? t('working') : t(connection ? 'save' : 'connect')}
           </button>
           {connection && canConnect && (!stripeDone || connection.metadata?.payoutsEnabled !== true) && <button type="button" className="btn-tonal" onClick={() => void goToStripe()} disabled={busy} aria-busy={busy}>{busy ? t('working') : t('continue')}</button>}
-          {connection && <button type="button" className="btn-tonal" onClick={() => void check()} disabled={busy} aria-busy={busy}>{busy ? t('checking') : t('check')}</button>}
+          {connection && <button type="button" className="btn-tonal" onClick={() => void check()} disabled={busy} aria-busy={busy} title={busy ? commonWords.t('loading') : undefined}>{busy ? t('checking') : t('check')}</button>}
         </div>
         {!connection && <p className="text-xs text-[var(--muted)]">{t('connectHelp')}</p>}
       </div>

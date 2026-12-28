@@ -262,6 +262,33 @@ function markUnsupportedStreamValue(info: PdfStreamInfo, keyName: string): void 
   if (keyName === 'Predictor') info.predictorUnsupported = true;
 }
 
+function setPdfFilterNames(info: PdfStreamInfo, names: string[]): void {
+  info.appliesFilters = true;
+  info.filters.push(...names);
+}
+
+function markPdfTypeInfo(info: PdfStreamInfo, name: string, xrefAtTop: boolean): void {
+  if (name === 'ObjStm') info.objStm = true;
+  if (name === 'EmbeddedFile') info.embeddedFile = true;
+  if (xrefAtTop && name === 'XRef') info.xref = true;
+}
+
+function readPdfTokenAt(text: string, start: number, end: number): { next: number; token: string } {
+  let i = start;
+  while (i < end) {
+    const c = text.charCodeAt(i);
+    if (isPdfSpace(c) || isPdfNameDelimiter(c)) break;
+    i++;
+  }
+  return { next: i, token: text.slice(start, i) };
+}
+
+function applyPdfPredictorToken(info: PdfStreamInfo, token: string): void {
+  const n = /^\d+$/.test(token) ? Number(token) : Number.NaN;
+  if (Number.isSafeInteger(n)) info.predictors.push(n);
+  else info.predictorUnsupported = true;
+}
+
 /** Reads keys and values of one PDF dictionary (and nested dictionaries) with decoded names. */
 function parsePdfDictionary(text: string, start: number, end: number, info: PdfStreamInfo, depth = 0): number {
   let i = start;
@@ -284,12 +311,9 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
       const arr = parsePdfArrayNames(text, i, end, info);
       i = arr.next;
       if (keyName === 'Filter') {
-        info.appliesFilters = true;
+        setPdfFilterNames(info, arr.names);
         if (arr.unsupported || arr.names.length === 0) info.filterUnsupported = true;
-        info.filters.push(...arr.names);
-      } else if (keyName === 'Predictor') {
-        info.predictorUnsupported = true;
-      }
+      } else if (keyName === 'Predictor') info.predictorUnsupported = true;
     } else if (code === 0x2f) {
       const value = readPdfNameAt(text, i, end);
       if (!value) {
@@ -298,18 +322,10 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
         continue;
       }
       i = value.next;
-      if (keyName === 'Type') {
-        if (value.name === 'ObjStm') info.objStm = true;
-        if (value.name === 'EmbeddedFile') info.embeddedFile = true;
-        if (value.name === 'XRef' && depth === 0) info.xref = true;
-      } else if (keyName === 'Subtype') {
-        info.subtypes.push(value.name);
-      } else if (keyName === 'Filter') {
-        info.appliesFilters = true;
-        info.filters.push(value.name);
-      } else if (keyName === 'Predictor') {
-        info.predictorUnsupported = true;
-      }
+      if (keyName === 'Type') markPdfTypeInfo(info, value.name, depth === 0);
+      else if (keyName === 'Subtype') info.subtypes.push(value.name);
+      else if (keyName === 'Filter') setPdfFilterNames(info, [value.name]);
+      else if (keyName === 'Predictor') info.predictorUnsupported = true;
     } else if (code === 0x28) {
       i = skipPdfLiteralString(text, i, end);
       markUnsupportedStreamValue(info, keyName);
@@ -317,25 +333,15 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
       i = skipPdfHexString(text, i, end);
       markUnsupportedStreamValue(info, keyName);
     } else {
-      const tokenStart = i;
-      while (i < end) {
-        const c = text.charCodeAt(i);
-        if (isPdfSpace(c) || isPdfNameDelimiter(c)) break;
-        i++;
-      }
-      const token = text.slice(tokenStart, i);
-      if (i === tokenStart) {
+      const read = readPdfTokenAt(text, i, end);
+      if (read.next === i) {
         i++;
         markUnsupportedStreamValue(info, keyName);
         continue;
       }
-      if (keyName === 'Predictor') {
-        const n = /^\d+$/.test(token) ? Number(token) : NaN;
-        if (Number.isSafeInteger(n)) info.predictors.push(n);
-        else info.predictorUnsupported = true;
-      } else if (keyName === 'Filter') {
-        markUnsupportedStreamValue(info, keyName);
-      }
+      i = read.next;
+      if (keyName === 'Predictor') applyPdfPredictorToken(info, read.token);
+      else if (keyName === 'Filter') markUnsupportedStreamValue(info, keyName);
     }
   }
   return i;
@@ -356,27 +362,16 @@ function parseBarePdfKeys(text: string, start: number, end: number, info: PdfStr
     const value = readPdfNameAt(text, at, end);
     if (value) {
       i = value.next;
-      if (key.name === 'Type') {
-        if (value.name === 'ObjStm') info.objStm = true;
-        if (value.name === 'EmbeddedFile') info.embeddedFile = true;
-      } else if (key.name === 'Subtype') info.subtypes.push(value.name);
-      else if (key.name === 'Filter') { info.appliesFilters = true; info.filters.push(value.name); }
-      else info.predictorUnsupported = true;
+      if (key.name === 'Type') markPdfTypeInfo(info, value.name, false);
+      else if (key.name === 'Subtype') info.subtypes.push(value.name);
+      else if (key.name === 'Filter') setPdfFilterNames(info, [value.name]);
+      else if (key.name === 'Predictor') info.predictorUnsupported = true;
     } else if (key.name === 'Filter') {
       markUnsupportedStreamValue(info, key.name);
     } else if (key.name === 'Predictor') {
-      const tokenStart = at;
-      let j = at;
-      while (j < end) {
-        const c = text.charCodeAt(j);
-        if (isPdfSpace(c) || isPdfNameDelimiter(c)) break;
-        j++;
-      }
-      const token = text.slice(tokenStart, j);
-      const n = /^\d+$/.test(token) ? Number(token) : NaN;
-      if (Number.isSafeInteger(n)) info.predictors.push(n);
-      else info.predictorUnsupported = true;
-      i = Math.max(j, tokenStart + 1);
+      const read = readPdfTokenAt(text, at, end);
+      applyPdfPredictorToken(info, read.token);
+      i = Math.max(read.next, at + 1);
     }
   }
 }

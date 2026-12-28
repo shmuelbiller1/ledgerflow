@@ -27,7 +27,7 @@ export function QuoteOffer({ letter, onLetter, lines, extras, onExtras, currency
           <p className="mt-1 text-xs text-[var(--muted)]">{t('quoteOffer.extrasHelp')}</p>
         </div>
       ) : (
-        <button type="button" onClick={() => onExtras([blankEstimateLine()])} className="min-h-11 text-xs font-semibold text-[var(--brass-text)] hover:underline">{t('quoteOffer.addExtras')}</button>
+        <button type="button" onClick={() => onExtras([blankEstimateLine()])} className="min-h-11 text-xs font-semibold text-[var(--brass-text)] link-affordance">{t('quoteOffer.addExtras')}</button>
       )}
     </div>
   );

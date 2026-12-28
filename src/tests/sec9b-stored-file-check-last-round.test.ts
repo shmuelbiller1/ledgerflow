@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import zlib from 'node:zlib';
 import { assertStorableFile, assertStorableUpload, StoredFileRefused } from '../server/services/storedFileCheck';
 import { documentSaveCommand, documentSaveInput } from '../server/commands/attachments';
+import { receiveVendorUpload } from '../server/services/vendorUploadService';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 import { z } from '../lib/validation';
+import { runStoredFileChild, samsungTail } from './helpers/storedFileFixtures';
 
 const dataUrl = (type: string, bytes: Buffer | string) => `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
 const refused = (fn: () => void, pattern: RegExp, message?: string) => assert.throws(fn, (err: unknown) => err instanceof StoredFileRefused && pattern.test(err.message), message);
@@ -19,36 +20,6 @@ function pdfWithStream(dict: string, bytes: Buffer): Buffer {
     bytes,
     Buffer.from('\nendstream\nendobj\n%%EOF\n'),
   ]);
-}
-
-function samsungTail(): Buffer {
-  const blocks = [
-    { kind: 0x0a01, name: 'Image_UTC_Data', value: Buffer.from('1700000000000') },
-    { kind: 0x0aa1, name: 'MCC_Data', value: Buffer.from('440') },
-  ];
-  const parts = blocks.map(block => {
-    const name = Buffer.from(block.name, 'latin1');
-    const head = Buffer.alloc(8);
-    head.writeUInt16LE(block.kind, 2);
-    head.writeUInt32LE(name.length, 4);
-    return Buffer.concat([head, name, block.value]);
-  });
-  const data = Buffer.concat(parts);
-  const directory = Buffer.alloc(12 + blocks.length * 12);
-  directory.write('SEFH', 0, 'latin1');
-  directory.writeUInt32LE(107, 4);
-  directory.writeUInt32LE(blocks.length, 8);
-  let offset = data.length;
-  for (let i = 0; i < blocks.length; i++) {
-    const at = 12 + i * 12;
-    directory.writeUInt16LE(blocks[i].kind, at + 2);
-    directory.writeUInt32LE(offset, at + 4);
-    directory.writeUInt32LE(parts[i].length, at + 8);
-    offset -= parts[i].length;
-  }
-  const size = Buffer.alloc(4);
-  size.writeUInt32LE(directory.length, 0);
-  return Buffer.concat([data, directory, size, Buffer.from('SEFT')]);
 }
 
 test('SF-47 (A): PDF streams that are not object streams are left alone, even with picture bytes and many parts', () => {
@@ -123,10 +94,7 @@ test('SF-47 (A 3 MB): a 3 MB PDF with big pictures stays under 1 second and 100 
     "const rssGrowth = process.memoryUsage().rss - rssBefore;",
     "console.log(JSON.stringify({ bytes: pdf.length, ms, rssGrowth }));",
   ].join('\n');
-  const result = spawnSync(process.execPath, [
-    '--max-old-space-size=256', '--no-concurrent-sparkplug', '--no-concurrent-recompilation',
-    '--import', 'tsx', '--input-type=module', '-e', script,
-  ], { cwd: process.cwd(), env: { ...process.env, NODE_ENV: 'test' }, encoding: 'utf8', timeout: 30_000 });
+  const result = runStoredFileChild(script);
   assert.equal(result.status, 0, `child failed: ${result.stderr || result.stdout}`);
   const measured = JSON.parse(result.stdout.trim().split('\n').pop() ?? '{}') as { bytes?: number; ms?: number; rssGrowth?: number };
   assert.ok((measured.bytes ?? 0) >= 3_000_000, `PDF was smaller than 3 MB: ${measured.bytes}`);
@@ -222,14 +190,26 @@ test('SF-47 (D2): 30,000 unclosed object-stream starts stay under 1.5 seconds', 
   assert.ok(ms < 1500, `30,000 unclosed streams took ${ms.toFixed(1)} ms, limit 1500 ms`);
 });
 
-test('SF-47 (D3): the small complete JPEG fixture from the vendor route is kept', () => {
-  for (let i = 0; i < 100; i++) {
-    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, i), Buffer.from([0xff, 0xd9])]);
-    assert.doesNotThrow(() => assertStorableUpload({ name: 'scan.jpeg', fileUrl: dataUrl('image/jpeg', jpeg), mimeType: 'image/jpeg' }), `jpeg ${i}`);
-  }
-  refused(() => assertStorableUpload({ name: 'scan.jpeg', fileUrl: dataUrl('image/jpeg', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 7)])), mimeType: 'image/jpeg' }), /incomplete|another file/);
+test('SF-47 (D3): a real small JPEG is kept; a malformed, cut-short or trailing-data JPEG is refused', () => {
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'scan.jpeg', fileUrl: dataUrl('image/jpeg', JPEG), mimeType: 'image/jpeg' }));
+  const malformed = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 7), Buffer.from([0xff, 0xd9])]);
+  refused(() => assertStorableUpload({ name: 'scan.jpeg', fileUrl: dataUrl('image/jpeg', malformed), mimeType: 'image/jpeg' }), /another file attached|incomplete/);
+  refused(() => assertStorableUpload({ name: 'scan.jpeg', fileUrl: dataUrl('image/jpeg', malformed.subarray(0, malformed.length - 2)), mimeType: 'image/jpeg' }), /incomplete|another file/);
   const behind = Buffer.from('PK\x05\x06' + '\0'.repeat(18), 'latin1');
-  refused(() => assertStorableUpload({ name: 'scan.jpeg', fileUrl: dataUrl('image/jpeg', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 7), Buffer.from([0xff, 0xd9]), behind])), mimeType: 'image/jpeg' }), /another file attached|incomplete/);
+  refused(() => assertStorableUpload({ name: 'scan.jpeg', fileUrl: dataUrl('image/jpeg', Buffer.concat([malformed, behind])), mimeType: 'image/jpeg' }), /another file attached|incomplete/);
+});
+
+test('SF-47 (D4): a locked vendor upload writes the locked mark in the upload row too', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId);
+  await receiveVendorUpload(db as never, { id: 'link_d4', workspaceId, vendorId: 'vendor_d4' } as never, {
+    fileName: 'bank.pdf', fileUrl: dataUrl('application/pdf', lockedBankPdf()),
+  }, new Date('2026-12-28T00:00:00Z'));
+  const uploads = db.entries('vendorUploads');
+  const documents = db.entries('documents');
+  assert.equal(uploads.length, 1);
+  assert.equal(uploads[0].data.pdfLocked, true, 'the upload row carries the locked mark');
+  assert.equal(documents[0].data.pdfLocked, true, 'the document row keeps the locked mark');
 });
 
 test('SF-47 (C4): a client that sends the mark itself changes nothing', async () => {

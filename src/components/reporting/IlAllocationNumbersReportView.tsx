@@ -239,7 +239,7 @@ export default function IlAllocationNumbersReportView({
                   <button
                     type="button"
                     onClick={() => openRecord({ type: 'invoice', id: r.invoiceId })}
-                    className="font-semibold text-[var(--brass-text)] underline-offset-2 hover:underline"
+                    className="font-semibold text-[var(--brass-text)] underline-offset-2 link-affordance"
                   >
                     {r.invoiceNumber}
                   </button>

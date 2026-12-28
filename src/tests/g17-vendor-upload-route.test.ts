@@ -181,7 +181,7 @@ describe('G-17 vendor upload route', { skip: !process.env.LF_TEST_DATABASE_URL &
       pngChunk('IHDR', Buffer.alloc(13)),
       pngChunk('IEND', Buffer.alloc(0)),
     ]);
-    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), crypto.randomBytes(32), Buffer.from([0xff, 0xd9])]);
+    const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==', 'base64');
     const webpBody = Buffer.concat([Buffer.from('WEBPVP8 '), crypto.randomBytes(32)]);
     const webp = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), webpBody]);
     webp.writeUInt32LE(webp.length - 8, 4);

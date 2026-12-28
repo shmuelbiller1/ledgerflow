@@ -110,7 +110,7 @@ export default function CloseJourneyPanel({
               {step.tab === 'reports' ? <CloseReportLink report={step.screen} label={t('closeJourneyPanel.open', { screenLabel: step.screenLabel })}
                 endDate={step.id === 'trial-balance' ? journey.endDate : undefined} /> : (
                 <button type="button" onClick={() => goToPage({ tab: step.tab })}
-                  className="min-h-11 mt-2 text-sm font-semibold text-[var(--brass-text)] hover:underline inline-flex items-center gap-1">
+                  className="min-h-11 mt-2 text-sm font-semibold text-[var(--brass-text)] link-affordance inline-flex items-center gap-1">
                   {t('closeJourneyPanel.open', { screenLabel: step.screenLabel })} <ArrowRight className="w-3 h-3" aria-hidden="true" />
                 </button>
               )}

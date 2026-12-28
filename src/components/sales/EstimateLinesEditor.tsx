@@ -110,7 +110,7 @@ columns={[
                 {listOf(line) && <span className="block text-end text-[var(--muted)]">{t('estimateLinesEditor.fromPriceList')} <bdi>{listOf(line)}</bdi></span>}
                 <ShippingNote line={line} lines={ordered ?? lines} items={items} currency={currency} home={currency} rate={1} className="text-end text-[var(--muted)]" /></>); } },
 { header: t('estimateLinesEditor.amount'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1 text-right font-mono", cell: ({ line }) => (formatCurrency(line.amountCents, currency)) },
-{ header: <span className="sr-only">{t('estimateLinesEditor.remove')}</span>, headClassName: "w-16", className: "py-1 pl-1 text-right", cell: ({ line, i }) => (<button type="button" onClick={() => save(lines.filter(l => l.id !== line.id))} className="text-[var(--muted)] hover:underline">
+{ header: <span className="sr-only">{t('estimateLinesEditor.remove')}</span>, headClassName: "w-16", className: "py-1 pl-1 text-right", cell: ({ line, i }) => (<button type="button" onClick={() => save(lines.filter(l => l.id !== line.id))} className="text-[var(--muted)] link-affordance">
                   {t('estimateLinesEditor.remove')}<span className="sr-only"> {t('estimateLinesEditor.line', { i: i + 1 })}</span>
                 </button>) }
 ]}
@@ -118,7 +118,7 @@ columns={[
       <datalist id={listId}>
         {ranking.items.map(item => <option key={item.id} value={item.name} data-suggested={item.id === ranking.guessId ? 'true' : undefined}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, currency)}</option>)}
       </datalist>
-      <button type="button" onClick={() => onChange([...lines, blankEstimateLine()])} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
+      <button type="button" onClick={() => onChange([...lines, blankEstimateLine()])} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">
         {t('estimateLinesEditor.addLine')}
       </button>
     </div>

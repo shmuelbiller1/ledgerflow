@@ -462,7 +462,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                   <button 
                     type="button"
                     onClick={() => setSelectedIndices(new Set(mappedTransactions.keys()))}
-                    className="btn-quiet min-h-0 px-1 py-0 text-xs font-black uppercase tracking-[0.2em] text-[var(--brass-text)] hover:text-[var(--brass-text)] hover:underline"
+                    className="btn-quiet min-h-0 px-1 py-0 text-xs font-black uppercase tracking-[0.2em] text-[var(--brass-text)] hover:text-[var(--brass-text)] link-affordance"
                   >
                     {words('bankFeedImport.selectAll')}
                   </button>

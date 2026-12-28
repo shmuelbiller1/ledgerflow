@@ -462,7 +462,7 @@ export default function Sales() {
             type="button"
             onClick={() => setOpeningOpen(true)}
             title={t('sales.invoicesStillUnpaidWhenYou')}
-            className="btn-quiet min-h-0 border-0 px-3 py-2 rounded-xl text-xs font-semibold hover:underline"
+            className="btn-quiet min-h-0 border-0 px-3 py-2 rounded-xl text-xs font-semibold link-affordance"
           >
             {salesText('action.openingInvoices', 'Opening invoices')}
           </button>

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { Check, Download, Inbox, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { collection, doc, getDoc, getDocs, query, where } from '../../lib/db/firestore';
@@ -42,14 +44,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
 
   const load = useCallback(async () => {
     const snap = await getDocs(query(collection(db, 'vendorUploads'), where('workspaceId', '==', workspaceId), where('status', '==', 'pending')));
-    const uploads = pendingVendorUploads(snap.docs.map(d => ({ ...d.data(), id: d.id })));
-    if (uploads.length === 0) return uploads;
-    let locked = new Set<string>();
-    try {
-      const lockedSnap = await getDocs(query(collection(db, 'documents'), where('workspaceId', '==', workspaceId), where('pdfLocked', '==', true)));
-      locked = new Set(lockedSnap.docs.map(d => d.id));
-    } catch { /* best-effort: a failed mark read leaves the row visible without its warning */ }
-    return uploads.map(row => ({ ...row, pdfLocked: Boolean(row.documentId && locked.has(row.documentId)) }));
+    return pendingVendorUploads(snap.docs.map(d => ({ ...d.data(), id: d.id })));
   }, [workspaceId]);
 
   useEffect(() => {
@@ -155,7 +150,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                 </button>
                 <button type="button" disabled={busy !== null} onClick={() => void accept(row)} className="btn-primary"
                   aria-busy={busy?.id === row.id && busy.action === 'accept'}
-                  aria-label={`${purchasesText('vendorUploads.accept', 'Accept as draft bill')}: ${row.fileName}`}>
+                  aria-label={`${purchasesText('vendorUploads.accept', 'Accept as draft bill')}: ${row.fileName}`} title={busy?.id === row.id && busy.action === 'accept' ? commonWords.t('loading') : undefined}>
                   <Check className="w-4 h-4" aria-hidden="true" />{busy?.id === row.id && busy.action === 'accept' ? t('vendorUploads.accepting') : purchasesText('vendorUploads.accept', 'Accept as draft bill')}
                 </button>
                 {rejecting === row.id ? (
@@ -166,7 +161,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                         placeholder={purchasesText('vendorUploads.reason', 'Why is it rejected?')}
                         className="input-field min-h-11 rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 text-xs" />
                     </label>
-                    <button type="submit" disabled={busy !== null || !reason.trim()} aria-busy={busy?.id === row.id && busy.action === 'reject'} className="btn-danger">
+                    <button type="submit" disabled={busy !== null || !reason.trim()} aria-busy={busy?.id === row.id && busy.action === 'reject'} className="btn-danger" title={busy?.id === row.id && busy.action === 'reject' ? commonWords.t('loading') : undefined}>
                       {busy?.id === row.id && busy.action === 'reject' ? t('vendorUploads.rejecting') : purchasesText('vendorUploads.confirmReject', 'Reject')}
                     </button>
                     <button type="button" onClick={() => { setRejecting(null); setReason(''); }} className="btn-quiet">
@@ -175,7 +170,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                   </form>
                 ) : (
                   <button type="button" disabled={busy !== null} aria-busy={busy?.id === row.id} onClick={() => { setRejecting(row.id); setReason(''); }} className="btn-danger"
-                    aria-label={`${purchasesText('vendorUploads.reject', 'Reject')}: ${row.fileName}`}>
+                    aria-label={`${purchasesText('vendorUploads.reject', 'Reject')}: ${row.fileName}`} title={busy?.id === row.id ? commonWords.t('loading') : undefined}>
                     <X className="w-4 h-4" aria-hidden="true" />{purchasesText('vendorUploads.reject', 'Reject')}
                   </button>
                 )}

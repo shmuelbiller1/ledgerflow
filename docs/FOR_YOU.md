@@ -12,7 +12,12 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-27 (your twelve answers of 27 Dec; H09 closing tracker decisions added).
+Last updated: 2026-12-28 (CRM plan questions added).
+
+## 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md)
+
+- [ ] **One company per person:** today LedgerFlow limits assistants to one company (`assistantWorldScope`), but no per-person company limit exists. The CRM uses **one central company filter on the deals' company label** and enforces the existing assistant scope now. It is designed so a per-person company limit can be added later without a rewrite. Should a person limited to one company (a partner, an outside accountant, an auditor) use a per-person company label limit saved on the membership, or separate books? **Safe default used now:** keep the one central filter and do not build a new per-person limit in the CRM pull request.
+- [ ] **Plans, limits, price and keeping leads/deals:** which plans include the CRM, are there limits on leads or deals, does it change the price, and how long are leads and deals kept? **Safe defaults used now:** the CRM is on for every workspace; no lead or deal count limit; no price change; leads and deals are kept with the workspace until the workspace is purged, with no automatic deletion.
 
 ## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
 

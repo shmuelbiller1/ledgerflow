@@ -164,5 +164,6 @@
   "labelFilterTexts.remove": "Remove label {n}",
   "recordPage.copy": "Copy {value}",
   "recordPage.copied": "Copied",
-  "attachmentsPanel.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it."
+  "attachmentsPanel.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.",
+  "loading": "Loading…"
 }
