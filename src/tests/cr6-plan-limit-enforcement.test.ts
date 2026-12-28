@@ -108,9 +108,12 @@ test('CR6 storage: replacing a file updates the saved sizeBytes so later uploads
     fileUrl: 'https://files.example.test/old.pdf', sizeBytes: 900_000,
   });
   const smallBytes = 100_000;
+  const smallPdf = Buffer.alloc(smallBytes, 0x20);
+  smallPdf.write('%PDF-1.4\n', 0, 'latin1');
+  smallPdf.write('%%EOF', smallBytes - 5, 'latin1');
   const replaced = await runCommand(db, documentSaveCommand, documentSaveInput.parse({
-    id: 'doc1', mimeType: 'application/octet-stream',
-    fileUrl: `data:application/octet-stream;base64,${Buffer.alloc(smallBytes).toString('base64')}`,
+    id: 'doc1', mimeType: 'application/pdf',
+    fileUrl: `data:application/pdf;base64,${smallPdf.toString('base64')}`,
   }));
   assert.equal(replaced.ok, true, replaced.ok ? '' : replaced.message);
   assert.equal(db.read('documents/doc1')?.sizeBytes, smallBytes, 'the saved row carries the replacement size, not the old 900,000');
@@ -152,10 +155,17 @@ test('CR6 storage: bill.create email receipt with a small sizeBytes and a large 
   }
   db.seed(`vendors/${ws}_v1`, { id: `${ws}_v1`, workspaceId: ws, uid: owner.uid, name: 'CloudHost Inc' });
   db.seed('documents/existing', { id: 'existing', workspaceId: ws, fileUrl: 'https://x.test/a.pdf', sizeBytes: 500_000 });
+  const pngChunk = (type: string, data: Buffer) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length, 0);
+    return Buffer.concat([length, Buffer.from(type, 'latin1'), data, Buffer.alloc(4)]);
+  };
   const pngBytes = Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    Buffer.alloc(599_992, 0x41),
-  ]); // 600,000 bytes with a valid PNG signature
+    pngChunk('IHDR', Buffer.alloc(13)),
+    pngChunk('tEXt', Buffer.alloc(599_943, 0x41)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]); // 600,000 bytes: a small complete PNG
   const fileUrl = `data:image/png;base64,${pngBytes.toString('base64')}`;
   const input = {
     bill: buildEmailStagedDraftBill({ vendorId: `${ws}_v1`, vendorName: 'CloudHost Inc', currency: 'USD',
@@ -503,9 +513,16 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
   it('creates a bill with an emailed receipt when the workspace has an older file row without storageBytes', async () => {
     const ws = `ws_cr6_pg_bill_receipt_${tag}`;
     const nowIso = new Date().toISOString();
+    const pngChunk = (chunkType: string, data: Buffer) => {
+      const length = Buffer.alloc(4);
+      length.writeUInt32BE(data.length, 0);
+      return Buffer.concat([length, Buffer.from(chunkType, 'latin1'), data, Buffer.alloc(4)]);
+    };
     const pngBytes = Buffer.concat([
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      Buffer.alloc(56, 0x41),
+      pngChunk('IHDR', Buffer.alloc(13)),
+      pngChunk('tEXt', Buffer.alloc(20, 0x41)),
+      pngChunk('IEND', Buffer.alloc(0)),
     ]);
     await db.collection('workspaces').doc(ws).set({
       id: ws, uid: owner.uid, name: 'Receipt Books', currency: 'USD', defaultCurrency: 'USD', plan: 'free', maxStorageMb: 1,

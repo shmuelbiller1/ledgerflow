@@ -128,6 +128,7 @@
   "vault.protocolUpload": "Upload document",
   "vault.purchaseOrder": "Purchase order ({counts})",
   "vault.raw": "Raw",
+  "vault.rawDownloadOnly": "Downloads the original file. Stored files are never opened as a web page.",
   "vault.receiptAutoSync": "Receipt Auto-sync",
   "vault.receiptValidationFailed": "Receipt validation failed",
   "vault.retrySavingOcrText": "Retry saving OCR text",
@@ -162,5 +163,6 @@
   "vault.noDate": "No date",
   "vault.other": "Other",
   "vault.spreadsheet": "Spreadsheet",
-  "vault.kb.ofSize": "{size} KB"
+  "vault.kb.ofSize": "{size} KB",
+  "vault.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it."
 }
