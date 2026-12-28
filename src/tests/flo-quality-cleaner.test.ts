@@ -57,6 +57,16 @@ test('masks a customer called May, while an ordinary English “the” in a sent
   assert.deepEqual(cleaned.placeholdersByType, { CUSTOMER: 1 }, 'only May is masked');
 });
 
+test('masks names with digits or punctuation, even when a word in them is common', () => {
+  const cleaned = cleanTrace({
+    text: { question: 'Check US1234567, IT-42 and The 42. The total is ready.' },
+    books: { customers: ['US1234567', 'IT-42', 'The 42', 'The'] },
+  });
+  for (const raw of ['US1234567', 'IT-42', 'The 42']) assert.ok(!cleaned.text.includes(raw), `raw value leaked: ${raw}`);
+  assert.match(cleaned.text, /The total/, 'the common word The stays readable');
+  assert.deepEqual(cleaned.placeholdersByType, { CUSTOMER: 3 });
+});
+
 test('keeps one placeholder per distinct value inside a trace, so arithmetic stays readable', () => {
   const cleaned = cleanTrace({
     text: { answer: 'Office costs rose: 1,800.00 - 800.00 = 1,000.00, then 1,800.00 again.' },

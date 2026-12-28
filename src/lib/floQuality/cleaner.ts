@@ -140,6 +140,7 @@ const COMMON_WORD_NAMES = new Set([
 ]);
 
 const isOnlyCommonWords = (value: string): boolean => {
+  if (!/^[\p{L}'\s]+$/u.test(value)) return false;
   const words = value.toLocaleLowerCase('en').match(/[\p{L}']+/gu) ?? [];
   return words.length > 0 && words.every(word => COMMON_WORD_NAMES.has(word));
 };
