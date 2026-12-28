@@ -14,7 +14,7 @@ Owner, 27 Dec 2026. For **one** agent. Joined from the drafts of three agents an
 An agent does 99% of the bookkeeping. The person opens LedgerFlow, understands it at once, does the last 1%, and needs no spreadsheet.
 LedgerFlow fits each business through saved settings. Every customer runs the same program; nobody gets their own code.
 
-## The work: three pull requests, one after the other
+## The work: one pull request after the other
 
 Start the next one when the one before it is merged. While you wait, fix review comments and what testers report.
 
@@ -48,6 +48,20 @@ entries behind a figure.
 - The books are test data in the repository, made for this. Never put them into anybody's own workspace.
 - Real reports do the arithmetic. Nothing is typed in for the example, and no code is only for houses: show a second business made with the same bricks.
 - Own formulas, trying a higher rent and sheets come in later steps.
+
+### 2b. My pages work in guest mode, with made-up books (owner, 28 Dec)
+
+Before the first page, so that the owner and testers can try everything without an account. One pull request.
+
+- **Now:** a guest can make and save a page, but every report on it says "This action needs a signed-in workspace" and shows no figures (checked by AI #1 on
+  #2009, 1280 and 390 wide).
+- A guest sees real figures from the sample books, can choose a house, compare and open the entries behind a figure. Nothing is sent to a server. Use the report
+  code that exists; the figures equal the normal report. What a guest cannot do says so in plain words. Flo's offer can be tried with a fixed example.
+- **Books to choose from in the sample picker:** *simple* (one small business, few entries), *five houses* (the test data of part 2), and *complex* (several
+  companies or labels, two currencies, split entries, part payments, unpaid bills, two years, at least 5,000 entries). Also *empty*, which exists.
+- They stay in the guest's browser and never go into anybody's own workspace.
+- **Nothing falls apart:** a browser test opens My pages with each of the books on a computer and a phone, in English and Hebrew: no sideways scrolling, nothing
+  on top of something else, long names and large amounts fit, no part stays empty without a reason. The other screens look the same as before.
 
 ### 3. The first page
 
