@@ -87,6 +87,8 @@ describe('The files panel', () => {
     readable = false;
     const { saved: unread } = await attachFiles('component-workspace', 'test-user', target, [pdf()]);
     assert.equal(unread[0].fileUrl, '', 'saved, but what is stored could not be read: the original is not offered');
+    const { saved: plain } = await attachFiles('component-workspace', 'test-user', target, [new PageFile(['note'], 'note.txt', { type: 'text/plain' })]);
+    assert.match(plain[0].fileUrl, /^data:text\/plain;base64,/, 'a file that is no PDF is kept as sent and stays there to download');
   });
 
   test('dropped files use the same size check and durable attachment write as selected files', async () => {
