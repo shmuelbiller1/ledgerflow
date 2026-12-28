@@ -13,6 +13,7 @@ import { Plus, AlertCircle, Activity, ShieldCheck, TrendingUp } from 'lucide-rea
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { agingParts } from '../../lib/aging';
 import { isOpenInvoice } from '../../lib/txFilters';
+import { calculateAmountDue } from '../../lib/documentMath';
 import { invoiceListExport } from '../../lib/listCsvExports';
 import { motion } from 'motion/react';
 import InvoiceModal from './InvoiceModal';
@@ -77,7 +78,9 @@ export default function Sales() {
   const openRecord = useUIStore(s => s.openRecord);
   const clearFocusRecord = useUIStore(s => s.clearFocusRecord);
   const listSortRequest = useUIStore(s => s.listSortRequest);
+  const clearListSortRequest = useUIStore(s => s.clearListSortRequest);
   const oldestDueFirst = listSortRequest?.tab === 'sales' && listSortRequest.columnId === 'dueDate' && listSortRequest.direction === 'asc';
+  const lateOnly = listSortRequest?.tab === 'sales' && Boolean(listSortRequest.lateOnly);
   const salesText = useCallback((key: string, fallback: string) => translateScreenString('sales', key, language, fallback), [language]);
   const user = useAuthStore(s => s.user);
   const invoices = useLedgerStore(s => s.invoices);
@@ -273,16 +276,20 @@ export default function Sales() {
   }, [invoices, homeCurrency]);
 
   const filteredInvoices = useMemo(() => {
+    const today = getLocalDateISO();
+    const late = lateOnly
+      ? invoices.filter((i: Invoice) => isOpenInvoice(i) && calculateAmountDue(i) > 0 && String(i.dueDate || i.date || '').slice(0, 10) < today)
+      : invoices;
     const term = searchTerm.toLowerCase();
-    const list = !term ? invoices : invoices.filter((i: Invoice) => {
+    const list = !term ? late : late.filter((i: Invoice) => {
       const customer = customers?.find(c => c.id === i.customerId);
       const searchStr = `${i.customerName || ''} ${i.number || ''} ${i.metadata ? JSON.stringify(i.metadata) : ''} ${i.tags?.join(' ') || ''} ${customer?.tags?.join(' ') || ''} ${customer?.metadata ? JSON.stringify(customer.metadata) : ''}`.toLowerCase();
       return searchStr.includes(term);
     });
     return oldestDueFirst
-      ? [...list].sort((a, b) => String(a.dueDate ?? '9999').localeCompare(String(b.dueDate ?? '9999')) || String(a.date ?? '').localeCompare(String(b.date ?? '')) || a.id.localeCompare(b.id))
+      ? [...list].sort((a, b) => String(a.dueDate || a.date || '9999').localeCompare(String(b.dueDate || b.date || '9999')) || String(a.date ?? '').localeCompare(String(b.date ?? '')) || a.id.localeCompare(b.id))
       : list;
-  }, [invoices, customers, searchTerm, oldestDueFirst]);
+  }, [invoices, customers, searchTerm, oldestDueFirst, lateOnly]);
 
   const decideApproval = useCallback(async (inv: Invoice, decision: 'approved' | 'rejected') => {
     let note: string | undefined;
@@ -543,6 +550,12 @@ export default function Sales() {
 
       {subTab === 'invoices' && (
         <div className="ledger-card p-3 sm:p-4 rounded-xl overflow-hidden">
+          {lateOnly && (
+            <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
+              <span>{salesText('filter.lateOnly', 'Showing late invoices only')}</span>
+              <button type="button" onClick={clearListSortRequest} className="btn-tonal min-h-11 px-3 py-2 text-xs font-semibold">{salesText('filter.showAll', 'Show all')}</button>
+            </div>
+          )}
           <TanStackDataGrid
             dir={directionOf(language)}
             caption={salesText('tab.invoices', 'Invoices')}

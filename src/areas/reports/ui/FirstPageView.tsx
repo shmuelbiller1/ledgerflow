@@ -213,8 +213,8 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const openNeed = (need: FirstPageNeed) => {
     if (need.kind === 'bill' && need.recordId) openRecord({ type: 'bill', id: need.recordId });
     else if (need.kind === 'invoice' && need.recordId) openRecord({ type: 'invoice', id: need.recordId });
-    else if (need.kind === 'late-invoices') goToPage({ tab: 'sales' }, { columnId: 'dueDate', direction: 'asc' });
-    else if (need.kind === 'late-bills') goToPage({ tab: 'purchases' }, { columnId: 'dueDate', direction: 'asc' });
+    else if (need.kind === 'late-invoices') goToPage({ tab: 'sales' }, { columnId: 'dueDate', direction: 'asc', lateOnly: true });
+    else if (need.kind === 'late-bills') goToPage({ tab: 'purchases' }, { columnId: 'dueDate', direction: 'asc', lateOnly: true });
     else if (need.kind === 'bank') goToPage({ tab: 'reconciliation' });
     else if (need.kind === 'month-end') goToPage({ tab: 'month-end-close' });
   };

@@ -401,12 +401,14 @@ test('a guest presses both late buttons and lands on the normal sales and purcha
     assert.equal(useUIStore.getState().listSortRequest?.tab, 'sales');
     assert.equal(useUIStore.getState().listSortRequest?.columnId, 'dueDate');
     assert.equal(useUIStore.getState().listSortRequest?.direction, 'asc');
+    assert.equal(useUIStore.getState().listSortRequest?.lateOnly, true);
     assert.equal(screen.queryByText(/open-invoices/), null, 'the technical report name is not shown');
     fireEvent.click(screen.getByRole('button', { name: 'Open unpaid bills' }));
     assert.equal(useUIStore.getState().activeTab, 'purchases');
     assert.equal(useUIStore.getState().listSortRequest?.tab, 'purchases');
     assert.equal(useUIStore.getState().listSortRequest?.columnId, 'dueDate');
     assert.equal(useUIStore.getState().listSortRequest?.direction, 'asc');
+    assert.equal(useUIStore.getState().listSortRequest?.lateOnly, true);
     assert.equal(screen.queryByText(/open-bills/), null, 'the technical report name is not shown');
     assert.equal(screen.queryByText(/This action needs a signed-in workspace/), null);
   } finally {

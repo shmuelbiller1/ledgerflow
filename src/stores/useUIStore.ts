@@ -194,9 +194,10 @@ interface UIState {
   recordRecentReport: (reportId: string) => void;
   reportPreferencesStatus: ReportPreferencesSyncStatus;
   reportPreferencesDeviceError: boolean;
-  /** A normal list opened with a chosen order, such as oldest due date first. */
-  listSortRequest: { tab: 'sales' | 'purchases'; columnId: string; direction: 'asc' | 'desc'; at: number } | null;
-  goToPage: (page: PinnedPage, sort?: { columnId: string; direction: 'asc' | 'desc' }) => void;
+  /** A normal list opened with a chosen order, and optionally only late documents. */
+  listSortRequest: { tab: 'sales' | 'purchases'; columnId: string; direction: 'asc' | 'desc'; lateOnly?: boolean; at: number } | null;
+  goToPage: (page: PinnedPage, sort?: { columnId: string; direction: 'asc' | 'desc'; lateOnly?: boolean }) => void;
+  clearListSortRequest: () => void;
 }
 
 export const useUIStore = create<UIState>((set, get) => ({
@@ -346,11 +347,12 @@ export const useUIStore = create<UIState>((set, get) => ({
       activeTab: page.tab as AppTab,
       focusRecord: null,
       newRecord: null,
-      listSortRequest: sort && sortTab ? { tab: sortTab, columnId: sort.columnId, direction: sort.direction, at: Date.now() } : null,
+      listSortRequest: sort && sortTab ? { tab: sortTab, columnId: sort.columnId, direction: sort.direction, ...(sort.lateOnly ? { lateOnly: true } : {}), at: Date.now() } : null,
       ...(page.tab === 'reports' && page.sub ? { activeReportTab: page.sub } : {}),
       ...(page.tab === 'settings' && page.sub ? { activeSettingsTab: page.sub } : {}),
     });
   },
+  clearListSortRequest: () => set({ listSortRequest: null }),
   speedDials: (() => {
     try {
       const saved = typeof window !== 'undefined' ? localStorage.getItem('lf_speed_dials') : null;
