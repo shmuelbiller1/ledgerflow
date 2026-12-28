@@ -1038,6 +1038,40 @@ begin
   end if;
 end $$;
 
+-- AI #3 CRM (2026-12-28): leads and deals are server-written and member-readable, like the core
+-- ledger tables above. A browser member cannot insert, update, set or delete them directly.
+do $$
+declare
+  t text;
+  srv_doc text;
+begin
+  foreach t in array array['leads', 'deals'] loop
+    perform set_config('request.jwt.claims', '', true);
+    srv_doc := case when t = 'leads'
+      then '{"workspaceId":"ws1","name":"Dana Levi","companyName":"Northwind Ltd","createdBy":"u-owner"}'
+      else '{"workspaceId":"ws1","title":"Office refit","expectedAmountCents":250000,"currency":"USD","stage":"new","createdBy":"u-owner"}' end;
+    execute format('insert into public.%I (id, data) values (%L, %L::jsonb)', t, 'crm-srv-' || t, srv_doc);
+    if pg_temp.count_rows('u-view', format('select count(*) from public.%I where id = %L', t, 'crm-srv-' || t)) <> 1 then
+      raise exception 'FAIL CRM %: workspace member cannot read a server-written row', t;
+    end if;
+    if pg_temp.count_rows('u-out', format('select count(*) from public.%I where id = %L', t, 'crm-srv-' || t)) <> 0 then
+      raise exception 'FAIL CRM %: outsider can read a server-written row', t;
+    end if;
+    if pg_temp.try_as('u-owner', format('insert into public.%I (id, data) values (%L, %L::jsonb)', t, 'crm-cli-' || t, srv_doc)) then
+      raise exception 'FAIL CRM %: browser owner inserted directly', t;
+    end if;
+    if pg_temp.try_as('u-owner', format('select lf_update(%L, %L, %L::jsonb)', t, 'crm-srv-' || t, '{"title":"Forged"}')) then
+      raise exception 'FAIL CRM %: browser owner updated a row via lf_update', t;
+    end if;
+    if pg_temp.try_as('u-owner', format('select lf_delete(%L, %L)', t, 'crm-srv-' || t)) then
+      raise exception 'FAIL CRM %: browser owner deleted a row via lf_delete', t;
+    end if;
+  end loop;
+  if pg_temp.try_as('u-owner', $stmt$select lf_set('deals', 'crm-cli-set', '{"workspaceId":"ws1","title":"Forged"}'::jsonb)$stmt$) then
+    raise exception 'FAIL CRM: browser owner wrote a deal via lf_set';
+  end if;
+end $$;
+
 -- Agent #8 (2026-11-16): A8-010 (MFA two_step_login on all user tables), A8-009 (documents kind guard),
 -- and A7N-06 / A8-012 (assets server-managed accounting fields).
 do $a8$
