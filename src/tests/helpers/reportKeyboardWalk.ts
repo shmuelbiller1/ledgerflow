@@ -23,7 +23,7 @@ const KNOWN_UNWALKABLE = new Set([
   'AccountReportResult', 'BalanceSheetReport', 'ChartOfAccountsView',
   'OwnPagePartView', // one part of a page a person put together; OwnPagesView gives it what to show
   'PartyReportLayout',
-  'PivotSheetView', 'ReconciliationView', 'ReportSchedule', 'StatementChangePanel',
+  'PivotSheetView', 'ReportSchedule', 'StatementChangePanel',
   'StatementColumns', 'TaxReportFrame', 'TransactionGridView',
 ]);
 

@@ -6,7 +6,7 @@ import { useReportDates } from '../reporting/useReportDates';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { doc, getDoc } from '../../lib/db/firestore';
-import { cashLegForBankLine } from '../../lib/reconciliationSuggestions';
+import { cashLegForBankLine } from '../../areas/banking/domain/reconciliationSuggestions';
 import { billFieldsOf, invoiceFieldsOf, type MatchProposalFields, type PaymentProposalFields, type ReviewStep } from '../../lib/sandboxReviewContract';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';

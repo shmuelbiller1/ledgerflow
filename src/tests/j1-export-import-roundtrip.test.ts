@@ -22,7 +22,7 @@ import { parseCsv, parseCsvChecked, sanitizeCsvCell, unguardCsvCell } from '../l
 import { csvMoney, csvMoneyIn, toCsv } from '../lib/csvExport';
 import { applyMapping, guessMapping, prepareImport } from '../lib/recordImport';
 import { readOpenItemsCsv } from '../lib/openItemImport';
-import { mapBankCsvRows } from '../lib/bankCsvRows';
+import { mapBankCsvRows } from '../areas/banking/domain/bankCsvRows';
 import { recordExportTable } from '../lib/workspaceExports';
 
 const customers = [

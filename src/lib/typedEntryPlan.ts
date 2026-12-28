@@ -12,7 +12,7 @@
 import { chosenKind } from '../areas/accounting/domain/accountKind';
 import { typedAmountText } from './currencySign';
 import type { AutoRule, ChartAccount, DimensionNode, Transaction } from '../types';
-import { suggestFromRules } from './bankRules';
+import { suggestFromRules } from '../areas/banking/domain/bankRules';
 import { evaluateCalibratedAutoPost } from './practiceAutomation';
 import { isIncomeAccount, resolveAccountRole } from './accountUtils';
 import { isPostable } from './txFilters';

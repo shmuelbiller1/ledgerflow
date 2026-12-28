@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bankCsvAmountMinor, bankCsvDecimalStyle, mapBankCsvRows } from '../lib/bankCsvRows';
+import { bankCsvAmountMinor, bankCsvDecimalStyle, mapBankCsvRows } from '../areas/banking/domain/bankCsvRows';
 
 test('USD keeps two decimals, in both separator styles', () => {
   assert.equal(bankCsvAmountMinor('1,234.56', 2), 123456);

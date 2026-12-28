@@ -41,7 +41,7 @@ import {
   completeReconciliationCommand,
   reconcileCommand,
   updateBankLineCommand,
-} from '../reconciliations';
+} from '../../../areas/banking/commands/reconciliations';
 import { TAX_COMMANDS } from '../../../areas/tax/commands/tagAndTax';
 import { TRANSACTION_COMMANDS } from '../transactions';
 import { TRANSACTION_HOUSEKEEPING_COMMANDS } from '../transactionHousekeeping';

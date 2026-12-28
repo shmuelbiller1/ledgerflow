@@ -13,7 +13,7 @@ import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarn
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { HttpError } from '../auth/requestUser';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
-import { settlesUnpostedRefusal } from '../services/reconciliationAudit';
+import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliationAudit';
 import { stripServerOwnedEntryFields } from '../services/ledgerEditGuards';
 import { refuseEntryFromBilledFile } from '../services/billSourceGuard';
 import { asManualJournal } from '../journalEntryClass';

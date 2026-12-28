@@ -6,7 +6,7 @@
     "\"Plus Jakarta Sans\", \"Inter\", sans-serif": "a font stack",
     "ui-sans-serif, system-ui, -apple-system, sans-serif": "a font stack"
   },
-  "src/components/banking/TransferModal.tsx": {
+  "src/areas/banking/ui/TransferModal.tsx": {
     "Money moving between your own bank accounts; nets to zero": "the account this makes, saved in the chart of accounts",
     "Transfer Clearing": "the account this makes, saved in the chart of accounts"
   },
@@ -135,7 +135,7 @@
     "period": "the name of a field in the record",
     "reference": "the name of a field in the record"
   },
-  "src/components/ledger/BankFeedImport.tsx": {
+  "src/areas/banking/ui/BankFeedImport.tsx": {
     "Classification Insufficient - Manual Review": "how the match was made, saved with it and compared",
     "Dynamic Auto-Learner": "how the match was made, saved with it and compared",
     "Fast Math Model Fallback": "how the match was made, saved with it and compared",
@@ -164,7 +164,7 @@
   "src/components/ledger/QueryView.tsx": {
     "Saved custom ad-hoc ledger query": "the description saved with the query"
   },
-  "src/components/ledger/ReconciliationView.tsx": {
+  "src/areas/banking/ui/ReconciliationView.tsx": {
     "days": "a unit key, not a word on the screen"
   },
   "src/components/ledger/SandboxReviewView.tsx": {
@@ -518,7 +518,7 @@
     "Category Allocation": "the description saved with the entry",
     "Rounding Adjustment": "the description saved with the entry"
   },
-  "src/hooks/transactionActions/reconcileActions.ts": {
+  "src/areas/banking/ui/reconcileActions.ts": {
     "Bank Settlement": "the description saved with the entry"
   },
   "src/hooks/transactionActions/workspaceActions.ts": {

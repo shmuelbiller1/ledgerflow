@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { parseOFXStatement } from '../lib/ofxParser';
 import { parseCamt053Import } from '../lib/camt053Import';
 import { parseCsvChecked, parseCsv } from '../lib/csv';
-import { assertReadableText, bankCsvAmountCents, bankCsvDate, mapBankCsvRows, type BankCsvMapping } from '../lib/bankCsvRows';
+import { assertReadableText, bankCsvAmountCents, bankCsvDate, mapBankCsvRows, type BankCsvMapping } from '../areas/banking/domain/bankCsvRows';
 import { normalizeQuickBooksCsv } from '../lib/quickBooksCsvImport';
 import { applyMapping, guessMapping, prepareImport, type ImportKind } from '../lib/recordImport';
 
