@@ -23,6 +23,8 @@ const RULES: Reference = { collection: 'autoRules', path: ['action', 'contactId'
 
 export const REFERENCES: Record<PartySide, Reference[]> = {
   customer: [
+    { collection: 'deals', path: ['customerId'] },
+    { collection: 'leads', path: ['convertedCustomerId'] },
     { collection: 'invoices', path: ['customerId'], name: 'customerName' },
     { collection: 'estimates', path: ['customerId'], name: 'customerName' },
     { collection: 'creditNotes', path: ['customerId'], name: 'customerName' },

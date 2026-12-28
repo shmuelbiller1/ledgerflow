@@ -129,8 +129,19 @@ export async function allocateInTransaction(
   return (await allocateSeveralInTransaction(db, tx, workspaceId, type, 1, today, scope))[0];
 }
 
-/** The next `count` numbers of a series, taken together: a transaction cannot take them one by one, its second read would come after its first write. */
-export async function allocateSeveralInTransaction(
+/** A number (or numbers) read from the series without writing: the caller applies `commit(tx)` after its own reads. */
+export interface NumberPlan {
+  numbers: string[];
+  commit: (tx: Transaction) => void;
+}
+
+/**
+ * Read phase of taking numbers: every read of the series, the workspace and the collection is done here.
+ * `commit(tx)` queues the single counter write. A command that composes another command's write in the
+ * same transaction (the CRM deal → invoice conversion) must finish all reads before the first write, so it
+ * reads the numbers here, lets the composed command write, and then calls `commit(tx)`.
+ */
+export async function planNumbersInTransaction(
   db: Firestore,
   tx: Transaction,
   workspaceId: string,
@@ -138,8 +149,8 @@ export async function allocateSeveralInTransaction(
   count: number,
   today: string = formatTzDate(new Date()),
   scope?: NumberingScope,
-): Promise<string[]> {
-  if (count < 1) return [];
+): Promise<NumberPlan> {
+  if (count < 1) return { numbers: [], commit: () => {} };
   const clean = normalizeNumberingScope(scope);
   const nsDocRef = db.collection('numberingSeries').doc(numberingDocId(workspaceId, type, clean));
   // Single where() filter keeps lightweight transactional test stubs compatible while still scoping to the workspace.
@@ -163,8 +174,7 @@ export async function allocateSeveralInTransaction(
       series = await firstFree(db, tx, workspaceId, type, { ...series, nextNumber: series.nextNumber + 1 });
       numbers.push(formatDocumentNumber(series));
     }
-    tx.update(nsDocRef, { nextNumber: series.nextNumber + 1, updatedAt: now });
-    return numbers;
+    return { numbers, commit: t => { t.update(nsDocRef, { nextNumber: series.nextNumber + 1, updatedAt: now }); } };
   }
   const [wsSnap, docsSnap] = await Promise.all([
     tx.get(db.collection('workspaces').doc(workspaceId)),
@@ -173,18 +183,37 @@ export async function allocateSeveralInTransaction(
   const baseSeries = resolveSeries(type, undefined, wsSnap.exists ? wsSnap.data() || {} : {}, today, clean);
   const used = highestUsed(docsSnap.docs.map(d => d.data().number), baseSeries.prefix);
   const series: Series = { ...baseSeries, nextNumber: Math.max(baseSeries.nextNumber, used + 1, peerNextFor(baseSeries.prefix)) };
-  tx.set(nsDocRef, {
-    workspaceId,
-    type,
-    ...(clean.entityId ? { entityId: clean.entityId } : {}),
-    ...(clean.language ? { language: clean.language } : {}),
-    ...series,
-    nextNumber: series.nextNumber + count,
-    createdAt: now,
-    updatedAt: now,
-  });
-  // past the highest one used, so all of them are free
-  return Array.from({ length: count }, (_, i) => formatDocumentNumber(series, series.nextNumber + i));
+  const numbers = Array.from({ length: count }, (_, i) => formatDocumentNumber(series, series.nextNumber + i));
+  return {
+    numbers,
+    commit: t => {
+      t.set(nsDocRef, {
+        workspaceId,
+        type,
+        ...(clean.entityId ? { entityId: clean.entityId } : {}),
+        ...(clean.language ? { language: clean.language } : {}),
+        ...series,
+        nextNumber: series.nextNumber + count,
+        createdAt: now,
+        updatedAt: now,
+      });
+    },
+  };
+}
+
+/** The next `count` numbers of a series, taken together: a transaction cannot take them one by one, its second read would come after its first write. */
+export async function allocateSeveralInTransaction(
+  db: Firestore,
+  tx: Transaction,
+  workspaceId: string,
+  type: NumberedType,
+  count: number,
+  today: string = formatTzDate(new Date()),
+  scope?: NumberingScope,
+): Promise<string[]> {
+  const plan = await planNumbersInTransaction(db, tx, workspaceId, type, count, today, scope);
+  plan.commit(tx);
+  return plan.numbers;
 }
 
 /** The numbers already used with this prefix, as numbers (`INV-0008` and `INV-8` are both 8). */

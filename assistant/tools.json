@@ -25,7 +25,7 @@
               "documents"
             ],
             "minItems": 1,
-            "maxItems": 27,
+            "maxItems": 29,
             "type": "array",
             "items": {
               "type": "string",
@@ -35,6 +35,7 @@
                 "chartAccounts",
                 "creditNotes",
                 "customers",
+                "deals",
                 "dimensionNodes",
                 "documents",
                 "employees",
@@ -43,6 +44,7 @@
                 "inventory",
                 "invoices",
                 "journalEntries",
+                "leads",
                 "loans",
                 "numberingSeries",
                 "paymentAllocations",
@@ -87,6 +89,7 @@
               "chartAccounts",
               "creditNotes",
               "customers",
+              "deals",
               "dimensionNodes",
               "documents",
               "employees",
@@ -95,6 +98,7 @@
               "inventory",
               "invoices",
               "journalEntries",
+              "leads",
               "loans",
               "numberingSeries",
               "paymentAllocations",
@@ -138,6 +142,7 @@
               "chartAccounts",
               "creditNotes",
               "customers",
+              "deals",
               "dimensionNodes",
               "documents",
               "employees",
@@ -146,6 +151,7 @@
               "inventory",
               "invoices",
               "journalEntries",
+              "leads",
               "loans",
               "numberingSeries",
               "paymentAllocations",
@@ -599,6 +605,134 @@
         "required": [
           "report",
           "frequency"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "offer_page",
+      "description": "Read-only: offer the person a personal page built from our known reports (My pages), checked with the same rules as saving. Give a name, named choices (optional; sets label, period or compare), and bricks (report, period, compare, labels). The answer shows a preview with Keep this page and Not now; this saves nothing and reads no books. Never offers code, HTML or SQL.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "value": {
+                  "type": "string"
+                },
+                "sets": {
+                  "type": "string",
+                  "enum": [
+                    "label",
+                    "period",
+                    "compare"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "bricks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "report": {
+                  "type": "string"
+                },
+                "period": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "startDate": {
+                          "type": "string"
+                        },
+                        "endDate": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "startDate",
+                        "endDate"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "compare": {
+                  "type": "string"
+                },
+                "labels": {
+                  "type": "string"
+                },
+                "basis": {
+                  "type": "string"
+                },
+                "account": {
+                  "type": "string"
+                },
+                "vendor": {
+                  "type": "string"
+                },
+                "listensTo": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "dependsOn": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "name",
+          "bricks"
         ],
         "additionalProperties": false
       }
@@ -3576,6 +3710,492 @@
       }
     },
     {
+      "name": "propose_crm_dealcreate",
+      "description": "Propose crm.dealcreate for review; never apply it to the live books. Add a sales deal with expected money; do not use this command to create an invoice, post income or mark the deal paid.\nExample input: {\"deal\":{\"title\":\"Office refit\",\"expectedAmountCents\":250000,\"expectedCloseDate\":\"2027-01-31\",\"labels\":{}}}\nINVALID_INPUT: The amount is not whole minor units, the day is not real, the stage is not open, or a label axis or value is missing or inactive. Correct the deal details, labels and amount, then retry.\nNOT_FOUND: The linked lead or customer is not in this workspace. Choose a lead or customer from this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to add the deal.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "deal": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "leadId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "customerId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "expectedAmountCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "expectedCloseDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "stage": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "ownerUid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "lostReason": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "labels": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "title",
+              "expectedAmountCents",
+              "expectedCloseDate"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "deal"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_dealestimate",
+      "description": "Propose crm.dealestimate for review; never apply it to the live books. Make one draft estimate from a deal, making or reusing its customer; do not use this command to post income, accept the quote or mark the deal won.\nExample input: {\"dealId\":\"deal_123\"}\nNOT_FOUND: The deal or chosen customer is missing, in another workspace, or hidden by the company scope. Reload the deal and choose one you may see.\nCONFLICT: Several customers match the lead email or phone and none was chosen. Send the customerId to choose the customer, then retry.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to make the document.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "customerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "dealId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_dealinvoice",
+      "description": "Propose crm.dealinvoice for review; never apply it to the live books. Make one draft invoice from a deal, making or reusing its customer; do not use this command to send or post the invoice, record a payment or mark the deal won.\nExample input: {\"dealId\":\"deal_123\"}\nNOT_FOUND: The deal or chosen customer is missing, in another workspace, or hidden by the company scope. Reload the deal and choose one you may see.\nCONFLICT: Several customers match the lead email or phone and none was chosen. Send the customerId to choose the customer, then retry.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to make the document.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "customerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "dealId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_dealremove",
+      "description": "Propose crm.dealremove for review; never apply it to the live books. Remove a deal row only; do not use this command to delete or change an estimate, invoice or payment.\nExample input: {\"dealId\":\"deal_123\"}\nNOT_FOUND: The deal is missing, in another workspace, or hidden by the company scope. Reload the deals and choose one you may see.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to remove the deal.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "dealId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_dealstage",
+      "description": "Propose crm.dealstage for review; never apply it to the live books. Move a deal to an open stage, won or lost; do not use this command to make an invoice or record a payment.\nExample input: {\"dealId\":\"deal_123\",\"stage\":\"won\"}\nINVALID_INPUT: The stage is not open, won or lost, or lost has no reason. Choose an open stage or won, or give a reason for lost.\nCONFLICT: Somebody saved one of these fields after `opened` was read, and this save would put it back. Read the record again and send the change on top of it.\nNOT_FOUND: The deal is missing, in another workspace, or hidden by the company scope. Reload the deals and choose one you may see.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to move the deal.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "stage": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "lostReason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "dealId",
+          "stage"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_dealupdate",
+      "description": "Propose crm.dealupdate for review; never apply it to the live books. Change the expected money, close date, owner, links or labels of a deal, with its stage when both change together; do not use this command to post income.\nExample input: {\"id\":\"deal_123\",\"data\":{\"expectedAmountCents\":300000,\"expectedCloseDate\":\"2027-02-15\"}}\nNOT_FOUND: The deal is missing, in another workspace, or hidden by the company scope. Reload the deals and choose one you may see.\nCONFLICT: A colleague changed the deal after the copy the caller opened. Reload the deal and review the change before saving again.\nINVALID_INPUT: A field is one this command does not own, the amount is not whole minor units, or a label is not active. Send only deal details allowed here, with active labels.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "leadId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "customerId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "expectedAmountCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "expectedCloseDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "ownerUid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "labels": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "stage": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "lostReason": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "metadata": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "additionalProperties": false
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_leadcreate",
+      "description": "Propose crm.leadcreate for review; never apply it to the live books. Add a sales lead before it is a customer; do not use this command to create a customer, a deal or an invoice.\nExample input: {\"lead\":{\"name\":\"Dana Levi\",\"companyName\":\"Northwind Ltd\",\"email\":\"dana@example.test\",\"source\":\"Referral\"}}\nINVALID_INPUT: A field is missing, too long, or is metadata the command does not own. Correct the lead details and retry.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to add the lead.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "lead": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "companyName": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 320
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "taxNumber": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "source": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "ownerUid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "metadata": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "lead"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_leadremove",
+      "description": "Propose crm.leadremove for review; never apply it to the live books. Remove a sales lead only; do not use this command to remove a customer, a deal, an invoice or a payment.\nExample input: {\"id\":\"lead_123\"}\nNOT_FOUND: The lead is missing or is in another workspace. Reload the leads and choose one in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to remove the lead.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_leadupdate",
+      "description": "Propose crm.leadupdate for review; never apply it to the live books. Change the details of an existing sales lead; do not use this command to create a deal or turn the lead into a customer.\nExample input: {\"id\":\"lead_123\",\"data\":{\"email\":\"dana@example.test\",\"source\":\"Referral\"}}\nNOT_FOUND: The lead is missing or is in another workspace. Reload the leads and choose one in this workspace.\nCONFLICT: A colleague changed the lead after the copy the caller opened. Reload the lead and review the change before saving again.\nINVALID_INPUT: A field or metadata key is one the command does not own. Send only lead details and notes.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "companyName": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 320
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "taxNumber": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "source": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "ownerUid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "metadata": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "additionalProperties": false
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_stages",
+      "description": "Propose crm.stages for review; never apply it to the live books. Save the workspace open stages for deals; do not use this command to move a deal or to make won and lost stages.\nExample input: {\"stages\":[{\"id\":\"new\"},{\"id\":\"qualified\"},{\"id\":\"proposal\"}]}\nINVALID_INPUT: A stage id or name is invalid or repeated, a reserved name is used, or there are more than 12 open stages. Use lowercase ids, unique names and at most 12 open stages.\nCONFLICT: A removed stage is still used by an open deal. Move the open deals to another stage, then remove it.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask an owner or an accountant to change the stages.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "stages": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "stages"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_customer_balance",
       "description": "Propose customer.balance for review; never apply it to the live books. Recompute the stored balance of a customer (what they still owe) from the open documents the workspace holds, so a cached total cannot disagree with the records; do not use it to post, pay or settle anything.\nExample input: {\"id\":\"customer_123\"}\nNOT_FOUND: The contact is not in the selected workspace. Reload the contact list and choose a contact in this workspace.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
@@ -3622,6 +4242,10 @@
                 "maxLength": 320
               },
               "phone": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "taxNumber": {
                 "type": "string",
                 "maxLength": 100
               },
@@ -3754,6 +4378,10 @@
                 "maxLength": 320
               },
               "phone": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "taxNumber": {
                 "type": "string",
                 "maxLength": 100
               },
@@ -4881,6 +5509,15 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "dimensions": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  }
                 }
               },
               "required": [
@@ -4924,6 +5561,15 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "dimensions": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  }
                 }
               },
               "required": [

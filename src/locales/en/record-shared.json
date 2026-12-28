@@ -40,6 +40,8 @@
   "tasks.chooseWhoDoes": "Choose who does it",
   "tasks.invoice": "Invoice",
   "tasks.item": "Item",
+  "tasks.lead": "Lead",
+  "tasks.deal": "Deal",
   "tasks.keepNoteUnderCharacters": "Keep the note under {maxTaskNote} characters",
   "tasks.sayWhatBeDone3": "Say what is to be done (3 to {maxTaskTitle} characters)"
 }

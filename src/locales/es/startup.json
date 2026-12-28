@@ -57,6 +57,8 @@
   "collections.creditNotes": "facturas rectificativas",
   "collections.payments": "pagos",
   "collections.estimates": "presupuestos",
+  "collections.leads": "clientes potenciales",
+  "collections.deals": "oportunidades",
   "collections.bills": "facturas de proveedor",
   "collections.vendorCredits": "abonos de proveedor",
   "collections.inventory": "artículos",

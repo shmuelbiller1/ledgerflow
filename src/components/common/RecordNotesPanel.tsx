@@ -58,6 +58,8 @@ export interface RecordNotesPanelProps {
   metadata?: Record<string, unknown> | null;
   /** False: the panel shows the notes but takes none (a viewer or a guest). */
   canEdit?: boolean;
+  /** Save the record's metadata through another path (the CRM update commands); absent: the shared update path. */
+  onSaveNotes?: (metadata: Record<string, unknown>, message: string) => Promise<boolean>;
 }
 
 const when = (iso: string) => {
@@ -66,7 +68,7 @@ const when = (iso: string) => {
 };
 
 /** Notes on one record: newest first, with add and edit-own, plus @mention comment thread (A-21). */
-export default function RecordNotesPanel({ entityType, entityId, entityName, metadata, canEdit = true }: RecordNotesPanelProps) {
+export default function RecordNotesPanel({ entityType, entityId, entityName, metadata, canEdit = true, onSaveNotes }: RecordNotesPanelProps) {
   const t = useArea(commonWords);
   const notesText = useScreenText(RECORD_NOTES_TEXT);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
@@ -129,7 +131,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
             ...(savedThread ? { [COMMENT_THREAD_METADATA_KEY]: savedThread } : {}),
             [RECORD_NOTES_METADATA_KEY]: next,
           };
-      const savedNoteUpdate = await updateEntity(collection, entityId, { metadata: metadataPatch }, message);
+      const savedNoteUpdate = onSaveNotes ? await onSaveNotes(metadataPatch, message) : await updateEntity(collection, entityId, { metadata: metadataPatch }, message);
       if (!savedNoteUpdate) return false;
       setSaved(next);
       return true;
@@ -151,7 +153,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
             ...(saved ? { [RECORD_NOTES_METADATA_KEY]: saved } : {}),
             [COMMENT_THREAD_METADATA_KEY]: nextThread,
           };
-      const savedThreadUpdate = await updateEntity(collection, entityId, { metadata: metadataPatch }, message);
+      const savedThreadUpdate = onSaveNotes ? await onSaveNotes(metadataPatch, message) : await updateEntity(collection, entityId, { metadata: metadataPatch }, message);
       if (!savedThreadUpdate) return false;
       setSavedThread(nextThread);
       return true;
