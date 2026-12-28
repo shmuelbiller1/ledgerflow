@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T23:37:24.671Z",
+  "generatedAt": "2026-12-28T00:11:35.817Z",
   "issues": [
     {
       "number": 150,
@@ -2041,16 +2041,14 @@
         },
         {
           "id": "P2.1",
-          "checked": false,
-          "partial": true,
-          "text": "P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no inventory of actions, roles, business types or disabled-module status as a catalog",
+          "checked": true,
+          "text": "P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no inventory of actions, roles, business types or disabled-module status as a catalog — done in ",
           "grade": "P2"
         },
         {
           "id": "P2.2",
-          "checked": false,
-          "partial": true,
-          "text": "P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no stable IDs per feature, descriptions, Hebrew names for every entry, or availability reasons",
+          "checked": true,
+          "text": "P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no stable IDs per feature, descriptions, Hebrew names for every entry, or availability reasons — done in #2008 (85dd32a16); tests in p2-feature-cat",
           "grade": "P2"
         },
         {
@@ -3787,18 +3785,18 @@
         },
         {
           "id": "SF-42",
-          "checked": false,
-          "text": "SF-42 [P2] When it is not known whether an approved invoice email went out, it cannot be approved again until the next day, also when the owner has seen at the provider that it did not go. Reconciling works for payment letters only. Where: `documentEmailService.ts` (`reconcileDunning`), `invoiceEmail.ts`. From: #1953."
+          "checked": true,
+          "text": "SF-42 [P2] When it is not known whether an approved invoice email went out, it cannot be approved again until the next day, also when the owner has seen at the provider that it did not go. Reconciling works for payment letters only. Where: `documentEmailService.ts` (`reconcileDunning`), `invoiceEmail.ts`. From: #1953. — fixed in #2008 (85dd32a16)"
         },
         {
           "id": "SF-43",
-          "checked": false,
-          "text": "SF-43 [P3] Giving free access with \"workspaces opened later: no\" and sending it again after a lost answer is refused (409) when the person opened a workspace in between, because the list of workspaces is made again. Nothing is given twice. Where: src/server/routes/adminDirectoryRoutes.ts. From: #1964."
+          "checked": true,
+          "text": "SF-43 [P3] Giving free access with \"workspaces opened later: no\" and sending it again after a lost answer is refused (409) when the person opened a workspace in between, because the list of workspaces is made again. Nothing is given twice. Where: src/server/routes/adminDirectoryRoutes.ts. From: #1964. — fixed in #2008 (85dd32a16)"
         },
         {
           "id": "SF-44",
-          "checked": false,
-          "text": "SF-44 [P3] With many accounts that have a sign-in but no profile, a page of the admin people list can be empty while more remain. Seen on a test database with about 190 such accounts: `acc6-admin-directory.test.ts` says \"a page is never empty while more remain\". Where: the admin directory reader behind `adminDirectoryRoutes.ts`. From: #1964 (not caused by it)."
+          "checked": true,
+          "text": "SF-44 [P3] With many accounts that have a sign-in but no profile, a page of the admin people list can be empty while more remain. Seen on a test database with about 190 such accounts: `acc6-admin-directory.test.ts` says \"a page is never empty while more remain\". Where: the admin directory reader behind `adminDirectoryRoutes.ts`. From: #1964 (not caused by it). — fixed in #2008 (85dd32a16)"
         },
         {
           "id": "SF-45",

@@ -4,8 +4,11 @@
  *   node scripts/branch-cleanup.mjs            only lists them
  *   DELETE=true node scripts/branch-cleanup.mjs   deletes them
  *
- * A branch goes only when a pull request into `main` merged exactly the commit it still points at, more than a day ago.
- * GitHub keeps that commit with the pull request, which can restore the branch.
+ * A branch goes only when nothing in it moved for a day and one of these is true:
+ *   - a pull request into `main`, merged more than a day ago, has every commit of it (on its own, or joined into a
+ *     bigger one). GitHub keeps those commits with the pull request, which can restore the branch;
+ *   - joining it to `main` would change no file;
+ *   - it is a candidate from "visual baselines" (visual-baselines/<run>), which that workflow can make again.
  */
 import { spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -15,24 +18,57 @@ import { fileURLToPath } from 'node:url';
 const DAY_MS = 86_400_000;
 /** Branches that robots write to again and again. */
 const STANDING = /^(?:main$|automation\/)/;
+const PICTURES = /^visual-baselines\/\d+$/;
 
-/** @returns {{ remove: Array<{ name: string, sha: string, number: number }>, keep: Record<string, number> }} */
-export function mergedBranches({ branches, pulls, repo, now = Date.now() }) {
+/** The merged pull requests old enough to count: a later push to their branch had a day to show up. */
+export const settledPulls = (pulls, now = Date.now()) => pulls
+  .filter(pull => pull.merged_at && pull.base.ref === 'main' && now - Date.parse(pull.merged_at) >= DAY_MS);
+
+/**
+ * `facts` says for a commit when it was made, if a settled pull request has it, and if it would change `main`.
+ * @returns {{ remove: Array<{ name: string, sha: string, why: string }>, keep: Record<string, number> }}
+ */
+export function branchesToRemove({ branches, pulls, facts, now = Date.now() }) {
   const inUse = new Set(pulls.filter(pull => pull.state === 'open').flatMap(pull => [pull.head.ref, pull.base.ref]));
-  const merged = new Map(pulls.filter(pull => pull.merged_at && pull.base.ref === 'main' && pull.head.repo?.full_name === repo)
-    .map(pull => [`${pull.head.ref} ${pull.head.sha}`, pull]));
   const remove = [];
   const keep = {};
   for (const { name, commit, protected: guarded } of branches) {
-    const pull = merged.get(`${name} ${commit.sha}`);
+    const known = facts.get(commit.sha);
+    const why = known?.inMerged ? 'inside a merged pull request'
+      : known?.changesNothing ? 'joining it to main changes nothing'
+        : PICTURES.test(name) ? 'candidate pictures' : null;
     const reason = STANDING.test(name) || guarded ? 'main, protected or used by a robot'
       : inUse.has(name) ? 'an open pull request uses it'
-        : !pull ? 'not merged into main, or changed after the merge'
-          : now - Date.parse(pull.merged_at) < DAY_MS ? 'merged in the last day' : null;
+        : !known || !why ? 'may have something that main does not have'
+          : now - known.madeAt < DAY_MS ? 'changed in the last day' : null;
     if (reason) keep[reason] = (keep[reason] ?? 0) + 1;
-    else remove.push({ name, sha: commit.sha, number: pull.number });
+    else remove.push({ name, sha: commit.sha, why });
   }
   return { remove, keep };
+}
+
+function git(args, { cwd, input, allowed = [0] } = {}) {
+  const run = spawnSync('git', args, { cwd, input, encoding: 'utf8', maxBuffer: 1 << 30 }); // NOSONAR: S4036 — CI runner's own PATH
+  if (!allowed.includes(run.status)) throw new Error(`git ${args[0]} failed: ${run.stderr}`);
+  return run;
+}
+
+/** Reads the facts from git. The commits of the branches and of the settled pull requests are fetched first. */
+export function readFacts({ branches, pulls, now = Date.now(), cwd }) {
+  const heads = settledPulls(pulls, now).map(pull => pull.number);
+  const specs = ['+refs/heads/main:refs/clean/main', ...branches.map(({ name }) => `+refs/heads/${name}:refs/clean/branch/${name}`),
+    ...heads.map(number => `+refs/pull/${number}/head:refs/clean/pull/${number}`)];
+  git(['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', '--stdin', 'origin'], { cwd, input: specs.join('\n') });
+  const inMerged = heads.length ? new Set(git(['rev-list', '--glob=refs/clean/pull/*'], { cwd }).stdout.split('\n')) : new Set();
+  const mainTree = git(['rev-parse', 'refs/clean/main^{tree}'], { cwd }).stdout.trim();
+  return new Map(branches.map(({ name, commit: { sha } }) => {
+    const madeAt = Number(git(['log', '-1', '--format=%ct', sha], { cwd }).stdout) * 1000;
+    // the comparison takes a second each, so only where the answer matters
+    if (inMerged.has(sha) || PICTURES.test(name)) return [sha, { madeAt, inMerged: inMerged.has(sha), changesNothing: false }];
+    // 1 is a conflict: then it does change something
+    const joined = git(['merge-tree', '--write-tree', '--name-only', '--allow-unrelated-histories', 'refs/clean/main', sha], { cwd, allowed: [0, 1] });
+    return [sha, { madeAt, inMerged: false, changesNothing: joined.status === 0 && joined.stdout.split('\n')[0] === mainTree }];
+  }));
 }
 
 /** The lease makes GitHub refuse a branch that moved since it was looked at. */
@@ -58,7 +94,8 @@ async function main() {
   const really = process.env.DELETE === 'true';
   // the branches first: a pull request opened while they are read is still seen
   const branches = await everyPage('branches?');
-  const { remove, keep } = mergedBranches({ branches, pulls: await everyPage('pulls?state=all&'), repo: process.env.REPO });
+  const pulls = await everyPage('pulls?state=all&');
+  const { remove, keep } = branchesToRemove({ branches, pulls, facts: readFacts({ branches, pulls }) });
   let gone = 0;
   if (really) {
     const secret = Buffer.from(`x-access-token:${process.env.GH_TOKEN}`).toString('base64');
@@ -73,8 +110,8 @@ async function main() {
     really ? `## ${gone} of ${remove.length} branches deleted` : `## ${remove.length} branches can be deleted. Nothing was deleted.`,
     ...(really ? [] : ['To delete them: "Run workflow" again, with the box ticked.']), '',
     ...Object.entries(keep).map(([reason, count]) => `- kept, ${reason}: ${count}`), '',
-    '| Branch | Pull request | Commit |', '|---|---|---|',
-    ...remove.map(({ name, sha, number }) => `| ${name} | #${number} | ${sha} |`),
+    '| Branch | Why | Commit |', '|---|---|---|',
+    ...remove.map(({ name, sha, why }) => `| ${name} | ${why} | ${sha} |`),
   ];
   console.log(lines.join('\n'));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n`);
