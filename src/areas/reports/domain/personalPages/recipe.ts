@@ -456,15 +456,12 @@ export function recipeFromOwnPage(page: OwnPage, id: string = pageIdFor(page.nam
   };
 }
 
-/** A recipe as the older API sees it: name and parts, in the same order. */
+/** A recipe as the editor sees it: name and parts in the same order, with the period and comparison that really apply. */
 export function recipeToOwnPage(recipe: PageRecipe): OwnPage {
+  const settings = recipe.choices.filter(choice => choice.sets === 'period' || choice.sets === 'compare');
   return {
     name: recipe.name,
-    parts: recipe.bricks.flatMap((b): OwnPagePart[] => (b.kind === 'report' && b.report && b.period ? [{
-      report: b.report, period: b.period, compare: b.compare ?? 'none', labels: b.labels ?? '',
-      ...(b.basis === 'cash' ? { basis: 'cash' as const } : {}),
-      ...(b.account ? { account: b.account } : {}), ...(b.vendor ? { vendor: b.vendor } : {}),
-    }] : [])),
+    parts: recipe.bricks.flatMap((b): OwnPagePart[] => { const part = brickPartWithChoices(b, settings); return part ? [part] : []; }),
   };
 }
 

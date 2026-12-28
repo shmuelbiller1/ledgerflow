@@ -85,6 +85,8 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
   const copy = async (shown: OwnPage) => {
     // a link carries the choices as they are on screen: the chosen shop goes into the labels of every part that listens
     const linked = recipe ? linkedOwnPage(recipe, picks, nodes) : shown;
+    // a part that cannot show this choice would be missing from the link, and the other person would not know
+    if (recipe && linked.parts.length < recipe.bricks.filter(brick => brick.kind === 'report').length) { setNotice(`${t('ownPages.linkNotCopied')} ${pageWords('choiceConflict')}`); return; }
     try { await navigator.clipboard.writeText(ownPageLink(linked, workspaceId, window.location.href)); setNotice(t('ownPages.linkCopied')); }
     catch { setNotice(t('ownPages.linkNotCopied')); }
   };

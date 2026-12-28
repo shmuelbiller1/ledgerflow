@@ -5,14 +5,15 @@
 import './helpers/dom';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { FloOwnPageOffer } from '../areas/reports/ui/FloOwnPageOffer';
 import OwnPagesView from '../components/reporting/OwnPagesView';
 import { PersonalPageBricks } from '../areas/reports/ui/PersonalPageBricks';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useOwnPages } from '../hooks/useOwnPages';
 import { useUIStore } from '../stores/useUIStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import { checkRecipe, ownPagesKey, parseRecipeStore } from '../lib/ownPages';
+import { brickPartWithChoices, checkRecipe, ownPagesKey, parseRecipeStore, recipeToOwnPage } from '../lib/ownPages';
 import { formatMoney } from '../lib/moneyFormat';
 import { shopRecipe, setUp, reportAnswer, stubReports } from './helpers/ownPagesScreen';
 
@@ -71,7 +72,8 @@ test('entries behind a parent row and behind a child row each add up to their ow
 });
 
 test('each report with a party opens the right record type, and a sales-by-customer row opens a customer', async () => {
-  const cases: Array<[string, 'customer' | 'vendor']> = [
+  const cases: Array<[string, 'customer' | 'vendor' | 'bill']> = [
+    ['month-end-checklist', 'bill'],
     ['ar-aging-summary', 'customer'], ['open-invoices', 'customer'], ['sales-by-customer', 'customer'],
     ['ap-aging-summary', 'vendor'], ['open-bills', 'vendor'], ['expenses-by-vendor', 'vendor'],
   ];
@@ -81,7 +83,7 @@ test('each report with a party opens the right record type, and a sales-by-custo
     globalThis.fetch = (async () => new Response(JSON.stringify({
       reportId: report, title: report, category: 'report', generatedAt: '2026-12-27T00:00:00Z', scope,
       columns: [{ id: 'party', header: 'Party', kind: 'text' }, { id: 'amountCents', header: 'Amount', kind: 'money_cents' }],
-      rows: [{ id: 'row-1', depth: 1, cells: { party: 'Party One', amountCents: 5000 }, drilldown: { kind: 'party', targetId: 'party-1' } }],
+      rows: [{ id: 'row-1', depth: 1, cells: { party: 'Party One', amountCents: 5000 }, drilldown: expected === 'bill' ? { kind: 'document', targetId: 'party-1', recordType: 'bill' } : { kind: 'party', targetId: 'party-1' } }],
       emptyMessage: 'Nothing found', provenance: { source: 'server', calculatedAt: '2026-12-27T00:00:00Z' },
     }), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
     const recipe = checkRecipe({
@@ -158,4 +160,55 @@ test('a page kept from floating Flo appears at once in an already open My pages 
   assert.ok(screen.getAllByRole('status').some(node => /Kept in My pages/.test(node.textContent!)), 'Flo says the page is kept');
   await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'Page from Flo' })));
   assert.ok(screen.getByRole('button', { name: 'Change page' }));
+});
+
+test('the entries of one shop close when another shop is chosen, so they always explain the figure on screen', async () => {
+  setUp(shopRecipe());
+  stubReports();
+  render(<OwnPagesView />);
+  fireEvent.click(await screen.findByRole('button', { name: /Drill down into/ }));
+  await screen.findByTestId('own-page-entries');
+  fireEvent.change(screen.getByLabelText('Shop'), { target: { value: 'birch' } });
+  await waitFor(() => assert.equal(screen.queryByTestId('own-page-entries'), null));
+});
+
+test('a link is not copied when one part cannot show the chosen shop, and the page says why', async () => {
+  setUp(shopRecipe({ bricks: [
+    { id: 'fixed', kind: 'report', report: 'profit-and-loss', period: 'this-year', compare: 'none', labels: 'location=alder', listensTo: ['shop'] },
+    { id: 'free', kind: 'report', report: 'profit-and-loss', period: 'this-year', compare: 'none', listensTo: ['shop'] },
+  ] }));
+  stubReports();
+  const copied: string[] = [];
+  const before = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { copied.push(text); } } });
+  try {
+    render(<OwnPagesView />);
+    fireEvent.change(screen.getByLabelText('Shop'), { target: { value: 'birch' } });
+    fireEvent.click(screen.getByRole('button', { name: /Copy link/i }));
+    await waitFor(() => assert.match(screen.getAllByRole('status').map(node => node.textContent).join(' '), /does not include this choice/));
+    assert.deepEqual(copied, []);
+    fireEvent.change(screen.getByLabelText('Shop'), { target: { value: 'alder' } });
+    fireEvent.click(screen.getByRole('button', { name: /Copy link/i }));
+    await waitFor(() => assert.equal(copied.length, 1));
+  } finally {
+    if (before) Object.defineProperty(navigator, 'clipboard', before); else delete (navigator as { clipboard?: unknown }).clipboard;
+  }
+});
+
+test('the editor shows the period that applies, and a period changed there is really used', () => {
+  const recipe = shopRecipe({
+    choices: [{ id: 'when', name: 'When', value: 'this-year', sets: 'period', values: ['this-year', 'last-year'] } as never],
+    bricks: [
+      { id: 'one', kind: 'report', report: 'profit-and-loss', period: 'this-month', compare: 'none', labels: '', listensTo: ['when'] },
+      { id: 'two', kind: 'report', report: 'profit-and-loss', period: 'this-month', compare: 'none', labels: '', listensTo: ['when'] },
+    ],
+  });
+  setUp(recipe);
+  const shown = recipeToOwnPage(recipe);
+  assert.deepEqual(shown.parts.map(part => part.period), ['this-year', 'this-year']);
+  const hook = renderHook(() => useOwnPages());
+  const save = (parts: typeof shown.parts) => { act(() => { assert.equal(hook.result.current.save({ ...shown, parts }, shown.name).ok, true); }); return hook.result.current.recipes[0]; };
+  assert.deepEqual(save(shown.parts).bricks, recipe.bricks, 'saving without a change changes nothing');
+  const changed = save([{ ...shown.parts[0], period: 'last-month' }, shown.parts[1]]);
+  assert.deepEqual(changed.bricks.map(brick => brickPartWithChoices(brick, changed.choices)?.period), ['last-month', 'this-year']);
 });

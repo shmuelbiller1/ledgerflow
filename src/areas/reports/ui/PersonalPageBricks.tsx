@@ -44,7 +44,7 @@ function Brick({ brick, recipe, picks, workspaceId }: {
   const openRecord = useUIStore(s => s.openRecord);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const nodes = useValuesWithProjects(true);
-  const [entries, setEntries] = useState<{ part: NonNullable<ReturnType<typeof brickPartWithChoices>>; accountId: string } | null>(null);
+  const [entries, setEntries] = useState<{ shown: string; accountId: string } | null>(null);
   const dimensions: ReadonlyArray<{ id: string }> = reportFilterLabels(Array.isArray(workspace?.dimensions) ? workspace.dimensions : undefined);
   const listened = (brick.listensTo ?? []).map(id => recipe.choices.find(choice => choice.id === id)).filter((choice): choice is RecipeChoice => Boolean(choice));
   const choiceProblem = listened.map(choice => ({ choice, problem: labelChoiceProblem(choice, dimensions, nodes, picks) }))
@@ -66,6 +66,8 @@ function Brick({ brick, recipe, picks, workspaceId }: {
   if (!part) {
     return <div className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm text-[var(--muted)]" data-testid="own-page-part">{page('notPossible')}</div>;
   }
+  // the entries belong to the figure they were opened from: another shop or period closes them
+  const shown = JSON.stringify(part);
   return (
     <div className="space-y-2">
       <OwnPagePartView
@@ -73,7 +75,7 @@ function Brick({ brick, recipe, picks, workspaceId }: {
         workspaceId={workspaceId}
         onDrilldown={target => {
           if (target.kind === 'account') {
-            setEntries({ part, accountId: target.targetId });
+            setEntries({ shown, accountId: target.targetId });
             return;
           }
           if (target.kind === 'transaction') openRecord({ type: 'transaction', id: target.targetId });
@@ -81,10 +83,10 @@ function Brick({ brick, recipe, picks, workspaceId }: {
             const partyType = partyRecordType(part.report);
             if (partyType) openRecord({ type: partyType, id: target.targetId });
           }
-          else if (target.kind === 'document') openRecord({ type: 'document', id: target.targetId });
+          else if (target.kind === 'document' && target.recordType) openRecord({ type: target.recordType, id: target.targetId });
         }}
       />
-      {entries && <OwnPageEntriesPanel part={entries.part} accountId={entries.accountId} workspaceId={workspaceId} fiscalStart={workspace?.fiscalYearStartMonth} onClose={() => setEntries(null)} />}
+      {entries?.shown === shown && <OwnPageEntriesPanel part={part} accountId={entries.accountId} workspaceId={workspaceId} fiscalStart={workspace?.fiscalYearStartMonth} onClose={() => setEntries(null)} />}
     </div>
   );
 }

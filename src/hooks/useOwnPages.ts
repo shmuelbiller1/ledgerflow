@@ -63,6 +63,8 @@ function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): P
     };
   }
   const oldReports = old.bricks.filter((b): b is RecipeBrick => b.kind === 'report');
+  // what the editor showed: a period or comparison set by a choice wins over the brick's own
+  const shownBefore = recipeToOwnPage(old).parts;
   const reportKey = (b: { report?: string; period?: OwnPagePart['period']; compare?: string; labels?: string; basis?: string; account?: string; vendor?: string }) =>
     JSON.stringify([b.report ?? '', b.period ?? null, b.compare && b.compare !== 'none' ? b.compare : 'none', b.labels ?? '', b.basis ?? '', b.account ?? '', b.vendor ?? '']);
   // 1. an unchanged report stays the same brick, wherever it now stands
@@ -70,7 +72,7 @@ function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): P
   const matched: (number | undefined)[] = page.parts.map(() => undefined);
   page.parts.forEach((p, i) => {
     const key = reportKey(p);
-    const at = oldReports.findIndex((b, j) => !used.has(j) && reportKey(b) === key);
+    const at = shownBefore.findIndex((b, j) => !used.has(j) && reportKey(b) === key);
     if (at >= 0) { used.add(at); matched[i] = at; }
   });
   // 2. what is left takes the place of what is left, in order
@@ -86,13 +88,22 @@ function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): P
     const basis = p.basis === 'cash' ? p.basis : before?.basis;
     const account = p.account ?? before?.account;
     const vendor = p.vendor ?? before?.vendor;
+    const shown = matched[i] === undefined ? undefined : shownBefore[matched[i]!];
+    const samePeriod = shown !== undefined && JSON.stringify(p.period) === JSON.stringify(shown.period);
+    const sameCompare = shown?.compare === p.compare;
+    // a period or comparison changed here is this report's own from now on: it no longer listens to that choice
+    const listensTo = before?.listensTo?.filter(name => {
+      const sets = old.choices.find(choice => choice.id === name)?.sets;
+      return !(sets === 'period' && !samePeriod) && !(sets === 'compare' && !sameCompare);
+    });
     return {
       ...(before?.id ? { id: before.id } : { id: freshId() }),
-      kind: 'report', report: p.report, period: p.period, compare: p.compare, labels: p.labels,
+      kind: 'report', report: p.report, labels: p.labels,
+      period: samePeriod && before?.period ? before.period : p.period, compare: sameCompare && before ? before.compare ?? 'none' : p.compare,
       ...(basis && OWN_PAGE_REPORTS[p.report]?.cash ? { basis } : {}),
       ...(account && ACCOUNT_ROW_REPORTS.includes(p.report) ? { account } : {}),
       ...(vendor && VENDOR_ROW_REPORTS.includes(p.report) ? { vendor } : {}),
-      ...(before?.listensTo?.length ? { listensTo: before.listensTo } : {}),
+      ...(listensTo?.length ? { listensTo } : {}),
       ...(before?.dependsOn?.length ? { dependsOn: before.dependsOn } : {}),
     };
   });
