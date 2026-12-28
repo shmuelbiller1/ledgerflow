@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-28 · Rows scanned: 2935 · Open: 316 (source-stated P0–P2: 7, unrated: 296, backlog P3: 13) · Decided: 18 · Done: 1090 · Duplicates merged: 418
+Generated: 2026-12-28 · Rows scanned: 2937 · Open: 316 (source-stated P0–P2: 7, unrated: 296, backlog P3: 13) · Decided: 18 · Done: 1092 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,9 +35,9 @@ Generated: 2026-12-28 · Rows scanned: 2935 · Open: 316 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 110 | listed and unticked in the source file |
+| Still open in its source | 109 | listed and unticked in the source file |
 | In progress | 89 | started, not finished ([~]) |
-| Waiting for an owner | 41 | questions/decisions that need the owner first |
+| Waiting for an owner | 42 | questions/decisions that need the owner first |
 | Needs re-verification | 7 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
 | **Total open** | **316** | sum of the rows above |
@@ -61,9 +61,9 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | Owner | Open |
 |---|---|
 | AI #1 | 111 |
-| unassigned | 71 |
+| unassigned | 70 |
 | AI #3 | 60 |
-| Owner | 41 |
+| Owner | 42 |
 | AI #4 | 12 |
 | AI #7 | 9 |
 | AI #2 | 6 |
@@ -73,9 +73,9 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | Status | Open |
 |---|---|
 | in-progress | 89 |
-| needs-owner | 41 |
+| needs-owner | 42 |
 | needs-verification | 7 |
-| open | 110 |
+| open | 109 |
 | parked | 69 |
 
 ## Code check — 2 open rows read against the code (0 still open · 0 fixed · 2 unclear)
@@ -157,13 +157,12 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3730 | unrated | unassigned | open | SF-56 [P2] On the Tasks page and in Watching, "Lead" and "Deal" can be chosen but the list of records stays empty: `src/components/collaboration/recordChoices.ts` does not load them. Found in #2031. For AI #3. | GitHub #1620 (SF-56) | no code cited | GitHub #1620:0 · source ID SF-56 · #2031 |
 | OPEN-3731 | unrated | unassigned | open | SF-57 [P3] Search finds nothing for words in alphabets other than Latin and Hebrew (Russian, Arabic, Japanese): `lf_search_fold` and `foldSearchText` keep only those letters. Found in #2026. For AI #3. | GitHub #1620 (SF-57) | no code cited | GitHub #1620:0 · source ID SF-57 · #2026 |
 | OPEN-3732 | unrated | unassigned | open | SF-58 [P3] `leads` and `deals` keep the table grants that Supabase gives by default (insert, update, delete for signed-in people). No rule allows such a write, so it is refused, but take the grants away as for `invoices` | GitHub #1620 (SF-58) | no code cited | GitHub #1620:0 · source ID SF-58 |
-| OPEN-3733 | unrated | unassigned | open | SF-59 [P2] A person who reports a problem with Flo gets a support case, and its text (shown to them in Support, `SupportView.tsx`) holds the technical line with our real AI cost and the name of the model (`costCents=…`,  | GitHub #1620 (SF-59) | no code cited | GitHub #1620:0 · source ID SF-59 |
-| OPEN-3734 | unrated | unassigned | open | SF-60 [P3] In the same report every "the" became `[CUSTOMER_1]`, so the text cannot be read: `replaceKnown` in `src/lib/floQuality/cleaner.ts` replaces a book name also when it is a common word (it looks like a customer  | GitHub #1620 (SF-60) | no code cited | GitHub #1620:0 · source ID SF-60 |
 | OPEN-3735 | unrated | unassigned | open | SF-61 [P3] Guest sample page: the names "Shop", "When" and "Compare with" stay English in Hebrew and Spanish (`FIVE_SHOPS_PAGE` in `src/areas/reports/domain/personalPages/fiveShops.ts`, shown by the sample offer in `OwnP | GitHub #1620 (SF-61) | no code cited | GitHub #1620:0 · source ID SF-61 · #2039 |
 | OPEN-3736 | unrated | unassigned | open | SF-62 [P3] PDF check, two rare cases: 100,000 dictionaries inside each other (outside `/EF`) end in "Maximum call stack size exceeded" and not in a plain refusal (`storedFilePdfText.ts` / `storedFilePdfEntries.ts`); and  | GitHub #1620 (SF-62) | no code cited | GitHub #1620:0 · source ID SF-62 · #2030 |
 | OPEN-3738 | unrated | unassigned | open | SF-63 [P2] Guest mode, My pages: "Try a sample offer" always offers the page of the five shops. With the normal sample company, or the simple, complex or empty book, its accounts and labels do not exist, so "Keep" is ref | GitHub #1620 (SF-63) | no code cited | GitHub #1620:0 · source ID SF-63 · #2039 |
 | OPEN-3739 | unrated | unassigned | open | SF-64 [P3] Sample books "complex" and "five shops": the entries of invoices, bills and their payments carry no link to the document (`invoice-accrual` / `bill-accrual`), so the reports on cash basis leave them out (`gues | GitHub #1620 (SF-64) | no code cited | GitHub #1620:0 · source ID SF-64 · #2039 |
 | OPEN-3740 | unrated | unassigned | open | SF-65 [P3] Connect your AI, counting: the browser remembers "seen" before the server has it, so a person whose first request fails is never counted as seen (`src/areas/connect-ai/ui/connectAi.ts:39`). Remember it after t | GitHub #1620 (SF-65) | no code cited | GitHub #1620:0 · source ID SF-65 · #2043 |
+| OPEN-3743 | unrated | unassigned | open | SF-66 [P3] Cleaned PDFs: a note that was removed from the PDF before, but whose bytes are still in the file (marked free in the cross-reference table), can be seen again in the cleaned copy, because the reader goes by th | GitHub #1620 (SF-66) | no code cited | GitHub #1620:0 · source ID SF-66 · #2045 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3737 | unrated | Owner | needs-owner | 28 Dec — Search: who sees pay/bank details and scanned text (search words and facts) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:17 |
 | OPEN-3741 | unrated | Owner | needs-owner | 28 Dec — Connect your AI page: which app steps may be named | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:23 |
@@ -202,7 +201,8 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:357 |
 | OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:365 |
 | OPEN-3742 | unrated | Owner | needs-owner | Personal pages part 2b: guest sample books (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:430 |
-| OPEN-3726 | unrated | Owner | needs-owner | SF-47 stored-file check (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:438 |
+| OPEN-3744 | unrated | Owner | needs-owner | SF-49 cleaned PDF copies (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:438 |
+| OPEN-3726 | unrated | Owner | needs-owner | SF-47 stored-file check (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:445 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. *(LATER — running payroll is stage C, PLAN §15; importing a provider's results, PAY-1, is what  | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1075 | unrated | AI #3 | open | P2-9 Navigation map: group ~160 screens into clear sections; nothing reachable only by search; dead screens removed. | docs/TODO_2.md (P2-9) | no code cited | docs/TODO_2.md:25 · source ID P2-9 |
 | OPEN-1076 | unrated | AI #3 | in-progress | P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11. — partly done in #1672 (fe59548dc): invented scores, made-up security claims and simulated | docs/TODO_2.md (P2-10) | no code cited | docs/TODO_2.md:26 · source ID P2-10 · #1672 |
@@ -1208,7 +1208,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1090) — kept for audit, not counted as open
+## Done (1092) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1412,7 +1412,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3486 | P2 | unassigned | H10 (medium) Saving a draft can be refused under parallel load: PostgreSQL stops one of two unrelated saves (40001) and the 16 tries in `SANDBOX_BATCH_RETRIES` can run out. Seen in CI on #1535 (one test, passed on re-run | GitHub #1470 (H10) | GitHub #1470:0 · source ID H10 · #1535, #1541 |
 | OPEN-3411 | P2 | unassigned | LB-05 [P2] Two open checkout tabs can start two subscriptions; the second replaces the first and adds credits twice. Where: `stripeWebhookRoutes.ts:74-94`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open. | GitHub #1513 (LB-05) | GitHub #1513:0 · source ID LB-05 · #1325, #1548 · GitHub #1513 closed |
 | OPEN-3412 | P2 | unassigned | LB-13 [P2] Totals and filters still fall back to US dollars when no home currency is passed. Where: `txFilters.ts:112,157`. How it moved: CUR-1, partly fixed in #1366 (#1081 CUR-1) → checked 22 Dec, still open. Fixed in  | GitHub #1513 (LB-13) | GitHub #1513:0 · source ID LB-13 · #1366, #1081, #1572 · GitHub #1513 closed |
-| … | | | 890 more done rows (see `--json`) | | |
+| … | | | 892 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2522,8 +2522,8 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 |---|---|
 | docs/TRACKER.md | 110 |
 | docs/coordination/AI-3.md | 44 |
-| docs/FOR_YOU.md | 38 |
-| GitHub #1620 | 18 |
+| docs/FOR_YOU.md | 39 |
+| GitHub #1620 | 17 |
 | docs/TODO_2.md | 16 |
 | GitHub #1067 | 9 |
 | docs/coordination/AI-4.md | 9 |
@@ -2552,4 +2552,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-28T18:53:15.588Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-28T20:50:02.933Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
