@@ -71,7 +71,13 @@ export class PDFName extends PDFObject {
 }
 
 export class PDFRef extends PDFObject {
-  private static readonly pool = new Map<string, PDFRef>();
+  private static pool = new Map<string, PDFRef>();
+  /** One object for each reference while `run` works (it may not wait), and nothing of it is kept afterwards. */
+  static scoped<T>(run: () => T): T {
+    const before = PDFRef.pool;
+    PDFRef.pool = new Map();
+    try { return run(); } finally { PDFRef.pool = before; }
+  }
   private constructor(readonly objectNumber: number, readonly generationNumber: number) { super(); }
   static of(objectNumber: number, generationNumber = 0): PDFRef {
     const key = `${objectNumber} ${generationNumber}`;

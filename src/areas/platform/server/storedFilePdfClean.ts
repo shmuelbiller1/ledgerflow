@@ -1,7 +1,7 @@
 /**
  * SF-49: make a safe copy of a PDF that runs something.
  *
- * The cleaner reads the PDF with the same pure-JavaScript parser pdf-lib uses (`PDFObjectParser`),
+ * The cleaner reads the PDF with our own small reader (`storedFilePdfObjects.ts`, no outside package),
  * without running a script, a form or a program. Page content streams, fonts and pictures are kept
  * byte for byte. Active entries are taken out of the object dictionaries, non-XML embedded files
  * are replaced by null, and the file is written again with a fresh cross-reference table.
@@ -358,34 +358,35 @@ function readPdfContext(bytes: Uint8Array, limits: PdfCleanLimits, started: numb
   return context;
 }
 
+/**
+ * Every reference that can be reached from the catalog and the trailer. It walks with a list of its own and without a depth
+ * limit: 300 bookmarks point at each other in one long chain, and none of them may be lost.
+ */
+function reachableRefs(context: PDFContext): Set<PDFRef> {
+  const refs = new Set<PDFRef>();
+  const seen = new WeakSet<object>();
+  const todo: Array<PDFObject | undefined> = [context.trailerInfo.Root, context.trailerInfo.Info, context.trailerInfo.ID];
+  while (todo.length) {
+    const value = todo.pop();
+    if (!value) continue;
+    if (value instanceof PDFRef) {
+      if (refs.has(value)) continue;
+      refs.add(value);
+      todo.push(context.lookup(value));
+      continue;
+    }
+    if (seen.has(value)) continue;
+    seen.add(value);
+    if (value instanceof PDFStream) todo.push(value.dict);
+    else if (value instanceof PDFArray) for (const item of value.items) todo.push(item);
+    else if (value instanceof PDFDict) for (const item of value.values()) todo.push(item);
+  }
+  return refs;
+}
+
 /** Throws when a reachable reference has no readable object, so a missing page or action cannot pass silently. */
 function assertReachableRefs(context: PDFContext): void {
-  const seenRefs = new Set<PDFRef>();
-  const seen = new WeakSet<object>();
-  const walk = (value: PDFObject | undefined, depth: number): void => {
-    if (!value || depth > 200) return;
-    if (value instanceof PDFRef) {
-      if (seenRefs.has(value)) return;
-      const target = context.lookup(value);
-      if (!target) throw new PdfCleanError('damaged');
-      seenRefs.add(value);
-      walk(target, depth + 1);
-      return;
-    }
-    if (typeof value !== 'object' || seen.has(value)) return;
-    seen.add(value);
-    if (value instanceof PDFStream) { walk(value.dict, depth + 1); return; }
-    if (value instanceof PDFArray) {
-      for (let i = 0; i < value.size(); i++) walk(value.get(i), depth + 1);
-      return;
-    }
-    if (value instanceof PDFDict) {
-      for (const [, item] of value.entries()) walk(item, depth + 1);
-    }
-  };
-  walk(context.trailerInfo.Root, 0);
-  walk(context.trailerInfo.Info, 0);
-  walk(context.trailerInfo.ID, 0);
+  for (const ref of reachableRefs(context)) if (!context.lookup(ref)) throw new PdfCleanError('damaged');
 }
 
 /** Counts real page leaves by walking the page tree; a missing or broken page node refuses the file. */
@@ -416,6 +417,38 @@ function countPages(context: PDFContext): number {
   return walk(root.get(PDFName.of('Pages')), 0);
 }
 
+/** Dictionaries whose keys are names the file chose: fonts, pictures, letters of a font, states of a button, targets of a link. */
+const CHOSEN_NAME_PARTS = new Set([
+  'Font', 'XObject', 'ExtGState', 'ColorSpace', 'Pattern', 'Shading', 'Properties', 'CharProcs', 'RoleMap', 'ClassMap', 'Dests',
+]);
+const BUTTON_STATES = ['N', 'R', 'D'];
+/** The keys the cleaner takes out. */
+const ACTIVE_KEYS = new Set([...Object.keys(KEYS), 'S', 'AA', 'OpenAction', 'XFA']);
+
+function collectChosenNames(object: PDFObject, context: PDFContext, found: WeakSet<object>): void {
+  const add = (value: PDFObject | undefined): void => {
+    const dict = context.lookup(value);
+    if (dict instanceof PDFDict) found.add(dict);
+  };
+  const todo: Array<PDFObject | undefined> = [object];
+  while (todo.length) {
+    const value = todo.pop();
+    if (value instanceof PDFStream) todo.push(value.dict);
+    else if (value instanceof PDFArray) for (const item of value.items) todo.push(item);
+    else if (value instanceof PDFDict) {
+      for (const [key, item] of value.entries()) {
+        const name = key.decodeText();
+        if (CHOSEN_NAME_PARTS.has(name)) add(item);
+        if (name === 'AP') {
+          const states = context.lookup(item);
+          if (states instanceof PDFDict) for (const state of BUTTON_STATES) add(states.get(state));
+        }
+        todo.push(item);
+      }
+    }
+  }
+}
+
 interface SanitizeState {
   items: Set<PdfCleanedItem>;
   signed: boolean;
@@ -425,6 +458,7 @@ interface SanitizeState {
 function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: number): SanitizeState {
   const state: SanitizeState = { items: new Set(), signed: false, form: false };
   const visited = new WeakSet<object>();
+  const chosenNames = new WeakSet<object>();
   const entries = context.enumerateIndirectObjects();
 
   for (const [ref, object] of entries) {
@@ -483,13 +517,9 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
   };
 
   const visit = (value: PDFObject | undefined, depth: number): void => {
-    if (!value || depth > 200) return;
-    if (value instanceof PDFRef) {
-      const target = context.lookup(value);
-      if (target) visit(target, depth + 1);
-      return;
-    }
-    if (typeof value !== 'object' || visited.has(value)) return;
+    // every object of the file is visited by itself below, so a reference is not followed here
+    if (!value || value instanceof PDFRef || visited.has(value)) return;
+    if (depth > 200) throw new PdfCleanError('damaged');
     visited.add(value);
     if (value instanceof PDFStream) {
       visit(value.dict, depth + 1);
@@ -509,6 +539,8 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
     if (!(value instanceof PDFDict)) return;
     for (const [key, oldValue] of value.entries()) {
       const keyName = key.decodeText();
+      // here the file chose the names itself (a font called /JS): taking it out breaks the page, keeping it could hide a script
+      if (chosenNames.has(value) && ACTIVE_KEYS.has(keyName)) throw new PdfCleanError('damaged');
       let resolved = oldValue;
       if (resolved instanceof PDFRef) {
         const target = context.lookup(resolved);
@@ -572,10 +604,8 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
     }
   };
 
-  for (const [, object] of entries) {
-    if (visited.has(object as object)) continue;
-    visit(object, 0);
-  }
+  for (const [, object] of entries) collectChosenNames(object, context, chosenNames);
+  for (const [, object] of entries) visit(object, 0);
   if (state.form) throw new PdfCleanError('form');
   return state;
 }
@@ -583,30 +613,7 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
 
 /** Drops objects no longer reachable from the catalog or trailer, so removed scripts and files leave no bytes. */
 function pruneUnreachable(context: PDFContext): void {
-  const keep = new Set<PDFRef>();
-  const seen = new WeakSet<object>();
-  const mark = (value: PDFObject | undefined, depth: number): void => {
-    if (!value || depth > 200) return;
-    if (value instanceof PDFRef) {
-      if (keep.has(value)) return;
-      keep.add(value);
-      mark(context.lookup(value), depth + 1);
-      return;
-    }
-    if (typeof value !== 'object' || seen.has(value)) return;
-    seen.add(value);
-    if (value instanceof PDFStream) { mark(value.dict, depth + 1); return; }
-    if (value instanceof PDFArray) {
-      for (let i = 0; i < value.size(); i++) mark(value.get(i), depth + 1);
-      return;
-    }
-    if (value instanceof PDFDict) {
-      for (const [, item] of value.entries()) mark(item, depth + 1);
-    }
-  };
-  mark(context.trailerInfo.Root, 0);
-  mark(context.trailerInfo.Info, 0);
-  mark(context.trailerInfo.ID, 0);
+  const keep = reachableRefs(context);
   for (const [ref] of context.enumerateIndirectObjects()) {
     if (!keep.has(ref)) context.delete(ref);
   }
@@ -656,6 +663,10 @@ function serializeContext(context: PDFContext): Buffer {
 
 /** Removes active content from a PDF and returns the cleaned bytes, items found and signature mark. */
 export function cleanPdfBytes(bytes: Buffer, options?: { limits?: Partial<PdfCleanLimits>; verify?: (cleaned: Buffer) => void }): PdfCleanResult {
+  return PDFRef.scoped(() => cleanInScope(bytes, options));
+}
+
+function cleanInScope(bytes: Buffer, options?: { limits?: Partial<PdfCleanLimits>; verify?: (cleaned: Buffer) => void }): PdfCleanResult {
   const limits = { ...PDF_CLEAN_LIMITS, ...(options?.limits ?? {}) };
   const started = Date.now();
   if (bytes.length > limits.maxBytes) throw new PdfCleanError('limit');

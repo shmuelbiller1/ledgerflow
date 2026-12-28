@@ -571,7 +571,7 @@ function scriptedPdf(options: { catalog?: number; length: string; text: string; 
     + `2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n`
     + `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << /Font << /F1 6 0 R >> >> >> endobj\n`
     + `4 0 obj << /Length ${options.length.replace('N', String(content.length))} >>\nstream\n${content}\nendstream\nendobj\n`
-    + `6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n${(options.after ?? '').replace('N', String(content.length))}`
+    + `6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n${(options.after ?? '').replace('obj N endobj', `obj ${content.length} endobj`)}`
     + `trailer << /Root ${root} 0 R >>\n%%EOF\n`, 'latin1');
 }
 
@@ -602,4 +602,32 @@ test('SF-49 review 7: page text with the word endstream is never cut', async () 
   // nobody can tell where the page ends: refused, not cut
   assert.throws(() => cleanPdfBytes(scriptedPdf({ length: '5 0 R', text })), (err: unknown) => err instanceof PdfCleanError && err.reason === 'damaged');
   assert.equal(await pageText(cleanPdfBytes(scriptedPdf({ length: '5 0 R', text: 'plain' })).bytes), 'plain', 'a missing length alone is no reason to refuse');
+});
+
+test('SF-49 review 8: 300 bookmarks in one long chain all stay', async () => {
+  const count = 300;
+  const marks = Array.from({ length: count }, (_, i) => `${100 + i} 0 obj << /Title (Part ${i}) /Parent 99 0 R /Dest [3 0 R /Fit]`
+    + `${i > 0 ? ` /Prev ${99 + i} 0 R` : ''}${i < count - 1 ? ` /Next ${101 + i} 0 R` : ''} >> endobj`).join('\n');
+  const pdf = Buffer.from(scriptedPdf({ length: 'N', text: 'Book', after: `99 0 obj << /Type /Outlines /First 100 0 R /Last ${99 + count} 0 R /Count ${count} >> endobj\n${marks}\n` })
+    .toString('latin1').replace('/Pages 2 0 R', '/Pages 2 0 R /Outlines 99 0 R'), 'latin1');
+  const outline = async (bytes: Buffer) => (await (await pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0 }).promise).getOutline())?.length;
+  assert.equal(await outline(pdf), count);
+  assert.equal(await outline(cleanPdfBytes(pdf).bytes), count);
+});
+
+test('SF-49 review 8: a font that is called like a script is never dropped from a page: the file is refused', async () => {
+  const named = (name: string) => Buffer.from(scriptedPdf({ length: 'N', text: 'Total' }).toString('latin1').replaceAll('/F1', `/${name}`), 'latin1');
+  for (const name of ['JS', 'S', 'AA', 'JavaScript']) {
+    assert.throws(() => cleanPdfBytes(named(name)), (err: unknown) => err instanceof PdfCleanError && err.reason === 'damaged', name);
+  }
+  assert.equal(await pageText(cleanPdfBytes(named('F2')).bytes), 'Total');
+});
+
+test('SF-49 review 8: nothing of a cleaned file stays in memory', async () => {
+  const { PDFRef } = await import('../areas/platform/server/storedFilePdfObjects');
+  const pool = () => (PDFRef as unknown as { pool: Map<string, unknown> }).pool.size;
+  const before = pool();
+  cleanPdfBytes(scriptedPdf({ length: 'N', text: 'x', after: Array.from({ length: 500 }, (_, i) => `${1000 + i} 0 obj [${5000 + i} 0 R] endobj\n`).join('') }));
+  assert.throws(() => cleanPdfBytes(Buffer.from('%PDF-1.7\n1 0 obj [77 0 R] endobj\n')));
+  assert.equal(pool(), before);
 });
