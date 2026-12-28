@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T18:26:28.905Z",
+  "generatedAt": "2026-12-28T18:53:15.588Z",
   "issues": [
     {
       "number": 150,
@@ -3885,6 +3885,21 @@
           "id": "SF-62",
           "checked": false,
           "text": "SF-62 [P3] PDF check, two rare cases: 100,000 dictionaries inside each other (outside `/EF`) end in \"Maximum call stack size exceeded\" and not in a plain refusal (`storedFilePdfText.ts` / `storedFilePdfEntries.ts`); and a page whose fonts are called both `/F` and `/EF` is taken for a hidden file (`isPdfFileEntry` in `storedFilePdfClean.ts`), so the font `EF` is removed. Found while checking #2030."
+        },
+        {
+          "id": "SF-63",
+          "checked": false,
+          "text": "SF-63 [P2] Guest mode, My pages: \"Try a sample offer\" always offers the page of the five shops. With the normal sample company, or the simple, complex or empty book, its accounts and labels do not exist, so \"Keep\" is refused (`guestOfferRecipe` in `src/components/reporting/OwnPagesView.tsx`). Offer a page that fits the open book, or show the button only with the five shops. Found in #2039."
+        },
+        {
+          "id": "SF-64",
+          "checked": false,
+          "text": "SF-64 [P3] Sample books \"complex\" and \"five shops\": the entries of invoices, bills and their payments carry no link to the document (`invoice-accrual` / `bill-accrual`), so the reports on cash basis leave them out (`guestSampleBooks.ts`, `fiveShops.ts`). Only made-up books. Found in #2039."
+        },
+        {
+          "id": "SF-65",
+          "checked": false,
+          "text": "SF-65 [P3] Connect your AI, counting: the browser remembers \"seen\" before the server has it, so a person whose first request fails is never counted as seen (`src/areas/connect-ai/ui/connectAi.ts:39`). Remember it after the answer. Only the count is wrong. Found in #2043."
         }
       ]
     },
