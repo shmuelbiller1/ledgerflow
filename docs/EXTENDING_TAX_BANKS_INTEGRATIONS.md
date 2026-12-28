@@ -56,7 +56,7 @@ description and an amount in the statement currency's minor units.
 |---|---|---|
 | Structured files | one parser per standard in `src/lib/` | OFX/QFX `ofxParser.ts`, CAMT.053 `camt053Import.ts`, MT940 `mt940Parser.ts`, BAI2 `bai2Parser.ts` |
 | A named bank's CSV | a preset with exact headers | `usBankCsv.ts` (`UsBankCsvFormat` + `formatHeaders`), `israeliBankCsv.ts` |
-| Any other CSV | column mapping | `mapBankCsvRows(rows, BankCsvMapping, currency)` in `src/lib/bankCsvRows.ts`; server upload in `src/server/routes/logsUploadRoutes.ts` |
+| Any other CSV | column mapping | `mapBankCsvRows(rows, BankCsvMapping, currency)` in `src/areas/banking/domain/bankCsvRows.ts`; server upload in `src/server/routes/logsUploadRoutes.ts` |
 
 Steps:
 

@@ -7,8 +7,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { mergeProblem, replaceAccountId } from '../lib/accountMerge';
-import { entriesToAgree, statementsTogether, waitsForBankLine } from '../lib/bankAgreement';
-import { reconciliationDrift } from '../lib/reconciliationDrift';
+import { entriesToAgree, statementsTogether, waitsForBankLine } from '../areas/banking/domain/bankAgreement';
+import { reconciliationDrift } from '../areas/banking/domain/reconciliationDrift';
 import { contactInPlace, meansAnother } from '../server/services/contactReferences';
 import type { ChartAccount, Transaction } from '../types';
 

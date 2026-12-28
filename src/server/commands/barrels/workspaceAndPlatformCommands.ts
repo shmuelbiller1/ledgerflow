@@ -19,7 +19,7 @@ import {
   autoRuleRecordHitsCommand,
   autoRuleUpdateCommand,
 } from '../autoRules';
-import { bankReconnectCommand } from '../bankFeeds';
+import { bankReconnectCommand } from '../../../areas/banking/commands/bankFeeds';
 import { billingRecordComputeCommand } from '../billingCompute';
 import { userProvisionCommand, workspaceCreateCommand } from '../bootstrap';
 import { workspaceBudgetControlCommand } from '../budgetControl';

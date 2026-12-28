@@ -10,7 +10,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { localAdd } from '../../lib/db/localStore';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../../lib/db/guestDatabase';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
-import { useBankRules } from '../../hooks/useBankRules';
+import { useBankRules } from '../../areas/banking/ui/useBankRules';
 import { merchantKey, merchantLabel, ruleFromDecision } from '../../lib/ruleFromDecision';
 import { reviewReason, type ReviewReason } from '../../lib/reviewReason';
 import { displayDimensionName } from '../../lib/dimensionUtils';
@@ -30,8 +30,8 @@ import {
   groupSimilarUnreviewedLines,
   tryEvaluateAmountInput,
 } from '../../lib/practiceAutomation';
-import BankLinesWaiting from '../banking/BankLinesWaiting';
-import { useBankLinesWaiting } from '../../hooks/useBankLinesWaiting';
+import BankLinesWaiting from '../../areas/banking/ui/BankLinesWaiting';
+import { useBankLinesWaiting } from '../../areas/banking/ui/useBankLinesWaiting';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 
