@@ -34,7 +34,7 @@ function chatQuery(tables: ReturnType<typeof chatTables>, saves: unknown[][]) {
     if (sql.startsWith('with lock') && sql.includes('delete from assistant."conversationMessages"')) return { rows: [], rowCount: 0 };
     if (sql.startsWith('delete from assistant."conversationChats"')) return { rows: [], rowCount: 0 };
     // saving a chat turn
-    if (sql.includes('insert into assistant."conversationChats"') && sql.includes('guard')) { saves.push(values); return { rows: [], rowCount: 1 }; }
+    if (sql.includes('insert into assistant."conversationChats"') && sql.includes('guard')) { saves.push(values); return { rows: [{ inserted: Array.isArray(values[6]) ? values[6].length : 0 }], rowCount: 1 }; }
     if (sql.includes('"memorySettings"') && sql.startsWith('select')) return { rows: [] };
     if (sql.includes('"conversationMessages"') && sql.startsWith('insert')) return { rows: [], rowCount: 0 };
     if (sql === 'select 1 from assistant."conversationChats" where workspace_id = $1 and user_id = $2 and chat_id = $3 and deleted_at is null') {
@@ -46,7 +46,7 @@ function chatQuery(tables: ReturnType<typeof chatTables>, saves: unknown[][]) {
     }
     // one chat's messages
     if (sql.includes('from assistant."conversationMessages"') && sql.includes('chat_id = $3') && sql.startsWith('select seq')) {
-      return { rows: (messages.get(k) ?? []).filter(m => m.chat_id === values[2]).map(({ chat_id: _c, ...m }) => m) };
+      return { rows: (messages.get(k) ?? []).filter(m => m.chat_id === values[2]).sort((a, b) => b.seq - a.seq).map(({ chat_id: _c, ...m }) => m) };
     }
     // chat list / search
     if (sql.startsWith('select c.chat_id') || sql.startsWith('select chat_id, title, created_at, updated_at from assistant."conversationChats"')) {
@@ -202,4 +202,54 @@ test('a new question with memory off reads no old chats; continuing one old chat
   const otherBooks = await turn('viewer', { question: 'Continue what we were doing yesterday, please explain it', chatId: 'other1' });
   assert.equal(otherBooks.status, 404, 'viewer cannot use a chat from workspace o while in w');
   assert.equal(calls.length, beforeCalls, 'no AI call for a chat that is not yours');
+});
+
+test('a new chat turn returns its id, the next turn continues the same chat, and the list holds one chat with four messages', async t => {
+  const tables = chatTables();
+  tables.chats.clear(); tables.messages.clear();
+  const saves: unknown[][] = [];
+  const baseQuery = chatQuery(tables, saves);
+  const query = async (sql: string, values: unknown[] = []) => {
+    if (sql.includes('insert into assistant."conversationChats"') && sql.includes('guard')) {
+      saves.push(values);
+      const ws = String(values[0]), uid = String(values[1]), chatId = String(values[2]);
+      const title = String(values[3] ?? ''), createChat = Boolean(values[5]);
+      const roles = values[6] as string[], contents = values[7] as string[];
+      const at = new Date().toISOString();
+      const k = tables.key(ws, uid);
+      const existing = (tables.chats.get(k) ?? []).find(c => c.chat_id === chatId);
+      if (!existing && createChat) tables.chats.set(k, [...(tables.chats.get(k) ?? []), { chat_id: chatId, title, created_at: at, updated_at: at }]);
+      const live = (tables.chats.get(k) ?? []).some(c => c.chat_id === chatId);
+      if (live) {
+        const current = tables.messages.get(k) ?? [];
+        const start = current.reduce((max, m) => Math.max(max, m.seq), 0);
+        tables.messages.set(k, [...current, ...roles.map((role, i) => ({ seq: start + i + 1, role: role as 'user' | 'assistant', content: contents[i] ?? '', created_at: at, chat_id: chatId }))]);
+      }
+      return { rows: [{ inserted: live ? roles.length : 0 }], rowCount: 1 };
+    }
+    return baseQuery(sql, values);
+  };
+  const base = await startFloTurnServer(t, query, () => ({ models: { generateContent: async () => ({ text: 'Answer.' }) } }));
+  const turn = async (body: Record<string, unknown>) => {
+    const r = await fetch(`${base}/assistant/turn`, { method: 'POST', headers: headers('viewer'), body: JSON.stringify(body) });
+    return { status: r.status, body: await r.json() as Record<string, unknown> };
+  };
+  const first = await turn({ question: 'First question about March' });
+  assert.equal(first.status, 200, JSON.stringify(first.body));
+  assert.match(String(first.body.chatId), /^[0-9a-f-]{36}$/, 'the first save returns the new chat id');
+  const chatId = String(first.body.chatId);
+  const second = await turn({ question: 'Second question in that chat', chatId });
+  assert.equal(second.status, 200, JSON.stringify(second.body));
+  assert.equal(second.body.chatId, chatId, 'the second question stays in the same chat');
+  assert.equal(saves.length, 2);
+  assert.equal(saves[0][2], chatId); assert.equal(saves[1][2], chatId);
+  assert.equal(saves[1][5], false, 'the second turn appends to the existing chat');
+  const listed = await fetch(`${base}/chats`, { headers: headers('viewer') });
+  const listBody = await listed.json() as { chats: Array<{ id: string; title: string }> };
+  assert.equal(listed.status, 200);
+  assert.deepEqual(listBody.chats.map(c => c.id), [chatId], 'one chat in the list');
+  const opened = await fetch(`${base}/chats/${chatId}`, { headers: headers('viewer') });
+  const openedBody = await opened.json() as { messages: Array<{ role: string; content: string }> };
+  assert.equal(opened.status, 200);
+  assert.deepEqual(openedBody.messages.map(m => m.role), ['user', 'assistant', 'user', 'assistant'], 'four messages in the one chat');
 });

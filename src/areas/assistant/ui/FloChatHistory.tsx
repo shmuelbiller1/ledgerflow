@@ -1,8 +1,9 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { runNamedCommand } from '../../../lib/commandByName';
 import { useAssistantText, assistantDate, assistantErrorText } from '../../../components/intelligence/assistantText';
 import { useUiLanguage } from '../../../lib/i18n/useUiLanguage';
 import type { FloChatSummary } from '../../../components/intelligence/floChatSession';
+import { groupChatsByDay } from './chatDays';
 
 interface Props {
   chats: FloChatSummary[] | null;
@@ -17,33 +18,11 @@ interface Props {
   onOpen: (id: string) => void;
   onRenamed: (chat: FloChatSummary) => void;
   onDeleted: (id: string) => void;
-}
-
-/** Sorts chats newest-first (updated time) and groups them into local calendar days. */
-export function groupChatsByDay(chats: ReadonlyArray<FloChatSummary>): Array<{ key: string; day: string; chats: FloChatSummary[] }> {
-  const groups: Array<{ key: string; day: string; chats: FloChatSummary[] }> = [];
-  const byKey = new Map<string, { key: string; day: string; chats: FloChatSummary[] }>();
-  const newestFirst = [...chats].sort((a, b) => {
-    const at = new Date(a.updatedAt).getTime();
-    const bt = new Date(b.updatedAt).getTime();
-    return (Number.isFinite(bt) ? bt : 0) - (Number.isFinite(at) ? at : 0) || String(b.updatedAt).localeCompare(String(a.updatedAt));
-  });
-  for (const chat of newestFirst) {
-    const date = new Date(chat.updatedAt);
-    const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-    let group = byKey.get(key);
-    if (!group) {
-      group = { key, day: chat.updatedAt, chats: [] };
-      byKey.set(key, group);
-      groups.push(group);
-    }
-    group.chats.push(chat);
-  }
-  return groups;
+  fillHeight?: boolean;
 }
 
 /** The Flo window's list of this person's old chats: newest first by day, open, rename, search, delete. */
-export function FloChatHistory({ chats, loading, error, search, activeChatId, disabled, workspaceId, onSearch, onNewChat, onOpen, onRenamed, onDeleted }: Props) {
+export function FloChatHistory({ chats, loading, error, search, activeChatId, disabled, workspaceId, onSearch, onNewChat, onOpen, onRenamed, onDeleted, fillHeight = false }: Props) {
   const id = useId();
   const t = useAssistantText();
   const language = useUiLanguage();
@@ -53,6 +32,8 @@ export function FloChatHistory({ chats, loading, error, search, activeChatId, di
   const [menuId, setMenuId] = useState('');
   const [acting, setActing] = useState(false);
   const [actionError, setActionError] = useState('');
+  const renameInput = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (renamingId) renameInput.current?.focus(); }, [renamingId]);
 
   const startRename = (chat: FloChatSummary) => {
     setActionError('');
@@ -85,7 +66,7 @@ export function FloChatHistory({ chats, loading, error, search, activeChatId, di
   };
 
   const groups = groupChatsByDay(chats ?? []);
-  return <section aria-labelledby={`${id}-title`} className="min-w-0 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3">
+  return <section aria-labelledby={`${id}-title`} className={`min-w-0 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3${fillHeight ? ' flex min-h-0 flex-1 flex-col' : ''}`}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 id={`${id}-title`} className="text-sm font-bold text-[var(--text)]">{t('Your chats')}</h2>
       <button type="button" onClick={onNewChat} disabled={disabled} className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50">{t('New chat')}</button>
@@ -97,17 +78,17 @@ export function FloChatHistory({ chats, loading, error, search, activeChatId, di
     {actionError && <p role="status" className="mt-2 text-sm text-[var(--neg)]">{actionError}</p>}
     {loading && chats === null && <p role="status" className="mt-2 text-sm text-[var(--muted)]">{t('Loading chats…')}</p>}
     {chats !== null && chats.length === 0 && !loading && <p className="mt-2 text-sm text-[var(--muted)]">{search.trim() ? t('No chats match your search.') : t('No saved chats here yet. New chats are kept for 365 days.')}</p>}
-    <div className="mt-3 max-h-80 space-y-3 overflow-y-auto pe-1" aria-busy={loading}>
+    <div className={`mt-3 space-y-3 overflow-y-auto pe-1 ${fillHeight ? 'max-h-80 min-h-0 flex-1 md:max-h-none' : 'max-h-80'}`} aria-busy={loading}>
       {groups.map(group => <div key={group.key}>
         <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{assistantDate(group.day, language)}</h3>
         <ul className="mt-1 space-y-1">
           {group.chats.map(chat => {
             const title = chat.title || t('Untitled chat');
             const active = chat.id === activeChatId;
-            return <li key={chat.id} className={`rounded-lg border p-1 ${active ? 'border-[var(--brass-line)] bg-[var(--brass-soft)]' : 'border-transparent'}`}>
+            return <li key={chat.id} className="rounded-lg border border-transparent p-1">
               {renamingId === chat.id ? <form className="space-y-1" onSubmit={event => { event.preventDefault(); void saveRename(chat.id); }}>
                 <label htmlFor={`${id}-rename-${chat.id}`} className="block text-xs font-semibold text-[var(--text)]">{t('Chat name')}</label>
-                <input id={`${id}-rename-${chat.id}`} value={renameText} onChange={e => setRenameText(e.target.value)} maxLength={120} autoFocus
+                <input ref={renameInput} id={`${id}-rename-${chat.id}`} value={renameText} onChange={e => setRenameText(e.target.value)} maxLength={120}
                   className="input-field min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--text)]" />
                 <div className="flex flex-wrap gap-1">
                   <button type="submit" disabled={acting} className="min-h-11 rounded-lg border border-[var(--line)] px-2 text-xs font-semibold disabled:opacity-50">{t('Save name')}</button>
@@ -116,7 +97,7 @@ export function FloChatHistory({ chats, loading, error, search, activeChatId, di
               </form> : <>
                 <div className="flex items-start gap-1">
                   <button type="button" onClick={() => { setMenuId(''); onOpen(chat.id); }} disabled={disabled} aria-current={active ? 'true' : undefined}
-                    className="block min-h-11 min-w-0 flex-1 rounded px-2 py-1 text-start text-sm font-semibold text-[var(--text)] disabled:opacity-50">
+                    className="option-state block min-h-11 min-w-0 flex-1 rounded-lg border border-transparent px-2 py-1 text-start text-sm font-semibold text-[var(--text)] disabled:opacity-50">
                     <span className="block break-words">{title}</span>
                   </button>
                   <button type="button" onClick={() => setMenuId(menuId === chat.id ? '' : chat.id)} disabled={disabled || acting}

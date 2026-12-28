@@ -6,6 +6,7 @@ import { runNamedCommand } from '../../lib/commandByName';
 import { assistantErrorText, assistantTextIn, useAssistantText } from './assistantText';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import ExpandableSection from '../ui/ExpandableSection';
+import AsyncButton from '../ui/AsyncButton';
 import { screenLocale } from '../../lib/monthTitle';
 
 type Settings = { enabled: boolean; compressAfterDays: 1 | 7 | 30; budgetTokens: 8000 | 16000 | 32000 };
@@ -116,14 +117,14 @@ export function FloMemorySettings({ base, workspaceId, startOpen = false, onChat
       </div>}
       <p>{t('Shortened messages stay saved word for word; only what Flo sees is shorter.')}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={exportAll} disabled={!memory || busy} aria-busy={busy} className="btn-tonal font-semibold text-[var(--text)]">{busy ? t('Saving…') : t('Export chats and messages')}</button>
-        {!confirmClear && <button type="button" onClick={() => { setError(''); setConfirmClear(true); }} disabled={!memory || busy} aria-busy={busy} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-4 font-semibold text-[var(--neg)] dark:text-[var(--neg)] disabled:opacity-50">{busy ? t('Saving…') : t('Delete all chats')}</button>}
+        <AsyncButton type="button" variant="secondary" onClick={exportAll} disabled={!memory || busy} loadingText={t('Saving…')} className="font-semibold text-[var(--text)]">{t('Export chats and messages')}</AsyncButton>
+        {!confirmClear && <AsyncButton type="button" variant="danger" onClick={() => { setError(''); setConfirmClear(true); }} disabled={!memory || busy} className="font-semibold">{t('Delete all chats')}</AsyncButton>}
       </div>
       {confirmClear && <div className="space-y-1">
         <p className="text-sm text-[var(--text)]">{t('Delete all your saved Flo chats and messages in this workspace? This cannot be undone.')}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void clearAll()} disabled={busy} aria-busy={busy} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-4 font-semibold text-[var(--neg)] dark:text-[var(--neg)] disabled:opacity-50">{busy ? t('Saving…') : t('Confirm delete all')}</button>
-          <button type="button" onClick={() => setConfirmClear(false)} disabled={busy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold disabled:opacity-50">{t('Cancel')}</button>
+          <AsyncButton type="button" variant="danger" onClick={() => void clearAll()} loading={busy} loadingText={t('Saving…')} className="font-semibold">{t('Confirm delete all')}</AsyncButton>
+          <AsyncButton type="button" variant="secondary" onClick={() => setConfirmClear(false)} disabled={busy}>{t('Cancel')}</AsyncButton>
         </div>
       </div>}
     </div>

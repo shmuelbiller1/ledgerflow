@@ -72,7 +72,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   const language = useUiLanguage();
   const [session] = useState(() => floChatSession(sessionKey));
   const currentRole = useCurrentRole();
-  const { sandboxes, sandboxId, messages, question, busy, draftBusy, error, listTick, draftTick, chats, chatsLoading, chatSearch, activeChatId, keepChats, chatsTick } = useFloChatState(session);
+  const { sandboxes, sandboxId, messages, question, busy, draftBusy, error, listTick, draftTick, chats, chatsLoading, chatSearch, activeChatId, chatsTick } = useFloChatState(session);
   const setSandboxId = (value: string) => session.set('sandboxId', value);
   const setActiveChatId = (value: string) => session.set('activeChatId', value);
   const setChats = (value: FloChatSummary[] | null | ((old: FloChatSummary[] | null) => FloChatSummary[] | null)) => session.set('chats', value);
@@ -144,10 +144,18 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
         .then(data => {
           if (!live || !session.active) return;
           if (!Array.isArray(data?.chats)) throw new Error(assistantTextIn(uiLanguageNow())('Could not load your chats.'));
-          setChats(data.chats);
+          session.set('chats', data.chats);
           session.set('keepChats', data.keepChats !== false);
           session.set('chatsLoading', false);
           setChatsError('');
+          if (data.keepChats !== false) {
+            let seen = false;
+            try { seen = localStorage.getItem(noticeKey) === '1'; } catch { /* intentional: storage blocked, show the notice this time */ }
+            if (!seen) {
+              setShowChatsNotice(true);
+              try { localStorage.setItem(noticeKey, '1'); } catch { /* intentional: storage blocked, the notice simply shows next time */ }
+            }
+          }
         })
         .catch(() => {
           if (!live || !session.active) return;
@@ -156,17 +164,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
         });
     }, q ? 200 : 0);
     return () => { live = false; clearTimeout(timer); };
-  }, [base, chatSearch, chatsTick, session]);
-
-  // First time in these books: one calm line, remembered in this browser, with the way to turn keeping off.
-  useEffect(() => {
-    if (chats === null || !keepChats) return;
-    let seen = false;
-    try { seen = localStorage.getItem(noticeKey) === '1'; } catch { /* intentional: storage blocked, show the notice this time */ }
-    if (seen) return;
-    setShowChatsNotice(true);
-    try { localStorage.setItem(noticeKey, '1'); } catch { /* intentional: storage blocked, the notice simply shows next time */ }
-  }, [chats, keepChats, noticeKey]);
+  }, [base, chatSearch, chatsTick, session, noticeKey]);
 
   const newChat = () => {
     if (busy || draftBusy || openingChat) return;
@@ -224,7 +222,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   const ask = async (event: React.FormEvent) => {
     event.preventDefault();
     const text = maskCardNumbers(question.trim());
-    if (!text || (session.getSnapshot().busy || session.getSnapshot().draftBusy) || !session.active) return;
+    if (!text || (session.getSnapshot().busy || session.getSnapshot().draftBusy) || openingChat || !session.active) return;
     const page = preservePage ? pageShortcut(text) : undefined;
     if (page) {
       const userMessage: Message = { id: session.nextId(), role: 'user', text };
@@ -320,7 +318,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
 
   /** FLO-10: read an attached receipt or bill into the question box; the person checks it, then sends. Nothing is saved here. */
   const attach = async (file: File | undefined) => {
-    if (!file || (session.getSnapshot().busy || session.getSnapshot().draftBusy) || !session.active) return;
+    if (!file || (session.getSnapshot().busy || session.getSnapshot().draftBusy) || openingChat || !session.active) return;
     if (!currency) { setError(words('copilot.setWorkspaceCurrencyBeforeReading')); return; }
     if (file.size > RECEIPT_READ_MAX_BYTES) { setError(t('That file is too large. Attach a photo or PDF under 10 MB.')); return; }
     if (!session.begin()) return;
@@ -344,8 +342,9 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     memoryOffer && saved ? { ...message, memoryOffer: { ...memoryOffer, saved: true as const } } : message));
   // why the changes Flo drafted in this chat were not recorded by itself
   const waiting = messages.flatMap(message => message.recording?.waiting ?? []);
-  return <section data-assistant-exclude className={preservePage ? 'mx-auto w-full max-w-4xl space-y-3 p-3' : 'mx-auto w-full max-w-4xl space-y-5 p-4 md:p-8'} aria-labelledby={`${id}-title`}>
-    <div className="flex flex-wrap items-start justify-between gap-4">
+  return <section data-assistant-exclude className={preservePage ? 'mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col space-y-3 p-3' : 'mx-auto w-full max-w-4xl space-y-5 p-4 md:p-8'} aria-labelledby={`${id}-title`}>
+    <div className={preservePage ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto' : 'space-y-5'} role="region" aria-label={t('Flo · your AI assistant')} tabIndex={0}>{/* NOSONAR: S6845 — keyboard-scrollable chat area */}
+    <div className="flex shrink-0 flex-wrap items-start justify-between gap-4">
       <div><h1 id={`${id}-title`} className={preservePage ? 'sr-only' : 'flex items-center gap-2 text-2xl font-bold text-[var(--text)]'}><Sparkles aria-hidden="true" /> {t('Flo · your AI assistant')}</h1>
         <p className={`${preservePage ? '' : 'mt-2 '}text-sm text-[var(--muted)]`}>{canOpenDraft ? t('Ask about your books or request a draft. Review drafts before they change your books. Employee records and payroll drafts are unavailable to the assistant; other record details and reports are limited.') : t('Ask about the live books. Viewers cannot create drafts or change the books. Employee records are unavailable; other record details are limited.')}</p></div>
       <div className="flex flex-wrap gap-2">
@@ -354,8 +353,8 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       {canOpenDraft && (preservePage ? <a href="#sandbox-review" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('Assistant drafts (new tab)')}</a> : <button type="button" onClick={openReview} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('Assistant drafts')}</button>)}
       </div>
     </div>
-    <p className="text-sm text-[var(--muted)]">{t('Flo follows this chat. To remember it in later chats too, turn on memory in Flo settings. Check AI answers before acting.')}</p>
-    {settingsOpen && <div id={`${id}-settings`} role="region" aria-label={t('Flo settings')} className="space-y-3 rounded-lg border border-[var(--line)] p-3">
+    <p className="shrink-0 text-sm text-[var(--muted)]">{t('Flo follows this chat. To remember it in later chats too, turn on memory in Flo settings. Check AI answers before acting.')}</p>
+    {settingsOpen && <div id={`${id}-settings`} role="region" aria-label={t('Flo settings')} className="shrink-0 space-y-3 rounded-lg border border-[var(--line)] p-3">
       <FloRecordingSetting />
       <FloMemorySettings base={base} workspaceId={workspaceId} startOpen={memoryStartOpen} onChatsDeleted={() => { setChats([]); setActiveChatId(''); setMessages([]); setChatsTick(t => t + 1); }} />
       <FloDataSettings workspaceId={workspaceId} />
@@ -366,7 +365,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
         {/* the shortcuts are English words, said as such */}
         {(() => { const [before, middle, after] = t('For a page shortcut, try {first} or {second}; it opens in a new tab.').split(/\{first\}|\{second\}/); return <>{before}<bdi lang="en">“open sales”</bdi>{middle}<bdi lang="en">“open reports”</bdi>{after}</>; })()}{' '}<a href="#help" target="_blank" rel="noopener noreferrer" className="underline font-semibold text-[var(--text)]">{t('Learn what Flo can and cannot do.')}</a></p>
     </ExpandableSection>}
-    {error && <p role="alert" className="rounded-lg border border-[var(--neg)]/30 bg-[var(--surface)] p-3 text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
+    {error && <p role="alert" className="shrink-0 rounded-lg border border-[var(--neg)]/30 bg-[var(--surface)] p-3 text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
     {canOpenDraft && (sandboxes === null ? (error ? <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} disabled={busy || draftBusy} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : t('Retry loading assistant')}</button> : <p role="status">{t('Loading assistant…')}</p>) : <div className="flex flex-wrap items-end gap-3">
       {sandboxes.length > 0 && <div className="flex-1 min-w-0"><label htmlFor={`${id}-sandbox`} className="block text-sm font-semibold">{t('Draft workspace')}</label>
         <select id={`${id}-sandbox`} value={sandboxId} disabled={busy || draftBusy} onChange={e => { setSandboxId(e.target.value); setMessages([]); }} className="input-field mt-1 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
@@ -376,21 +375,23 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} disabled={busy || draftBusy} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : t('Refresh drafts')}</button>
       {sandboxes.length >= 3 && <p className="text-sm text-[var(--muted)]">{t('You have three open drafts. Review or close one before opening another.')}</p>}
     </div>)}
-    {showChatsNotice && <p className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-sm text-[var(--muted)]">
+    {showChatsNotice && <p className="shrink-0 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-sm text-[var(--muted)]">
       {t('Flo keeps your chats for 365 days, and only you can see them in these books.')}{' '}
       <button type="button" className="min-h-11 font-semibold underline text-[var(--text)]" onClick={() => { setSettingsOpen(true); setMemoryStartOpen(true); document.getElementById(`${id}-settings`)?.scrollIntoView?.({ block: 'start' }); }}>{t('Turn keeping off')}</button>
     </p>}
-    <div className="grid gap-4 md:grid-cols-[minmax(14rem,18rem)_minmax(0,1fr)] md:items-start">
-      <div id={`${id}-chats-panel`} className={`${chatsOpen ? 'block' : 'hidden'} min-w-0 md:sticky md:top-4 md:block`}>
+    <div className={preservePage
+      ? 'grid min-h-[24rem] flex-1 gap-4 overflow-y-auto md:grid-cols-[minmax(14rem,18rem)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]'
+      : 'grid gap-4 md:grid-cols-[minmax(14rem,18rem)_minmax(0,1fr)] md:items-start'} role="region" aria-label={`${t('Flo · your AI assistant')} — ${t('Your chats')}`} tabIndex={0}>{/* NOSONAR: S6845 — keyboard-scrollable chat region */}
+      <div id={`${id}-chats-panel`} className={`${chatsOpen ? 'block' : 'hidden'} min-w-0 ${preservePage ? 'md:flex md:min-h-0 md:flex-col' : 'md:sticky md:top-4 md:block'}`}>
         <FloChatHistory chats={chats} loading={chatsLoading || openingChat} error={chatsError} search={chatSearch} activeChatId={activeChatId}
-          disabled={busy || draftBusy || openingChat} workspaceId={workspaceId}
+          disabled={busy || draftBusy || openingChat} workspaceId={workspaceId} fillHeight={preservePage}
           onSearch={setChatSearch} onNewChat={newChat} onOpen={chatId => void openChat(chatId)}
           onRenamed={chat => { setChats(old => (old ?? []).map(row => row.id === chat.id ? chat : row)); setChatsTick(t => t + 1); }}
           onDeleted={chatId => { setChats(old => (old ?? []).filter(row => row.id !== chatId)); if (activeChatId === chatId) { setActiveChatId(''); setMessages([]); } setChatsTick(t => t + 1); }} />
       </div>
-      <div className="min-w-0 space-y-3">
+      <div className={`min-w-0 space-y-3${preservePage ? ' min-h-0 overflow-y-auto' : ''}`} role="region" aria-labelledby={`${id}-title`} tabIndex={0}>{/* NOSONAR: S6845 — keyboard-scrollable conversation region */}
         <button type="button" aria-expanded={chatsOpen} aria-controls={`${id}-chats-panel`}
-          className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--text)] md:hidden"
+          className="btn-tonal w-full text-sm font-semibold text-[var(--text)] md:hidden"
           onClick={() => setChatsOpen(open => !open)}>{t('Your chats')}</button>
         {chatNotice && <p role="status" className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-sm text-[var(--muted)]">{chatNotice}</p>}
         <div aria-live="polite" aria-relevant="additions" className="space-y-3">
@@ -407,13 +408,16 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       {offered?.memoryOffer && <FloMemoryOffer offer={offered.memoryOffer} workspaceId={workspaceId} onSaved={() => settleOffer(true)} onClose={() => settleOffer(false)} />}
       {busy && <AssistantThinking />}
     </div>
-    {canOpenDraft && sandboxId && <FloDraftSteps base={base} sandboxId={sandboxId} tick={draftTick} currency={currency}
+    {canOpenDraft && sandboxId && <div className="shrink-0"><FloDraftSteps base={base} sandboxId={sandboxId} tick={draftTick} currency={currency}
       waiting={waiting} onOpenRecording={() => { setSettingsOpen(true); document.getElementById(`${id}-title`)?.scrollIntoView?.({ block: 'start' }); }}
       locked={busy || draftBusy} onBeforeChange={() => session.beginDraft()} onAfterChange={() => session.set('draftBusy', false)}
-      onChanged={() => { setDraftTick(t => t + 1); setListTick(t => t + 1); }} />}
-    <form onSubmit={event => void ask(event)} className="space-y-2">
+      onChanged={() => { setDraftTick(t => t + 1); setListTick(t => t + 1); }} /></div>}
+      </div>
+    </div>
+    </div>
+    <form onSubmit={event => void ask(event)} className="shrink-0 space-y-2">
       <label htmlFor={`${id}-question`} className="text-sm font-semibold">{t('Your question')}</label>
-      <textarea id={`${id}-question`} value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={sendOnEnter(event => event.currentTarget.form?.requestSubmit())} enterKeyHint="send" maxLength={2000} rows={3} disabled={draftBusy} placeholder={canOpenDraft ? t('Ask about your books, or describe a draft…') : t('Ask about your books…')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)] disabled:opacity-50" />
+      <textarea id={`${id}-question`} value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={sendOnEnter(event => event.currentTarget.form?.requestSubmit())} enterKeyHint="send" maxLength={2000} rows={3} disabled={draftBusy || openingChat} placeholder={canOpenDraft ? t('Ask about your books, or describe a draft…') : t('Ask about your books…')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)] disabled:opacity-50" />
       {preservePage && <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold"><span className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center">
           <input type="checkbox" className="peer absolute inset-0 m-0 h-11 w-11 cursor-pointer opacity-0" checked={sharePage} onChange={e => { setSharePage(e.target.checked); if (!e.target.checked) setPageText(null); }} />
@@ -430,17 +434,15 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
         </>}
       </div>}
       <div className="flex flex-wrap items-center gap-2">
-        <VoiceInputButton value={question} onChange={setQuestion} language={language} disabled={busy || draftBusy} />
-        <button type="submit" disabled={busy || draftBusy || !question.trim()} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50" title={busy || draftBusy ? commonWords.t('loading') : undefined}>{t('Send question')}</button>
-        {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] ${busy || draftBusy ? 'pointer-events-none opacity-50' : ''}`}>
+        <VoiceInputButton value={question} onChange={setQuestion} language={language} disabled={busy || draftBusy || openingChat} />
+        <button type="submit" disabled={busy || draftBusy || openingChat || !question.trim()} aria-busy={busy || draftBusy || openingChat} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50" title={busy || draftBusy || openingChat ? commonWords.t('loading') : undefined}>{t('Send question')}</button>
+        {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] ${busy || draftBusy || openingChat ? 'pointer-events-none opacity-50' : ''}`}>
           <Paperclip aria-hidden="true" size={16} /> {t('Attach a receipt or bill')}
-          <input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,application/pdf" disabled={busy || draftBusy} className="sr-only"
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,application/pdf" disabled={busy || draftBusy || openingChat} className="sr-only"
             onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void attach(file); }} />
         </label>}
       </div>
       {canOpenDraft && <p className="text-xs text-[var(--muted)]">{t('Flo reads the document into your question so you can check it before sending. The file is sent to the AI provider to be read; nothing is saved until you accept a drafted change.')}</p>}
     </form>
-      </div>
-    </div>
   </section>;
 }

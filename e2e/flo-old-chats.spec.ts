@@ -8,7 +8,6 @@ import { mountJourney, type JourneyRequest } from './support/journeyFixture';
  * Also records the time to open a list of 500 chats and saves the 390/1280 light/dark en/he pictures.
  */
 const WORKSPACE = 'flo-old-chats-journey';
-const CHAT_BASE = `/api/v1/workspaces/${WORKSPACE}/sandboxes/chats`;
 const screenshotDir = 'docs/verification/images/flo-old-chats';
 fs.mkdirSync(screenshotDir, { recursive: true });
 

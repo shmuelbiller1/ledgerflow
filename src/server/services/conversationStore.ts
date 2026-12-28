@@ -8,8 +8,8 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { Firestore } from '../db/firestore';
+import { tableSource } from '../db/pg/sandbox';
 import type { Runner } from '../db/pg/sql';
-import { retentionFor } from '../../lib/retentionPolicy';
 import { DEFAULT_MEMORY_SETTINGS, redactSecrets, type MemoryRole, type MemorySettings, type StoredMessage } from './conversationMemory';
 
 export const MEMORY_RETENTION_DAYS = 365;
@@ -55,15 +55,15 @@ async function withPoolChatLock<T>(db: Runner, workspaceId: string, userId: stri
 
 /** Legal hold pauses automatic pruning, including chat retention, until the hold is lifted. */
 async function workspaceOnLegalHold(db: Runner, workspaceId: string): Promise<boolean> {
-  const { rows } = await db.query<{ data: { retention?: { legalHold?: boolean } | null } | null }>(
-    'select data from public.workspaces where id = $1', [workspaceId]);
-  return retentionFor(rows[0]?.data).legalHold;
+  const { rows } = await db.query<{ held: boolean }>(
+    `select data->'retention'->>'legalHold' = 'true' as held from ${tableSource('workspaces')} where id = $1`, [workspaceId]);
+  return rows[0]?.held === true;
 }
 
 async function heldWorkspaceIds(db: Runner): Promise<string[]> {
-  const { rows } = await db.query<{ id: string; data: { retention?: { legalHold?: boolean } | null } | null }>(
-    'select id, data from public.workspaces');
-  return rows.filter(row => retentionFor(row.data).legalHold).map(row => row.id);
+  const { rows } = await db.query<{ id: string }>(
+    `select id from ${tableSource('workspaces')} where data->'retention'->>'legalHold' = 'true'`);
+  return rows.map(row => row.id);
 }
 
 const isMissingRelation = (err: unknown) => (err as { code?: string }).code === '42P01';
@@ -204,19 +204,23 @@ export async function saveChatTurn(db: Runner, workspaceId: string, userId: stri
           where exists (select 1 from livechat)
           returning seq
         )
-        update assistant."conversationChats" c
-        set updated_at = greatest(c.updated_at, coalesce($5::timestamptz, now()))
-        where c.workspace_id = $1 and c.user_id = $2 and c.chat_id = $3 and c.deleted_at is null and exists (select 1 from inserted)`,
+        updated as (
+          update assistant."conversationChats" c
+          set updated_at = greatest(c.updated_at, coalesce($5::timestamptz, now()))
+          where c.workspace_id = $1 and c.user_id = $2 and c.chat_id = $3 and c.deleted_at is null and exists (select 1 from inserted)
+          returning chat_id
+        )
+        select (select count(*) from inserted)::int as inserted`,
         [workspaceId, userId, input.chatId, title, turnAt, input.createChat, rows.map(r => r.role), rows.map(r => r.content)]);
-        return (result.rowCount ?? 0) > 0;
+        return Number(result.rows[0]?.inserted ?? 0) > 0;
       });
       if (saved) return { saved: true, chatId: input.chatId };
       return { saved: false, chatId: input.createChat ? null : await chatIsLive(db, workspaceId, userId, input.chatId) ? input.chatId : null };
     } catch (err) {
-      // every round of collisions has one winner, so N writers in flight need at most N tries; a short random pause
-      // spreads them out. A fixed cap of 5 lost the sixth of six simultaneous turns (main CI, 2 Dec).
+      // every round of collisions has one winner, so N writers in flight need at most N tries; a fixed pause that
+      // grows with the attempt spreads them out. A fixed cap of 5 lost the sixth of six simultaneous turns (main CI, 2 Dec).
       if ((err as { code?: string }).code !== '23505' || attempt >= MAX_APPEND_ATTEMPTS - 1) throw err;
-      await new Promise(resolve => setTimeout(resolve, 2 + Math.floor(Math.random() * 8 * Math.min(attempt + 1, 5))));
+      await new Promise(resolve => setTimeout(resolve, 2 + 6 * Math.min(attempt + 1, 5)));
     }
   }
 }

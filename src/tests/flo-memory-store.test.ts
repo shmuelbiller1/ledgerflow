@@ -328,6 +328,27 @@ test('legal hold pauses chat retention in the daily sweep and on list open, but 
   assert.deepEqual((await listChats(pool, ws, 'u1')).map(c => c.id), [], 'once the hold is lifted, opening the list prunes old chats again');
 });
 
+test('the daily chat sweep asks only for held workspaces and deletes nothing when that lookup fails', async () => {
+  const queries: string[] = [];
+  const runner = { query: async (sql: string) => { queries.push(sql); if (sql.includes('from public."workspaces"')) throw new Error('workspace lookup failed'); return { rows: [], rowCount: 0 }; } };
+  await assert.rejects(pruneExpiredConversations(runner as unknown as Parameters<typeof pruneExpiredConversations>[0]), /workspace lookup failed/);
+  assert.match(queries[0] ?? '', /^select id from public\."workspaces" where data->'retention'->>'legalHold' = 'true'$/, 'only held workspace ids are read, not every record');
+  assert.equal(queries.some(sql => /\bdelete\b/i.test(sql)), false, 'a failed lookup deletes nothing');
+});
+
+test('old chats: a new chat returns its id and the next question goes into the same chat', { skip: !url }, async t => {
+  const pool = new pg.Pool({ connectionString: url, max: 10 });
+  const ws = `ws_chat_turn_${Date.now()}`;
+  t.after(async () => { await forgetWorkspace(pool, ws); await pool.end(); });
+  const first = await saveChatTurn(pool, ws, 'u1', { chatId: 'newchat', createChat: true, title: 'First question', messages: [{ role: 'user', content: 'first q' }, { role: 'assistant', content: 'first a' }] });
+  assert.deepEqual(first, { saved: true, chatId: 'newchat' }, 'a new chat save reports the chat id');
+  const second = await saveChatTurn(pool, ws, 'u1', { chatId: first.chatId!, createChat: false, messages: [{ role: 'user', content: 'second q' }, { role: 'assistant', content: 'second a' }] });
+  assert.deepEqual(second, { saved: true, chatId: 'newchat' }, 'the next question saves into the same chat');
+  assert.deepEqual((await listChats(pool, ws, 'u1')).map(c => c.id), ['newchat'], 'one chat in the list');
+  const opened = await readChat(pool, ws, 'u1', 'newchat');
+  assert.deepEqual(opened?.messages.map(m => m.content), ['first q', 'first a', 'second q', 'second a'], 'four messages in the one chat');
+});
+
 test('chat search treats typed % and _ as literal characters, not wildcards', { skip: !url }, async t => {
   const pool = new pg.Pool({ connectionString: url, max: 10 });
   const ws = `ws_chat_search_${Date.now()}`;
