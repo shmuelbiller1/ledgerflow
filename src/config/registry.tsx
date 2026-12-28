@@ -82,6 +82,7 @@ export const VIEW_COMPONENTS: Record<string, ElementType> = {
   'payments': lazy(() => import('../components/finance/PaymentsView')),
   'tax-liability': lazy(() => import('../components/reporting/TaxLiabilityView')),
   'estimates': lazy(() => import('../components/sales/EstimatesView')),
+  'crm': lazy(() => import('../areas/crm/ui/CrmView')),
   'projects': lazy(() => import('../components/projects/Projects')),
   'reports': lazy(() => import('../components/reporting/Reports')),
   'ledger': lazy(() => import('../components/ledger/TwoLensesLedger')),
@@ -169,6 +170,7 @@ export const APP_TABS: AppTabDefinition[] = withScreenHelp<Omit<AppTabDefinition
 
   { id: 'sales', label: menuRows['registry.sales.label'], icon: ArrowUpRight, groupId: 'money_in' },
   { id: 'estimates', label: menuRows['registry.estimates.label'], icon: FileSignature, groupId: 'money_in' },
+  { id: 'crm', label: menuRows['registry.crm.label'], icon: Users, groupId: 'money_in' },
   { id: 'payments', label: menuRows['registry.payments.label'], icon: DollarSign, groupId: 'money_in' },
   { id: 'time', label: menuRows['registry.time.label'], icon: Clock, groupId: 'money_in' },
   

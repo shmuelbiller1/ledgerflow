@@ -1,0 +1,234 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { runCommand } from '../../../lib/runCommand';
+import { runNamedCommand } from '../../../lib/commandByName';
+import { formatMoney } from '../../../lib/moneyFormat';
+import { formatDate, getLocalDateISO } from '../../../lib/utils';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useLedgerStore } from '../../../stores/useLedgerStore';
+import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
+import { crmWords } from '../../../locales/areas/crm';
+import { useArea } from '../../../locales/useArea';
+import RecordNotesPanel from '../../../components/common/RecordNotesPanel';
+import type { Deal, Lead } from '../model';
+import { centsToMoney, expectedText, memberIds, moneyToCents, stageTitle, stagesWithClosed } from './crmUi';
+
+interface Row { [key: string]: unknown }
+interface Detail {
+  deal: Deal; lead?: Lead | null; estimates: Row[]; invoices: Row[];
+  paid?: boolean; byCurrency?: Record<string, { invoicedCents: number; paidCents: number }>;
+  tasks?: Array<{ id: string; title: string; due?: string; status?: string; assignee?: string }>;
+  history?: Row[];
+}
+
+/** The deal page: details edited in place, labels, stage, conversion, notes, tasks, linked documents and history. */
+export default function DealPage({ dealId, onBack, canWrite }: { dealId: string; onBack: () => void; canWrite: boolean }) {
+  const t = useArea(crmWords);
+  const workspace = useAuthStore(s => s.getCurrentWorkspace()) as unknown as Record<string, unknown> | undefined;
+  const workspaceId = String(workspace?.id || '');
+  useLedgerCollections('customers', 'deals', 'leads');
+  const storeDeal = useLedgerStore(s => s.deals.find(deal => deal.id === dealId));
+  const customers = useLedgerStore(s => s.customers);
+  const leads = useLedgerStore(s => s.leads);
+  const nodes = useLedgerStore(s => s.dimensionNodes);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [failed, setFailed] = useState('');
+  const [busy, setBusy] = useState('');
+  const [problem, setProblem] = useState('');
+  const deal = detail?.deal || storeDeal;
+  const stages = useMemo(() => stagesWithClosed(workspace), [workspace]);
+  const owners = useMemo(() => memberIds(workspace), [workspace]);
+  const dimensions = useMemo(() => (Array.isArray(workspace?.dimensions) ? (workspace.dimensions as Array<Record<string, unknown>>) : []).filter(dim => typeof dim.id === 'string'), [workspace]);
+  const [form, setForm] = useState({ title: '', amount: '', closeDate: '', ownerUid: '', stage: '', lostReason: '', leadId: '', customerId: '', labels: {} as Record<string, string> });
+
+  const fetchDetail = useCallback(async () => runCommand<Detail>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/crm/deals/${encodeURIComponent(dealId)}`, method: 'GET' }), [workspaceId, dealId]);
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchDetail();
+      setDetail(data); setFailed('');
+    } catch (error) { setFailed(error instanceof Error ? error.message : String(error)); }
+  }, [fetchDetail]);
+  useEffect(() => {
+    let active = true;
+    void fetchDetail().then(data => { if (!active) return; setDetail(data); setFailed(''); })
+      .catch((error: unknown) => { if (active) setFailed(error instanceof Error ? error.message : String(error)); });
+    return () => { active = false; };
+  }, [fetchDetail, storeDeal?.updatedAt]);
+
+  const formKey = `${deal?.id || ''}|${deal?.updatedAt || ''}`;
+  const [formFor, setFormFor] = useState(formKey);
+  if (deal && formFor !== formKey) {
+    setFormFor(formKey);
+    setForm({
+      title: deal.title, amount: centsToMoney(deal.expectedAmountCents, deal.currency), closeDate: deal.expectedCloseDate,
+      ownerUid: deal.ownerUid, stage: deal.stage, lostReason: deal.lostReason || '', leadId: deal.leadId || '',
+      customerId: deal.customerId || '', labels: { ...(deal.labels || {}) },
+    });
+  }
+
+  if (!deal) {
+    return (
+      <div className="p-6 space-y-3">
+        <button type="button" onClick={onBack} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('back')}</button>
+        {failed ? <p role="alert" className="text-sm text-[var(--neg)]">{failed}</p> : <p role="status" className="text-sm text-[var(--muted)]">{t('loading')}</p>}
+      </div>
+    );
+  }
+
+  const save = async () => {
+    if (!canWrite) return;
+    setProblem('');
+    const title = form.title.trim();
+    if (!title) { setProblem(t('titleRequired')); return; }
+    const cents = moneyToCents(form.amount, deal.currency);
+    if (cents === null) { setProblem(t('amountInvalid')); return; }
+    setBusy('save');
+    try {
+      const labels = Object.fromEntries(Object.entries(form.labels).filter(([, value]) => Boolean(value)));
+      await runNamedCommand('crm.dealupdate', { id: deal.id, data: {
+        title, expectedAmountCents: cents, expectedCloseDate: form.closeDate, ownerUid: form.ownerUid,
+        leadId: form.leadId || null, customerId: form.customerId || null, labels,
+      } }, { workspaceId });
+      if (form.stage !== deal.stage || (form.stage === 'lost' && (form.lostReason.trim() || '') !== (deal.lostReason || ''))) {
+        await runNamedCommand('crm.dealstage', { dealId: deal.id, stage: form.stage, ...(form.stage === 'lost' ? { lostReason: form.lostReason.trim() } : {}) }, { workspaceId });
+      }
+      toast.success(t('dealSaved'));
+      await load();
+    } catch (error) { setProblem(error instanceof Error ? error.message : String(error)); toast.error(error instanceof Error ? error.message : String(error)); } finally { setBusy(''); }
+  };
+
+  const makeDocument = async (kind: 'estimate' | 'invoice') => {
+    setBusy(kind);
+    try {
+      const result = await runNamedCommand<{ estimateId?: string; invoiceId?: string }>(kind === 'estimate' ? 'crm.dealestimate' : 'crm.dealinvoice', { dealId: deal.id }, { workspaceId });
+      toast.success(`${kind === 'estimate' ? t('statusDraft') : t('statusDraftInvoice')} ${result.estimateId || result.invoiceId || ''}`);
+      await load();
+    } catch (error) { toast.error(error instanceof Error ? error.message : String(error)); } finally { setBusy(''); }
+  };
+
+  const tickTask = async (taskId: string, done: boolean) => {
+    try {
+      await runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/tasks/${encodeURIComponent(taskId)}`, method: 'PATCH', body: { status: done ? 'open' : 'done' } });
+      await load();
+    } catch (error) { toast.error(error instanceof Error ? error.message : String(error)); }
+  };
+
+  return (
+    <div role="region" aria-label={deal.title} className="h-full overflow-auto p-4 md:p-6">
+      <div className="max-w-4xl mx-auto space-y-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={onBack} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('back')}</button>
+          <h1 className="text-xl font-bold text-[var(--text)] flex-1 min-w-40"><bdi>{deal.title}</bdi></h1>
+          {deal.stage === 'won' && <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs font-semibold">{t('won')}</span>}
+          <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs font-semibold">{detail?.paid ? t('paid') : t('notPaid')}</span>
+        </div>
+        {failed && <p role="alert" className="text-sm text-[var(--neg)]">{failed}</p>}
+        <section aria-label={t('details')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
+          <div className="flex flex-wrap gap-3">
+            <label className="flex flex-col gap-1 text-xs text-[var(--muted)] flex-1 min-w-48">{t('titleField')}<input className="input-field text-sm" value={form.title} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, title: event.target.value }))} /></label>
+            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('amount')}<input className="input-field text-sm" type="number" min="0" step="0.01" value={form.amount} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, amount: event.target.value }))} /></label>
+            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('currency')}<input className="input-field text-sm" value={deal.currency} readOnly disabled /></label>
+            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('closeDate')}<input className="input-field text-sm" type="date" value={form.closeDate} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, closeDate: event.target.value }))} /></label>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('ownerField')}
+              <select className="input-field text-sm" value={form.ownerUid} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, ownerUid: event.target.value }))}>
+                {[...new Set([form.ownerUid, ...owners])].map(uid => <option key={uid} value={uid}>{uid}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('stageField')}
+              <select className="input-field text-sm" value={form.stage} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, stage: event.target.value }))}>
+                {stages.map(stage => <option key={stage.id} value={stage.id}>{stageTitle(stage, t as never)}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lead')}
+              <select className="input-field text-sm" value={form.leadId} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, leadId: event.target.value }))}>
+                <option value="">{t('selectLead')}</option>
+                {leads.map(lead => <option key={lead.id} value={lead.id}>{lead.name}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('customer')}
+              <select className="input-field text-sm" value={form.customerId} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, customerId: event.target.value }))}>
+                <option value="">{t('selectCustomer')}</option>
+                {customers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
+              </select>
+            </label>
+          </div>
+          {form.stage === 'lost' && <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lostReason')}<input className="input-field text-sm" maxLength={500} value={form.lostReason} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, lostReason: event.target.value }))} /></label>}
+          <fieldset className="flex flex-wrap gap-3">
+            <legend className="text-xs text-[var(--muted)]">{t('otherLabels')}</legend>
+            {dimensions.map(dim => {
+              const axisId = String(dim.id);
+              const options = nodes.filter(node => node.dimensionId === axisId && node.status !== 'archived');
+              if (!options.length) return null;
+              return (
+                <label key={axisId} className="flex flex-col gap-1 text-xs text-[var(--muted)]">{String(dim.name || axisId)}
+                  <select className="input-field text-sm" value={form.labels[axisId] || ''} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, labels: { ...f.labels, [axisId]: event.target.value } }))}>
+                    <option value="">{t('selectCompany')}</option>
+                    {options.map(node => <option key={node.id} value={node.id}>{node.description || node.id}</option>)}
+                  </select>
+                </label>
+              );
+            })}
+          </fieldset>
+          {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
+          {canWrite && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={busy !== ''} aria-busy={busy === 'save' || undefined} onClick={() => void save()} className="btn-primary min-h-11 px-3 rounded-lg text-sm font-semibold">{busy === 'save' ? t('saving') : t('save')}</button>
+              <button type="button" disabled={busy !== ''} aria-busy={busy === 'estimate' || undefined} onClick={() => void makeDocument('estimate')} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('makeEstimate')}</button>
+              <button type="button" disabled={busy !== ''} aria-busy={busy === 'invoice' || undefined} onClick={() => void makeDocument('invoice')} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('makeInvoice')}</button>
+            </div>
+          )}
+        </section>
+        <section aria-label={t('invoices')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-sm">
+          <h2 className="font-semibold">{t('estimates')}</h2>
+          {(detail?.estimates ?? []).length === 0 ? <p className="text-[var(--muted)]">{t('none')}</p> : (
+            <ul className="space-y-1">{detail!.estimates.map(row => <li key={String(row.id)}><bdi>{String(row.number || row.id)}</bdi> — {String(row.status || '')} — {formatMoney(Number(row.amountCents) || 0, String(row.currency || deal.currency))}</li>)}</ul>
+          )}
+          <h2 className="font-semibold pt-2">{t('invoices')}</h2>
+          {(detail?.invoices ?? []).length === 0 ? <p className="text-[var(--muted)]">{t('none')}</p> : (
+            <ul className="space-y-1">{detail!.invoices.map(row => <li key={String(row.id)}><bdi>{String(row.number || row.id)}</bdi> — {String(row.status || '')} — {formatMoney(Number(row.amountCents) || 0, String(row.currency || deal.currency))}</li>)}</ul>
+          )}
+          {Object.entries(detail?.byCurrency ?? {}).map(([currency, sums]) => (
+            <p key={currency} className="text-xs text-[var(--muted)]">{t('paidOf', { paid: formatMoney(sums.paidCents, currency), invoiced: formatMoney(sums.invoicedCents, currency) })}</p>
+          ))}
+          <p className="text-xs text-[var(--muted)]">{expectedText(t as never, deal.expectedAmountCents, deal.currency)}</p>
+        </section>
+        <section aria-label={t('tasks')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-sm">
+          <h2 className="font-semibold">{t('tasks')}</h2>
+          {(detail?.tasks ?? []).length === 0 ? <p className="text-[var(--muted)]">{t('none')}</p> : (
+            <ul className="space-y-2">
+              {(detail?.tasks ?? []).map(task => (
+                <li key={task.id} className="flex items-start gap-2">
+                  <input type="checkbox" checked={task.status === 'done'} aria-label={`${t('tickDone')}: ${task.title}`} onChange={() => void tickTask(task.id, task.status === 'done')} className="mt-1" />
+                  <span className={task.status === 'done' ? 'line-through' : ''}><bdi>{task.title}</bdi>{task.due ? ` · ${formatDate(task.due)}` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section aria-label={t('notes')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-sm">
+          <h2 className="font-semibold">{t('notes')}</h2>
+          <RecordNotesPanel entityType="deal" entityId={deal.id} entityName={deal.title} metadata={deal.metadata} canEdit={canWrite}
+            onSaveNotes={async metadata => {
+              try { await runNamedCommand('crm.dealupdate', { id: deal.id, data: { metadata } }, { workspaceId }); await load(); return true; }
+              catch { toast.error(t('notesSaveFailed')); return false; }
+            }} />
+        </section>
+        <section aria-label={t('history')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-sm">
+          <h2 className="font-semibold">{t('history')}</h2>
+          {(detail?.history ?? []).length === 0 ? <p className="text-[var(--muted)]">{t('historyEmpty')}</p> : (
+            <ul className="space-y-1">
+              {(detail?.history ?? []).slice(0, 30).map(row => (
+                <li key={`${String(row.id || row.action || 'row')}-${String(row.timestamp || row.createdAt || '')}-${String(row.description || '').slice(0, 40)}`} className="text-xs">
+                  <span className="text-[var(--text)]"><bdi>{String(row.description || row.action || '')}</bdi></span>
+                  <span className="text-[var(--muted)]"> · {formatDate(String(row.timestamp || row.createdAt || getLocalDateISO()).slice(0, 10))}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

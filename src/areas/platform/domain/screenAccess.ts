@@ -8,7 +8,7 @@ export const SCREEN_ACCESS_IDS: readonly string[] = (
   'banking audit-trail client-queries tasks reconciliation month-end-close fiscal-periods sales estimates payments time ' +
   'purchases purchase-orders inventory loans petty-cash payroll reports charts forecaster budgets projects intelligence ' +
   'settings data-health support help glossary vault pricing api-hub system-command-center architecture audit time-machine ' +
-  'ask sandbox-review magic taxes consolidation accept-invite general-ledger statement tax-liability accountant-queue'
+  'ask sandbox-review magic taxes consolidation accept-invite general-ledger statement tax-liability accountant-queue crm'
 ).split(' ');
 
 export const OWNER_ONLY_SCREEN_IDS = new Set<string>(['system-command-center']);

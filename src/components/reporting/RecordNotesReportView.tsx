@@ -32,6 +32,7 @@ interface CatalogRow {
 const TYPE_LABELS: Record<NoteableType, string> = {
   get customer() { return reportingWords.t('recordNotesReportView.customers'); }, get vendor() { return reportingWords.t('recordNotesReportView.vendors'); }, get item() { return reportingWords.t('recordNotesReportView.items'); }, get invoice() { return reportingWords.t('recordNotesReportView.invoices'); },
   get bill() { return reportingWords.t('recordNotesReportView.bills'); }, get estimate() { return reportingWords.t('recordNotesReportView.estimates'); }, get transaction() { return reportingWords.t('recordNotesReportView.entries'); }, get project() { return reportingWords.t('recordNotesReportView.projects'); },
+  get lead() { return reportingWords.t('recordNotesReportView.leads'); }, get deal() { return reportingWords.t('recordNotesReportView.deals'); },
 };
 
 type LoadedRecord = {

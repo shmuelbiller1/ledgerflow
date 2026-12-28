@@ -1,0 +1,283 @@
+import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { runNamedCommand } from '../../../lib/commandByName';
+import { formatDate } from '../../../lib/utils';
+import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
+import { useCurrentRole } from '../../../hooks/useCurrentRole';
+import { useLedgerStore } from '../../../stores/useLedgerStore';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useUIStore } from '../../../stores/useUIStore';
+import { crmWords } from '../../../locales/areas/crm';
+import { useArea } from '../../../locales/useArea';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { LoadingState } from '../../../components/ui/LoadingState';
+import { RowTable } from '../../../components/ui/RowTable';
+import { companyScopeFor, visibleDeals } from '../domain/companyScope';
+import { isClosedStage, type CrmStage, type Deal, type Lead } from '../model';
+import { companyOf, expectedText, paidReading, stageTitle, stagesWithClosed } from './crmUi';
+import DealPage from './DealPage';
+import CrmLeadForm from './CrmLeadForm';
+import CrmDealForm from './CrmDealForm';
+import CrmToday from './CrmToday';
+import CrmForecastView from './CrmForecastView';
+
+type Tab = 'board' | 'list' | 'today' | 'forecast';
+type Panel = { kind: 'deal'; id: string } | { kind: 'lead'; id: string } | { kind: 'newLead' } | { kind: 'newDeal'; leadId?: string } | null;
+
+/**
+ * CRM page (docs/design/CRM.md §5): Board, List, Today and Forecast; the deal page and lead form
+ * open from it. A lead is not a customer. A deal is not money. Expected figures always say Expected.
+ */
+export default function CrmView() {
+  const t = useArea(crmWords);
+  const workspace = useAuthStore(s => s.getCurrentWorkspace()) as unknown as Record<string, unknown> | undefined;
+  const workspaceId = String(workspace?.id || '');
+  const role = useCurrentRole();
+  const canWrite = role !== 'viewer';
+  const deals = useLedgerStore(s => s.deals);
+  const leads = useLedgerStore(s => s.leads);
+  const customers = useLedgerStore(s => s.customers);
+  const invoices = useLedgerStore(s => s.invoices);
+  const nodes = useLedgerStore(s => s.dimensionNodes);
+  const { loading } = useLedgerCollections('leads', 'deals', 'customers', 'estimates', 'invoices');
+  const focus = useUIStore(s => s.focusRecord);
+  const openRecord = useUIStore(s => s.openRecord);
+  const clearFocusRecord = useUIStore(s => s.clearFocusRecord);
+  const [tab, setTab] = useState<Tab>('board');
+  const [panel, setPanel] = useState<Panel>(null);
+  const [live, setLive] = useState('');
+  const [showStages, setShowStages] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (focus?.type === 'deal') setPanel({ kind: 'deal', id: focus.id });
+      else if (focus?.type === 'lead') setPanel({ kind: 'lead', id: focus.id });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [focus]);
+
+  const scoped = useMemo(() => visibleDeals(deals, companyScopeFor(workspace, 'person')), [deals, workspace]);
+  const stages = useMemo(() => stagesWithClosed(workspace), [workspace]);
+  const openDeal = (id: string) => openRecord({ type: 'deal', id });
+  const openLead = (id: string) => openRecord({ type: 'lead', id });
+  const back = () => { clearFocusRecord(); setPanel(null); };
+  const moveDeal = async (deal: Deal, stage: string) => {
+    if (!canWrite) return;
+    try {
+      let lostReason: string | undefined;
+      if (stage === 'lost') {
+        const answer = typeof window !== 'undefined' ? window.prompt(t('lostReason')) : '';
+        if (!answer || !answer.trim()) return;
+        lostReason = answer.trim();
+      }
+      await runNamedCommand('crm.dealstage', { dealId: deal.id, stage, ...(lostReason ? { lostReason } : {}) }, { workspaceId });
+      setLive(t('movedTo', { title: deal.title, stage: stageTitle({ id: stage }, t as never) }));
+    } catch (error) { toast.error(error instanceof Error ? error.message : String(error)); }
+  };
+
+  if (panel?.kind === 'deal') return <DealPage dealId={panel.id} onBack={back} canWrite={canWrite} />;
+  if (panel?.kind === 'newLead') return <CrmLeadForm onDone={back} onMakeDeal={leadId => setPanel({ kind: 'newDeal', leadId })} canWrite={canWrite} />;
+  if (panel?.kind === 'lead') return <CrmLeadForm leadId={panel.id} onDone={back} onMakeDeal={leadId => setPanel({ kind: 'newDeal', leadId })} canWrite={canWrite} />;
+  if (panel?.kind === 'newDeal') return <CrmDealForm leadId={panel.leadId} onDone={back} canWrite={canWrite} />;
+
+  const leadById = new Map(leads.map(lead => [lead.id, lead]));
+
+  const dealTotals = (stageId: string) => {
+    const sums = new Map<string, number>();
+    for (const deal of scoped) if (deal.stage === stageId) sums.set(deal.currency, (sums.get(deal.currency) || 0) + deal.expectedAmountCents);
+    return [...sums.entries()];
+  };
+
+  return (
+    <div role="region" aria-label={t('title')} tabIndex={0} className="h-full overflow-auto p-4 md:p-6">
+      <div className="max-w-6xl mx-auto space-y-5">
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold text-[var(--text)]">{t('title')}</h1>
+            <p className="text-sm text-[var(--muted)] max-w-2xl">{t('subtitle')}</p>
+          </div>
+          {canWrite && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-primary min-h-11 px-3 py-1.5 rounded-lg text-sm font-semibold" onClick={() => setPanel({ kind: 'newDeal' })}>{t('newDeal')}</button>
+              <button type="button" className="btn-tonal min-h-11 px-3 py-1.5 rounded-lg text-sm border border-[var(--line)]" onClick={() => setPanel({ kind: 'newLead' })}>{t('newLead')}</button>
+            </div>
+          )}
+        </header>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('title')}>
+          {(['board', 'list', 'today', 'forecast'] as Tab[]).map(item => (
+            <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)}
+              className={`option-state min-h-11 px-3 py-1.5 rounded-lg border text-sm ${tab === item ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}>
+              {t(item === 'board' ? 'tabBoard' : item === 'list' ? 'tabList' : item === 'today' ? 'tabToday' : 'tabForecast')}
+            </button>
+          ))}
+          {tab === 'board' && <button type="button" onClick={() => setShowStages(v => !v)} aria-expanded={showStages} className="min-h-11 px-3 py-1.5 rounded-lg border border-[var(--line)] text-sm">{t('stageSettings')}</button>}
+        </div>
+        {tab === 'board' && showStages && <StageSettings workspaceId={workspaceId} stages={stages.filter(stage => !isClosedStage(stage.id))} canWrite={canWrite} onClose={() => setShowStages(false)} />}
+        {loading && <LoadingState label={t('loading')} />}
+        {tab === 'board' && !loading && (
+          <div className="space-y-2">
+            <p role="status" aria-live="polite" className="sr-only">{live}</p>
+            {scoped.length === 0 && <EmptyState title={t('emptyDeals')} description={t('subtitle')} />}
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {stages.map(stage => {
+                const columnDeals = scoped.filter(deal => deal.stage === stage.id);
+                return (
+                  <section key={stage.id} aria-label={stageTitle(stage, t as never)} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h2 className="font-semibold text-[var(--text)]">{stageTitle(stage, t as never)}</h2>
+                      <span className="text-xs text-[var(--muted)]">{columnDeals.length}</span>
+                    </div>
+                    <ul className="space-y-1 text-xs text-[var(--muted)]">
+                      {dealTotals(stage.id).map(([currency, cents]) => <li key={currency}>{expectedText(t as never, cents, currency)}</li>)}
+                    </ul>
+                    <ul className="space-y-2">
+                      {columnDeals.map(deal => (
+                        <li key={deal.id} className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2 space-y-1">
+                          <button type="button" onClick={() => openDeal(deal.id)} className="text-start font-semibold text-[var(--text)] link-affordance"><bdi>{deal.title}</bdi></button>
+                          <p className="text-xs text-[var(--muted)]"><bdi>{companyOf(deal, workspace, nodes) || (deal.leadId ? leadById.get(deal.leadId)?.name || '' : '')}</bdi></p>
+                          <p className="text-xs text-[var(--text)]">{expectedText(t as never, deal.expectedAmountCents, deal.currency)}</p>
+                          <p className="text-xs text-[var(--muted)]">{formatDate(deal.expectedCloseDate)}</p>
+                          {canWrite && (
+                            <select aria-label={`${t('moveTo')} ${deal.title}`} value={deal.stage} onChange={event => void moveDeal(deal, event.target.value)} className="input-field w-full text-xs">
+                              {stages.map(option => <option key={option.id} value={option.id}>{stageTitle(option, t as never)}</option>)}
+                            </select>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {tab === 'list' && !loading && <CrmList scoped={scoped} leads={leads} customers={customers} workspace={workspace} stages={stages} invoices={invoices} nodes={nodes} onOpenDeal={openDeal} onOpenLead={openLead} />}
+        {tab === 'today' && <CrmToday workspaceId={workspaceId} deals={scoped} leads={leads} canWrite={canWrite} onOpenDeal={openDeal} onOpenLead={openLead} />}
+        {tab === 'forecast' && <CrmForecastView deals={scoped} stages={stages} workspace={workspace} />}
+      </div>
+    </div>
+  );
+}
+
+function CrmList(props: {
+  scoped: Deal[]; leads: Lead[]; customers: Array<{ id: string; name: string }>; workspace: Record<string, unknown> | undefined; stages: CrmStage[];
+  invoices: Parameters<typeof paidReading>[1]; nodes: Array<{ id: string; dimensionId: string; description?: string }>;
+  onOpenDeal: (id: string) => void; onOpenLead: (id: string) => void;
+}) {
+  const t = useArea(crmWords);
+  const { scoped, leads, customers, workspace, stages, invoices, nodes, onOpenDeal, onOpenLead } = props;
+  const [kind, setKind] = useState<'deals' | 'leads'>('deals');
+  const [query, setQuery] = useState('');
+  const [stageFilter, setStageFilter] = useState('');
+  const leadById = new Map(leads.map(lead => [lead.id, lead]));
+  const q = query.trim().toLowerCase();
+  const shownDeals = scoped.filter(deal => {
+    if (stageFilter && deal.stage !== stageFilter) return false;
+    if (!q) return true;
+    const lead = deal.leadId ? leadById.get(deal.leadId) : undefined;
+    return [deal.title, lead?.name, lead?.companyName, companyOf(deal, workspace, nodes)].some(value => String(value || '').toLowerCase().includes(q));
+  });
+  const shownLeads = leads.filter(lead => !q || [lead.name, lead.companyName, lead.email, lead.phone, lead.source].some(value => String(value || '').toLowerCase().includes(q)));
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex gap-2" role="group" aria-label={t('tabList')}>
+          {(['deals', 'leads'] as const).map(item => (
+            <button key={item} type="button" aria-pressed={kind === item} onClick={() => setKind(item)} className={`option-state min-h-11 px-3 rounded-lg border text-sm ${kind === item ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}>{t(item === 'deals' ? 'dealList' : 'leadList')}</button>
+          ))}
+        </div>
+        <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('search')}<input value={query} onChange={event => setQuery(event.target.value)} className="input-field text-sm" /></label>
+        {kind === 'deals' && (
+          <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('stage')}
+            <select value={stageFilter} onChange={event => setStageFilter(event.target.value)} className="input-field text-sm">
+              <option value="">{t('allStages')}</option>
+              {stages.map(stage => <option key={stage.id} value={stage.id}>{stageTitle(stage, t as never)}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      {kind === 'deals' ? (
+        shownDeals.length === 0 ? <EmptyState title={t('emptyDeals')} description={t('subtitle')} /> : (
+          <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
+          <RowTable
+            rows={shownDeals.map(deal => {
+              const lead = deal.leadId ? leadById.get(deal.leadId) : undefined;
+              return {
+                deal,
+                party: customers.find(customer => customer.id === deal.customerId)?.name || lead?.name || '',
+                stage: stageTitle(stages.find(stage => stage.id === deal.stage) || { id: deal.stage }, t as never),
+                paid: paidReading(deal, invoices).paid,
+              };
+            })}
+            rowKey={row => row.deal.id}
+            rowHeaderColumn={false}
+            caption={t('dealList')}
+            captionClassName="sr-only"
+            tableClassName="w-full text-sm text-start"
+            headRowClassName=""
+            headerRowClassName="bg-[var(--surface)] text-xs text-[var(--muted)]"
+            bodyClassName="divide-y divide-[var(--line)]"
+            columns={[
+              { header: t('titleField'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => <button type="button" onClick={() => onOpenDeal(row.deal.id)} className="link-affordance font-semibold"><bdi>{row.deal.title}</bdi></button> },
+              { header: t('customer'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => <bdi>{row.party}</bdi> },
+              { header: t('company'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => <bdi>{companyOf(row.deal, workspace, nodes)}</bdi> },
+              { header: t('stage'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => row.stage },
+              { header: t('amount'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => expectedText(t as never, row.deal.expectedAmountCents, row.deal.currency) },
+              { header: t('closeDate'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => formatDate(row.deal.expectedCloseDate) },
+              { header: t('owner'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => <bdi>{row.deal.ownerUid}</bdi> },
+              { header: t('won'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => row.deal.stage === 'won' ? t('won') : '' },
+              { header: t('paid'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => row.paid ? t('paid') : t('notPaid') },
+            ]}
+          />
+        </div>
+        )
+      ) : shownLeads.length === 0 ? <EmptyState title={t('emptyLeads')} description={t('subtitle')} /> : (
+        <ul className="rounded-xl border border-[var(--line)] divide-y divide-[var(--line)]">
+          {shownLeads.map(lead => (
+            <li key={lead.id} className="p-3 text-sm flex flex-wrap gap-3">
+              <button type="button" onClick={() => onOpenLead(lead.id)} className="link-affordance font-semibold"><bdi>{lead.name}</bdi></button>
+              <span className="text-[var(--muted)]"><bdi>{lead.companyName || ''}</bdi></span>
+              <span className="text-[var(--muted)]"><bdi>{lead.email || ''}</bdi></span>
+              <span className="text-[var(--muted)]"><bdi>{lead.source || ''}</bdi></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function StageSettings({ workspaceId, stages, canWrite, onClose }: { workspaceId: string; stages: CrmStage[]; canWrite: boolean; onClose: () => void }) {
+  const t = useArea(crmWords);
+  const [rows, setRows] = useState(() => stages.map(stage => ({ id: stage.id, name: stage.name || stageTitle(stage, t as never) })));
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const save = async () => {
+    setBusy(true); setProblem('');
+    try {
+      await runNamedCommand('crm.stages', { stages: rows.map(row => ({ id: row.id, ...(row.name.trim() ? { name: row.name.trim() } : {}) })) }, { workspaceId });
+      toast.success(t('stagesSaved'));
+    } catch (error) { setProblem(error instanceof Error ? error.message : String(error)); toast.error(error instanceof Error ? error.message : String(error)); } finally { setBusy(false); }
+  };
+  return (
+    <section aria-label={t('stageSettings')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
+      <p className="text-xs text-[var(--muted)]">{t('fixedStages')}</p>
+      <ul className="space-y-2">
+        {rows.map((row, index) => (
+          <li key={row.id} className="flex flex-wrap items-center gap-2">
+            <input aria-label={t('stageName')} value={row.name} disabled={!canWrite} maxLength={40} onChange={event => setRows(list => list.map((item, at) => at === index ? { ...item, name: event.target.value } : item))} className="input-field text-sm" />
+            {canWrite && rows.length > 1 && <button type="button" onClick={() => setRows(list => list.filter((_, at) => at !== index))} className="min-h-11 px-2 text-xs link-affordance text-[var(--neg)]">{t('removeStage')}</button>}
+          </li>
+        ))}
+      </ul>
+      {canWrite && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setRows(list => [...list, { id: `stage-${Date.now().toString(36)}`.slice(0, 40), name: '' }])} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('addStage')}</button>
+          <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void save()} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm font-semibold">{busy ? t('saving') : t('saveStages')}</button>
+          <button type="button" onClick={onClose} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-sm">{t('cancel')}</button>
+        </div>
+      )}
+      {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
+    </section>
+  );
+}

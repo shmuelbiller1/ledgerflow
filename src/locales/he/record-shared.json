@@ -40,6 +40,8 @@
   "tasks.chooseWhoDoes": "בחרו מי יבצע",
   "tasks.invoice": "חשבונית",
   "tasks.item": "פריט",
+  "tasks.lead": "ליד",
+  "tasks.deal": "עסקה",
   "tasks.keepNoteUnderCharacters": "הערה יכולה להיות עד {maxTaskNote} תווים",
   "tasks.sayWhatBeDone3": "כתבו מה צריך לעשות (3 עד {maxTaskTitle} תווים)"
 }

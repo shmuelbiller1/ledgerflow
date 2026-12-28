@@ -566,5 +566,7 @@
   "booksFindings.largePayment": "{payee}: {amount} on {date}, against {usual} on average before.",
   "booksFindings.oneAccount": "{percent}% of the last 12 months' costs are in one account: {name}.",
   "booksFindings.projectNearBudget": "Project {name}: {spent} spent of a budget of {budget}.",
-  "farFromUsual.reason": "{account}: {amount} here, {usual} is the usual amount."
+  "farFromUsual.reason": "{account}: {amount} here, {usual} is the usual amount.",
+  "recentRecordLabel.lead": "Lead {id}",
+  "recentRecordLabel.deal": "Deal {id}"
 }
