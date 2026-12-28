@@ -8,7 +8,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { Firestore } from '../db/firestore';
-import { tableSource } from '../db/pg/sandbox';
+import { tableSource as pgTableSource } from '../db/pg/sandbox';
 import type { Runner } from '../db/pg/sql';
 import { DEFAULT_MEMORY_SETTINGS, redactSecrets, type MemoryRole, type MemorySettings, type StoredMessage } from './conversationMemory';
 
@@ -25,6 +25,8 @@ export const CHAT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 type PoolConnection = Runner & { release?: (err?: Error) => void };
 type ConnectableRunner = Runner & { connect: () => Promise<PoolConnection> };
 const chatLockKey = (workspaceId: string, userId: string) => `${workspaceId}:${userId}:flo-chats`;
+/** Same scoped table helper as `db.tableSource()`, for runners that have no data-layer object. */
+const tableSource = { tableSource: pgTableSource };
 
 /**
  * Takes the per-person chat lock in its own statement on a runner whose transaction is already open.
@@ -56,13 +58,13 @@ async function withPoolChatLock<T>(db: Runner, workspaceId: string, userId: stri
 /** Legal hold pauses automatic pruning, including chat retention, until the hold is lifted. */
 async function workspaceOnLegalHold(db: Runner, workspaceId: string): Promise<boolean> {
   const { rows } = await db.query<{ held: boolean }>(
-    `select data->'retention'->>'legalHold' = 'true' as held from ${tableSource('workspaces')} where id = $1`, [workspaceId]);
+    `select data->'retention'->>'legalHold' = 'true' as held from ${tableSource.tableSource('workspaces')} where id = $1`, [workspaceId]);
   return rows[0]?.held === true;
 }
 
 async function heldWorkspaceIds(db: Runner): Promise<string[]> {
   const { rows } = await db.query<{ id: string }>(
-    `select id from ${tableSource('workspaces')} where data->'retention'->>'legalHold' = 'true'`);
+    `select id from ${tableSource.tableSource('workspaces')} where data->'retention'->>'legalHold' = 'true'`);
   return rows.map(row => row.id);
 }
 
@@ -203,7 +205,7 @@ export async function saveChatTurn(db: Runner, workspaceId: string, userId: stri
           from base, unnest($7::text[], $8::text[]) with ordinality as r(role, content, ord)
           where exists (select 1 from livechat)
           returning seq
-        )
+        ),
         updated as (
           update assistant."conversationChats" c
           set updated_at = greatest(c.updated_at, coalesce($5::timestamptz, now()))
