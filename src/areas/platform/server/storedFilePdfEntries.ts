@@ -123,7 +123,7 @@ export function pdfChunkHasNonEmptyFields(chunk: string, rawText: string, defini
 }
 
 /** Jumps over one PDF value in a dictionary; comments and strings are skipped, never read as keys. */
-function skipPdfValueAt(text: string, start: number, end: number): number {
+function skipPdfValueAt(text: string, start: number, end: number, checkTime?: () => void): number {
   let i = skipPdfSpaceAndComments(text, start, end);
   if (i >= end) return i;
   const code = text.charCodeAt(i);
@@ -133,6 +133,7 @@ function skipPdfValueAt(text: string, start: number, end: number): number {
     let depth = 1;
     i += 2;
     while (i < end && depth > 0) {
+      if (checkTime && (i & 0x3fff) === 0) checkTime();
       const c = text.charCodeAt(i);
       if (c === 0x25) {
         i++;
@@ -152,11 +153,13 @@ function skipPdfValueAt(text: string, start: number, end: number): number {
   }
   if (code === 0x5b) {
     i++;
+    let items = 0;
     while (i < end) {
+      if (checkTime && (++items & 0x3ff) === 0) checkTime();
       i = skipPdfSpaceAndComments(text, i, end);
       if (i >= end) break;
       if (text.charCodeAt(i) === 0x5d) { i++; break; }
-      const next = skipPdfValueAt(text, i, end);
+      const next = skipPdfValueAt(text, i, end, checkTime);
       i = next > i ? next : i + 1;
     }
     return i;
@@ -181,13 +184,27 @@ function skipPdfValueAt(text: string, start: number, end: number): number {
 
 type PdfRawDictEntries = Map<string, { start: number; end: number }>;
 
+export interface PdfEfObjectInfo {
+  /** True only when the value surely leads to a font, a picture or another resource. */
+  resource: boolean;
+  refs: string[];
+}
+
+export interface PdfEfScanOptions {
+  /** Shared for the whole search: each pointed-at object is read once and looked up by object number. */
+  cache?: Map<string, PdfEfObjectInfo>;
+  checkTime?: () => void;
+}
+
 /** Reads the top-level keys of one `<< ... >>` dictionary. */
-function parsePdfRawDict(text: string, start: number, end: number): PdfRawDictEntries | null {
+function parsePdfRawDict(text: string, start: number, end: number, checkTime?: () => void): PdfRawDictEntries | null {
   let i = skipPdfSpaceAndComments(text, start, end);
   if (text.charCodeAt(i) !== 0x3c || text.charCodeAt(i + 1) !== 0x3c) return null;
   i += 2;
   const entries: PdfRawDictEntries = new Map();
+  let count = 0;
   while (i < end) {
+    if (checkTime && (++count & 0x3ff) === 0) checkTime();
     i = skipPdfSpaceAndComments(text, i, end);
     if (i >= end) return null;
     if (text.charCodeAt(i) === 0x3e && text.charCodeAt(i + 1) === 0x3e) return entries;
@@ -196,7 +213,7 @@ function parsePdfRawDict(text: string, start: number, end: number): PdfRawDictEn
     if (!key) return null;
     i = skipPdfSpaceAndComments(text, key.next, end);
     const valueStart = i;
-    const after = skipPdfValueAt(text, i, end);
+    const after = skipPdfValueAt(text, i, end, checkTime);
     if (after <= i) return null;
     entries.set(key.name, { start: valueStart, end: after });
     i = after;
@@ -217,53 +234,157 @@ function readPdfRawReference(text: string, start: number, end: number): string |
   return `${first.token} ${second.token}`;
 }
 
-/** Refs inside an `/EF` dictionary, also when `/EF` itself is an indirect dictionary. */
-function efRefsInValue(directText: string, start: number, end: number, rawText: string, definitionAt: (num: string, gen: string) => number): string[] {
-  const refs: string[] = [];
-  const entries = parsePdfRawDict(directText, start, end);
-  if (entries) {
-    for (const entry of entries.values()) {
-      const ref = readPdfRawReference(directText, entry.start, entry.end);
-      if (ref) refs.push(ref);
-    }
-    return refs;
-  }
-  const indirect = readPdfRawReference(directText, start, end);
-  if (!indirect) return refs;
-  const [num, gen] = indirect.split(' ');
-  const at = definitionAt(num, gen);
-  if (at < 0) return refs;
-  const bodyEntries = parsePdfRawDict(rawText, at, rawText.length);
-  if (!bodyEntries) return refs;
-  for (const entry of bodyEntries.values()) {
-    const ref = readPdfRawReference(rawText, entry.start, entry.end);
-    if (ref) refs.push(ref);
-  }
-  return refs;
+const PDF_RESOURCE_TYPES = new Set([
+  'Font', 'FontDescriptor', 'XObject', 'ExtGState', 'ColorSpace', 'Pattern', 'Shading', 'Halftone', 'Encoding', 'CMap',
+]);
+const PDF_RESOURCE_SUBTYPES = new Set([
+  'Image', 'Form', 'PS', 'Type1', 'MMType1', 'TrueType', 'Type3', 'Type0', 'CIDFontType0', 'CIDFontType2', 'OpenType',
+]);
+
+function pdfDictNameValue(text: string, entries: PdfRawDictEntries, key: string): string | null {
+  const entry = entries.get(key);
+  if (!entry) return null;
+  const at = skipPdfSpaceAndComments(text, entry.start, entry.end);
+  return readPdfNameAt(text, at, entry.end)?.name ?? null;
 }
 
-/** Looks only at file entries: `/Type /Filespec`, or an entry with `/F` or `/UF` beside `/EF`. */
-export function pdfChunkFileEntryEfRefs(chunk: string, rawText: string, definitionAt: (num: string, gen: string) => number): { found: boolean; refs: string[] } {
+/** True only when the dictionary surely describes a font, a picture or another PDF resource. */
+function pdfRawDictIsResource(text: string, entries: PdfRawDictEntries): boolean {
+  const type = pdfDictNameValue(text, entries, 'Type');
+  if (type && PDF_RESOURCE_TYPES.has(type)) return true;
+  const subtype = pdfDictNameValue(text, entries, 'Subtype');
+  if (subtype && PDF_RESOURCE_SUBTYPES.has(subtype)) return true;
+  return false;
+}
+
+function collectPdfRefsInValue(
+  text: string, start: number, end: number, refs: string[], checkTime?: () => void, depth = 0,
+): void {
+  if (depth > 32) return;
+  let i = skipPdfSpaceAndComments(text, start, end);
+  if (i >= end) return;
+  const code = text.charCodeAt(i);
+  if (code === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
+    const entries = parsePdfRawDict(text, i, end, checkTime);
+    if (entries) {
+      for (const entry of entries.values()) {
+        collectPdfRefsInValue(text, entry.start, entry.end, refs, checkTime, depth + 1);
+      }
+    }
+    return;
+  }
+  if (code === 0x5b) {
+    i++;
+    let items = 0;
+    while (i < end) {
+      if (checkTime && (++items & 0x3ff) === 0) checkTime();
+      i = skipPdfSpaceAndComments(text, i, end);
+      if (i >= end) break;
+      if (text.charCodeAt(i) === 0x5d) break;
+      const next = skipPdfValueAt(text, i, end, checkTime);
+      collectPdfRefsInValue(text, i, next, refs, checkTime, depth + 1);
+      i = next > i ? next : i + 1;
+    }
+    return;
+  }
+  if (code === 0x2f || code === 0x28 || code === 0x3c) return;
+  const ref = readPdfRawReference(text, start, end);
+  if (ref) refs.push(ref);
+}
+
+function classifyPdfEfReference(
+  rawText: string, refKey: string, definitionAt: (num: string, gen: string) => number,
+  cache: Map<string, PdfEfObjectInfo> | undefined, checkTime: () => void,
+): PdfEfObjectInfo {
+  const cached = cache?.get(refKey);
+  if (cached) return cached;
+  const info: PdfEfObjectInfo = { resource: false, refs: [refKey] };
+  const [num, gen] = refKey.split(' ');
+  const at = definitionAt(num, gen);
+  if (at >= 0) {
+    const entries = parsePdfRawDict(rawText, at, rawText.length, checkTime);
+    if (entries) {
+      if (pdfRawDictIsResource(rawText, entries)) {
+        info.resource = true;
+        info.refs = [];
+      } else {
+        for (const entry of entries.values()) {
+          collectPdfRefsInValue(rawText, entry.start, entry.end, info.refs, checkTime);
+        }
+      }
+    }
+  }
+  cache?.set(refKey, info);
+  return info;
+}
+
+/** Takes every `/EF` at any depth (and in unpacked object streams); only a sure resource target is left out. */
+function inspectPdfEfValue(
+  text: string, start: number, end: number, rawText: string, definitionAt: (num: string, gen: string) => number,
+  cache: Map<string, PdfEfObjectInfo> | undefined, checkTime: () => void, result: { found: boolean; refs: string[] },
+): void {
+  const i = skipPdfSpaceAndComments(text, start, end);
+  if (i >= end) { result.found = true; return; }
+  const code = text.charCodeAt(i);
+  if (code === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
+    const entries = parsePdfRawDict(text, i, end, checkTime);
+    if (entries && pdfRawDictIsResource(text, entries)) return;
+    result.found = true;
+    if (entries) {
+      for (const entry of entries.values()) collectPdfRefsInValue(text, entry.start, entry.end, result.refs, checkTime);
+    } else {
+      const next = skipPdfValueAt(text, i, end, checkTime);
+      collectPdfRefsInValue(text, i, next, result.refs, checkTime);
+    }
+    return;
+  }
+  const ref = readPdfRawReference(text, i, end);
+  if (ref) {
+    const info = classifyPdfEfReference(rawText, ref, definitionAt, cache, checkTime);
+    if (info.resource) return;
+    result.found = true;
+    result.refs.push(...info.refs);
+    return;
+  }
+  result.found = true;
+  if (code === 0x5b) collectPdfRefsInValue(text, i, end, result.refs, checkTime);
+}
+
+export function pdfChunkFileEntryEfRefs(
+  chunk: string, rawText: string, definitionAt: (num: string, gen: string) => number, options?: PdfEfScanOptions,
+): { found: boolean; refs: string[] } {
   const result = { found: false, refs: [] as string[] };
   if (chunk.indexOf('EF') < 0 && chunk.indexOf('#') < 0) return result;
-  let pos = 0;
-  while (pos < chunk.length) {
-    const at = chunk.indexOf('obj', pos);
-    if (at < 0) break;
-    pos = at + 3;
-    if (!isPdfObjectKeyword(chunk, at)) continue;
-    let end = chunk.indexOf('endobj', pos);
-    if (end < 0) end = chunk.length;
-    const dictStart = skipPdfSpaceAndComments(chunk, pos, end);
-    const entries = parsePdfRawDict(chunk, dictStart, end);
-    if (!entries) continue;
-    const ef = entries.get('EF');
-    if (!ef) continue;
-    const type = entries.get('Type');
-    const typeName = type ? readPdfNameAt(chunk, skipPdfSpaceAndComments(chunk, type.start, type.end), type.end)?.name : null;
-    if (typeName !== 'Filespec' && !entries.has('F') && !entries.has('UF')) continue;
-    result.found = true;
-    result.refs.push(...efRefsInValue(chunk, ef.start, ef.end, rawText, definitionAt));
+  const cache = options?.cache;
+  const checkTime = options?.checkTime ?? (() => {});
+  checkTime();
+  let i = 0;
+  while (i < chunk.length) {
+    if ((i & 0x3fff) === 0) checkTime();
+    const c = chunk.charCodeAt(i);
+    if (isPdfSpace(c)) { i++; continue; }
+    if (c === 0x25) {
+      i++;
+      while (i < chunk.length && chunk.charCodeAt(i) !== 0x0a && chunk.charCodeAt(i) !== 0x0d) i++;
+      continue;
+    }
+    if (c === 0x28) { i = skipPdfLiteralString(chunk, i, chunk.length); continue; }
+    if (c === 0x3c) {
+      i = chunk.charCodeAt(i + 1) === 0x3c ? i + 2 : skipPdfHexString(chunk, i, chunk.length);
+      continue;
+    }
+    if (c === 0x2f) {
+      const name = readPdfNameAt(chunk, i, chunk.length);
+      if (!name) { i++; continue; }
+      if (name.name === 'EF') {
+        checkTime();
+        const valueEnd = skipPdfValueAt(chunk, name.next, chunk.length, checkTime);
+        inspectPdfEfValue(chunk, name.next, valueEnd, rawText, definitionAt, cache, checkTime, result);
+      }
+      i = name.next;
+      continue;
+    }
+    i++;
   }
   return result;
 }

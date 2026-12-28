@@ -15,6 +15,7 @@ import {
 import {
   indexPdfObjectDefinitions, isPdfObjectKeyword, isPdfWord, pdfChunkFileEntryEfRefs,
   pdfChunkHasNonEmptyFields, pdfObjectRefKeyAt, readPdfTokenAt, skipPdfSpaceAndComments,
+  type PdfEfObjectInfo,
 } from './storedFilePdfEntries';
 
 export class StoredFileRefused extends Error {
@@ -26,6 +27,8 @@ export class StoredFileRefused extends Error {
 
 const PDF_TOTAL_INFLATE_LIMIT = 64 * 1024 * 1024;
 const PDF_TRAILING_TEXT_LIMIT = 1024;
+/** The whole PDF search has the same time limit as the cleaner, so a slow file is refused instead of waited for. */
+export const PDF_CHECK_LIMITS = { maxMs: 5_000 };
 /** So many streams the main scan could not reach are looked into; a file with more is refused. */
 const PDF_MISSED_STREAM_LIMIT = 10_000;
 
@@ -33,6 +36,7 @@ const PDF_TOO_MUCH_UNPACKED_MESSAGE = 'This PDF holds too much unpacked data to 
 const PDF_OBJSTM_UNREADABLE_MESSAGE = 'This PDF has an object stream that cannot be unpacked, so it was refused. Export it again as a plain PDF and re-attach it.';
 const PDF_ATTACHED_MESSAGE = 'This PDF carries files inside it, so it was refused. A PDF from an e-invoice with only its XML inside is allowed; send other attachments as separate files.';
 const PDF_SCRIPT_MESSAGE = 'This PDF runs a script, starts a program or sends data, so it was refused. Save it as a plain exported PDF instead.';
+const PDF_TOO_SLOW_MESSAGE = 'This PDF takes too long to check, so it was refused. Export it again as a plain PDF and re-attach it.';
 
 /** The warning kept with a locked PDF (`/Encrypt` in the trailer or cross-reference stream). */
 export const PDF_LOCKED_MESSAGE = 'This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.';
@@ -455,13 +459,24 @@ function pdfStreamChunkStart(text: string, at: number, close: number, windowStar
   return -1;
 }
 
-export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
+export function assertPdfSafe(b: Buffer, options?: { maxMs?: number }): { pdfLocked: boolean } {
+  const started = Date.now();
+  const maxMs = options?.maxMs ?? PDF_CHECK_LIMITS.maxMs;
+  const checkTime = (): void => {
+    if (Date.now() - started > maxMs) throw new StoredFileRefused(PDF_TOO_SLOW_MESSAGE, 'pdf-limit');
+  };
+  checkTime();
+  let scanProgress = 0;
+  const checkTimeOften = (): void => {
+    if ((++scanProgress & 0xfff) === 0) checkTime();
+  };
   const rawText = b.toString('latin1');
   const budget = { left: PDF_TOTAL_INFLATE_LIMIT };
   const checkedObjStm = new Set<number>();
   /** The streams the main scan reached, by the place of their `stream` word. */
   const seenStreams = new Set<number>();
   const efRefKeys = new Set<string>();
+  const efObjectCache = new Map<string, PdfEfObjectInfo>();
   const streamByRef = new Map<string, { rawStart: number; rawEnd: number; info: PdfStreamInfo; checked: boolean }>();
   let objectDefinitions: Map<string, number> | null = null;
   const definitionAt = (num: string, gen: string): number => {
@@ -523,6 +538,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   };
 
   const checkChunk = (chunk: string): void => {
+    checkTime();
     if (!hasOrdinaryFields && pdfHasName(chunk, 'Fields') && pdfChunkHasNonEmptyFields(chunk, rawText, definitionAt)) {
       hasOrdinaryFields = true;
     }
@@ -535,7 +551,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
     }
     const embeddedName = pdfHasName(chunk, 'EmbeddedFile');
     if (embeddedName) hasEmbeddedName = true;
-    const fileEntryEf = pdfChunkFileEntryEfRefs(chunk, rawText, definitionAt);
+    const fileEntryEf = pdfChunkFileEntryEfRefs(chunk, rawText, definitionAt, { cache: efObjectCache, checkTime });
     if (fileEntryEf.found) {
       hasEfName = true;
       for (const ref of fileEntryEf.refs) efRefKeys.add(ref);
@@ -559,6 +575,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
     let lastClose = -1;
     let missedStreams = 0;
     while (pos < rawText.length) {
+      checkTime();
       const at = find('stream', pos);
       if (at < 0) break;
       pos = at + 6;
@@ -612,6 +629,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
     if (pdfTrailerIsEncrypted(segment)) encrypted = true;
   };
   while (scanPos < b.length) {
+    checkTimeOften();
     const code = rawText.charCodeAt(scanPos);
     if (isPdfSpace(code)) { scanPos++; continue; }
     if (code === 0x25) {
@@ -714,12 +732,14 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   if (textPos < b.length) reportText(textPos, b.length);
   sweepHiddenObjStm();
   for (const key of efRefKeys) {
+    checkTime();
     const record = streamByRef.get(key);
     if (record && !record.checked) {
       checkEmbeddedStream(b.subarray(record.rawStart, record.rawEnd), record.info);
       record.checked = true;
     }
   }
+  checkTime();
 
   // A locked PDF cannot be unpacked without its key: keep it with the warning after all visible checks.
   if (encrypted) return { pdfLocked: true };

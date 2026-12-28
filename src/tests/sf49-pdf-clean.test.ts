@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import zlib from 'node:zlib';
 import PDFDocument from 'pdfkit';
 import {
   PDFArray, PDFDict, PDFDocument as PdfLibDocument, PDFHexString, PDFName,
@@ -441,4 +442,64 @@ test('SF-49 review 4: many missing /Fields references are looked up once, not sc
   );
   const ms = performance.now() - started;
   assert.ok(ms < 2000, `100,000 missing /Fields references took ${ms.toFixed(1)} ms, limit 2000 ms`);
+});
+
+function hiddenInFormPdf(form: 'names' | 'annots' | 'af' | 'objstm'): Buffer {
+  const secret = 'MZ fake program payload';
+  const hidden = `9 0 obj << /Subtype /application#2Foctet-stream /Length ${secret.length} >>\nstream\n${secret}\nendstream\nendobj\n`;
+  const base = (catalogExtra: string, pageExtra = '') => `%PDF-1.7\n`
+    + `1 0 obj << /Type /Catalog /Pages 2 0 R ${catalogExtra} >> endobj\n`
+    + `2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n`
+    + `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] ${pageExtra} >> endobj\n`;
+  if (form === 'names') {
+    return Buffer.from(`${base('/Names 4 0 R')}`
+      + `4 0 obj << /Names [(a) << /Type /Filespec /F (a.exe) /EF << /F 9 0 R >> >>] >> endobj\n`
+      + hidden + `trailer << /Root 1 0 R >>\n%%EOF\n`, 'latin1');
+  }
+  if (form === 'annots') {
+    return Buffer.from(`${base('', '/Annots [5 0 R]')}`
+      + `5 0 obj << /Type /Annot /Subtype /FileAttachment /Rect [0 0 10 10] /FS << /Type /Filespec /F (a.exe) /EF << /F 9 0 R >> >> >> endobj\n`
+      + hidden + `trailer << /Root 1 0 R >>\n%%EOF\n`, 'latin1');
+  }
+  if (form === 'af') {
+    return Buffer.from(`${base('/AF [<< /Type /Filespec /F (a.exe) /EF << /F 9 0 R >> >>]')}`
+      + hidden + `trailer << /Root 1 0 R >>\n%%EOF\n`, 'latin1');
+  }
+  const packed = zlib.deflateSync(Buffer.from('5 0 << /Type /Filespec /F (a.exe) /EF << /F 9 0 R >> >>'));
+  return Buffer.concat([
+    Buffer.from(`${base('/Names 4 0 R')}4 0 obj << /Names [(a) 5 0 R] >> endobj\n`), Buffer.from(hidden),
+    Buffer.from(`7 0 obj << /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /Length ${packed.length} >>\nstream\n`),
+    packed, Buffer.from('\nendstream\nendobj\ntrailer << /Root 1 0 R >>\n%%EOF\n'),
+  ]);
+}
+
+test('SF-49 review 5: a hidden program in names, annotations, AF or a packed object stream is removed and named', () => {
+  for (const form of ['names', 'annots', 'af', 'objstm'] as const) {
+    const pdf = hiddenInFormPdf(form);
+    assert.doesNotMatch(pdf.toString('latin1'), /9 0 obj << \/Type\s*\/EmbeddedFile/, `${form}: the hidden file has no Type`);
+    const result = assertStorableFile(dataUrl(pdf), 'application/pdf', `${form}.pdf`);
+    assert.equal(result.pdfCleaned, true, `${form}: cleaning starts`);
+    assert.ok(result.pdfCleanedItems?.includes('hidden-file'), `${form}: the hidden file is named`);
+    assert.ok(result.cleanedBytes, `${form}: a cleaned copy is kept`);
+    assert.equal(result.cleanedBytes.toString('latin1').includes('MZ fake program payload'), false,
+      `${form}: the hidden program bytes are taken out`);
+  }
+});
+
+test('SF-49 review 5: 2,000 file entries that share one big list are read once, and the search has a time limit', () => {
+  const names = Array.from({ length: 100_000 }, (_, i) => `(n${i})`).join(' ');
+  const entries = Array.from({ length: 2_000 }, (_, i) =>
+    `${i + 10} 0 obj << /Type /Filespec /F (f${i}.exe) /EF 7 0 R >> endobj`).join('\n');
+  const pdf = Buffer.from(`%PDF-1.7\n7 0 obj << /Names [${names}] >> endobj\n${entries}\n%%EOF\n`, 'latin1');
+  const started = performance.now();
+  assert.throws(
+    () => assertPdfSafe(pdf),
+    (err: unknown) => err instanceof StoredFileRefused && err.code === 'pdf-embedded',
+  );
+  const ms = performance.now() - started;
+  assert.ok(ms < 2000, `2,000 file entries sharing one 100,000-name list took ${ms.toFixed(1)} ms, limit 2000 ms`);
+  assert.throws(
+    () => assertPdfSafe(Buffer.from('%PDF-1.7\n%%EOF\n'), { maxMs: -1 }),
+    (err: unknown) => err instanceof StoredFileRefused && /takes too long to check/.test(err.message),
+  );
 });
