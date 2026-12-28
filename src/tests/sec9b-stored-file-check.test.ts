@@ -158,6 +158,35 @@ function pdfWithEmbeddedFile(subtype: string, name: string, bytes: Buffer): Buff
     Buffer.from('\nendstream\nendobj\n%%EOF\n'),
   ]);
 }
+function samsungTail(): Buffer {
+  const blocks = [
+    { kind: 0x0a01, name: 'Image_UTC_Data', value: Buffer.from('1700000000000') },
+    { kind: 0x0aa1, name: 'MCC_Data', value: Buffer.from('440') },
+  ];
+  const parts = blocks.map(block => {
+    const name = Buffer.from(block.name, 'latin1');
+    const head = Buffer.alloc(8);
+    head.writeUInt16LE(block.kind, 2);
+    head.writeUInt32LE(name.length, 4);
+    return Buffer.concat([head, name, block.value]);
+  });
+  const data = Buffer.concat(parts);
+  const directory = Buffer.alloc(12 + blocks.length * 12);
+  directory.write('SEFH', 0, 'latin1');
+  directory.writeUInt32LE(107, 4);
+  directory.writeUInt32LE(blocks.length, 8);
+  let offset = data.length;
+  for (let i = 0; i < blocks.length; i++) {
+    const at = 12 + i * 12;
+    directory.writeUInt16LE(blocks[i].kind, at + 2);
+    directory.writeUInt32LE(offset, at + 4);
+    directory.writeUInt32LE(parts[i].length, at + 8);
+    offset -= parts[i].length;
+  }
+  const size = Buffer.alloc(4);
+  size.writeUInt32LE(directory.length, 0);
+  return Buffer.concat([data, directory, size, Buffer.from('SEFT')]);
+}
 function isoImage(): Buffer {
   const b = Buffer.alloc(0x8006, 0);
   Buffer.from('CD001').copy(b, 0x8001);
@@ -459,7 +488,7 @@ test('SF-47 (8): a PDF that runs a script, starts a program or carries a non-XML
   // script hidden in a compressed object stream is found too
   const scriptObject = zlib.deflateSync(Buffer.from('1 0 obj << /S /JavaScript /JS (app.alert(1)) >> endobj'));
   const compressed = Buffer.concat([
-    Buffer.from('%PDF-1.4\n2 0 obj << /Filter /FlateDecode >>\nstream\n'),
+    Buffer.from('%PDF-1.4\n2 0 obj << /Type /ObjStm /Filter /FlateDecode >>\nstream\n'),
     scriptObject,
     Buffer.from('\nendstream\nendobj\n%%EOF\n'),
   ]);
@@ -725,7 +754,7 @@ test('SF-47 (A1): a small PDF with many large unpacked parts stays inside a smal
     "import { assertStorableFile, StoredFileRefused } from './src/server/services/storedFileCheck.ts';",
     "const compressed = zlib.deflateSync(Buffer.alloc(7_000_000, 0x20));",
     "const parts = [Buffer.from('%PDF-1.4\\n')];",
-    "for (let i = 0; i < 60; i++) parts.push(Buffer.from((i + 1) + ' 0 obj << /Filter /FlateDecode >>\\nstream\\n'), compressed, Buffer.from('\\nendstream\\nendobj\\n'));",
+    "for (let i = 0; i < 60; i++) parts.push(Buffer.from((i + 1) + ' 0 obj << /Type /ObjStm /Filter /FlateDecode >>\\nstream\\n'), compressed, Buffer.from('\\nendstream\\nendobj\\n'));",
     "parts.push(Buffer.from('%%EOF\\n'));",
     "const bytes = Buffer.concat(parts);",
     "const url = 'data:application/pdf;base64,' + bytes.toString('base64');",
@@ -765,9 +794,9 @@ test('SF-47 (4): PDF names with #xx codes are decoded before matching', () => {
 test('SF-47 (5): a script behind more than 8 MB of blanks, packed twice, or in an unreadable ObjStm is refused', () => {
   const script = Buffer.from('1 0 obj << /S /JavaScript /JS (app.alert(1)) >> endobj');
   const blanked = zlib.deflateSync(Buffer.concat([Buffer.alloc(8_500_000, 0x20), script]));
-  refused(() => assertStorableFile(dataUrl('application/pdf', pdfWithStream('/Filter /FlateDecode', blanked)), 'application/pdf'), /runs a script/);
+  refused(() => assertStorableFile(dataUrl('application/pdf', pdfWithStream('/Type /ObjStm /Filter /FlateDecode', blanked)), 'application/pdf'), /runs a script/);
   const hex = Buffer.from(zlib.deflateSync(script).toString('hex') + '>', 'latin1');
-  refused(() => assertStorableFile(dataUrl('application/pdf', pdfWithStream('/Filter [ /ASCIIHexDecode /FlateDecode ]', hex)), 'application/pdf'), /runs a script/);
+  refused(() => assertStorableFile(dataUrl('application/pdf', pdfWithStream('/Type /ObjStm /Filter [ /ASCIIHexDecode /FlateDecode ]', hex)), 'application/pdf'), /runs a script/);
   refused(() => assertStorableFile(dataUrl('application/pdf', pdfWithStream('/Type /ObjStm /Filter /FlateDecode', Buffer.from('not deflate bytes'))), 'application/pdf'), /object stream|unpack/);
 });
 
@@ -804,7 +833,7 @@ test('SF-47 (8): a .csv or .txt sent as application/vnd.ms-excel is text and sta
 });
 
 test('SF-47 (9): the known Samsung SEFT and Pixel ftyp tails are allowed after a photo; other tails are refused', () => {
-  const seft = Buffer.concat([Buffer.from('SEFT'), Buffer.from([0, 0, 0, 16]), Buffer.from('SEFH')]);
+  const seft = samsungTail();
   assert.doesNotThrow(() => assertStorableUpload({ name: 'receipt.jpg', fileUrl: dataUrl('image/jpeg', Buffer.concat([JPEG, seft])), mimeType: 'image/jpeg' }));
   const film = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypmp42'), Buffer.alloc(12)]);
   assert.doesNotThrow(() => assertStorableUpload({ name: 'receipt.jpg', fileUrl: dataUrl('image/jpeg', Buffer.concat([JPEG, film])), mimeType: 'image/jpeg' }));

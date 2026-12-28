@@ -1,9 +1,10 @@
 /**
  * SEC-9(b) / SF-47: the PDF part of the stored-file check.
  *
- * PDFs are scanned one unpacked stream at a time inside one total limit (64 MB), so a small file
- * cannot hold many large unpacked parts in memory. Encoded names (`#xx`), filter chains and object
- * streams are decoded; an object stream that cannot be unpacked is refused, never skipped.
+ * PDFs are scanned in one pass from front to back. Names that count are searched only in the text
+ * outside streams and in unpacked object streams (`/ObjStm`), never in pictures or other streams.
+ * One total unpacked limit (64 MB) holds, and an object stream that cannot be unpacked is refused,
+ * never skipped. Encoded names (`#xx`), filter chains and predictors are read with `readPdfNameAt`.
  */
 
 import zlib from 'node:zlib';
@@ -17,6 +18,14 @@ export class StoredFileRefused extends Error {
 
 const PDF_TOTAL_INFLATE_LIMIT = 64 * 1024 * 1024;
 const PDF_TRAILING_TEXT_LIMIT = 1024;
+
+const PDF_TOO_MUCH_UNPACKED_MESSAGE = 'This PDF holds too much unpacked data to check, so it was refused. Export it again as a plain PDF and re-attach it.';
+const PDF_OBJSTM_UNREADABLE_MESSAGE = 'This PDF has an object stream that cannot be unpacked, so it was refused. Export it again as a plain PDF and re-attach it.';
+const PDF_ATTACHED_MESSAGE = 'This PDF carries files inside it, so it was refused. A PDF from an e-invoice with only its XML inside is allowed; send other attachments as separate files.';
+const PDF_SCRIPT_MESSAGE = 'This PDF runs a script, starts a program or sends data, so it was refused. Save it as a plain exported PDF instead.';
+
+/** Locked PDFs (`/Encrypt`): AI #1 asked the owner whether to keep them. Until answered, refuse plainly. */
+const PDF_LOCKED_MESSAGE = 'This PDF is locked, so it cannot be checked. Open it, print it to a new PDF and upload that.';
 
 /** A ZIP end record near the end means an archive is hidden behind the visible file. */
 export function hasZipEndRecordInTail(b: Buffer): boolean {
@@ -127,21 +136,7 @@ function pdfObjectBodies(chunk: string): string[] {
   while (pos < chunk.length) {
     const at = chunk.indexOf('obj', pos);
     if (at < 0) break;
-    const before = at > 0 ? chunk.charCodeAt(at - 1) : 0x20;
-    const after = at + 3 < chunk.length ? chunk.charCodeAt(at + 3) : 0x20;
-    if (!isPdfSpace(before) || isPdfWord(after)) { pos = at + 3; continue; }
-    let i = at;
-    while (i > 0 && isPdfSpace(chunk.charCodeAt(i - 1))) i--;
-    if (i === at) { pos = at + 3; continue; }
-    let digitsEnd = i;
-    while (i > 0 && isPdfDigit(chunk.charCodeAt(i - 1))) i--;
-    if (i === digitsEnd) { pos = at + 3; continue; }
-    const spacesAfterSecond = i;
-    while (i > 0 && isPdfSpace(chunk.charCodeAt(i - 1))) i--;
-    if (i === spacesAfterSecond) { pos = at + 3; continue; }
-    digitsEnd = i;
-    while (i > 0 && isPdfDigit(chunk.charCodeAt(i - 1))) i--;
-    if (i === digitsEnd) { pos = at + 3; continue; }
+    if (!isPdfObjectKeyword(chunk, at)) { pos = at + 3; continue; }
     let end = chunk.indexOf('endobj', at + 3);
     while (end > 0 && (isPdfWord(chunk.charCodeAt(end - 1)) || (end + 6 < chunk.length && isPdfWord(chunk.charCodeAt(end + 6))))) {
       end = chunk.indexOf('endobj', end + 6);
@@ -153,86 +148,256 @@ function pdfObjectBodies(chunk: string): string[] {
   return bodies;
 }
 
+function isPdfObjectKeyword(text: string, at: number): boolean {
+  if (text.slice(at, at + 3) !== 'obj') return false;
+  const before = at > 0 ? text.charCodeAt(at - 1) : 0x20;
+  const after = at + 3 < text.length ? text.charCodeAt(at + 3) : 0x20;
+  if (!isPdfSpace(before) || isPdfWord(after)) return false;
+  let i = at;
+  while (i > 0 && isPdfSpace(text.charCodeAt(i - 1))) i--;
+  if (i === at) return false;
+  let digitsEnd = i;
+  while (i > 0 && isPdfDigit(text.charCodeAt(i - 1))) i--;
+  if (i === digitsEnd) return false;
+  const spacesAfterSecond = i;
+  while (i > 0 && isPdfSpace(text.charCodeAt(i - 1))) i--;
+  if (i === spacesAfterSecond) return false;
+  digitsEnd = i;
+  while (i > 0 && isPdfDigit(text.charCodeAt(i - 1))) i--;
+  return i !== digitsEnd;
+}
+
 const PDF_SCRIPT_OR_LAUNCH = ['JavaScript', 'JS', 'Launch', 'RichMedia'];
 
-function pdfObjectStart(text: string, streamAt: number): number {
-  let from = streamAt;
-  for (let tries = 0; tries < 1000; tries++) {
-    const at = text.lastIndexOf('obj', from);
-    if (at < 0) return -1;
-    const before = at > 0 ? text.charCodeAt(at - 1) : 0x20;
-    const after = at + 3 < text.length ? text.charCodeAt(at + 3) : 0x20;
-    if (isPdfSpace(before) && (isPdfSpace(after) || isPdfNameDelimiter(after))) {
-      let i = at - 1;
-      while (i >= 0 && isPdfSpace(text.charCodeAt(i))) i--;
-      const digitEnd1 = i;
-      while (i >= 0 && isPdfDigit(text.charCodeAt(i))) i--;
-      if (i !== digitEnd1) {
-        while (i >= 0 && isPdfSpace(text.charCodeAt(i))) i--;
-        const digitEnd2 = i;
-        while (i >= 0 && isPdfDigit(text.charCodeAt(i))) i--;
-        if (i !== digitEnd2) return at;
+function skipPdfSpaceAndComments(text: string, i: number, end: number): number {
+  while (i < end) {
+    const code = text.charCodeAt(i);
+    if (isPdfSpace(code)) { i++; continue; }
+    if (code === 0x25) {
+      while (i < end && text.charCodeAt(i) !== 0x0a && text.charCodeAt(i) !== 0x0d) i++;
+      continue;
+    }
+    break;
+  }
+  return i;
+}
+
+function skipPdfLiteralString(text: string, i: number, end: number): number {
+  let depth = 0;
+  while (i < end) {
+    const code = text.charCodeAt(i);
+    if (code === 0x5c) { i += 2; continue; }
+    if (code === 0x28) depth++;
+    else if (code === 0x29) {
+      depth--;
+      if (depth === 0) return i + 1;
+    }
+    i++;
+  }
+  return end;
+}
+
+function skipPdfHexString(text: string, i: number, end: number): number {
+  let pos = i + 1;
+  while (pos < end && text.charCodeAt(pos) !== 0x3e) pos++;
+  return Math.min(end, pos + 1);
+}
+
+interface PdfStreamInfo {
+  appliesFilters: boolean;
+  filters: string[];
+  filterUnsupported: boolean;
+  objStm: boolean;
+  embeddedFile: boolean;
+  subtypes: string[];
+  predictors: number[];
+  predictorUnsupported: boolean;
+}
+
+function emptyPdfStreamInfo(): PdfStreamInfo {
+  return {
+    appliesFilters: false, filters: [], filterUnsupported: false,
+    objStm: false, embeddedFile: false, subtypes: [], predictors: [], predictorUnsupported: false,
+  };
+}
+
+function parsePdfArrayNames(
+  text: string, start: number, end: number, info: PdfStreamInfo,
+): { next: number; names: string[]; unsupported: boolean } {
+  let i = start + 1;
+  const names: string[] = [];
+  let unsupported = false;
+  while (i < end) {
+    i = skipPdfSpaceAndComments(text, i, end);
+    if (i >= end) return { next: end, names, unsupported: true };
+    const code = text.charCodeAt(i);
+    if (code === 0x5d) return { next: i + 1, names, unsupported };
+    const read = readPdfNameAt(text, i, end);
+    if (read) { names.push(read.name); i = read.next; continue; }
+    if (code === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
+      i = parsePdfDictionary(text, i, end, info);
+      unsupported = true;
+      continue;
+    }
+    if (code === 0x28) { i = skipPdfLiteralString(text, i, end); unsupported = true; continue; }
+    if (code === 0x3c) { i = skipPdfHexString(text, i, end); unsupported = true; continue; }
+    const before = i;
+    while (i < end) {
+      const c = text.charCodeAt(i);
+      if (isPdfSpace(c) || isPdfNameDelimiter(c)) break;
+      i++;
+    }
+    if (i === before) i++;
+    unsupported = true;
+  }
+  return { next: end, names, unsupported: true };
+}
+
+/** Reads keys and values of one PDF dictionary (and nested dictionaries) with decoded names. */
+function parsePdfDictionary(text: string, start: number, end: number, info: PdfStreamInfo): number {
+  let i = start;
+  if (text.charCodeAt(i) !== 0x3c || text.charCodeAt(i + 1) !== 0x3c) return i;
+  i += 2;
+  while (i < end) {
+    i = skipPdfSpaceAndComments(text, i, end);
+    if (i >= end) break;
+    if (text.charCodeAt(i) === 0x3e && text.charCodeAt(i + 1) === 0x3e) return i + 2;
+    const key = readPdfNameAt(text, i, end);
+    if (!key) { i++; continue; }
+    i = skipPdfSpaceAndComments(text, key.next, end);
+    const keyName = key.name;
+    const code = i < end ? text.charCodeAt(i) : -1;
+    if (code === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
+      if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
+      if (keyName === 'Predictor') info.predictorUnsupported = true;
+      i = parsePdfDictionary(text, i, end, info);
+    } else if (code === 0x5b) {
+      const arr = parsePdfArrayNames(text, i, end, info);
+      i = arr.next;
+      if (keyName === 'Filter') {
+        info.appliesFilters = true;
+        if (arr.unsupported || arr.names.length === 0) info.filterUnsupported = true;
+        info.filters.push(...arr.names);
+      } else if (keyName === 'Predictor') {
+        info.predictorUnsupported = true;
+      }
+    } else if (code === 0x2f) {
+      const value = readPdfNameAt(text, i, end);
+      if (!value) {
+        if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
+        if (keyName === 'Predictor') info.predictorUnsupported = true;
+        i++;
+        continue;
+      }
+      i = value.next;
+      if (keyName === 'Type') {
+        if (value.name === 'ObjStm') info.objStm = true;
+        if (value.name === 'EmbeddedFile') info.embeddedFile = true;
+      } else if (keyName === 'Subtype') {
+        info.subtypes.push(value.name);
+      } else if (keyName === 'Filter') {
+        info.appliesFilters = true;
+        info.filters.push(value.name);
+      } else if (keyName === 'Predictor') {
+        info.predictorUnsupported = true;
+      }
+    } else if (code === 0x28) {
+      i = skipPdfLiteralString(text, i, end);
+      if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
+      if (keyName === 'Predictor') info.predictorUnsupported = true;
+    } else if (code === 0x3c) {
+      i = skipPdfHexString(text, i, end);
+      if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
+      if (keyName === 'Predictor') info.predictorUnsupported = true;
+    } else {
+      const tokenStart = i;
+      while (i < end) {
+        const c = text.charCodeAt(i);
+        if (isPdfSpace(c) || isPdfNameDelimiter(c)) break;
+        i++;
+      }
+      const token = text.slice(tokenStart, i);
+      if (i === tokenStart) {
+        i++;
+        if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
+        if (keyName === 'Predictor') info.predictorUnsupported = true;
+        continue;
+      }
+      if (keyName === 'Predictor') {
+        const n = /^\d+$/.test(token) ? Number(token) : NaN;
+        if (Number.isSafeInteger(n)) info.predictors.push(n);
+        else info.predictorUnsupported = true;
+      } else if (keyName === 'Filter') {
+        info.appliesFilters = true;
+        info.filterUnsupported = true;
       }
     }
-    from = at;
   }
-  return -1;
+  return i;
 }
 
-function findPdfDictKey(text: string, key: string, start: number, end: number): number {
-  const needle = `/${key}`;
-  let pos = start;
-  while (pos < end) {
-    const at = text.indexOf(needle, pos);
-    if (at < 0 || at >= end) return -1;
-    const after = at + needle.length;
-    if (after >= end || isPdfNameDelimiter(text.charCodeAt(after))) return at;
-    pos = at + needle.length;
-  }
-  return -1;
-}
-
-function parsePdfFilters(text: string, at: number, end: number): string[] {
-  let i = at + 7;
-  const limit = Math.min(end, i + 1024);
-  while (i < limit && isPdfSpace(text.charCodeAt(i))) i++;
-  const filters: string[] = [];
-  if (text[i] === '[') {
-    i++;
-    while (i < limit) {
-      while (i < limit && isPdfSpace(text.charCodeAt(i))) i++;
-      if (i >= limit || text[i] === ']') break;
-      const read = readPdfNameAt(text, i, limit);
-      if (!read) { i++; continue; }
-      filters.push(read.name);
-      i = read.next;
+/** Fallback for malformed objects whose keys are not inside `<< >>`: still read keys with readPdfNameAt. */
+function parseBarePdfKeys(text: string, start: number, end: number, info: PdfStreamInfo): void {
+  let i = start;
+  while (i < end) {
+    const slash = text.indexOf('/', i);
+    if (slash < 0 || slash >= end) return;
+    const key = readPdfNameAt(text, slash, end);
+    if (!key) { i = slash + 1; continue; }
+    i = key.next;
+    if (!['Type', 'Subtype', 'Filter', 'Predictor'].includes(key.name)) continue;
+    const at = skipPdfSpaceAndComments(text, i, end);
+    const value = readPdfNameAt(text, at, end);
+    if (value) {
+      i = value.next;
+      if (key.name === 'Type') {
+        if (value.name === 'ObjStm') info.objStm = true;
+        if (value.name === 'EmbeddedFile') info.embeddedFile = true;
+      } else if (key.name === 'Subtype') info.subtypes.push(value.name);
+      else if (key.name === 'Filter') { info.appliesFilters = true; info.filters.push(value.name); }
+      else info.predictorUnsupported = true;
+    } else if (key.name === 'Filter') {
+      info.appliesFilters = true;
+      info.filterUnsupported = true;
+    } else if (key.name === 'Predictor') {
+      const tokenStart = at;
+      let j = at;
+      while (j < end) {
+        const c = text.charCodeAt(j);
+        if (isPdfSpace(c) || isPdfNameDelimiter(c)) break;
+        j++;
+      }
+      const token = text.slice(tokenStart, j);
+      const n = /^\d+$/.test(token) ? Number(token) : NaN;
+      if (Number.isSafeInteger(n)) info.predictors.push(n);
+      else info.predictorUnsupported = true;
+      i = Math.max(j, tokenStart + 1);
     }
-  } else {
-    const read = readPdfNameAt(text, i, limit);
-    if (read) filters.push(read.name);
   }
-  return filters;
 }
 
-interface PdfStreamMeta {
-  filters: string[];
-  objStm: boolean;
+function scanPdfSubtypeNames(text: string, start: number, end: number, info: PdfStreamInfo): void {
+  let i = start;
+  while (i < end) {
+    const slash = text.indexOf('/', i);
+    if (slash < 0 || slash >= end) return;
+    const key = readPdfNameAt(text, slash, end);
+    if (!key) { i = slash + 1; continue; }
+    i = key.next;
+    if (key.name !== 'Subtype') continue;
+    const at = skipPdfSpaceAndComments(text, i, end);
+    const value = readPdfNameAt(text, at, end);
+    if (value) { info.subtypes.push(value.name); i = value.next; }
+  }
 }
 
-function pdfStreamMeta(text: string, streamAt: number): PdfStreamMeta {
-  const objAt = pdfObjectStart(text, streamAt);
-  if (objAt < 0) return { filters: [], objStm: false };
-  const filterAt = findPdfDictKey(text, 'Filter', objAt, streamAt);
-  const filters = filterAt >= 0 ? parsePdfFilters(text, filterAt, streamAt) : [];
-  let objStm = false;
-  const typeAt = findPdfDictKey(text, 'Type', objAt, streamAt);
-  if (typeAt >= 0) {
-    let i = typeAt + 5;
-    while (i < streamAt && isPdfSpace(text.charCodeAt(i))) i++;
-    const read = readPdfNameAt(text, i, streamAt);
-    if (read && read.name === 'ObjStm') objStm = true;
-  }
-  return { filters, objStm };
+function readPdfObjectInfo(text: string, objAt: number, end: number): PdfStreamInfo {
+  const info = emptyPdfStreamInfo();
+  const open = text.indexOf('<<', objAt);
+  if (open >= 0 && open < end) parsePdfDictionary(text, open, end, info);
+  else parseBarePdfKeys(text, objAt, end, info);
+  if (info.subtypes.length === 0) scanPdfSubtypeNames(text, objAt, end, info);
+  return info;
 }
 
 function asciiHexDecode(data: Buffer): Buffer | null {
@@ -278,41 +443,27 @@ function decodePdfStream(raw: Buffer, filters: string[], budget: { left: number 
   return { ok: true, data };
 }
 
-function pdfSubtypeIsXml(body: string): boolean {
-  let pos = 0;
-  while (pos < body.length) {
-    const at = body.indexOf('/Subtype', pos);
-    if (at < 0) return false;
-    const after = at + 8;
-    if (after < body.length && isPdfNameDelimiter(body.charCodeAt(after))) {
-      let i = after;
-      while (i < body.length && isPdfSpace(body.charCodeAt(i))) i++;
-      const read = readPdfNameAt(body, i, body.length);
-      if (read) {
-        const name = read.name.toLowerCase();
-        return name === 'text/xml' || name === 'application/xml';
-      }
-    }
-    pos = after;
-  }
-  return false;
+function isXmlSubtype(name: string): boolean {
+  const lower = name.toLowerCase();
+  return lower === 'text/xml' || lower === 'application/xml';
 }
 
-function pdfEmbeddedIsXml(body: string, budget: { left: number }): boolean {
-  if (!pdfSubtypeIsXml(body)) return false;
+function pdfEmbeddedBodyIsXml(body: string, budget: { left: number }): boolean {
   const streamAt = body.indexOf('stream');
+  const dictEnd = streamAt >= 0 ? streamAt : body.length;
+  const info = readPdfObjectInfo(body, 0, dictEnd);
+  if (info.filterUnsupported || info.predictorUnsupported || info.predictors.some(p => p !== 1)) return false;
+  if (info.subtypes.length === 0 || !info.subtypes.every(isXmlSubtype)) return false;
   if (streamAt < 0) return true;
   let start = streamAt + 6;
   if (body[start] === '\r' && body[start + 1] === '\n') start += 2;
-  else if (body[start] === '\n') start += 1;
+  else if (body[start] === '\n' || body[start] === '\r') start += 1;
   const end = body.indexOf('endstream', start);
   if (end < 0) return true;
   let bytes: Buffer = Buffer.from(body.slice(start, end), 'latin1');
   while (bytes.length && (bytes[bytes.length - 1] === 0x0a || bytes[bytes.length - 1] === 0x0d)) bytes = bytes.subarray(0, bytes.length - 1);
-  const filterAt = findPdfDictKey(body, 'Filter', 0, streamAt);
-  const filters = filterAt >= 0 ? parsePdfFilters(body, filterAt, streamAt) : [];
-  if (filters.length > 0) {
-    const decoded = decodePdfStream(bytes, filters, budget);
+  if (info.filters.length > 0) {
+    const decoded = decodePdfStream(bytes, info.filters, budget);
     if (!decoded.ok) return false;
     bytes = decoded.data;
   }
@@ -320,59 +471,134 @@ function pdfEmbeddedIsXml(body: string, budget: { left: number }): boolean {
   return content.startsWith('<');
 }
 
-function assertPdfStreamsSafe(b: Buffer, rawText: string, budget: { left: number }, onChunk: (chunk: string) => void): void {
-  let pos = 0;
-  while (pos < b.length) {
-    const at = b.indexOf('stream', pos, 'latin1');
-    if (at < 0) break;
-    if (at >= 3 && b.subarray(at - 3, at).toString('latin1') === 'end') { pos = at + 6; continue; }
-    let start = at + 6;
-    if (b[start] === 0x0d && b[start + 1] === 0x0a) start += 2;
-    else if (b[start] === 0x0a) start += 1;
-    else { pos = at + 6; continue; }
-    const end = b.indexOf('endstream', start, 'latin1');
-    if (end < 0) break;
-    let raw = b.subarray(start, end);
-    while (raw.length && (raw[raw.length - 1] === 0x0a || raw[raw.length - 1] === 0x0d)) raw = raw.subarray(0, raw.length - 1);
-    const meta = pdfStreamMeta(rawText, at);
-    if (meta.filters.length > 0) {
-      const decoded = decodePdfStream(raw, meta.filters, budget);
-      if (!decoded.ok) {
-        if (decoded.reason === 'limit') {
-          throw new StoredFileRefused('This PDF holds too much unpacked data to check, so it was refused. Export it again as a plain PDF and re-attach it.');
-        }
-        if (meta.objStm) {
-          throw new StoredFileRefused('This PDF has an object stream that cannot be unpacked, so it was refused. Export it again as a plain PDF and re-attach it.');
-        }
-      } else {
-        onChunk(decoded.data.toString('latin1'));
-      }
-    }
-    pos = end + 9;
-  }
-}
-
 export function assertPdfSafe(b: Buffer): void {
   const rawText = b.toString('latin1');
   const budget = { left: PDF_TOTAL_INFLATE_LIMIT };
   let hasEmbeddedName = false;
   let embedded = 0;
-  const attachedMessage = 'This PDF carries files inside it, so it was refused. A PDF from an e-invoice with only its XML inside is allowed; send other attachments as separate files.';
-  const checkChunk = (chunk: string): void => {
-    for (const token of PDF_SCRIPT_OR_LAUNCH) {
-      if (pdfHasName(chunk, token)) {
-        throw new StoredFileRefused('This PDF runs a script, starts a program or sends data, so it was refused. Save it as a plain exported PDF instead.');
+  let encrypted = false;
+  let deferredLimit = false;
+  let deferredObjStm = false;
+
+  const inspectObjStm = (raw: Buffer, info: PdfStreamInfo): void => {
+    if (deferredLimit || deferredObjStm) return;
+    if (info.filterUnsupported || info.predictorUnsupported || info.predictors.some(p => p !== 1)) {
+      deferredObjStm = true;
+      return;
+    }
+    if (info.filters.length === 0) {
+      if (raw.length > budget.left) { deferredLimit = true; return; }
+      budget.left -= raw.length;
+      checkChunk(raw.toString('latin1'));
+      return;
+    }
+    const decoded = decodePdfStream(raw, info.filters, budget);
+    if (!decoded.ok) {
+      if (decoded.reason === 'limit') deferredLimit = true;
+      else deferredObjStm = true;
+      return;
+    }
+    checkChunk(decoded.data.toString('latin1'));
+  };
+
+  const checkEmbeddedStream = (raw: Buffer, info: PdfStreamInfo): void => {
+    if (info.subtypes.length === 0 || !info.subtypes.every(isXmlSubtype)
+      || info.filterUnsupported || info.predictorUnsupported || info.predictors.some(p => p !== 1)) {
+      throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
+    }
+    let bytes = raw;
+    if (info.filters.length > 0) {
+      const decoded = decodePdfStream(bytes, info.filters, budget);
+      if (!decoded.ok) {
+        if (decoded.reason === 'limit') deferredLimit = true;
+        else throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
+        return;
       }
+      bytes = decoded.data;
+    }
+    const content = bytes.toString('latin1').replace(/^\uFEFF/, '').trimStart();
+    if (!content.startsWith('<')) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
+    embedded++;
+  };
+
+  const checkChunk = (chunk: string): void => {
+    if (pdfHasName(chunk, 'Encrypt')) encrypted = true;
+    for (const token of PDF_SCRIPT_OR_LAUNCH) {
+      if (pdfHasName(chunk, token)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE);
     }
     if (!pdfHasName(chunk, 'EmbeddedFile')) return;
     hasEmbeddedName = true;
     for (const body of pdfObjectBodies(chunk)) {
       if (!pdfHasName(body, 'EmbeddedFile')) continue;
       embedded++;
-      if (!pdfEmbeddedIsXml(body, budget)) throw new StoredFileRefused(attachedMessage);
+      if (!pdfEmbeddedBodyIsXml(body, budget)) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
     }
   };
-  checkChunk(rawText);
-  assertPdfStreamsSafe(b, rawText, budget, checkChunk);
-  if (hasEmbeddedName && embedded === 0) throw new StoredFileRefused(attachedMessage);
+
+  let lastObjAt = -1;
+  const updateObjectStart = (chunk: string, base: number): void => {
+    let pos = 0;
+    while (pos < chunk.length) {
+      const objAt = chunk.indexOf('obj', pos);
+      const endAt = chunk.indexOf('endobj', pos);
+      if (objAt < 0 && endAt < 0) break;
+      if (endAt >= 0 && (objAt < 0 || endAt <= objAt)) {
+        lastObjAt = -1;
+        pos = endAt + 6;
+        continue;
+      }
+      if (objAt >= 3 && chunk.slice(objAt - 3, objAt) === 'end') { pos = objAt + 3; continue; }
+      if (isPdfObjectKeyword(chunk, objAt)) lastObjAt = base + objAt;
+      pos = objAt + 3;
+    }
+  };
+
+  let searchPos = 0;
+  let textPos = 0;
+  while (searchPos < b.length) {
+    const at = b.indexOf('stream', searchPos, 'latin1');
+    if (at < 0) break;
+    if (at >= 3 && b.subarray(at - 3, at).toString('latin1') === 'end') { searchPos = at + 6; continue; }
+    if (at > 0 && !isPdfNameDelimiter(b[at - 1])) { searchPos = at + 6; continue; }
+    let start = at + 6;
+    if (b[start] === 0x0d && b[start + 1] === 0x0a) start += 2;
+    else if (b[start] === 0x0a || b[start] === 0x0d) start += 1;
+    else { searchPos = at + 6; continue; }
+    const end = b.indexOf('endstream', start, 'latin1');
+    if (end < 0) {
+      const rest = rawText.slice(textPos);
+      updateObjectStart(rest, textPos);
+      checkChunk(rest);
+      textPos = b.length;
+      break;
+    }
+
+    const segment = rawText.slice(textPos, at);
+    updateObjectStart(segment, textPos);
+    checkChunk(segment);
+
+    let raw = b.subarray(start, end);
+    while (raw.length && (raw[raw.length - 1] === 0x0a || raw[raw.length - 1] === 0x0d)) raw = raw.subarray(0, raw.length - 1);
+    const objAt = lastObjAt;
+    if (objAt >= 0 && objAt < at) {
+      const dictText = rawText.slice(objAt, at);
+      const info = readPdfObjectInfo(rawText, objAt, at);
+      const isEmbedded = info.embeddedFile || pdfHasName(dictText, 'EmbeddedFile');
+      if (info.objStm) inspectObjStm(raw, info);
+      else if (isEmbedded) checkEmbeddedStream(raw, info);
+    }
+    textPos = end + 9;
+    searchPos = end + 9;
+  }
+
+  if (textPos < b.length) {
+    const segment = rawText.slice(textPos);
+    updateObjectStart(segment, textPos);
+    checkChunk(segment);
+  }
+
+  if (encrypted) throw new StoredFileRefused(PDF_LOCKED_MESSAGE);
+  if (deferredLimit) throw new StoredFileRefused(PDF_TOO_MUCH_UNPACKED_MESSAGE);
+  if (deferredObjStm) throw new StoredFileRefused(PDF_OBJSTM_UNREADABLE_MESSAGE);
+  if (hasEmbeddedName && embedded === 0) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
 }
