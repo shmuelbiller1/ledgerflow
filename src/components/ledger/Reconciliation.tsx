@@ -1,8 +1,8 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import React from 'react';
-import { useReconciliationModel } from './useReconciliationModel';
-import { ReconciliationView } from './ReconciliationView';
-import { BankMatchesPanel } from './BankMatchesPanel';
+import { useReconciliationModel } from '../../areas/banking/ui/useReconciliationModel';
+import { ReconciliationView } from '../../areas/banking/ui/ReconciliationView';
+import { BankMatchesPanel } from '../../areas/banking/ui/BankMatchesPanel';
 import ReturnedLinesPanel from '../../areas/sales/ui/ReturnedLinesPanel';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';

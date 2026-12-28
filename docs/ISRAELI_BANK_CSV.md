@@ -9,7 +9,7 @@ Owner tasks: COORDINATION **E-26** (Israeli bank file formats: Leumi, Hapoalim, 
 
 | File | What it does |
 |---|---|
-| `src/lib/israeliBankCsv.ts` | Pure reader: finds columns by header name, validates dates and shekel amounts, returns `ParsedBankLine[]` |
+| `src/areas/banking/domain/israeliBankCsv.ts` | Pure reader: finds columns by header name, validates dates and shekel amounts, returns `ParsedBankLine[]` |
 | `src/components/ledger/StatementImporter.tsx` | The two controls (*Israeli bank CSV*, *Statement date order*) and the guard rails |
 | `src/tests/israeli-bank-csv.test.ts` | The reader's worked figures and refusals (7 tests) |
 | `src/tests/bank-statement-import-ui.test.tsx` | The screen: date order required, rows reviewed, a closing balance never imported, refusals |

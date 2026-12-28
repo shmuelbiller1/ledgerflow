@@ -539,7 +539,7 @@
     "evidence": "AICustomBlueprint:60 catch console.warn + deterministic fallback below (/* falling back to deterministic matching */) — generation still produces data.",
     "checkedAt": "2026-12-14"
   },
-  "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize": {
+  "docs/BUG_PATTERNS.md:silent-catch src/areas/banking/ui/ReconciliationWizard.tsx:188 — handleFinalize": {
     "verdict": "still-open",
     "assessed": "P3",
     "evidence": "ReconciliationWizard:188 finalize catch only console.error — if the finalize call fails the dialog stays open with no error message, so the user is not told the reconciliation did not complete.",
@@ -959,16 +959,16 @@
     "evidence": "src/components/ledger/AskLoop.tsx handleResolve: catch body -> toast.error(`Failed to update transaction: ${(err as Error)?.message || 'Double-entry integrity check failed'}`); } }; return ( <div classNa — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:72 — handleUpload": {
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/BankFeedImport.tsx:72 — handleUpload": {
     "verdict": "still-open",
     "assessed": "P3",
-    "evidence": "src/components/ledger/BankFeedImport.tsx handleUpload: catch body -> // every date in the file could be read either way: nothing was imported, the person chooses and uploads again. // Only that refusal. Every other 4 — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "evidence": "src/areas/banking/ui/BankFeedImport.tsx handleUpload: catch body -> // every date in the file could be read either way: nothing was imported, the person chooses and uploads again. // Only that refusal. Every other 4 — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:122 — handleAutoMap": {
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/BankFeedImport.tsx:122 — handleAutoMap": {
     "verdict": "still-open",
     "assessed": "P3",
-    "evidence": "src/components/ledger/BankFeedImport.tsx handleAutoMap: catch body -> reportError(err, OperationType.SYNC, 'plaid_sync'); } finally { setIsUploading(false); } }; const handleAutoMap = async (transactions: — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "evidence": "src/areas/banking/ui/BankFeedImport.tsx handleAutoMap: catch body -> reportError(err, OperationType.SYNC, 'plaid_sync'); } finally { setIsUploading(false); } }; const handleAutoMap = async (transactions: — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:134 — saveTemplate": {
@@ -995,10 +995,10 @@
     "evidence": "src/components/ledger/Ledger.tsx handleAddAccount: catch body -> const existing = useLedgerStore.getState().accounts.find(a => a.code === '3900'); if (!existing) throw createErr; obeId = e — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/ReconciliationWizard.tsx:171 — handleFinalize": {
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/ReconciliationWizard.tsx:171 — handleFinalize": {
     "verdict": "still-open",
     "assessed": "P3",
-    "evidence": "src/components/ledger/ReconciliationWizard.tsx handleFinalize: catch body -> console.error('Finalization error:', err); } finally { setIsFinalizing(false); } }; if (!isOpen) return null; return ( <ModalSh — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "evidence": "src/areas/banking/ui/ReconciliationWizard.tsx handleFinalize: catch body -> console.error('Finalization error:', err); } finally { setIsFinalizing(false); } }; if (!isOpen) return null; return ( <ModalSh — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:158 — handleFileUpload": {
@@ -1019,16 +1019,16 @@
     "evidence": "src/components/ledger/StatementImporter.tsx handleParse: catch body -> if (!sameBooks()) return; // silent-catch: a failed read used to stop the spinner and say nothing, as if there was nothing to import toast.er — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:247 — handleAutoReconcile": {
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/useReconciliationModel.ts:247 — handleAutoReconcile": {
     "verdict": "still-open",
     "assessed": "P3",
-    "evidence": "src/components/ledger/useReconciliationModel.ts handleAutoReconcile: catch body -> toast.error(\"Could not finish automatic matching.\", { description: `Please try again. (${errorMessage(e) || 'Network error'})` }); — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "evidence": "src/areas/banking/ui/useReconciliationModel.ts handleAutoReconcile: catch body -> toast.error(\"Could not finish automatic matching.\", { description: `Please try again. (${errorMessage(e) || 'Network error'})` }); — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:262 — handleUndoAlignment": {
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/useReconciliationModel.ts:262 — handleUndoAlignment": {
     "verdict": "still-open",
     "assessed": "P3",
-    "evidence": "src/components/ledger/useReconciliationModel.ts handleUndoAlignment: catch body -> toast.error(\"Could not undo the match: \" + errorMessage(e)); } finally { setIsProcessing(false); } }; const selectedBankLine = useMemo — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "evidence": "src/areas/banking/ui/useReconciliationModel.ts handleUndoAlignment: catch body -> toast.error(\"Could not undo the match: \" + errorMessage(e)); } finally { setIsProcessing(false); } }; const selectedBankLine = useMemo — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/migration/QBOMigrationWizard.tsx:426 — handleNext": {
@@ -1235,31 +1235,31 @@
     "evidence": "catch console.warn(\"Rule learning deferred\", e) — optional rule learning only.",
     "checkedAt": "2026-12-14"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:30 — handleReconcileMatch": {
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/reconcileActions.ts:30 — handleReconcileMatch": {
     "verdict": "still-open",
     "assessed": "P3",
-    "evidence": "src/hooks/transactionActions/reconcileActions.ts handleReconcileMatch: catch body -> toast.error('Could not save the match: ' + (errorMessage(error) || 'Network error')); } finally { setIsSyncing(false); } }; const hand — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "evidence": "src/areas/banking/ui/reconcileActions.ts handleReconcileMatch: catch body -> toast.error('Could not save the match: ' + (errorMessage(error) || 'Network error')); } finally { setIsSyncing(false); } }; const hand — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:45 — handleReconcileIgnore": {
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/reconcileActions.ts:45 — handleReconcileIgnore": {
     "verdict": "still-open",
     "assessed": "P3",
-    "evidence": "src/hooks/transactionActions/reconcileActions.ts handleReconcileIgnore: catch body -> toast.error('Action failed: ' + (errorMessage(error) || 'Network error')); } finally { setIsSyncing(false); } }; /** * Create an en — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "evidence": "src/areas/banking/ui/reconcileActions.ts handleReconcileIgnore: catch body -> toast.error('Action failed: ' + (errorMessage(error) || 'Network error')); } finally { setIsSyncing(false); } }; /** * Create an en — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:62 — handleReconcileCreate": {
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/reconcileActions.ts:62 — handleReconcileCreate": {
     "verdict": "still-open",
     "assessed": "P3",
-    "evidence": "src/hooks/transactionActions/reconcileActions.ts handleReconcileCreate: catch body -> handleFirestoreError(error, OperationType.WRITE, 'bankLines/create'); toast.error('Could not create the entry: ' + (errorMessage(error) || 'Network — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "evidence": "src/areas/banking/ui/reconcileActions.ts handleReconcileCreate: catch body -> handleFirestoreError(error, OperationType.WRITE, 'bankLines/create'); toast.error('Could not create the entry: ' + (errorMessage(error) || 'Network — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:127 — handleReconcileUndo": {
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/reconcileActions.ts:127 — handleReconcileUndo": {
     "verdict": "still-open",
     "assessed": "P3",
-    "evidence": "src/hooks/transactionActions/reconcileActions.ts handleReconcileUndo: catch body -> toast.error('Failed to undo match.'); } finally { setIsSyncing(false); } }; /** * Matches pending bank lines to open entries with c — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "evidence": "src/areas/banking/ui/reconcileActions.ts handleReconcileUndo: catch body -> toast.error('Failed to undo match.'); } finally { setIsSyncing(false); } }; /** * Matches pending bank lines to open entries with c — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
     "checkedAt": "2026-12-14"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:149 — handleAutoReconcile": {
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/reconcileActions.ts:149 — handleAutoReconcile": {
     "verdict": "still-open",
     "assessed": "P3",
     "evidence": "catch toasts \"Could not finish automatic matching: ...\" (reconcileActions handleAutoReconcile:115-116).",

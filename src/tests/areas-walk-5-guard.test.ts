@@ -21,7 +21,7 @@ const areaFiles = [...new Set([
   'src/components/sales/ReceivePaymentModal.tsx',
   'src/components/sales/EstimateDepositDialog.tsx',
   'src/areas/sales/ui/ReturnedPaymentDialog.tsx',
-  'src/components/banking/MakeDepositDialog.tsx',
+  'src/areas/banking/ui/MakeDepositDialog.tsx',
   'src/components/common/UnappliedPayments.tsx',
   'src/components/common/PartyProfilePanel.tsx',
   'src/components/finance/CreditActionDialog.tsx',

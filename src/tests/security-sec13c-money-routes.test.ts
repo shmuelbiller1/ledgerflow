@@ -36,7 +36,7 @@ import { registerStockClosingRoutes } from '../areas/stock/routes/stockClosingRo
 import { payRunRouter } from '../areas/payroll/routes/payRunRoutes';
 import { payrollImportRouter } from '../areas/payroll/routes/payrollImportRoutes';
 import { registerTransactionBulkRoutes } from '../server/routes/transactions/bulkRoutes';
-import { registerReconcileRoutes } from '../server/routes/transactions/reconcileRoutes';
+import { registerReconcileRoutes } from '../areas/banking/routes/reconcileRoutes';
 import { registerReverseRoutes } from '../server/routes/transactions/reverseRoutes';
 import { requireLedgerWriter } from '../server/middleware/requireLedgerWriter';
 import { invoiceWriteOffCommand, invoiceWriteOffReverseCommand } from '../server/commands/documentAdjustments';
@@ -71,7 +71,7 @@ import {
   completeReconciliationCommand,
   reconcileCommand,
   updateBankLineCommand,
-} from '../server/commands/reconciliations';
+} from '../areas/banking/commands/reconciliations';
 import { transactionsBatchCommand, transactionsRecategorizeCommand } from '../server/commands/transactions';
 import { dimensionsMigrateCommand } from '../server/commands/transactionHousekeeping';
 import { journalReverseCommand } from '../server/commands/journalReverse';

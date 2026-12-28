@@ -4,8 +4,8 @@
  * a file is only read by a parser the user picked, and the date order is never inferred.
  */
 import type { QIFDateOrder } from '../../lib/qifParser';
-import type { UsBankCsvFormat } from '../../lib/usBankCsv';
-import type { IsraeliBankDateOrder } from '../../lib/israeliBankCsv';
+import type { UsBankCsvFormat } from '../../areas/banking/domain/usBankCsv';
+import type { IsraeliBankDateOrder } from '../../areas/banking/domain/israeliBankCsv';
 import { Labelled } from '../ui/Labelled';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';

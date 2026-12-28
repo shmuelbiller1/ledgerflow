@@ -46,9 +46,9 @@ import { billsDueBy } from '../lib/paymentRun';
 import { paymentPlan } from '../lib/bulkDocuments';
 import { recordPayments } from '../services/bulkDocumentActions';
 import { computePartyAging } from '../lib/aging';
-import { parseUsBankCsv } from '../lib/usBankCsv';
-import { bankClearance } from '../lib/bankClearance';
-import { reconciliationDrift } from '../lib/reconciliationDrift';
+import { parseUsBankCsv } from '../areas/banking/domain/usBankCsv';
+import { bankClearance } from '../areas/banking/domain/bankClearance';
+import { reconciliationDrift } from '../areas/banking/domain/reconciliationDrift';
 import type { BankStatementLine, Bill, ChartAccount, Transaction, Workspace } from '../types';
 // the browser's posting host (stores + upload), as LedgerPostService registers it in the app (L-94)
 import '../services/ledgerPost/postingKit';

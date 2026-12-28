@@ -8,7 +8,7 @@ import test, { afterEach, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import ConnectedBanks from '../components/banking/ConnectedBanks';
+import ConnectedBanks from '../areas/banking/ui/ConnectedBanks';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetchWithBodies } from './helpers/dom';
 import { getSupabase } from '../lib/db/client';

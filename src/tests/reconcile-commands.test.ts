@@ -19,7 +19,7 @@ import {
   reconcileInput,
   updateBankLineCommand,
   updateBankLineCommandInput,
-} from '../server/commands/reconciliations';
+} from '../areas/banking/commands/reconciliations';
 import { executeCommand } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, runnerDependencies, seedWorkspace } from './helpers/commandTestUtils';
 
