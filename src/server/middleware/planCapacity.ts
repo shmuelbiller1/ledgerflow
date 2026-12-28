@@ -190,6 +190,8 @@ export interface AssistantUsage {
   inputTokens: number;
   outputTokens: number;
   costCents: number;
+  /** Provider-reported API cost this month in US cents, including failed calls; separate from charged credits. */
+  providerCostCents: number;
   unpricedTurns: number;
   /** null when billing is not enforced for the workspace */
   limits: { /** only when an administrator set one; the plans limit AI by credits alone (owner, 24 Dec) */ modelTurns: number | null; costCents: number; /** a Free business only (owner, 24 Dec) */ failedPerDay?: number } | null;
@@ -197,6 +199,28 @@ export interface AssistantUsage {
   failedToday?: number;
   /** AI credits (docs/design/AI-CREDITS.md): this month's cost plus markup against the plan's credits. */
   credits?: AiCreditBalance;
+}
+
+/** What a customer's browser and a connected app may see: credits and counts, never cost or markup. */
+export type PublicAiCreditBalance = Omit<AiCreditBalance, 'markup'>;
+export type PublicAssistantUsage = Omit<AssistantUsage, 'costCents' | 'providerCostCents' | 'limits' | 'credits'> & {
+  limits: Omit<NonNullable<AssistantUsage['limits']>, 'costCents'> | null;
+  credits?: PublicAiCreditBalance;
+};
+export type PublicWorkspaceUsage = Omit<WorkspaceUsage, 'assistant'> & { assistant: PublicAssistantUsage };
+
+/** Remove provider cost, estimated cost, the cost limit and the markup from one usage answer. */
+export function publicAssistantUsage(usage: AssistantUsage): PublicAssistantUsage {
+  const { costCents: _costCents, providerCostCents: _providerCostCents, limits, credits, ...rest } = usage;
+  const publicLimits = limits ? (({ costCents: _limitCostCents, ...shown }) => shown)(limits) : limits;
+  let publicCredits: PublicAiCreditBalance | undefined;
+  if (credits) { const { markup: _markup, ...shown } = credits; publicCredits = shown; }
+  return { ...rest, limits: publicLimits, ...(publicCredits ? { credits: publicCredits } : {}) };
+}
+
+/** Remove every cost field from the workspace usage answer a customer receives. */
+export function publicWorkspaceUsage(usage: WorkspaceUsage): PublicWorkspaceUsage {
+  return { ...usage, assistant: publicAssistantUsage(usage.assistant) };
 }
 
 /** So nobody can run up our AI bill for nothing with uses that fail again and again. A paid plan has no such limit. */
@@ -233,12 +257,14 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
   // ceilings: third-party model use is still bounded for test cohorts (#1335 A5).
   const assistantSpendBypassed = aiSpendBypassed(bypassed, isTesterGrant);
   const month = now.toISOString().slice(0, 7);
-  const { rows } = await runner.query<{ turns: number; model_turns: number; input: string; output: string; cents: string | null; unpriced: number; credits: string; legacy_cents: string; failed_today: number }>(
+  const { rows } = await runner.query<{ turns: number; model_turns: number; input: string; output: string; cents: string | null; provider_cents: string | null; unpriced: number; credits: string; legacy_cents: string; failed_today: number }>(
     `select count(*)::int as turns,
             count(*) filter (where (data->'assistantTurn'->>'modelCalls')::int > 0)::int as model_turns,
             coalesce(sum((data->'assistantTurn'->>'inputTokens')::bigint), 0)::text as input,
             coalesce(sum((data->'assistantTurn'->>'outputTokens')::bigint), 0)::text as output,
             coalesce(sum((data->'assistantTurn'->>'costCents')::numeric), 0)::text as cents,
+            coalesce(sum(case when jsonb_typeof(data->'assistantTurn'->'providerCostCents') = 'number'
+              then (data->'assistantTurn'->>'providerCostCents')::numeric else 0 end), 0)::text as provider_cents,
             count(*) filter (where (data->'assistantTurn'->>'modelCalls')::int > 0 and data->'assistantTurn'->'costCents' = 'null'::jsonb)::int as unpriced,
             -- AI credits: what each settled successful call was charged for its real API cost; failed calls
             -- and no-model answers cost nothing. Older rows (before credits) are priced at today's markup.
@@ -273,6 +299,7 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
     inputTokens: Number(row?.input ?? 0),
     outputTokens: Number(row?.output ?? 0),
     costCents: Number(row?.cents ?? 0),
+    providerCostCents: Number(row?.provider_cents ?? 0),
     unpricedTurns: row?.unpriced ?? 0,
     failedToday: row?.failed_today ?? 0,
     limits: assistantSpendBypassed || workspace.aiUnlimited === true ? null : {
@@ -436,15 +463,15 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   };
 }
 
-/** G-27: one recent assistant turn as the usage screen may show it. Only these fields; never text, tokens or who asked. */
+/** G-27: one recent assistant turn as the usage screen may show it. Only these fields; never text, tokens, cost or who asked. */
 export interface RecentAssistantTurn {
   at: string;
   path: string;
   model: string | null;
   /** model calls the turn made */
   steps: number;
-  /** US cents; null when the turn used a model with no price row ("not priced") */
-  costCents: number | null;
+  /** Credits charged for this settled turn; 0 for a failed turn or a no-model answer; null for older rows without a settled credit value. */
+  chargedCredits: number | null;
   ok: boolean;
 }
 
@@ -457,11 +484,13 @@ export const RECENT_TURNS_MAX = 50;
  */
 export async function recentAssistantTurns(db: Firestore, workspaceId: string, limit = 20): Promise<RecentAssistantTurn[]> {
   requireLiveDb(db, 'Assistant usage');
-  const { rows } = await db.pool.query<{ at: string; t: Record<string, unknown> }>(
-    `select data->>'timestamp' as at, data->'assistantTurn' as t from ${db.tableSource('billingLedgerTraces')} where workspace_id=$1 and data->>'algorithmName'='ASSISTANT_TURN' and data->'assistantTurn'->>'reserved' is distinct from 'true' order by 1 desc limit $2`,
+  const { rows } = await db.pool.query<{ at: string; t: Record<string, unknown>; credits: unknown }>(
+    `select data->>'timestamp' as at, data->'assistantTurn' as t, data->'aiCredits' as credits from ${db.tableSource('billingLedgerTraces')} where workspace_id=$1 and data->>'algorithmName'='ASSISTANT_TURN' and data->'assistantTurn'->>'reserved' is distinct from 'true' order by 1 desc limit $2`,
     [workspaceId, Math.min(RECENT_TURNS_MAX, Math.max(1, Math.trunc(limit) || 20))]);
-  // only these fields leave the server; a missing or non-number cost is "not priced" (null)
-  return rows.map(({ at, t }) => ({ at, path: String(t.path ?? 'unknown'), model: (t.model as string) ?? null, steps: Number(t.modelCalls) || 0, costCents: typeof t.costCents == 'number' ? t.costCents : null, ok: t.ok !== false }));
+  const nonNegative = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+  // only these fields leave the server; provider cost and estimated cost stay inside the server
+  return rows.map(({ at, t, credits }) => ({ at, path: String(t.path ?? 'unknown'), model: (t.model as string) ?? null, steps: Number(t.modelCalls) || 0,
+    chargedCredits: nonNegative(credits), ok: t.ok !== false }));
 }
 
 /**

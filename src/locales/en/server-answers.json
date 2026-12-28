@@ -793,6 +793,7 @@
   "adminOperationsRoutes.platformAdminExecuteAccountDeletionRequest": "Only a platform admin can execute an account deletion request",
   "adminRoutes.failedRetrieveTelemetryData": "Failed to retrieve telemetry data",
   "adminRoutes.invalidRole": "Invalid role",
+  "adminRoutes.invalidMonth": "Invalid month",
   "adminRoutes.recurringProcessingFailed": "Recurring processing failed",
   "adminRoutes.errorDigestFailed": "Error digest failed",
   "adminRoutes.workspaceFound": "workspace not found",
