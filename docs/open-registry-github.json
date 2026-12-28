@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T14:56:52.522Z",
+  "generatedAt": "2026-12-28T15:48:07.640Z",
   "issues": [
     {
       "number": 150,
@@ -3860,6 +3860,11 @@
           "id": "SF-57",
           "checked": false,
           "text": "SF-57 [P3] Search finds nothing for words in alphabets other than Latin and Hebrew (Russian, Arabic, Japanese): `lf_search_fold` and `foldSearchText` keep only those letters. Found in #2026. For AI #3."
+        },
+        {
+          "id": "SF-58",
+          "checked": false,
+          "text": "SF-58 [P3] `leads` and `deals` keep the table grants that Supabase gives by default (insert, update, delete for signed-in people). No rule allows such a write, so it is refused, but take the grants away as for `invoices`, in the next migration, and test it in `rls.test.sql`. For AI #3."
         }
       ]
     },
