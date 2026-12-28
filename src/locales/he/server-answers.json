@@ -214,6 +214,7 @@
   "estimates.orderAlreadyCentsInvoicedBillWhat": "בהזמנה הזו כבר חויבו {invoicedCents} מתוך {totalCents} אגורות; יש לחייב את מה שנותר כחלק במקום להמיר את כולה",
   "estimates.orderAlreadyInvoicedBillWhatAmount": "בהזמנה הזו כבר חויבו {currency} מתוך {currency2}; יש לחייב את מה שנותר כחלק במקום להמיר את כולה",
   "estimates.quoteAlreadyInvoiceNamesOpenInvoice": "להצעת המחיר הזו כבר יש חשבונית שמציינת אותה; יש לפתוח את החשבונית הזו במקום ליצור שנייה",
+  "estimates.alreadyConvertedOpenInvoice": "הצעת המחיר כבר הומרה; יש לפתוח את החשבונית שלה במקום ליצור שנייה",
   "estimates.invoiceCreatePreparedSendConversionAgain": "החשבונית לא הוכנה; יש לשלוח את ההמרה שוב",
   "estimates.quoteWorkspace": "הצעת המחיר אינה בסביבת העבודה הזו",
   "estimates.acceptedOrdersDropShip": "רק הזמנות שהתקבלו נשלחות ישירות מהספק ללקוח",

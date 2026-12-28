@@ -11,7 +11,7 @@ import type { Lead } from '../model';
 interface LeadWarning { type: string; id: string; name: string; matchedOn: string }
 
 /** Add or edit a lead: duplicate warning with the known match, notes and "Make deal". */
-export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { leadId?: string; onDone: () => void; onMakeDeal: (leadId: string) => void; canWrite: boolean }) {
+export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { leadId?: string; onDone: () => void; onMakeDeal: (lead: Lead) => void; canWrite: boolean }) {
   const t = useArea(crmWords);
   const workspaceId = String(useAuthStore(s => s.currentWorkspaceId) || '');
   useLedgerCollections('leads');
@@ -69,7 +69,10 @@ export default function CrmLeadForm({ leadId, onDone, onMakeDeal, canWrite }: { 
           {saved?.convertedCustomerId && <p className="text-xs text-[var(--muted)] md:col-span-2">{t('convertedCustomer')}</p>}
           <div className="flex flex-wrap gap-2 md:col-span-2">
             {canWrite && <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void save()} className="btn-primary">{busy ? t('saving') : t('save')}</button>}
-            {(saved?.id || leadId) && canWrite && <button type="button" onClick={() => onMakeDeal(String(saved?.id || leadId))} className="btn-tonal">{t('makeDeal')}</button>}
+            {(saved || existing || leadId) && canWrite && <button type="button" onClick={() => {
+              const lead = saved ?? existing ?? ({ id: String(leadId), name: draft.name } as Lead);
+              onMakeDeal(lead);
+            }} className="btn-tonal">{t('makeDeal')}</button>}
           </div>
         </div>
       </div>

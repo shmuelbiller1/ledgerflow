@@ -72,7 +72,7 @@ test('lead, deal, move, follow-up, estimate, win, invoice and payment in the rea
 
     const crm = page.getByRole('region', { name: 'CRM' });
     await expect(crm.getByRole('heading', { name: 'CRM', exact: true })).toBeVisible();
-    const command = (name: string) => page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === `/api/v1/commands/${name}`);
+    const command = (name: string) => page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === `/api/v1/commands/${name}`, { timeout: 15_000 });
 
     // 1. Lead: add it in the lead form. A lead is not a customer.
     await crm.getByRole('button', { name: 'New lead', exact: true }).click();
@@ -108,7 +108,7 @@ test('lead, deal, move, follow-up, estimate, win, invoice and payment in the rea
     await crm.getByRole('button', { name: 'Today', exact: true }).click();
     await page.getByLabel('What to do', { exact: true }).fill('Call Dana about the quote');
     await page.getByLabel('About', { exact: true }).selectOption(`deal:${deal.id}`);
-    const [taskSaved] = await Promise.all([page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === `/api/v1/workspaces/${workspaceId}/tasks`), page.getByRole('button', { name: 'Add task', exact: true }).click()]);
+    const [taskSaved] = await Promise.all([page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === `/api/v1/workspaces/${workspaceId}/tasks`, { timeout: 15_000 }), page.getByRole('button', { name: 'Add task', exact: true }).click()]);
     expect(taskSaved.status()).toBeLessThan(300);
     await expect(page.getByText('Call Dana about the quote')).toBeVisible();
     await syncCrm(page, server);

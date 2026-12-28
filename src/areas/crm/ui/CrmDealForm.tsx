@@ -9,9 +9,10 @@ import { useArea } from '../../../locales/useArea';
 import { worldAxisId } from '../domain/companyScope';
 import { MoneyInput } from '../../../components/ui/MoneyInput';
 import { monthOffset, stageTitle, stagesWithClosed } from './crmUi';
+import type { Lead } from '../model';
 
 /** Add a deal: customer or lead, amount and currency, close date, owner, stage and the company label. */
-export default function CrmDealForm({ leadId, onDone, canWrite }: { leadId?: string; onDone: () => void; canWrite: boolean }) {
+export default function CrmDealForm({ leadId, lead: handedLead, onDone, canWrite }: { leadId?: string; lead?: Lead; onDone: () => void; canWrite: boolean }) {
   const t = useArea(crmWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace()) as unknown as Record<string, unknown> | undefined;
   const uid = String(useAuthStore(s => s.user?.uid) || '');
@@ -23,10 +24,11 @@ export default function CrmDealForm({ leadId, onDone, canWrite }: { leadId?: str
   const stages = useMemo(() => stagesWithClosed(workspace).filter(stage => stage.id !== 'won' && stage.id !== 'lost'), [workspace]);
   const dimensions = useMemo(() => (Array.isArray(workspace?.dimensions) ? (workspace.dimensions as Array<Record<string, unknown>>) : []).filter(dim => typeof dim.id === 'string'), [workspace]);
   const world = worldAxisId(workspace);
-  const lead = leads.find(entry => entry.id === leadId);
+  const lead = handedLead ?? leads.find(entry => entry.id === leadId);
+  const leadChoices = handedLead && !leads.some(entry => entry.id === handedLead.id) ? [handedLead, ...leads] : leads;
   const currency = String(workspace?.currency || '').toUpperCase();
   const [form, setForm] = useState({
-    title: lead?.companyName || lead?.name || '', leadId: leadId || '', customerId: '',
+    title: lead?.companyName || lead?.name || '', leadId: lead?.id || leadId || '', customerId: '',
     amountCents: 0, currency, expectedCloseDate: `${monthOffset(1)}-28`, stage: stages[0]?.id || 'new', ownerUid: uid,
     labels: {} as Record<string, string>,
   });
@@ -75,7 +77,7 @@ export default function CrmDealForm({ leadId, onDone, canWrite }: { leadId?: str
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lead')}
             <select className="input-field text-sm" value={form.leadId} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, leadId: event.target.value }))}>
               <option value="">{t('selectLead')}</option>
-              {leads.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+              {leadChoices.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('customer')}

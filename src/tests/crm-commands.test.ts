@@ -6,6 +6,9 @@ import type { RequestUser } from '../server/auth/requestUser';
 import { crmDealCreateCommand, crmDealRemoveCommand, crmDealStageCommand, crmDealUpdateCommand } from '../areas/crm/commands/deals';
 import { crmDealEstimateCommand, crmDealInvoiceCommand } from '../areas/crm/commands/convert';
 import { crmLeadCreateCommand, crmLeadRemoveCommand, crmLeadUpdateCommand } from '../areas/crm/commands/leads';
+import { estimateConvertCommand } from '../server/commands/estimates';
+import { convertEstimateToInvoice } from '../lib/estimateConverter';
+import { orderPartInvoice, orderProgress, partLabel } from '../lib/salesOrders';
 import { crmStagesCommand, type CrmStagesResult } from '../areas/crm/commands/stages';
 import { crmRouter } from '../areas/crm/server/crmRoutes';
 import { MemoryDb, fakeRequest, owner, runnerDependencies, seedBooks, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
@@ -178,7 +181,7 @@ test('deal to estimate and invoice: one customer and one draft per kind; second 
   assert.deepEqual(db.entries('estimates').map(row => row.id), [estimate.estimateId]);
   assert.equal(db.read(`invoices/${invoice.invoiceId}`)?.amountCents, 250000);
   assert.equal(db.read(`invoices/${invoice.invoiceId}`)?.status, 'draft');
-  assert.equal(db.read(`estimates/${estimate.estimateId}`)?.status, 'draft');
+  assert.equal(db.read(`estimates/${estimate.estimateId}`)?.status, 'converted');
   refused(await run(db, crmDealInvoiceCommand, { dealId }), 404, 'NOT_FOUND', 'a removed deal cannot convert');
 });
 
@@ -318,6 +321,151 @@ test('tax number finds an existing customer with the same name; phone, short num
   const chosen = ok(await run(db, crmDealInvoiceCommand, { dealId: phoneDeal.deal.id, customerId: 'phoneco' }), 'choose on phone match');
   assert.equal(chosen.customerId, 'phoneco');
   assert.equal(chosen.customerName, 'Phone Co');
+});
+
+function wholeInvoiceFor(db: MemoryDb, estimateId: string, number = 'INV-1001') {
+  const est = db.read(`estimates/${estimateId}`)!;
+  const { id: _id, uid: _uid, workspaceId: _ws, ...draft } = convertEstimateToInvoice(est as never);
+  return {
+    ...draft,
+    id: `invoice-${number.toLowerCase()}`,
+    uid: owner.uid,
+    workspaceId,
+    createdAt: '2026-12-28T10:00:00.000Z',
+    number,
+    currency: String(est.currency || 'USD'),
+    metadata: { convertedFromEstimateId: est.id, convertedFromEstimateNumber: est.number },
+  };
+}
+
+async function convertEstimate(db: MemoryDb, estimateId: string, invoice: Record<string, unknown>, extra: Record<string, unknown> = {}) {
+  const input = { id: estimateId, invoice, postingDay: '2026-12-28', ...extra };
+  return runRegisteredCommand(fakeRequest(owner, { workspaceId, input }), { definition: estimateConvertCommand, workspaceId, input }, runnerDependencies(db));
+}
+
+test('deal invoice after the estimate screen converted it returns and links that invoice, never a second draft', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const lead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Dana Levi', companyName: 'Northwind Ltd', email: 'dana@example.test' } }), 'lead');
+  const created = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Office refit', leadId: lead.lead.id, expectedAmountCents: 250000, expectedCloseDate: '2027-01-31', labels: {} } }), 'deal');
+  const estimate = ok(await run(db, crmDealEstimateCommand, { dealId: created.deal.id }), 'estimate');
+  const estimateId = String(estimate.estimateId);
+  const converted = await convertEstimate(db, estimateId, wholeInvoiceFor(db, estimateId));
+  assert.equal(converted.ok, true, JSON.stringify(converted));
+  const firstInvoiceId = (converted as { data: { invoiceId: string } }).data.invoiceId;
+  assert.equal(db.entries('invoices').length, 1);
+  assert.equal(db.read(`estimates/${estimateId}`)?.status, 'converted');
+
+  const answer = ok(await run(db, crmDealInvoiceCommand, { dealId: created.deal.id }), 'deal invoice');
+  assert.equal(answer.created, false, 'no second invoice');
+  assert.equal(answer.invoiceId, firstInvoiceId);
+  assert.equal(db.entries('invoices').length, 1, 'one draft only');
+  assert.deepEqual(db.read(`deals/${created.deal.id}`)?.invoiceIds, [firstInvoiceId], 'the deal links the invoice made on the estimate screen');
+  const again = ok(await run(db, crmDealInvoiceCommand, { dealId: created.deal.id }), 'press again');
+  assert.equal(again.created, false);
+  assert.equal(again.invoiceId, firstInvoiceId);
+  assert.equal(db.entries('invoices').length, 1);
+});
+
+test('deal invoice first makes the invoice from the living estimate through shared conversion, so it becomes converted', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const workspace = db.read(`workspaces/${workspaceId}`) || {};
+  const dims = Array.isArray(workspace.dimensions) ? workspace.dimensions as Array<{ id: string; isWorld?: boolean }> : [];
+  const axis = dims.find(dim => !dim.isWorld)?.id;
+  if (axis) {
+    db.seed(`dimensionNodes/n1`, { id: 'n1', workspaceId, dimensionId: axis, description: 'Alpha', status: 'active' });
+    db.seed(`dimensionNodes/n2`, { id: 'n2', workspaceId, dimensionId: axis, description: 'Beta', status: 'active' });
+  }
+  const labels = axis ? { [axis]: 'n1' } : {};
+  const lead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Dana Levi', companyName: 'Northwind Ltd', email: 'dana@example.test' } }), 'lead');
+  const created = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Office refit', leadId: lead.lead.id, expectedAmountCents: 250000, expectedCloseDate: '2027-01-31', labels } }), 'deal');
+  const estimate = ok(await run(db, crmDealEstimateCommand, { dealId: created.deal.id }), 'estimate');
+  const estimateId = String(estimate.estimateId);
+  const beforeEstimate = db.read(`estimates/${estimateId}`)!;
+  db.seed(`estimates/${estimateId}`, { ...beforeEstimate, amountCents: 180000, lines: [{ description: 'What the customer saw', quantity: 2, unitPriceCents: 90000, amountCents: 180000, ...(axis ? { dimensions: labels } : {}) }] });
+
+  const invoice = ok(await run(db, crmDealInvoiceCommand, { dealId: created.deal.id }), 'deal invoice');
+  assert.equal(invoice.created, true);
+  assert.equal(invoice.number, db.read(`invoices/${invoice.invoiceId}`)?.number);
+  const doc = db.read(`invoices/${invoice.invoiceId}`)!;
+  const docItems = doc.items as Array<Record<string, unknown>>;
+  assert.equal(doc.amountCents, 180000, 'the invoice uses the estimate lines and total, not the expected amount');
+  assert.equal(docItems[0]?.description, 'What the customer saw');
+  assert.deepEqual(docItems[0]?.dimensions, axis ? labels : undefined);
+  assert.equal((doc.metadata as Record<string, unknown>).convertedFromEstimateId, estimateId);
+  assert.equal((doc.metadata as Record<string, unknown>).crmDealId, created.deal.id);
+  const storedEstimate = db.read(`estimates/${estimateId}`)!;
+  assert.equal(storedEstimate.status, 'converted');
+  assert.equal(storedEstimate.convertedInvoiceId, invoice.invoiceId);
+  assert.deepEqual(db.read(`deals/${created.deal.id}`)?.invoiceIds, [invoice.invoiceId]);
+  const again = ok(await run(db, crmDealInvoiceCommand, { dealId: created.deal.id }), 'press again');
+  assert.equal(again.created, false);
+  assert.equal(again.invoiceId, invoice.invoiceId);
+  assert.equal(db.entries('invoices').length, 1);
+  // The estimate screen now gets the same invoice back and cannot bill it again.
+  const screen = await convertEstimate(db, estimateId, wholeInvoiceFor(db, estimateId, 'INV-1002'));
+  assert.equal(screen.ok, true, JSON.stringify(screen));
+  const screenData = (screen as { data: { created: boolean; invoiceId: string } }).data;
+  assert.equal(screenData.created, false);
+  assert.equal(screenData.invoiceId, invoice.invoiceId);
+  assert.equal(db.entries('invoices').length, 1);
+});
+
+test('deal invoice returns and links a part of an order billed on another screen', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const lead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Dana Levi', companyName: 'Northwind Ltd', email: 'dana@example.test' } }), 'lead');
+  const created = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Chair order', leadId: lead.lead.id, expectedAmountCents: 100000, expectedCloseDate: '2027-01-31', labels: {} } }), 'deal');
+  const estimate = ok(await run(db, crmDealEstimateCommand, { dealId: created.deal.id }), 'estimate');
+  const estimateId = String(estimate.estimateId);
+  const estimateDoc = db.read(`estimates/${estimateId}`)!;
+  db.seed(`estimates/${estimateId}`, { ...estimateDoc, status: 'accepted', orderedAt: '2026-12-20T10:00:00.000Z', orderedBy: owner.uid, amountCents: 100000, lines: [{ description: 'Chairs', quantity: 2, unitPriceCents: 50000, amountCents: 100000 }] });
+  const order = db.read(`estimates/${estimateId}`)!;
+  const part = { mode: 'amount' as const, cents: 40000 };
+  const draft = orderPartInvoice(order as never, orderProgress(order as never, []), 40000, partLabel(part, order as never, orderProgress(order as never, [])), part);
+  const partInvoice = {
+    ...draft,
+    id: 'inv-part-1',
+    uid: owner.uid,
+    workspaceId,
+    number: 'INV-P1',
+    status: 'draft',
+    currency: 'USD',
+    metadata: draft.metadata,
+  };
+  const billed = await convertEstimate(db, estimateId, partInvoice, { partCents: 40000 });
+  assert.equal(billed.ok, true, JSON.stringify(billed));
+  assert.equal(db.entries('invoices').length, 1);
+
+  const answer = ok(await run(db, crmDealInvoiceCommand, { dealId: created.deal.id }), 'deal invoice');
+  assert.equal(answer.created, false, 'no second invoice for the same order');
+  assert.equal(answer.invoiceId, 'inv-part-1');
+  assert.equal(db.entries('invoices').length, 1);
+  assert.deepEqual(db.read(`deals/${created.deal.id}`)?.invoiceIds, ['inv-part-1']);
+  const storedEstimate = db.read(`estimates/${estimateId}`)!;
+  assert.equal(storedEstimate.status, 'accepted', 'a part does not convert the whole order');
+});
+
+test('a voided invoice made from the estimate is replaced once; the estimate stays converted and links the replacement', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const lead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Dana Levi', companyName: 'Northwind Ltd', email: 'dana@example.test' } }), 'lead');
+  const created = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Retainer', leadId: lead.lead.id, expectedAmountCents: 100000, expectedCloseDate: '2027-01-31', labels: {} } }), 'deal');
+  const estimate = ok(await run(db, crmDealEstimateCommand, { dealId: created.deal.id }), 'estimate');
+  const estimateId = String(estimate.estimateId);
+  const first = ok(await run(db, crmDealInvoiceCommand, { dealId: created.deal.id }), 'first invoice');
+  db.seed(`invoices/${first.invoiceId}`, { ...db.read(`invoices/${first.invoiceId}`), status: 'void' });
+  const second = ok(await run(db, crmDealInvoiceCommand, { dealId: created.deal.id }), 'replacement invoice');
+  assert.equal(second.created, true, 'a void invoice is not alive');
+  assert.notEqual(second.invoiceId, first.invoiceId);
+  assert.equal(db.read(`estimates/${estimateId}`)?.status, 'converted');
+  assert.equal(db.read(`estimates/${estimateId}`)?.convertedInvoiceId, second.invoiceId);
+  assert.deepEqual(db.read(`deals/${created.deal.id}`)?.invoiceIds, [first.invoiceId, second.invoiceId]);
+  const again = ok(await run(db, crmDealInvoiceCommand, { dealId: created.deal.id }), 'press again');
+  assert.equal(again.created, false);
+  assert.equal(again.invoiceId, second.invoiceId);
+  assert.equal(db.entries('invoices').length, 2, 'never a third invoice');
 });
 
 test('previews use shared money format in USD, JPY and KWD and show names instead of ids', async () => {

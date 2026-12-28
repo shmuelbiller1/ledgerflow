@@ -12,6 +12,7 @@ export interface PaidInvoiceLike {
   amountCents?: number;
   amountPaidCents?: number;
   deletedAt?: unknown;
+  metadata?: { convertedFromEstimateId?: unknown } & Record<string, unknown>;
 }
 
 /** A linked invoice still counts only while it is open or paid and not deleted. */
@@ -35,12 +36,16 @@ export function paidSummary(invoices: PaidInvoiceLike[]): { invoices: PaidInvoic
 
 export interface PaidReading { paid: boolean; byCurrency: Record<string, { invoicedCents: number; paidCents: number }> }
 
-/** "Paid" is read from the linked invoices only; nothing writes a paid flag onto a deal. */
-export function paidReading(deal: Pick<{ invoiceIds?: string[] }, 'invoiceIds'>, invoices: PaidInvoiceLike[]): PaidReading {
+/** "Paid" is read from invoices linked to the deal or made from its estimates; nothing writes a paid flag onto a deal. */
+export function paidReading(deal: Pick<{ invoiceIds?: string[]; estimateIds?: string[] }, 'invoiceIds' | 'estimateIds'>, invoices: PaidInvoiceLike[]): PaidReading {
   const byCurrency: Record<string, { invoicedCents: number; paidCents: number }> = {};
   const linked = new Set(deal.invoiceIds ?? []);
+  const estimates = new Set((deal.estimateIds ?? []).map(String));
   for (const invoice of invoices) {
-    if (!invoice.id || !linked.has(String(invoice.id)) || !isLivePaidInvoice(invoice)) continue;
+    if (!isLivePaidInvoice(invoice)) continue;
+    const fromEstimate = String(invoice.metadata?.convertedFromEstimateId ?? '');
+    const counts = (Boolean(invoice.id) && linked.has(String(invoice.id))) || (fromEstimate !== '' && estimates.has(fromEstimate));
+    if (!counts) continue;
     const currency = String(invoice.currency || '').toUpperCase();
     if (!currency) continue;
     const amount = Number(invoice.amountCents) || 0;

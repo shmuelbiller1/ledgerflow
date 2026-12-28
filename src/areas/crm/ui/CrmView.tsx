@@ -31,7 +31,7 @@ type Tab = 'board' | 'list' | 'today' | 'forecast';
 function recentCutoffDay(): string {
   return new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
 }
-type Panel = { kind: 'deal'; id: string } | { kind: 'lead'; id: string } | { kind: 'newLead' } | { kind: 'newDeal'; leadId?: string } | null;
+type Panel = { kind: 'deal'; id: string } | { kind: 'lead'; id: string } | { kind: 'newLead' } | { kind: 'newDeal'; leadId?: string; lead?: Lead } | null;
 
 /**
  * CRM page (docs/design/CRM.md §5): Board, List, Today and Forecast; the deal page and lead form
@@ -118,9 +118,9 @@ export default function CrmView() {
   };
 
   if (panel?.kind === 'deal') return <DealPage dealId={panel.id} onBack={back} canWrite={canWrite} />;
-  if (panel?.kind === 'newLead') return <CrmLeadForm onDone={back} onMakeDeal={leadId => setPanel({ kind: 'newDeal', leadId })} canWrite={canWrite} />;
-  if (panel?.kind === 'lead') return <CrmLeadForm leadId={panel.id} onDone={back} onMakeDeal={leadId => setPanel({ kind: 'newDeal', leadId })} canWrite={canWrite} />;
-  if (panel?.kind === 'newDeal') return <CrmDealForm leadId={panel.leadId} onDone={back} canWrite={canWrite} />;
+  if (panel?.kind === 'newLead') return <CrmLeadForm onDone={back} onMakeDeal={lead => setPanel({ kind: 'newDeal', lead })} canWrite={canWrite} />;
+  if (panel?.kind === 'lead') return <CrmLeadForm leadId={panel.id} onDone={back} onMakeDeal={lead => setPanel({ kind: 'newDeal', lead })} canWrite={canWrite} />;
+  if (panel?.kind === 'newDeal') return <CrmDealForm leadId={panel.lead?.id ?? panel.leadId} lead={panel.lead} onDone={back} canWrite={canWrite} />;
 
   const leadById = new Map(leads.map(lead => [lead.id, lead]));
 

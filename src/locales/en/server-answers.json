@@ -214,6 +214,7 @@
   "estimates.orderAlreadyCentsInvoicedBillWhat": "This order already has {invoicedCents} of {totalCents} cents invoiced; bill what is left as a part instead of converting the whole thing",
   "estimates.orderAlreadyInvoicedBillWhatAmount": "This order already has {currency} of {currency2} invoiced; bill what is left as a part instead of converting the whole thing",
   "estimates.quoteAlreadyInvoiceNamesOpenInvoice": "This quote already has an invoice that names it; open that invoice instead of making a second one",
+  "estimates.alreadyConvertedOpenInvoice": "The estimate was already converted; open its invoice instead",
   "estimates.invoiceCreatePreparedSendConversionAgain": "The invoice to create was not prepared; send the conversion again",
   "estimates.quoteWorkspace": "Quote not in this workspace",
   "estimates.acceptedOrdersDropShip": "Only accepted orders drop-ship",

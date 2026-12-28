@@ -52,6 +52,25 @@ describe('AI #3 CRM on PostgreSQL', { skip: !process.env.LF_TEST_DATABASE_URL &&
     assert.equal(storedLead?.convertedCustomerId, a.customerId);
   });
 
+  test('two people at once make one invoice from the deal estimate and convert it once', async () => {
+    const lead = await c.run('crm.leadcreate', { lead: { name: 'Eli Cohen', companyName: 'Estimate Concurrent Ltd', email: 'estimate-concurrent@example.test', taxNumber: 'IL-777-002' } });
+    const deal = await c.run('crm.dealcreate', { deal: { title: 'Estimate invoice only', leadId: lead.lead.id, expectedAmountCents: 120000, expectedCloseDate: '2027-01-31', labels: {} } });
+    const estimate = await c.run('crm.dealestimate', { dealId: deal.deal.id });
+    const invoicesBefore = (await c.rows('invoices')).length;
+    const [a, b] = await Promise.all([
+      c.run('crm.dealinvoice', { dealId: deal.deal.id }),
+      c.run('crm.dealinvoice', { dealId: deal.deal.id }),
+    ]);
+    assert.equal([a.created, b.created].filter(Boolean).length, 1, 'exactly one caller made the invoice');
+    assert.equal(a.invoiceId, b.invoiceId, 'both callers get the same invoice');
+    assert.equal((await c.rows('invoices')).length, invoicesBefore + 1, 'one invoice row');
+    const storedEstimate = (await c.rows('estimates')).find(row => row.id === estimate.estimateId);
+    assert.equal(storedEstimate?.status, 'converted');
+    assert.equal(storedEstimate?.convertedInvoiceId, a.invoiceId);
+    const storedDeal = (await c.rows('deals')).find(row => row.id === deal.deal.id);
+    assert.deepEqual(storedDeal?.invoiceIds, [a.invoiceId]);
+  });
+
   test('merging customers moves deals and converted leads; a referenced customer cannot be deleted', async () => {
     const keep = await c.run('customer.create', { customer: { name: 'Acme Ltd', email: 'shared@example.test', taxNumber: 'IL-100' } });
     const dup = await c.run('customer.create', { customer: { name: 'Acme Holdings', email: 'shared@example.test' } });

@@ -154,3 +154,13 @@ test('paid excludes voided, cancelled and deleted invoices; paidSummary uses the
   assert.equal(summary.paidCents, 250200);
   assert.equal(isLivePaidInvoice({ id: 'cancelled', status: 'cancelled' }), false);
 });
+
+test('paid reads invoices made from the deal estimates even when the deal does not link them yet', () => {
+  const paidInvoice = { id: 'from-estimate', currency: 'USD', amountCents: 10000, amountPaidCents: 10000, status: 'paid', metadata: { convertedFromEstimateId: 'est-1' } };
+  const otherInvoice = { id: 'other', currency: 'USD', amountCents: 10000, amountPaidCents: 10000, status: 'paid', metadata: { convertedFromEstimateId: 'est-2' } };
+  const reading = paidReading({ invoiceIds: [], estimateIds: ['est-1'] }, [paidInvoice, otherInvoice]);
+  assert.equal(reading.paid, true);
+  assert.deepEqual(reading.byCurrency.USD, { invoicedCents: 10000, paidCents: 10000 });
+  const open = { ...paidInvoice, status: 'open', amountPaidCents: 0 };
+  assert.equal(paidReading({ invoiceIds: [], estimateIds: ['est-1'] }, [open]).paid, false);
+});

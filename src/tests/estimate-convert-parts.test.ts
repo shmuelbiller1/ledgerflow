@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import type { Estimate } from '../types';
-import { orderPartInvoice, orderProgress } from '../lib/salesOrders';
+import { nonStockPartLinesProblem, orderPartInvoice, orderProgress, remainingOrderQuantityProblem } from '../lib/salesOrders';
 import { buildWholeInvoice, captureOutbox, quote, runConvert, seedAcceptedOrder, seedBooks, SerialDb, type Row } from './helpers/estimateConvertTestUtils';
 import { MemoryDb, owner, workspaceId } from './helpers/commandTestUtils';
 
@@ -406,4 +406,24 @@ test('a milestone that is missing, not the part named, or sent without a part is
 
   assert.equal(db.entries('invoices').length, 0, 'none of the refused milestone requests made an invoice');
   assert.equal((db.read('estimates/est_1')!.milestones as Array<{ id: string; invoicedAt?: string }>).filter(m => m.invoicedAt).length, 0);
+});
+
+test('parts by amount and by quantity keep the deal labels, and the line checks refuse changed labels', () => {
+  const labels = { section: 'north', location: 'tel-aviv' };
+  const amountOrder = quote({ lines: [{ description: 'Consulting', quantity: 2, unitPriceCents: 50_000, amountCents: 100_000, dimensions: labels }] });
+  const amountProgress = orderProgress(amountOrder as unknown as Estimate, []);
+  const amountDraft = orderPartInvoice(amountOrder as unknown as Estimate, amountProgress, 40_000, 'part of order', { mode: 'amount', cents: 40_000 });
+  assert.deepEqual(amountDraft.items?.[0]?.dimensions, labels);
+  assert.equal(nonStockPartLinesProblem(amountOrder as unknown as Estimate, amountDraft.items, amountProgress, 40_000), null);
+  const changed = (amountDraft.items || []).map(item => ({ ...item, dimensions: { section: 'south', location: 'tel-aviv' } }));
+  assert.match(String(nonStockPartLinesProblem(amountOrder as unknown as Estimate, changed, amountProgress, 40_000)), /not the order/);
+
+  const quantityOrder = quote({ lines: [{ itemId: 'item-chair', description: 'Chairs', quantity: 5, unitPriceCents: 50_000, amountCents: 250_000, dimensions: labels }] });
+  const quantityProgress = orderProgress(quantityOrder as unknown as Estimate, []);
+  const part = { mode: 'quantities' as const, quantities: [2] };
+  const quantityDraft = orderPartInvoice(quantityOrder as unknown as Estimate, quantityProgress, 100_000, 'part 1 of order', part);
+  assert.deepEqual(quantityDraft.items?.[0]?.dimensions, labels);
+  assert.equal(remainingOrderQuantityProblem(quantityOrder as unknown as Estimate, quantityDraft.items, quantityProgress, 100_000), null);
+  const changedQuantity = (quantityDraft.items || []).map(item => ({ ...item, dimensions: { section: 'south', location: 'tel-aviv' } }));
+  assert.equal(remainingOrderQuantityProblem(quantityOrder as unknown as Estimate, changedQuantity, quantityProgress, 100_000)?.code, 'CONFLICT');
 });

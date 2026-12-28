@@ -11,7 +11,9 @@
 import type { CommandContext } from '../../../server/commands/types';
 import type { Transaction } from '../../../server/db/firestore';
 import { customerCreateCommand } from '../../../server/commands/customers';
-import { estimateSaveCommand } from '../../../server/commands/estimates';
+import { estimateSaveCommand, estimateConvertCommand } from '../../../server/commands/estimates';
+import { convertEstimateToInvoice } from '../../../lib/estimateConverter';
+import type { Estimate } from '../../../types';
 import { invoiceCreateCommand, invoiceCreateInput } from '../../../server/commands/documents';
 import { planNumbersInTransaction } from '../../../server/services/numberingService';
 import { todayIn } from '../../../server/services/postingContextLoader';
@@ -156,12 +158,119 @@ function oneDraftLine(deal: Deal): Array<{ description: string; quantity: number
   return [{ description: deal.title.slice(0, 200), quantity: 1, rateCents: deal.expectedAmountCents, amountCents: deal.expectedAmountCents }];
 }
 
+function appendIds(existing: string[] | undefined, ids: string[]): string[] {
+  const out = [...(existing ?? [])];
+  for (const id of ids) if (id && !out.includes(id)) out.push(id);
+  return out;
+}
+
+/** A living estimate can still become an invoice; void, declined and expired quotes cannot. */
+function liveEstimate(data: Record<string, unknown> | undefined): boolean {
+  if (!liveDocument(data)) return false;
+  const status = String(data?.status || '').toLowerCase();
+  if (status === 'declined') return false;
+  if (status === 'expired' && !data?.orderedAt) return false;
+  return true;
+}
+
+interface LivingEstimate { id: string; data: Record<string, unknown> }
+
+async function livingEstimatesOf(ctx: CommandContext, tx: Transaction, deal: Deal): Promise<LivingEstimate[]> {
+  const out: LivingEstimate[] = [];
+  for (const estimateId of deal.estimateIds ?? []) {
+    if (!estimateId) continue;
+    const snapshot = await tx.get(ctx.db.collection('estimates').doc(estimateId));
+    const data = snapshot.data() as Record<string, unknown> | undefined;
+    if (!snapshot.exists || !data || data.workspaceId !== ctx.workspaceId || !liveEstimate(data)) continue;
+    out.push({ id: estimateId, data });
+  }
+  return out;
+}
+
+async function liveInvoicesNamingEstimates(
+  ctx: CommandContext, tx: Transaction, estimateIds: string[], preferredId?: string,
+): Promise<Array<Record<string, unknown> & { id: string }>> {
+  const estimates = new Set(estimateIds);
+  if (estimates.size === 0) return [];
+  const snapshot = await tx.get(ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId));
+  const live: Array<Record<string, unknown> & { id: string }> = snapshot.docs.flatMap((doc): Array<Record<string, unknown> & { id: string }> => {
+    const data = doc.data() as Record<string, unknown> | undefined;
+    if (!data || !liveDocument(data)) return [];
+    const from = String((data.metadata as Record<string, unknown> | undefined)?.convertedFromEstimateId || '');
+    if (!estimates.has(from)) return [];
+    return [{ ...data, id: doc.id }];
+  }).sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))
+    || String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+    || String(a.id).localeCompare(String(b.id)));
+  if (preferredId) {
+    const preferred = live.find(invoice => invoice.id === preferredId);
+    if (preferred) return [preferred, ...live.filter(invoice => invoice.id !== preferredId)];
+  }
+  return live;
+}
+
+async function liveInvoicesForLivingEstimates(
+  ctx: CommandContext, tx: Transaction, living: LivingEstimate[],
+): Promise<Array<Record<string, unknown> & { id: string }>> {
+  const preferred = living.map(estimate => String(estimate.data.convertedInvoiceId || '')).find(Boolean);
+  const named = await liveInvoicesNamingEstimates(ctx, tx, living.map(estimate => estimate.id), preferred);
+  for (const estimate of living) {
+    const convertedId = String(estimate.data.convertedInvoiceId || '');
+    if (!convertedId || named.some(invoice => invoice.id === convertedId)) continue;
+    const snapshot = await tx.get(ctx.db.collection('invoices').doc(convertedId));
+    const invoice = snapshot.data() as Record<string, unknown> | undefined;
+    if (snapshot.exists && invoice && invoice.workspaceId === ctx.workspaceId && liveDocument(invoice)) {
+      named.unshift({ ...invoice, id: convertedId });
+    }
+  }
+  return named;
+}
+
+function estimateInvoiceResult(
+  deal: Deal, invoice: Record<string, unknown> & { id: string }, created: boolean, fallbackCustomerName?: string,
+): ConvertResult {
+  return {
+    dealId: deal.id,
+    customerId: String(invoice.customerId || deal.customerId || ''),
+    customerName: String(invoice.customerName || fallbackCustomerName || deal.title || ''),
+    customerCreated: false,
+    invoiceId: invoice.id,
+    number: String(invoice.number || invoice.id),
+    created,
+  };
+}
+
+async function linkInvoicesToDeal(
+  ctx: CommandContext, tx: Transaction, deal: Deal, lead: Lead | undefined, invoiceIds: string[],
+  now: string, customerId?: string,
+): Promise<void> {
+  const patch: Record<string, unknown> = {
+    invoiceIds: appendIds(deal.invoiceIds, invoiceIds),
+    updatedAt: now,
+  };
+  if (!deal.customerId && customerId) patch.customerId = customerId;
+  tx.update(ctx.db.collection('deals').doc(deal.id), patch);
+  if (lead && !lead.convertedCustomerId && customerId) {
+    tx.update(ctx.db.collection('leads').doc(lead.id), { convertedCustomerId: customerId, updatedAt: now });
+  }
+}
+
 export async function convertDealToDocument(ctx: CommandContext, tx: Transaction, kind: ConvertKind, dealId: string, chosenCustomerId: string | undefined): Promise<ConvertResult> {
   const workspace = await workspaceOf(ctx, tx);
   const deal = await scopedDeal(ctx, tx, dealId, dealScope(workspace));
   const linkedIds = kind === 'estimate' ? deal.estimateIds ?? [] : deal.invoiceIds ?? [];
   const alive = await findLiveLinked(ctx, tx, kind, linkedIds);
   if (alive) {
+    if (kind === 'invoice') {
+      const living = await livingEstimatesOf(ctx, tx, deal);
+      if (living.length > 0) {
+        const named = await liveInvoicesForLivingEstimates(ctx, tx, living);
+        const missing = named.map(invoice => invoice.id).filter(id => !(deal.invoiceIds ?? []).includes(id));
+        if (missing.length > 0) {
+          tx.update(ctx.db.collection('deals').doc(deal.id), { invoiceIds: appendIds(deal.invoiceIds, missing), updatedAt: new Date().toISOString() });
+        }
+      }
+    }
     return {
       dealId: deal.id,
       customerId: String(deal.customerId || alive.customerId || ''),
@@ -182,6 +291,98 @@ export async function convertDealToDocument(ctx: CommandContext, tx: Transaction
   );
   const hasDimensions = Object.keys(dimensions).length > 0;
   const metadata = { crmDealId: deal.id, crmDealTitle: deal.title, ...(hasDimensions ? { crmLabels: dimensions } : {}) };
+
+  // "Make invoice" first reads the deal's living estimates: an estimate already invoiced (whole or
+  // in parts) hands back its invoice; a living estimate not converted is converted through the
+  // shared conversion so it becomes converted and cannot be billed again. Only a deal with no
+  // living estimate falls back to its expected amount.
+  if (kind === 'invoice') {
+    const living = await livingEstimatesOf(ctx, tx, deal);
+    if (living.length > 0) {
+      const named = await liveInvoicesForLivingEstimates(ctx, tx, living);
+      if (named.length > 0) {
+        const chosen = named[0];
+        await linkInvoicesToDeal(ctx, tx, deal, lead, named.map(invoice => invoice.id), now, String(chosen.customerId || ''));
+        return estimateInvoiceResult(deal, chosen, false);
+      }
+      const target = living.find(estimate => String(estimate.data.status || '').toLowerCase() !== 'converted' && !estimate.data.convertedInvoiceId) ?? living[0];
+      const estData = target.data;
+      const estId = target.id;
+      const convertedAlready = String(estData.status || '').toLowerCase() === 'converted' || Boolean(estData.convertedInvoiceId);
+      const numberPlan = await planNumbersInTransaction(ctx.db, tx, ctx.workspaceId, 'invoice', 1, date);
+      const number = numberPlan.numbers[0];
+      const invoiceId = ctx.db.collection('invoices').doc().id;
+      const prepareCtx = (({ prepared: _prepared, afterCommit: _afterCommit, ...rest }) => rest)(ctx) as Omit<CommandContext, 'prepared' | 'afterCommit'>;
+      const draft = convertEstimateToInvoice({ ...(estData as unknown as Estimate), id: estId });
+      const { id: _draftId, uid: _draftUid, workspaceId: _draftWorkspace, ...draftRest } = draft;
+      void _draftId; void _draftUid; void _draftWorkspace;
+      const currency = String(estData.currency || workspace.currency || deal.currency || '');
+      const conversionInvoice = {
+        ...draftRest,
+        id: invoiceId,
+        number,
+        customerId: String(estData.customerId || ''),
+        customerName: String(estData.customerName || deal.title || ''),
+        date,
+        dueDate: addDaysYMD(date, 30),
+        amountCents: Number(estData.amountCents) || 0,
+        amountPaidCents: 0,
+        status: 'draft',
+        currency,
+        items: draftRest.items,
+        metadata: {
+          ...metadata,
+          convertedFromEstimateId: estId,
+          convertedFromEstimateNumber: String(estData.number || estId),
+        },
+      };
+      const invoiceRaw = { invoice: conversionInvoice, postingDay: date };
+      let madeInvoiceId: string;
+      let madeNumber: string;
+      let created: boolean;
+      if (convertedAlready) {
+        // A converted estimate whose invoice is void/deleted can be replaced once, keeping the
+        // estimate converted and its link on the replacement invoice.
+        const parsedInvoice = invoiceCreateInput.parse(invoiceRaw);
+        const plan = await invoiceCreateCommand.prepare!(prepareCtx, parsedInvoice);
+        const made = await invoiceCreateCommand.handler({ ...ctx, prepared: plan }, tx, parsedInvoice) as { documentId: string; documentNumber: string };
+        numberPlan.commit(tx);
+        madeInvoiceId = String(made.documentId || invoiceId);
+        madeNumber = String(made.documentNumber || number);
+        tx.update(ctx.db.collection('estimates').doc(estId), { status: 'converted', convertedInvoiceId: madeInvoiceId, updatedAt: now });
+        created = true;
+      } else {
+        const conversionInput = estimateConvertCommand.input.parse({ id: estId, ...invoiceRaw });
+        const plan = await estimateConvertCommand.prepare!(prepareCtx, conversionInput);
+        if (!plan || !('plan' in plan)) {
+          const alreadyId = String((plan as { convertedInvoiceId?: string } | undefined)?.convertedInvoiceId || '');
+          const snapshot = alreadyId ? await tx.get(ctx.db.collection('invoices').doc(alreadyId)) : undefined;
+          const already = snapshot?.data() as Record<string, unknown> | undefined;
+          if (snapshot?.exists && already && already.workspaceId === ctx.workspaceId && liveDocument(already)) {
+            await linkInvoicesToDeal(ctx, tx, deal, lead, [alreadyId], now, String(already.customerId || ''));
+            return estimateInvoiceResult(deal, { ...already, id: alreadyId }, false, String(estData.customerName || ''));
+          }
+          refuse('The estimate was already converted; open its invoice instead.', 409, 'CONFLICT');
+        }
+        const converted = await estimateConvertCommand.handler({ ...ctx, prepared: plan }, tx, conversionInput);
+        if (converted.created) numberPlan.commit(tx);
+        madeInvoiceId = String(converted.invoiceId);
+        madeNumber = String(converted.invoiceNumber || madeInvoiceId);
+        created = Boolean(converted.created);
+      }
+      await linkInvoicesToDeal(ctx, tx, deal, lead, [madeInvoiceId], now, String(estData.customerId || ''));
+      return {
+        dealId: deal.id,
+        customerId: String(deal.customerId || estData.customerId || ''),
+        customerName: String(estData.customerName || deal.title || ''),
+        customerCreated: false,
+        invoiceId: madeInvoiceId,
+        number: madeNumber,
+        created,
+      };
+    }
+  }
+
   // All transaction reads happen before the first write: the customer lookup, the number plan, the invoice plan.
   const customerPlan = await planCustomer(ctx, tx, workspace, deal, lead, chosenCustomerId);
   const numberPlan = await planNumbersInTransaction(ctx.db, tx, ctx.workspaceId, kind, 1, date);

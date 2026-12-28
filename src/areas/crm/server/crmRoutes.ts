@@ -111,23 +111,28 @@ crmRouter.get('/deals/:dealId', async (req, res) => {
       ? visibleDeals([{ ...dealData, id: dealId } as unknown as Deal], scope)[0]
       : undefined;
     if (!deal) return res.status(404).json({ status: 'error', message: 'That deal is not in this workspace.', code: 'NOT_FOUND' });
-    const linkedIds = [...(deal.estimateIds ?? []), ...(deal.invoiceIds ?? [])];
-    const historyIds = [...new Set([deal.id, ...linkedIds])];
-    const [leadRows, linkedEstimates, linkedInvoices, taskRows, history, people] = await Promise.all([
+    const [leadRows, linkedEstimates, allInvoices, taskRows, people] = await Promise.all([
       deal.leadId ? rowsByIds('leads', workspaceId, [deal.leadId]) : Promise.resolve([]),
       rowsByIds('estimates', workspaceId, deal.estimateIds ?? []),
-      rowsByIds('invoices', workspaceId, deal.invoiceIds ?? []),
+      rowsOf('invoices', workspaceId),
       // The deal's own task rows only: indexed by the record they point at.
       getDb().collection('documents').where('workspaceId', '==', workspaceId).where('kind', '==', 'task')
         .where('record.type', '==', 'deal').where('record.id', '==', deal.id).get()
         .then(snapshot => snapshot.docs.map(doc => ({ ...(doc.data() as Row), id: doc.id }))),
-      // The audit trail is searched by entity id rather than read whole.
-      getDb().collection('auditLogs').where('workspaceId', '==', workspaceId).where('entityId', 'in', historyIds).get()
-        .then((snapshot): Row[] => snapshot.docs.map(doc => ({ ...(doc.data() as Row), id: doc.id }))),
       peopleOf(workspace),
     ]);
+    // The deal reads the invoices linked to it and the invoices made from its estimates (whole or
+    // parts of an order), even when they were made on another screen.
+    const estimateIdSet = new Set((deal.estimateIds ?? []).map(String));
+    const linkedInvoices = allInvoices.filter(row => (deal.invoiceIds ?? []).includes(String(row.id))
+      || estimateIdSet.has(String((row.metadata as Row | undefined)?.convertedFromEstimateId || '')));
+    const linkedIds = [...(deal.estimateIds ?? []), ...(deal.invoiceIds ?? []), ...linkedInvoices.map(row => String(row.id))];
+    const historyIds = [...new Set([deal.id, ...linkedIds])];
+    // The audit trail is searched by entity id rather than read whole.
+    const history = await getDb().collection('auditLogs').where('workspaceId', '==', workspaceId).where('entityId', 'in', historyIds).get()
+      .then((snapshot): Row[] => snapshot.docs.map(doc => ({ ...(doc.data() as Row), id: doc.id })));
     const estimateOrder = new Map((deal.estimateIds ?? []).map((id, index) => [id, index]));
-    const invoiceOrder = new Map((deal.invoiceIds ?? []).map((id, index) => [id, index]));
+    const invoiceOrder = new Map([...(deal.invoiceIds ?? []), ...linkedInvoices.map(row => String(row.id))].map((id, index) => [id, index]));
     linkedEstimates.sort((a, b) => (estimateOrder.get(String(a.id)) ?? 0) - (estimateOrder.get(String(b.id)) ?? 0));
     linkedInvoices.sort((a, b) => (invoiceOrder.get(String(a.id)) ?? 0) - (invoiceOrder.get(String(b.id)) ?? 0));
     const sortedHistory = history

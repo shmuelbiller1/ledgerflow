@@ -15074,7 +15074,7 @@
       "kind": "command",
       "operation": "estimate.convert",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "405ce1fcb2ed34d30a90bffaa6a154ae137411da0cd2799404760476bb3f08b9",
+      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15101,7 +15101,7 @@
       "kind": "command",
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "405ce1fcb2ed34d30a90bffaa6a154ae137411da0cd2799404760476bb3f08b9",
+      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15128,7 +15128,7 @@
       "kind": "command",
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "405ce1fcb2ed34d30a90bffaa6a154ae137411da0cd2799404760476bb3f08b9",
+      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15155,7 +15155,7 @@
       "kind": "command",
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "405ce1fcb2ed34d30a90bffaa6a154ae137411da0cd2799404760476bb3f08b9",
+      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21652,7 +21652,7 @@
       "kind": "express-route",
       "source": "src/areas/crm/server/crmRoutes.ts",
       "operation": "crmRouter.get '/deals/:dealId'",
-      "fingerprint": "dc8f6161f6a578650be5045f375618986cf3ce56e866e4cdefa8525329c73a25",
+      "fingerprint": "b0d3c42956f23429ddfb1e1d8cee4c348f4c30279442025ad090eb1b69c211ea",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
