@@ -9,6 +9,7 @@ The goal and the launch steps: [issue #1514](https://github.com/shmuelbiller1/le
 
 **What comes first, everywhere:** (1) wrong money, security or lost data; (2) your open pull request; (3) company setup by an AI, labels first;
 (4) the screens calm and easy; (5) handing in files, then the daily round; (6) everything else.
+Connections follow [`docs/PLAN.md`](docs/PLAN.md) §24: nothing connects real customer data before the owner has chosen the provider.
 
 | Who | Now, in this order |
 |---|---|

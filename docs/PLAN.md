@@ -925,3 +925,30 @@ on paper, and which plans include it. Later, when customers ask: own kinds of re
 
 **Not now:** agents that change the program itself for one customer. For our own work a small helper would do: click on a part of the screen
 in the test version, and get its file and page for the person or agent who fixes it.
+
+## 24. Connections: the order and the way (AI #1's proposal, asked by the owner, 28 Dec)
+
+**The way**
+- Everything that comes in (a file from an AI, an email, a Drive folder, a bank line) goes into the **one** intake: the same document store, the same
+  duplicate check, the same review. One bill seen in three places is one expense.
+- A connection **reads** first. Sending, paying and filing stay with a person.
+- The program names its own abilities ("new papers", "bank lines"). The provider sits behind one adapter, so it can be changed.
+- **Choose the provider before the first real customer connects.** Sign-ins cannot be moved: changing later means every customer connects again.
+
+**The order**
+
+| Step | What | Needs from the owner |
+|---|---|---|
+| 1 | Company setup by an AI (`docs/prompts/SETUP-FILES-ROUND.md` part 1) | nothing |
+| 2 | Handing in files (part 2). From then on a customer's own AI can bring papers from whatever it is already connected to | nothing |
+| 3 | The email inbox (#1965), tried with test mail | the name and domain, for real mail |
+| 4 | A short trial: the same Gmail receipts job with Composio (built) and with Nango; compare what works, approval by Google, price and safety; keep one | a test mailbox and a key for each |
+| 5 | The daily round (part 3), with whatever is connected | nothing |
+| 6 | Real connections: Gmail, then Drive and Microsoft, then banks (Plaid) and Stripe | name and domain, provider approvals |
+| 7 | Calendar, Shopify and others, when customers ask | |
+
+**The test that shows it works** (fictional): five rental houses. A utility bill arrives by email, the same bill lies in Drive, the bank pays it. LedgerFlow
+records it once, on the right house and account, asks only what is unclear, and a second round goes on where the first stopped.
+
+Later, not now: saved jobs and alerts ("tell me when electricity goes up a lot"), and costs worked out for 10 to 10,000 customers.
+
