@@ -12,6 +12,7 @@ import type { FigureScope } from '../../lib/figureScope';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { figureScopeText } from './figureScopeText';
 import { openNewTabsIn } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
 import { FloFeedbackDialog } from './FloFeedbackDialog';
 import type { MemoryOffer } from '../../lib/floTurn';
 import type { PageRecipe } from '../../lib/ownPages';
@@ -148,23 +149,47 @@ function FloRecorded({ recorded }: Pick<FloRecordingReport, 'recorded'>) {
   </div>;
 }
 
-/** The empty chat: who the assistant is, how answers are marked, and questions to tap. */
-export function AssistantWelcome({ onPick, canDraft }: { onPick: (question: string) => void; canDraft: boolean }) {
+const PAGE_EXAMPLES: Array<{ tabs: string[]; examples: AssistantString[] }> = [
+  { tabs: ['sales', 'invoices', 'estimates', 'credit-notes', 'crm', 'payments', 'ar-aging'], examples: [
+    'Which invoices are overdue?', 'How many invoices are overdue?', 'Who owes me money?', 'What were my sales this month?',
+  ] },
+  { tabs: ['purchases', 'bills', 'purchase-orders', 'ap-aging'], examples: [
+    'Which bills are due this week?', 'Do I have any overdue bills?', 'How much do I owe my suppliers right now?', 'What were my total expenses this month?',
+  ] },
+  { tabs: ['banking', 'bank', 'cash', 'reconciliation', 'transactions', 'register', 'ledger', 'assets', 'loans', 'petty-cash'], examples: [
+    'What is my cash balance?', 'How much is in the bank account today?', 'Who owes me money?', 'Which bills are due this week?',
+  ] },
+  { tabs: ['reports', 'charts', 'forecaster', 'budgets', 'intelligence'], examples: [
+    'What is my profit so far this year?', 'What were my sales this month?', 'How much do customers owe in total?', 'Why is my profit lower than last month?',
+  ] },
+  { tabs: ['inventory'], examples: [
+    'What is my inventory worth?', 'What were my sales this month?', 'Which bills are due this week?', 'Who owes me money?',
+  ] },
+  { tabs: ['payroll', 'time', 'projects'], examples: [
+    'What were my total expenses this month?', 'What were my sales this month?', 'Who owes me money?', 'What should I do today?',
+  ] },
+  { tabs: ['dashboard', 'overview', 'inbox', 'tasks', 'practice', 'copilot', 'ask'], examples: [
+    'What were my sales this month?', 'What were my total expenses this month?', 'What is my cash balance?', 'Who owes me money?',
+  ] },
+];
+
+/** The empty chat: one calm box, with questions that fit the page the person is on. */
+export function AssistantWelcome({ onPick, compact = false }: { onPick: (question: string) => void; canDraft?: boolean; compact?: boolean }) {
   const t = useAssistantText();
-  const examples = ([
-    'What should I do today?',
-    'Who owes me money?',
-    'What is my cash balance?',
-    'Why is my profit lower than last month?',
-    ...(canDraft ? ['Create an invoice for Acme for 2 hours of consulting'] : ['Which bills are due this week?']),
-  ] as AssistantString[]).map(example => t(example));
-  return <div className="rounded-2xl border border-dashed border-[var(--line)] p-4 text-sm">
-    <p className="font-semibold text-[var(--text)]">{t("Hi, I'm Flo. Ask me about your books.")}</p>
-    <p className="mt-1 text-[var(--muted)]">{t('Every answer shows where it came from:')} <strong>{t('From your books')}</strong> {t('means calculated exactly with no AI;')} <strong>{t('AI answer')}</strong> {t('means an AI model wrote it, so check important figures.')}</p>
-    <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{t('Try asking')}</p>
-    <ul className="mt-2 flex flex-wrap gap-2">
+  const activeTab = useUIStore(s => s.activeTab);
+  const activeReportTab = useUIStore(s => s.activeReportTab);
+  const activeSettingsTab = useUIStore(s => s.activeSettingsTab);
+  const sub = activeTab === 'reports' ? activeReportTab : activeTab === 'settings' ? activeSettingsTab : '';
+  const pageExamples = PAGE_EXAMPLES.find(group => group.tabs.includes(activeTab) || group.tabs.includes(sub))?.examples
+    ?? ['What should I do today?', 'Who owes me money?', 'What is my cash balance?', 'Why is my profit lower than last month?'] as AssistantString[];
+  const examples = [...new Set(pageExamples)].map(example => t(example));
+  return <div className={`rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-sm ${compact ? 'p-4' : 'p-5 text-sm'}`}>
+    <h2 className={`font-semibold leading-tight text-[var(--text)] ${compact ? 'text-xl sm:text-2xl' : 'text-2xl'}`}>{t('Ask anything about your books')}</h2>
+    <p className={`mt-2 text-[var(--muted)] ${compact ? 'text-xs' : ''}`}>{t('Every answer shows where it came from:')} <strong>{t('From your books')}</strong> {t('means calculated exactly with no AI;')} <strong>{t('AI answer')}</strong> {t('means an AI model wrote it, so check important figures.')}</p>
+    <p className={`${compact ? 'mt-3' : 'mt-4'} text-xs font-semibold uppercase tracking-wide text-[var(--muted)]`}>{t('Try asking')}</p>
+    <ul className={compact ? 'mt-1.5 grid grid-cols-2 gap-2' : 'mt-2 flex flex-wrap gap-2'}>
       {examples.map(example => <li key={example}><button type="button" onClick={() => onPick(example)}
-        className="btn-tonal min-h-11 rounded-full px-4 text-start text-sm whitespace-normal">{example}</button></li>)}
+        className={`btn-tonal min-h-11 rounded-lg text-start text-sm whitespace-normal ${compact ? 'w-full px-3 py-1.5' : 'px-4'}`}>{example}</button></li>)}
     </ul>
   </div>;
 }

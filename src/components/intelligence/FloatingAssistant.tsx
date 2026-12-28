@@ -7,17 +7,23 @@ import { useUIStore } from '../../stores/useUIStore';
 
 interface Box { x: number; y: number; width: number; height: number }
 const margin = 8;
+const phoneWidth = 768;
+const isPhone = () => window.innerWidth < phoneWidth;
+const edge = () => (isPhone() ? 0 : margin);
 function clampBox(box: Box): Box {
-  const availableWidth = Math.max(1, window.innerWidth - margin * 2);
-  const availableHeight = Math.max(1, window.innerHeight - margin * 2);
+  const pad = edge();
+  const availableWidth = Math.max(1, window.innerWidth - pad * 2);
+  const availableHeight = Math.max(1, window.innerHeight - pad * 2);
   const width = Math.min(availableWidth, Math.max(Math.min(300, availableWidth), box.width));
   const height = Math.min(availableHeight, Math.max(Math.min(280, availableHeight), box.height));
-  return { width, height, x: Math.max(margin, Math.min(box.x, window.innerWidth - width - margin)), y: Math.max(margin, Math.min(box.y, window.innerHeight - height - margin)) };
+  return { width, height, x: Math.max(pad, Math.min(box.x, window.innerWidth - width - pad)), y: Math.max(pad, Math.min(box.y, window.innerHeight - height - pad)) };
 }
 function initialBox(): Box {
+  // Desktop: open as a side panel that leaves the page usable beside it. Phone: fill the screen.
+  if (isPhone()) return { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
   const width = Math.min(440, window.innerWidth - margin * 2);
-  const height = Math.min(620, window.innerHeight - margin * 2);
-  return clampBox({ x: window.innerWidth - width - 16, y: window.innerHeight - height - 16, width, height });
+  const height = Math.max(280, window.innerHeight - margin * 2);
+  return clampBox({ x: window.innerWidth - width - 16, y: margin, width, height });
 }
 
 /** How far the round Ask Flo button was moved up from its corner, in px: part of the person's screen setup (layoutPreferences). */
@@ -76,7 +82,7 @@ export default function FloatingAssistant() {
       onPointerCancel={() => { lift.current = null; }}
       onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); moveTo(raised + (e.key === 'ArrowUp' ? MOVE_STEP : -MOVE_STEP)); } else lift.current = null; }}
       aria-expanded={opened} aria-controls="floating-assistant" className="btn-tonal fixed bottom-20 end-4 z-[45] touch-none text-sm font-semibold text-[var(--text)] shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] print:hidden"><span className="inline-flex items-center gap-2"><Sparkles aria-hidden="true" size={18} /> {t('Ask Flo')}</span></button>
-    {mounted && <aside {...dialogProps} id="floating-assistant" hidden={!opened || modalOpen} style={{ left: box.x, top: box.y, width: box.width, height: box.height }} className="fixed z-[80] flex flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shadow-2xl print:hidden">
+    {mounted && <aside {...dialogProps} id="floating-assistant" hidden={!opened || modalOpen} style={{ left: box.x, top: box.y, width: box.width, height: box.height }} className="fixed z-[80] flex flex-col overflow-hidden rounded-none border-0 bg-[var(--surface)] text-[var(--text)] shadow-none md:rounded-xl md:border md:border-[var(--line)] md:shadow-2xl print:hidden">
       <div className="flex shrink-0 items-center gap-1 border-b border-[var(--line)] bg-[var(--panel)] p-1">
         <button type="button" title={t('Drag to move, or use arrow keys')} aria-label={t('{title} — Move assistant; use arrow keys', { title: t('Flo · your AI assistant') })} className="flex min-h-11 min-w-11 flex-1 cursor-move touch-none items-center gap-2 rounded px-2 text-start text-sm font-bold focus-visible:outline-2 focus-visible:outline-[var(--focus)]"
           onPointerDown={event => { if (event.button !== 0) return; event.currentTarget.setPointerCapture(event.pointerId); drag.current = { x: event.clientX, y: event.clientY, left: box.x, top: box.y }; }}

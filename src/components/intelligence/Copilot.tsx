@@ -256,60 +256,65 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     memoryOffer && saved ? { ...message, memoryOffer: { ...memoryOffer, saved: true as const } } : message));
   // why the changes Flo drafted in this chat were not recorded by itself
   const waiting = messages.flatMap(message => message.recording?.waiting ?? []);
-  return <section data-assistant-exclude className={preservePage ? 'mx-auto w-full max-w-4xl space-y-3 p-3' : 'mx-auto w-full max-w-4xl space-y-5 p-4 md:p-8'} aria-labelledby={`${id}-title`}>
+  const followNote = <p className="text-sm text-[var(--muted)]">{t('Flo follows this chat. To remember it in later chats too, turn on memory in Flo settings. Check AI answers before acting.')}</p>;
+  const draftControls = canOpenDraft && (sandboxes === null ? (error ? <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} disabled={busy || draftBusy} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : t('Retry loading assistant')}</button> : <p role="status">{t('Loading assistant…')}</p>) : <div className="flex flex-wrap items-end gap-3">
+    {sandboxes.length > 0 && <div className="flex-1 min-w-0"><label htmlFor={`${id}-sandbox`} className="block text-sm font-semibold">{t('Draft workspace')}</label>
+      <select id={`${id}-sandbox`} value={sandboxId} disabled={busy || draftBusy} onChange={e => { setSandboxId(e.target.value); setMessages([]); }} className="input-field mt-1 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
+        {sandboxes.map(s => <option key={s.id} value={s.id}>{t('{opened} · {count} pending · {id}', { opened: new Date(s.createdAt).toLocaleString(localeOf(language)), count: s.pendingSteps, id: s.id })}</option>)}
+      </select></div>}
+    <button type="button" onClick={() => void start()} aria-busy={busy || draftBusy} disabled={busy || draftBusy || !canOpenDraft || sandboxes.length >= 3} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : sandboxes.length ? t('Open another draft') : t('Start assistant')}</button>
+    <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} disabled={busy || draftBusy} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : t('Refresh drafts')}</button>
+    {sandboxes.length >= 3 && <p className="text-sm text-[var(--muted)]">{t('You have three open drafts. Review or close one before opening another.')}</p>}
+  </div>);
+  const conversation = <div aria-live="polite" aria-relevant="additions" className="space-y-3">
+    {messages.length === 0 && !busy && <AssistantWelcome canDraft={canOpenDraft} compact={preservePage} onPick={example => { setQuestion(example); document.getElementById(`${id}-question`)?.focus(); }} />}
+    {messages.map((message, index) => {
+      const earlier = messages.slice(0, index);
+      const questionIndex = earlier.findLastIndex(previous => previous.role === 'user');
+      const previousMessages = earlier.slice(0, questionIndex < 0 ? earlier.length : questionIndex)
+        .map(previous => ({ role: previous.role === 'user' ? 'person' as const : 'flo' as const, text: previous.text }));
+      return <AssistantMessage key={message.id} message={message}
+        question={questionIndex >= 0 ? earlier[questionIndex].text : undefined}
+        {...(previousMessages.length ? { previousMessages } : {})} workspaceId={workspaceId} />;
+    })}
+    {offered?.memoryOffer && <FloMemoryOffer offer={offered.memoryOffer} workspaceId={workspaceId} onSaved={() => settleOffer(true)} onClose={() => settleOffer(false)} />}
+    {busy && <AssistantThinking />}
+  </div>;
+  return <section data-assistant-exclude className={preservePage ? 'mx-auto flex min-h-full w-full max-w-4xl flex-col gap-2 p-3' : 'mx-auto w-full max-w-4xl space-y-5 p-4 md:p-8'} aria-labelledby={`${id}-title`}>
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div><h1 id={`${id}-title`} className={preservePage ? 'sr-only' : 'flex items-center gap-2 text-2xl font-bold text-[var(--text)]'}><Sparkles aria-hidden="true" /> {t('Flo · your AI assistant')}</h1>
-        <p className={`${preservePage ? '' : 'mt-2 '}text-sm text-[var(--muted)]`}>{canOpenDraft ? t('Ask about your books or request a draft. Review drafts before they change your books. Employee records and payroll drafts are unavailable to the assistant; other record details and reports are limited.') : t('Ask about the live books. Viewers cannot create drafts or change the books. Employee records are unavailable; other record details are limited.')}</p></div>
+        <p className={`${preservePage ? '' : 'mt-2 '}${preservePage ? 'text-xs' : 'text-sm'} text-[var(--muted)]`}>{canOpenDraft ? t('Ask about your books or request a draft. Review drafts before they change your books. Employee records and payroll drafts are unavailable to the assistant; other record details and reports are limited.') : t('Ask about the live books. Viewers cannot create drafts or change the books. Employee records are unavailable; other record details are limited.')}</p></div>
       <div className="flex flex-wrap gap-2">
       <button type="button" aria-expanded={settingsOpen} aria-controls={`${id}-settings`} onClick={() => setSettingsOpen(open => !open)}
         className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold"><Settings aria-hidden="true" size={16} />{t('Flo settings')}</button>
       {canOpenDraft && (preservePage ? <a href="#sandbox-review" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('Assistant drafts (new tab)')}</a> : <button type="button" onClick={openReview} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('Assistant drafts')}</button>)}
       </div>
     </div>
-    <p className="text-sm text-[var(--muted)]">{t('Flo follows this chat. To remember it in later chats too, turn on memory in Flo settings. Check AI answers before acting.')}</p>
+    {!preservePage && followNote}
     {settingsOpen && <div id={`${id}-settings`} role="region" aria-label={t('Flo settings')} className="space-y-3 rounded-lg border border-[var(--line)] p-3">
       <FloRecordingSetting />
       <FloMemorySettings base={base} workspaceId={workspaceId} />
       <FloDataSettings workspaceId={workspaceId} />
       {!preservePage && <button type="button" onClick={openAiSettings} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('More AI settings')}</button>}
     </div>}
+    {error && <p role="alert" className="rounded-lg border border-[var(--neg)]/30 bg-[var(--surface)] p-3 text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
+    {preservePage && conversation}
+    {draftControls}
     {preservePage && <ExpandableSection className="text-sm text-[var(--muted)]" title={t('How this assistant works')}>
+      <div className="space-y-2">{followNote}
       <p>{canOpenDraft && `${t('Drafts open in a new tab so this page stays open. Check the workspace and choose the matching draft ID there.')} `}{t('The assistant cannot see page content unless you choose to share text below. It does not read form values.')}{' '}
         {/* the shortcuts are English words, said as such */}
-        {(() => { const [before, middle, after] = t('For a page shortcut, try {first} or {second}; it opens in a new tab.').split(/\{first\}|\{second\}/); return <>{before}<bdi lang="en">“open sales”</bdi>{middle}<bdi lang="en">“open reports”</bdi>{after}</>; })()}{' '}<a href="#help" target="_blank" rel="noopener noreferrer" className="underline font-semibold text-[var(--text)]">{t('Learn what Flo can and cannot do.')}</a></p>
+        {(() => { const [before, middle, after] = t('For a page shortcut, try {first} or {second}; it opens in a new tab.').split(/\{first\}|\{second\}/); return <>{before}<bdi lang="en">“open sales”</bdi>{middle}<bdi lang="en">“open reports”</bdi>{after}</>; })()}{' '}<a href="#help" target="_blank" rel="noopener noreferrer" className="underline font-semibold text-[var(--text)]">{t('Learn what Flo can and cannot do.')}</a></p></div>
     </ExpandableSection>}
-    {error && <p role="alert" className="rounded-lg border border-[var(--neg)]/30 bg-[var(--surface)] p-3 text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
-    {canOpenDraft && (sandboxes === null ? (error ? <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} disabled={busy || draftBusy} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : t('Retry loading assistant')}</button> : <p role="status">{t('Loading assistant…')}</p>) : <div className="flex flex-wrap items-end gap-3">
-      {sandboxes.length > 0 && <div className="flex-1 min-w-0"><label htmlFor={`${id}-sandbox`} className="block text-sm font-semibold">{t('Draft workspace')}</label>
-        <select id={`${id}-sandbox`} value={sandboxId} disabled={busy || draftBusy} onChange={e => { setSandboxId(e.target.value); setMessages([]); }} className="input-field mt-1 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
-          {sandboxes.map(s => <option key={s.id} value={s.id}>{t('{opened} · {count} pending · {id}', { opened: new Date(s.createdAt).toLocaleString(localeOf(language)), count: s.pendingSteps, id: s.id })}</option>)}
-        </select></div>}
-      <button type="button" onClick={() => void start()} aria-busy={busy || draftBusy} disabled={busy || draftBusy || !canOpenDraft || sandboxes.length >= 3} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : sandboxes.length ? t('Open another draft') : t('Start assistant')}</button>
-      <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} disabled={busy || draftBusy} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : t('Refresh drafts')}</button>
-      {sandboxes.length >= 3 && <p className="text-sm text-[var(--muted)]">{t('You have three open drafts. Review or close one before opening another.')}</p>}
-    </div>)}
-    <div aria-live="polite" aria-relevant="additions" className="space-y-3">
-      {messages.length === 0 && !busy && <AssistantWelcome canDraft={canOpenDraft} onPick={example => { setQuestion(example); document.getElementById(`${id}-question`)?.focus(); }} />}
-      {messages.map((message, index) => {
-        const earlier = messages.slice(0, index);
-        const questionIndex = earlier.findLastIndex(previous => previous.role === 'user');
-        const previousMessages = earlier.slice(0, questionIndex < 0 ? earlier.length : questionIndex)
-          .map(previous => ({ role: previous.role === 'user' ? 'person' as const : 'flo' as const, text: previous.text }));
-        return <AssistantMessage key={message.id} message={message}
-          question={questionIndex >= 0 ? earlier[questionIndex].text : undefined}
-          {...(previousMessages.length ? { previousMessages } : {})} workspaceId={workspaceId} />;
-      })}
-      {offered?.memoryOffer && <FloMemoryOffer offer={offered.memoryOffer} workspaceId={workspaceId} onSaved={() => settleOffer(true)} onClose={() => settleOffer(false)} />}
-      {busy && <AssistantThinking />}
-    </div>
+    {!preservePage && conversation}
     {canOpenDraft && sandboxId && <FloDraftSteps base={base} sandboxId={sandboxId} tick={draftTick} currency={currency}
       waiting={waiting} onOpenRecording={() => { setSettingsOpen(true); document.getElementById(`${id}-title`)?.scrollIntoView?.({ block: 'start' }); }}
       locked={busy || draftBusy} onBeforeChange={() => session.beginDraft()} onAfterChange={() => session.set('draftBusy', false)}
       onChanged={() => { setDraftTick(t => t + 1); setListTick(t => t + 1); }} />}
-    <form onSubmit={event => void ask(event)} className="space-y-2">
+    <form onSubmit={event => void ask(event)} className={preservePage ? 'sticky bottom-0 z-10 -mx-3 -mb-3 mt-auto space-y-2 border-t border-[var(--line)] bg-[var(--surface)] px-3 pb-3 pt-2' : 'space-y-2'}>
       <label htmlFor={`${id}-question`} className="text-sm font-semibold">{t('Your question')}</label>
-      <textarea id={`${id}-question`} value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={sendOnEnter(event => event.currentTarget.form?.requestSubmit())} enterKeyHint="send" maxLength={2000} rows={3} disabled={draftBusy} placeholder={canOpenDraft ? t('Ask about your books, or describe a draft…') : t('Ask about your books…')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)] disabled:opacity-50" />
-      {preservePage && <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
+      <textarea id={`${id}-question`} value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={sendOnEnter(event => event.currentTarget.form?.requestSubmit())} enterKeyHint="send" maxLength={2000} rows={preservePage ? 2 : 3} disabled={draftBusy} placeholder={t('Ask anything about your books')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)] disabled:opacity-50" />
+      {preservePage && <div className={`space-y-2 rounded-lg border border-[var(--line)] ${preservePage ? 'p-2' : 'p-3'}`}>
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold"><span className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center">
           <input type="checkbox" className="peer absolute inset-0 m-0 h-11 w-11 cursor-pointer opacity-0" checked={sharePage} onChange={e => { setSharePage(e.target.checked); if (!e.target.checked) setPageText(null); }} />
           <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded border border-[var(--muted)] bg-[var(--surface)] peer-checked:border-[var(--brass-line)] peer-checked:bg-[var(--brass)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]">{sharePage && <Check size={14} className="text-[var(--on-brass)]" />}</span>
