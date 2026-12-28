@@ -45,6 +45,8 @@ export interface Attachment {
   linkedCollection?: AttachmentCollection;
   linkedId?: string;
   linkedLabel?: string;
+  /** Server-written: a locked PDF kept with a warning. */
+  pdfLocked?: boolean;
 }
 
 export type AttachmentPreviewKind = 'image' | 'pdf' | null;

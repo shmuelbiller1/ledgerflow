@@ -4,7 +4,7 @@ import { ATTACHMENT_COLLECTIONS, mayRemoveAttachment } from '../../lib/attachmen
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
-import { assertStorableUpload, StoredFileRefused } from '../services/storedFileCheck';
+import { assertStorableUpload, StoredFileRefused, type StoredFileCheckResult } from '../services/storedFileCheck';
 import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache } from '../services/planLimitEnforcement';
 
 /**
@@ -66,7 +66,8 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
     const now = new Date().toISOString();
-    const { id, ocrText, ...fields } = input;
+    const { id, ocrText, pdfLocked: _clientPdfLocked, ...fields } = input as SaveInput & { pdfLocked?: unknown };
+    let fileCheck: StoredFileCheckResult | null = null;
     // SEC-9(b) / DEF-079 / SF-47: the one shared check of the name and the real bytes before a file is kept.
     if (fields.fileUrl !== undefined || fields.mimeType !== undefined || fields.name !== undefined) {
       let checkName = fields.name;
@@ -75,7 +76,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
         if (typeof existingRow?.name === 'string') checkName = existingRow.name;
       }
       try {
-        assertStorableUpload({ name: checkName, fileUrl: fields.fileUrl ?? 'https://placeholder.invalid/', mimeType: fields.mimeType });
+        fileCheck = assertStorableUpload({ name: checkName, fileUrl: fields.fileUrl ?? 'https://placeholder.invalid/', mimeType: fields.mimeType });
       } catch (err) {
         if (err instanceof StoredFileRefused) throw new CommandRefusal(err.message, 400, 'INVALID_INPUT');
         throw err;
@@ -111,6 +112,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       const rowId = (ref as unknown as { id: string }).id;
       tx.set(ref, {
         ...fields,
+        ...(fileCheck?.pdfLocked ? { pdfLocked: true } : {}),
         storageBytes: measuredBytes,
         ...(ocrText !== undefined ? { metadata: { ocrText } } : {}),
         id: rowId,
@@ -155,6 +157,9 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     const sentLinks = fields as Record<string, unknown>;
     const linksIt = EVIDENCE_LINK_FIELDS.some(key => typeof sentLinks[key] === 'string' && sentLinks[key] !== '');
     const keepPatch = linksIt && existing.deleteAfter != null ? { deleteAfter: null } : {};
+    const markPatch = fields.fileUrl !== undefined
+      ? (fileCheck?.pdfLocked ? { pdfLocked: true } : existing?.pdfLocked === true ? { pdfLocked: false } : {})
+      : {};
     const replacesFile = typeof fields.fileUrl === 'string' && fields.fileUrl !== existing.fileUrl;
     const resizesFile = fields.sizeBytes !== undefined && fields.sizeBytes !== existing.sizeBytes;
     let sizePatch: { sizeBytes?: number; storageBytes?: number } = {};
@@ -168,11 +173,11 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
       const storageCache = await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, nextBytes, storedFileBytes(existing));
       sizePatch = { sizeBytes: nextBytes, storageBytes: nextBytes };
-      tx.update(ref, { ...fields, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
+      tx.update(ref, { ...fields, ...markPatch, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
       writeStorageBytesCache(tx, ctx.db, storageCache.filter(update => update.id !== id));
       return { id, created: false };
     }
-    tx.update(ref, { ...fields, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
+    tx.update(ref, { ...fields, ...markPatch, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
     return { id, created: false };
   },
   async preview(ctx: CommandContext, input: SaveInput) {

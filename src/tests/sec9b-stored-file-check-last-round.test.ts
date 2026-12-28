@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import zlib from 'node:zlib';
 import { assertStorableFile, assertStorableUpload, StoredFileRefused } from '../server/services/storedFileCheck';
+import { documentSaveCommand, documentSaveInput } from '../server/commands/attachments';
+import { runRegisteredCommand } from '../server/utils/commandExecutor';
+import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
+import { z } from '../lib/validation';
 
 const dataUrl = (type: string, bytes: Buffer | string) => `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
 const refused = (fn: () => void, pattern: RegExp) => assert.throws(fn, (err: unknown) => err instanceof StoredFileRefused && pattern.test(err.message));
@@ -139,12 +143,80 @@ test('SF-47 (B): Samsung SEFH/SEFT trailer and several complete JPEGs are allowe
   refused(() => assertStorableUpload({ name: 'receipt.jpg', fileUrl: dataUrl('image/jpeg', Buffer.concat([JPEG, Buffer.from('SEFH....SEFT')])), mimeType: 'image/jpeg' }), /another file attached/);
 });
 
-test('SF-47 (C): a locked PDF is refused with a plain locked message', () => {
-  const locked = Buffer.concat([
-    Buffer.from('%PDF-1.7\n1 0 obj << /Type /ObjStm /Filter /FlateDecode >>\nstream\nnot deflate bytes\nendstream\nendobj\n'),
-    Buffer.from('trailer\n<< /Encrypt << /Filter /Standard /V 2 /R 3 >> >>\n%%EOF\n'),
+function lockedBankPdf(extra = Buffer.alloc(0)): Buffer {
+  return Buffer.concat([
+    Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [] /Count 0 >> endobj\n'),
+    extra,
+    Buffer.from('trailer\n<< /Root 1 0 R /Encrypt << /Filter /Standard /V 2 /R 3 /Length 128 >> >>\n%%EOF\n'),
   ]);
-  refused(() => assertStorableFile(dataUrl('application/pdf', locked), 'application/pdf'), /^This PDF is locked, so it cannot be checked\. Open it, print it to a new PDF and upload that\.$/);
-  const lockedPlain = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer\n<< /E#6Ecrypt << /Filter /Standard >> >>\n%%EOF\n');
-  refused(() => assertStorableFile(dataUrl('application/pdf', lockedPlain), 'application/pdf'), /^This PDF is locked, so it cannot be checked\. Open it, print it to a new PDF and upload that\.$/);
+}
+
+function unlockedPdf(extra = Buffer.alloc(0)): Buffer {
+  return Buffer.concat([
+    Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [] /Count 0 >> endobj\n'),
+    extra,
+    Buffer.from('trailer\n<< /Root 1 0 R >>\n%%EOF\n'),
+  ]);
+}
+
+test('SF-47 (C1): a locked bank PDF is kept with the server mark', async () => {
+  const locked = lockedBankPdf();
+  assert.equal(assertStorableUpload({ name: 'bank-statement.pdf', fileUrl: dataUrl('application/pdf', locked), mimeType: 'application/pdf' }).pdfLocked, true);
+  assert.equal(assertStorableFile(dataUrl('application/pdf', locked), 'application/pdf').pdfLocked, true);
+  const xrefLocked = Buffer.from('%PDF-1.7\n1 0 obj\n<< /Type /XRef /Encrypt << /Filter /Standard >> /W [1 1 1] /Root 1 0 R /Length 0 >>\nstream\n\nendstream\nendobj\nstartxref\n0\n%%EOF\n');
+  assert.equal(assertStorableUpload({ name: 'xref-bank.pdf', fileUrl: dataUrl('application/pdf', xrefLocked), mimeType: 'application/pdf' }).pdfLocked, true, 'the cross-reference stream dictionary also marks a locked PDF');
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId);
+  const input = { name: 'bank-statement.pdf', fileUrl: dataUrl('application/pdf', locked), mimeType: 'application/pdf' };
+  const saved = await runRegisteredCommand(fakeRequest(owner, input), {
+    definition: documentSaveCommand, workspaceId, input,
+  }, runnerDependencies(db));
+  assert.equal(saved.ok, true, saved.ok ? '' : saved.message);
+  const rows = db.entries('documents');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].data.pdfLocked, true, 'the document row keeps the locked mark');
+});
+
+test('SF-47 (C2): the word /Encrypt in text or a comment does not count', () => {
+  const fake = unlockedPdf(Buffer.from(
+    '% /Encrypt << /Filter /Standard >>\n3 0 obj << /Note (/Encrypt is only text) /Encrypt /NotATrailerKey >> endobj\n',
+  ));
+  assert.equal(assertStorableUpload({ name: 'plain.pdf', fileUrl: dataUrl('application/pdf', fake), mimeType: 'application/pdf' }).pdfLocked, false);
+  assert.equal(assertStorableFile(dataUrl('application/pdf', fake), 'application/pdf').pdfLocked, false);
+  const fakeWithScript = Buffer.concat([
+    Buffer.from('%PDF-1.7\n% /Encrypt\n1 0 obj << /S /JavaScript /JS (app.alert(1)) >> endobj\n'),
+    Buffer.from('trailer\n<< /Root 1 0 R >>\n%%EOF\n'),
+  ]);
+  refused(() => assertStorableUpload({ name: 'script.pdf', fileUrl: dataUrl('application/pdf', fakeWithScript), mimeType: 'application/pdf' }), /runs a script/);
+});
+
+test('SF-47 (C3): a locked PDF with a zip behind it is refused', () => {
+  const zipEnd = Buffer.from([0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const hiddenZip = Buffer.concat([lockedBankPdf(), zipEnd]);
+  refused(() => assertStorableUpload({ name: 'bank-statement.pdf', fileUrl: dataUrl('application/pdf', hiddenZip), mimeType: 'application/pdf' }), /another file attached|incomplete/);
+});
+
+test('SF-47 (C4): a client that sends the mark itself changes nothing', async () => {
+  // Same handler, but a permissive schema, as if a route skipped the strict check.
+  const permissive = { ...documentSaveCommand, input: z.object({}).passthrough() } as typeof documentSaveCommand;
+  const normal = unlockedPdf();
+  const forged = { name: 'normal.pdf', fileUrl: dataUrl('application/pdf', normal), mimeType: 'application/pdf', pdfLocked: true };
+  assert.equal(documentSaveInput.safeParse(forged).success, false, 'the client command input refuses a mark');
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId);
+  const saved = await runRegisteredCommand(fakeRequest(owner, forged), {
+    definition: permissive, workspaceId, input: forged,
+  }, runnerDependencies(db));
+  assert.equal(saved.ok, true, saved.ok ? '' : saved.message);
+  let rows = db.entries('documents');
+  assert.equal(rows.length, 1);
+  assert.notEqual(rows[0].data.pdfLocked, true, 'a client cannot mark an unlocked PDF');
+  const lockedForged = { name: 'bank.pdf', fileUrl: dataUrl('application/pdf', lockedBankPdf()), mimeType: 'application/pdf', pdfLocked: false };
+  const kept = await runRegisteredCommand(fakeRequest(owner, lockedForged), {
+    definition: permissive, workspaceId, input: lockedForged,
+  }, runnerDependencies(db));
+  assert.equal(kept.ok, true, kept.ok ? '' : kept.message);
+  rows = db.entries('documents');
+  const lockedRow = rows.find(row => row.data.name === 'bank.pdf');
+  assert.equal(lockedRow?.data.pdfLocked, true, 'a client cannot clear the server mark of a locked PDF');
 });

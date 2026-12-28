@@ -163,5 +163,6 @@
   "vault.noDate": "Sin fecha",
   "vault.other": "Otro",
   "vault.spreadsheet": "Hoja de cálculo",
-  "vault.kb.ofSize": "{size} KB"
+  "vault.kb.ofSize": "{size} KB",
+  "vault.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió."
 }

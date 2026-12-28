@@ -14,6 +14,8 @@ export interface VendorUploadRow {
   invoiceNumber?: string | null;
   amountText?: string | null;
   note?: string | null;
+  /** Loaded from the document row: the stored PDF is locked and needs the warning. */
+  pdfLocked?: boolean;
 }
 
 /** Oldest first, the way they arrived; rows the server did not finish writing are left out. */

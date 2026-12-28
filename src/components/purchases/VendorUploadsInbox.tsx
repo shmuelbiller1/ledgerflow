@@ -42,7 +42,14 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
 
   const load = useCallback(async () => {
     const snap = await getDocs(query(collection(db, 'vendorUploads'), where('workspaceId', '==', workspaceId), where('status', '==', 'pending')));
-    return pendingVendorUploads(snap.docs.map(d => ({ ...d.data(), id: d.id })));
+    const uploads = pendingVendorUploads(snap.docs.map(d => ({ ...d.data(), id: d.id })));
+    if (uploads.length === 0) return uploads;
+    let locked = new Set<string>();
+    try {
+      const lockedSnap = await getDocs(query(collection(db, 'documents'), where('workspaceId', '==', workspaceId), where('pdfLocked', '==', true)));
+      locked = new Set(lockedSnap.docs.map(d => d.id));
+    } catch { /* best-effort: a failed mark read leaves the row visible without its warning */ }
+    return uploads.map(row => ({ ...row, pdfLocked: Boolean(row.documentId && locked.has(row.documentId)) }));
   }, [workspaceId]);
 
   useEffect(() => {
@@ -140,6 +147,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                   {row.note && <span><bdi>{row.note}</bdi></span>}
                 </p>
               )}
+              {row.pdfLocked && <p role="status" className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{t('vendorUploads.lockedPdfWarning')}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={() => void download(row)} className="btn-tonal"
                   aria-label={`${purchasesText('vendorUploads.download', 'Download')} ${row.fileName}`}>

@@ -163,5 +163,6 @@
   "labelFilterTexts.add": "הוספת תגית נוספת",
   "labelFilterTexts.remove": "הסרת תגית {n}",
   "recordPage.copy": "העתקת {value}",
-  "recordPage.copied": "הועתק"
+  "recordPage.copied": "הועתק",
+  "attachmentsPanel.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו."
 }

@@ -475,6 +475,9 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
   },
   async handler(ctx, tx, input) {
     const receiptBytes = input.emailReceipt ? storedFileBytes(input.emailReceipt as unknown as Record<string, unknown>) : 0;
+    const receiptCheck = input.emailReceipt
+      ? assertStorableUpload({ name: input.emailReceipt.name, fileUrl: input.emailReceipt.fileUrl, mimeType: input.emailReceipt.mimeType })
+      : null;
     let storageCache: StorageBytesUpdate[] = [];
     if (input.emailReceipt) {
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
@@ -486,7 +489,8 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
       const id = `${result.documentId}-receipt`;
       const now = new Date().toISOString();
       tx.create(ctx.db.collection('documents').doc(id), {
-        ...receipt, storageBytes: receiptBytes, id, uid: ctx.actor, workspaceId: ctx.workspaceId,
+        ...receipt, ...(receiptCheck?.pdfLocked ? { pdfLocked: true } : {}),
+        storageBytes: receiptBytes, id, uid: ctx.actor, workspaceId: ctx.workspaceId,
         source: 'email-inbox', tags: ['Receipt', 'Email Inbox'],
         linkedCollection: 'bills', linkedId: result.documentId,
         metadata: { ...(ocrText ? { ocrText } : {}), ...(messageId ? { emailMessageId: messageId } : {}) },

@@ -30,6 +30,12 @@ import { assertGifEnd, assertHeicComplete, assertJpegEnd, assertPngEnd, assertWe
 
 export { StoredFileRefused } from '../../areas/platform/server/storedFilePdf';
 
+/** What the server learned about a kept file, for the document row it writes. */
+export interface StoredFileCheckResult {
+  /** True when the file is a PDF with `/Encrypt`; the row keeps the warning and the browser shows it. */
+  pdfLocked: boolean;
+}
+
 const DATA_URL = /^data:([a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*)((?:;[a-z0-9=.+-]+)*);base64,([A-Za-z0-9+/=\s]*)$/i;
 
 /** Declared types a browser would run rather than show. */
@@ -420,11 +426,16 @@ function assertXlsContent(b: Buffer, name?: string): void {
 }
 
 /**
- * Throws `StoredFileRefused` with a plain sentence when `fileUrl` may not be kept; returns quietly
- * when it may. `declaredType` is the `mimeType` the caller sent alongside, and `name` is the file's
+ * Throws `StoredFileRefused` with a plain sentence when `fileUrl` may not be kept; returns the server
+ * mark when it may. `declaredType` is the `mimeType` the caller sent alongside, and `name` is the file's
  * name, checked together so a file named `.pdf`, `.xlsx`, `.docx` or a picture must really be one.
  */
-export function assertStorableFile(fileUrl: string, declaredType?: string | null, name?: string | null): void {
+export function assertStorableFile(fileUrl: string, declaredType?: string | null, name?: string | null): StoredFileCheckResult {
+  let pdfLocked = false;
+  const checkPdf = (bytes: Buffer): void => {
+    assertPdfEnd(bytes);
+    if (assertPdfSafe(bytes).pdfLocked) pdfLocked = true;
+  };
   const value = fileUrl.trim();
   const declared = (declaredType || '').trim().toLowerCase().split(';')[0];
   if (declared && EXECUTABLE_TYPES.has(declared)) {
@@ -438,7 +449,7 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
     } catch {
       throw new StoredFileRefused('The file link is not a valid web address.');
     }
-    return;
+    return { pdfLocked: false };
   }
   const match = DATA_URL.exec(value);
   if (!match) {
@@ -542,8 +553,7 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
     if (!hasPdfHeader(bytes)) {
       throw new StoredFileRefused('The file says it is PDF but its contents are not. Export it again and re-attach it.');
     }
-    assertPdfEnd(bytes);
-    assertPdfSafe(bytes);
+    checkPdf(bytes);
   }
   if (nameKind === 'png' || declaredKind === 'png') {
     if (!hasPngHeader(bytes)) throw new StoredFileRefused('The file says it is PNG but its contents are not. Export it again and re-attach it.');
@@ -568,8 +578,7 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
   // A real picture or PDF that did not say so through its declared type or name is still checked by its own signature.
   if (!nameKind && !declaredKind) {
     if (hasPdfHeader(bytes) && bytes.subarray(Math.max(0, bytes.length - 2048)).includes(Buffer.from('%%EOF'))) {
-      assertPdfEnd(bytes);
-      assertPdfSafe(bytes);
+      checkPdf(bytes);
     } else if (hasPngHeader(bytes)) assertPngEnd(bytes);
     else if (hasJpegHeader(bytes)) assertJpegEnd(bytes);
     else if (hasWebpHeader(bytes)) assertWebpEnd(bytes);
@@ -580,16 +589,16 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
   }
   // A real-looking PDF behind another declared type is still checked for its end and actions.
   if (hasPdfHeader(bytes) && (nameKind === 'pdf' || declaredKind === 'pdf' || type === 'application/pdf' || declared === 'application/pdf')) {
-    assertPdfEnd(bytes);
-    assertPdfSafe(bytes);
+    checkPdf(bytes);
   }
+  return { pdfLocked };
 }
 
 /**
  * The one shared check for a stored file: its name (or its `fileUrl` and type when no name is given).
  * Uploads, the supplier link, Gmail, connected apps and the e-mail inbox all call this.
  */
-export function assertStorableUpload(input: { name?: string | null; fileUrl: string; mimeType?: string | null }): void {
+export function assertStorableUpload(input: { name?: string | null; fileUrl: string; mimeType?: string | null }): StoredFileCheckResult {
   if (typeof input.name === 'string' && input.name.trim()) assertStorableName(input.name.trim());
-  assertStorableFile(input.fileUrl, input.mimeType, input.name);
+  return assertStorableFile(input.fileUrl, input.mimeType, input.name);
 }

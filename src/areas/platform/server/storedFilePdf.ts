@@ -24,8 +24,8 @@ const PDF_OBJSTM_UNREADABLE_MESSAGE = 'This PDF has an object stream that cannot
 const PDF_ATTACHED_MESSAGE = 'This PDF carries files inside it, so it was refused. A PDF from an e-invoice with only its XML inside is allowed; send other attachments as separate files.';
 const PDF_SCRIPT_MESSAGE = 'This PDF runs a script, starts a program or sends data, so it was refused. Save it as a plain exported PDF instead.';
 
-/** Locked PDFs (`/Encrypt`): AI #1 asked the owner whether to keep them. Until answered, refuse plainly. */
-const PDF_LOCKED_MESSAGE = 'This PDF is locked, so it cannot be checked. Open it, print it to a new PDF and upload that.';
+/** The warning kept with a locked PDF (`/Encrypt` in the trailer or cross-reference stream). */
+export const PDF_LOCKED_MESSAGE = 'This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.';
 
 /** A ZIP end record near the end means an archive is hidden behind the visible file. */
 export function hasZipEndRecordInTail(b: Buffer): boolean {
@@ -212,12 +212,15 @@ interface PdfStreamInfo {
   subtypes: string[];
   predictors: number[];
   predictorUnsupported: boolean;
+  encryptKey: boolean;
+  xref: boolean;
 }
 
 function emptyPdfStreamInfo(): PdfStreamInfo {
   return {
     appliesFilters: false, filters: [], filterUnsupported: false,
     objStm: false, embeddedFile: false, subtypes: [], predictors: [], predictorUnsupported: false,
+    encryptKey: false, xref: false,
   };
 }
 
@@ -235,7 +238,7 @@ function parsePdfArrayNames(
     const read = readPdfNameAt(text, i, end);
     if (read) { names.push(read.name); i = read.next; continue; }
     if (code === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
-      i = parsePdfDictionary(text, i, end, info);
+      i = parsePdfDictionary(text, i, end, info, 1);
       unsupported = true;
       continue;
     }
@@ -254,7 +257,7 @@ function parsePdfArrayNames(
 }
 
 /** Reads keys and values of one PDF dictionary (and nested dictionaries) with decoded names. */
-function parsePdfDictionary(text: string, start: number, end: number, info: PdfStreamInfo): number {
+function parsePdfDictionary(text: string, start: number, end: number, info: PdfStreamInfo, depth = 0): number {
   let i = start;
   if (text.charCodeAt(i) !== 0x3c || text.charCodeAt(i + 1) !== 0x3c) return i;
   i += 2;
@@ -266,11 +269,12 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
     if (!key) { i++; continue; }
     i = skipPdfSpaceAndComments(text, key.next, end);
     const keyName = key.name;
+    if (keyName === 'Encrypt' && depth === 0) info.encryptKey = true;
     const code = i < end ? text.charCodeAt(i) : -1;
     if (code === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
       if (keyName === 'Filter') { info.appliesFilters = true; info.filterUnsupported = true; }
       if (keyName === 'Predictor') info.predictorUnsupported = true;
-      i = parsePdfDictionary(text, i, end, info);
+      i = parsePdfDictionary(text, i, end, info, depth + 1);
     } else if (code === 0x5b) {
       const arr = parsePdfArrayNames(text, i, end, info);
       i = arr.next;
@@ -293,6 +297,7 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
       if (keyName === 'Type') {
         if (value.name === 'ObjStm') info.objStm = true;
         if (value.name === 'EmbeddedFile') info.embeddedFile = true;
+        if (value.name === 'XRef' && depth === 0) info.xref = true;
       } else if (keyName === 'Subtype') {
         info.subtypes.push(value.name);
       } else if (keyName === 'Filter') {
@@ -345,7 +350,8 @@ function parseBarePdfKeys(text: string, start: number, end: number, info: PdfStr
     const key = readPdfNameAt(text, slash, end);
     if (!key) { i = slash + 1; continue; }
     i = key.next;
-    if (!['Type', 'Subtype', 'Filter', 'Predictor'].includes(key.name)) continue;
+    if (!['Type', 'Subtype', 'Filter', 'Predictor', 'Encrypt'].includes(key.name)) continue;
+    if (key.name === 'Encrypt') { info.encryptKey = true; continue; }
     const at = skipPdfSpaceAndComments(text, i, end);
     const value = readPdfNameAt(text, at, end);
     if (value) {
@@ -389,6 +395,47 @@ function scanPdfSubtypeNames(text: string, start: number, end: number, info: Pdf
     const value = readPdfNameAt(text, at, end);
     if (value) { info.subtypes.push(value.name); i = value.next; }
   }
+}
+
+/** True only for `/Encrypt` as a key of a trailer dictionary, never a comment or a string. */
+function pdfTrailerIsEncrypted(chunk: string): boolean {
+  let i = 0;
+  while (i < chunk.length) {
+    const code = chunk.charCodeAt(i);
+    if (isPdfSpace(code)) { i++; continue; }
+    if (code === 0x25) {
+      while (i < chunk.length && chunk.charCodeAt(i) !== 0x0a && chunk.charCodeAt(i) !== 0x0d) i++;
+      continue;
+    }
+    if (code === 0x28) { i = skipPdfLiteralString(chunk, i, chunk.length); continue; }
+    if (code === 0x3c) {
+      if (chunk.charCodeAt(i + 1) === 0x3c) {
+        i = parsePdfDictionary(chunk, i, chunk.length, emptyPdfStreamInfo(), 1);
+        continue;
+      }
+      i = skipPdfHexString(chunk, i, chunk.length);
+      continue;
+    }
+    if (code === 0x2f) {
+      const name = readPdfNameAt(chunk, i, chunk.length);
+      i = name ? name.next : i + 1;
+      continue;
+    }
+    const start = i;
+    while (i < chunk.length) {
+      const c = chunk.charCodeAt(i);
+      if (isPdfSpace(c) || isPdfNameDelimiter(c)) break;
+      i++;
+    }
+    if (i === start) { i++; continue; }
+    if (chunk.slice(start, i) !== 'trailer') continue;
+    const at = skipPdfSpaceAndComments(chunk, i, chunk.length);
+    if (chunk.charCodeAt(at) !== 0x3c || chunk.charCodeAt(at + 1) !== 0x3c) continue;
+    const info = emptyPdfStreamInfo();
+    parsePdfDictionary(chunk, at, chunk.length, info, 0);
+    if (info.encryptKey) return true;
+  }
+  return false;
 }
 
 function readPdfObjectInfo(text: string, objAt: number, end: number): PdfStreamInfo {
@@ -471,7 +518,7 @@ function pdfEmbeddedBodyIsXml(body: string, budget: { left: number }): boolean {
   return content.startsWith('<');
 }
 
-export function assertPdfSafe(b: Buffer): void {
+export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   const rawText = b.toString('latin1');
   const budget = { left: PDF_TOTAL_INFLATE_LIMIT };
   let hasEmbeddedName = false;
@@ -522,7 +569,6 @@ export function assertPdfSafe(b: Buffer): void {
   };
 
   const checkChunk = (chunk: string): void => {
-    if (pdfHasName(chunk, 'Encrypt')) encrypted = true;
     for (const token of PDF_SCRIPT_OR_LAUNCH) {
       if (pdfHasName(chunk, token)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE);
     }
@@ -569,6 +615,7 @@ export function assertPdfSafe(b: Buffer): void {
       const rest = rawText.slice(textPos);
       updateObjectStart(rest, textPos);
       checkChunk(rest);
+      if (pdfTrailerIsEncrypted(rest)) encrypted = true;
       textPos = b.length;
       break;
     }
@@ -576,6 +623,7 @@ export function assertPdfSafe(b: Buffer): void {
     const segment = rawText.slice(textPos, at);
     updateObjectStart(segment, textPos);
     checkChunk(segment);
+    if (pdfTrailerIsEncrypted(segment)) encrypted = true;
 
     let raw = b.subarray(start, end);
     while (raw.length && (raw[raw.length - 1] === 0x0a || raw[raw.length - 1] === 0x0d)) raw = raw.subarray(0, raw.length - 1);
@@ -583,6 +631,7 @@ export function assertPdfSafe(b: Buffer): void {
     if (objAt >= 0 && objAt < at) {
       const dictText = rawText.slice(objAt, at);
       const info = readPdfObjectInfo(rawText, objAt, at);
+      if (info.xref && info.encryptKey) encrypted = true;
       const isEmbedded = info.embeddedFile || pdfHasName(dictText, 'EmbeddedFile');
       if (info.objStm) inspectObjStm(raw, info);
       else if (isEmbedded) checkEmbeddedStream(raw, info);
@@ -595,10 +644,13 @@ export function assertPdfSafe(b: Buffer): void {
     const segment = rawText.slice(textPos);
     updateObjectStart(segment, textPos);
     checkChunk(segment);
+    if (pdfTrailerIsEncrypted(segment)) encrypted = true;
   }
 
-  if (encrypted) throw new StoredFileRefused(PDF_LOCKED_MESSAGE);
+  // A locked PDF cannot be unpacked without its key: keep it with the warning after all visible checks.
+  if (encrypted) return { pdfLocked: true };
   if (deferredLimit) throw new StoredFileRefused(PDF_TOO_MUCH_UNPACKED_MESSAGE);
   if (deferredObjStm) throw new StoredFileRefused(PDF_OBJSTM_UNREADABLE_MESSAGE);
   if (hasEmbeddedName && embedded === 0) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE);
+  return { pdfLocked: false };
 }

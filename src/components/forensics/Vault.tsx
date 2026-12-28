@@ -3,7 +3,7 @@ import { useKeptState } from '../../hooks/useKeptState';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useState, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { FileText, Upload, Search, Trash2, Download, ExternalLink, Paperclip, CheckCircle2, Clock, X, File, Brain, Sparkles } from 'lucide-react';
+import { FileText, Upload, Search, Trash2, Download, ExternalLink, Paperclip, CheckCircle2, Clock, X, File, Brain, Sparkles, AlertTriangle } from 'lucide-react';
 import { safeConfirm, formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import AsyncButton from '../ui/AsyncButton';
@@ -489,6 +489,7 @@ function Vault() {
                 <p className="text-xs text-[var(--muted)] line-clamp-1" title={documentOwnerLabel(docItem) || words('vault.notAttachedRecordYet')}>
                   {documentOwnerLabel(docItem) ? words('vault.belongs2', { documentOwnerLabel: documentOwnerLabel(docItem) ?? '' }) : words('vault.notAttachedRecordYet')}
                 </p>
+                {docItem.pdfLocked && <p role="status" className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{words('vault.lockedPdfWarning')}</p>}
                 {searchTerm.trim() && documentOcrMatchSnippet(docItem, searchTerm) && (
                   <p data-testid="vault-ocr-snippet" className="text-xs font-medium text-[var(--pos)] line-clamp-2">
                     {words('vault.ocrMatch', { documentOcrMatchSnippet: documentOcrMatchSnippet(docItem, searchTerm) ?? '' })}
@@ -583,6 +584,7 @@ function Vault() {
                 </button>
               </div>
 
+              {selectedDoc.pdfLocked && <div role="status" className="mx-4 mt-3 flex items-start gap-2 rounded-xl border border-[var(--warn-line)] bg-[var(--warn-soft)] px-4 py-3 text-sm font-semibold text-[var(--warn)]"><AlertTriangle aria-hidden="true" size={18} className="mt-0.5 shrink-0" />{words('vault.lockedPdfWarning')}</div>}
               <div className="flex-1 bg-[var(--ink)]/20 p-12 flex items-center justify-center overflow-auto">
                 {selectedKind === 'image' && embedUrl ? (
                   <img 

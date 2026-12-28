@@ -2237,7 +2237,7 @@
   "storedFileCheck.sf47PdfFilesInside": "Este PDF lleva archivos dentro, así que se rechazó. Un PDF de factura electrónica que solo lleva su XML dentro está permitido; envía los demás adjuntos por separado",
   "storedFileCheck.sf47PdfTooMuchUnpacked": "Este PDF contiene demasiados datos desempaquetados para revisarlo, así que se rechazó. Expórtalo de nuevo como un PDF normal y vuelve a adjuntarlo",
   "storedFileCheck.sf47PdfObjStmUnreadable": "Este PDF tiene un flujo de objetos que no se puede desempaquetar, así que se rechazó. Expórtalo de nuevo como un PDF normal y vuelve a adjuntarlo",
-  "storedFileCheck.sf47PdfLocked": "Este PDF está bloqueado, así que no se puede revisar. Ábrelo, imprímelo como un PDF nuevo y súbelo",
+  "storedFileCheck.sf47PdfLocked": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió",
   "storedFileCheck.sf47PictureIncomplete": "Esta imagen está incompleta, así que se rechazó. Guárdala otra vez como una imagen nueva y vuelve a adjuntarla",
   "storedFileCheck.sf47PictureTrailing": "Esta imagen tiene otro archivo pegado después del final, así que se rechazó. Guárdala otra vez como una imagen nueva y vuelve a adjuntarla",
   "storedFileCheck.sf47PictureTrailingIncomplete": "Esta imagen tiene otro archivo pegado después del final, o está incompleta, así que se rechazó. Guárdala otra vez como una imagen nueva y vuelve a adjuntarla",

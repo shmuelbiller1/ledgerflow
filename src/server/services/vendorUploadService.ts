@@ -91,8 +91,9 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
   if (bytes.length > VENDOR_UPLOAD_LIMITS.fileBytes) {
     throw new VendorUploadError('The file is larger than 3 MB.', 413, 'FILE_TOO_LARGE');
   }
+  let pdfLocked = false;
   try {
-    assertStorableUpload({ name: body.fileName, fileUrl: body.fileUrl, mimeType: type });
+    pdfLocked = assertStorableUpload({ name: body.fileName, fileUrl: body.fileUrl, mimeType: type }).pdfLocked;
   } catch (err) {
     if (err instanceof StoredFileRefused) throw new VendorUploadError(err.message, 415, 'UNSUPPORTED_FILE');
     throw err;
@@ -149,6 +150,7 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
       name,
       fileUrl,
       mimeType: type,
+      ...(pdfLocked ? { pdfLocked: true } : {}),
       sizeBytes: bytes.length,
       storageBytes: bytes.length,
       tags: ['inbox', 'vendor_portal'],
