@@ -9,7 +9,7 @@
 
 import zlib from 'node:zlib';
 import {
-  isPdfNameDelimiter, isPdfSpace, pdfHasName, pdfHexNibble, pdfXmlBodyStartsWithTag, readPdfNameAt,
+  isPdfNameDelimiter, isPdfSpace, pdfBodyIsPlainXml, pdfHasName, pdfHexNibble, readPdfNameAt,
   skipPdfHexString, skipPdfLiteralString,
 } from './storedFilePdfText';
 
@@ -450,7 +450,7 @@ function pdfEmbeddedBodyIsXml(body: string, budget: { left: number }): boolean {
     if (!decoded.ok) return false;
     bytes = decoded.data;
   }
-  return pdfXmlBodyStartsWithTag(bytes);
+  return pdfBodyIsPlainXml(bytes);
 }
 
 function isPdfStreamKeyword(text: string, at: number): boolean {
@@ -536,7 +536,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       }
       bytes = decoded.data;
     }
-    if (!pdfXmlBodyStartsWithTag(bytes)) {
+    if (!pdfBodyIsPlainXml(bytes)) {
       deferredEmbedded = true;
       return;
     }
@@ -561,18 +561,20 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
 
   /** Finds object streams by their bytes and names, without trusting the main scan's place. */
   const sweepHiddenObjStm = (): void => {
-    if (rawText.indexOf('endstream') < 0) return;
+    // searched in the bytes: the engine may run a string's `indexOf` in a loop before it is known to be needed
+    const find = (word: string, from: number): number => b.indexOf(word, from, 'latin1');
+    if (find('endstream', 0) < 0) return;
     let pos = 0;
-    let nextEnd = rawText.indexOf('endstream', 0);
-    let closePos = rawText.indexOf('>>', 0);
+    let nextEnd = find('endstream', 0);
+    let closePos = find('>>', 0);
     let lastClose = -1;
     while (pos < rawText.length) {
-      const at = rawText.indexOf('stream', pos);
+      const at = find('stream', pos);
       if (at < 0) break;
       pos = at + 6;
       while (closePos >= 0 && closePos < at) {
         lastClose = closePos;
-        closePos = rawText.indexOf('>>', closePos + 2);
+        closePos = find('>>', closePos + 2);
       }
       if (!isPdfStreamKeyword(rawText, at) || checkedObjStm.has(at)) continue;
       const windowStart = Math.max(0, at - 4096);
@@ -585,7 +587,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       if (rawText.charCodeAt(contentStart) === 0x0d && rawText.charCodeAt(contentStart + 1) === 0x0a) contentStart += 2;
       else if (rawText.charCodeAt(contentStart) === 0x0a || rawText.charCodeAt(contentStart) === 0x0d) contentStart += 1;
       else continue;
-      while (nextEnd >= 0 && nextEnd < contentStart) nextEnd = rawText.indexOf('endstream', contentStart);
+      while (nextEnd >= 0 && nextEnd < contentStart) nextEnd = find('endstream', contentStart);
       if (nextEnd < 0) break;
       const raw = b.subarray(contentStart, nextEnd);
       const info = readPdfObjectInfo(rawText, start, at);

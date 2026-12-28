@@ -88,46 +88,31 @@ export function pdfHasName(text: string, name: string, value?: RegExp): boolean 
   const lineEnd = /[\r\n]/g;
   /** Up to here nothing is skipped: the string or comment that ends here holds an object, or a string never closes. */
   let countAllUntil = 0;
-  let nextComment = text.indexOf('%', 0);
-  let nextString = text.indexOf('(', 0);
-  let nextAngle = text.indexOf('<', 0);
-  let nextName = text.indexOf('/', 0);
-  const advanceTo = (from: number): void => {
-    if (nextComment >= 0 && nextComment < from) nextComment = text.indexOf('%', from);
-    if (nextString >= 0 && nextString < from) nextString = text.indexOf('(', from);
-    if (nextAngle >= 0 && nextAngle < from) nextAngle = text.indexOf('<', from);
-    if (nextName >= 0 && nextName < from) nextName = text.indexOf('/', from);
-  };
+  // One moving pattern instead of `indexOf` in the loop: the engine may run an `indexOf` before it is known to be needed,
+  // and one that finds nothing reads to the end of the file each time.
+  const mark = /[%(</]/g;
   /** Jumps over plain text; anything else is read on name by name, so nothing is read twice. */
   const skipText = (from: number, to: number, closed: boolean): void => {
     if (!closed) countAllUntil = text.length;
     else if (HOLDS_AN_OBJECT.test(text.slice(from + 1, to))) countAllUntil = to;
-    advanceTo(countAllUntil > from ? from + 1 : to);
+    mark.lastIndex = countAllUntil > from ? from + 1 : to;
   };
-  while (true) {
-    let next = -1;
-    let kind = -1;
-    const consider = (at: number, which: number): void => {
-      if (at >= 0 && (next < 0 || at < next)) { next = at; kind = which; }
-    };
-    consider(nextComment, 0);
-    consider(nextString, 1);
-    consider(nextAngle, 2);
-    consider(nextName, 3);
-    if (next < 0) return false;
-    if (kind !== 3 && next < countAllUntil) { advanceTo(next + 1); continue; }
-    if (kind === 0) {
+  for (let found = mark.exec(text); found; found = mark.exec(text)) {
+    const next = found.index;
+    const kind = found[0];
+    if (kind !== '/' && next < countAllUntil) continue;
+    if (kind === '%') {
       lineEnd.lastIndex = next + 1;
       skipText(next, lineEnd.exec(text)?.index ?? text.length, true);
       continue;
     }
-    if (kind === 1) {
+    if (kind === '(') {
       const end = skipPdfLiteralString(text, next, text.length);
       skipText(next, end, end <= text.length && text.charCodeAt(end - 1) === 0x29);
       continue;
     }
-    if (kind === 2) {
-      if (text.charCodeAt(next + 1) === 0x3c) { advanceTo(next + 2); continue; }
+    if (kind === '<') {
+      if (text.charCodeAt(next + 1) === 0x3c) { mark.lastIndex = next + 2; continue; }
       const end = skipPdfHexString(text, next, text.length);
       // a hex string holds digits only: anything else is not one
       skipText(next, end, /^[\da-f\s\0]*$/i.test(text.slice(next + 1, end - 1)) && text.charCodeAt(end - 1) === 0x3e);
@@ -155,12 +140,19 @@ export function pdfHasName(text: string, name: string, value?: RegExp): boolean 
       value.lastIndex = i;
       if (value.test(text)) return true;
     }
-    advanceTo(i);
+    mark.lastIndex = i;
   }
+  return false;
 }
 
-/** Decodes the start of an XML body by its bytes: a UTF-8 or UTF-16 byte-order mark is part of the XML, not text. */
-export function pdfXmlBodyStartsWithTag(bytes: Buffer): boolean {
+/** A web page or a script inside something that calls itself XML. */
+const PAGE_IN_XML = /<(?:!doctype\s+html|(?:[\w.-]{1,40}:)?(?:html|script|svg|iframe))[\s>/]/i;
+
+/**
+ * True for a body that is XML and holds no web page or script. It is decoded by its bytes: a UTF-8 or UTF-16
+ * byte-order mark is part of the XML, not text.
+ */
+export function pdfBodyIsPlainXml(bytes: Buffer): boolean {
   let content: string;
   if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
     content = bytes.subarray(3).toString('utf8');
@@ -172,5 +164,5 @@ export function pdfXmlBodyStartsWithTag(bytes: Buffer): boolean {
   } else {
     content = bytes.toString('latin1');
   }
-  return content.replace(/^\uFEFF/, '').trimStart().startsWith('<');
+  return content.replace(/^\uFEFF/, '').trimStart().startsWith('<') && !PAGE_IN_XML.test(content.replaceAll('\0', ''));
 }

@@ -106,6 +106,26 @@ function allowedSamsungTail(rest: Buffer): boolean {
   return at === dir;
 }
 
+/** An MP4 film from its first box (`ftyp`) to the end of the file: boxes only, with nothing else behind them. */
+function isWholeFilm(b: Buffer): boolean {
+  if (b.length < 8 || b.subarray(4, 8).toString('latin1') !== 'ftyp') return false;
+  let pos = 0;
+  while (pos < b.length) {
+    if (pos > 0 && b.subarray(pos).every(byte => byte === 0)) return true;
+    if (pos + 8 > b.length || !/^[\x20-\x7e\xa9][\x20-\x7e]{3}$/.test(b.subarray(pos + 4, pos + 8).toString('latin1'))) return false;
+    let size = b.readUInt32BE(pos);
+    if (size === 0) return pos > 0 && b.subarray(pos + 4, pos + 8).toString('latin1') === 'mdat';
+    if (size === 1) {
+      if (pos + 16 > b.length || b.readBigUInt64BE(pos + 8) > BigInt(b.length)) return false;
+      size = Number(b.readBigUInt64BE(pos + 8));
+      if (size < 16) return false;
+    }
+    if (size < 8 || pos + size > b.length) return false;
+    pos += size;
+  }
+  return true;
+}
+
 /** The small tails that Samsung (SEFH directory, then SEFT) and Pixel (MP4 ftyp) phones add after a photo. */
 function allowedImageTail(tail: Buffer): boolean {
   let i = 0;
@@ -114,11 +134,7 @@ function allowedImageTail(tail: Buffer): boolean {
   const rest = tail.subarray(i);
   if (rest.every(byte => byte === 0)) return true;
   if (allowedSamsungTail(rest)) return true;
-  if (rest.length >= 8 && rest.subarray(4, 8).toString('latin1') === 'ftyp') {
-    const size = rest.readUInt32BE(0);
-    return size === 0 || (size >= 8 && size <= rest.length);
-  }
-  return false;
+  return isWholeFilm(rest);
 }
 
 export function assertJpegEnd(b: Buffer): void {

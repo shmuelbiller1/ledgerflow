@@ -389,3 +389,19 @@ test('SF-47 (names): half a million short comments are read once, not again to t
   // reading to the end for each comment took over 40 seconds here, reading once takes about one
   assert.ok(performance.now() - started < 15_000);
 });
+
+test('SF-47: a program behind a motion photo and a web page called XML are refused', () => {
+  const box = (type: string, body: Buffer) => { const size = Buffer.alloc(4); size.writeUInt32BE(8 + body.length); return Buffer.concat([size, Buffer.from(type), body]); };
+  const film = Buffer.concat([box('ftyp', Buffer.from('mp42\0\0\0\0isom')), box('moov', Buffer.alloc(40)), box('mdat', Buffer.from('film'))]);
+  const photo = (tail: Buffer) => () => assertStorableFile(dataUrl('image/jpeg', Buffer.concat([JPEG, tail])), 'image/jpeg', 'photo.jpg');
+  assert.doesNotThrow(photo(film));
+  assert.doesNotThrow(photo(Buffer.concat([film, Buffer.alloc(16)])));
+  refused(photo(Buffer.concat([film, Buffer.from('MZ harmless program fixture')])), /another file attached/);
+  const einvoice = (body: string | Buffer) => () => assertStorableFile(dataUrl('application/pdf', Buffer.concat([
+    Buffer.from('%PDF-1.7\n1 0 obj << /Type /EmbeddedFile /Subtype /text#2Fxml >>\nstream\n'), Buffer.from(body as string), Buffer.from('\nendstream\nendobj\n%%EOF\n'),
+  ])), 'application/pdf');
+  assert.doesNotThrow(einvoice('<?xml version="1.0"?><rsm:Invoice xmlns:rsm="urn:x"><Note>a &lt;script&gt; in words</Note></rsm:Invoice>'));
+  refused(einvoice('<!doctype html><script>alert(1)</script>'), /carries files/);
+  refused(einvoice('<?xml version="1.0"?><x:html xmlns:x="http://www.w3.org/1999/xhtml"><x:script>1</x:script></x:html>'), /carries files/);
+  refused(einvoice(Buffer.from('\ufeff<Invoice><script>1</script></Invoice>', 'utf16le')), /carries files/);
+});

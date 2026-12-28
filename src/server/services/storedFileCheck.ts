@@ -384,6 +384,8 @@ function readZipEntries(b: Buffer): ZipEntry[] {
     if (centralUnicodeName !== null && localUnicodeName !== null && centralUnicodeName !== localUnicodeName) throw new ZipProblem('unreadable');
     // one program shows the old name, another the Unicode one: both must be safe
     for (const shown of new Set([name, centralUnicodeName ?? name, localUnicodeName ?? name])) {
+      // a reader that stops at a zero byte shows `payload.exe` for `payload.exe\0.txt`
+      if (shown.includes('\0')) throw new ZipProblem('unreadable');
       entries.push({ name: shown, flags, directory: shown.endsWith('/') || shown.endsWith('\\') });
     }
     pos = next;

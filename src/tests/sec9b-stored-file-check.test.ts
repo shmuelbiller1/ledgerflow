@@ -917,3 +917,8 @@ test('SF-47: a kept file cannot become another format by a rename, but a file ke
   assert.equal((await save({ id: 'old', name: 'march.exe' })).ok, false);
   assert.equal(db.read('documents/old')?.name, 'march.pdf');
 });
+
+test('SF-47: a zero byte in a ZIP name is refused', () => {
+  const zip = (name: string) => () => assertStorableUpload({ name: 'scan.zip', fileUrl: dataUrl('application/zip', makeZip([{ name, data: 'x' }])), mimeType: 'application/zip' });
+  refused(zip('payload.exe\0.txt'), /cannot be read/);
+});
