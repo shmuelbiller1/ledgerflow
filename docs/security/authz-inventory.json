@@ -11222,6 +11222,248 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/areas/banking/commands/bankFeeds.ts:bank.reconnect#1",
+      "kind": "command",
+      "operation": "bank.reconnect",
+      "source": "src/areas/banking/commands/bankFeeds.ts",
+      "fingerprint": "a7f170c21788961308872c61d784ccd6b2df8cfddb9d299c03ff9c5b918d0352",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.bankline#1",
+      "kind": "command",
+      "operation": "reconciliations.bankline",
+      "source": "src/areas/banking/commands/reconciliations.ts",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.banklinedeposit#1",
+      "kind": "command",
+      "operation": "reconciliations.banklinedeposit",
+      "source": "src/areas/banking/commands/reconciliations.ts",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.banklinepay#1",
+      "kind": "command",
+      "operation": "reconciliations.banklinepay",
+      "source": "src/areas/banking/commands/reconciliations.ts",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.banklinesplit#1",
+      "kind": "command",
+      "operation": "reconciliations.banklinesplit",
+      "source": "src/areas/banking/commands/reconciliations.ts",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.bankrules#1",
+      "kind": "command",
+      "operation": "reconciliations.bankrules",
+      "source": "src/areas/banking/commands/reconciliations.ts",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.clear#1",
+      "kind": "command",
+      "operation": "reconciliations.clear",
+      "source": "src/areas/banking/commands/reconciliations.ts",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.complete#1",
+      "kind": "command",
+      "operation": "reconciliations.complete",
+      "source": "src/areas/banking/commands/reconciliations.ts",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/banking/commands/reconciliations.ts:reconciliations.reconcile#1",
+      "kind": "command",
+      "operation": "reconciliations.reconcile",
+      "source": "src/areas/banking/commands/reconciliations.ts",
+      "fingerprint": "238fbeb8bf1a10ea93453ab917b534bcef739b1dab7bb10155b168e7c185d7ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/areas/payroll/commands/payroll.ts:payroll.approval#1",
       "kind": "command",
       "operation": "payroll.approval",
@@ -12624,33 +12866,6 @@
       "details": {
         "roles": [
           "owner"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": true,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/bankFeeds.ts:bank.reconnect#1",
-      "kind": "command",
-      "operation": "bank.reconnect",
-      "source": "src/server/commands/bankFeeds.ts",
-      "fingerprint": "6fa26268a6677c221e7c17824c3258162de2bf12d968e898e06f7296bade95a6",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -15005,7 +15220,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "86ccd0a31097c72c2a093ba8df6a48222238d3a6fe317bbdc3c02e155128ae3d",
+      "fingerprint": "edca13edd3368ca88ce9726a53662def46d0042f518c694c77d67b89b73e003b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15032,7 +15247,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "86ccd0a31097c72c2a093ba8df6a48222238d3a6fe317bbdc3c02e155128ae3d",
+      "fingerprint": "edca13edd3368ca88ce9726a53662def46d0042f518c694c77d67b89b73e003b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15086,7 +15301,7 @@
       "kind": "command",
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
-      "fingerprint": "7b3f3798f2bb81f274594f7ac77c11583de3cbc0097d71ed120cad3d2dca4beb",
+      "fingerprint": "ab445ed45522b905d7819fe05f814b0b19ec971b7fa823d09fe0a24562cc19f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15113,7 +15328,7 @@
       "kind": "command",
       "operation": "journal.create",
       "source": "src/server/commands/ledger.ts",
-      "fingerprint": "0c6845c87fca290a25bb64d916fa62399bb3c6054bc4a6c31fd9001d1d46a96d",
+      "fingerprint": "24a4963495abe8e5a33744a457594e5a25e29566feea589e1fcf9729dd2ff7cc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15930,221 +16145,6 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.bankline#1",
-      "kind": "command",
-      "operation": "reconciliations.bankline",
-      "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": true,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinedeposit#1",
-      "kind": "command",
-      "operation": "reconciliations.banklinedeposit",
-      "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinepay#1",
-      "kind": "command",
-      "operation": "reconciliations.banklinepay",
-      "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinesplit#1",
-      "kind": "command",
-      "operation": "reconciliations.banklinesplit",
-      "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.bankrules#1",
-      "kind": "command",
-      "operation": "reconciliations.bankrules",
-      "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.clear#1",
-      "kind": "command",
-      "operation": "reconciliations.clear",
-      "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": true,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.complete#1",
-      "kind": "command",
-      "operation": "reconciliations.complete",
-      "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": true,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/reconciliations.ts:reconciliations.reconcile#1",
-      "kind": "command",
-      "operation": "reconciliations.reconcile",
-      "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "1afe19b4650bcc79381dc3b9f56d49c99bdf7678aba328153d01c57219f144b0",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": true,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
       "id": "command:src/server/commands/records.ts:record.fields#1",
       "kind": "command",
       "operation": "record.fields",
@@ -16284,7 +16284,7 @@
       "kind": "command",
       "operation": "autorule.recordalone",
       "source": "src/server/commands/ruleRecording.ts",
-      "fingerprint": "886d2b0185e8c8fed42849c17a021bd34039718ad4a59a8f655cddf05232ee81",
+      "fingerprint": "abc1462b702f2254b07d54051ef777005f9c792b7d6ab99aaf83b7c0277d5aaf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20850,6 +20850,196 @@
         "middleware": [],
         "guardCallCandidates": [
           "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.get '/bank-lines/matches'#1",
+      "kind": "express-route",
+      "source": "src/areas/banking/routes/reconcileRoutes.ts",
+      "operation": "transactionRouter.get '/bank-lines/matches'",
+      "fingerprint": "1db30d89f7e3120b2734ec7b12f7a8f7b43b63c354b3c67740abe8b8bdf230bf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/bank-lines/matches'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "isWorkspaceMemberData"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.get '/reconciliation/status'#1",
+      "kind": "express-route",
+      "source": "src/areas/banking/routes/reconcileRoutes.ts",
+      "operation": "transactionRouter.get '/reconciliation/status'",
+      "fingerprint": "6f0489d3ad278a38b8a0f975d1f1fd8035e335d45bb7939a14d44918404611c3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/reconciliation/status'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "isWorkspaceMemberData"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.patch '/bank-lines/:id'#1",
+      "kind": "express-route",
+      "source": "src/areas/banking/routes/reconcileRoutes.ts",
+      "operation": "transactionRouter.patch '/bank-lines/:id'",
+      "fingerprint": "4a385532e5b903fbab694c7bd33d0ad3127a502354854a6d2f64a23328c15b38",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/bank-lines/:id'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/pay'#1",
+      "kind": "express-route",
+      "source": "src/areas/banking/routes/reconcileRoutes.ts",
+      "operation": "transactionRouter.post '/bank-lines/:id/pay'",
+      "fingerprint": "c63e2388a6edc96590699b97431b74473816f9fe733c754f1f6d3888c13fbcfb",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/bank-lines/:id/pay'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/split'#1",
+      "kind": "express-route",
+      "source": "src/areas/banking/routes/reconcileRoutes.ts",
+      "operation": "transactionRouter.post '/bank-lines/:id/split'",
+      "fingerprint": "1fda17597ede01721891aad34ef6843bf202c395ca3a1fa855abdd1fa12c7bc8",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/bank-lines/:id/split'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/bank-lines/apply-rules'#1",
+      "kind": "express-route",
+      "source": "src/areas/banking/routes/reconcileRoutes.ts",
+      "operation": "transactionRouter.post '/bank-lines/apply-rules'",
+      "fingerprint": "16a3fa3711dda7d93cf42bc06932d5fe53da7a04d59e57fc8ba4e3100298e7e3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/bank-lines/apply-rules'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/reconcile'#1",
+      "kind": "express-route",
+      "source": "src/areas/banking/routes/reconcileRoutes.ts",
+      "operation": "transactionRouter.post '/reconcile'",
+      "fingerprint": "7388771f1c6d1de726b6c2a204bff8c24cb879aaf7399106ef99fb94a33b6b23",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/reconcile'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/reconciliation/clear'#1",
+      "kind": "express-route",
+      "source": "src/areas/banking/routes/reconcileRoutes.ts",
+      "operation": "transactionRouter.post '/reconciliation/clear'",
+      "fingerprint": "67975f8027f268aa0f86b2f2586ca4dbcca70e7313fb147ded32e3f32fa3c30e",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/reconciliation/clear'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/reconciliation/complete'#1",
+      "kind": "express-route",
+      "source": "src/areas/banking/routes/reconcileRoutes.ts",
+      "operation": "transactionRouter.post '/reconciliation/complete'",
+      "fingerprint": "ccf0d3e64dfc2009d8316d5f9b15781b65acf2dc5e7c538545a312a1716d2b1b",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/reconciliation/complete'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/reconciliation/match'#1",
+      "kind": "express-route",
+      "source": "src/areas/banking/routes/reconcileRoutes.ts",
+      "operation": "transactionRouter.post '/reconciliation/match'",
+      "fingerprint": "2f995efcf375f1cfa3860b861a60c9d0ec71e02f4f7ff4eb833e4e2bdfae0b59",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/reconciliation/match'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "isWorkspaceMemberData"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -29524,196 +29714,6 @@
         "middleware": [],
         "guardCallCandidates": [
           "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.get '/bank-lines/matches'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "operation": "transactionRouter.get '/bank-lines/matches'",
-      "fingerprint": "1db30d89f7e3120b2734ec7b12f7a8f7b43b63c354b3c67740abe8b8bdf230bf",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/bank-lines/matches'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "isWorkspaceMemberData"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.get '/reconciliation/status'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "operation": "transactionRouter.get '/reconciliation/status'",
-      "fingerprint": "6f0489d3ad278a38b8a0f975d1f1fd8035e335d45bb7939a14d44918404611c3",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/reconciliation/status'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "isWorkspaceMemberData"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.patch '/bank-lines/:id'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "operation": "transactionRouter.patch '/bank-lines/:id'",
-      "fingerprint": "4a385532e5b903fbab694c7bd33d0ad3127a502354854a6d2f64a23328c15b38",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PATCH",
-        "pathExpression": "'/bank-lines/:id'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/pay'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "operation": "transactionRouter.post '/bank-lines/:id/pay'",
-      "fingerprint": "c63e2388a6edc96590699b97431b74473816f9fe733c754f1f6d3888c13fbcfb",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/bank-lines/:id/pay'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/split'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "operation": "transactionRouter.post '/bank-lines/:id/split'",
-      "fingerprint": "1fda17597ede01721891aad34ef6843bf202c395ca3a1fa855abdd1fa12c7bc8",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/bank-lines/:id/split'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/apply-rules'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "operation": "transactionRouter.post '/bank-lines/apply-rules'",
-      "fingerprint": "16a3fa3711dda7d93cf42bc06932d5fe53da7a04d59e57fc8ba4e3100298e7e3",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/bank-lines/apply-rules'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconcile'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "operation": "transactionRouter.post '/reconcile'",
-      "fingerprint": "7388771f1c6d1de726b6c2a204bff8c24cb879aaf7399106ef99fb94a33b6b23",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/reconcile'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/clear'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "operation": "transactionRouter.post '/reconciliation/clear'",
-      "fingerprint": "67975f8027f268aa0f86b2f2586ca4dbcca70e7313fb147ded32e3f32fa3c30e",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/reconciliation/clear'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/complete'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "operation": "transactionRouter.post '/reconciliation/complete'",
-      "fingerprint": "ccf0d3e64dfc2009d8316d5f9b15781b65acf2dc5e7c538545a312a1716d2b1b",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/reconciliation/complete'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/match'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "operation": "transactionRouter.post '/reconciliation/match'",
-      "fingerprint": "2f995efcf375f1cfa3860b861a60c9d0ec71e02f4f7ff4eb833e4e2bdfae0b59",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/reconciliation/match'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "isWorkspaceMemberData"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."

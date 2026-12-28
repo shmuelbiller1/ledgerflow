@@ -34,7 +34,7 @@ test('the extension points the addability guide names are still exported where i
     ['src/server/integrations/inboundWebhookGateway.ts', ['registerInboundWebhookProcessor', 'verifyInboundWebhookSignature']],
     ['src/server/integrations/commandIngestion.ts', ['ingestExternalRecordViaCommand', 'classifyRefusalReasonCode']],
     ['src/server/integrations/connectionVault.ts', ['INTEGRATION_PROVIDERS', 'upsertIntegrationConnection', 'getIntegrationCredentials', 'rotateIntegrationCredentials']],
-    ['src/lib/bankCsvRows.ts', ['mapBankCsvRows', 'bankCsvAmountMinor', 'bankCsvDecimalStyle', 'bankCsvDate', 'assertReadableText']],
+    ['src/areas/banking/domain/bankCsvRows.ts', ['mapBankCsvRows', 'bankCsvAmountMinor', 'bankCsvDecimalStyle', 'bankCsvDate', 'assertReadableText']],
     ['src/lib/rules/packs/index.ts', ['taxRulePacks', 'taxRulePackProblems']],
     ['src/lib/tax/capability.ts', ['TAX_CAPABILITY_TABLE', 'taxCapabilityCsvValue', 'TAX_CAPABILITY_PDF_TABLE', 'taxCapabilityPdfLine']],
     ['src/server/utils/safeFetch.ts', ['safeFetch', 'validateSafeUrl', 'resolveSafeTarget']],

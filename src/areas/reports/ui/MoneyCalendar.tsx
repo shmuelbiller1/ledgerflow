@@ -44,7 +44,7 @@ export function MoneyCalendar({ report, currency }: { report: CashForecastReport
   const name = (line: CashForecastLine) => {
     const kind = line.kind === 'recurring' ? null : line.kind;
     return kind
-      ? <button type="button" onClick={() => openRecord({ type: kind, id: line.recordId })} className="min-h-11 text-start text-[var(--brass-text)] hover:underline"><bdi>{line.label}</bdi></button>
+      ? <button type="button" onClick={() => openRecord({ type: kind, id: line.recordId })} className="min-h-11 text-start text-[var(--brass-text)] link-affordance"><bdi>{line.label}</bdi></button>
       : <bdi>{line.label}</bdi>;
   };
   const dayCell = (date: string | null) => {

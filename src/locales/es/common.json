@@ -163,5 +163,6 @@
   "labelFilterTexts.add": "Añadir otra etiqueta",
   "labelFilterTexts.remove": "Quitar la etiqueta {n}",
   "recordPage.copy": "Copiar {value}",
-  "recordPage.copied": "Copiado"
+  "recordPage.copied": "Copiado",
+  "loading": "Cargando…"
 }

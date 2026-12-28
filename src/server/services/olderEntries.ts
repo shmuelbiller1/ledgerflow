@@ -17,7 +17,7 @@ const MATCH: Record<OlderEntriesAsk['kind'], (db: Firestore) => string> = {
   consignment: db => withReversals(db, `o.data->'metadata'->>'type' = '${CONSIGNMENT_COGS_TYPE}'`),
   invoice: db => withReversals(db, `o.data->'metadata'->>'invoiceId' = $3`),
   order: db => withReversals(db, `o.data->'metadata'->>'orderId' = $3`),
-  // not on a finished statement of this account (src/lib/bankAgreement.ts); a mark without any statement is from before they were kept
+  // not on a finished statement of this account (src/areas/banking/domain/bankAgreement.ts); a mark without any statement is from before they were kept
   uncleared: db => {
     const agreed = (more: string) => `exists (select 1 from ${db.tableSource('reconciliations')} r where r.workspace_id = $1 ${more} and r.data->'reconciledTransactionIds' ? "transactions".id)`;
     return `data->'lines' @> jsonb_build_array(jsonb_build_object('accountId', $3::text))

@@ -17,7 +17,7 @@
 import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
 import { dayRateSource } from '../server/services/dayRateService';
-import { bankLinePayCommand, bankLineSplitCommand } from '../server/commands/reconciliations';
+import { bankLinePayCommand, bankLineSplitCommand } from '../areas/banking/commands/reconciliations';
 import { commandHarness, type CommandHarness } from './helpers/commandTestUtils';
 import { describePostgresEs256, seedMemoryRoleWorkspace } from './helpers/es256LiveHarness';
 import { TEST_CURRENCY } from './helpers/testCurrency';

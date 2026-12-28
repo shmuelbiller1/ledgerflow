@@ -13,7 +13,7 @@ import { approvalStatus } from './invoiceApproval';
 import { billApprovalInbox } from './billApproval';
 import { monthCloseState, type PeriodLockSettings } from './periodLock';
 import { closeStepItems, type CloseStep } from './closeSteps';
-import { STALE_DAYS } from './bankFeedStatus';
+import { STALE_DAYS } from '../areas/banking/domain/bankFeedStatus';
 import { addDaysYMD } from './fiscalCalendar';
 import { reportWords } from '../locales/areas/report-words';
 

@@ -59,8 +59,8 @@
     "snippet": "} catch (aiError) {",
     "at": "2026-12-14T22:18:46.368Z"
   },
-  "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize": {
-    "file": "src/components/ledger/ReconciliationWizard.tsx",
+  "docs/BUG_PATTERNS.md:silent-catch src/areas/banking/ui/ReconciliationWizard.tsx:188 — handleFinalize": {
+    "file": "src/areas/banking/ui/ReconciliationWizard.tsx",
     "line": 188,
     "snippet": "} catch (err) {",
     "at": "2026-12-14T22:18:46.368Z"
@@ -449,14 +449,14 @@
     "snippet": "const handleResolve = async (txId: string, accountId: string, accountName: string, note?: string) => {",
     "at": "2026-12-14T22:18:46.372Z"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:72 — handleUpload": {
-    "file": "src/components/ledger/BankFeedImport.tsx",
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/BankFeedImport.tsx:72 — handleUpload": {
+    "file": "src/areas/banking/ui/BankFeedImport.tsx",
     "line": 72,
     "snippet": "if (acceptedFiles.length > 0) {",
     "at": "2026-12-14T22:18:46.372Z"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:122 — handleAutoMap": {
-    "file": "src/components/ledger/BankFeedImport.tsx",
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/BankFeedImport.tsx:122 — handleAutoMap": {
+    "file": "src/areas/banking/ui/BankFeedImport.tsx",
     "line": 122,
     "snippet": "}",
     "at": "2026-12-14T22:18:46.372Z"
@@ -485,8 +485,8 @@
     "snippet": "const accountDirty = Boolean(",
     "at": "2026-12-14T22:18:46.372Z"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/ReconciliationWizard.tsx:171 — handleFinalize": {
-    "file": "src/components/ledger/ReconciliationWizard.tsx",
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/ReconciliationWizard.tsx:171 — handleFinalize": {
+    "file": "src/areas/banking/ui/ReconciliationWizard.tsx",
     "line": 171,
     "snippet": "const handleFinalize = async () => {",
     "at": "2026-12-14T22:18:46.372Z"
@@ -509,14 +509,14 @@
     "snippet": "const handleParse = async () => {",
     "at": "2026-12-14T22:18:46.375Z"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:247 — handleAutoReconcile": {
-    "file": "src/components/ledger/useReconciliationModel.ts",
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/useReconciliationModel.ts:247 — handleAutoReconcile": {
+    "file": "src/areas/banking/ui/useReconciliationModel.ts",
     "line": 247,
     "snippet": "const handleAutoReconcile = async () => {",
     "at": "2026-12-14T22:18:46.375Z"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:262 — handleUndoAlignment": {
-    "file": "src/components/ledger/useReconciliationModel.ts",
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/useReconciliationModel.ts:262 — handleUndoAlignment": {
+    "file": "src/areas/banking/ui/useReconciliationModel.ts",
     "line": 262,
     "snippet": "const handleUndoAlignment = async (bankLineId: string, matchedTxId?: string) => {",
     "at": "2026-12-14T22:18:46.375Z"
@@ -749,32 +749,32 @@
     "snippet": "const recordRulePattern = async (description: string, accountId: string, accountName: string, tags?: string[], dimensions?: Record<string, string>) => {",
     "at": "2026-12-14T22:18:46.377Z"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:30 — handleReconcileMatch": {
-    "file": "src/hooks/transactionActions/reconcileActions.ts",
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/reconcileActions.ts:30 — handleReconcileMatch": {
+    "file": "src/areas/banking/ui/reconcileActions.ts",
     "line": 30,
     "snippet": "const handleReconcileMatch = async (bankLineId: string, transactionId: string) => {",
     "at": "2026-12-14T22:18:46.377Z"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:45 — handleReconcileIgnore": {
-    "file": "src/hooks/transactionActions/reconcileActions.ts",
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/reconcileActions.ts:45 — handleReconcileIgnore": {
+    "file": "src/areas/banking/ui/reconcileActions.ts",
     "line": 45,
     "snippet": "const handleReconcileIgnore = async (bankLineId: string) => {",
     "at": "2026-12-14T22:18:46.377Z"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:62 — handleReconcileCreate": {
-    "file": "src/hooks/transactionActions/reconcileActions.ts",
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/reconcileActions.ts:62 — handleReconcileCreate": {
+    "file": "src/areas/banking/ui/reconcileActions.ts",
     "line": 62,
     "snippet": "const handleReconcileCreate = async (bankLine: BankStatementLine, choice: ReconcileCreateChoice = {}) => {",
     "at": "2026-12-14T22:18:46.377Z"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:127 — handleReconcileUndo": {
-    "file": "src/hooks/transactionActions/reconcileActions.ts",
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/reconcileActions.ts:127 — handleReconcileUndo": {
+    "file": "src/areas/banking/ui/reconcileActions.ts",
     "line": 127,
     "snippet": "const handleReconcileUndo = async (bankLineId: string, transactionId?: string) => {",
     "at": "2026-12-14T22:18:46.377Z"
   },
-  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:149 — handleAutoReconcile": {
-    "file": "src/hooks/transactionActions/reconcileActions.ts",
+  "docs/BUG_PATTERNS.md:swallowing-action src/areas/banking/ui/reconcileActions.ts:149 — handleAutoReconcile": {
+    "file": "src/areas/banking/ui/reconcileActions.ts",
     "line": 149,
     "snippet": "const handleAutoReconcile = async (scope?: { bankLines: BankStatementLine[]; transactions: Transaction[] }) => {",
     "at": "2026-12-14T22:18:46.377Z"
@@ -1206,7 +1206,7 @@
     "at": "2026-12-14T22:18:46.388Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:Reconciliation TOCTOU & `updateTransaction` Lock/Door Bypass: Reads `wsData` and role outside `db.runTransaction` (TOCTOU against concurrent period close), writes `t.update`/`t.create` bypassing `ledgerDoor`, and lets `u": {
-    "file": "src/server/routes/transactions/reconcileRoutes.ts",
+    "file": "src/areas/banking/routes/reconcileRoutes.ts",
     "line": 40,
     "snippet": "const parsed = reconcileInput.safeParse(req.body);",
     "at": "2026-12-14T22:18:46.389Z"

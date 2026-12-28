@@ -6,7 +6,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import Reconciliation from '../components/ledger/Reconciliation';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import type { BankLineMatch } from '../lib/bankLineMatches';
+import type { BankLineMatch } from '../areas/banking/domain/bankLineMatches';
 import type { BankStatementLine } from '../types';
 import { makeChartAccount } from './fixtures';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';

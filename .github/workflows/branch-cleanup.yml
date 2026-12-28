@@ -1,8 +1,8 @@
 name: Clean up merged branches
 
 # A button for the owner (27 Dec): Actions, "Clean up merged branches", "Run workflow". Without the box it only shows
-# the list. With it, it deletes branches whose exact commit was merged into main more than a day ago, and nothing else
-# (scripts/branch-cleanup.mjs). A deleted branch can be restored from its pull request.
+# the list. With it, it deletes branches whose work is in main, and old candidate pictures, and nothing else
+# (scripts/branch-cleanup.mjs has the exact rules). The list keeps the commit of every deleted branch.
 on:
   workflow_dispatch:
     inputs:
@@ -29,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          fetch-depth: 0 # the work of each branch is compared with main
           persist-credentials: false
       - run: node scripts/branch-cleanup.mjs
         env:

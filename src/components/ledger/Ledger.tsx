@@ -12,7 +12,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, Plus, Search, ArrowRightLeft, Scale } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ChartAccount } from '../../types';
-import type { ReconciliationResult } from './ReconciliationWizard';
+import type { ReconciliationResult } from '../../areas/banking/ui/ReconciliationWizard';
 import { cn, reportError, OperationType, formatCurrency, readAmountCents, formatDate } from '../../lib/utils';
 import { amountStep, minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { accountParentProblem, allowedParentAccounts } from '../../lib/accountGroups';
@@ -33,8 +33,8 @@ const TrialBalanceView = lazy(() => import('./TrialBalanceView'));
 // Keep legacy views reachable for the structural component guard.
 const _AuditTrailView = lazy(() => import('./AuditTrailView'));
 
-const ReconciliationWizard = lazy(() => import('./ReconciliationWizard'));
-const BankFeedImport = lazy(() => import('./BankFeedImport'));
+const ReconciliationWizard = lazy(() => import('../../areas/banking/ui/ReconciliationWizard'));
+const BankFeedImport = lazy(() => import('../../areas/banking/ui/BankFeedImport'));
 
 type SubTab = 'coa' | 'journal' | 'trial';
 type ModalType = 'account' | 'journal' | 'recon' | 'bank_import' | null;

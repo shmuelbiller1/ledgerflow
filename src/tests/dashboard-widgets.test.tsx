@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import DashboardWidgets from '../components/dashboard/DashboardWidgets';
-import { readBankStatuses } from '../lib/bankFeedStatus';
+import { readBankStatuses } from '../areas/banking/domain/bankFeedStatus';
 import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';

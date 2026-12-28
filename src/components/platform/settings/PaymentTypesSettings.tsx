@@ -144,7 +144,7 @@ export function PaymentTypesSettings() {
             type="submit"
             disabled={!canAdd}
             aria-busy={saving}
-            className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-sm font-medium text-[var(--text)] disabled:opacity-50"
+            className="btn-tonal text-sm font-medium text-[var(--text)] disabled:opacity-50"
           >
             {words('paymentTypesSettings.addType')}
           </button>

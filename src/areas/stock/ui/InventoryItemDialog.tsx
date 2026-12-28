@@ -144,7 +144,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   <X aria-hidden="true" size={20} className="text-[var(--faint)]" />
                 </button>
               </div>
-              <form ref={formRef} onInput={() => setFormEdited(true)} onChange={() => setFormEdited(true)} onSubmit={event => { if (saving) { event.preventDefault(); return; } if (partsProblem) { event.preventDefault(); formRef.current?.querySelector<HTMLSelectElement>('#inv-bundle-part')?.focus(); return; } setFormEdited(false); onSubmit(event); }} className="p-4 md:p-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <form ref={formRef} onInput={() => setFormEdited(true)} onChange={() => setFormEdited(true)} onSubmit={event => { if (saving) { event.preventDefault(); return; } if (partsProblem) { event.preventDefault(); formRef.current?.querySelector<HTMLSelectElement>('#inv-bundle-part')?.focus(); return; } onSubmit(event); }} className="p-4 md:p-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="sm:col-span-2 space-y-2">
                   <label htmlFor="inv-item-name" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.itemName')}</label>
                   <input 
@@ -202,7 +202,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                   {costLocked && editingItem && <p id="inv-unit-cost-locked" className="text-xs text-[var(--muted)]">
                     {t('inventoryItemDialog.hasStockHandSoIts')}
-                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="btn-quiet px-1 font-semibold text-[var(--pos)] hover:underline">{t('inventoryItemDialog.revalueCost')}</button></>}
+                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="btn-quiet min-h-11 px-1 font-semibold text-[var(--pos)] link-affordance">{t('inventoryItemDialog.revalueCost')}</button></>}
                   </p>}
                 </div>
                 <div className="space-y-2">
@@ -223,7 +223,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     <div className="flex items-center justify-between px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl font-bold">
                       <span className="tabular-nums">{editingItem.quantityAtHand}{editingItem.measurementUnit ? ` ${editingItem.measurementUnit}` : ''}</span>
                       {canChangeStock && (
-                        <button type="button" disabled={!stockActionsAvailable} onClick={() => { if (stockActionsAvailable) onAdjust(editingItem); }} className="btn-quiet px-1 text-xs font-semibold text-[var(--pos)] hover:underline">
+                        <button type="button" disabled={!stockActionsAvailable} onClick={() => { if (stockActionsAvailable) onAdjust(editingItem); }} className="inline-flex items-center min-h-11 btn-quiet px-1 text-xs font-semibold text-[var(--pos)] link-affordance">
                           {t('inventoryItemDialog.adjustStock')}
                         </button>
                       )}
@@ -281,7 +281,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     <label htmlFor="inv-bundle-qty" className="sr-only">{t('inventoryItemDialog.howManyPartOneBundle')}</label>
                     <input id="inv-bundle-qty" aria-invalid={Boolean(candidateProblem)} aria-describedby={candidateProblem ? 'inv-bundle-candidate-error' : undefined} type="number" min={1} step={1} value={partQuantity} onChange={e => setPartQuantity(e.target.value)}
                       className="input-field w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
-                    <button type="button" disabled={!partToAdd || Boolean(candidateProblem)} onClick={addPart} className="btn-tonal px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-widest">{t('inventoryItemDialog.addPart')}</button>
+                    <button type="button" disabled={!partToAdd || Boolean(candidateProblem)} onClick={addPart} className="min-h-11 btn-tonal px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-widest">{t('inventoryItemDialog.addPart')}</button>
                   </div>
                   {candidateProblem && <p id="inv-bundle-candidate-error" role="alert" className="text-xs text-[var(--muted)]">{candidateProblem}</p>}
                   {parts.length > 0 && (

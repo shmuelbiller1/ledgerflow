@@ -19,7 +19,7 @@ import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { isPostable } from '../../lib/txFilters';
-import { settlesUnpostedRefusal } from './reconciliationAudit';
+import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliationAudit';
 import { stripServerOwnedEntryFields } from './ledgerEditGuards';
 import { errorMessage, type RequestUser } from '../auth/requestUser';
 import { assertSameRequest, requestPayloadHash } from '../utils/idempotency';
@@ -29,7 +29,7 @@ import { deletionSentence, deletionSnapshot } from './deletionRecord';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE } from '../../lib/deliveries';
 import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
-import { statementLinesHad, prepareBankRuleSuggestions } from './bankRuleService';
+import { statementLinesHad, prepareBankRuleSuggestions } from '../../areas/banking/server/bankRuleService';
 import { linkRowRef } from './publicLinkCodes';
 
 /**

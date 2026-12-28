@@ -68,7 +68,7 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
         setTimeUid(initialTimeUid);
         setError('');
         setOpen(true);
-      }} className="btn-quiet min-h-0 min-w-0 px-0 py-0 text-xs font-normal text-[var(--muted)] hover:underline disabled:no-underline">
+      }} className="btn-quiet min-h-0 min-w-0 px-0 py-0 text-xs font-normal text-[var(--muted)] link-affordance disabled:no-underline">
         {isHourly(employee) ? t('hourlyPayCell.hourlyHour', { amount: formatCurrency(employee.hourlyRateCents || 0, currency) }) : t('hourlyPayCell.salary')}<span className="sr-only">{t('hourlyPayCell.howPaid', { name: employee.name })}</span>
       </button>
       {open && (
@@ -92,7 +92,7 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
             )}
             {error && <p role="alert" className="text-[var(--neg)]">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={closeDialog} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold">{t('directDepositDialog.cancel')}</button>
+              <button type="button" onClick={closeDialog} disabled={busy} aria-busy={false} className="btn-quiet text-xs font-semibold">{t('directDepositDialog.cancel')}</button>
               <button type="button" disabled={busy} aria-busy={busy} onClick={() => void save()} className="btn-primary px-3 font-semibold">{busy ? t('payroll.saving') : t('hourlyPayCell.save')}</button>
             </div>
           </div>

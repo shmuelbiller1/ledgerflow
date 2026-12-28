@@ -118,7 +118,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, formId, projects, t
       {activeSubTab !== 'profitability' && resultsState !== 'complete' && (
         <p role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text)]">
           {words(resultsState === 'waiting' ? 'projectsView.olderEntriesBeingAdded' : 'projectsView.olderEntriesMissing')}
-          {resultsState === 'partial' && <button type="button" onClick={retryResults} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold hover:bg-[var(--panel)]">{words('projectsView.tryAgain')}</button>}
+          {resultsState === 'partial' && <button type="button" onClick={retryResults} className="btn-tonal text-xs font-bold">{words('projectsView.tryAgain')}</button>}
         </p>
       )}
 
@@ -346,7 +346,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, formId, projects, t
                       {canWrite && <button
                         type="button"
                         onClick={() => { if (canWrite) void handleSaveProjectTemplate(selectedProject).catch(() => toast.error(words('projects.failedUpdateProject'))); }}
-                        className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                        className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                       >
                         {words('projectsView.saveAsTemplate')}
                       </button>}

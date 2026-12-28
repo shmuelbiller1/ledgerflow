@@ -1,4 +1,4 @@
-import { freeBankLinesOf } from '../services/freedBankLines';
+import { freeBankLinesOf } from '../../areas/banking/server/freedBankLines';
 import { WRITERS } from './types';
 import { id200, optionalText, optionalDict, z } from '../../lib/validation';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';

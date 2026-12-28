@@ -22,7 +22,7 @@ import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { requestPayloadHash } from '../utils/idempotency';
 import { summarizeAmounts, type PlanAccount } from '../commands/sandboxReviewPlan';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
-import { bankLineMoney } from './bankLineService';
+import { bankLineMoney } from '../../areas/banking/server/bankLineService';
 import { dayRateOf } from './dayRateService';
 import {
   CORRECTION_OWN_WORK_WAIT, RECORDING_GROUPS, recordingCommandProblem, recordingGroupOf, recordingGroupsOf, recordingRuleOf,

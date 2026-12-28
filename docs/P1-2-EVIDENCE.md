@@ -16,26 +16,24 @@
 | 3 | Workspace listbox did not return focus to its trigger on Escape or choose, and the trigger had no `aria-controls`. Its panel used control radius `rounded-lg`; the search field overrode `.input-field` with bare `rounded` and custom spacing; option and new-workspace labels used an off-scale 13px value. | `src/components/layout/WorkspaceSwitcher.tsx:38-49` (choose/Escape), `71` (trigger), `85` (panel), `89` (input), `94`, `103` (13px text) | Trigger ref and `aria-controls`; focus returns to the trigger on Escape and choose; panel `rounded-xl`; search field uses `.input-field` directly; option and new-workspace text use `text-sm`. | `src/components/layout/WorkspaceSwitcher.tsx:39-49`, `73`, `87`, `91`, `96`, `105` | `selection listbox: shared panel/field classes, Escape and focus return` |
 | 4 | Quick-create dialog used `rounded-2xl` (not the shared 12px panel radius), action rows used `rounded-xl` instead of the 8px control radius, and the icon close button had no shared quiet/icon button treatment. | `src/components/layout/QuickCreateMenu.tsx:80`, `88`, `103`, `116` | Dialog panel `rounded-xl`; action rows `rounded-lg`; close button uses `.btn-quiet.btn-icon`. | `src/components/layout/QuickCreateMenu.tsx:80`, `88`, `103`, `116` | `action launcher: shared dialog, item and close-button treatments, Escape and focus return` |
 | 5 | Saved-filters menu trigger, name field and Save button used `rounded-xl` instead of the control radius; saved-filter row text used physical `text-left`. | `src/components/ui/ListSavedFiltersMenu.tsx:104`, `129`, `155`, `160` | Control controls use `rounded-lg`; row action uses `text-start`. | `src/components/ui/ListSavedFiltersMenu.tsx:104`, `129`, `155`, `160` | `saved-filters menu: control radii, input field and RTL-safe row text` |
+| 6 | The 8 column filter popovers in the ledger grid used raw `role="presentation"` divs with physical `left-0`/`right-0`, no dialog role or labelled heading, no trigger `aria-expanded`/`aria-controls`, no focus entry/Escape/focus return, bare `rounded` date fields, and custom reset/apply buttons. | `src/components/ledger/TransactionGridBody.tsx` (date, description, category, project, class, location, amount, status) | All 8 use `ColumnFilterDialog` with `useDialog` (`role="dialog"`, `aria-labelledby`, `aria-modal`), logical `start-0`, `.input-field` fields, `.btn-*` actions, `rounded-xl` panel, labelled headings, and trigger `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls`. | `src/components/ledger/TransactionGridBody.tsx` (`ColumnFilterDialog`, `filterTrigger`, 8 filter blocks); `src/areas/reports/ui/ColumnChoices.tsx` | `column filter dialogs: all 8 open as shared dialogs, use logical edges, focus in and return on Escape` |
+| 7 | The category Why? info popover lacked `aria-expanded`/`aria-controls`, dialog role/focus/Escape, used physical `left-0`, a small bare trigger and an unlabelled heading. | `src/components/common/CategoryWhyPopover.tsx` | It now uses `useDialog`, a labelled `h2`, logical `start-0`, `rounded-xl` panel, `min-h-11 min-w-11 rounded-lg` trigger, and `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`. | `src/components/common/CategoryWhyPopover.tsx` | `info popover: Why? is a shared dialog trigger with focus entry, Escape and return` |
 
-All five tests are in `src/tests/p12-menu-variants.test.tsx`.
+All seven tests are in `src/tests/p12-menu-variants.test.tsx`.
 
 ## What is left (with counts)
 
-These existing controls were not changed in this batch; they are other custom popovers, not the menu/menu-dialog controls fixed above:
-
-- `src/components/ledger/TransactionGridBody.tsx`: **8** column filter popovers (`date`, `description`, `category`, `project`, `class`, `location`, `amount`, `status`) still use raw popover divs, not the §9.1 dialog lifecycle.
-- `src/components/common/CategoryWhyPopover.tsx`: **1** info popover still lacks `aria-expanded`/dialog focus/Escape and uses physical `left-0`.
+- None of the 8 grid column filter popovers or the category Why? popover remain outside §9.1. They now use the shared dialog lifecycle and variants.
 - Native `<select>` fields (**420** in the inventory) already use `.input-field`; the new §9.1 rule keeps their native semantics. No change was needed.
 - `src/components/reporting/ReportTableScroll.tsx` is an inline column disclosure fieldset, not a dropdown/menu; it is outside this variant rule.
 
 ## Tests run
 
 - `npx tsc --noEmit` — passed.
-- `src/tests/p12-menu-variants.test.tsx` — 5 passed.
+- `src/tests/p12-menu-variants.test.tsx` — 7 passed.
 - `src/tests/workspace-switcher.test.tsx`, `src/tests/c66-list-saved-filters.test.tsx`, `src/tests/one-press-at-a-time.test.tsx`, `src/tests/f19-mobile-bottom-sheet.test.tsx`, `src/tests/c69-c70-new-screens-pass.test.tsx`, `src/tests/design-system-contract.test.ts` — 38 passed.
 
 ## Not covered
 
 - No browser or end-to-end run was made locally. The radius, spacing and focus-entry changes are source- and component-tested, not visually reviewed in Chromium or in Hebrew RTL.
 - Existing tests that expected the old physical classes were not weakened or skipped; no test assertions were relaxed.
-- The remaining popovers listed above need a separate batch before they can claim §9.1 conformance.
