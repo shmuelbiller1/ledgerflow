@@ -495,3 +495,19 @@ test('previews use shared money format in USD, JPY and KWD and show names instea
   assert.equal(update.title, 'Change deal Office refit');
   assert.equal(update.title.includes(deal.deal.id), false);
 });
+
+test('an assistant kept to one company reads only the deals of that company, by the axis these books call their company', async () => {
+  const { getRecord, listRecords, searchRecords } = await import('../server/services/sandboxTools');
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { dimensions: [{ id: 'entity', isWorld: true }, { id: 'world' }], assistantWorldScope: 'north' });
+  const row = (id: string, labels: Record<string, string>) => db.seed(`deals/${id}`, { id, workspaceId, title: `Deal ${id}`, currency: 'USD', expectedAmountCents: 100, stage: 'new', labels });
+  row('mine', { entity: 'north' });
+  row('other', { entity: 'south', world: 'north' });
+  row('none', {});
+  const listed = await listRecords(db as never, workspaceId, { collection: 'deals' }, 'live-assistant', 'north');
+  assert.deepEqual(listed.records.map(record => record.id), ['mine']);
+  const found = await searchRecords(db as never, workspaceId, { text: 'Deal', collections: ['deals'] }, 'live-assistant', 'north');
+  assert.deepEqual(found.matches.map(match => match.id), ['mine']);
+  await assert.doesNotReject(getRecord(db as never, workspaceId, { collection: 'deals', id: 'mine' }, 'live-assistant', 'north'));
+  for (const id of ['other', 'none']) await assert.rejects(getRecord(db as never, workspaceId, { collection: 'deals', id }, 'live-assistant', 'north'), /No such record/);
+});
