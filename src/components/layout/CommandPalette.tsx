@@ -604,17 +604,10 @@ const pageResults: PaletteResult[] = useMemo(() => {
 
   const allResults = showAll && isOpen ? (
     <React.Suspense fallback={<div role="dialog" aria-label={searchWords('search.pageTitle')} className="fixed inset-0 z-[201] flex items-center justify-center bg-[var(--surface)] text-[var(--muted)]">{searchWords('search.loading')}</div>}>
-      <SearchAllResults
-        query={query}
-        items={combinedResults}
-        loading={serverLoading}
-        incomplete={Boolean(serverAnswer?.incomplete)} error={serverError} onRetry={retryServerSearch}
-        onQueryChange={value => { setQuery(value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
-        onBack={() => setShowAll(false)}
-        onClose={() => { setShowAll(false); setQuery(''); closePalette(); }}
-        onAskFlo={text => { useUIStore.getState().askFlo(text); setShowAll(false); setQuery(''); closePalette(); }}
-        onSelectItem={item => { setShowAll(false); inBackground(handleSelect(item as unknown as PaletteResult)); }}
-      />
+      <SearchAllResults query={query} items={combinedResults} loading={serverLoading} incomplete={Boolean(serverAnswer?.incomplete)} error={serverError} onRetry={retryServerSearch}
+        onQueryChange={value => { setQuery(value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }} onBack={() => setShowAll(false)}
+        onClose={() => { setShowAll(false); setQuery(''); closePalette(); }} onAskFlo={text => { useUIStore.getState().askFlo(text); setShowAll(false); setQuery(''); closePalette(); }}
+        onSelectItem={item => { setShowAll(false); inBackground(handleSelect(item as unknown as PaletteResult)); }} />
     </React.Suspense>
   ) : null;
   return (

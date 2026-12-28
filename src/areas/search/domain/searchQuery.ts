@@ -1,4 +1,5 @@
 import { normalizeSearchText } from '../../../lib/textNormalization';
+import { getLocalDateISO } from '../../../lib/calendarDate';
 
 /** Text fields `search_records` for connected apps matches, shared with the server search. */
 export const RECORD_SEARCH_FIELDS = ['name', 'number', 'invoiceNumber', 'billNumber', 'poNumber', 'assetTag', 'contactName', 'lender', 'periodId', 'itemName', 'reference', 'description', 'memo', 'notes', 'email', 'title', 'customerName', 'vendorName', 'entityName', 'payee', 'sku', 'code'];
@@ -166,11 +167,6 @@ export function foldSearchTextWithOffsets(text: string): { folded: string; start
     i += step;
   }
   return { folded, startMap, endMap };
-}
-
-function localToday(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 export function foldSearchWord(text: string): string {
@@ -351,7 +347,7 @@ function parseSearchNumber(bare: string): ParsedSearchNumber | null {
 }
 
 /** Read anything a person can type: words, amounts, months, "unpaid", and figure questions. */
-export function parseSearchQuery(raw: string, today = localToday()): ParsedSearchQuery {
+export function parseSearchQuery(raw: string, today = getLocalDateISO()): ParsedSearchQuery {
   const trimmed = raw.trim();
   const folded = foldSearchText(trimmed);
   const tokens = trimmed.match(/"([^"]*)"|'([^']*)'|(\S+)/g) ?? [];

@@ -195,7 +195,7 @@ describe('search query language (no database)', () => {
       phone: '+1 555 0188', source: 'referral', notes: 'wants a yearly plan',
     }, 'viewer', 'w');
     assert.ok(lead);
-    assert.equal(lead!.nav.recordType, 'lead');
+    assert.equal(lead!.nav?.recordType, 'lead');
     assert.match(lead!.title, /Ada Lovelace/);
     assert.match(lead!.title, /Northwind Traders/);
     assert.ok(scoreSearchDocument(parseSearchQuery('northwind'), lead!), 'lead found by company');
@@ -206,7 +206,7 @@ describe('search query language (no database)', () => {
       stage: 'proposal', expectedCloseDate: '2026-11-20', labels: { world: 'north' },
     }, 'viewer', 'w');
     assert.ok(deal);
-    assert.equal(deal!.nav.recordType, 'deal');
+    assert.equal(deal!.nav?.recordType, 'deal');
     assert.deepEqual(deal!.amounts, [4500]);
     assert.ok(scoreSearchDocument(parseSearchQuery('alpine 4,500'), deal!), 'deal found by title and expected amount');
     assert.ok(deal!.dates.includes('2026-11-20'), 'expected close date is searchable');

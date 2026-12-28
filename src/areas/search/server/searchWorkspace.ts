@@ -4,8 +4,7 @@ import { tableSource as pgTableSource } from '../../../server/db/pg/sandbox';
 import { foldSearchText, parseSearchQuery, rankSearchDocuments, type SearchDocument, type ScoredSearchDocument } from '../domain/searchQuery';
 import { buildSearchDocument, SEARCH_COLLECTIONS, type SearchRole } from './searchFields';
 import { PRIVATE_PAPER_KINDS } from '../../work/server';
-import { companyScopeFor, dealInScope, type CompanyScope } from '../../crm/domain/companyScope';
-import type { Deal } from '../../crm/model';
+import { companyScopeFor, dealInScope, type CompanyScope, type Deal } from '../../crm/server';
 
 export interface SearchHit {
   collection: string;
