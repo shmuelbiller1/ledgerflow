@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T16:47:50.094Z",
+  "generatedAt": "2026-12-28T18:26:28.905Z",
   "issues": [
     {
       "number": 150,
@@ -3875,6 +3875,16 @@
           "id": "SF-60",
           "checked": false,
           "text": "SF-60 [P3] In the same report every \"the\" became `[CUSTOMER_1]`, so the text cannot be read: `replaceKnown` in `src/lib/floQuality/cleaner.ts` replaces a book name also when it is a common word (it looks like a customer called \"The\"). Do not replace a name that is only a common word, or only when it is written exactly like the record. Found by the owner. For AI #3."
+        },
+        {
+          "id": "SF-61",
+          "checked": false,
+          "text": "SF-61 [P3] Guest sample page: the names \"Shop\", \"When\" and \"Compare with\" stay English in Hebrew and Spanish (`FIVE_SHOPS_PAGE` in `src/areas/reports/domain/personalPages/fiveShops.ts`, shown by the sample offer in `OwnPagesView.tsx`). Found in #2039."
+        },
+        {
+          "id": "SF-62",
+          "checked": false,
+          "text": "SF-62 [P3] PDF check, two rare cases: 100,000 dictionaries inside each other (outside `/EF`) end in \"Maximum call stack size exceeded\" and not in a plain refusal (`storedFilePdfText.ts` / `storedFilePdfEntries.ts`); and a page whose fonts are called both `/F` and `/EF` is taken for a hidden file (`isPdfFileEntry` in `storedFilePdfClean.ts`), so the font `EF` is removed. Found while checking #2030."
         }
       ]
     },
