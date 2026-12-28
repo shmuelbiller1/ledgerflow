@@ -87,7 +87,9 @@ const metaNumber = (source: FirstPageReportOutput | undefined, key: string): num
 export function sameDayLastYear(day: string): string {
   const [year, month, date] = day.split('-');
   const previous = Number(year) - 1;
-  const lastDayOfMonth = new Date(Date.UTC(previous, Number(month), 0)).getUTCDate();
+  const monthNumber = Number(month);
+  const leap = previous % 4 === 0 && (previous % 100 !== 0 || previous % 400 === 0);
+  const lastDayOfMonth = monthNumber === 2 ? (leap ? 29 : 28) : [4, 6, 9, 11].includes(monthNumber) ? 30 : 31;
   const safeDate = Math.min(Number(date), lastDayOfMonth);
   return `${previous}-${month}-${String(safeDate).padStart(2, '0')}`;
 }

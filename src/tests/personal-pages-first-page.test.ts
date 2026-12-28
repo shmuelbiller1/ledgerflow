@@ -9,7 +9,7 @@ import { buildFirstPage, firstPagePeriods, openDocumentNeeds, ratesUsed, splitFi
 const FIXED_TODAY = '2026-11-30';
 const report = (id: string, params: Record<string, string>) => `/api/v1/reports/registry/${id}?${new URLSearchParams({ workspaceId: 'guest', ...params }).toString()}`;
 
-function rowsById<T extends { id: string }>(rows: T[]): Record<string, T & { workspaceId: string }> {
+function rowsById<T extends { id: string }>(rows: T[]): Record<string, Record<string, unknown>> {
   return Object.fromEntries(rows.map(row => [row.id, { ...row, workspaceId: 'guest' }]));
 }
 

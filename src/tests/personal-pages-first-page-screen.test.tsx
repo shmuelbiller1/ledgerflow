@@ -51,7 +51,7 @@ const whoAnswer: WhoDidWhat = {
   ],
 };
 
-interface StubOptions { billsCount?: number; invoices?: boolean; transactions?: unknown[]; forbid?: string[]; whoForbidden?: boolean }
+interface StubOptions { billsCount?: number; emptyBills?: boolean; invoices?: boolean; transactions?: unknown[]; forbid?: string[]; whoForbidden?: boolean }
 function setUp(role: 'owner' | 'bookkeeper' | 'viewer' = 'owner', options: StubOptions = {}) {
   setComponentWorkspace(role, 'USD');
   const workspace = useAuthStore.getState().workspaces[0];
@@ -87,7 +87,7 @@ function stubReports(options: StubOptions = {}) {
       const income = labels === 'location=cedar' ? 9_000_000 : meta.incomeTotalCents;
       return json({ reportId, rows: [], metadata: { ...meta, incomeTotalCents: income }, emptyMessage: 'Nothing found' });
     }
-    if (reportId === 'open-bills') return json(billsAnswer(options.billsCount ?? 2));
+    if (reportId === 'open-bills') return json(options.emptyBills ? { reportId, rows: [], metadata: { openCents: 0, lateCents: 0, documentCount: 0 }, emptyMessage: 'No open vendor payables.' } : billsAnswer(options.billsCount ?? 2));
     if (reportId === 'open-invoices') return json({ reportId, rows: [], metadata: { openCents: 0, lateCents: 0, documentCount: 0 }, emptyMessage: 'No open receivables.' });
     if (reportId === 'books-overview') return json({ reportId, rows: [], metadata: {}, emptyMessage: 'Nothing found' });
     if (reportId === 'balance-sheet') return json({ reportId, rows: [], metadata: {}, emptyMessage: 'Nothing found' });
@@ -215,6 +215,16 @@ test('a guest opens the first page with the made-up sample books; nothing leaves
   } finally {
     endGuestDatabase();
   }
+});
+
+test('when nothing waits, the calm line stands once and Needs you adds no empty list', async () => {
+  setUp();
+  stubReports({ emptyBills: true });
+  render(<OwnPagesView />);
+  fireEvent.click(screen.getByRole('button', { name: 'Open the first page' }));
+  await waitFor(() => assert.ok(screen.getByTestId('first-do')));
+  await waitFor(() => assert.equal(screen.getAllByText('Nothing needs you today.').length, 1));
+  assert.equal(screen.queryByTestId('first-needs'), null);
 });
 
 test('the mark opens the feedback window, and one press goes back to My pages', async () => {

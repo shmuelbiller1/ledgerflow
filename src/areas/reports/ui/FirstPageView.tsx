@@ -9,6 +9,7 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useUIStore } from '../../../stores/useUIStore';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
+import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { hasRoleAtLeast, useCurrentRole } from '../../../hooks/useCurrentRole';
 import { runOwnPageReport } from './guestReport';
 import {
@@ -79,7 +80,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
   const projects = useLedgerStore(s => s.projects);
-  const baseCurrency = useLedgerStore(s => s.baseCurrency) || workspace?.currency || 'USD';
+  const baseCurrency = useBookCurrency();
   const nodes = useValuesWithProjects(true);
   const dimensions = useMemo(() => reportFilterLabels(Array.isArray(workspace?.dimensions) ? workspace.dimensions : undefined), [workspace?.dimensions]);
   const labelGroups = useMemo(() => dimensions.map(dimension => ({
@@ -355,13 +356,13 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
             </div>
           </section>
 
+          {(model.needs.length > 0 || forbidden('openBills') || forbidden('openInvoices') || partialErrors.length > 0) && (
           <section aria-labelledby="first-needs-title" className="space-y-2" data-testid="first-needs">
             <div>
               <h3 id="first-needs-title" className="text-base font-bold">{t('needsYou')}{rest.length > 0 && <span className="ms-2 rounded-full border border-[var(--line)] px-2 text-xs font-semibold tabular-nums">{rest.length}</span>}</h3>
               <p className="text-sm text-[var(--muted)]">{t('needsSub')}</p>
             </div>
-            {model.needs.length === 0 && <p className="text-sm">{t('nothingNeedsYou')}</p>}
-            {model.needs.length > 0 && rest.length === 0 && <p className="text-sm">{t('nothingElseNeedsYou')}</p>}
+            {rest.length === 0 && <p className="text-sm">{t('nothingElseNeedsYou')}</p>}
             {rest.length > 0 && (
               <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--surface)]">
                 {shownNeeds.map(need => (
@@ -389,6 +390,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
               <p role="alert" className="text-sm text-[var(--neg)]">{t('partialReports', { reason: partialErrors.join('; ') })}</p>
             )}
           </section>
+          )}
 
           <section aria-labelledby="first-stand-title" className="space-y-2" data-testid="first-stand">
             <div>

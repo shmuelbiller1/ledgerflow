@@ -16,6 +16,7 @@ import { useArea } from '../../locales/useArea';
 import { FIVE_SHOPS_PAGE } from '../../areas/reports/domain/personalPages/fiveShops';
 import FirstPageView from '../../areas/reports/ui/FirstPageView';
 import { firstPageWords } from '../../locales/areas/first-page';
+import { firstPageTrialOpen, setFirstPageTrialOpen } from '../../lib/firstPageTrial';
 
 const quiet = 'btn-tonal inline-flex min-h-11 items-center gap-1 px-3 text-sm';
 
@@ -53,10 +54,10 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
   const pageWords = useArea(ownPagesWords);
   const firstWords = useArea(firstPageWords);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
-  const [showFirst, setShowFirst] = useState(() => { try { return sessionStorage.getItem('ledgerflow:first-page-open') === '1'; } catch { return false; } });
+  const [showFirst, setShowFirst] = useState(firstPageTrialOpen);
   const openFirst = (on: boolean) => {
     setShowFirst(on);
-    try { if (on) sessionStorage.setItem('ledgerflow:first-page-open', '1'); else sessionStorage.removeItem('ledgerflow:first-page-open'); } catch { /* the browser may refuse storage */ }
+    setFirstPageTrialOpen(on);
   };
   const [showOffer, setShowOffer] = useState(false);
   useLedgerCollections('vendors', 'accounts');
