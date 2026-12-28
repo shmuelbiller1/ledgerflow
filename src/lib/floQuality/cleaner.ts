@@ -123,11 +123,33 @@ const bounded = (value: string) => new RegExp(
   `(?<![\\p{L}\\p{N}])${escapeRegExp(value)}(?![\\p{L}\\p{N}])`, 'giu',
 );
 
+/** English function words that can be a book name by accident, but are never masked when they are the whole name.
+ * First names like Will and May are left out, so a customer saved only as "May" is still masked. */
+const COMMON_WORD_NAMES = new Set([
+  'a', 'an', 'the', 'and', 'or', 'but', 'nor', 'so', 'yet',
+  'of', 'to', 'in', 'on', 'at', 'by', 'for', 'from', 'with', 'about', 'into', 'over', 'after', 'before',
+  'under', 'between', 'through', 'during', 'without', 'within', 'against', 'among', 'upon', 'across',
+  'behind', 'beyond', 'near', 'off', 'out', 'up', 'down',
+  'i', 'you', 'he', 'she', 'it', 'we', 'they', 'me', 'him', 'her', 'us', 'them',
+  'my', 'your', 'his', 'its', 'our', 'their', 'this', 'that', 'these', 'those',
+  'who', 'whom', 'whose', 'which', 'what', 'where', 'when', 'why', 'how',
+  'all', 'any', 'each', 'some', 'no', 'every', 'both', 'few', 'many', 'much', 'other', 'such',
+  'is', 'are', 'was', 'were', 'am', 'be', 'been', 'being', 'has', 'have', 'had', 'do', 'does', 'did', 'not',
+  'would', 'shall', 'should', 'can', 'could', 'might', 'must',
+  'if', 'then', 'else', 'than', 'too', 'very', 'just', 'also', 'there', 'here',
+]);
+
+const isOnlyCommonWords = (value: string): boolean => {
+  if (!/^[\p{L}'\s]+$/u.test(value)) return false;
+  const words = value.toLocaleLowerCase('en').match(/[\p{L}']+/gu) ?? [];
+  return words.length > 0 && words.every(word => COMMON_WORD_NAMES.has(word));
+};
+
 /** Replace every known book value, longest first, so "Acme Ltd" wins over "Acme". */
 function replaceKnown(text: string, values: readonly string[] | undefined, type: string, book: PlaceholderBook,
   _counters: { credentials: number }): string {
   if (!values?.length) return text;
-  const unique = [...new Set(values.map(v => v.trim()).filter(v => v.length >= 2))]
+  const unique = [...new Set(values.map(v => v.trim()).filter(v => v.length >= 2 && !isOnlyCommonWords(v)))]
     .sort((a, b) => b.length - a.length);
   let out = text;
   for (const value of unique) {
