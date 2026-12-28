@@ -27,7 +27,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { inBackground } from '../../lib/inBackground';
 import { runWrite } from '../../lib/runCommand';
-import { removeAttachment } from '../../services/attachmentActions';
+import { removeAttachment, storedCopy } from '../../services/attachmentActions';
 import EvidenceIntakePanel from './EvidenceIntakePanel';
 import PdfCleanedNotice from '../../areas/platform/ui/PdfCleanedNotice';
 import { commonWords } from '../../locales/areas/common';
@@ -146,7 +146,9 @@ function Vault() {
               tags: newDoc.tags,
               source: 'vault',
             });
-            setDocuments(prev => prev.filter(d => d.id !== docRef.id).map(d => d.id === generatedId ? { ...d, id: docRef.id } : d));
+            const stored = await storedCopy({ ...newDoc, id: docRef.id });
+            setDocuments(prev => prev.filter(d => d.id !== docRef.id).map(d => d.id === generatedId ? { ...d, ...stored } : d));
+            setSelectedDoc(prev => (prev && (prev.id === generatedId || prev.id === docRef.id) ? { ...prev, ...stored } : prev));
           } catch (saveErr) {
             // not saved: it doesn't stay on the list as if it were
             setDocuments(prev => prev.filter(d => d.id !== generatedId));

@@ -1,4 +1,4 @@
-import { collection, getDocs, query, where } from '../lib/db/firestore';
+import { collection, doc, getDoc, getDocs, query, where } from '../lib/db/firestore';
 import { saveDocument } from '../lib/recordWrites';
 import { db } from '../firebase';
 import { getSupabase } from '../lib/db/client';
@@ -53,12 +53,25 @@ export async function attachFiles(
       // one file, one command: `putAttachment` is the per-file step, so the loop below carries each file's own
       // outcome (a refusal is recorded and the next file still goes) rather than pretending the batch is atomic
       const ref = await putAttachment(workspaceId, record);
-      result.saved.push({ ...record, id: ref.id });
+      result.saved.push(await storedCopy({ ...record, id: ref.id }));
     } catch (err) {
       result.refused.push({ name: file.name, reason: err instanceof Error ? err.message : String(err) });
     }
   }
   return result;
+}
+
+/**
+ * The file as the server really keeps it: a PDF that runs something is kept as a cleaned copy with marks (SF-49), so the
+ * screen must not go on showing the original. When it cannot be read back, the row stands without content until a reload.
+ */
+export async function storedCopy<T extends { id: string; fileUrl: string }>(file: T): Promise<T> {
+  if (/^data:image\//i.test(file.fileUrl)) return file;
+  try {
+    const row = await getDoc(doc(db, 'documents', file.id));
+    if (row.exists()) return { ...file, ...(row.data() as Partial<T>), id: file.id };
+  } catch { /* the file is saved; only reading it back failed */ }
+  return { ...file, fileUrl: '' };
 }
 
 /** Write one attachment; the caller keeps the outcome, which is why the loop above is sequential per file. */

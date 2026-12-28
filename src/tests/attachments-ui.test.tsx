@@ -69,6 +69,26 @@ describe('The files panel', () => {
     assert.match(String(writes[0].input.fileUrl), /^data:application\/pdf;base64,/);
   });
 
+  test('a PDF the server kept as a cleaned copy is shown as that copy, never as the original (SF-49)', async () => {
+    setComponentWorkspace('bookkeeper');
+    const answer = globalThis.fetch;
+    const cleaned = 'data:application/pdf;base64,JVBERi1jbGVhbmVk';
+    let readable = true;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/rest/v1/documents') && /[?&]id=eq\./.test(String(input))) {
+        const row = { id: 'doc-x', data: { workspaceId: 'component-workspace', name: 'offer.pdf', fileUrl: cleaned, pdfCleaned: true, pdfCleanedItems: ['script'] } };
+        return new Response(JSON.stringify(readable ? row : { message: 'down' }), { status: readable ? 200 : 503, headers: { 'Content-Type': 'application/json' } });
+      }
+      return answer(input, init);
+    }) as typeof fetch;
+    const pdf = () => new PageFile(['%PDF-1.7 original'], 'offer.pdf', { type: 'application/pdf' });
+    const { saved } = await attachFiles('component-workspace', 'test-user', target, [pdf()]);
+    assert.deepEqual([saved[0].fileUrl, saved[0].pdfCleaned, saved[0].pdfCleanedItems], [cleaned, true, ['script']]);
+    readable = false;
+    const { saved: unread } = await attachFiles('component-workspace', 'test-user', target, [pdf()]);
+    assert.equal(unread[0].fileUrl, '', 'saved, but what is stored could not be read: the original is not offered');
+  });
+
   test('dropped files use the same size check and durable attachment write as selected files', async () => {
     setComponentWorkspace('bookkeeper');
     render(<AttachmentsPanel target={target} />);

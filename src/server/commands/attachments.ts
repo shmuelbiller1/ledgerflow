@@ -180,7 +180,9 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     const sentLinks = fields as Record<string, unknown>;
     const linksIt = EVIDENCE_LINK_FIELDS.some(key => typeof sentLinks[key] === 'string' && sentLinks[key] !== '');
     const keepPatch = linksIt && existing.deleteAfter != null ? { deleteAfter: null } : {};
-    const markPatch = fields.fileUrl !== undefined
+    // the same file sent again keeps its marks: it is still the cleaned copy, and its signature still does not count
+    const sameFile = fields.fileUrl === existing.fileUrl;
+    const markPatch = fields.fileUrl !== undefined && !(sameFile && !fileCheck?.pdfCleaned && !fileCheck?.pdfLocked)
       ? {
         ...(fileCheck?.pdfLocked ? { pdfLocked: true } : existing?.pdfLocked === true ? { pdfLocked: false } : {}),
         ...(fileCheck?.pdfCleaned

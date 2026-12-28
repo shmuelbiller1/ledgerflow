@@ -218,11 +218,32 @@ function parseObjStm(context: PDFContext, stream: PDFRawStream, limits: PdfClean
   }
 }
 
+/** The highest object number a PDF reader takes (PDF 1.7, Annex C). */
+const PDF_MAX_OBJECT_NUMBER = 8_388_607;
+
+/** Every `N G obj <number> endobj` of the file, read once: a stream may say its length in such an object, also a later one. */
+function numberObjects(bytes: Uint8Array): Map<string, number> {
+  const text = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('latin1');
+  const found = new Map<string, number>();
+  for (const m of text.matchAll(/(?<!\d)(\d{1,10})\s{1,8}(\d{1,5})\s{1,8}obj\s{1,8}(\d{1,10})\s{1,8}endobj/g)) {
+    found.set(`${Number(m[1])} ${Number(m[2])}`, Number(m[3]));
+  }
+  return found;
+}
+
+/** True when `endobj` follows the `endstream` at this place, so it really ends the object. */
+function endsObject(bytes: Uint8Array, endstreamAt: number): boolean {
+  let i = endstreamAt + 9;
+  while (i < bytes.length && (bytes[i] === 0x0a || bytes[i] === 0x0d || bytes[i] === 0x20 || bytes[i] === 0x09)) i++;
+  return startsWith(bytes, i, 'endobj');
+}
+
 function readPdfContext(bytes: Uint8Array, limits: PdfCleanLimits, started: number): PDFContext {
   const context = PDFContext.create();
   const bs = new SyncBytes(bytes);
   const parser = new SyncParser(bs, context);
   let parsed = 0;
+  let numbers: Map<string, number> | null = null;
   while (!bs.done()) {
     if (Date.now() - started > limits.maxMs) throw new PdfCleanError('limit');
     if (++parsed > limits.maxObjects * 20) throw new PdfCleanError('limit');
@@ -271,8 +292,10 @@ function readPdfContext(bytes: Uint8Array, limits: PdfCleanLimits, started: numb
           let end = -1;
           let endstreamAt = -1;
           const length = object.get(PDFName.of('Length'));
-          if (length instanceof PDFNumber) {
-            const n = length.asNumber();
+          if (length instanceof PDFRef) numbers ??= numberObjects(bytes);
+          const n = length instanceof PDFNumber ? length.asNumber()
+            : length instanceof PDFRef ? numbers?.get(`${length.objectNumber} ${length.generationNumber}`) : undefined;
+          if (n !== undefined) {
             if (Number.isSafeInteger(n) && n >= 0 && start + n <= bytes.length) {
               let atEnd = start + n;
               while (atEnd < bytes.length && (bytes[atEnd] === 0x0a || bytes[atEnd] === 0x0d || bytes[atEnd] === 0x20)) atEnd++;
@@ -282,10 +305,13 @@ function readPdfContext(bytes: Uint8Array, limits: PdfCleanLimits, started: numb
           if (endstreamAt < 0) {
             endstreamAt = rawBytes.indexOf('endstream', start);
             if (endstreamAt < 0) throw new PdfParseMiss();
+            // The length is missing or wrong: the word can also stand inside the page's own text. Never keep a cut page.
+            if (!endsObject(bytes, endstreamAt)) throw new PdfCleanError('damaged');
             end = endstreamAt;
             if (bytes[end - 1] === 0x0a) end -= 1;
             if (bytes[end - 1] === 0x0d) end -= 1;
           }
+          object.set(PDFName.of('Length'), PDFNumber.of(end - start));
           object = new PDFRawStream(object, bytes.subarray(start, end));
           bs.moveTo(endstreamAt + 9);
           parser.skip();
@@ -597,6 +623,7 @@ function serializeContext(context: PDFContext): Buffer {
   for (const [ref, object] of objects) {
     offsets.set(ref.objectNumber, { offset, generation: ref.generationNumber });
     maxNumber = Math.max(maxNumber, ref.objectNumber);
+    if (maxNumber > PDF_MAX_OBJECT_NUMBER) throw new PdfCleanError('limit');
     push(Buffer.from(`${ref.objectNumber} ${ref.generationNumber} obj\n`, 'latin1'));
     const size = object.sizeInBytes();
     const buffer = new Uint8Array(size);
@@ -605,14 +632,18 @@ function serializeContext(context: PDFContext): Buffer {
     push(Buffer.from('\nendobj\n', 'latin1'));
   }
   const xrefAt = offset;
-  push(Buffer.from(`xref\n0 ${maxNumber + 1}\n`, 'latin1'));
-  push(Buffer.from('0000000000 65535 f \n', 'latin1'));
-  for (let number = 1; number <= maxNumber; number++) {
-    const entry = offsets.get(number);
-    const line = entry
-      ? `${String(entry.offset).padStart(10, '0')} ${String(entry.generation).padStart(5, '0')} n \n`
-      : '0000000000 65535 f \n';
-    push(Buffer.from(line, 'latin1'));
+  // One part of the table for each run of numbers, so a file with one huge number does not get a line for each number below it.
+  push(Buffer.from('xref\n0 1\n0000000000 65535 f \n', 'latin1'));
+  const numbers = [...offsets.keys()].sort((a, b) => a - b);
+  for (let from = 0; from < numbers.length;) {
+    let to = from + 1;
+    while (to < numbers.length && numbers[to] === numbers[to - 1] + 1) to++;
+    const lines = numbers.slice(from, to).map(number => {
+      const entry = offsets.get(number)!;
+      return `${String(entry.offset).padStart(10, '0')} ${String(entry.generation).padStart(5, '0')} n \n`;
+    });
+    push(Buffer.from(`${numbers[from]} ${to - from}\n${lines.join('')}`, 'latin1'));
+    from = to;
   }
   const trailer = PDFDict.withContext(context);
   trailer.set(PDFName.of('Size'), PDFNumber.of(maxNumber + 1));

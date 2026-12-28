@@ -314,6 +314,20 @@ test('SF-49 (8): the server keeps the cleaned copy and marks for upload, supplie
   assert.notEqual(uploadRow?.fileUrl, originalUrl);
   assert.equal(assertStorableFile(String(uploadRow?.fileUrl), 'application/pdf').pdfCleaned, undefined);
 
+  // The cleaned file sent again (a link added, the same file) keeps its marks; another file loses them.
+  const uploadId = String(uploadRow?.id);
+  const again = async (fileUrl: string) => {
+    const next = { id: uploadId, fileUrl, mimeType: 'application/pdf' };
+    const sent = await runRegisteredCommand(fakeRequest(owner, next), {
+      definition: documentSaveCommand, workspaceId: 'ws_sf49_upload', input: next,
+    }, runnerDependencies(uploadDb));
+    assert.equal(sent.ok, true, sent.ok ? '' : sent.message);
+    return uploadDb.entries('documents')[0]?.data;
+  };
+  const resent = await again(String(uploadRow?.fileUrl));
+  assert.deepEqual([resent?.pdfCleaned, resent?.pdfCleanedItems], [true, ['script', 'start-action']]);
+  assert.equal((await again(dataUrl(await activePdf('plain'))))?.pdfCleaned, false);
+
   // A client cannot set the cleaned mark itself.
   const forgedDb = new MemoryDb();
   seedWorkspace(forgedDb, 'ws_sf49_forged');
@@ -547,4 +561,45 @@ test('SF-49 review 5: 2,000 file entries that share one big list are read once, 
     () => assertPdfSafe(Buffer.from('%PDF-1.7\n%%EOF\n'), { maxMs: -1 }),
     (err: unknown) => err instanceof StoredFileRefused && /takes too long to check/.test(err.message),
   );
+});
+
+/** A page with a start script, whose numbers and stream can be chosen; `text` is drawn on the page. */
+function scriptedPdf(options: { catalog?: number; length: string; text: string; after?: string }): Buffer {
+  const root = options.catalog ?? 1;
+  const content = `BT /F1 12 Tf 20 100 Td (${options.text}) Tj ET`;
+  return Buffer.from(`%PDF-1.7\n${root} 0 obj << /Type /Catalog /Pages 2 0 R /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\n`
+    + `2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n`
+    + `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << /Font << /F1 6 0 R >> >> >> endobj\n`
+    + `4 0 obj << /Length ${options.length.replace('N', String(content.length))} >>\nstream\n${content}\nendstream\nendobj\n`
+    + `6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n${(options.after ?? '').replace('N', String(content.length))}`
+    + `trailer << /Root ${root} 0 R >>\n%%EOF\n`, 'latin1');
+}
+
+async function pageText(bytes: Buffer): Promise<string> {
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0 }).promise;
+  const content = await (await doc.getPage(1)).getTextContent();
+  return content.items.map(item => ('str' in item ? item.str : '')).join('');
+}
+
+test('SF-49 review 7: a tiny file with a huge object number costs nothing: cleaned small, or refused', async () => {
+  const started = performance.now();
+  const cleaned = cleanPdfBytes(scriptedPdf({ catalog: 8_000_000, length: 'N', text: 'Invoice 7' }), { verify: copy => { assertPdfSafe(copy); } });
+  assert.ok(cleaned.bytes.length < 5_000, `the copy is ${cleaned.bytes.length} bytes`);
+  assert.equal(await pageText(cleaned.bytes), 'Invoice 7', 'and it still opens');
+  assert.throws(() => cleanPdfBytes(scriptedPdf({ catalog: 4_000_000_000, length: 'N', text: 'x' })),
+    (err: unknown) => err instanceof PdfCleanError && err.reason === 'limit');
+  assert.ok(performance.now() - started < 2_000);
+});
+
+test('SF-49 review 7: page text with the word endstream is never cut', async () => {
+  const text = 'before endstream after';
+  for (const [name, pdf] of [
+    ['length in a later object', scriptedPdf({ length: '5 0 R', text, after: '5 0 obj N endobj\n' })],
+    ['length in the stream', scriptedPdf({ length: 'N', text })],
+  ] as const) {
+    assert.equal(await pageText(cleanPdfBytes(pdf).bytes), text, name);
+  }
+  // nobody can tell where the page ends: refused, not cut
+  assert.throws(() => cleanPdfBytes(scriptedPdf({ length: '5 0 R', text })), (err: unknown) => err instanceof PdfCleanError && err.reason === 'damaged');
+  assert.equal(await pageText(cleanPdfBytes(scriptedPdf({ length: '5 0 R', text: 'plain' })).bytes), 'plain', 'a missing length alone is no reason to refuse');
 });
