@@ -154,8 +154,8 @@ export const PARTNER_DEFAULT_FIELDS: readonly PartnerReportField[] = ['totals'];
 
 /** What `books.read` can read (docs/PLAN.md §21). People on the payroll are not here: their records are personal. */
 export const PARTNER_COLLECTIONS = [
-  'autoRules', 'bankLines', 'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates',
-  'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects',
+  'autoRules', 'bankLines', 'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'deals', 'dimensionNodes', 'documents', 'estimates',
+  'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'leads', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects',
   'purchaseOrders', 'reconciliations', 'recordStages', 'recurring', 'stockMoves', 'taxRates', 'timeEntries', 'transactions', 'vendorCredits', 'vendors',
 ] as const;
 export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];

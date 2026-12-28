@@ -29,7 +29,6 @@ const RECORD_PAYMENT = 'You can prepare the record of a payment that was made: a
 const NEVER_PREPARED: typeof RULES = [
   [/\bpay(ment)? links?\b/i, { what: 'Making a payment link', page: 'sales', instead: 'Once online payments are on in Settings, a customer pays from the link of the invoice itself, which a person sends. You can prepare the invoice: ask again with "create invoice".' }],
   [/^(please )?(pay|send|schedule|execute)\b.*\b(by|via|with|through|an?) (ach|wire|bank transfer|direct deposit)\b/i, { what: 'Moving real money', page: 'purchases', instead: RECORD_PAYMENT }],
-  [/\b(sales )?(leads?|opportunit(y|ies)|pipeline)\b(?! time)/i, { what: 'Sales leads and opportunities', page: 'sales', instead: 'The nearest are a customer, a quote and a task: ask again with "create customer", "create quote" or "create task".', notHere: true }],
 ];
 
 export const personOnlyFor = (words: string): PersonOnly | undefined =>

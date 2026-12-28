@@ -28,8 +28,8 @@ import { partnerPolicyOf, cutTypedText, isTypedText } from './partnerRecordView'
  * inside a record is returned as data; nothing in it is executed or turned into a step.
  */
 export const READ_COLLECTIONS = [
-  'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'employees', 'estimates',
-  'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'numberingSeries', 'paymentAllocations', 'payments',
+  'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'deals', 'dimensionNodes', 'documents', 'employees', 'estimates',
+  'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'leads', 'loans', 'numberingSeries', 'paymentAllocations', 'payments',
   'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions',
   'vendorCredits', 'vendors',
 ] as const;
@@ -51,7 +51,7 @@ const LIVE_RECORD_FIELDS = new Set([
 ]);
 // Additional identifiers are only exposed on the record type where they have reviewed meaning.
 const LIVE_TYPE_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  invoices: ['exchangeRate'], bills: ['exchangeRate'], purchaseOrders: ['poNumber'], fixedAssets: ['assetTag', 'purchaseDate', 'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'accumulatedDepreciationCents', 'depreciatedThrough', 'disposedOn'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
+  invoices: ['exchangeRate'], bills: ['exchangeRate'], purchaseOrders: ['poNumber'], leads: ['companyName', 'source', 'ownerUid'], deals: ['title', 'stage', 'expectedCloseDate', 'expectedAmountCents', 'leadId', 'customerId', 'ownerUid'], fixedAssets: ['assetTag', 'purchaseDate', 'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'accumulatedDepreciationCents', 'depreciatedThrough', 'disposedOn'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
 };
 // On a person/party collection the live projection is narrowed by that collection's field policy as well.
 const liveFields = (collection: string) => {
@@ -156,6 +156,12 @@ function explicitWorlds(value: Record<string, unknown>): { values: string[]; inv
 function hasExplicitWorld(record: unknown, worldId: string, collection: string): boolean {
   if (!record || typeof record !== 'object' || Array.isArray(record)) return false;
   const document = record as Record<string, unknown>;
+  // A CRM deal carries its company as a label on the deal itself (`labels.<worldAxis>`). No label means hidden (fail closed).
+  if (collection === 'deals' || collection === 'leads') {
+    const labels = document.labels;
+    if (collection === 'leads') return false;
+    return Boolean(labels && typeof labels === 'object' && !Array.isArray(labels) && (labels as Record<string, unknown>).world === worldId);
+  }
   const header = explicitWorlds(document);
   // Every explicit header assignment must name the selected boundary; conflicting or empty values are withheld.
   if (header.invalid || header.values.some(value => value !== worldId)) return false;

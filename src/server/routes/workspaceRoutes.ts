@@ -21,6 +21,7 @@ import { reportScheduleRouter } from './reportScheduleRoutes';
 import { portalLinkRouter } from './customerPortalRoutes';
 import { signLinkRouter } from './estimateSignRoutes';
 import { mountTeamRoutes } from '../../areas/work/routes/taskRoutes';
+import { crmRouter } from '../../areas/crm/server/crmRoutes';
 import { clientQueryRouter } from './clientQueryRoutes';
 import { accountMergeRouter } from './accountMergeRoutes';
 import { assetDisposalRouter } from '../../areas/assets/routes/assetDisposalRoutes';
@@ -185,6 +186,8 @@ workspaceRouter.use('/:workspaceId/tags', requireWorkspaceRole(['owner', 'accoun
 workspaceRouter.use('/:workspaceId/customers/:customerId/portal-link', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), portalLinkRouter);
 workspaceRouter.use('/:workspaceId/estimates/:estimateId/sign-link', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), signLinkRouter);
 mountTeamRoutes(workspaceRouter, requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']));
+// CRM reads (AI #3): members read leads and deals; every write is a crm.* command
+workspaceRouter.use('/:workspaceId/crm', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), crmRouter);
 // Scheduled reports (K-28, R-3): preview and send one now (owners and accountants); the daily job sends the rest
 workspaceRouter.use('/:workspaceId/report-schedules', requireWorkspaceRole(['owner', 'accountant']), reportScheduleRouter);
 // Journal entry templates (BD-09 / CA-27): members read; writers save and remove (checked in the route)

@@ -38,10 +38,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "array",
       "items": COMMAND_SCHEMA_PARTS.part_ad61442e8b5418204a187f2880b85f6a6e856849c6c0b0e7efa8503fd6b00ae1
     },
-    "coverLetter": {
-      "type": "string",
-      "maxLength": 4000
-    },
+    "coverLetter": COMMAND_SCHEMA_PARTS.part_1c33d69dbfa99f9afadecb2a74d6738e865ef55b33da0ad84c1af7a53bdb1f8b,
     "milestones": {
       "maxItems": 20,
       "type": "array",
