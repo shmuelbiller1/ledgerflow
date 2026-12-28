@@ -5,7 +5,7 @@ import React from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import PDFDocument from 'pdfkit';
 import {
-  PDFArray, PDFDocument as PdfLibDocument, PDFHexString, PDFName,
+  PDFArray, PDFDict, PDFDocument as PdfLibDocument, PDFHexString, PDFName,
 } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { createCanvas } from '@napi-rs/canvas';
@@ -54,12 +54,17 @@ async function renderPage(bytes: Buffer | Uint8Array): Promise<Uint8ClampedArray
   return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 }
 
-type ActiveKind = 'script' | 'launch' | 'form' | 'hidden' | 'all' | 'xml' | 'signed' | 'submit-only' | 'xfa' | 'plain';
+type ActiveKind = 'script' | 'launch' | 'form' | 'hidden' | 'all' | 'xml' | 'signed' | 'submit-only' | 'xfa' | 'plain'
+  | 'start-script' | 'xfa-fields' | 'xfa-script-fields';
 
 async function activePdf(kind: ActiveKind): Promise<Buffer> {
   const pdf = await PdfLibDocument.load(await basePage());
   const ctx = pdf.context;
   const page = pdf.getPage(0);
+  const addAnnot = (annot: PDFDict): void => {
+    const annots = page.node.get(PDFName.of('Annots'));
+    if (annots instanceof PDFArray) annots.push(ctx.register(annot)); else page.node.set(PDFName.of('Annots'), ctx.obj([ctx.register(annot)]));
+  };
   if (kind === 'script' || kind === 'all') {
     const js = ctx.register(ctx.obj('app.alert(1)'));
     pdf.catalog.set(PDFName.of('OpenAction'), ctx.register(ctx.obj({ Type: 'Action', S: 'JavaScript', JS: js })));
@@ -67,17 +72,17 @@ async function activePdf(kind: ActiveKind): Promise<Buffer> {
     const names = ctx.obj({ Names: ctx.obj([ctx.obj('x'), ctx.register(ctx.obj({ S: 'JavaScript', JS: 'more()' }))]) });
     pdf.catalog.set(PDFName.of('Names'), ctx.obj({ JavaScript: ctx.register(names) }));
   }
+  if (kind === 'start-script' || kind === 'xfa-script-fields') {
+    const js = ctx.register(ctx.obj('app.alert(1)'));
+    pdf.catalog.set(PDFName.of('OpenAction'), ctx.register(ctx.obj({ Type: 'Action', S: 'JavaScript', JS: js })));
+  }
   if (kind === 'launch' || kind === 'all') {
     const launch = ctx.obj({ Type: 'Action', S: 'Launch', F: 'calc.exe' });
-    const annot = ctx.obj({ Type: 'Annot', Subtype: 'Link', Rect: [32, 190, 100, 220], Border: [0, 0, 0], A: ctx.register(launch) });
-    const annots = page.node.get(PDFName.of('Annots'));
-    if (annots instanceof PDFArray) annots.push(ctx.register(annot)); else page.node.set(PDFName.of('Annots'), ctx.obj([ctx.register(annot)]));
+    addAnnot(ctx.obj({ Type: 'Annot', Subtype: 'Link', Rect: [32, 190, 100, 220], Border: [0, 0, 0], A: ctx.register(launch) }));
   }
-  if (kind === 'form' || kind === 'all' || kind === 'submit-only') {
+  if (kind === 'form' || kind === 'submit-only') {
     const submit = ctx.obj({ Type: 'Action', S: 'SubmitForm', F: 'https://example.test/submit' });
-    const annot = ctx.obj({ Type: 'Annot', Subtype: 'Widget', Rect: [250, 30, 320, 54], F: 4, A: ctx.register(submit) });
-    const annots = page.node.get(PDFName.of('Annots'));
-    if (annots instanceof PDFArray) annots.push(ctx.register(annot)); else page.node.set(PDFName.of('Annots'), ctx.obj([ctx.register(annot)]));
+    addAnnot(ctx.obj({ Type: 'Annot', Subtype: 'Widget', Rect: [250, 30, 320, 54], F: 4, A: ctx.register(submit) }));
   }
   if (kind === 'hidden' || kind === 'all' || kind === 'signed' || kind === 'xml') {
     await pdf.attach(Buffer.from('MZ fake program payload'), 'setup.exe', { mimeType: 'application/octet-stream', description: 'setup' });
@@ -91,10 +96,53 @@ async function activePdf(kind: ActiveKind): Promise<Buffer> {
     }));
     pdf.catalog.set(PDFName.of('AcroForm'), ctx.register(ctx.obj({ Fields: [sig], SigFlags: 3 })));
   }
-  if (kind === 'xfa') {
-    pdf.catalog.set(PDFName.of('AcroForm'), ctx.register(ctx.obj({ Fields: [], XFA: ctx.obj('form script only') })));
+  if (kind === 'xfa' || kind === 'xfa-fields' || kind === 'xfa-script-fields') {
+    const fields: ReturnType<typeof ctx.register>[] = [];
+    if (kind !== 'xfa') {
+      const field = ctx.register(ctx.obj({
+        Type: 'Annot', Subtype: 'Widget', Rect: [250, 30, 320, 54], F: 4,
+        T: 'TaxId', FT: 'Tx', V: '12345', DA: '/Helv 12 Tf 0 g',
+      }));
+      fields.push(field);
+      addAnnot(ctx.obj({ Type: 'Annot', Subtype: 'Widget', Rect: [250, 30, 320, 54], F: 4, Parent: field }));
+    }
+    pdf.catalog.set(PDFName.of('AcroForm'), ctx.register(ctx.obj({ Fields: fields, XFA: ctx.obj('form script only') })));
   }
   return Buffer.from(await pdf.save({ useObjectStreams: false }));
+}
+
+async function gotoRemotePdf(): Promise<Buffer> {
+  const pdf = await PdfLibDocument.load(await basePage());
+  const ctx = pdf.context;
+  const page = pdf.getPage(0);
+  const goto = ctx.obj({ Type: 'Action', S: 'GoToR', F: 'other.pdf' });
+  const annot = ctx.obj({ Type: 'Annot', Subtype: 'Link', Rect: [32, 190, 100, 220], Border: [0, 0, 0], A: ctx.register(goto) });
+  page.node.set(PDFName.of('Annots'), ctx.obj([ctx.register(annot)]));
+  return Buffer.from(await pdf.save({ useObjectStreams: false }));
+}
+
+async function hiddenWithoutTypePdf(): Promise<Buffer> {
+  const pdf = await PdfLibDocument.load(await basePage());
+  await pdf.attach(Buffer.from('MZ fake program payload'), 'setup.exe', { mimeType: 'application/octet-stream', description: 'setup' });
+  const raw = Buffer.from(await pdf.save({ useObjectStreams: false })).toString('latin1');
+  assert.match(raw, /\/Type\s*\/EmbeddedFile/);
+  return Buffer.from(raw.replace(/\/Type\s*\/EmbeddedFile\b/g, ''), 'latin1');
+}
+
+async function damagedPagePdf(): Promise<Buffer> {
+  const pdf = await PdfLibDocument.load(await basePage());
+  pdf.addPage([420, 260]);
+  const pageRef = pdf.getPage(0).ref;
+  const js = pdf.context.register(pdf.context.obj('app.alert(1)'));
+  pdf.catalog.set(PDFName.of('OpenAction'), pdf.context.register(pdf.context.obj({ Type: 'Action', S: 'JavaScript', JS: js })));
+  const text = Buffer.from(await pdf.save({ useObjectStreams: false })).toString('latin1');
+  const marker = `${pageRef.objectNumber} ${pageRef.generationNumber} obj`;
+  const start = text.indexOf(marker);
+  assert.ok(start >= 0, 'page object header is present');
+  const end = text.indexOf('endobj', start);
+  const close = text.lastIndexOf('>>', end);
+  assert.ok(end > start && close > start, 'page object dictionary is present');
+  return Buffer.from(`${text.slice(0, close)} ! ${text.slice(close)}`, 'latin1');
 }
 
 function lockPdf(bytes: Buffer): Buffer {
@@ -115,7 +163,7 @@ test('SF-49 (1): a PDF that runs something becomes a cleaned copy without its ac
     assert.ok(result.cleanedFileUrl && result.cleanedBytes);
     assert.ok(result.cleanedSizeBytes && result.cleanedSizeBytes > 0);
     assert.notEqual(result.cleanedFileUrl, dataUrl(bad), 'the original is not kept');
-    for (const item of ['script', 'program-start', 'form-send', 'start-action', 'hidden-file']) {
+    for (const item of ['script', 'program-start', 'start-action', 'hidden-file']) {
       assert.ok(result.pdfCleanedItems?.includes(item as never), `taken out: ${item}`);
     }
     const kept = result.cleanedBytes.toString('latin1');
@@ -129,8 +177,8 @@ test('SF-49 (1): a PDF that runs something becomes a cleaned copy without its ac
     assert.notEqual(again.pdfCleaned, true, 'the cleaned copy passes the same check without another cleaning');
   });
 
-test('SF-49 (1): script, program start, form send and hidden file are each cleaned alone', async () => {
-  for (const kind of ['script', 'launch', 'form', 'hidden', 'submit-only'] as const) {
+test('SF-49 (1): script, program start and hidden file are each cleaned alone', async () => {
+  for (const kind of ['script', 'launch', 'hidden'] as const) {
     const result = assertStorableFile(dataUrl(await activePdf(kind)), 'application/pdf', 'invoice.pdf');
     assert.equal(result.pdfCleaned, true, kind);
     assert.ok(result.pdfCleanedItems && result.pdfCleanedItems.length > 0, kind);
@@ -148,6 +196,65 @@ test('SF-49 (2): a cleaned copy that would fail the shared check is refused', as
     () => assertStorableFile(dataUrl(xfa), 'application/pdf', 'form.pdf'),
     (err: unknown) => err instanceof StoredFileRefused && /form built only from scripts/.test(err.message),
   );
+});
+
+test('SF-49 review 1: a form with ordinary fields and XFA stays as it is; cleaning for another reason removes only XFA and keeps the fields', async () => {
+  const normal = assertStorableFile(dataUrl(await activePdf('xfa-fields')), 'application/pdf', 'tax-form.pdf');
+  assert.equal(normal.pdfCleaned, undefined, 'XFA with ordinary fields does not start cleaning');
+  assert.equal(normal.cleanedBytes, undefined);
+  assert.equal(normal.pdfLocked, false);
+
+  const mixed = assertStorableFile(dataUrl(await activePdf('xfa-script-fields')), 'application/pdf', 'tax-form-with-script.pdf');
+  assert.equal(mixed.pdfCleaned, true);
+  assert.ok(mixed.pdfCleanedItems?.includes('script'));
+  assert.ok(mixed.pdfCleanedItems?.includes('xfa-form'));
+  assert.ok(mixed.cleanedBytes);
+  const kept = mixed.cleanedBytes.toString('latin1');
+  assert.doesNotMatch(kept, /\/XFA|form script only/, 'the XFA entry and its data are gone');
+  assert.doesNotMatch(kept, /app\.alert/, 'the script is gone');
+  assert.match(kept, /\/AcroForm/, 'the form stays');
+  assert.match(kept, /\/Fields/, 'the ordinary fields stay');
+  assert.match(kept, /TaxId/, 'the field name stays');
+  assert.match(kept, /12345/, 'the field value stays');
+});
+
+test('SF-49 review 2: a GoToR link and a form with a Send button stay untouched', async () => {
+  const goto = assertStorableFile(dataUrl(await gotoRemotePdf()), 'application/pdf', 'link.pdf');
+  assert.equal(goto.pdfCleaned, undefined, 'a remote PDF link does not start cleaning');
+  assert.equal(goto.cleanedBytes, undefined);
+  assert.equal(goto.pdfLocked, false);
+  for (const kind of ['form', 'submit-only'] as const) {
+    const send = assertStorableFile(dataUrl(await activePdf(kind)), 'application/pdf', 'form-send.pdf');
+    assert.equal(send.pdfCleaned, undefined, `${kind}: a Send button does not start cleaning`);
+    assert.equal(send.cleanedBytes, undefined);
+  }
+});
+
+test('SF-49 review 3: a pointed-at page object that cannot be read refuses the PDF instead of dropping the page', async () => {
+  const damaged = await damagedPagePdf();
+  assert.throws(
+    () => assertStorableFile(dataUrl(damaged), 'application/pdf', 'damaged-page.pdf'),
+    (err: unknown) => err instanceof StoredFileRefused && /damaged|cannot be cleaned/.test(err.message),
+  );
+  assert.throws(
+    () => cleanPdfBytes(damaged),
+    (err: unknown) => err instanceof PdfCleanError && err.reason === 'damaged',
+  );
+});
+
+test('SF-49 review 4: a start action says both script and start action; a hidden file without Type is named', async () => {
+  const started = assertStorableFile(dataUrl(await activePdf('start-script')), 'application/pdf', 'start-script.pdf');
+  assert.equal(started.pdfCleaned, true);
+  assert.ok(started.pdfCleanedItems?.includes('script'), 'the start action names the script');
+  assert.ok(started.pdfCleanedItems?.includes('start-action'), 'the start action is named');
+  assert.ok(started.cleanedBytes);
+  assert.doesNotMatch(started.cleanedBytes.toString('latin1'), /app\.alert/);
+
+  const hidden = assertStorableFile(dataUrl(await hiddenWithoutTypePdf()), 'application/pdf', 'hidden-no-type.pdf');
+  assert.equal(hidden.pdfCleaned, true, 'a hidden file without Type EmbeddedFile starts cleaning');
+  assert.ok(hidden.pdfCleanedItems?.includes('hidden-file'), 'the hidden file is named');
+  assert.ok(hidden.cleanedBytes);
+  assert.equal(hidden.cleanedBytes.toString('latin1').includes('MZ fake program payload'), false, 'the hidden bytes are gone');
 });
 
 test('SF-49 (3): pages, text and pictures look the same before and after cleaning', async () => {

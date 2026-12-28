@@ -172,6 +172,7 @@
   "pdfCleaned.formSend": "un formulario que envía datos",
   "pdfCleaned.startAction": "una acción de inicio",
   "pdfCleaned.hiddenFile": "un archivo oculto",
+  "pdfCleaned.xfaForm": "un formulario hecho de scripts",
   "pdfCleaned.something": "algo que podía ejecutarse",
   "pdfCleaned.listSeparator": ", ",
   "pdfCleaned.signature": "Este PDF estaba firmado antes de la limpieza. La firma ya no cuenta.",

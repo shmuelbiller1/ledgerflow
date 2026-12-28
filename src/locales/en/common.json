@@ -172,6 +172,7 @@
   "pdfCleaned.formSend": "a form that sends data",
   "pdfCleaned.startAction": "a start action",
   "pdfCleaned.hiddenFile": "a hidden file",
+  "pdfCleaned.xfaForm": "a form built from scripts",
   "pdfCleaned.something": "something that could run",
   "pdfCleaned.listSeparator": ", ",
   "pdfCleaned.signature": "This PDF was signed before cleaning. The signature no longer counts.",

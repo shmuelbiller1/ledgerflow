@@ -110,7 +110,44 @@ function isPdfObjectKeyword(text: string, at: number): boolean {
 }
 
 const PDF_SCRIPT_OR_LAUNCH = ['JavaScript', 'JS', 'Launch', 'RichMedia'];
-const PDF_FORM_ACTION = ['SubmitForm', 'ResetForm', 'ImportData', 'GoToR', 'GoToE', 'XFA'];
+
+function skipPdfSpaceAndCommentsInChunk(text: string, i: number): number {
+  while (i < text.length) {
+    const code = text.charCodeAt(i);
+    if (isPdfSpace(code)) { i++; continue; }
+    if (code === 0x25) {
+      while (i < text.length && text.charCodeAt(i) !== 0x0a && text.charCodeAt(i) !== 0x0d) i++;
+      continue;
+    }
+    break;
+  }
+  return i;
+}
+
+function fieldsArrayHasValues(text: string, openBracket: number): boolean {
+  const i = skipPdfSpaceAndCommentsInChunk(text, openBracket + 1);
+  return i < text.length && text.charCodeAt(i) !== 0x5d;
+}
+
+/** Reads whether `/Fields` is a non-empty array, directly or through a reference, to tell an ordinary form from XFA-only. */
+function pdfChunkHasNonEmptyFields(chunk: string, rawText: string): boolean {
+  const fieldKey = /\/Fields(?![^\s\0()<>\x5B\x5D{}/%])/g;
+  for (let found = fieldKey.exec(chunk); found; found = fieldKey.exec(chunk)) {
+    const i = skipPdfSpaceAndCommentsInChunk(chunk, found.index + found[0].length);
+    if (chunk.charCodeAt(i) === 0x5b) {
+      if (fieldsArrayHasValues(chunk, i)) return true;
+      continue;
+    }
+    const ref = /^(\d+)[\s\0]+(\d+)[\s\0]+R(?![A-Za-z0-9])/.exec(chunk.slice(i, i + 48));
+    if (!ref) continue;
+    const header = new RegExp(`(?:^|[^0-9])${ref[1]}[\\s\\0]+${ref[2]}[\\s\\0]+obj(?![A-Za-z0-9])`);
+    const def = header.exec(rawText);
+    if (!def) continue;
+    const after = skipPdfSpaceAndCommentsInChunk(rawText, def.index + def[0].length);
+    if (rawText.charCodeAt(after) === 0x5b && fieldsArrayHasValues(rawText, after)) return true;
+  }
+  return false;
+}
 /**
  * The kind of an action (`/S`) that is kept somewhere else (`/S 7 0 R`): it can be any kind, so it counts as a script.
  * A comment in the middle of it hides the same thing.
@@ -508,6 +545,9 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   /** The streams the main scan reached, by the place of their `stream` word. */
   const seenStreams = new Set<number>();
   let hasEmbeddedName = false;
+  let hasEfName = false;
+  let hasXfa = false;
+  let hasOrdinaryFields = false;
   let embedded = 0;
   let encrypted = false;
   let deferredLimit = false;
@@ -559,17 +599,21 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   };
 
   const checkChunk = (chunk: string): void => {
+    if (!hasOrdinaryFields && pdfHasName(chunk, 'Fields') && pdfChunkHasNonEmptyFields(chunk, rawText)) {
+      hasOrdinaryFields = true;
+    }
+    if (pdfHasName(chunk, 'XFA')) hasXfa = true;
     if (ACTION_KIND_ELSEWHERE.test(chunk) && pdfHasName(chunk, 'S', VALUE_KEPT_ELSEWHERE)) {
       throw new StoredFileRefused(PDF_SCRIPT_MESSAGE, 'pdf-active');
     }
     for (const token of PDF_SCRIPT_OR_LAUNCH) {
       if (pdfHasName(chunk, token)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE, 'pdf-active');
     }
-    for (const token of PDF_FORM_ACTION) {
-      if (pdfHasName(chunk, token)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE, 'pdf-form-action');
-    }
-    if (!pdfHasName(chunk, 'EmbeddedFile')) return;
-    hasEmbeddedName = true;
+    const embeddedName = pdfHasName(chunk, 'EmbeddedFile');
+    const efName = pdfHasName(chunk, 'EF');
+    if (embeddedName) hasEmbeddedName = true;
+    if (efName) hasEfName = true;
+    if (!embeddedName) return;
     for (const body of pdfObjectBodies(chunk)) {
       if (!pdfHasName(body, 'EmbeddedFile')) continue;
       embedded++;
@@ -737,6 +781,8 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   if (deferredLimit) throw new StoredFileRefused(PDF_TOO_MUCH_UNPACKED_MESSAGE);
   if (deferredObjStm) throw new StoredFileRefused(PDF_OBJSTM_UNREADABLE_MESSAGE);
   if (deferredEmbedded) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE, 'pdf-embedded');
-  if (hasEmbeddedName && embedded === 0) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE, 'pdf-embedded');
+  if ((hasEmbeddedName || hasEfName) && embedded === 0) throw new StoredFileRefused(PDF_ATTACHED_MESSAGE, 'pdf-embedded');
+  // XFA alone has no ordinary fields to keep: refuse it. With fields it is a normal form and stays as it is.
+  if (hasXfa && !hasOrdinaryFields) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE, 'pdf-form-action');
   return { pdfLocked: false };
 }

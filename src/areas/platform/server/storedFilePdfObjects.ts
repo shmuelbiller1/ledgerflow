@@ -149,6 +149,22 @@ interface BytesSource {
   slice(start: number, end: number): Uint8Array;
 }
 
+/** Reads a PDF number token in one pass without a backtracking pattern. */
+function isPdfNumberToken(token: string): boolean {
+  let i = 0;
+  if (token[0] === '+' || token[0] === '-') i++;
+  const digit = (c: number | undefined): boolean => c !== undefined && c >= 0x30 && c <= 0x39;
+  let before = 0;
+  while (i < token.length && digit(token.charCodeAt(i))) { before++; i++; }
+  if (token[i] === '.') {
+    i++;
+    let after = 0;
+    while (i < token.length && digit(token.charCodeAt(i))) { after++; i++; }
+    return i === token.length && (before > 0 || after > 0);
+  }
+  return before > 0 && i === token.length;
+}
+
 export class PDFObjectParser {
   constructor(readonly source: BytesSource, readonly context: PDFContext, _capNumbers?: boolean) {}
   private get s(): BytesSource { return this.source; }
@@ -192,7 +208,7 @@ export class PDFObjectParser {
       if (isSpace(b) || isDelimiter(b)) break;
       if (b === 0x23) {
         const a = Array.from(this.s.slice(this.s.offset() + 1, this.s.offset() + 3), c => String.fromCharCode(c)).join('');
-        if (/^[0-9a-fA-F]{2}$/.test(a)) { raw += String.fromCharCode(parseInt(a, 16)); this.s.moveTo(this.s.offset() + 3); continue; }
+        if (/^[0-9a-fA-F]{2}$/.test(a)) { raw += String.fromCharCode(Number.parseInt(a, 16)); this.s.moveTo(this.s.offset() + 3); continue; }
       }
       raw += String.fromCharCode(this.s.next());
     }
@@ -210,7 +226,7 @@ export class PDFObjectParser {
         if (e >= 0x30 && e <= 0x37) {
           let oct = String.fromCharCode(e);
           for (let i = 0; i < 2 && !this.s.done() && this.s.peek() >= 0x30 && this.s.peek() <= 0x37; i++) oct += String.fromCharCode(this.s.next());
-          out.push(parseInt(oct, 8) & 0xff);
+          out.push(Number.parseInt(oct, 8) & 0xff);
         } else if (e === 0x6e) out.push(10);
         else if (e === 0x72) out.push(13);
         else if (e === 0x74) out.push(9);
@@ -239,7 +255,7 @@ export class PDFObjectParser {
     }
     if (hex.length % 2) hex += '0';
     const out = new Uint8Array(hex.length / 2);
-    for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    for (let i = 0; i < out.length; i++) out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
     return new PDFString(out);
   }
   parseObject(): PDFObject {
@@ -275,7 +291,7 @@ export class PDFObjectParser {
     }
     if (b === 0x2b || b === 0x2d || b === 0x2e || (b >= 0x30 && b <= 0x39)) {
       const token = this.readToken();
-      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(token)) throw new PdfParseMiss();
+      if (!isPdfNumberToken(token)) throw new PdfParseMiss();
       if (/^\d+$/.test(token)) {
         const save = this.s.offset();
         this.ws();

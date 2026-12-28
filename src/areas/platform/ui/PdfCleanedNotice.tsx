@@ -2,12 +2,13 @@ import { AlertTriangle } from 'lucide-react';
 import { commonWords } from '../../../locales/areas/common';
 import { useArea } from '../../../locales/useArea';
 
-const ITEM_KEYS: Record<string, 'pdfCleaned.script' | 'pdfCleaned.programStart' | 'pdfCleaned.formSend' | 'pdfCleaned.startAction' | 'pdfCleaned.hiddenFile'> = {
+const ITEM_KEYS: Record<string, 'pdfCleaned.script' | 'pdfCleaned.programStart' | 'pdfCleaned.formSend' | 'pdfCleaned.startAction' | 'pdfCleaned.hiddenFile' | 'pdfCleaned.xfaForm'> = {
   script: 'pdfCleaned.script',
   'program-start': 'pdfCleaned.programStart',
   'form-send': 'pdfCleaned.formSend',
   'start-action': 'pdfCleaned.startAction',
   'hidden-file': 'pdfCleaned.hiddenFile',
+  'xfa-form': 'pdfCleaned.xfaForm',
 };
 
 export interface PdfCleanedMark {

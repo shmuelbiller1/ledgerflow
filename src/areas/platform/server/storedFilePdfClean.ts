@@ -15,7 +15,7 @@ import {
   PDFRawStream, PDFRef, PDFStream, decodePDFRawStream,
 } from './storedFilePdfObjects';
 
-export type PdfCleanedItem = 'script' | 'program-start' | 'form-send' | 'start-action' | 'hidden-file';
+export type PdfCleanedItem = 'script' | 'program-start' | 'form-send' | 'start-action' | 'hidden-file' | 'xfa-form';
 
 export interface PdfCleanLimits {
   maxBytes: number;
@@ -83,27 +83,20 @@ class SyncParser extends PDFObjectParser {
 }
 
 
+/** Only a script, a program start or an action kind kept elsewhere is active. Harmless links and form buttons stay. */
 const ACTIONS: Record<string, PdfCleanedItem> = {
   JavaScript: 'script', JS: 'script',
-  Launch: 'program-start', RichMedia: 'program-start', GoToR: 'program-start', GoToE: 'program-start',
-  Movie: 'program-start', Sound: 'program-start', Rendition: 'program-start',
-  SubmitForm: 'form-send', ResetForm: 'form-send', ImportData: 'form-send',
+  Launch: 'program-start', RichMedia: 'program-start',
 };
 
 const KEYS: Record<string, PdfCleanedItem> = {
   JS: 'script', JavaScript: 'script',
-  OpenAction: 'start-action', AA: 'start-action',
-  Launch: 'program-start', RichMedia: 'program-start', GoToR: 'program-start', GoToE: 'program-start',
-  Movie: 'program-start', Sound: 'program-start', Rendition: 'program-start',
-  SubmitForm: 'form-send', ResetForm: 'form-send', ImportData: 'form-send',
-  EmbeddedFile: 'hidden-file',
+  Launch: 'program-start', RichMedia: 'program-start',
 };
 
 const NAMES = new Map<string, PdfCleanedItem>([
   ['JavaScript', 'script'], ['JS', 'script'],
   ['Launch', 'program-start'], ['RichMedia', 'program-start'],
-  ['SubmitForm', 'form-send'], ['ResetForm', 'form-send'],
-  ['EmbeddedFile', 'hidden-file'],
 ]);
 
 function nameOf(dict: PDFDict, key: string): string | null {
@@ -114,6 +107,12 @@ function nameOf(dict: PDFDict, key: string): string | null {
 function isXmlSubtype(name: string | null): boolean {
   const lower = (name ?? '').toLowerCase();
   return lower === 'text/xml' || lower === 'application/xml';
+}
+
+/** True when a dictionary (an AcroForm) has at least one ordinary form field. */
+function hasOrdinaryFields(dict: PDFDict, context: PDFContext): boolean {
+  const fields = context.lookup(dict.get(PDFName.of('Fields')));
+  return fields instanceof PDFArray && fields.size() > 0;
 }
 
 function isSpace(byte: number): boolean {
@@ -315,6 +314,64 @@ function readPdfContext(bytes: Uint8Array, limits: PdfCleanLimits, started: numb
   return context;
 }
 
+/** Throws when a reachable reference has no readable object, so a missing page or action cannot pass silently. */
+function assertReachableRefs(context: PDFContext): void {
+  const seenRefs = new Set<PDFRef>();
+  const seen = new WeakSet<object>();
+  const walk = (value: PDFObject | undefined, depth: number): void => {
+    if (!value || depth > 200) return;
+    if (value instanceof PDFRef) {
+      if (seenRefs.has(value)) return;
+      const target = context.lookup(value);
+      if (!target) throw new PdfCleanError('damaged');
+      seenRefs.add(value);
+      walk(target, depth + 1);
+      return;
+    }
+    if (typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (value instanceof PDFStream) { walk(value.dict, depth + 1); return; }
+    if (value instanceof PDFArray) {
+      for (let i = 0; i < value.size(); i++) walk(value.get(i), depth + 1);
+      return;
+    }
+    if (value instanceof PDFDict) {
+      for (const [, item] of value.entries()) walk(item, depth + 1);
+    }
+  };
+  walk(context.trailerInfo.Root, 0);
+  walk(context.trailerInfo.Info, 0);
+  walk(context.trailerInfo.ID, 0);
+}
+
+/** Counts real page leaves by walking the page tree; a missing or broken page node refuses the file. */
+function countPages(context: PDFContext): number {
+  const seenRefs = new Set<PDFRef>();
+  const walk = (value: PDFObject | undefined, depth: number): number => {
+    if (!value || depth > 200) throw new PdfCleanError('damaged');
+    if (value instanceof PDFRef) {
+      if (seenRefs.has(value)) throw new PdfCleanError('damaged');
+      seenRefs.add(value);
+      const target = context.lookup(value);
+      if (!target) throw new PdfCleanError('damaged');
+      return walk(target, depth + 1);
+    }
+    if (!(value instanceof PDFDict)) throw new PdfCleanError('damaged');
+    const type = nameOf(value, 'Type');
+    if (type === 'Page') return 1;
+    if (type !== 'Pages') throw new PdfCleanError('damaged');
+    const kids = context.lookup(value.get(PDFName.of('Kids')));
+    if (!(kids instanceof PDFArray)) throw new PdfCleanError('damaged');
+    let total = 0;
+    for (let i = 0; i < kids.size(); i++) total += walk(kids.get(i), depth + 1);
+    if (total < 1) throw new PdfCleanError('damaged');
+    return total;
+  };
+  const root = context.lookup(context.trailerInfo.Root);
+  if (!(root instanceof PDFDict)) throw new PdfCleanError('damaged');
+  return walk(root.get(PDFName.of('Pages')), 0);
+}
+
 interface SanitizeState {
   items: Set<PdfCleanedItem>;
   signed: boolean;
@@ -325,22 +382,61 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
   const state: SanitizeState = { items: new Set(), signed: false, form: false };
   const visited = new WeakSet<object>();
   const entries = context.enumerateIndirectObjects();
-  const xmlEmbedded = new WeakSet<object>();
 
   for (const [ref, object] of entries) {
     if (Date.now() - started > limits.maxMs) throw new PdfCleanError('limit');
     if (!(object instanceof PDFStream)) continue;
     if (nameOf(object.dict, 'Type') !== 'EmbeddedFile') continue;
-    if (isXmlSubtype(nameOf(object.dict, 'Subtype'))) {
-      xmlEmbedded.add(object);
-    } else {
-      state.items.add('hidden-file');
-      context.assign(ref, PDFNull);
-      visited.add(object);
-    }
+    if (isXmlSubtype(nameOf(object.dict, 'Subtype'))) continue;
+    state.items.add('hidden-file');
+    context.assign(ref, PDFNull);
+    visited.add(object);
   }
 
   const record = (item: PdfCleanedItem): void => { state.items.add(item); };
+
+  /** Looks inside a value that will be removed and records every active thing it holds. */
+  const inspectActiveAction = (value: PDFObject | undefined, depth: number, seen: WeakSet<object>): boolean => {
+    if (!value || depth > 200) return false;
+    if (value instanceof PDFRef) {
+      const target = context.lookup(value);
+      return target ? inspectActiveAction(target, depth + 1, seen) : false;
+    }
+    if (typeof value !== 'object' || seen.has(value)) return false;
+    seen.add(value);
+    if (value instanceof PDFStream) return inspectActiveAction(value.dict, depth + 1, seen);
+    if (value instanceof PDFArray) {
+      let active = false;
+      for (let i = 0; i < value.size(); i++) {
+        if (inspectActiveAction(value.get(i), depth + 1, seen)) active = true;
+      }
+      return active;
+    }
+    if (!(value instanceof PDFDict)) return false;
+    let active = false;
+    for (const [key, item] of value.entries()) {
+      const keyName = key.decodeText();
+      let resolved = item;
+      if (resolved instanceof PDFRef) {
+        const target = context.lookup(resolved);
+        if (target) resolved = target;
+      }
+      if (keyName === 'S') {
+        if (resolved instanceof PDFName) {
+          const category = ACTIONS[resolved.decodeText()];
+          if (category) { record(category); active = true; }
+        } else if (resolved) {
+          record('script');
+          active = true;
+        }
+        continue;
+      }
+      const direct = KEYS[keyName];
+      if (direct) { record(direct); active = true; continue; }
+      if (inspectActiveAction(item, depth + 1, seen)) active = true;
+    }
+    return active;
+  };
 
   const visit = (value: PDFObject | undefined, depth: number): void => {
     if (!value || depth > 200) return;
@@ -374,20 +470,31 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
         const target = context.lookup(resolved);
         if (target) resolved = target;
       }
-      if (keyName === 'XFA') { state.form = true; continue; }
+      if (keyName === 'XFA') {
+        if (hasOrdinaryFields(value, context)) { record('xfa-form'); value.delete(key); }
+        else state.form = true;
+        continue;
+      }
       if (keyName === 'ByteRange') state.signed = true;
       if (keyName === 'Type' && resolved instanceof PDFName && resolved.decodeText() === 'Sig') state.signed = true;
       if (keyName === 'FT' && resolved instanceof PDFName && resolved.decodeText() === 'Sig') state.signed = true;
+      if (keyName === 'OpenAction' || keyName === 'AA') {
+        if (inspectActiveAction(oldValue, depth + 1, new WeakSet())) {
+          record('start-action');
+          value.delete(key);
+        }
+        continue;
+      }
       if (keyName === 'S') {
         if (resolved instanceof PDFName) {
           const category = ACTIONS[resolved.decodeText()];
-          if (category) { record(category); value.delete(key); continue; }
+          if (category) { record(category); value.delete(key); }
         } else if (resolved) {
           // `/S 7 0 R`: the check treats an action kind kept elsewhere as a script.
           record('script');
           value.delete(key);
-          continue;
         }
+        continue;
       }
       const keyCategory = KEYS[keyName];
       if (keyCategory) { record(keyCategory); value.delete(key); continue; }
@@ -401,11 +508,21 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
       }
       if (keyName === 'EF') {
         const ef = resolved instanceof PDFDict ? resolved : null;
-        const keepsXml = ef ? ef.values().some(stream => {
-          const real = stream instanceof PDFRef ? context.lookup(stream) : stream;
-          return real instanceof PDFStream && xmlEmbedded.has(real);
-        }) : false;
-        if (!keepsXml) { value.delete(key); continue; }
+        if (ef) {
+          let keepsXml = false;
+          for (const [entryKey, entryValue] of [...ef.entries()]) {
+            const real = entryValue instanceof PDFRef ? context.lookup(entryValue) : entryValue;
+            if (entryValue instanceof PDFRef && !real) throw new PdfCleanError('damaged');
+            if (real instanceof PDFStream && isXmlSubtype(nameOf(real.dict, 'Subtype'))) {
+              keepsXml = true;
+              continue;
+            }
+            record('hidden-file');
+            ef.delete(entryKey);
+          }
+          if (!keepsXml) value.delete(key);
+          continue;
+        }
       }
       visit(oldValue, depth + 1);
     }
@@ -494,9 +611,14 @@ export function cleanPdfBytes(bytes: Buffer, options?: { limits?: Partial<PdfCle
   const started = Date.now();
   if (bytes.length > limits.maxBytes) throw new PdfCleanError('limit');
   const context = readPdfContext(new Uint8Array(bytes), limits, started);
+  assertReachableRefs(context);
+  const pagesBefore = countPages(context);
   const state = sanitizeContext(context, limits, started);
   if (Date.now() - started > limits.maxMs) throw new PdfCleanError('limit');
   pruneUnreachable(context);
+  assertReachableRefs(context);
+  const pagesAfter = countPages(context);
+  if (pagesAfter !== pagesBefore) throw new PdfCleanError('damaged');
   const cleaned = serializeContext(context);
   if (Date.now() - started > limits.maxMs) throw new PdfCleanError('limit');
   if (cleaned.length > limits.maxBytes * 2) throw new PdfCleanError('limit');

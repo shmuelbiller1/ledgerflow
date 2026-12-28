@@ -500,12 +500,6 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
         });
       } catch (cleanErr) {
         if (!(cleanErr instanceof PdfCleanError) && !(cleanErr instanceof StoredFileRefused)) throw cleanErr;
-        // #2028 allowed simple fillable forms with SubmitForm or ImportData. A PDF that is not a
-        // complete document is still left as before; a real one is cleaned above.
-        if (err.code === 'pdf-form-action' && cleanErr instanceof PdfCleanError && cleanErr.reason === 'damaged') {
-          pdfCheck = { pdfLocked: false };
-          return;
-        }
         if (err.code === 'pdf-active' || (err.code === 'pdf-form-action' && !(cleanErr instanceof PdfCleanError && cleanErr.reason === 'form'))) {
           throw new StoredFileRefused('This PDF runs a script, starts a program or sends data, and it cannot be cleaned because it is locked, damaged or built only from scripts, so it was refused. Save it as a plain exported PDF instead.');
         }
