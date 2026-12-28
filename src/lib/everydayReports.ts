@@ -12,4 +12,19 @@ export function paymentPeriodByInvoiceDate(invoices: Invoice[], period: CustomRe
   return invoicePaymentPoints(invoices.filter(invoice=>(invoice.date||'')>=period.startDate&&(invoice.date||'').slice(0,10)<=period.endDate), baseCurrency);
 }
 
-export { executeRegisteredReport } from '../server/reports/reportCoverage';
+
+import type { RequestUser } from '../server/auth/requestUser';
+import type { ReportReadScope } from '../server/reports/readScope';
+import type { ReportOutput } from '../server/reports/registry';
+
+/** Load the registered-report engine only when a guest asks for a report; signed-in screens never include it. */
+export async function executeGuestRegisteredReport(
+  scope: ReportReadScope,
+  user: RequestUser,
+  workspaceId: string,
+  reportId: string,
+  params: Record<string, string>,
+): Promise<ReportOutput> {
+  const { executeRegisteredReport } = await import('../server/reports/reportCoverage');
+  return executeRegisteredReport(scope, user, workspaceId, reportId, params);
+}

@@ -4,7 +4,7 @@ import { scrollBoxProblems } from './helpers/phoneGeometry';
 
 /** Browser-only guest books: the same sample books the guest picker loads, put straight into this tab's storage. */
 function sampleTables(kind: GuestSampleBook) {
-  const book = buildGuestSampleBook(kind);
+  const book = buildGuestSampleBook(kind, '2026-11-30');
   const tables: Record<string, Record<string, unknown>> = {
     workspaces: {
       guest: {

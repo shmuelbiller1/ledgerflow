@@ -6,6 +6,7 @@
  * instead of Location. Nothing here touches a real workspace: the tests seed it into the test database only.
  */
 import type { Bill, ChartAccount, DimensionNode, Transaction, Vendor } from '../../../../types';
+import { getLocalDateISO } from '../../../../lib/calendarDate';
 
 export interface FiveShop {
   id: string;
@@ -35,6 +36,7 @@ const SHOP_ACCOUNTS: ChartAccount[] = [
   { id: 'shop-income', code: '4000', name: 'Sales income', type: 'income', subtype: 'sales', balanceCents: 0 },
   { id: 'shop-electricity', code: '5100', name: 'Electricity', type: 'expense', subtype: 'utilities', balanceCents: 0 },
   { id: 'shop-repairs', code: '5200', name: 'Repairs', type: 'expense', subtype: 'maintenance', balanceCents: 0 },
+  { id: 'shop-ap', code: '2100', name: 'Accounts payable', type: 'liability', subtype: 'accounts-payable', balanceCents: 0 },
 ] as unknown as ChartAccount[];
 
 const PROJECT_ACCOUNTS: ChartAccount[] = [
@@ -44,6 +46,26 @@ const PROJECT_ACCOUNTS: ChartAccount[] = [
 ] as unknown as ChartAccount[];
 
 const monthOf = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`;
+
+/** Months of the whole year before today, and of this year up to today. A day after today is put on today. */
+function monthsThrough(today: string): Array<{ year: number; month: number; date: (day: number) => string }> {
+  const year = Number(today.slice(0, 4));
+  const lastMonth = Number(today.slice(5, 7));
+  const out: Array<{ year: number; month: number; date: (day: number) => string }> = [];
+  for (const y of [year - 1, year]) {
+    for (let month = 1; month <= 12; month++) {
+      if (y === year && month > lastMonth) continue;
+      out.push({
+        year: y, month,
+        date: (day: number) => {
+          const value = `${monthOf(y, month)}-${String(day).padStart(2, '0')}`;
+          return value > today ? today : value;
+        },
+      });
+    }
+  }
+  return out;
+}
 
 function entry(workspaceId: string, id: string, date: string, description: string, currency: string,
   lines: Array<{ accountId: string; amountCents: number; dimensions?: Record<string, string>; splitAllocations?: Array<{ dimensions: Record<string, string>; weight: number }>; description?: string }>,
@@ -82,59 +104,61 @@ export interface FiveShopsBooks {
 }
 
 /** Sales and electricity for five shops in last year and this year, two unpaid contractor bills, one split entry. */
-export function fiveShopsBooks(currency: string, workspaceId = 'five-shops', withUnits = false): FiveShopsBooks {
+export function fiveShopsBooks(currency: string, workspaceId = 'five-shops', withUnits = false, today = getLocalDateISO()): FiveShopsBooks {
   const transactions: Transaction[] = [];
   let seq = 1;
-  for (const year of [2025, 2026]) {
-    for (let month = 1; month <= 12; month++) {
-      const date = `${monthOf(year, month)}-05`;
-      for (const shop of FIVE_SHOPS) {
-        if (year === 2026 && month === 12) continue;
-        const id = `fh-${seq++}`;
-        transactions.push(entry(workspaceId, id, date, `Sales ${shop.name} ${monthOf(year, month)}`, currency, [
-          { accountId: 'shop-bank', amountCents: SALES[shop.id] },
-          { accountId: 'shop-income', amountCents: -SALES[shop.id], dimensions: { location: shop.id }, description: `Sales ${shop.name}` },
-        ]));
-      }
-      // Electricity for each shop, paid from the bank. In March 2026 one bill is shared between two shops.
-      for (const shop of FIVE_SHOPS) {
-        if (year === 2026 && (month === 3 || month === 12)) continue;
-        const id = `fh-${seq++}`;
-        transactions.push(entry(workspaceId, id, `${monthOf(year, month)}-12`, `Electricity ${shop.name} ${monthOf(year, month)}`, currency, [
-          { accountId: 'shop-electricity', amountCents: ELECTRICITY[shop.id], dimensions: { location: shop.id }, description: `Electricity ${shop.name}` },
-          { accountId: 'shop-bank', amountCents: -ELECTRICITY[shop.id] },
-        ]));
-      }
-      if (month === 3) {
-        // one split electricity entry shared 3:2 between Alder Shop and Cedar Shop
-        const total = 42_000;
-        transactions.push(entry(workspaceId, `fh-split-${year}`, `${monthOf(year, month)}-14`, `Electricity shared ${monthOf(year, month)}`, currency, [
-          { accountId: 'shop-electricity', amountCents: total, dimensions: { location: 'alder' },
-            splitAllocations: [{ dimensions: { location: 'alder' }, weight: 0.6 }, { dimensions: { location: 'cedar' }, weight: 0.4 }],
-            description: 'Electricity shared Alder/Cedar' },
-          { accountId: 'shop-bank', amountCents: -total },
-        ]));
-      }
+  const months = monthsThrough(today);
+  for (const { year, month, date } of months) {
+    const salesDate = date(5);
+    for (const shop of FIVE_SHOPS) {
+      const id = `fh-${seq++}`;
+      transactions.push(entry(workspaceId, id, salesDate, `Sales ${shop.name} ${monthOf(year, month)}`, currency, [
+        { accountId: 'shop-bank', amountCents: SALES[shop.id] },
+        { accountId: 'shop-income', amountCents: -SALES[shop.id], dimensions: { location: shop.id }, description: `Sales ${shop.name}` },
+      ]));
+    }
+    // Electricity for each shop, paid from the bank. In March one bill is shared between two shops.
+    const powerDate = date(12);
+    for (const shop of FIVE_SHOPS) {
+      if (month === 3) continue;
+      const id = `fh-${seq++}`;
+      transactions.push(entry(workspaceId, id, powerDate, `Electricity ${shop.name} ${monthOf(year, month)}`, currency, [
+        { accountId: 'shop-electricity', amountCents: ELECTRICITY[shop.id], dimensions: { location: shop.id }, description: `Electricity ${shop.name}` },
+        { accountId: 'shop-bank', amountCents: -ELECTRICITY[shop.id] },
+      ]));
+    }
+    if (month === 3) {
+      // one split electricity entry shared 3:2 between Alder Shop and Cedar Shop
+      const total = 42_000;
+      transactions.push(entry(workspaceId, `fh-split-${year}`, date(14), `Electricity shared ${monthOf(year, month)}`, currency, [
+        { accountId: 'shop-electricity', amountCents: total, dimensions: { location: 'alder' },
+          splitAllocations: [{ dimensions: { location: 'alder' }, weight: 0.6 }, { dimensions: { location: 'cedar' }, weight: 0.4 }],
+          description: 'Electricity shared Alder/Cedar' },
+        { accountId: 'shop-bank', amountCents: -total },
+      ]));
     }
   }
-  // One repair paid in 2025 per shop, so repairs have last-year figures too.
+  // One repair paid in the last year per shop, so repairs have last-year figures too.
+  const lastYear = Number(today.slice(0, 4)) - 1;
   for (const shop of FIVE_SHOPS) {
     const amount = 40_000 + shop.id.length * 5_000;
-    transactions.push(entry(workspaceId, `fh-repair-${shop.id}`, '2025-06-18', `Repair ${shop.name}`, currency, [
+    transactions.push(entry(workspaceId, `fh-repair-${shop.id}`, `${lastYear}-06-18`, `Repair ${shop.name}`, currency, [
       { accountId: 'shop-repairs', amountCents: amount, dimensions: { location: shop.id }, description: `Repair ${shop.name}` },
       { accountId: 'shop-bank', amountCents: -amount },
     ]));
   }
   if (withUnits) {
-    for (const year of [2025, 2026]) {
+    for (const year of [lastYear, Number(today.slice(0, 4))]) {
       for (const [index, unit] of ALDER_UNITS.entries()) {
         const sale = index === 0 ? 55_000 : 70_000;
         const electricity = index === 0 ? 4_500 : 6_200;
-        transactions.push(entry(workspaceId, `fh-unit-sale-${unit.id}-${year}`, `${year}-07-15`, `Sales ${unit.name} ${year}`, currency, [
+        const saleDate = `${year}-07-15` > today ? today : `${year}-07-15`;
+        const powerDate = `${year}-08-15` > today ? today : `${year}-08-15`;
+        transactions.push(entry(workspaceId, `fh-unit-sale-${unit.id}-${year}`, saleDate, `Sales ${unit.name} ${year}`, currency, [
           { accountId: 'shop-bank', amountCents: sale },
           { accountId: 'shop-income', amountCents: -sale, dimensions: { location: unit.id }, description: `Sales ${unit.name}` },
         ]));
-        transactions.push(entry(workspaceId, `fh-unit-power-${unit.id}-${year}`, `${year}-08-15`, `Electricity ${unit.name} ${year}`, currency, [
+        transactions.push(entry(workspaceId, `fh-unit-power-${unit.id}-${year}`, powerDate, `Electricity ${unit.name} ${year}`, currency, [
           { accountId: 'shop-electricity', amountCents: electricity, dimensions: { location: unit.id }, description: `Electricity ${unit.name}` },
           { accountId: 'shop-bank', amountCents: -electricity },
         ]));
@@ -145,35 +169,46 @@ export function fiveShopsBooks(currency: string, workspaceId = 'five-shops', wit
   const vendor = { id: 'vendor-contractor', workspaceId, name: 'Oakview Contractors', email: 'billing@oakview.example', phone: '' } as unknown as Vendor;
   const bills = [
     {
-      id: 'bill-contractor-1', uid: 'owner', workspaceId, vendorId: vendor.id, vendorName: vendor.name, number: 'BILL-2026-001',
-      date: '2026-04-20', dueDate: '2026-05-20', status: 'unpaid', currency, exchangeRate: 1,
+      id: 'bill-contractor-1', uid: 'owner', workspaceId, vendorId: vendor.id, vendorName: vendor.name, number: `BILL-${lastYear}-001`,
+      date: `${lastYear}-04-20`, dueDate: `${lastYear}-05-20`, status: 'unpaid', currency, exchangeRate: 1,
       amountCents: 148_000, taxAmountCents: 0, amountPaidCents: 0, settledByRecordsCents: 0,
     },
     {
-      id: 'bill-contractor-2', uid: 'owner', workspaceId, vendorId: vendor.id, vendorName: vendor.name, number: 'BILL-2026-002',
-      date: '2026-09-08', dueDate: '2026-10-08', status: 'partially_paid', currency, exchangeRate: 1,
+      id: 'bill-contractor-2', uid: 'owner', workspaceId, vendorId: vendor.id, vendorName: vendor.name, number: `BILL-${lastYear}-002`,
+      date: `${lastYear}-09-08`, dueDate: `${lastYear}-10-08`, status: 'partially_paid', currency, exchangeRate: 1,
       amountCents: 95_000, taxAmountCents: 0, amountPaidCents: 25_000, settledByRecordsCents: 0,
     },
   ] as unknown as Bill[];
+  // The bills are in the ledger too: expense and accounts payable, then the part paid from the bank.
+  transactions.push(entry(workspaceId, 'fh-bill-1', `${lastYear}-04-20`, 'Contractor bill', currency, [
+    { accountId: 'shop-repairs', amountCents: 148_000, description: 'Contractor bill' },
+    { accountId: 'shop-ap', amountCents: -148_000 },
+  ]));
+  transactions.push(entry(workspaceId, 'fh-bill-2', `${lastYear}-09-08`, 'Contractor bill part paid', currency, [
+    { accountId: 'shop-repairs', amountCents: 95_000, description: 'Contractor bill' },
+    { accountId: 'shop-ap', amountCents: -95_000 },
+  ]));
+  transactions.push(entry(workspaceId, 'fh-bill-2-payment', `${lastYear}-09-20`, 'Contractor bill payment', currency, [
+    { accountId: 'shop-ap', amountCents: 25_000 },
+    { accountId: 'shop-bank', amountCents: -25_000 },
+  ]));
 
   const secondId = 'second-business';
   const secondTx: Transaction[] = [];
   let projectSeq = 1;
   const projectSales: Record<string, number> = { 'p-alpha': 320_000, 'p-beta': 175_000 };
-  for (const year of [2025, 2026]) {
-    for (let month = 1; month <= 12; month++) {
-      for (const project of ['p-alpha', 'p-beta']) {
-        const amount = projectSales[project];
-        secondTx.push(entry(secondId, `b2-${projectSeq++}`, `${monthOf(year, month)}-09`, `Project fee ${project} ${monthOf(year, month)}`, currency, [
-          { accountId: 'proj-bank', amountCents: amount },
-          { accountId: 'proj-income', amountCents: -amount, dimensions: { project }, description: `Project fee ${project}` },
-        ]));
-        const cost = Math.round(amount * 0.35);
-        secondTx.push(entry(secondId, `b2-${projectSeq++}`, `${monthOf(year, month)}-19`, `Project cost ${project} ${monthOf(year, month)}`, currency, [
-          { accountId: 'proj-costs', amountCents: cost, dimensions: { project } },
-          { accountId: 'proj-bank', amountCents: -cost },
-        ]));
-      }
+  for (const { year, month, date } of monthsThrough(today)) {
+    for (const project of ['p-alpha', 'p-beta']) {
+      const amount = projectSales[project];
+      secondTx.push(entry(secondId, `b2-${projectSeq++}`, date(9), `Project fee ${project} ${monthOf(year, month)}`, currency, [
+        { accountId: 'proj-bank', amountCents: amount },
+        { accountId: 'proj-income', amountCents: -amount, dimensions: { project }, description: `Project fee ${project}` },
+      ]));
+      const cost = Math.round(amount * 0.35);
+      secondTx.push(entry(secondId, `b2-${projectSeq++}`, date(19), `Project cost ${project} ${monthOf(year, month)}`, currency, [
+        { accountId: 'proj-costs', amountCents: cost, dimensions: { project } },
+        { accountId: 'proj-bank', amountCents: -cost },
+      ]));
     }
   }
 
