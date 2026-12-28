@@ -233,13 +233,13 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
             className="input-field mt-1 block min-h-11 w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 text-[var(--text)]" />
         </label>
         <button type="button" onClick={download} disabled={invalidPeriod || busy || Boolean(blocked)} aria-busy={busy || undefined}
-          className="btn-tonal text-xs font-bold flex items-center gap-2 disabled:opacity-50">
+          className="btn-tonal text-xs font-bold flex items-center gap-2 disabled:opacity-50" title={busy ? commonWords.t('loading') : undefined}>
           <Download aria-hidden="true" size={14} /> {t('auditEvidencePackPanel.downloadZip')}
-        {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+        </button>
         <button type="button" onClick={() => void downloadLenderPack()} disabled={invalidPeriod || busy || lenderBusy || Boolean(blocked)} aria-busy={lenderBusy || busy || undefined}
-          className="min-h-11 px-4 border border-[var(--pos)]/30/50 text-[var(--pos)] dark:text-[var(--pos)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
+          className="min-h-11 px-4 border border-[var(--pos)]/30/50 text-[var(--pos)] dark:text-[var(--pos)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50" title={lenderBusy || busy ? commonWords.t('loading') : undefined}>
           <Briefcase aria-hidden="true" size={14} /> {lenderBusy ? t('auditEvidencePackPanel.fetchingFullLedger') : t('auditEvidencePackPanel.lenderReadyPackageZip')}
-        {lenderBusy || busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+        </button>
       </div>
 
       <AuditChainCheck workspaceId={workspaceId} auditLogs={auditLogs as unknown as HashChainableAuditEntry[]} loading={loading} />
@@ -371,9 +371,9 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
       <p className="text-[var(--muted)]">{summary.limits}</p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void checkAll()} disabled={checking} aria-busy={checking || undefined}
-          className="btn-tonal text-xs font-bold disabled:opacity-50">
+          className="btn-tonal text-xs font-bold disabled:opacity-50" title={checking ? commonWords.t('loading') : undefined}>
           {checkButtonLabel(checking, Boolean(fullRun))}
-        {checking && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+        </button>
         {checkError && <p role="alert" className="text-[var(--neg)]">{t('auditEvidencePackPanel.fullCheckCouldNotRun2', { checkError })}</p>}
       </div>
     </section>

@@ -160,9 +160,9 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                   >
                     {busy ? t('payroll.saving') : t('directDepositDialog.saveAccount')}
                   </button>
-                  <button type="button" onClick={() => setEditing(null)} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold link-affordance">
+                  <button type="button" onClick={() => setEditing(null)} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold link-affordance" title={busy ? commonWords.t('loading') : undefined}>
                     {t('directDepositDialog.cancel')}
-                  {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                  </button>
                 </div>
               </div>
             ) : null

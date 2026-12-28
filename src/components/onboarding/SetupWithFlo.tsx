@@ -136,7 +136,7 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={save} disabled={busy !== null} aria-busy={busy !== null || undefined}>{busy === 'save' ? t('setup.saving') : t('setup.ai.use')}</button>
               {credits >= 1 && plan.questions.length > 0 && <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !Object.values(answers).some(a => a.trim())} aria-busy={busy !== null || undefined}>{busy === 'plan' ? setupTextWith('setup.ai.working', language, { count: Math.max(1, Math.round(seconds / 60)) }) : t('setup.ai.again')}</button>}
-              <button type="button" className="btn-tonal min-h-11" onClick={startOver} disabled={busy !== null} aria-busy={busy !== null || undefined}>{t('setup.ai.startOver')}{busy !== null && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+              <button type="button" className="btn-tonal min-h-11" onClick={startOver} disabled={busy !== null} aria-busy={busy !== null || undefined} title={busy !== null ? commonWords.t('loading') : undefined}>{t('setup.ai.startOver')}</button>
             </div>
           </>
         )}

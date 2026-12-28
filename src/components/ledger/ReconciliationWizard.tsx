@@ -409,10 +409,10 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                   Math.abs(stats.difference) < 1 
                     ? "bg-[var(--contrast-bg)] text-[var(--contrast-fg)] hover:brightness-110 shadow-ledger-google-blue/20" 
                     : "bg-[var(--ink)] text-[var(--muted)]/30 cursor-not-allowed border border-[var(--line)] grayscale"
-                )}>
+                )} title={finalizing ? commonWords.t('loading') : undefined}>
                 <CheckCircle2 aria-hidden="true" size={18} />
                 {finalizing ? words('reconciliationWizard.finalizing') : words('reconciliationWizard.finishReconciliation')}
-              {finalizing && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+              </button>
             </div>
           )}
         </div>

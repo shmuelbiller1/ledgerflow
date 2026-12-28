@@ -92,9 +92,9 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
       <span id={`${id}-currency`} className="text-xs text-[var(--muted)]">{currency}</span>
       <label htmlFor={`${id}-date`} className="sr-only">{t('partyOpeningBalance.openingBalanceDate')}</label>
       <input id={`${id}-date`} type="date" value={date} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
-      <button type="button" disabled={busy || !amount.trim()} aria-busy={busy} onClick={add} className="px-2 py-1 rounded-md border border-[var(--line)] font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] disabled:opacity-50">
+      <button type="button" disabled={busy || !amount.trim()} aria-busy={busy} onClick={add} className="px-2 py-1 rounded-md border border-[var(--line)] font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] disabled:opacity-50" title={busy ? commonWords.t('loading') : undefined}>
         {busy ? t('openingDocumentsDialog.adding') : t('partyOpeningBalance.add')}
-      {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+      </button>
     </span>
   );
 }

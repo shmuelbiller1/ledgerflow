@@ -204,9 +204,9 @@ export default function BillingSettings() {
               disabled={billingBusy}
               aria-busy={billingBusy || undefined}
               className="px-4 py-2 bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0 disabled:opacity-50"
-            >
+             title={billingBusy ? commonWords.t('loading') : undefined}>
               {billingBusy ? t('billingSettings.openingManageSubscription') : t('billingSettings.updatePaymentMethod')}
-            {billingBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+            </button>
           </RequireRole>
         </div>
       )}
@@ -249,9 +249,9 @@ export default function BillingSettings() {
                   disabled={billingBusy}
                   aria-busy={billingBusy || undefined}
                   className="px-4 py-2 bg-[var(--text)] hover:opacity-90 text-[var(--ink)] text-xs font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
-                >
+                 title={billingBusy ? commonWords.t('loading') : undefined}>
                   <CheckCircle2 size={14} /> {billingBusy ? t('billingSettings.openingManageSubscription') : t('billingSettings.managePortal')}
-                {billingBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                </button>
               </RequireRole>
             )}
           </div>
@@ -350,11 +350,11 @@ export default function BillingSettings() {
                         aria-busy={billingBusy || undefined}
                         onClick={() => void (billingStatus?.hasSubscription ? handleOpenPortal() : handleCheckout(p.id))}
                         className="w-full py-2.5 btn-tonal hover:bg-[var(--brass)] font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
+                       title={billingBusy ? commonWords.t('loading') : undefined}>
                         {billingBusy
                           ? (billingStatus?.hasSubscription ? t('billingSettings.openingManageSubscription') : t('billingSettings.openingSecureCheckout'))
                           : <>{billingStatus?.hasSubscription ? t('billingSettings.changeManageSubscription', { name: p.name }) : t('billingSettings.upgrade', { name: p.name })} <ChevronRight size={14} /></>}
-                      {billingBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                      </button>
                     </RequireRole>
                   )}
                 </div>

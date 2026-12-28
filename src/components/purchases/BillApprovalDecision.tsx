@@ -70,13 +70,13 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
       {!rejecting ? (
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button type="button" disabled={busy} aria-busy={busy} onClick={() => void send('approved')}
-            className="btn-primary">
+            className="btn-primary" title={busy ? commonWords.t('loading') : undefined}>
             {t('billApproval.approve')}
-          {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+          </button>
           <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setRejecting(true); setRefused(false); }}
-            className="btn-danger">
+            className="btn-danger" title={busy ? commonWords.t('loading') : undefined}>
             {t('billApproval.reject')}
-          {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+          </button>
         </div>
       ) : (
         <div className="space-y-2">
@@ -91,13 +91,13 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
           </p>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <button type="button" disabled={busy} aria-busy={busy} onClick={confirmReject}
-              className="btn-danger">
+              className="btn-danger" title={busy ? commonWords.t('loading') : undefined}>
               {t('billApproval.confirmReject')}
-            {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+            </button>
             <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setRejecting(false); setReasonError(false); }}
-              className="btn-tonal">
+              className="btn-tonal" title={busy ? commonWords.t('loading') : undefined}>
               {t('billApproval.cancel')}
-            {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+            </button>
           </div>
         </div>
       )}

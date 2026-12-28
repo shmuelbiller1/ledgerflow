@@ -212,7 +212,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             <div className="rounded-lg border border-[var(--line)] bg-[var(--ink)] p-3 text-sm flex flex-wrap items-center gap-3" data-testid="setup-coming-from">
               <span className="flex-1 min-w-[12rem]">{t('setup.comingFrom')}</span>
               <button type="button" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onDone(); }} disabled={busy} aria-busy={busy || undefined}
-                className="min-h-11 px-3 rounded-lg border border-[var(--line)] font-semibold">{t('setup.comingFrom.button')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                className="min-h-11 px-3 rounded-lg border border-[var(--line)] font-semibold" title={busy ? commonWords.t('loading') : undefined}>{t('setup.comingFrom.button')}</button>
             </div>
             <LabelChoicesField chosen={chosen} existing={existing} offered={offered} language={language} onAdd={addOwnLabel}
               onToggle={id => setTicked(all => ({ ...all, [id]: !chosen.some(c => c.label.id === id) }))}
@@ -244,7 +244,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             </div>
             <p className="text-xs text-[var(--muted)]">{t('setup.currencyLocked')}</p>
             <div className="flex justify-between">
-              <button type="button" className="btn-tonal min-h-11" onClick={startFromZero} disabled={busy} aria-busy={busy || undefined}>{t('setup.skip')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+              <button type="button" className="btn-tonal min-h-11" onClick={startFromZero} disabled={busy} aria-busy={busy || undefined} title={busy ? commonWords.t('loading') : undefined}>{t('setup.skip')}</button>
               <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={saveBusiness} disabled={busy || kinds.length === 0} aria-busy={busy || undefined}>{busy ? t('setup.saving') : t('setup.next')}</button>
             </div>
           </section>
@@ -258,7 +258,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             )}
             <ChartTemplatesField templates={templates} hasAccounts={accounts.length > 0} onChange={setTemplates} language={language} />
             <div className="flex justify-between">
-              <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(0)} disabled={busy} aria-busy={busy || undefined}>{t('setup.back')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+              <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(0)} disabled={busy} aria-busy={busy || undefined} title={busy ? commonWords.t('loading') : undefined}>{t('setup.back')}</button>
               <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={applyChart} disabled={busy || (templates.length === 0 && accounts.length === 0)} aria-busy={busy || undefined}>
                 {busy ? t('setup.applying') : t('setup.next')}
               </button>

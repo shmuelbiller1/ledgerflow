@@ -695,9 +695,9 @@ return (shown); } },
 
             <ImportCountsSummary fileRows={rows.length} passing={prepared.records.length} errors={issues} check={check} noun={definition.label.toLowerCase()} />
             <div className="flex gap-3 flex-wrap">
-              <button type="button" disabled={!ready || busy} aria-busy={busyAction === 'check' || undefined} onClick={() => send(true)} className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
+              <button type="button" disabled={!ready || busy} aria-busy={busyAction === 'check' || undefined} onClick={() => send(true)} className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50" title={busyAction === 'check' ? commonWords.t('loading') : undefined}>
                 {busyAction === 'check' ? t('importSettings.checking') : t('importSettings.checkAgainstExisting', { label: definition.label.toLowerCase() })}
-              {busyAction === 'check' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+              </button>
               <button type="button" disabled={!ready || busy} aria-busy={busyAction === 'import' || undefined} onClick={() => send(false)} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-[var(--on-brass)] disabled:opacity-50 inline-flex items-center gap-2">
                 {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
                 {busyAction === 'import' ? t('importSettings.importing') : t('importSettings.import', { count: prepared.records.length, label: definition.label.toLowerCase() })}
@@ -751,9 +751,9 @@ columns={[
               {result.openingStockCents > 0 && <> {t('importSettings.openingStockRecorded', { amount: formatCurrency(result.openingStockCents, bookCurrency) })}</>}
             </div>
             {result.batchId && (
-              <button type="button" disabled={busy} aria-busy={busyAction === 'undo' || undefined} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50">
+              <button type="button" disabled={busy} aria-busy={busyAction === 'undo' || undefined} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50" title={busyAction === 'undo' ? commonWords.t('loading') : undefined}>
                 <Undo2 size={14} aria-hidden="true" /> {busyAction === 'undo' ? t('importSettings.undoing') : t('importSettings.undoImport')}
-              {busyAction === 'undo' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+              </button>
             )}
           </div>
         )}
@@ -786,9 +786,9 @@ columns={[
             {recent.map(r => (
               <li key={r.batchId} className="py-2 flex items-center justify-between gap-4 text-sm">
                 <span className="text-[var(--text)]">{r.description}<span className="block text-xs text-[var(--muted)]">{r.timestamp.slice(0, 16).replace('T', ' ')}</span></span>
-                <button type="button" disabled={busy || readingFile !== null} aria-busy={busyAction === 'undo' || undefined} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50">
+                <button type="button" disabled={busy || readingFile !== null} aria-busy={busyAction === 'undo' || undefined} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50" title={busyAction === 'undo' ? commonWords.t('loading') : undefined}>
                   <Undo2 size={14} aria-hidden="true" /> {busyAction === 'undo' ? t('importSettings.undoing') : t('importSettings.undo')}
-                {busyAction === 'undo' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                </button>
               </li>
             ))}
           </ul>

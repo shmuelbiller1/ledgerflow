@@ -269,9 +269,9 @@ export default function ConsignorSupplierSection({
                 aria-busy={busy}
                 onClick={() => void saveConsignorMark(cn.id, null)}
                 className="btn-danger px-2 py-1 text-xs font-semibold link-affordance"
-              >
+               title={busy ? commonWords.t('loading') : undefined}>
                 {busy ? t('inventory.removing') : t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
-              {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+              </button>
             </span>
           ))}
         </div>
@@ -337,9 +337,9 @@ export default function ConsignorSupplierSection({
             aria-busy={busy}
             onClick={() => void submitConsignmentMove()}
             className="btn-tonal min-h-11 px-3 font-semibold"
-          >
+           title={busy ? commonWords.t('loading') : undefined}>
             {busy ? t('inventory.moving') : moveDir === 'receive' ? t('consignorSupplierSection.recordReceipt') : t('consignorSupplierSection.recordReturn')}
-          {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+          </button>
         </div>
       )}
 

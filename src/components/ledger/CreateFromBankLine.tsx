@@ -85,9 +85,9 @@ export function CreateFromBankLine({ line, accounts, onCreate }: {
         </label>
       </div>
       <button type="button" disabled={busy || !accountId} aria-busy={busy} onClick={submit}
-        className="btn-primary self-end whitespace-nowrap">
+        className="btn-primary self-end whitespace-nowrap" title={busy ? commonWords.t('loading') : undefined}>
         {words('createFromBankLine.createEntry')}
-      {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+      </button>
     </div>
   );
 }

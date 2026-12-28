@@ -231,7 +231,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     </label>
                     <button type="button" disabled={!reason.trim() || reverseOn < String(e.date).slice(0, 10) || reversingBusy} aria-busy={reversingBusy}
                       onClick={async () => { if (reversingBusy) return; setReversingBusy(true); try { await onReverse?.(e, reverseOn, reason.trim()); setReversing(null); } finally { setReversingBusy(false); } }}
-                      className="btn-danger">{reversingBusy ? words('journalView.reversing') : words('journalView.reverse3')}{reversingBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                      className="btn-danger" title={reversingBusy ? commonWords.t('loading') : undefined}>{reversingBusy ? words('journalView.reversing') : words('journalView.reverse3')}</button>
                     <button type="button" onClick={() => setReversing(null)} className="btn-quiet">{words('journalEntryModal.cancel')}</button>
                   </div>
                 )}

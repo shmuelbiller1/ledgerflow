@@ -318,9 +318,9 @@ export default function QuickBooksImport({ workspaceId, canManage }: { workspace
                 disabled={!canManage || busy !== ''}
                 onClick={() => void disconnectQuickBooks()}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-semibold text-[var(--neg)] disabled:opacity-50"
-              >
+               title={busy !== '' ? commonWords.t('loading') : undefined}>
                 {t('quickBooksImport.disconnect')}
-                {busy !== '' && <span className="sr-only">{commonWords.t('loading')}</span>}
+                
               </button>
             )}
           </div>
@@ -330,9 +330,9 @@ export default function QuickBooksImport({ workspaceId, canManage }: { workspace
               disabled={!canManage || busy !== ''}
               onClick={() => void connectQuickBooks()}
               className="text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50"
-            >
+             title={busy !== '' ? commonWords.t('loading') : undefined}>
               {t('quickBooksImport.signInAgain')}
-              {busy !== '' && <span className="sr-only">{commonWords.t('loading')}</span>}
+              
             </button>
           )}
         </div>

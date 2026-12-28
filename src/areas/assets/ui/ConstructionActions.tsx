@@ -156,9 +156,9 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   if (asset.status === 'active' && asset.placedInService) {
     const undoable = !(asset.accumulatedDepreciationCents || 0) && !asset.depreciatedThrough;
     return undoable && canWrite ? (
-      <button type="button" disabled={busy} aria-busy={busy} onClick={() => void undo()} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold link-affordance">
+      <button type="button" disabled={busy} aria-busy={busy} onClick={() => void undo()} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold link-affordance" title={busy ? commonWords.t('loading') : undefined}>
         {busy ? t('fixedAssetsView.undoing') : t('constructionActions.undoPlacingService')}<span className="sr-only link-affordance"> {asset.name}</span>
-      {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+      </button>
     ) : null;
   }
   if (asset.status !== 'in_progress') return null;
@@ -226,12 +226,12 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
               </>
             )}
             <div className="flex justify-end gap-3">
-              <button type="button" disabled={busy} aria-busy={busy} onClick={closeDialog} className="btn-quiet">{t('constructionActions.cancel')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
-              <button type="button" disabled={busy || (mode === 'service' && !accountId)} aria-busy={busy} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="btn-primary font-semibold">
+              <button type="button" disabled={busy} aria-busy={busy} onClick={closeDialog} className="btn-quiet" title={busy ? commonWords.t('loading') : undefined}>{t('constructionActions.cancel')}</button>
+              <button type="button" disabled={busy || (mode === 'service' && !accountId)} aria-busy={busy} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="btn-primary font-semibold" title={busy ? commonWords.t('loading') : undefined}>
                 {busy
                   ? (mode === 'cost' ? t('constructionActions.addingCost') : t('constructionActions.placingService'))
                   : (mode === 'cost' ? t('constructionActions.add') : t('constructionActions.placeService'))}
-              {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+              </button>
             </div>
           </div>
         </div>

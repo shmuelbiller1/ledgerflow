@@ -225,7 +225,6 @@ src/components/platform/settings/ConnectionKeyCard.tsx:2
 src/components/platform/settings/CorrectHomeCurrency.tsx:2
 src/components/platform/settings/CustomFieldsSettings.tsx:2
 src/components/platform/settings/FactsSettings.tsx:4
-src/components/platform/settings/GroupsSettings.tsx:1
 src/components/platform/settings/IifListExport.tsx:1
 src/components/platform/settings/MigrationTrialBalanceProof.tsx:1
 src/components/platform/settings/MoveHomeCurrency.tsx:3

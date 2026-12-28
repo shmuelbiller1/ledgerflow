@@ -128,9 +128,9 @@ export default function ItemImagePanel({
               </label>
             )}
             {mayRemoveAttachment(role, uid, image) && isCurrentWorkspace && (
-              <button type="button" disabled={busy} aria-busy={busy} onClick={() => void remove()} className="btn-tonal min-h-11 rounded-md px-3 text-sm font-normal">
+              <button type="button" disabled={busy} aria-busy={busy} onClick={() => void remove()} className="btn-tonal min-h-11 rounded-md px-3 text-sm font-normal" title={busy ? commonWords.t('loading') : undefined}>
                 <Trash2 aria-hidden="true" size={15} /> {busy ? t('inventory.removing') : t('itemImagePanel.removeImage')}
-              {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+              </button>
             )}
           </div>
         </div>

@@ -205,8 +205,9 @@ export default function GroupsSettings() {
                 </div>
               ) : (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => edit(g)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">
+                  <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => edit(g)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance" title={busy ? commonWords.t('loading') : undefined}>
                     {t('allocationRulesSettings.change')}<span className="sr-only link-affordance"> {g.name}</span>
+                    
                   </button>
                   <button type="button" disabled={busy} aria-busy={working === `remove:${g.id}` || undefined} onClick={() => void remove(g)} className="text-[var(--neg)] link-affordance">
                     {working === `remove:${g.id}` ? t('rememberedChoices.working') : t('allocationRulesSettings.remove')}<span className="sr-only link-affordance"> {g.name}</span>

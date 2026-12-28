@@ -149,9 +149,9 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                 </button>
                 <button type="button" disabled={busy !== null} onClick={() => void accept(row)} className="btn-primary"
                   aria-busy={busy?.id === row.id && busy.action === 'accept'}
-                  aria-label={`${purchasesText('vendorUploads.accept', 'Accept as draft bill')}: ${row.fileName}`}>
+                  aria-label={`${purchasesText('vendorUploads.accept', 'Accept as draft bill')}: ${row.fileName}`} title={busy?.id === row.id && busy.action === 'accept' ? commonWords.t('loading') : undefined}>
                   <Check className="w-4 h-4" aria-hidden="true" />{busy?.id === row.id && busy.action === 'accept' ? t('vendorUploads.accepting') : purchasesText('vendorUploads.accept', 'Accept as draft bill')}
-                {busy?.id === row.id && busy.action === 'accept' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                </button>
                 {rejecting === row.id ? (
                   <form className="flex flex-wrap items-center gap-2" onSubmit={event => { event.preventDefault(); void reject(row); }}>
                     <label className="text-xs text-[var(--text)]">
@@ -160,18 +160,18 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                         placeholder={purchasesText('vendorUploads.reason', 'Why is it rejected?')}
                         className="input-field min-h-11 rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 text-xs" />
                     </label>
-                    <button type="submit" disabled={busy !== null || !reason.trim()} aria-busy={busy?.id === row.id && busy.action === 'reject'} className="btn-danger">
+                    <button type="submit" disabled={busy !== null || !reason.trim()} aria-busy={busy?.id === row.id && busy.action === 'reject'} className="btn-danger" title={busy?.id === row.id && busy.action === 'reject' ? commonWords.t('loading') : undefined}>
                       {busy?.id === row.id && busy.action === 'reject' ? t('vendorUploads.rejecting') : purchasesText('vendorUploads.confirmReject', 'Reject')}
-                    {busy?.id === row.id && busy.action === 'reject' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                    </button>
                     <button type="button" onClick={() => { setRejecting(null); setReason(''); }} className="btn-quiet">
                       {purchasesText('vendorUploads.cancel', 'Cancel')}
                     </button>
                   </form>
                 ) : (
                   <button type="button" disabled={busy !== null} aria-busy={busy?.id === row.id} onClick={() => { setRejecting(row.id); setReason(''); }} className="btn-danger"
-                    aria-label={`${purchasesText('vendorUploads.reject', 'Reject')}: ${row.fileName}`}>
+                    aria-label={`${purchasesText('vendorUploads.reject', 'Reject')}: ${row.fileName}`} title={busy?.id === row.id ? commonWords.t('loading') : undefined}>
                     <X className="w-4 h-4" aria-hidden="true" />{purchasesText('vendorUploads.reject', 'Reject')}
-                  {busy?.id === row.id && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                  </button>
                 )}
               </div>
             </li>

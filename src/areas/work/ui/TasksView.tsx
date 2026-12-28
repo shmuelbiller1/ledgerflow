@@ -148,7 +148,7 @@ export default function TasksView() {
             </div>
             <label className="flex flex-col gap-1 text-[var(--muted)]">{words('tasksView.noteOptional')}<textarea rows={2} placeholder={words('tasksView.writeNameTheirEmailBefore')} maxLength={MAX_TASK_NOTE} value={draft.note} onChange={e => setDraft(d => ({ ...d, note: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')} /></label>
             {draft.title && problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
-            <button type="button" disabled={Boolean(problem) || (Boolean(draft.recordType) && !draft.recordId) || busy} aria-busy={busy || undefined} onClick={() => void give()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{busy ? words('tasksView.giving') : words('tasksView.giveTask')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+            <button type="button" disabled={Boolean(problem) || (Boolean(draft.recordType) && !draft.recordId) || busy} aria-busy={busy || undefined} onClick={() => void give()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50" title={busy ? commonWords.t('loading') : undefined}>{busy ? words('tasksView.giving') : words('tasksView.giveTask')}</button>
           </fieldset>
         )}
         <WatchingPanel />
@@ -184,7 +184,7 @@ export default function TasksView() {
                   {t.record && <button type="button" onClick={() => openRecord({ type: t.record!.type, id: t.record!.id })} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"><bdi>{t.record.label}</bdi></button>}
                   {t.note && <p className="mt-1 whitespace-pre-line text-xs text-[var(--text)]"><bdi>{t.note}</bdi></p>}
                 </div>
-                {(role === 'owner' || t.createdBy === uid) && <button type="button" disabled={taskBusy === t.id} aria-busy={taskBusy === t.id || undefined} onClick={() => void remove(t)} className="text-xs text-[var(--neg)] link-affordance disabled:opacity-50">{taskBusy === t.id ? words('tasksView.removing') : words('tasksView.remove')}<span className="sr-only"> {t.title}</span>{taskBusy === t.id && <span className="sr-only">{commonWords.t('loading')}</span>}</button>}
+                {(role === 'owner' || t.createdBy === uid) && <button type="button" disabled={taskBusy === t.id} aria-busy={taskBusy === t.id || undefined} onClick={() => void remove(t)} className="text-xs text-[var(--neg)] link-affordance disabled:opacity-50" title={taskBusy === t.id ? commonWords.t('loading') : undefined}>{taskBusy === t.id ? words('tasksView.removing') : words('tasksView.remove')}<span className="sr-only"> {t.title}</span></button>}
               </li>
             ))}
           </ul>

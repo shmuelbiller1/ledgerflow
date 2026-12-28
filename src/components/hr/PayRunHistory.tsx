@@ -112,9 +112,9 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                       disabled={payslipBusy === `${run.id}:${e.employeeId}`}
                       aria-busy={payslipBusy === `${run.id}:${e.employeeId}`}
                       className="min-h-11 btn-tonal px-2.5 text-xs font-semibold"
-                    >
+                     title={payslipBusy === `${run.id}:${e.employeeId}` ? commonWords.t('loading') : undefined}>
                       {payslipBusy === `${run.id}:${e.employeeId}` ? t('payroll.makingPayslip') : t('payRunHistory.payslipPdf', { name: e.name })}
-                    {payslipBusy === `${run.id}:${e.employeeId}` && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                    </button>
                   </li>
                 ))}
               </ul>}
@@ -184,9 +184,9 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             aria-busy={undoingRun === run.id}
                             onClick={() => void undoRun(run)}
                             className="btn-quiet inline-flex min-h-11 items-center px-1 text-xs font-semibold link-affordance disabled:opacity-50"
-                          >
+                           title={undoingRun === run.id ? commonWords.t('loading') : undefined}>
                             {undoingRun === run.id ? t('payroll.undoing') : t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
-                          {undoingRun === run.id && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                          </button>
                         )}
                       </>
                     </div>

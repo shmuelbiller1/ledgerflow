@@ -317,7 +317,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       </div>}
       <div className="flex flex-wrap items-center gap-2">
         <VoiceInputButton value={question} onChange={setQuestion} language={language} disabled={busy || draftBusy} />
-        <button type="submit" disabled={busy || draftBusy || !question.trim()} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('Send question')}{busy || draftBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+        <button type="submit" disabled={busy || draftBusy || !question.trim()} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50" title={busy || draftBusy ? commonWords.t('loading') : undefined}>{t('Send question')}</button>
         {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] ${busy || draftBusy ? 'pointer-events-none opacity-50' : ''}`}>
           <Paperclip aria-hidden="true" size={16} /> {t('Attach a receipt or bill')}
           <input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,application/pdf" disabled={busy || draftBusy} className="sr-only"

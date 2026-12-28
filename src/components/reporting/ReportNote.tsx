@@ -68,7 +68,7 @@ export default function ReportNote({ report, startDate, endDate }: { report: str
           </label>
           <div className="flex gap-2">
             <button type="button" disabled={busy} aria-busy={busy} onClick={() => void save()} className="min-h-11 px-3 rounded bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">{busy ? reportText('r.saving', 'Saving…') : reportText('r.save-note', 'Save note')}</button>
-            <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setText(saved); setEditing(false); }} className="min-h-11 px-3 rounded border border-[var(--line)]">{reportText('r.cancel', 'Cancel')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+            <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setText(saved); setEditing(false); }} className="min-h-11 px-3 rounded border border-[var(--line)]" title={busy ? commonWords.t('loading') : undefined}>{reportText('r.cancel', 'Cancel')}</button>
           </div>
         </div>
       ) : saved ? (
