@@ -442,6 +442,51 @@ function pdfHasName(text: string, name: string): boolean {
 
 const PDF_SCRIPT_OR_LAUNCH = ['JavaScript', 'JS', 'Launch', 'RichMedia', 'SubmitForm', 'ImportData'];
 
+function isPdfSpace(code: number): boolean {
+  return code === 0x20 || (code >= 0x09 && code <= 0x0d) || code === 0x00;
+}
+
+function isPdfDigit(code: number): boolean {
+  return code >= 0x30 && code <= 0x39;
+}
+
+function isPdfWord(code: number): boolean {
+  return isPdfDigit(code) || (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a) || code === 0x5f;
+}
+
+/** Finds `n n obj ... endobj` bodies with plain string scans, never a backtracking pattern. */
+function pdfObjectBodies(chunk: string): string[] {
+  const bodies: string[] = [];
+  let pos = 0;
+  while (pos < chunk.length) {
+    const at = chunk.indexOf('obj', pos);
+    if (at < 0) break;
+    const before = at > 0 ? chunk.charCodeAt(at - 1) : 0x20;
+    const after = at + 3 < chunk.length ? chunk.charCodeAt(at + 3) : 0x20;
+    if (!isPdfSpace(before) || isPdfWord(after)) { pos = at + 3; continue; }
+    let i = at;
+    while (i > 0 && isPdfSpace(chunk.charCodeAt(i - 1))) i--;
+    if (i === at) { pos = at + 3; continue; }
+    let digitsEnd = i;
+    while (i > 0 && isPdfDigit(chunk.charCodeAt(i - 1))) i--;
+    if (i === digitsEnd) { pos = at + 3; continue; }
+    const spacesAfterSecond = i;
+    while (i > 0 && isPdfSpace(chunk.charCodeAt(i - 1))) i--;
+    if (i === spacesAfterSecond) { pos = at + 3; continue; }
+    digitsEnd = i;
+    while (i > 0 && isPdfDigit(chunk.charCodeAt(i - 1))) i--;
+    if (i === digitsEnd) { pos = at + 3; continue; }
+    let end = chunk.indexOf('endobj', at + 3);
+    while (end > 0 && (isPdfWord(chunk.charCodeAt(end - 1)) || (end + 6 < chunk.length && isPdfWord(chunk.charCodeAt(end + 6))))) {
+      end = chunk.indexOf('endobj', end + 6);
+    }
+    if (end < 0) break;
+    bodies.push(chunk.slice(at + 3, end));
+    pos = end + 6;
+  }
+  return bodies;
+}
+
 function assertPdfSafe(b: Buffer): void {
   const rawText = b.toString('latin1');
   const inflated = pdfInflatedTexts(b);
@@ -458,9 +503,7 @@ function assertPdfSafe(b: Buffer): void {
   let embedded = 0;
   let bad = false;
   for (const chunk of chunks) {
-    const objectPattern = /(\d+)\s+\d+\s+obj\b([\s\S]*?)\bendobj\b/g;
-    for (const match of chunk.matchAll(objectPattern)) {
-      const body = match[2];
+    for (const body of pdfObjectBodies(chunk)) {
       if (!pdfHasName(body, 'EmbeddedFile')) continue;
       embedded++;
       const xmlSubtype = /\/Subtype\s*\/(?:text|application)(?:#2F|\/)xml\b/i.test(body);

@@ -29,7 +29,7 @@ function crc32(bytes: Buffer): number {
 
 /** A small stored (not compressed) ZIP. Only its list of names is ever read by the checker. */
 function makeZip(
-  entries: Array<{ name: string; data?: Buffer | string; encrypted?: boolean }>,
+  entries: Array<{ name: string; data?: Buffer | string; encrypted?: boolean; utf8?: boolean }>,
   options: { trailing?: Buffer } = {},
 ): Buffer {
   const localParts: Buffer[] = [];
@@ -38,7 +38,7 @@ function makeZip(
   for (const entry of entries) {
     const data = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data ?? '', 'utf8');
     const name = Buffer.from(entry.name, 'utf8');
-    const flags = entry.encrypted ? 0x0001 : 0;
+    const flags = entry.encrypted ? 0x0001 : entry.utf8 ? 0x0800 : 0;
     const crc = crc32(data);
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
@@ -165,6 +165,30 @@ function vhdImage(): Buffer {
   const b = Buffer.alloc(1024, 0);
   Buffer.from('conectix').copy(b, b.length - 512);
   return b;
+}
+function zip64WithOneEntry(): Buffer {
+  const base = makeZip([{ name: 'readme.txt', data: 'ok' }]);
+  const eocdAt = base.length - 22;
+  const count = base.readUInt16LE(eocdAt + 10);
+  const cdSize = base.readUInt32LE(eocdAt + 12);
+  const cdOffset = base.readUInt32LE(eocdAt + 16);
+  const record = Buffer.alloc(56);
+  record.writeUInt32LE(0x06064b50, 0);
+  record.writeBigUInt64LE(44n, 4);
+  record.writeUInt16LE(45, 12);
+  record.writeUInt16LE(45, 14);
+  record.writeBigUInt64LE(BigInt(count), 32);
+  record.writeBigUInt64LE(BigInt(cdSize), 40);
+  record.writeBigUInt64LE(BigInt(cdOffset), 48);
+  const locator = Buffer.alloc(20);
+  locator.writeUInt32LE(0x07064b50, 0);
+  locator.writeBigUInt64LE(BigInt(eocdAt), 8);
+  locator.writeUInt32LE(1, 16);
+  const eocd = Buffer.from(base.subarray(eocdAt));
+  eocd.writeUInt16LE(0xffff, 10);
+  eocd.writeUInt32LE(0xffffffff, 12);
+  eocd.writeUInt32LE(0xffffffff, 16);
+  return Buffer.concat([base.subarray(0, eocdAt), record, locator, eocd]);
 }
 
 // ---------------------------------------------------------------- existing SEC-9(b) checks, adapted to real minimal files
@@ -516,6 +540,166 @@ test('SF-47 (9): upload, supplier link, Gmail, connected apps and the inbox all 
 });
 
 // ---------------------------------------------------------------- SF-47 point 10: Vault raw link downloads, never opens as a page
+
+test('SF-47 coverage: disk images, programs and ZIP edge cases are refused or accepted for real reasons', () => {
+  // More disk-image signatures: UDF at 0x10000, GPT, FAT, MBR, plus the .dmg name.
+  const udf = Buffer.alloc(0x10006, 0);
+  Buffer.from('BEA01').copy(udf, 0x10001);
+  refused(() => assertStorableFile(dataUrl('application/octet-stream', udf)), /disk image \(ISO\/UDF\)/);
+  const gpt = Buffer.alloc(520, 0);
+  Buffer.from('EFI PART').copy(gpt, 512);
+  refused(() => assertStorableFile(dataUrl('application/octet-stream', gpt)), /GPT disk image/);
+  const fat = Buffer.alloc(512, 0);
+  Buffer.from('MSDOS5.0').copy(fat, 3);
+  fat[510] = 0x55; fat[511] = 0xaa;
+  refused(() => assertStorableFile(dataUrl('application/octet-stream', fat)), /disk image/);
+  const mbr = Buffer.alloc(512, 0);
+  mbr[446 + 4] = 0x83;
+  mbr.writeUInt32LE(1, 446 + 8);
+  mbr.writeUInt32LE(1, 446 + 12);
+  mbr[510] = 0x55; mbr[511] = 0xaa;
+  refused(() => assertStorableFile(dataUrl('application/octet-stream', mbr)), /MBR disk image/);
+  refused(() => assertStorableUpload({ name: 'mac.dmg', fileUrl: dataUrl('application/octet-stream', Buffer.from([1, 2, 3, 4])), mimeType: 'application/octet-stream' }), /Disk images/);
+  // Mach-O and universal program headers.
+  for (const magic of [0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe]) {
+    const b = Buffer.alloc(16, 0);
+    b.writeUInt32BE(magic, 0);
+    refused(() => assertStorableFile(dataUrl('application/octet-stream', b)), /Programs/);
+  }
+  // The original ZIP signatures: empty (PK0506) and spanned (PK0708).
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'empty.zip', fileUrl: dataUrl('application/zip', makeZip([])), mimeType: 'application/zip' }));
+  refused(() => assertStorableUpload({ name: 'broken.xlsx', fileUrl: dataUrl('application/octet-stream', Buffer.concat([Buffer.from([0x50, 0x4b, 0x07, 0x08]), Buffer.alloc(30)])), mimeType: 'application/octet-stream' }), /cannot be read/);
+  // Every unreadable-archive extension inside a ZIP is refused, not only the common ones.
+  for (const badName of ['packed.cab', 'old.lzh', 'old.arj', 'old.z', 'old.lz', 'old.lzma', 'old.zst', 'installer.pkg']) {
+    const zip = makeZip([{ name: `files/${badName}`, data: 'x' }]);
+    refused(() => assertStorableUpload({ name: 'bundle.zip', fileUrl: dataUrl('application/zip', zip), mimeType: 'application/zip' }), /ZIP archive/);
+  }
+  // UTF-8 names and a ZIP64 archive are read properly.
+  const utf8Zip = makeZip([{ name: 'фактура.txt', data: 'ok', utf8: true }]);
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'scan.zip', fileUrl: dataUrl('application/zip', utf8Zip), mimeType: 'application/zip' }));
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'scan.zip', fileUrl: dataUrl('application/x-zip-compressed', zip64WithOneEntry()), mimeType: 'application/x-zip-compressed' }));
+  refused(() => assertStorableUpload({ name: 'broken.zip', fileUrl: dataUrl('application/zip', Buffer.from([0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])), mimeType: 'application/zip' }), /cannot be read/);
+  // Declared 7z/rar MIME types and the remaining Office/ODF MIME kinds.
+  refused(() => assertStorableUpload({ name: 'archive.bin', fileUrl: dataUrl('application/octet-stream', Buffer.from([1, 2, 3])), mimeType: 'application/x-7z-compressed' }), /says it is 7Z/);
+  refused(() => assertStorableUpload({ name: 'archive.bin', fileUrl: dataUrl('application/octet-stream', Buffer.from([1, 2, 3])), mimeType: 'application/vnd.rar' }), /says it is RAR/);
+  const pptx = makeZip([{ name: '[Content_Types].xml', data: '<Types/>' }, { name: 'ppt/presentation.xml', data: '<p:presentation/>' }]);
+  const ods = makeZip([{ name: 'mimetype', data: 'application/vnd.oasis.opendocument.spreadsheet' }, { name: 'content.xml', data: '<office/>' }]);
+  const odt = makeZip([{ name: 'mimetype', data: 'application/vnd.oasis.opendocument.text' }, { name: 'content.xml', data: '<office/>' }]);
+  const odp = makeZip([{ name: 'mimetype', data: 'application/vnd.oasis.opendocument.presentation' }, { name: 'content.xml', data: '<office/>' }]);
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'slides.pptx', fileUrl: dataUrl('application/vnd.openxmlformats-officedocument.presentationml.presentation', pptx), mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }));
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'sheet.ods', fileUrl: dataUrl('application/vnd.oasis.opendocument.spreadsheet', ods), mimeType: 'application/vnd.oasis.opendocument.spreadsheet' }));
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'note.odt', fileUrl: dataUrl('application/vnd.oasis.opendocument.text', odt), mimeType: 'application/vnd.oasis.opendocument.text' }));
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'deck.odp', fileUrl: dataUrl('application/vnd.oasis.opendocument.presentation', odp), mimeType: 'application/vnd.oasis.opendocument.presentation' }));
+  refused(() => assertStorableUpload({ name: 'slides.pptx', fileUrl: dataUrl('application/octet-stream', XLSX), mimeType: 'application/octet-stream' }), /PPTX/);
+  refused(() => assertStorableUpload({ name: 'sheet.ods', fileUrl: dataUrl('application/octet-stream', XLSX), mimeType: 'application/octet-stream' }), /ODS/);
+  refused(() => assertStorableFile(dataUrl('application/vnd.oasis.opendocument.text', XLSX)), /ODT/);
+  refused(() => assertStorableFile(dataUrl('application/vnd.oasis.opendocument.presentation', XLSX)), /ODP/);
+  // Other MIME aliases and old Word documents.
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('image/jpg', JPEG), 'image/jpg'));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('image/heif', HEIC), 'image/heif'));
+  const doc = Buffer.concat([OLE_HEADER, Buffer.alloc(32)]);
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'old.doc', fileUrl: dataUrl('application/msword', doc), mimeType: 'application/msword' }));
+  refused(() => assertStorableFile(dataUrl('application/msword', JPEG), 'application/msword'), /says it is DOC/);
+  refused(() => assertStorableFile(dataUrl('application/vnd.ms-excel', JPEG), 'application/vnd.ms-excel'), /says it is XLS/);
+  refused(() => assertStorableUpload({ name: 'old.doc', fileUrl: dataUrl('application/octet-stream', XLSX), mimeType: 'application/octet-stream' }), /not a real DOC/);
+});
+
+test('SF-47 coverage: image endings, HEIC boxes and XLS variants are checked completely', () => {
+  // A PNG whose first chunk is not IHDR, and one with an impossible chunk length.
+  refused(() => assertStorableUpload({ name: 'bad.png', fileUrl: dataUrl('image/png', Buffer.concat([PNG.subarray(0, 8), pngChunk('tEXt', Buffer.from('x')), pngChunk('IEND', Buffer.alloc(0))])), mimeType: 'image/png' }), /incomplete/);
+  const hugeChunk = Buffer.alloc(16, 0);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(hugeChunk, 0);
+  hugeChunk.writeUInt32BE(0xffffffff, 8);
+  Buffer.from('IHDR').copy(hugeChunk, 12);
+  refused(() => assertStorableUpload({ name: 'bad.png', fileUrl: dataUrl('image/png', hugeChunk), mimeType: 'image/png' }), /incomplete/);
+  // JPEG allows whitespace after EOI, but refuses a cut-short file.
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'photo.jpg', fileUrl: dataUrl('image/jpeg', Buffer.concat([JPEG, Buffer.from(' \r\n\t')])), mimeType: 'image/jpeg' }));
+  refused(() => assertStorableUpload({ name: 'photo.jpg', fileUrl: dataUrl('image/jpeg', JPEG.subarray(0, JPEG.length - 2)), mimeType: 'image/jpeg' }), /incomplete/);
+  // GIF 87a and a GIF without its trailer.
+  const gif87 = Buffer.concat([Buffer.from('GIF87a'), Buffer.from([0, 0, 0, 0, 0, 0, 0x3b])]);
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'old.gif', fileUrl: dataUrl('image/gif', gif87), mimeType: 'image/gif' }));
+  refused(() => assertStorableUpload({ name: 'bad.gif', fileUrl: dataUrl('image/gif', gif87.subarray(0, gif87.length - 1)), mimeType: 'image/gif' }), /incomplete/);
+  // WebP size mismatch and a too-short header.
+  refused(() => assertStorableUpload({ name: 'bad.webp', fileUrl: dataUrl('image/webp', WEBP.subarray(0, 12)), mimeType: 'image/webp' }), /incomplete|attached/);
+  refused(() => assertStorableUpload({ name: 'bad.webp', fileUrl: dataUrl('image/webp', Buffer.concat([WEBP, Buffer.from([1])])), mimeType: 'image/webp' }), /attached/);
+  // HEIC boxes: 64-bit extended size, size 0 to the end, too-small and too-large boxes, and a short tail.
+  const ftyp = heicBox('ftyp', Buffer.concat([Buffer.from('heic'), Buffer.alloc(4), Buffer.from('mif1heic')]));
+  const ext = Buffer.alloc(16);
+  ext.writeUInt32BE(1, 0);
+  ext.write('free', 4, 'latin1');
+  ext.writeBigUInt64BE(16n, 8);
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'ext.heic', fileUrl: dataUrl('image/heic', Buffer.concat([ftyp, ext])), mimeType: 'image/heic' }));
+  const extTooBig = Buffer.alloc(16);
+  extTooBig.writeUInt32BE(1, 0);
+  extTooBig.write('free', 4, 'latin1');
+  extTooBig.writeBigUInt64BE(999n, 8);
+  refused(() => assertStorableUpload({ name: 'bad.heic', fileUrl: dataUrl('image/heic', Buffer.concat([ftyp, extTooBig])), mimeType: 'image/heic' }), /incomplete/);
+  const zeroBox = Buffer.alloc(8);
+  zeroBox.write('free', 4, 'latin1');
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'zero.heic', fileUrl: dataUrl('image/heic', Buffer.concat([ftyp, zeroBox])), mimeType: 'image/heic' }));
+  const tinyBox = Buffer.alloc(8);
+  tinyBox.writeUInt32BE(4, 0);
+  tinyBox.write('free', 4, 'latin1');
+  refused(() => assertStorableUpload({ name: 'bad.heic', fileUrl: dataUrl('image/heic', Buffer.concat([ftyp, tinyBox])), mimeType: 'image/heic' }), /attached|incomplete/);
+  const bigBox = Buffer.alloc(8);
+  bigBox.writeUInt32BE(100, 0);
+  bigBox.write('free', 4, 'latin1');
+  refused(() => assertStorableUpload({ name: 'bad.heic', fileUrl: dataUrl('image/heic', Buffer.concat([ftyp, bigBox])), mimeType: 'image/heic' }), /attached|incomplete/);
+  refused(() => assertStorableUpload({ name: 'bad.heic', fileUrl: dataUrl('image/heic', Buffer.concat([ftyp, Buffer.alloc(4)])), mimeType: 'image/heic' }), /incomplete/);
+  refused(() => assertStorableUpload({ name: 'bad.heic', fileUrl: dataUrl('image/heic', Buffer.from('heic')), mimeType: 'image/heic' }), /HEIC/);
+  // XLS accepts both version 9 and 12 and either Workbook or Book, but rejects a wrong version.
+  const xlsVariant = (version: number, marker: string | null): Buffer => {
+    const b = Buffer.alloc(1024, 0);
+    OLE_HEADER.copy(b, 0);
+    b[28] = 0xfe; b[29] = 0xff;
+    b.writeUInt16LE(version, 30);
+    if (marker) Buffer.from(marker, 'utf16le').copy(b, 512);
+    return b;
+  };
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'old.xls', fileUrl: dataUrl('application/vnd.ms-excel', xlsVariant(12, 'Book')), mimeType: 'application/vnd.ms-excel' }));
+  refused(() => assertStorableUpload({ name: 'old.xls', fileUrl: dataUrl('application/vnd.ms-excel', xlsVariant(8, 'Workbook')), mimeType: 'application/vnd.ms-excel' }), /XLS/);
+  refused(() => assertStorableFile(dataUrl('application/vnd.ms-excel', OLE_HEADER), 'application/vnd.ms-excel'), /XLS/);
+  refused(() => assertStorableFile(dataUrl('application/vnd.ms-excel', OLE_HEADER), 'application/vnd.ms-excel', 'broken.xls'), /broken\.xls/);
+  // Pictures and PDFs recognised only by their bytes still get their deep checks.
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/octet-stream', PNG)));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/octet-stream', JPEG)));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/octet-stream', WEBP)));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/octet-stream', GIF)));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/octet-stream', HEIC)));
+  refused(() => assertStorableFile(dataUrl('application/octet-stream', pdfWithScript())), /runs a script/);
+  refused(() => assertStorableFile(dataUrl('application/pdf', Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\ntrailer\n'))), /incomplete|attached/);
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', Buffer.concat([PDF, Buffer.from(' \r\n\t\0')]))));
+});
+
+test('SF-47 coverage: PDF object scanning is plain and safe, with XML embedded files checked correctly', () => {
+  // Many repetitions of "0" and malformed object-like text must finish quickly and change nothing.
+  const longZeros = '0'.repeat(120_000);
+  const weird = Buffer.from(`%PDF-1.4\n% ${longZeros}\n`
+    + 'xobj\n obj\n0  obj\n011 obj\n1 obj\n0 1obj\n7 8obj\nendstream\n'
+    + '9 10 11 obj /EmbeddedFile /Subtype /text#2Fxml endobjX endobj\n%%EOF\n');
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', weird), 'application/pdf'));
+  // A compressed XML e-invoice is unpacked and allowed.
+  const xml = Buffer.from('<?xml version="1.0"?><Invoice/>', 'utf8');
+  const flate = Buffer.concat([
+    Buffer.from('%PDF-1.4\n1 0 obj << /Type /Filespec /F (factur-x.xml) /EF << /F 2 0 R >> >> endobj\n'
+      + '2 0 obj << /Type /EmbeddedFile /Subtype /application#2Fxml /Filter /FlateDecode >>\nstream\r\n'),
+    zlib.deflateSync(xml),
+    Buffer.from('\r\nendstream\nendobj\n%%EOF\n'),
+  ]);
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', flate), 'application/pdf'));
+  // An XML-labelled embedded stream that is not XML, an invalid Flate stream, or an embedded object without endobj is refused.
+  const notXml = pdfWithEmbeddedFile('/text#2Fxml', 'fake.xml', Buffer.from('MZ not xml'));
+  refused(() => assertStorableFile(dataUrl('application/pdf', notXml), 'application/pdf'), /carries files inside/);
+  const badFlate = Buffer.concat([
+    Buffer.from('%PDF-1.4\n1 0 obj << /Type /EmbeddedFile /Subtype /text#2Fxml /Filter /FlateDecode >>\nstream\n'),
+    Buffer.from('not deflate bytes'),
+    Buffer.from('\nendstream\nendobj\n%%EOF\n'),
+  ]);
+  refused(() => assertStorableFile(dataUrl('application/pdf', badFlate), 'application/pdf'), /carries files inside/);
+  refused(() => assertStorableFile(dataUrl('application/pdf', Buffer.from('%PDF-1.4\n1 0 obj << /Type /EmbeddedFile /Subtype /text#2Fxml >>\n%%EOF\n')), 'application/pdf'), /carries files inside/);
+  // An XML-labelled embedded object with no stream is allowed.
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', Buffer.from('%PDF-1.4\n1 0 obj << /Type /EmbeddedFile /Subtype /text#2Fxml >> endobj\n%%EOF\n')), 'application/pdf'));
+});
 
 test('SF-47 (10): the Vault raw link downloads the file and says why', () => {
   const vault = fs.readFileSync('src/components/forensics/Vault.tsx', 'utf8');
