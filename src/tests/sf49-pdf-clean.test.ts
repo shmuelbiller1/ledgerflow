@@ -631,3 +631,25 @@ test('SF-49 review 8: nothing of a cleaned file stays in memory', async () => {
   assert.throws(() => cleanPdfBytes(Buffer.from('%PDF-1.7\n1 0 obj [77 0 R] endobj\n')));
   assert.equal(pool(), before);
 });
+
+test('SF-49 review 9: a tiny file that unpacks into millions of values is refused early', () => {
+  const inner = `50 0 [${'[]'.repeat(2_000_000)}]`;
+  const packed = zlib.deflateSync(Buffer.from(inner, 'latin1'));
+  const pdf = Buffer.concat([
+    Buffer.from(scriptedPdf({ length: 'N', text: 'x' }).toString('latin1').replace(/trailer[\s\S]*$/, ''), 'latin1'),
+    Buffer.from(`7 0 obj << /Type /ObjStm /N 1 /First 5 /Filter /FlateDecode /Length ${packed.length} >>\nstream\n`), packed,
+    Buffer.from('\nendstream\nendobj\ntrailer << /Root 1 0 R >>\n%%EOF\n'),
+  ]);
+  assert.ok(pdf.length < 20_000);
+  const started = performance.now();
+  assert.throws(() => cleanPdfBytes(pdf), (err: unknown) => err instanceof PdfCleanError && err.reason === 'limit');
+  assert.ok(performance.now() - started < 3_000);
+});
+
+test('SF-49 review 9: a colour or a font that is called like a script is never changed: the file is refused', () => {
+  const withPart = (part: string) => Buffer.from(scriptedPdf({ length: 'N', text: 'x' }).toString('latin1')
+    .replace('/Resources <<', `/Resources << ${part}`), 'latin1');
+  for (const part of ['/ColorSpace << /CS1 [/Separation /JS /DeviceRGB 9 0 R] >>', '/Extra << /BaseFont /JavaScript >>']) {
+    assert.throws(() => cleanPdfBytes(withPart(part)), (err: unknown) => err instanceof PdfCleanError && err.reason === 'damaged', part);
+  }
+});

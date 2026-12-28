@@ -21,6 +21,8 @@ export type PdfCleanedItem = 'script' | 'program-start' | 'form-send' | 'start-a
 export interface PdfCleanLimits {
   maxBytes: number;
   maxObjects: number;
+  /** Names, numbers, texts, lists and dictionaries together, also the ones inside each other. */
+  maxValues: number;
   maxStreamBytes: number;
   maxMs: number;
 }
@@ -28,6 +30,7 @@ export interface PdfCleanLimits {
 export const PDF_CLEAN_LIMITS: PdfCleanLimits = {
   maxBytes: 8 * 1024 * 1024,
   maxObjects: 100_000,
+  maxValues: 500_000,
   maxStreamBytes: 16 * 1024 * 1024,
   maxMs: 5_000,
 };
@@ -197,7 +200,8 @@ function parseObjStm(context: PDFContext, stream: PDFRawStream, limits: PdfClean
   } catch {
     throw new PdfCleanError('damaged');
   }
-  if (decoded.length > limits.maxStreamBytes) throw new PdfCleanError('limit');
+  context.unpackedBytes += decoded.length;
+  if (decoded.length > limits.maxStreamBytes || context.unpackedBytes > limits.maxStreamBytes * 2) throw new PdfCleanError('limit');
   if (Date.now() - started > limits.maxMs) throw new PdfCleanError('limit');
   const bytes = new SyncBytes(decoded);
   const headerParser = new SyncParser(bytes, context);
@@ -240,6 +244,11 @@ function endsObject(bytes: Uint8Array, endstreamAt: number): boolean {
 
 function readPdfContext(bytes: Uint8Array, limits: PdfCleanLimits, started: number): PDFContext {
   const context = PDFContext.create();
+  let values = 0;
+  context.beforeValue = () => {
+    if (++values > limits.maxValues) throw new PdfCleanError('limit');
+    if ((values & 0xfff) === 0 && Date.now() - started > limits.maxMs) throw new PdfCleanError('limit');
+  };
   const bs = new SyncBytes(bytes);
   const parser = new SyncParser(bs, context);
   let parsed = 0;
@@ -529,8 +538,8 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
       for (let i = value.size() - 1; i >= 0; i--) {
         const item = value.get(i);
         if (item instanceof PDFName) {
-          const category = NAMES.get(item.decodeText());
-          if (category) { record(category); value.remove(i); continue; }
+          // the place in a list has a meaning (a colour called /JS): never take one out, refuse the file
+          if (NAMES.has(item.decodeText())) throw new PdfCleanError('damaged');
         }
         visit(item, depth + 1);
       }
@@ -577,6 +586,8 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
       if (resolved instanceof PDFName) {
         const category = NAMES.get(resolved.decodeText());
         if (category) {
+          // a font or a colour may have such a name; only as the kind of a thing does it start something
+          if (keyName !== 'Type' && keyName !== 'Subtype') throw new PdfCleanError('damaged');
           record(category);
           value.delete(key);
           continue;

@@ -135,6 +135,10 @@ export class PDFRawStream extends PDFStream {
 export class PDFContext {
   readonly trailerInfo: { Root?: PDFObject; Info?: PDFObject; ID?: PDFObject; Encrypt?: PDFObject } = {};
   private readonly objects = new Map<number, { ref: PDFRef; object: PDFObject }>();
+  /** Called before each value is made, so the cleaner can stop a small file that unpacks into millions of them. */
+  beforeValue: () => void = () => {};
+  /** Bytes unpacked so far from the packed objects of this file. */
+  unpackedBytes = 0;
   static create(): PDFContext { return new PDFContext(); }
   assign(ref: PDFRef, object: PDFObject): void { this.objects.set(ref.objectNumber, { ref, object }); }
   lookup(ref: PDFRef | PDFObject | undefined): PDFObject | undefined { if (!ref) return undefined; return ref instanceof PDFRef ? this.objects.get(ref.objectNumber)?.object : ref; }
@@ -170,6 +174,9 @@ function isPdfNumberToken(token: string): boolean {
   }
   return before > 0 && i === token.length;
 }
+
+/** A longer text inside a PDF object is not read (the format itself allows 32,767; a signature needs some more). */
+const MAX_TEXT_BYTES = 2_000_000;
 
 export class PDFObjectParser {
   constructor(readonly source: BytesSource, readonly context: PDFContext, _capNumbers?: boolean) {}
@@ -225,6 +232,7 @@ export class PDFObjectParser {
     const out: number[] = [];
     let depth = 1;
     while (!this.s.done()) {
+      if (out.length > MAX_TEXT_BYTES) throw new PdfParseMiss();
       const b = this.s.next();
       if (b === 0x5c) {
         if (this.s.done()) throw new PdfParseMiss();
@@ -253,6 +261,7 @@ export class PDFObjectParser {
     this.s.next();
     let hex = '';
     while (!this.s.done()) {
+      if (hex.length > MAX_TEXT_BYTES * 2) throw new PdfParseMiss();
       const b = this.s.next();
       if (b === 0x3e) break;
       const ch = String.fromCharCode(b);
@@ -265,6 +274,7 @@ export class PDFObjectParser {
     return new PDFString(out);
   }
   parseObject(): PDFObject {
+    this.context.beforeValue();
     this.ws();
     if (this.s.done()) throw new PdfParseMiss();
     const b = this.s.peek();
