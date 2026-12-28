@@ -536,5 +536,7 @@
   "vendorUploads.accepting": "מאשר…",
   "vendorUploads.rejecting": "דוחה…",
   "purchaseOrdersView.saving": "שומר…",
-  "purchaseOrdersView.takingBack": "מחזיר…"
+  "purchaseOrdersView.takingBack": "מחזיר…",
+  "receiptFollowUpInbox.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו.",
+  "vendorUploads.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו."
 }

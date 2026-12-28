@@ -45,6 +45,8 @@ test('pendingVendorUploads keeps pending rows with an id and vendor, oldest firs
     { vendorId: 'v', status: 'pending' },
   ]);
   assert.deepEqual(rows.map(row => row.id), ['a', 'b']);
+  const locked = pendingVendorUploads([{ id: 'l', vendorId: 'v', status: 'pending', receivedAt: '2026-12-01T00:00:00Z', pdfLocked: true }]);
+  assert.equal(locked[0].pdfLocked, true);
 });
 
 test('shows nothing while the list is read, then the files when they arrive', async () => {
@@ -86,6 +88,19 @@ test('a failed read says so instead of showing an empty inbox', async () => {
   render(<VendorUploadsInbox workspaceId="component-workspace" vendors={[]} purchasesText={text} onOpenBill={() => {}} />);
   const alert = await screen.findByRole('alert');
   assert.match(alert.textContent || '', /could not be loaded/);
+});
+
+test('shows the locked PDF warning from the upload row without another read', async () => {
+  const urls: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    urls.push(url);
+    if (url.includes('/rpc/')) return json(null);
+    return json([upload('u1', { pdfLocked: true })]);
+  }) as typeof fetch;
+  render(<VendorUploadsInbox workspaceId="component-workspace" vendors={[{ id: 'v1', name: 'Acme' }]} purchasesText={text} onOpenBill={() => {}} />);
+  await screen.findByText('This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.');
+  assert.equal(urls.some(url => url.includes('/documents')), false);
 });
 
 test('accept sends vendorupload.accept for this workspace, removes the row and opens the draft bill', async () => {

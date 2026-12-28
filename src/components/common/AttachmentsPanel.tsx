@@ -192,6 +192,7 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
                 <li key={file.id} className="flex flex-wrap items-center gap-2 py-1.5">
                   <span className="flex-1 min-w-0 truncate" title={file.name}><bdi>{file.name}</bdi></span>
                   <span className="text-[var(--muted)] tabular-nums shrink-0">{file.sizeBytes ? formatBytes(file.sizeBytes) : ''} · {formatDate(String(file.createdAt).slice(0, 10))}</span>
+                  {file.pdfLocked && <p role="status" className="w-full font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{t('attachmentsPanel.lockedPdfWarning')}</p>}
                   {canPreview && <button type="button" onClick={() => setPreview(file)} className="btn-quiet btn-icon" aria-label={attachText('attach.previewOf', 'Preview {name}', { name: file.name })} title={attachText('attach.preview', 'Preview')}>
                     <Eye className="w-4 h-4" aria-hidden="true" />
                   </button>}
@@ -219,6 +220,7 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </header>
+            {preview.pdfLocked && <p role="status" className="border-b border-[var(--warn-line)] bg-[var(--warn-soft)] px-4 py-2 text-sm font-semibold text-[var(--warn)]">{t('attachmentsPanel.lockedPdfWarning')}</p>}
             <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-3">
               {previewKind === 'image'
                 ? <img src={previewSrc} alt={preview.name} className="max-h-[78vh] max-w-full object-contain" />

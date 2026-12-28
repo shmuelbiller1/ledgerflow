@@ -128,6 +128,7 @@
   "vault.protocolUpload": "Subida del protocolo",
   "vault.purchaseOrder": "Pedido de compra ({counts})",
   "vault.raw": "Sin procesar",
+  "vault.rawDownloadOnly": "Descarga el archivo original. Los archivos guardados nunca se abren como página web.",
   "vault.receiptAutoSync": "Sincronización automática de recibos",
   "vault.receiptValidationFailed": "Falló la validación del recibo",
   "vault.retrySavingOcrText": "Reintentar guardar el texto OCR",
@@ -162,5 +163,6 @@
   "vault.noDate": "Sin fecha",
   "vault.other": "Otro",
   "vault.spreadsheet": "Hoja de cálculo",
-  "vault.kb.ofSize": "{size} KB"
+  "vault.kb.ofSize": "{size} KB",
+  "vault.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió."
 }

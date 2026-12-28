@@ -413,3 +413,9 @@ These are built with the default shown. Say so if you want one changed. The full
 - The browser size budget was approved on 10 Dec and replaces the 8 Dec question.
 - `SYSTEM_SALT` stays as it is and is backed up; this replaces the old advice to change it.
 - The 22 Oct ERPNext list is built: credit limits, repost, payment ledger, year-end record, landed cost, stock closing, server bank rules, open-invoice import and budget checks.
+
+## SF-47 stored-file check (AI #21)
+
+- The byte checks run on uploaded files (`data:` addresses). A stored `https://` link cannot be read without fetching it, so a link named `.pdf` is kept by its name and declared type; say if you want links refused or fetched.
+- Pictures are checked for a sound start, a complete end and no extra bytes behind them, except the small tails that Samsung (`SEFT`) and Pixel (`ftyp`) phones add. They are not saved again as a new picture, because the server has no image encoder; say if you want one added.
+- Owner decision (28 Dec 2026): a locked PDF (`/Encrypt` in the trailer or the cross-reference stream dictionary, read by the server) is kept with a warning instead of being refused: “This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.” The server saves the mark (`pdfLocked: true`) in the document row JSON; the browser never sets it. The warning shows in the Vault list and preview, the files panel list and preview, and the supplier and receipt-follow-up review lists and preview. Everything visible without opening the lock is still checked: the start, the true end, a file behind it, the text outside packed parts and the names in it. A script or program start found there is still refused.

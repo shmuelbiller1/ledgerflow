@@ -9,6 +9,8 @@ export interface ReceiptFollowUpRow {
   amountCents: number | null;
   currency: string | null;
   bankStatus: 'unmatched' | 'not-checked';
+  /** Server-read mark: the stored PDF is locked and needs the warning. */
+  pdfLocked?: boolean;
 }
 
 import type { Attachment } from './attachments';
