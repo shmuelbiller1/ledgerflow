@@ -17,7 +17,6 @@ export interface GuestSampleBookData {
 }
 
 const UID = 'owner-sample';
-const monthOf = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`;
 
 function account(id: string, code: string, name: string, type: string, subtype?: string): ChartAccount {
   return { id, uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, code, name, type, subtype, balanceCents: 0, currency: 'USD' } as unknown as ChartAccount;
@@ -100,10 +99,6 @@ function fiveShopsBook(today: string): GuestSampleBookData {
 function complexBook(today: string): GuestSampleBookData {
   const year = Number(today.slice(0, 4));
   const lastYear = year - 1;
-  const dateOf = (y: number, month: number, day: number) => {
-    const value = `${y}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    return value > today ? today : value;
-  };
   const accounts = [
     account('cx-bank', '1000', 'Operating bank', 'asset', 'bank'),
     account('cx-bank-eur', '1010', 'Euro bank', 'asset', 'bank'),
