@@ -1260,8 +1260,25 @@
       }
     },
     {
+      "name": "propose_assistant_deletechat",
+      "description": "Propose assistant.deletechat for review; never apply it to the live books. Delete one old Flo chat that belongs to you in this workspace; it does not touch another person’s chats or any book data.\nExample input: {\"chatId\":\"chat-1\"}\nCHAT_NOT_FOUND: The chat is already deleted or belongs to someone else. Refresh your chat list.\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          }
+        },
+        "required": [
+          "chatId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_assistant_forgetmemory",
-      "description": "Propose assistant.forgetmemory for review; never apply it to the live books. Delete every Flo message saved for you in this workspace; it does not touch other people’s memory or any book data.\nExample input: {}\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
+      "description": "Propose assistant.forgetmemory for review; never apply it to the live books. Delete every Flo chat and message saved for you in this workspace; it does not touch other people’s chats or any book data.\nExample input: {}\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {},
@@ -1340,8 +1357,31 @@
       }
     },
     {
+      "name": "propose_assistant_renamechat",
+      "description": "Propose assistant.renamechat for review; never apply it to the live books. Rename one old Flo chat that belongs to you in this workspace; it does not touch another person’s chats or any book data.\nExample input: {\"chatId\":\"chat-1\",\"title\":\"March bills\"}\nCHAT_NOT_FOUND: The chat is deleted or belongs to someone else. Refresh your chat list.\nINVALID_INPUT: The chat id or name is missing or too long. Give a chat id and a name of up to 120 characters.\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "chatId",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_assistant_setmemory",
-      "description": "Propose assistant.setmemory for review; never apply it to the live books. Turn Flo’s memory of your own conversations in this workspace on or off and choose when old messages are shortened; it never changes book data.\nExample input: {\"enabled\":true,\"compressAfterDays\":1,\"budgetTokens\":16000}\nINVALID_INPUT: A choice is not one of 1/7/30 days or 8000/16000/32000 tokens. Pick one of the listed choices.\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
+      "description": "Propose assistant.setmemory for review; never apply it to the live books. Turn Flo’s use of your own conversations on or off, choose when old messages are shortened, and choose whether new chats are kept for 365 days; it never changes book data.\nExample input: {\"enabled\":true,\"compressAfterDays\":1,\"budgetTokens\":16000,\"keepChats\":true}\nINVALID_INPUT: No setting was given, a memory choice is incomplete, or a choice is not one of 1/7/30 days or 8000/16000/32000 tokens. Send keepChats, the three memory fields, or both.\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -1379,13 +1419,11 @@
                 "const": 32000
               }
             ]
+          },
+          "keepChats": {
+            "type": "boolean"
           }
         },
-        "required": [
-          "enabled",
-          "compressAfterDays",
-          "budgetTokens"
-        ],
         "additionalProperties": false
       }
     },

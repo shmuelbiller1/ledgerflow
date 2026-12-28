@@ -30,7 +30,8 @@ import VoiceInputButton from './VoiceInputButton';
 import { aiService } from '../../services/aiService';
 import { RECEIPT_READ_MAX_BYTES, receiptRequest } from '../../lib/floReceipt';
 import { requestDraft, shareOpenDrafts } from '../../lib/draftToReview';
-import { floChatSession, useFloChatState, type FloSandbox } from './floChatSession';
+import { floChatSession, useFloChatState, type FloChatSummary, type FloSandbox } from './floChatSession';
+import { FloChatHistory } from '../../areas/assistant/ui/FloChatHistory';
 import { safeAnswerLinks } from '../../lib/assistantRecordLinks';
 import { intelligenceWords } from '../../locales/areas/intelligence';
 import { useArea } from '../../locales/useArea';
@@ -71,8 +72,12 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   const language = useUiLanguage();
   const [session] = useState(() => floChatSession(sessionKey));
   const currentRole = useCurrentRole();
-  const { sandboxes, sandboxId, messages, question, busy, draftBusy, error, listTick, draftTick } = useFloChatState(session);
+  const { sandboxes, sandboxId, messages, question, busy, draftBusy, error, listTick, draftTick, chats, chatsLoading, chatSearch, activeChatId, keepChats, chatsTick } = useFloChatState(session);
   const setSandboxId = (value: string) => session.set('sandboxId', value);
+  const setActiveChatId = (value: string) => session.set('activeChatId', value);
+  const setChats = (value: FloChatSummary[] | null | ((old: FloChatSummary[] | null) => FloChatSummary[] | null)) => session.set('chats', value);
+  const setChatSearch = (value: string) => session.set('chatSearch', value);
+  const setChatsTick = (value: (old: number) => number) => session.set('chatsTick', value);
   const setMessages = (value: Message[] | ((old: Message[]) => Message[])) => session.set('messages', value);
   const setQuestion = (value: string) => session.set('question', value);
   const setBusy = (value: boolean) => session.set('busy', value);
@@ -86,6 +91,11 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   const navigate = useUIStore(s => s.setActiveTab);
   // owner, 13 Dec: Flo's settings are one button on the Flo page, not something to search for
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [memoryStartOpen, setMemoryStartOpen] = useState(false);
+  const [chatsError, setChatsError] = useState('');
+  const [openingChat, setOpeningChat] = useState(false);
+  const [showChatsNotice, setShowChatsNotice] = useState(false);
+  const noticeKey = `lf_flo_chats_notice_v1:${uid}:${workspaceId}`;
   const openAiSettings = () => { useUIStore.getState().setActiveSettingsTab('rule'); navigate('settings'); };
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   useEffect(() => useUIStore.subscribe((state, previous) => {
@@ -114,6 +124,66 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       session.set('sandboxId', next);
     }).catch(err => { if (session.currentListVersion(version) && !session.getSnapshot().busy && !session.getSnapshot().draftBusy) session.set('error', assistantErrorText(err, assistantTextIn(uiLanguageNow()), uiLanguageNow(), 'Could not load the assistant.')); });
   }, [base, listTick, canOpenDraft, session, busy, draftBusy, workspaceId, uid]);
+
+  // The person's own old chats in these books, newest first by day; search waits a moment while typing.
+  useEffect(() => {
+    let live = true;
+    const q = chatSearch.trim();
+    const timer = setTimeout(() => {
+      session.set('chatsLoading', true);
+      runCommand<{ chats: FloChatSummary[]; keepChats: boolean; retentionDays: number }>({ path: `${base}/chats${q ? `?q=${encodeURIComponent(q)}` : ''}` })
+        .then(data => {
+          if (!live || !session.active) return;
+          if (!Array.isArray(data?.chats)) throw new Error(assistantTextIn(uiLanguageNow())('Could not load your chats.'));
+          setChats(data.chats);
+          session.set('keepChats', data.keepChats !== false);
+          session.set('chatsLoading', false);
+          setChatsError('');
+        })
+        .catch(() => {
+          if (!live || !session.active) return;
+          session.set('chatsLoading', false);
+          setChatsError(assistantTextIn(uiLanguageNow())('Could not load your chats.'));
+        });
+    }, q ? 200 : 0);
+    return () => { live = false; clearTimeout(timer); };
+  }, [base, chatSearch, chatsTick, session]);
+
+  // First time in these books: one calm line, remembered in this browser, with the way to turn keeping off.
+  useEffect(() => {
+    if (chats === null || !keepChats) return;
+    let seen = false;
+    try { seen = localStorage.getItem(noticeKey) === '1'; } catch { /* storage blocked: show it this time */ }
+    if (seen) return;
+    setShowChatsNotice(true);
+    try { localStorage.setItem(noticeKey, '1'); } catch { /* storage blocked: the line simply shows next time */ }
+  }, [chats, keepChats, noticeKey]);
+
+  const newChat = () => {
+    if (busy || draftBusy || openingChat) return;
+    session.resetChat();
+    setChatSearch('');
+    setError('');
+    setChatsError('');
+    setChatsTick(t => t + 1);
+    document.getElementById(`${id}-question`)?.focus();
+  };
+  const openChat = async (chatId: string) => {
+    if (busy || draftBusy || openingChat || !session.active) return;
+    setOpeningChat(true);
+    setChatsError('');
+    setError('');
+    try {
+      const data = await runCommand<{ chat: FloChatSummary; messages: Array<{ role: 'user' | 'assistant'; content: string; createdAt: string }> }>({ path: `${base}/chats/${encodeURIComponent(chatId)}` });
+      if (!session.active) return;
+      setActiveChatId(chatId);
+      setMessages((data.messages ?? []).map(message => ({
+        id: session.nextId(), role: message.role, text: message.content, ...(message.createdAt ? { createdAt: message.createdAt } : {}),
+      })));
+    } catch {
+      if (session.active) setChatsError(assistantTextIn(uiLanguageNow())('Could not open that chat.'));
+    } finally { setOpeningChat(false); }
+  };
 
   /** Opens a draft workspace; returns its id. Asking a first question opens one by itself (Flo agent-first, #1067). */
   const openDraft = async (): Promise<string> => {
@@ -199,9 +269,9 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       }
       if (!session.active) return;
       // survives a dropped connection (sleeping laptop, locked phone): the reply is fetched when the person is back
-      const result = await sendFloTurn<{ status: string; answer?: string; path?: string; links?: unknown; figures?: unknown; executionId?: string; recording?: unknown; memoryOffer?: unknown; ownPage?: unknown }>(
+      const result = await sendFloTurn<{ status: string; answer?: string; path?: string; chatId?: string; links?: unknown; figures?: unknown; executionId?: string; recording?: unknown; memoryOffer?: unknown; ownPage?: unknown }>(
         canOpenDraft ? `${base}/${encodeURIComponent(draft)}/assistant/turn` : `${base}/assistant/turn`, requestText,
-        { recent, onReconnecting: () => setError(t('The connection dropped. Flo is still answering; the answer will appear here when you are back online.')) });
+        { recent, ...(activeChatId ? { chatId: activeChatId } : {}), onReconnecting: () => setError(t('The connection dropped. Flo is still answering; the answer will appear here when you are back online.')) });
       setError('');
       if (result.status !== 'success' || !result.answer?.trim()) throw new Error(t('The assistant could not finish this answer.'));
       const links = safeAnswerLinks(result.links);
@@ -211,6 +281,8 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       const ownPage = parseOwnPageOffer(result.ownPage);
       const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, ...(recording ? { recording } : {}), source: answerSource(result), ...(links.length ? { links } : {}), ...(figures.length ? { figures } : {}), ...(result.executionId ? { executionId: result.executionId } : {}), ...(memoryOffer ? { memoryOffer } : {}), ...(ownPage ? { ownPage } : {}) };
       setMessages(previous => [...previous, reply]);
+      setActiveChatId(result.chatId ?? '');
+      setChatsTick(t => t + 1);
     } catch (err) {
       // back in the box to try again, unless the next question is being written there
       if (!session.getSnapshot().question.trim()) setQuestion(question);
@@ -262,7 +334,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     <p className="text-sm text-[var(--muted)]">{t('Flo follows this chat. To remember it in later chats too, turn on memory in Flo settings. Check AI answers before acting.')}</p>
     {settingsOpen && <div id={`${id}-settings`} role="region" aria-label={t('Flo settings')} className="space-y-3 rounded-lg border border-[var(--line)] p-3">
       <FloRecordingSetting />
-      <FloMemorySettings base={base} workspaceId={workspaceId} />
+      <FloMemorySettings base={base} workspaceId={workspaceId} startOpen={memoryStartOpen} />
       <FloDataSettings workspaceId={workspaceId} />
       {!preservePage && <button type="button" onClick={openAiSettings} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('More AI settings')}</button>}
     </div>}
@@ -281,6 +353,18 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} disabled={busy || draftBusy} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : t('Refresh drafts')}</button>
       {sandboxes.length >= 3 && <p className="text-sm text-[var(--muted)]">{t('You have three open drafts. Review or close one before opening another.')}</p>}
     </div>)}
+    {showChatsNotice && <p className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-sm text-[var(--muted)]">
+      {t('Flo keeps your chats for 365 days, and only you can see them in these books.')}{' '}
+      <button type="button" className="min-h-11 font-semibold underline text-[var(--text)]" onClick={() => { setSettingsOpen(true); setMemoryStartOpen(true); document.getElementById(`${id}-settings`)?.scrollIntoView?.({ block: 'start' }); }}>{t('Turn keeping off')}</button>
+    </p>}
+    <div className="md:max-w-xs">
+      <FloChatHistory chats={chats} loading={chatsLoading || openingChat} error={chatsError} search={chatSearch} activeChatId={activeChatId}
+        disabled={busy || draftBusy || openingChat} workspaceId={workspaceId}
+        onSearch={setChatSearch} onNewChat={newChat} onOpen={chatId => void openChat(chatId)}
+        onRenamed={chat => { setChats(old => (old ?? []).map(row => row.id === chat.id ? chat : row)); setChatsTick(t => t + 1); }}
+        onDeleted={chatId => { setChats(old => (old ?? []).filter(row => row.id !== chatId)); if (activeChatId === chatId) { setActiveChatId(''); setMessages([]); } setChatsTick(t => t + 1); }}
+        onAllDeleted={() => { setChats([]); setActiveChatId(''); setMessages([]); setChatsTick(t => t + 1); }} />
+    </div>
     <div aria-live="polite" aria-relevant="additions" className="space-y-3">
       {messages.length === 0 && !busy && <AssistantWelcome canDraft={canOpenDraft} onPick={example => { setQuestion(example); document.getElementById(`${id}-question`)?.focus(); }} />}
       {messages.map((message, index) => {

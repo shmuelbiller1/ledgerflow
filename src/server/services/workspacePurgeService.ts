@@ -120,6 +120,7 @@ export async function purgePendingWorkspaces(db: Firestore, only?: string[]): Pr
           await pool.query('delete from assistant."turnExecutions" where workspace_id = $1', [workspaceId]);
           await pool.query('delete from assistant."turnResults" where workspace_id = $1', [workspaceId]);
           await pool.query('delete from assistant."conversationMessages" where workspace_id = $1', [workspaceId]);
+          await pool.query('delete from assistant."conversationChats" where workspace_id = $1', [workspaceId]);
           await pool.query('delete from assistant."memorySettings" where workspace_id = $1', [workspaceId]);
         }
 

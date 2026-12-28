@@ -9,19 +9,19 @@ import ExpandableSection from '../ui/ExpandableSection';
 import { screenLocale } from '../../lib/monthTitle';
 
 type Settings = { enabled: boolean; compressAfterDays: 1 | 7 | 30; budgetTokens: 8000 | 16000 | 32000 };
-type Memory = { settings: Settings; savedMessages: number; extraTokensPerQuestion: { minTokens: number; maxTokens: number }; retentionDays: number };
+type Memory = { settings: Settings; keepChats?: boolean; savedMessages: number; extraTokensPerQuestion: { minTokens: number; maxTokens: number }; retentionDays: number };
 
 /**
  * "Remember conversations across sessions" (issue #1067): OFF by default, for this person in this workspace only.
  * Shows what memory stores and costs, and lets the person export or delete what was saved.
  */
-export function FloMemorySettings({ base, workspaceId }: { base: string; workspaceId: string }) {
+export function FloMemorySettings({ base, workspaceId, startOpen = false }: { base: string; workspaceId: string; startOpen?: boolean }) {
   const id = useId();
   const [memory, setMemory] = useState<Memory | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const t = useAssistantText();
   const loading = open && !memory && !error;
 
@@ -39,11 +39,23 @@ export function FloMemorySettings({ base, workspaceId }: { base: string; workspa
     setBusy(true); setError('');
     try {
       // the saved values are shown before the controls come back, so a quick second change never sends old ones (Codex #1071)
-      const saved = await runNamedCommand<{ settings?: Settings }>('assistant.setmemory', next, { workspaceId });
-      setMemory(m => m ? { ...m, settings: saved?.settings ?? next } : m);
+      const saved = await runNamedCommand<{ settings?: Settings; keepChats?: boolean }>('assistant.setmemory', next, { workspaceId });
+      setMemory(m => m ? { ...m, settings: saved?.settings ?? next, ...(typeof saved?.keepChats === 'boolean' ? { keepChats: saved.keepChats } : {}) } : m);
       setTick(t => t + 1);
     }
     catch { setError(t('The memory setting could not be saved.')); }
+    finally { setBusy(false); }
+  };
+  const saveKeep = async (keepChats: boolean) => {
+    if (!memory) return;
+    setBusy(true); setError('');
+    try {
+      const saved = await runNamedCommand<{ keepChats?: boolean }>('assistant.setmemory', { keepChats }, { workspaceId });
+      const value = typeof saved?.keepChats === 'boolean' ? saved.keepChats : keepChats;
+      setMemory(m => m ? { ...m, keepChats: value } : m);
+      setTick(t => t + 1);
+    }
+    catch { setError(t('The chat keeping setting could not be saved.')); }
     finally { setBusy(false); }
   };
   const exportAll = async () => {
@@ -56,7 +68,7 @@ export function FloMemorySettings({ base, workspaceId }: { base: string; workspa
     } catch { setError(t('The saved conversation could not be exported.')); }
   };
   const clearAll = async () => {
-    if (!window.confirm(t('Delete every saved message with Flo in this workspace? This cannot be undone.'))) return;
+    if (!window.confirm(t('Delete all your saved Flo chats and messages in this workspace? This cannot be undone.'))) return;
     setBusy(true);
     try { await runNamedCommand('assistant.forgetmemory', {}, { workspaceId }); setTick(t => t + 1); }
     catch { setError(t('The saved conversation could not be deleted.')); }
@@ -74,10 +86,15 @@ export function FloMemorySettings({ base, workspaceId }: { base: string; workspa
       {error && <p role="alert" className="text-[var(--neg)] dark:text-[var(--neg)]">{error} <button type="button" className="underline" disabled={busy} aria-busy={busy} onClick={() => { setError(''); setTick(t => t + 1); }} title={busy ? commonWords.t('loading') : undefined}>{t('Try again')}</button></p>}
       {loading && <p role="status">{t('Loading…')}</p>}
       <label className="flex min-h-11 items-center gap-3 font-semibold text-[var(--text)]">
+        <input type="checkbox" checked={memory?.keepChats ?? true} disabled={!memory || busy} aria-busy={busy} onChange={e => void saveKeep(e.target.checked)} />
+        {t('Keep new Flo chats for 365 days')}
+      </label>
+      <p>{t('On by default. New questions and Flo\'s answers in this workspace are kept for you only for {days} days, so you can open, rename, search or delete them. Only you can see them, not the books owner or another member. Keys and card numbers are removed before saving. Turning this off stops new saves; old chats stay until you delete them.', { days: memory?.retentionDays ?? 365 })}</p>
+      <label className="flex min-h-11 items-center gap-3 font-semibold text-[var(--text)]">
         <input type="checkbox" checked={!!s?.enabled} disabled={!s || busy} aria-busy={busy} onChange={e => s && save({ ...s, enabled: e.target.checked })} />
         {t('Remember conversations across sessions')}
       </label>
-      <p>{t("Off by default. When on, your questions and Flo's answers in this workspace are saved for you only, so you can say “continue what we were doing yesterday”. Remembered messages are history, not permission: every change still needs your review. Keys and card numbers are removed before saving. Messages are kept {days} days.", { days: memory?.retentionDays ?? 365 })}</p>
+      <p>{t("Off by default. When on, Flo may use your saved chats from this workspace to answer a new question, so you can say “continue what we were doing yesterday”. Remembered messages are history, not permission: every change still needs your review. This does not change whether chats are kept; keeping is {keeping}.", { keeping: memory?.keepChats === false ? t('off') : t('on') })}</p>
       {memory && <p>{t('Cost: each question may send up to about {tokens} extra tokens of history, which uses more AI credits. Shortening old messages happens on the server without an AI call, so it costs nothing extra.', { tokens: memory.extraTokensPerQuestion.maxTokens.toLocaleString(screenLocale()) })}</p>}
       {s && <div className="flex flex-wrap gap-4">
         <label htmlFor={`${id}-days`} className="flex items-center gap-2">{t('Shorten messages older than')}
@@ -93,8 +110,8 @@ export function FloMemorySettings({ base, workspaceId }: { base: string; workspa
       </div>}
       <p>{t('Shortened messages stay saved word for word; only what Flo sees is shorter.')}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={exportAll} disabled={!memory || busy} aria-busy={busy} className="btn-tonal font-semibold text-[var(--text)]">{busy ? t('Saving…') : t('Export saved messages')}</button>
-        <button type="button" onClick={clearAll} disabled={!memory || busy} aria-busy={busy} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-4 font-semibold text-[var(--neg)] dark:text-[var(--neg)] disabled:opacity-50">{busy ? t('Saving…') : t('Delete saved messages')}</button>
+        <button type="button" onClick={exportAll} disabled={!memory || busy} aria-busy={busy} className="btn-tonal font-semibold text-[var(--text)]">{busy ? t('Saving…') : t('Export chats and messages')}</button>
+        <button type="button" onClick={clearAll} disabled={!memory || busy} aria-busy={busy} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-4 font-semibold text-[var(--neg)] dark:text-[var(--neg)] disabled:opacity-50">{busy ? t('Saving…') : t('Delete all chats and messages')}</button>
       </div>
     </div>
   </ExpandableSection>;

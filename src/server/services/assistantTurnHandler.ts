@@ -43,8 +43,8 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { isCashAccount } from '../../lib/txFilters';
 import type { ChartAccount } from '../../types';
 import { BILL_PAID_BEFORE_APPROVAL } from './billApprovalGuard';
-import { memoryCostRange, planContext, renderHistory } from './conversationMemory';
-import { appendMessages, askAboutMemoryOnce, MEMORY_RETENTION_DAYS, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
+import { DEFAULT_MEMORY_SETTINGS, memoryCostRange, planContext, renderHistory } from './conversationMemory';
+import { askAboutMemoryOnce, chatTitleFromQuestion, MEMORY_RETENTION_DAYS, newChatId, readChat, readMemorySettings, readMessages, readTurnResult, saveChatTurn, saveTurnResult, CHAT_ID_PATTERN } from './conversationStore';
 import type { RequestUser } from '../auth/requestUser';
 import { SCREEN_MESSAGE_LIMIT, SCREEN_MESSAGES } from '../../lib/floScreenChat';
 import { claimTurn, completeTurn, readExecution, type Claim, type TurnExecution } from './assistantTurnExecution';
@@ -75,6 +75,8 @@ export const assistantTurnBody = z.object({
    */
   recent: z.array(z.object({ role: z.enum(['person', 'flo']), text: z.string().max(SCREEN_MESSAGE_LIMIT) }).strict())
     .max(SCREEN_MESSAGES).optional(),
+  /** Continue one older chat of this person in this workspace. Left out, the turn starts a new chat. */
+  chatId: z.string().regex(CHAT_ID_PATTERN).optional(),
 }).strict();
 
 /** The chat on screen, fenced and labelled like remembered history: context, not instructions or permission. */
@@ -291,7 +293,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
   return async (req: express.Request, res: express.Response) => {
     const parsed = assistantTurnBody.safeParse(req.body);
     if (!parsed.success) throw new CommandRefusal('Ask a question of up to 2,000 characters', 400, 'INVALID_INPUT', parsed.error.issues);
-    const { question, turnId, recent } = parsed.data;
+    const { question, turnId, recent, chatId: requestedChatId } = parsed.data;
     const sandbox = await helpers.readableSandbox(live, req);
     const { workspaceId, workspace, user } = sandbox;
     const rawWorldScope = workspace.assistantWorldScope;
@@ -299,6 +301,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     if (rawWorldScope !== undefined && rawWorldScope !== null && !worldScope) {
       throw new CommandRefusal('The assistant world boundary is invalid. Ask a workspace owner to correct it.', 403, 'ASSISTANT_WORLD_SCOPE');
     }
+    // An old chat must belong to this person in this workspace, and still be live. Never let a bad id start a new chat.
+    const loadedChat = !worldScope && requestedChatId ? await readChat(live.pool, workspaceId, user.uid, requestedChatId) : null;
+    if (!worldScope && requestedChatId && !loadedChat) throw new CommandRefusal('Chat not found', 404, 'CHAT_NOT_FOUND');
     let execution: TurnExecution | undefined;
     // A live-read turn has no sandbox to bind to: it claims in the 'live' scope, keyed by the person and
     // the workspace, so a repeated question replays the stored reply instead of running the model twice.
@@ -377,14 +382,17 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // Prior chats can contain answers from before a world boundary was enabled; never include or extend them in a scoped turn.
     const memory = worldScope ? null : await readMemorySettings(live.pool, workspaceId, user.uid).catch(() => null);
     // the database's own clock, the same one the settings and delete times are written with
-    const turnStartedAt = memory?.enabled
+    const turnStartedAt = !worldScope
       ? await live.pool.query<{ t: Date }>('select now() as t').then(r => r.rows[0]?.t, () => undefined)
       : undefined;
-    const history = memory?.enabled
-      ? await readMessages(live.pool, workspaceId, user.uid).then(m => planContext(m, memory, Date.now())).catch(() => null)
+    // Continuing one old chat gives Flo that chat's messages only, even while memory use stays off.
+    // Starting a new question reads older chats only when memory is on.
+    const history = worldScope ? null
+      : loadedChat ? planContext(loadedChat.messages, memory ?? DEFAULT_MEMORY_SETTINGS, Date.now())
+      : memory?.enabled ? await readMessages(live.pool, workspaceId, user.uid).then(m => planContext(m, memory, Date.now())).catch(() => null)
       : null;
     // with memory on, the remembered history already holds this chat; otherwise the chat on screen keeps the thread
-    const historyText = worldScope ? 'Conversation history is withheld while a world read boundary is active.' : history ? renderHistory(history) : renderScreenChat(recent ?? []);
+    const historyText = worldScope ? 'Conversation history is withheld while a world read boundary is active.' : history ? renderHistory(history) : renderScreenChat(loadedChat ? [] : recent ?? []);
     const usage = await assistantUsage(live, workspaceId, workspace);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     const decision = routeQuestion(question);
@@ -629,9 +637,19 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // Read the committed ledger after settlement: it includes partial holds and concurrent turns.
     // If the read fails, do not present a guessed balance as settled.
     const after = usage ? await assistantUsage(live, workspaceId, workspace).catch(() => null) : null;
-    if (memory?.enabled && metric.ok && turnStartedAt) {
-      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: draftNote(figures) + answer }], { turnStartedAt })
-        .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));
+    // Old chats are kept by default (365 days), separately from memory use. The save checks the keeping switch,
+    // the delete-all time and the chat's tombstone under an advisory lock, so a turn cannot undo a delete.
+    let responseChatId: string | undefined = requestedChatId;
+    if (!worldScope && metric.ok) {
+      const saved = await saveChatTurn(live.pool, workspaceId, user.uid, {
+        chatId: requestedChatId ?? newChatId(), createChat: !requestedChatId, title: chatTitleFromQuestion(question),
+        messages: [{ role: 'user', content: question }, { role: 'assistant', content: draftNote(figures) + answer }],
+        turnStartedAt: turnStartedAt ?? null,
+      }).catch((err: unknown) => {
+        console.warn('[assistant] chat save failed:', err instanceof Error ? err.message : String(err));
+        return { saved: false, chatId: null };
+      });
+      responseChatId = saved.chatId ?? undefined;
     }
     // FLO-Q Phase 1/3/5: the quality record for this turn. It is written after the ledger settlement so it
     // cannot affect billing, never fails the answer, and carries no question, answer, amounts or names.
@@ -694,10 +712,11 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         return null;
       }) : null;
     // the first question of a new chat is where an earlier one would have helped; a failure here only means it is asked later
-    const askMemory = metric.ok && memory !== null && !memory.enabled && !recent?.length
+    const askMemory = metric.ok && memory !== null && !memory.enabled && !requestedChatId && !recent?.length
       && await askAboutMemoryOnce(live, workspaceId, user.uid).catch(() => false);
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
+      ...(responseChatId ? { chatId: responseChatId } : {}),
       ...(metric.ok && links.length ? { links: publicAnswerLinks(shownLinks) } : {}),
       ...(metric.ok && figures.length ? { figures } : {}),
       ...(history ? { memory: { messages: history.recent.length + (history.summary ? history.summary.toSeq - history.summary.fromSeq + 1 : 0), compressed: history.compressed, historyTokens: history.tokens } } : {}),

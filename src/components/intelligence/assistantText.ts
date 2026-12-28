@@ -54,10 +54,11 @@ const REFUSALS: Record<string, AssistantString> = {
   // Codex on #1163: an expired or closed draft is refused as SANDBOX_NOT_FOUND (src/server/commands/sandboxReview.ts,
   // src/server/routes/sandboxRoutes.ts); there is no separate "expired" code
   SANDBOX_NOT_FOUND: 'This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.',
+  CHAT_NOT_FOUND: 'This chat was deleted. Start a new chat.',
 };
 
 /** Refusals whose server wording says nothing the reader can act on: our next step is shown in English too. */
-const OWN_WORDS_IN_ENGLISH = new Set(['SANDBOX_NOT_FOUND']);
+const OWN_WORDS_IN_ENGLISH = new Set(['SANDBOX_NOT_FOUND', 'CHAT_NOT_FOUND']);
 
 /**
  * What to say for a failure: a known refusal in the reader's language; in English, the server's own words

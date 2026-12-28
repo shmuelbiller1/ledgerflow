@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-28 (CRM plan questions added).
+Last updated: 2026-12-28 (Flo old-chat keeping question added).
+
+## 28 Dec — Flo old chats: turning keeping off
+
+- [ ] **When a person turns off keeping new Flo chats, are the old chats deleted too?** The switch stops new saves only; old chats stay so the person can open or export them. They can still delete one chat or delete all in the Flo chat list, and deleting the workspace or account deletes them. **Safe default used now:** keep old chats when keeping is turned off; nothing new is saved, and the person chooses whether to delete the old chats.
 
 ## 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md)
 

@@ -8,17 +8,21 @@ import type { TurnDependencies } from '../../server/services/assistantTurnHandle
 type Query = (sql: string, values?: unknown[]) => Promise<{ rows: unknown[]; rowCount?: number }>;
 
 /**
- * The sandbox person router on a local port, with workspace `w` (owner + a viewer) and `query` standing
- * in for Postgres. The signed-in person is the `x-test-uid` header. Returns the sandboxes base URL.
+ * The sandbox person router on a local port, with workspaces `w` (owner, viewer, member) and `o` (owner2, viewer)
+ * and `query` standing in for Postgres. The signed-in person is the `x-test-uid` header; optional headers
+ * `x-test-apikey`, `x-test-developer` and `x-test-agent` stand in for the other caller kinds. Returns the w base URL.
  */
 export async function startFloTurnServer(t: TestContext, query: Query, modelClient: TurnDependencies['modelClient']): Promise<string> {
-  const workspace: Record<string, unknown> = { uid: 'owner', members: ['owner', 'viewer'], roles: { viewer: 'viewer' }, currency: 'USD', bypassBilling: true };
+  const workspaces: Record<string, Record<string, unknown>> = {
+    w: { uid: 'owner', members: ['owner', 'viewer', 'member'], roles: { viewer: 'viewer', member: 'viewer' }, currency: 'USD', bypassBilling: true },
+    o: { uid: 'owner2', members: ['owner2', 'viewer'], roles: { viewer: 'viewer' }, currency: 'USD', bypassBilling: true },
+  };
   const db = {
     tableSource: (table: string) => `"${table}"`,
     pool: { query, connect: async () => ({ query, release: () => {} }) },
     collection: (collection: string) => ({
       doc: (id: string) => ({
-        get: async () => ({ exists: id === 'w', data: () => collection === 'workspaces' && id === 'w' ? workspace : undefined }),
+        get: async () => ({ exists: Boolean(workspaces[id]), data: () => collection === 'workspaces' ? workspaces[id] : undefined }),
         set: async () => {},
       }),
       where: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }),
@@ -26,7 +30,12 @@ export async function startFloTurnServer(t: TestContext, query: Query, modelClie
   } as unknown as Firestore;
   const app = express(); app.disable('x-powered-by'); app.use(express.json());
   app.use('/api/v1/workspaces/:workspaceId/sandboxes', (req, _res, next) => {
-    Object.assign(req, { user: { uid: req.header('x-test-uid'), aal: 'aal2' } });
+    Object.assign(req, { user: {
+      uid: req.header('x-test-uid'), aal: 'aal2',
+      ...(req.header('x-test-apikey') ? { usedApiKeyId: req.header('x-test-apikey') } : {}),
+      ...(req.header('x-test-developer') ? { developerWorkspaceId: req.header('x-test-developer') } : {}),
+      ...(req.header('x-test-agent') ? { assistantSandboxId: req.header('x-test-agent') } : {}),
+    } });
     next();
   }, createSandboxPersonRouter(db, { turnRateLimit: (_req, _res, next) => next(), modelClient }));
   const server = app.listen(0, '127.0.0.1');
