@@ -51,6 +51,17 @@ export const SCREEN_HELP_DOCS: readonly ScreenHelpDoc[] = [
     illustration: { screenId: screenIds[0], altEn: en.alt, altHe: he.alt },
   })),
   {
+    slug: 'crm',
+    screenIds: ['crm'],
+    docPath: 'docs/help/crm.md',
+    titleEn: helpArticlesRows['helpCenterArticles.crmTitle'].en,
+    titleHe: helpArticlesRows['helpCenterArticles.crmTitle'].he,
+    summaryEn: helpArticlesRows['helpCenterArticles.crmSummary'].en,
+    summaryHe: helpArticlesRows['helpCenterArticles.crmSummary'].he,
+    keyTasksEn: [helpArticlesRows['helpCenterArticles.crmKeyTasks1'].en, helpArticlesRows['helpCenterArticles.crmKeyTasks2'].en, helpArticlesRows['helpCenterArticles.crmKeyTasks3'].en],
+    keyTasksHe: [helpArticlesRows['helpCenterArticles.crmKeyTasks1'].he, helpArticlesRows['helpCenterArticles.crmKeyTasks2'].he, helpArticlesRows['helpCenterArticles.crmKeyTasks3'].he],
+  },
+  {
     slug: 'transactions',
     screenIds: [
       'transactions', 'journal-entries', 'general-ledger', 'register', 'ledger', 'recurring',

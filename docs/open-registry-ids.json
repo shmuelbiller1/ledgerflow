@@ -3725,5 +3725,8 @@
   "audit/function-audit/AF-004-tax-authority.md:`israelVatReturn` (`src/areas/tax/domain/tax/ilVatReturn.ts:58–89`)": "OPEN-3724",
   "docs/FOR_YOU.md:28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md)": "OPEN-3725",
   "docs/FOR_YOU.md:SF-47 stored-file check (AI #21)": "OPEN-3726",
-  "docs/FOR_YOU.md:28 Dec — Connect your AI page: which app steps may be named": "OPEN-3727"
+  "github:1620:SF-53": "OPEN-3727",
+  "github:1620:SF-54": "OPEN-3728",
+  "github:1620:SF-55": "OPEN-3729",
+  "github:1620:SF-56": "OPEN-3730"
 }

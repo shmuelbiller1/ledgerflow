@@ -32,7 +32,9 @@ export const WORKSPACE_SCOPED_COLLECTIONS = [
   'workspaceShards',
   'billingLedgerTraces',
   'supportTickets',
-  'supportMessages'
+  'supportMessages',
+  'leads',
+  'deals'
 ] as const;
 
 export type WorkspaceScopedCollection = typeof WORKSPACE_SCOPED_COLLECTIONS[number];

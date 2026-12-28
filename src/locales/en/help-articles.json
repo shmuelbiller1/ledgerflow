@@ -175,5 +175,10 @@
   "category.TaxCalculation": "Tax Calculation",
   "category.Controls": "Controls",
   "category.Productivity": "Productivity",
-  "category.Assistant": "Assistant"
+  "category.Assistant": "Assistant",
+  "helpCenterArticles.crmTitle": "CRM: Leads and Deals",
+  "helpCenterArticles.crmSummary": "Track leads, move deals on a board, make draft estimates and invoices from a deal, and read expected money by month, stage and currency.",
+  "helpCenterArticles.crmKeyTasks1": "Add a lead and make a deal.",
+  "helpCenterArticles.crmKeyTasks2": "Move a deal and set follow-up tasks for today.",
+  "helpCenterArticles.crmKeyTasks3": "Make a draft estimate or invoice and read the expected forecast."
 }

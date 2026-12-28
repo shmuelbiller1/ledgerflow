@@ -39,6 +39,8 @@ export interface OrderLineProgress {
   position: number;
   description: string;
   itemId?: string;
+  /** CRM labels carried from the deal: section and location */
+  dimensions?: Record<string, string>;
   /** W-08: the units are bought and shipped straight to the customer; the invoice carries no item */
   dropShip?: boolean;
   quantity: number;
@@ -156,6 +158,7 @@ export function orderLineProgress(est: Estimate, progress: OrderProgress): Order
       position,
       description: line.description || '',
       ...(line.itemId ? { itemId: line.itemId } : {}),
+      ...(line.dimensions && Object.keys(line.dimensions).length ? { dimensions: line.dimensions } : {}),
       ...(line.dropShip ? { dropShip: true } : {}),
       quantity,
       unitPriceCents: Math.round(Number(line.unitPriceCents) || amountCents / quantity),
@@ -290,6 +293,7 @@ export function orderPartInvoice(est: Estimate, progress: OrderProgress, cents: 
         quantity,
         rateCents: line.unitPriceCents,
         amountCents: quantityCents(line, quantity),
+        ...(line.dimensions && Object.keys(line.dimensions).length ? { dimensions: line.dimensions } : {}),
         // no account picked: posting uses the workspace's income account
         accountId: '',
         metadata: { orderLine: line.position },
@@ -317,6 +321,7 @@ export function orderPartInvoice(est: Estimate, progress: OrderProgress, cents: 
       quantity: whole ? line.quantity || 1 : 1,
       rateCents: whole ? line.unitPriceCents || 0 : share,
       amountCents: share,
+      ...(line.dimensions && Object.keys(line.dimensions).length ? { dimensions: line.dimensions } : {}),
       // no account picked: posting uses the workspace's income account
       accountId: '',
       metadata: { orderLine: i },

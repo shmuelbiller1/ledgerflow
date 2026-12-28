@@ -175,5 +175,10 @@
   "category.TaxCalculation": "חישוב מס",
   "category.Controls": "בקרות",
   "category.Productivity": "פרודוקטיביות",
-  "category.Assistant": "עוזר"
+  "category.Assistant": "עוזר",
+  "helpCenterArticles.crmTitle": "CRM: לידים ועסקאות",
+  "helpCenterArticles.crmSummary": "מעקב אחר לידים, קידום עסקאות בלוח, יצירת הצעות מחיר וחשבוניות בטיוטה מתוך עסקה וקריאת כסף צפוי לפי חודש, שלב ומטבע.",
+  "helpCenterArticles.crmKeyTasks1": "הוסיפו ליד וצרו עסקה.",
+  "helpCenterArticles.crmKeyTasks2": "קדמו עסקה והגדירו משימות המשך להיום.",
+  "helpCenterArticles.crmKeyTasks3": "צרו הצעת מחיר או חשבונית בטיוטה וקראו את התחזית הצפויה."
 }

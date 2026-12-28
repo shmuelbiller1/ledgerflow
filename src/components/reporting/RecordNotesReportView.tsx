@@ -6,6 +6,8 @@
  * so in plain words.
  */
 import { RowTable } from '../ui/RowTable';
+import { toast } from 'sonner';
+import { runNamedCommand } from '../../lib/commandByName';
 import { useKeptState } from '../../hooks/useKeptState';
 import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -16,6 +18,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { NOTE_COLLECTIONS, noteCountsByType, notePreview, recordNotesFromMetadata, searchRecordNotes, type NoteableType, type NoteCollection, type RecordNote } from '../../lib/recordNotes';
 import RecordNotesPanel from '../common/RecordNotesPanel';
+import { companyScopeFor, visibleDeals } from '../../areas/crm/domain/companyScope';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
@@ -32,14 +35,15 @@ interface CatalogRow {
 const TYPE_LABELS: Record<NoteableType, string> = {
   get customer() { return reportingWords.t('recordNotesReportView.customers'); }, get vendor() { return reportingWords.t('recordNotesReportView.vendors'); }, get item() { return reportingWords.t('recordNotesReportView.items'); }, get invoice() { return reportingWords.t('recordNotesReportView.invoices'); },
   get bill() { return reportingWords.t('recordNotesReportView.bills'); }, get estimate() { return reportingWords.t('recordNotesReportView.estimates'); }, get transaction() { return reportingWords.t('recordNotesReportView.entries'); }, get project() { return reportingWords.t('recordNotesReportView.projects'); },
+  get lead() { return reportingWords.t('recordNotesReportView.leads'); }, get deal() { return reportingWords.t('recordNotesReportView.deals'); },
 };
 
 type LoadedRecord = {
-  id: string; name?: string; number?: string; description?: string;
+  id: string; name?: string; title?: string; number?: string; description?: string;
   metadata?: Record<string, unknown>; workspaceId?: string;
 };
 
-const recordName = (r: LoadedRecord) => String(r.name || r.number || r.description || r.id);
+const recordName = (r: LoadedRecord) => String(r.name || r.title || r.number || r.description || r.id);
 
 export default function RecordNotesReportView() {
   const reportText = useReportText();
@@ -47,7 +51,7 @@ export default function RecordNotesReportView() {
   const canEdit = useCurrentRole() !== 'viewer';
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const failed = useDataNeedsStore(s => s.failed);
-  const { loading } = useLedgerCollections('customers', 'vendors', 'inventory', 'invoices', 'bills', 'estimates', 'projects');
+  const { loading } = useLedgerCollections('customers', 'vendors', 'inventory', 'invoices', 'bills', 'estimates', 'projects', 'leads', 'deals');
   const customers = useLedgerStore(s => s.customers) as LoadedRecord[];
   const vendors = useLedgerStore(s => s.vendors) as LoadedRecord[];
   const items = useLedgerStore(s => s.inventory) as LoadedRecord[];
@@ -56,6 +60,10 @@ export default function RecordNotesReportView() {
   const estimates = useLedgerStore(s => s.estimates) as LoadedRecord[];
   const transactions = useLedgerStore(s => s.transactions) as LoadedRecord[];
   const projects = useLedgerStore(s => s.projects) as LoadedRecord[];
+  const leads = useLedgerStore(s => s.leads) as LoadedRecord[];
+  const allDeals = useLedgerStore(s => s.deals);
+  const workspace = useAuthStore(s => s.getCurrentWorkspace()) as unknown as Record<string, unknown> | undefined;
+  const deals = useMemo(() => visibleDeals(allDeals, companyScopeFor(workspace, 'person')) as LoadedRecord[], [allDeals, workspace]);
   const [query, setQuery] = useState('');
   const [type, setType] = useKeptState<NoteableType>('report.record-notes.type', 'customer');
   const [selectedId, setSelectedId] = useState('');
@@ -65,6 +73,7 @@ export default function RecordNotesReportView() {
     const lists: Array<[NoteableType, LoadedRecord[]]> = [
       ['customer', customers], ['vendor', vendors], ['item', items], ['invoice', invoices],
       ['bill', bills], ['estimate', estimates], ['transaction', transactions], ['project', projects],
+      ['lead', leads], ['deal', deals],
     ];
     for (const [entityType, records] of lists) {
       for (const record of records || []) {
@@ -76,7 +85,7 @@ export default function RecordNotesReportView() {
       }
     }
     return rows;
-  }, [workspaceId, customers, vendors, items, invoices, bills, estimates, transactions, projects]);
+  }, [workspaceId, customers, vendors, items, invoices, bills, estimates, transactions, projects, leads, deals]);
 
   const allNotes = useMemo(() => {
     const notes: RecordNote[] = [];
@@ -95,6 +104,12 @@ export default function RecordNotesReportView() {
   const counts = noteCountsByType(allNotes);
   const ofType = catalog.filter(row => row.entityType === type).sort((a, b) => a.name.localeCompare(b.name));
   const selected = ofType.find(row => row.entityId === selectedId) || ofType[0];
+  /** Leads and deals are changed only by their own commands. */
+  const saveCrmNotes = async (metadata: Record<string, unknown>) => {
+    if (!selected || !workspaceId) return false;
+    try { await runNamedCommand(selected.entityType === 'lead' ? 'crm.leadupdate' : 'crm.dealupdate', { id: selected.entityId, data: { metadata } }, { workspaceId }); return true; }
+    catch (error) { toast.error(error instanceof Error ? error.message : String(error)); return false; }
+  };
   const partial = Object.keys(NOTE_COLLECTIONS).some((t) => {
     const key = NOTE_COLLECTIONS[t as NoteableType] === 'inventory' ? 'inventory' : NOTE_COLLECTIONS[t as NoteableType];
     return Boolean(isCollectionCapped(truncated, key) || failed[key]);
@@ -200,7 +215,8 @@ export default function RecordNotesReportView() {
         <div className="border border-[var(--line)] rounded p-3 max-w-3xl">
           <RecordNotesPanel key={`${selected.entityType}:${selected.entityId}`}
             entityType={selected.entityType} entityId={selected.entityId} entityName={selected.name}
-            metadata={selected.metadata} canEdit={canEdit} />
+            metadata={selected.metadata} canEdit={canEdit}
+            onSaveNotes={selected.entityType === 'lead' || selected.entityType === 'deal' ? saveCrmNotes : undefined} />
         </div>
       )}
     </section>
