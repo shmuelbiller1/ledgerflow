@@ -18,7 +18,7 @@ const DAY = 86_400_000;
 
 describe('#1335 closing checks (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
   const tag = crypto.randomBytes(5).toString('hex');
-  const ids = { admin: crypto.randomUUID(), owner: crypto.randomUUID(), partner: crypto.randomUUID(), support: crypto.randomUUID() };
+  const ids = { admin: crypto.randomUUID(), owner: crypto.randomUUID(), viewer: crypto.randomUUID(), partner: crypto.randomUUID(), support: crypto.randomUUID() };
   const email = (who: keyof typeof ids) => `${who}.${tag}@example.test`;
   const ws = (name: string) => `ws_c35_${tag}_${name}`;
   const tokens: Record<string, string> = {};
@@ -245,7 +245,7 @@ describe('#1335 closing checks (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_D
   it('AI costs: an admin sees provider cost beside charged credits for a business and month; customers and support are refused', async () => {
     const costWs = ws('aicost');
     const legacyWs = ws('ailegacy');
-    await putWorkspace(costWs, { plan: 'growth' });
+    await putWorkspace(costWs, { plan: 'growth', members: [ids.owner, ids.viewer], roles: { [ids.owner]: 'owner', [ids.viewer]: 'viewer' } });
     await putWorkspace(legacyWs, { plan: 'pro', aiCreditMarkup: 0.5 });
     const trace = (id: string, workspaceId: string, timestamp: string, data: Record<string, unknown>) => db.collection('billingLedgerTraces').doc(`${tag}_${id}`).set({
       id: `${tag}_${id}`, workspaceId, timestamp, algorithmName: 'ASSISTANT_TURN', ...data,
@@ -271,15 +271,35 @@ describe('#1335 closing checks (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal((await get('/api/v1/admin/ai-costs?month=2026-11', 'owner')).status, 403);
     assert.equal((await get('/api/v1/admin/ai-costs?month=2026-11', 'support')).status, 403);
 
-    // The same business's owner sees credits only, never the admin's cost fields.
-    const customer = await get<{ usage: { assistant: Record<string, unknown> } }>(`/api/v1/workspaces/${costWs}/usage`, 'owner');
-    assert.equal(customer.status, 200, JSON.stringify(customer.body));
-    assert.match(JSON.stringify(customer.body), /"credits"/);
-    assert.doesNotMatch(JSON.stringify(customer.body), /providerCostCents|costCents|markup/);
+    // The same business's owner and viewer see credits only, never the admin's cost fields.
+    for (const who of ['owner', 'viewer']) {
+      const customer = await get<{ usage: { assistant: Record<string, unknown> } }>(`/api/v1/workspaces/${costWs}/usage`, who);
+      assert.equal(customer.status, 200, `${who}: ${JSON.stringify(customer.body)}`);
+      assert.match(JSON.stringify(customer.body), /"credits"/);
+      assert.doesNotMatch(JSON.stringify(customer.body), /providerCostCents|costCents|markup/, who);
+    }
+    assert.equal((await get(`/api/v1/workspaces/${costWs}/usage`, 'partner')).status, 403, 'a stranger reads no usage');
     const customerTurns = await get<{ turns: Array<Record<string, unknown>> }>(`/api/v1/workspaces/${costWs}/usage/assistant-turns`, 'owner');
     assert.equal(customerTurns.status, 200, JSON.stringify(customerTurns.body));
     assert.ok(customerTurns.body.turns.length > 0);
     assert.doesNotMatch(JSON.stringify(customerTurns.body), /providerCostCents|costCents|markup/);
+    assert.equal((await get(`/api/v1/workspaces/${costWs}/usage/assistant-turns`, 'viewer')).status, 403);
+    assert.equal((await get(`/api/v1/workspaces/${costWs}/usage/assistant-turns`, 'partner')).status, 403);
+
+    // A real member login cannot read the trace table directly from PostgreSQL; an admin can.
+    const readTracesAs = async (uid: string, email: string) => {
+      const client = await db.pool.connect();
+      try {
+        await client.query('begin');
+        await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: 'authenticated', sub: uid, email, aal: 'aal2' })]);
+        await client.query('set local role authenticated');
+        const result = await client.query<{ n: number }>('select count(*)::int as n from public."billingLedgerTraces" where workspace_id = $1', [costWs]);
+        await client.query('rollback');
+        return result.rows[0]?.n;
+      } finally { client.release(); }
+    };
+    assert.deepEqual([await readTracesAs(ids.owner, email('owner')), await readTracesAs(ids.viewer, email('viewer')), await readTracesAs(ids.partner, email('partner'))], [0, 0, 0], 'owner, viewer and stranger read no AI cost trace directly');
+    assert.equal(await readTracesAs(ids.admin, email('admin')), 5, 'a platform admin still reads the traces directly');
   });
 
   it('C6: the snapshot for the dry run is one read, holds no names or texts, and the report reads it', async () => {
