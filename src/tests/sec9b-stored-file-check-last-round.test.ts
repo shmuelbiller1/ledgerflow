@@ -371,11 +371,12 @@ test('SF-47 (names): a script is found also where it is written inside a string 
     ['deep in brackets', `2 0 obj <</Title ${'('.repeat(50)}${script}${')'.repeat(50)}>> endobj`],
     ['in a comment', `% ${script}`],
     ['with the kind of the action kept elsewhere', '2 0 obj <</A <</S 7 0 R /F (x)>>>> endobj\n7 0 obj % /Launch\nendobj'],
+    ['with the kind kept elsewhere and a comment in the middle', '2 0 obj <</A <</S 7 % a\n0 R /F (x)>>>> endobj'],
   ];
   for (const [label, body] of hiding) refused(() => assertStorableFile(pdf(body), 'application/pdf'), /runs a script/, label);
   const packed = pdfWithStream('/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode', zlib.deflateSync(Buffer.from(`6 0 <</Title (<</S /JavaScript /JS 7 0 R>>)>>`)));
   refused(() => assertStorableFile(dataUrl('application/pdf', packed), 'application/pdf'), /runs a script/, 'packed in a string');
-  for (const title of ['(a << b)', '(smile :\\( and /Launch day)', '(100% /JS free)']) {
+  for (const title of ['(a << b)', '(smile :\\( and /Launch day)', '(100% /JS free)', '(Reference /S 7 0 R shown in the manual)']) {
     assert.doesNotThrow(() => assertStorableFile(pdf(`2 0 obj <</Title ${title}>> endobj`), 'application/pdf'), title);
   }
 });

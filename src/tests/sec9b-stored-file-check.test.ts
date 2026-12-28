@@ -91,11 +91,12 @@ function makeZip(
   return Buffer.concat([...localParts, directory, eocd, ...(options.trailing ? [options.trailing] : [])]);
 }
 
-function unicodePathExtra(name: string): Buffer {
+/** The Unicode name of an entry whose name in the header is `headerName` (the same one when left out). */
+function unicodePathExtra(name: string, headerName = name): Buffer {
   const nameBytes = Buffer.from(name, 'utf8');
   const data = Buffer.alloc(5 + nameBytes.length);
   data[0] = 1;
-  data.writeUInt32LE(crc32(nameBytes), 1);
+  data.writeUInt32LE(crc32(Buffer.from(headerName, 'utf8')), 1);
   nameBytes.copy(data, 5);
   const extra = Buffer.alloc(4 + data.length);
   extra.writeUInt16LE(0x7075, 0);
@@ -878,4 +879,41 @@ test('SF-47 (5): document.save checks the document workspace before reading a fo
   assert.equal(db.read('documents/foreign-doc')?.name, 'stranger.xlsx');
   assert.equal(db.read('documents/foreign-doc')?.fileUrl, 'https://placeholder.invalid/old');
   assert.equal(db.entries('documents').length, 1);
+});
+
+test('SF-47 (6): a ZIP with an accented Unicode name is kept, and a program behind that name is refused', () => {
+  const zip = (shown: string, headerName: string) => makeZip([{
+    name: headerName, data: 'ok', centralExtra: unicodePathExtra(shown, headerName), localExtra: unicodePathExtra(shown, headerName),
+  }]);
+  const check = (bytes: Buffer) => () => assertStorableUpload({ name: 'scan.zip', fileUrl: dataUrl('application/zip', bytes), mimeType: 'application/zip' });
+  assert.doesNotThrow(check(zip('café.txt', 'cafe_.txt')));
+  assert.doesNotThrow(check(zip('café.txt', 'café.txt')));
+  refused(check(zip('invoice.cmd', 'invoice.txt')), /invoice\.cmd/);
+  refused(check(zip('invoice.txt', 'invoice.cmd')), /invoice\.cmd/);
+});
+
+test('SF-47: a name ending in a word of the language itself, such as .constructor, does not switch the checks off', () => {
+  const badZip = makeZip([{ name: 'payload.exe', data: 'x' }]);
+  for (const ending of ['bin', 'constructor', '__proto__', 'toString', 'valueOf']) {
+    refused(() => assertStorableUpload({ name: `invoice.${ending}`, fileUrl: dataUrl('application/octet-stream', badZip) }), /payload\.exe/);
+    refused(() => assertStorableUpload({ name: `invoice.${ending}`, fileUrl: dataUrl('application/octet-stream', pdfWithScript()) }), /runs a script/);
+  }
+});
+
+test('SF-47: a kept file cannot become another format by a rename, but a file kept before these rules can still be renamed', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId);
+  const kept = (id: string, name: string, type: string, bytes: Buffer | string) => db.seed(`documents/${id}`, { id, workspaceId, uid: owner.uid, name, mimeType: type, fileUrl: dataUrl(type, bytes) });
+  kept('note', 'invoice.txt', 'text/plain', 'hello');
+  kept('old', 'old.pdf', 'application/pdf', pdfWithScript());
+  const save = (input: Record<string, unknown>) => runRegisteredCommand(fakeRequest(owner, input), { definition: documentSaveCommand, workspaceId, input }, runnerDependencies(db));
+  for (const change of [{ name: 'invoice.pdf' }, { mimeType: 'application/pdf' }, { name: 'invoice.pdf', mimeType: 'application/pdf' }]) {
+    const answer = await save({ id: 'note', ...change });
+    assert.equal(answer.ok, false, JSON.stringify(change));
+  }
+  assert.equal(db.read('documents/note')?.name, 'invoice.txt');
+  assert.equal((await save({ id: 'note', name: 'letter.txt' })).ok, true);
+  assert.equal((await save({ id: 'old', name: 'march.pdf' })).ok, true);
+  assert.equal((await save({ id: 'old', name: 'march.exe' })).ok, false);
+  assert.equal(db.read('documents/old')?.name, 'march.pdf');
 });

@@ -60,6 +60,27 @@ export type DocumentSaved = { id: string; created: boolean };
 const EVIDENCE_LINK_FIELDS = ['linkedTransactionId', 'linkedCollection', 'linkedId'] as const;
 const EVIDENCE_FILE_FIELDS = ['fileUrl', 'storagePath', 'mimeType', 'sizeBytes'] as const;
 
+/**
+ * The file as it will be kept: what is sent now together with what the document already holds, so a text file cannot
+ * become a `.pdf` by a rename. A file kept before a rule existed can still be renamed: only a change for the worse is refused.
+ */
+function checkKeptFile(fields: Pick<SaveInput, 'fileUrl' | 'mimeType' | 'name'>, existing: Record<string, unknown> | undefined): StoredFileCheckResult {
+  const kept = (key: 'fileUrl' | 'mimeType' | 'name') => typeof existing?.[key] === 'string' ? existing[key] as string : undefined;
+  const none = 'https://placeholder.invalid/';
+  if (fields.fileUrl !== undefined) return assertStorableUpload({ name: fields.name ?? kept('name'), fileUrl: fields.fileUrl, mimeType: fields.mimeType });
+  const sent = assertStorableUpload({ name: fields.name, fileUrl: none, mimeType: fields.mimeType });
+  const before = { name: kept('name'), fileUrl: kept('fileUrl') ?? none, mimeType: kept('mimeType') };
+  const after = { ...before, name: fields.name ?? before.name, mimeType: fields.mimeType ?? before.mimeType };
+  if (after.name === before.name && after.mimeType === before.mimeType) return sent;
+  try {
+    return assertStorableUpload(after);
+  } catch (err) {
+    if (!(err instanceof StoredFileRefused)) throw err;
+    try { assertStorableUpload(before); } catch { return sent; }
+    throw err;
+  }
+}
+
 export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, DocumentSaved> = {
   name: 'document.save', apiKeyScope: 'write:transactions',
   input: documentSaveInput,
@@ -76,12 +97,8 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     }
     // SEC-9(b) / DEF-079 / SF-47: the one shared check of the name and the real bytes before a file is kept.
     if (fields.fileUrl !== undefined || fields.mimeType !== undefined || fields.name !== undefined) {
-      let checkName = fields.name;
-      if (checkName === undefined && id && fields.fileUrl !== undefined) {
-        if (typeof existingDoc?.name === 'string') checkName = existingDoc.name;
-      }
       try {
-        fileCheck = assertStorableUpload({ name: checkName, fileUrl: fields.fileUrl ?? 'https://placeholder.invalid/', mimeType: fields.mimeType });
+        fileCheck = checkKeptFile(fields, existingDoc);
       } catch (err) {
         if (err instanceof StoredFileRefused) throw new CommandRefusal(err.message, 400, 'INVALID_INPUT');
         throw err;

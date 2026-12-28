@@ -79,9 +79,10 @@ function spellingOf(name: string): RegExp {
 
 /**
  * True when a name with this decoded value appears (so `/J#61vaScript` matches `JavaScript`). Names in a closed string
- * or a comment without an object in it are text and do not count: `/Title (the /Launch day)`.
+ * or a comment without an object in it are text and do not count: `/Title (the /Launch day)`. With `value` (a sticky
+ * pattern) the name counts only when that value stands right behind it.
  */
-export function pdfHasName(text: string, name: string): boolean {
+export function pdfHasName(text: string, name: string, value?: RegExp): boolean {
   // most files do not have the name anywhere: then there is no need to look at strings and comments
   if (!spellingOf(name).test(text)) return false;
   const lineEnd = /[\r\n]/g;
@@ -149,7 +150,11 @@ export function pdfHasName(text: string, name: string): boolean {
         j++;
       }
     }
-    if (matched && j === name.length) return true;
+    if (matched && j === name.length) {
+      if (!value) return true;
+      value.lastIndex = i;
+      if (value.test(text)) return true;
+    }
     advanceTo(i);
   }
 }

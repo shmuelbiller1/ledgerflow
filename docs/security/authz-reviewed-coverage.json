@@ -10484,7 +10484,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.remove#1",
-      "fingerprint": "0b1be82b06fe6745b43a4c9f87ef93982d0ce3a75a125fed246d56f56ad1e6a2",
+      "fingerprint": "2f6df412ce832636c4982c30c24451df2a37305a440d104dcdc98239c4e1b1cb",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10517,7 +10517,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.save#1",
-      "fingerprint": "0b1be82b06fe6745b43a4c9f87ef93982d0ce3a75a125fed246d56f56ad1e6a2",
+      "fingerprint": "2f6df412ce832636c4982c30c24451df2a37305a440d104dcdc98239c4e1b1cb",
       "policy": "command-workspace",
       "details": {
         "roles": [

@@ -25,6 +25,7 @@
  * calls `assertStorableUpload` here. This is a content check, not a virus scanner.
  */
 
+import zlib from 'node:zlib';
 import { assertPdfEnd, assertPdfSafe, StoredFileRefused } from '../../areas/platform/server/storedFilePdf';
 import { assertGifEnd, assertHeicComplete, assertJpegEnd, assertPngEnd, assertWebpEnd } from '../../areas/platform/server/storedFilePictures';
 
@@ -78,14 +79,14 @@ const SEVEN_ZIP_MAGIC = Buffer.from([0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]);
 type FileKind = 'pdf' | 'png' | 'jpeg' | 'webp' | 'gif' | 'heic' | 'xls' | 'doc' | 'xlsx' | 'docx' | 'pptx'
   | 'ods' | 'odt' | 'odp' | 'zip' | '7z' | 'rar';
 
-const EXTENSION_KINDS: Record<string, FileKind> = {
+const EXTENSION_KINDS = new Map<string, FileKind>(Object.entries({
   pdf: 'pdf', png: 'png', jpg: 'jpeg', jpeg: 'jpeg', webp: 'webp', gif: 'gif', heic: 'heic', heif: 'heic',
   xls: 'xls', doc: 'doc',
   xlsx: 'xlsx', docx: 'docx', pptx: 'pptx', ods: 'ods', odt: 'odt', odp: 'odp',
   zip: 'zip', '7z': '7z', rar: 'rar',
-};
+} as const));
 
-const MIME_KINDS: Record<string, FileKind> = {
+const MIME_KINDS = new Map<string, FileKind>(Object.entries({
   'application/pdf': 'pdf',
   'image/png': 'png',
   'image/jpeg': 'jpeg',
@@ -107,7 +108,7 @@ const MIME_KINDS: Record<string, FileKind> = {
   'application/x-7z-compressed': '7z',
   'application/vnd.rar': 'rar',
   'application/x-rar-compressed': 'rar',
-};
+} as const));
 
 /** The extension of a name, ignoring trailing dots and spaces (Windows drops them when opening). */
 function extensionOf(name: string): string {
@@ -303,8 +304,8 @@ class ZipProblem extends Error {
   }
 }
 
-/** Reads an Info-ZIP Unicode Path extra field (0x7075); null when there is none. */
-function zipUnicodePath(extra: Buffer): string | null {
+/** Reads an Info-ZIP Unicode Path extra field (0x7075), which must belong to the name in the header; null when there is none. */
+function zipUnicodePath(extra: Buffer, rawName: Buffer): string | null {
   let pos = 0;
   let unicodeName: string | null = null;
   while (pos + 4 <= extra.length) {
@@ -314,7 +315,8 @@ function zipUnicodePath(extra: Buffer): string | null {
     const end = dataStart + size;
     if (end > extra.length) throw new ZipProblem('unreadable');
     if (id === 0x7075) {
-      if (size < 5 || extra[dataStart] !== 1 || unicodeName !== null) throw new ZipProblem('unreadable');
+      if (size < 5 || extra[dataStart] !== 1 || unicodeName !== null
+        || extra.readUInt32LE(dataStart + 1) !== zlib.crc32(rawName)) throw new ZipProblem('unreadable');
       unicodeName = extra.subarray(dataStart + 5, end).toString('utf8');
     }
     pos = end;
@@ -368,7 +370,7 @@ function readZipEntries(b: Buffer): ZipEntry[] {
     const rawName = b.subarray(pos + 46, pos + 46 + nameLength);
     const name = (flags & 0x0800) !== 0 ? rawName.toString('utf8') : rawName.toString('latin1');
     const centralExtra = b.subarray(pos + 46 + nameLength, pos + 46 + nameLength + extraLength);
-    const centralUnicodeName = zipUnicodePath(centralExtra);
+    const centralUnicodeName = zipUnicodePath(centralExtra, rawName);
     if (localOffset + 30 > b.length || b.readUInt32LE(localOffset) !== 0x04034b50) throw new ZipProblem('unreadable');
     const localNameLength = b.readUInt16LE(localOffset + 26);
     const localExtraLength = b.readUInt16LE(localOffset + 28);
@@ -377,14 +379,13 @@ function readZipEntries(b: Buffer): ZipEntry[] {
     const rawLocalName = b.subarray(localOffset + 30, localOffset + 30 + localNameLength);
     const localName = (localFlags & 0x0800) !== 0 ? rawLocalName.toString('utf8') : rawLocalName.toString('latin1');
     const localExtra = b.subarray(localOffset + 30 + localNameLength, localOffset + 30 + localNameLength + localExtraLength);
-    const localUnicodeName = zipUnicodePath(localExtra);
+    const localUnicodeName = zipUnicodePath(localExtra, rawLocalName);
     if (localName !== name) throw new ZipProblem('unreadable');
-    if ((centralUnicodeName !== null && centralUnicodeName !== name)
-      || (localUnicodeName !== null && localUnicodeName !== localName)
-      || (centralUnicodeName !== null && localUnicodeName !== null && centralUnicodeName !== localUnicodeName)) {
-      throw new ZipProblem('unreadable');
+    if (centralUnicodeName !== null && localUnicodeName !== null && centralUnicodeName !== localUnicodeName) throw new ZipProblem('unreadable');
+    // one program shows the old name, another the Unicode one: both must be safe
+    for (const shown of new Set([name, centralUnicodeName ?? name, localUnicodeName ?? name])) {
+      entries.push({ name: shown, flags, directory: shown.endsWith('/') || shown.endsWith('\\') });
     }
-    entries.push({ name, flags, directory: name.endsWith('/') || name.endsWith('\\') });
     pos = next;
   }
   if (pos !== cdOffset + cdSize) throw new ZipProblem('unreadable');
@@ -508,11 +509,11 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
   }
 
   const nameExt = cleanName ? extensionOf(cleanName) : '';
-  const nameKind = nameExt ? EXTENSION_KINDS[nameExt] : undefined;
+  const nameKind = nameExt ? EXTENSION_KINDS.get(nameExt) : undefined;
   // Windows Excel sends a .csv or .txt file as application/vnd.ms-excel; with those names it is text.
   const excelTextName = nameExt === 'csv' || nameExt === 'txt';
-  let typeKind: FileKind | undefined = MIME_KINDS[type];
-  let declaredMimeKind: FileKind | undefined = MIME_KINDS[declared];
+  let typeKind: FileKind | undefined = MIME_KINDS.get(type);
+  let declaredMimeKind: FileKind | undefined = MIME_KINDS.get(declared);
   const excelTextType = excelTextName && (type === 'application/vnd.ms-excel' || declared === 'application/vnd.ms-excel');
   if (excelTextType) {
     if (typeKind === 'xls') typeKind = undefined;
