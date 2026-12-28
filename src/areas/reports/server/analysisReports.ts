@@ -11,7 +11,7 @@ import { z } from '../../../lib/validation';
 import { taxIdOf, vendorsPaid1099, type ReadinessPayment, type ReadinessVendor } from '../domain/vendorsPaid1099';
 import { withheldFromVendors, type WithholdingPayment } from '../domain/withheldFromVendors';
 import type { ReportRow, ReportScope } from '../../../server/reports/registry';
-import { depreciationLedgerOver } from '../../assets/server/assetRegisterService';
+import { depreciationLedgerOver } from '../../assets/public';
 import { profitabilityOver } from '../../../server/services/balanceService';
 import { asOfParams, dateRangeParams, dayParam, defineReport, loadWorkspaceCollection, reportColsFromRows } from '../../../server/services/registeredReportCore';
 
