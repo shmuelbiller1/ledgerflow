@@ -115,8 +115,11 @@ Read `docs/DESIGN_SYSTEM.md` (5 to 9 and 11) and `docs/UI_GUIDE.md` first. The g
 
 Do not wait for the next order. When the CRM pull request is ready for review, go on, one pull request at a time:
 
-1. #1958, the six tools that explain the books to connected apps: bring in `main`, fix what is red, add no new tools.
-2. Then the biggest gap in the program. Take it from `docs/OPEN.md` (highest severity first) and from what testers report, not from a new
+1. #1810, AI credits: the open points in AI #1's newest comments there (members can still read the real cost from the database).
+2. #1958, the six tools that explain the books to connected apps: bring in `main`, fix what is red, add no new tools.
+3. `docs/prompts/SEARCH-CONNECT-EMAIL.md`: search, then AI connections, then email. One pull request each.
+4. Then the biggest gap in the program. Take it from `docs/OPEN.md` (highest severity first) and from what testers report, not from a new
    list of your own. Say on the board (#1697) which one and why in two sentences, and look first whether another agent has it.
 
-Answers to a review come before new work. Never more than two open pull requests.
+Answers to a review come before new work. Never more than two pull requests that you still have to work on; one that only waits
+for a review or for the owner does not count.
