@@ -2,8 +2,8 @@
  * "Connect your AI": the plain-language page for letting an outside assistant read these books
  * and prepare work. It uses the same owner-only connection records as Settings → Developer, which
  * stays for developers, but this page avoids developer words. A person who may not connect an app
- * reads who can. The page also reports three anonymous funnel steps: seen, copied address (start)
- * and a completed connection (finish).
+ * reads who can. The page also reports two funnel steps it can see: seen and copied address
+ * (start). The server writes finish only when a connection is really made.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Link2, RefreshCw, Sparkles, Square } from 'lucide-react';
@@ -17,7 +17,7 @@ import { useArea } from '../../../locales/useArea';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import type { PartnerGrantPublic } from '../../../lib/agentPartnerContract';
-import { defaultAssistantAddress, recordConnectAiStage } from './connectAi';
+import { defaultAssistantAddress, recordConnectAiSeen, recordConnectAiStage } from './connectAi';
 
 interface ConnectedAppsBody {
   grants?: PartnerGrantPublic[];
@@ -52,7 +52,6 @@ export default function ConnectAiSettings() {
       const list = Array.isArray(body.grants) ? body.grants : [];
       setGrants(list);
       if (body.assistantAddress) setAddress(body.assistantAddress);
-      if (list.some(grant => grant.status === 'active')) recordConnectAiStage(workspaceId, 'finished');
     } catch (err) {
       if (requestSeq.current !== seq) return;
       setError(err instanceof Error && err.message ? err.message : t('page.connected.failed'));
@@ -64,7 +63,7 @@ export default function ConnectAiSettings() {
   useEffect(() => {
     if (!workspaceId || !userId) return;
     let live = true;
-    recordConnectAiStage(workspaceId, 'seen');
+    recordConnectAiSeen(workspaceId, userId);
     if (role === 'owner') void Promise.resolve().then(() => { if (live) void load(); });
     return () => { live = false; requestSeq.current += 1; };
   }, [role, workspaceId, userId, load]);
@@ -199,7 +198,6 @@ export default function ConnectAiSettings() {
             <ul className="list-disc space-y-1 ps-5 text-sm text-[var(--muted)]">
               <li>{t('page.truth.does1')}</li>
               <li>{t('page.truth.does2')}</li>
-              <li>{t('page.truth.does3')}</li>
               <li>{t('page.truth.does4')}</li>
             </ul>
           </article>

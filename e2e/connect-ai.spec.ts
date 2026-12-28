@@ -74,11 +74,11 @@ test('the whole way with a fake app: copy the address, the app connects, then St
   await expect.poll(() => events.map(event => event.stage)).toEqual(['seen', 'started']);
   expect(events.every(event => JSON.stringify(Object.keys(event)) === '["stage"]'), 'counts carry no book data').toBe(true);
 
-  // The fake app finished its sign-in; Refresh shows the new connection.
+  // The fake app finished its sign-in; Refresh shows the new connection, and the browser never marks itself finished.
   state.grants = [fakeApp()];
   await page.getByRole('button', { name: 'Refresh' }).click();
   await expect(page.getByRole('heading', { name: 'Fake Bookkeeping App' })).toBeVisible();
-  await expect.poll(() => events.some(event => event.stage === 'finished')).toBe(true);
+  await expect.poll(() => events.map(event => event.stage)).toEqual(['seen', 'started']);
 
   await page.getByRole('button', { name: /Stop access/ }).click();
   await expect(page.getByText('No assistant is connected to these books yet.')).toBeVisible();

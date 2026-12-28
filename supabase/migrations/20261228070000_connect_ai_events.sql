@@ -1,10 +1,11 @@
 -- Connect your AI funnel counts (plain-language connect page, setup and overview prompts).
 --
--- One anonymous row per person and stage: seen, started (copied the address) and finished
--- (connected an assistant). No book data, email or workspace name is kept; personKey is a hash
--- of the signed-in person's id, and workspaceId only lets a workspace purge remove its rows.
--- Server-written only: no browser grants, no permissive policy and no assistant read collection.
--- Safe to run twice.
+-- One row for a coded person and stage: seen, started (copied the address) and finished
+-- (connected an assistant). No book data, email or workspace name is kept; personKey is an
+-- HMAC-SHA256 of the signed-in person's id, keyed with the server's secret (SYSTEM_SALT), so a
+-- list of users cannot be used to work out who a row is. workspaceId only lets a workspace purge
+-- remove its rows. Server-written only: no browser grants, no permissive policy and no assistant
+-- read collection. Safe to run twice.
 
 create table if not exists public."connectAiEvents" (
   id text primary key
@@ -49,4 +50,4 @@ begin
 end $$;
 
 comment on table public."connectAiEvents" is
-  'Connect your AI funnel counts: one anonymous person hash per stage (seen, started, finished). Server only; no book data.';
+  'Connect your AI funnel counts: one coded person key per stage (seen, started, finished). Server only; no book data.';

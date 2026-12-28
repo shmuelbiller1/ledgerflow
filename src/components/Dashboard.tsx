@@ -68,6 +68,7 @@ export default function Dashboard() {
   // Setup activity belongs to one workspace. Switching books must not reuse another draft.
   const [setupStartedFor, setSetupStartedFor] = useState<string | null>(null);
   const [setupClosedFor, setSetupClosedFor] = useState<string | null>(null);
+  const [checklistVisible, setChecklistVisible] = useState(true);
   const setupStarted = Boolean(currentWorkspaceId && setupStartedFor === currentWorkspaceId);
   const setupClosed = Boolean(currentWorkspaceId && setupClosedFor === currentWorkspaceId);
 
@@ -128,8 +129,8 @@ export default function Dashboard() {
       {/* EASY-4: one setup list. A guest looks at sample books, so there the guide only shows the way around. */}
       {isGuest
         ? <ExpandableSection title={dashText('dashboard.guide.title', 'First-hour bookkeeping guide')}><FirstHourGuide /></ExpandableSection>
-        : <FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} />}
-      {!isGuest && <ConnectAiCard />}
+        : <FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} onVisibilityChange={setChecklistVisible} />}
+      {!isGuest && !checklistVisible && <ConnectAiCard />}
       <DashboardWidgets viewsBar={<SavedViewsBar />}>
         <SinceLastVisitCard />
         <NeedsAttentionCard />

@@ -36,7 +36,7 @@ const CARD = 'min-w-0 overflow-hidden rounded-2xl border border-[var(--line)] bg
  * AI12-N10-01 (#838): the words follow the selected UI language. The count is isolated between the two sentences, so
  * "0 מתוך 5 שלבים הושלמו" keeps its reading order in a right-to-left page.
  */
-export default function FirstWeekChecklist() {
+export default function FirstWeekChecklist({ onVisibilityChange }: { onVisibilityChange?: (visible: boolean) => void } = {}) {
   const language = useUiLanguage();
   const t = (key: Parameters<typeof overviewText>[0]) => overviewText(key, language);
   const userId = useAuthStore(state => state.user?.uid);
@@ -76,10 +76,14 @@ export default function FirstWeekChecklist() {
     ...(maySetUp ? { setup: { openingRecorded, startsFresh } } : {}),
   }), [workspaceId, accounts, customers, invoices, payments, bankLines, profitAndLossVisited, maySetUp, openingRecorded, startsFresh]);
   const shown = useMemo(() => steps.map(step => ({ ...step, ...firstWeekStepText(step, language) })), [steps, language]);
+  const failedCollections = (['accounts', 'customers', 'invoices', 'payments', 'bankLines'] as const).filter(key => Boolean(failed[key]));
+  const completed = steps.filter(step => step.done).length;
+  const visible = !(isGuest || !workspaceId || dismissed)
+    && (failedCollections.length > 0 || loading || completed < steps.length || Boolean(reopened));
+  useEffect(() => { onVisibilityChange?.(visible); }, [onVisibilityChange, visible]);
 
   if (isGuest || !workspaceId || dismissed) return null;
 
-  const failedCollections = (['accounts', 'customers', 'invoices', 'payments', 'bankLines'] as const).filter(key => Boolean(failed[key]));
   if (failedCollections.length) {
     return (
       <section lang={language} dir={directionOf(language)} aria-labelledby="first-week-heading" className={`${CARD} p-4 sm:p-5`}>
@@ -93,7 +97,6 @@ export default function FirstWeekChecklist() {
     return <section lang={language} dir={directionOf(language)} aria-labelledby="first-week-heading" className={`${CARD} p-4 sm:p-5`}><h2 id="first-week-heading" className="text-sm font-bold text-[var(--text)]">{t('firstWeek.heading')}</h2><p role="status" className="mt-2 text-sm text-[var(--muted)]">{t('firstWeek.loading')}</p></section>;
   }
 
-  const completed = steps.filter(step => step.done).length;
   if (completed === steps.length && !reopened) return null;
 
   const openStep = (step: typeof steps[number]) => {

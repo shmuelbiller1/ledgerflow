@@ -1,6 +1,6 @@
 /**
  * Connect your AI: plain-language page, setup step, finish-setup line, overview card, role
- * visibility, search words, help languages and anonymous reach counts.
+ * visibility, search words, help languages and coded reach counts.
  */
 import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
@@ -9,10 +9,11 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ConnectAiSettings from '../areas/connect-ai/ui/ConnectAiSettings';
 import { ConnectAiCard, ConnectAiLine } from '../areas/connect-ai/ui/ConnectAiPrompt';
-import { connectAiDismissalKey } from '../areas/connect-ai/ui/connectAi';
+import { connectAiDismissalKey, connectAiSeenKey } from '../areas/connect-ai/ui/connectAi';
 import SetupWizard from '../components/onboarding/SetupWizard';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
+import { useAuthStore } from '../stores/useAuthStore';
 import { pageIndex, searchPages } from '../config/pageIndex';
 import { HOW_TO_ARTICLES } from '../lib/helpCenterArticles';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -43,6 +44,8 @@ beforeEach(() => {
     makeChartAccount({ id: 'obe', name: 'Opening Balance Equity', type: 'equity', category: 'Equity' }),
   ] });
   localStorage.removeItem(connectAiDismissalKey('test-user', ws));
+  localStorage.removeItem(connectAiSeenKey('test-user', ws));
+  useAuthStore.setState({ userProfile: null });
 });
 
 afterEach(async () => {
@@ -93,16 +96,16 @@ describe('Connect your AI page and prompts', () => {
     assert.equal(copied, 'https://books.example/api/v1/agent/v1/mcp');
     assert.ok(events.every(event => Object.keys(event).join() === 'stage'), 'counts carry no book data');
 
-    // The fake app finished its sign-in: the next refresh sees the new connection.
+    // The fake app finished its sign-in: the next refresh sees the new connection; the server, not the browser, writes "finished".
     serverGrants = [grant()];
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     assert.ok(await screen.findByText('Fake Bookkeeping App'));
-    await waitFor(() => assert.ok(events.some(event => event.stage === 'finished')));
+    assert.equal(events.some(event => event.stage === 'finished'), false, 'the browser never marks itself finished');
 
     fireEvent.click(screen.getByRole('button', { name: /Stop access/ }));
     await waitFor(() => assert.equal(deleted, 'grant-fake'));
     assert.ok(await screen.findByText('No assistant is connected to these books yet.'));
-    assert.equal(events.filter(event => event.stage === 'finished').length >= 1, true);
+    assert.deepEqual(events, [{ stage: 'seen' }, { stage: 'started' }]);
   });
 
   test('someone who may not connect apps reads who can and gets no address or connect controls', async () => {
@@ -120,19 +123,23 @@ describe('Connect your AI page and prompts', () => {
     assert.equal(calls.some(url => url.includes('/connected-apps')), false, 'no owner-only list is requested');
   });
 
-  test('the line in Finish setting up and the Overview card disappear for good once dismissed', async () => {
+  test('the line in Finish setting up and the Overview card share one request, send seen once, and stay hidden once dismissed', async () => {
     let requests = 0;
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const events: string[] = [];
+    const preferences: Array<Record<string, unknown>> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (url.includes('/connect-ai/events')) return json({ status: 'success' });
+      if (url.includes('/connect-ai/events')) { events.push((JSON.parse(String(init?.body)) as { stage: string }).stage); return json({ status: 'success' }); }
       if (url.includes('/connected-apps')) { requests++; return json({ status: 'success', grants: [] }); }
+      if (url.includes('/commands/user.preferences')) { preferences.push(JSON.parse(String(init?.body)).input as Record<string, unknown>); return json({ status: 'success', data: { changed: [] } }); }
       return json({ status: 'success' });
     }) as typeof fetch;
 
     const first = render(<><ConnectAiLine /><ConnectAiCard /></>);
     assert.ok(await screen.findByRole('heading', { name: 'Let your own AI help with the books' }));
     assert.ok(screen.getByText('Use your own AI'));
-    assert.equal(requests >= 1, true);
+    assert.equal(requests, 1, 'the line and the card ask together once');
+    assert.deepEqual(events, ['seen'], 'seen is sent once for both');
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide this card' }));
     await waitFor(() => {
@@ -140,15 +147,40 @@ describe('Connect your AI page and prompts', () => {
       assert.equal(screen.queryByText('Use your own AI'), null);
     });
     assert.equal(localStorage.getItem(connectAiDismissalKey('test-user', ws)), 'dismissed');
+    await waitFor(() => assert.deepEqual(preferences, [{ connectAiDismissed: { workspaceId: ws, dismissed: true } }]));
     first.unmount();
 
+    const before = requests;
+    const seenBefore = events.length;
     render(<><ConnectAiLine /><ConnectAiCard /></>);
     await act(async () => { await Promise.resolve(); });
     assert.equal(screen.queryByText('Use your own AI'), null, 'a later visit does not bring it back');
     assert.equal(screen.queryByRole('heading', { name: 'Let your own AI help with the books' }), null);
+    assert.equal(requests, before, 'when dismissed, nothing is asked');
+    assert.equal(events.length, seenBefore, 'when dismissed, seen is not sent again');
   });
 
-  test('when an assistant is already connected, the prompts stay away', async () => {
+  test('a hidden suggestion stays hidden on another device and is read again for other books', async () => {
+    const second = { ...useAuthStore.getState().getCurrentWorkspace()!, id: 'second-workspace' };
+    const profile = { uid: 'test-user', connectAiDismissed: { [ws]: true } };
+    useAuthStore.setState({ userProfile: profile as never, workspaces: [...useAuthStore.getState().workspaces, second] });
+    let requests = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      if (String(input).includes('/connected-apps')) { requests++; return json({ status: 'success', grants: [] }); }
+      return json({ status: 'success' });
+    }) as typeof fetch;
+    const view = render(<><ConnectAiLine /><ConnectAiCard /></>);
+    await act(async () => { await Promise.resolve(); });
+    assert.equal(requests, 0, 'a phone sees the profile dismissal without asking');
+    assert.equal(screen.queryByRole('heading', { name: 'Let your own AI help with the books' }), null);
+
+    act(() => { useAuthStore.setState({ currentWorkspaceId: second.id }); });
+    assert.ok(await screen.findByRole('heading', { name: 'Let your own AI help with the books' }), 'the other books read their own answer');
+    assert.equal(requests, 1);
+    view.unmount();
+  });
+
+  test('when an assistant is already connected, the prompts stay away and the browser never sends finished', async () => {
     const events: string[] = [];
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -157,7 +189,20 @@ describe('Connect your AI page and prompts', () => {
       return json({ status: 'success' });
     }) as typeof fetch;
     render(<><ConnectAiLine /><ConnectAiCard /></>);
-    await waitFor(() => assert.ok(events.includes('finished')));
+    await waitFor(() => assert.equal(events.length, 1));
+    assert.equal(events.includes('finished'), false);
+    assert.equal(screen.queryByText('Use your own AI'), null);
+    assert.equal(screen.queryByRole('heading', { name: 'Let your own AI help with the books' }), null);
+  });
+
+  test('when the connected-apps request fails, nothing is shown even to a connected owner', async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      if (String(input).includes('/connected-apps')) return json({ status: 'error', message: 'down' }, 503);
+      if (String(input).includes('/connect-ai/events')) return json({ status: 'success' });
+      return json({ status: 'success' });
+    }) as typeof fetch;
+    render(<><ConnectAiLine /><ConnectAiCard /></>);
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     assert.equal(screen.queryByText('Use your own AI'), null);
     assert.equal(screen.queryByRole('heading', { name: 'Let your own AI help with the books' }), null);
   });

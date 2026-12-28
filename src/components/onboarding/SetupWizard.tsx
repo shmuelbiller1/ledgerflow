@@ -5,7 +5,7 @@ import { CheckCircle2, Copy } from 'lucide-react';
 import { copyWithFeedback } from '../../lib/clipboard';
 import { connectAppWords } from '../../locales/areas/connect-app';
 import { useArea } from '../../locales/useArea';
-import { defaultAssistantAddress, recordConnectAiStage } from '../../areas/connect-ai/ui/connectAi';
+import { defaultAssistantAddress, recordConnectAiSeen, recordConnectAiStage } from '../../areas/connect-ai/ui/connectAi';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -60,6 +60,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
   const connectT = useArea(connectAppWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const userId = useAuthStore(s => s.user?.uid ?? null);
   const role = useCurrentRole();
   const accounts = useLedgerStore(s => s.accounts);
   const [step, setStep] = useState(0);
@@ -84,8 +85,8 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
   const [assistantAddress, setAssistantAddress] = useState(defaultAssistantAddress);
 
   useEffect(() => {
-    if (step === 2 && workspace?.id) recordConnectAiStage(workspace.id, 'seen');
-  }, [step, workspace?.id]);
+    if (step === 2 && workspace?.id) recordConnectAiSeen(workspace.id, userId);
+  }, [step, workspace?.id, userId]);
 
   // as they were when this step opened: a retry after a half-saved step still holds the names that were typed
   const [existing, setExisting] = useState(() => ownDimensions(workspace?.dimensions));

@@ -193,3 +193,15 @@ test('#1223: the setup emails are asked for per book, and a change of language d
   assert.equal(userPreferencesInput.safeParse({ setupEmails: { workspaceId: 'ws-1', on: true, language: 'fr' } }).success, false);
   assert.equal(userPreferencesInput.safeParse({ setupEmails: { workspaceId: 'ws-1', on: true, language: 'en', since: '2020-01-01' } }).success, false, 'the server sets the day');
 });
+
+test('the Connect your AI reminder is hidden per book on the person’s own profile', async () => {
+  const db = new MemoryDb();
+  db.seed(`users/${owner.uid}`, { uid: owner.uid });
+  const hidden = () => db.read(`users/${owner.uid}`)!.connectAiDismissed as Record<string, boolean>;
+  assert.equal((await run({ connectAiDismissed: { workspaceId: 'ws-1', dismissed: true } }, db)).ok, true);
+  await run({ connectAiDismissed: { workspaceId: 'ws-2', dismissed: true } }, db);
+  assert.deepEqual(hidden(), { 'ws-1': true, 'ws-2': true });
+  await run({ connectAiDismissed: { workspaceId: 'ws-1', dismissed: false } }, db);
+  assert.deepEqual(hidden(), { 'ws-2': true }, 'showing it again touches only that book');
+  assert.equal(userPreferencesInput.safeParse({ connectAiDismissed: { workspaceId: 'ws-1', dismissed: 'yes' } }).success, false);
+});
