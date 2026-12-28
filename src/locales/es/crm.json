@@ -92,6 +92,7 @@
   "ownerField": "Responsable",
   "paid": "Pagada",
   "paidOf": "Pagado {paid} de {invoiced}",
+  "paidUnknown": "Abre la oportunidad para verlo",
   "rate": "Tipo",
   "rateFrom": "De moneda",
   "rateTo": "A moneda",

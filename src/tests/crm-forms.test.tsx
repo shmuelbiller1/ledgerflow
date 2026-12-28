@@ -4,12 +4,15 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CrmLeadForm from '../areas/crm/ui/CrmLeadForm';
+import CrmDealForm from '../areas/crm/ui/CrmDealForm';
+import DealPage from '../areas/crm/ui/DealPage';
+import RecordNotesReportView from '../components/reporting/RecordNotesReportView';
 import CrmForecastView from '../areas/crm/ui/CrmForecastView';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 
 const realFetch = globalThis.fetch;
-afterEach(() => { cleanup(); globalThis.fetch = realFetch; useLedgerStore.setState({ leads: [], truncatedCollections: {} } as never); });
+afterEach(() => { cleanup(); globalThis.fetch = realFetch; useLedgerStore.setState({ leads: [], deals: [], customers: [], truncatedCollections: {} } as never); });
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 test('a lead that arrives later fills its form; before that there is nothing to save over it', () => {
@@ -53,4 +56,62 @@ test('with more deals than the browser holds, the forecast shows the figures of 
   good = true;
   render(<CrmForecastView deals={[]} stages={[{ id: 'new' }]} workspace={{ id: 'component-workspace' }} />);
   await waitFor(() => assert.match(document.body.textContent!, /7,000,000/));
+});
+
+test('a new deal starts in the currency of its customer; an amount already typed keeps its number; a choice of the person stays', () => {
+  setComponentWorkspace('owner', 'USD');
+  useLedgerStore.setState({ customers: [{ id: 'c1', name: 'Gulf Trading', currency: 'KWD' }, { id: 'c2', name: 'Tokyo Works', currency: 'JPY' }] } as never);
+  render(<CrmDealForm onDone={() => {}} canWrite />);
+  const box = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
+  const choose = (name: string, value: string) => fireEvent.change(box(name), { target: { value } });
+  assert.equal(box('Currency').value, 'USD');
+  choose('Customer', 'c1');
+  assert.equal(box('Currency').value, 'KWD');
+  assert.match(document.body.textContent!, /Gulf Trading/);
+  choose('Expected amount', '1250.5');
+  choose('Customer', 'c2');
+  assert.equal(box('Currency').value, 'JPY');
+  choose('Customer', 'c1');
+  assert.equal(box('Expected amount').value, '1250.500');
+  choose('Currency', 'EUR');
+  choose('Customer', 'c2');
+  assert.equal(box('Currency').value, 'EUR');
+  assert.equal(box('Expected amount').value, '1250.50');
+});
+
+const dealRow = (id: string, more = {}) => ({ id, workspaceId: 'component-workspace', uid: 'test-user', title: `Deal ${id}`, expectedAmountCents: 100, currency: 'USD', expectedCloseDate: '2027-01-31', stage: 'new', ownerUid: 'test-user', labels: {}, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', ...more });
+
+test('the deal page moves the stage first, with the copy it opened, and sends nothing more when that is refused', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const sent: Array<{ name: string; body: { input: { opened?: { stage?: string } } } }> = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (!url.includes('/commands/')) return answer({ status: 'success', deal: dealRow('a'), estimates: [], invoices: [] });
+    sent.push({ name: url.split('/commands/')[1], body: JSON.parse(String(init?.body)) });
+    return answer({ status: 'error', code: 'CONFLICT', message: 'Somebody changed this' }, 409);
+  }) as typeof fetch;
+  render(<DealPage dealId="a" onBack={() => {}} canWrite />);
+  await waitFor(() => assert.equal((screen.getByLabelText('Title') as HTMLInputElement).value, 'Deal a'));
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed' } });
+  fireEvent.change(screen.getByLabelText('Stage'), { target: { value: 'qualified' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => assert.match(document.body.textContent!, /Somebody changed this/));
+  assert.deepEqual(sent.map(call => call.name), ['crm.dealstage']);
+  assert.equal(sent[0].body.input.opened?.stage, 'new');
+  assert.equal((screen.getByLabelText('Title') as HTMLInputElement).value, 'Renamed');
+});
+
+test('the notes report lists the notes of leads and deals', () => {
+  setComponentWorkspace('owner', 'USD');
+  const metadata = (id: string, body: string, entityType: string) => ({ recordNotes: [{ id: `n-${id}`, workspaceId: 'component-workspace', entityType, entityId: id, body, authorName: 'Dana', authorUid: 'u1', createdAt: '2026-12-01T00:00:00.000Z' }] });
+  useLedgerStore.setState({
+    leads: [{ id: 'l1', workspaceId: 'component-workspace', name: 'Dana Levi', metadata: metadata('l1', 'Call Friday', 'lead') }],
+    deals: [dealRow('a', { metadata: metadata('a', 'Wants blue tiles', 'deal') })],
+  } as never);
+  render(<RecordNotesReportView />);
+  assert.ok(screen.getByRole('option', { name: 'Leads (1)' }));
+  assert.ok(screen.getByRole('option', { name: 'Deals (1)' }));
+  fireEvent.change(screen.getByLabelText('Record kind'), { target: { value: 'deal' } });
+  assert.match(document.body.textContent!, /Wants blue tiles/);
+  assert.ok(screen.getByRole('option', { name: 'Deal a' }));
 });

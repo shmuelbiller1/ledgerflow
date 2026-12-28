@@ -18,7 +18,7 @@ import { LoadingState } from '../../../components/ui/LoadingState';
 import { RowTable } from '../../../components/ui/RowTable';
 import { companyScopeFor, visibleDeals } from '../domain/companyScope';
 import { isClosedStage, type CrmStage, type Deal, type Lead } from '../model';
-import { companyOf, expectedText, paidReading, stageTitle, stagesWithClosed } from './crmUi';
+import { companyOf, expectedText, paidInList, type paidReading, stageTitle, stagesWithClosed } from './crmUi';
 import DealPage from './DealPage';
 import CrmLeadForm from './CrmLeadForm';
 import CrmDealForm from './CrmDealForm';
@@ -49,6 +49,7 @@ export default function CrmView() {
   const invoices = useLedgerStore(s => s.invoices);
   const estimates = useLedgerStore(s => s.estimates);
   const nodes = useLedgerStore(s => s.dimensionNodes);
+  const cut = useLedgerStore(s => s.truncatedCollections.invoices === true || s.truncatedCollections.estimates === true);
   const { loading } = useLedgerCollections('leads', 'deals', 'customers', 'estimates', 'invoices');
   const focus = useUIStore(s => s.focusRecord);
   const openRecord = useUIStore(s => s.openRecord);
@@ -89,7 +90,7 @@ export default function CrmView() {
   const applyStage = async (deal: Deal, stage: string, lostReasonText?: string) => {
     if (!canWrite) return;
     try {
-      await runNamedCommand('crm.dealstage', { dealId: deal.id, stage, ...(lostReasonText ? { lostReason: lostReasonText } : {}) }, { workspaceId });
+      await runNamedCommand('crm.dealstage', { dealId: deal.id, stage, opened: deal, ...(lostReasonText ? { lostReason: lostReasonText } : {}) }, { workspaceId });
       setLive(t('movedTo', { title: deal.title, stage: stageTitle({ id: stage }, t as never) }));
     } catch (error) { toast.error(error instanceof Error ? error.message : String(error)); }
   };
@@ -118,7 +119,7 @@ export default function CrmView() {
     if (dragged && dragged.stage !== stageId) void moveDeal(dragged, stageId);
   };
 
-  if (panel?.kind === 'deal') return <DealPage dealId={panel.id} onBack={back} canWrite={canWrite} />;
+  if (panel?.kind === 'deal') return <DealPage key={panel.id} dealId={panel.id} onBack={back} canWrite={canWrite} />;
   if (panel?.kind === 'newLead') return <CrmLeadForm onDone={back} onMakeDeal={lead => setPanel({ kind: 'newDeal', lead })} canWrite={canWrite} />;
   if (panel?.kind === 'lead') return <CrmLeadForm leadId={panel.id} onDone={back} onMakeDeal={lead => setPanel({ kind: 'newDeal', lead })} canWrite={canWrite} />;
   if (panel?.kind === 'newDeal') return <CrmDealForm leadId={panel.lead?.id ?? panel.leadId} lead={panel.lead} onDone={back} canWrite={canWrite} />;
@@ -205,7 +206,7 @@ export default function CrmView() {
             </div>
           </div>
         )}
-        {tab === 'list' && !loading && <CrmList scoped={scoped} leads={leads} customers={customers} workspace={workspace} stages={stages} invoices={invoices} estimates={estimates} nodes={nodes} people={people} onOpenDeal={openDeal} onOpenLead={openLead} />}
+        {tab === 'list' && !loading && <CrmList scoped={scoped} leads={leads} customers={customers} workspace={workspace} stages={stages} invoices={invoices} estimates={estimates} cut={cut} nodes={nodes} people={people} onOpenDeal={openDeal} onOpenLead={openLead} />}
         {tab === 'today' && <CrmToday workspaceId={workspaceId} deals={scoped} leads={leads} canWrite={canWrite} onOpenDeal={openDeal} onOpenLead={openLead} />}
         {tab === 'forecast' && <CrmForecastView deals={scoped} stages={stages} workspace={workspace} />}
       </div>
@@ -231,11 +232,13 @@ export default function CrmView() {
 function CrmList(props: {
   scoped: Deal[]; leads: Lead[]; customers: Array<{ id: string; name: string }>; workspace: Record<string, unknown> | undefined; stages: CrmStage[];
   invoices: Parameters<typeof paidReading>[1]; estimates: Parameters<typeof paidReading>[2]; nodes: Array<{ id: string; dimensionId: string; description?: string }>;
+  /** the browser holds only a part of the invoices or estimates */
+  cut: boolean;
   people: CrmPerson[];
   onOpenDeal: (id: string) => void; onOpenLead: (id: string) => void;
 }) {
   const t = useArea(crmWords);
-  const { scoped, leads, customers, workspace, stages, invoices, estimates, nodes, people, onOpenDeal, onOpenLead } = props;
+  const { scoped, leads, customers, workspace, stages, invoices, estimates, cut, nodes, people, onOpenDeal, onOpenLead } = props;
   const [kind, setKind] = useState<'deals' | 'leads'>('deals');
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState('');
@@ -276,7 +279,7 @@ function CrmList(props: {
                 deal,
                 party: customers.find(customer => customer.id === deal.customerId)?.name || lead?.name || '',
                 stage: stageTitle(stages.find(stage => stage.id === deal.stage) || { id: deal.stage }, t as never),
-                paid: paidReading(deal, invoices, estimates).paid,
+                paid: paidInList(deal, invoices, estimates, cut),
               };
             })}
             rowKey={row => row.deal.id}
@@ -296,7 +299,7 @@ function CrmList(props: {
               { header: t('closeDate'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => formatDate(row.deal.expectedCloseDate) },
               { header: t('owner'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => <bdi>{personLabel(people, row.deal.ownerUid)}</bdi> },
               { header: t('won'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => row.deal.stage === 'won' ? t('won') : '' },
-              { header: t('paid'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => row.paid ? t('paid') : t('notPaid') },
+              { header: t('paid'), headClassName: 'p-2 text-start font-semibold', className: 'p-2', cell: row => t(row.paid) },
             ]}
           />
         </div>

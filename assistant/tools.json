@@ -3866,7 +3866,7 @@
     },
     {
       "name": "propose_crm_dealstage",
-      "description": "Propose crm.dealstage for review; never apply it to the live books. Move a deal to an open stage, won or lost; do not use this command to make an invoice or record a payment.\nExample input: {\"dealId\":\"deal_123\",\"stage\":\"won\"}\nINVALID_INPUT: The stage is not open, won or lost, or lost has no reason. Choose an open stage or won, or give a reason for lost.\nNOT_FOUND: The deal is missing, in another workspace, or hidden by the company scope. Reload the deals and choose one you may see.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to move the deal.",
+      "description": "Propose crm.dealstage for review; never apply it to the live books. Move a deal to an open stage, won or lost; do not use this command to make an invoice or record a payment.\nExample input: {\"dealId\":\"deal_123\",\"stage\":\"won\"}\nINVALID_INPUT: The stage is not open, won or lost, or lost has no reason. Choose an open stage or won, or give a reason for lost.\nCONFLICT: Somebody saved one of these fields after `opened` was read, and this save would put it back. Read the record again and send the change on top of it.\nNOT_FOUND: The deal is missing, in another workspace, or hidden by the company scope. Reload the deals and choose one you may see.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to move the deal.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -3883,6 +3883,13 @@
           "lostReason": {
             "type": "string",
             "maxLength": 500
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [

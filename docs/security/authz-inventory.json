@@ -11767,7 +11767,7 @@
       "kind": "command",
       "operation": "crm.dealcreate",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "dae35de7ccf258ba0ef59362226080e98a6c622103fc3fbd43a2e4c90c2dedc1",
+      "fingerprint": "6383c8bce26c596d6ad007a0c2ec5a9f63c10397180f7ecc7663b2b56d24d65d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11794,7 +11794,7 @@
       "kind": "command",
       "operation": "crm.dealremove",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "dae35de7ccf258ba0ef59362226080e98a6c622103fc3fbd43a2e4c90c2dedc1",
+      "fingerprint": "6383c8bce26c596d6ad007a0c2ec5a9f63c10397180f7ecc7663b2b56d24d65d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11821,7 +11821,7 @@
       "kind": "command",
       "operation": "crm.dealstage",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "dae35de7ccf258ba0ef59362226080e98a6c622103fc3fbd43a2e4c90c2dedc1",
+      "fingerprint": "6383c8bce26c596d6ad007a0c2ec5a9f63c10397180f7ecc7663b2b56d24d65d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11848,7 +11848,7 @@
       "kind": "command",
       "operation": "crm.dealupdate",
       "source": "src/areas/crm/commands/deals.ts",
-      "fingerprint": "dae35de7ccf258ba0ef59362226080e98a6c622103fc3fbd43a2e4c90c2dedc1",
+      "fingerprint": "6383c8bce26c596d6ad007a0c2ec5a9f63c10397180f7ecc7663b2b56d24d65d",
       "policy": "command-workspace",
       "details": {
         "roles": [

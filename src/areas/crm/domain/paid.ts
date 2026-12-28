@@ -73,3 +73,14 @@ export function paidReading(
   const buckets = Object.values(byCurrency);
   return { paid: !stillToBill && buckets.length > 0 && buckets.every(bucket => bucket.invoicedCents > 0 && bucket.paidCents >= bucket.invoicedCents), byCurrency };
 }
+
+/**
+ * The same for a row of the deal list. When the browser holds only a part of the invoices or estimates, a linked deal may
+ * have an unpaid one that is not here, so it is neither called paid nor not paid; the deal page asks the server.
+ */
+export function paidInList(
+  deal: Parameters<typeof paidReading>[0], invoices: PaidInvoiceLike[], estimateRows: Parameters<typeof paidReading>[2], cut: boolean,
+): 'paid' | 'notPaid' | 'paidUnknown' {
+  if (cut && ((deal.invoiceIds ?? []).length > 0 || (deal.estimateIds ?? []).length > 0)) return 'paidUnknown';
+  return paidReading(deal, invoices, estimateRows).paid ? 'paid' : 'notPaid';
+}

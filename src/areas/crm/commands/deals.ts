@@ -3,7 +3,7 @@
  * A deal is expected money only: no command here posts an entry, makes an invoice or changes a customer.
  */
 import type { CommandContext, CommandDefinition } from '../../../server/commands/types';
-import { refuseIfChangedSinceOpened } from '../../../server/services/documentChangedMeanwhile';
+import { CHANGED_SINCE_OPENED, refuseIfChangedSinceOpened } from '../../../server/services/documentChangedMeanwhile';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../../lib/bookCurrency';
 import { formatMoney } from '../../../lib/moneyFormat';
 import { nonnegativeSafeInteger, optionalDict, recordId, trimmedText, z } from '../../../lib/validation';
@@ -43,7 +43,7 @@ const dealUpdateData = {
   metadata: optionalDict,
 };
 export const crmDealUpdateInput = z.object({ id: recordId, data: z.object(dealUpdateData).strict(), opened: optionalDict }).strict();
-export const crmDealStageInput = z.object({ dealId: recordId, stage: z.string().trim().min(1).max(40), lostReason: z.string().trim().max(500).optional() }).strict();
+export const crmDealStageInput = z.object({ dealId: recordId, stage: z.string().trim().min(1).max(40), lostReason: z.string().trim().max(500).optional(), opened: optionalDict }).strict();
 export const crmDealRemoveInput = z.object({ dealId: recordId }).strict();
 
 export type DealResult = { deal: Deal };
@@ -190,6 +190,7 @@ export const crmDealStageCommand: CommandDefinition<typeof crmDealStageInput, De
     if (!stageAllowed(input.stage, stages)) refuse(`"${input.stage}" is not an open stage of this workspace.`, 400, 'INVALID_INPUT');
     const lostReason = optionalText(input.lostReason);
     if (input.stage === 'lost' && !lostReason) refuse('Say why the deal was lost.', 400, 'INVALID_INPUT');
+    refuseIfChangedSinceOpened(input.opened, current as unknown as Record<string, unknown>, { stage: input.stage, ...(lostReason ? { lostReason } : {}) });
     const now = new Date().toISOString();
     const patch: Record<string, unknown> = { stage: input.stage, updatedAt: now };
     if (isClosedStage(input.stage)) {
@@ -220,6 +221,7 @@ export const crmDealStageCommand: CommandDefinition<typeof crmDealStageInput, De
     example: { dealId: 'deal_123', stage: 'won' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The stage is not open, won or lost, or lost has no reason.', next: 'Choose an open stage or won, or give a reason for lost.' },
+      CHANGED_SINCE_OPENED,
       { code: 'NOT_FOUND', when: 'The deal is missing, in another workspace, or hidden by the company scope.', next: 'Reload the deals and choose one you may see.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to move the deal.' },
     ],

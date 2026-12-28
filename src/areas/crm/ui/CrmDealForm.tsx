@@ -10,6 +10,10 @@ import { useArea } from '../../../locales/useArea';
 import { worldAxisId } from '../domain/companyScope';
 import { MoneyInput } from '../../../components/ui/MoneyInput';
 import { monthOffset, stageTitle, stagesWithClosed } from './crmUi';
+import CurrencyDefaultNote from '../../../components/common/CurrencyDefaultNote';
+import { useStartingCurrency } from '../../../hooks/useStartingCurrency';
+import { linesInCurrency } from '../../../lib/documentCurrencyChange';
+import { documentCurrencies } from '../../../lib/exchangeRates';
 import type { Lead } from '../model';
 
 /** Add a deal: customer or lead, amount and currency, close date, owner, stage and the company label. */
@@ -33,6 +37,19 @@ export default function CrmDealForm({ leadId, lead: handedLead, onDone, canWrite
     amountCents: 0, currency, expectedCloseDate: `${monthOffset(1)}-28`, stage: stages[0]?.id || 'new', ownerUid: uid,
     labels: {} as Record<string, string>,
   });
+  const customer = customers.find(entry => entry.id === form.customerId);
+  // the usual default: the customer's currency, then a label's, then the person's own, then the company's
+  const starting = useStartingCurrency({
+    isOpen: true, isNew: true, party: customer, lines: [{ dimensions: form.labels }], home: currency, current: form.currency,
+    untouched: form.amountCents === 0,
+    onChange: (code, _rate, kept) => {
+      const keep = {};
+      const [amount] = linesInCurrency([{ id: 'deal', amountCents: form.amountCents }], { from: form.currency, to: code, kept, keep });
+      setForm(f => ({ ...f, currency: code, amountCents: amount.amountCents }));
+      return keep;
+    },
+  });
+  const currencies = documentCurrencies(currency, form.currency, customers);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const saves = useRef(new Map<string, string>());
@@ -72,7 +89,15 @@ export default function CrmDealForm({ leadId, lead: handedLead, onDone, canWrite
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 grid gap-3 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)] md:col-span-2">{t('titleField')}<input className="input-field text-sm" maxLength={200} value={form.title} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, title: event.target.value }))} /></label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('amount')}<MoneyInput value={form.amountCents} currency={form.currency} disabled={!canWrite} onChange={amountCents => setForm(f => ({ ...f, amountCents }))} className="input-field text-sm" /></label>
-          <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('currency')}<input className="input-field text-sm" maxLength={3} value={form.currency} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, currency: event.target.value.toUpperCase() }))} /></label>
+          <div className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('currency')}
+              <select className="input-field text-sm" value={form.currency} disabled={!canWrite} onChange={event => starting.pick(event.target.value)}>
+                {currencies.map(code => <option key={code} value={code}>{code}</option>)}
+              </select>
+            </label>
+            {canWrite && <CurrencyDefaultNote current={form.currency} home={currency} start={starting.start} labels={starting.labels}
+              party={customer ? { id: customer.id, name: customer.name, collection: 'customers' } : null} />}
+          </div>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('closeDate')}<input className="input-field text-sm" type="date" value={form.expectedCloseDate} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, expectedCloseDate: event.target.value }))} /></label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('stageField')}
             <select className="input-field text-sm" value={form.stage} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, stage: event.target.value }))}>
@@ -86,7 +111,11 @@ export default function CrmDealForm({ leadId, lead: handedLead, onDone, canWrite
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('customer')}
-            <select className="input-field text-sm" value={form.customerId} disabled={!canWrite} onChange={event => setForm(f => ({ ...f, customerId: event.target.value }))}>
+            <select className="input-field text-sm" value={form.customerId} disabled={!canWrite} onChange={event => {
+              const id = event.target.value;
+              setForm(f => ({ ...f, customerId: id }));
+              starting.partyChanged(customers.find(entry => entry.id === id));
+            }}>
               <option value="">{t('selectCustomer')}</option>
               {customers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
             </select>

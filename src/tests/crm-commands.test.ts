@@ -553,3 +553,14 @@ test('a draft step of an assistant kept to one company touches only the deals of
   assert.doesNotThrow(() => leadScopeOrMissing({ db: db as never }, workspace));
   ok(await run(db, crmDealUpdateCommand, { id: other, data: { title: 'A person may' } }), 'a person');
 });
+
+test('a stage move that would put back a colleague\'s newer one is refused; without `opened`, or with the newest copy, it goes on', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const id = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Office refit', expectedAmountCents: 1000, expectedCloseDate: '2027-01-10', stage: 'new', labels: {} } }), 'create deal').deal.id;
+  const opened = { ...db.read(`deals/${id}`), updatedAt: '2026-01-01T00:00:00.000Z' };
+  ok(await run(db, crmDealStageCommand, { dealId: id, stage: 'won' }), 'a colleague wins it');
+  refused(await run(db, crmDealStageCommand, { dealId: id, stage: 'qualified', opened }), 409, 'CONFLICT', 'the older screen does not reopen it');
+  assert.equal((db.read(`deals/${id}`) as Row).stage, 'won');
+  ok(await run(db, crmDealStageCommand, { dealId: id, stage: 'qualified', opened: db.read(`deals/${id}`) as Row }), 'from the newest copy');
+});

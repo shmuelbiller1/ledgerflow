@@ -92,6 +92,7 @@
   "ownerField": "אחראי",
   "paid": "שולם",
   "paidOf": "שולם {paid} מתוך {invoiced}",
+  "paidUnknown": "פותחים את העסקה כדי לראות",
   "rate": "שער",
   "rateFrom": "ממטבע",
   "rateTo": "למטבע",

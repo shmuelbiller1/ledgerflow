@@ -96,17 +96,22 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     setBusy('save');
     try {
       const labels = Object.fromEntries(Object.entries(form.labels).filter(([, value]) => Boolean(value)));
+      const changed = changedFields(form, deal);
+      // the stage goes first: when a colleague moved the deal meanwhile, that is refused and nothing at all is saved
+      if (changed.includes('stage') || changed.includes('lostReason')) {
+        await runNamedCommand('crm.dealstage', { dealId: deal.id, stage: form.stage, opened: opened ?? deal, ...(form.stage === 'lost' ? { lostReason: form.lostReason.trim() } : {}) }, { workspaceId });
+      }
       // `opened` carries the copy the screen showed, so a colleague's newer change is not put back unseen.
       await runNamedCommand('crm.dealupdate', { id: deal.id, opened: opened ?? deal, data: {
         title, expectedAmountCents: cents, expectedCloseDate: form.closeDate, ownerUid: form.ownerUid,
         leadId: form.leadId || null, customerId: form.customerId || null, labels,
       } }, { workspaceId });
-      if (form.stage !== deal.stage || (form.stage === 'lost' && (form.lostReason.trim() || '') !== (deal.lostReason || ''))) {
-        await runNamedCommand('crm.dealstage', { dealId: deal.id, stage: form.stage, ...(form.stage === 'lost' ? { lostReason: form.lostReason.trim() } : {}) }, { workspaceId });
-      }
       toast.success(t('dealSaved'));
       await load();
-    } catch (error) { setProblem(error instanceof Error ? error.message : String(error)); toast.error(error instanceof Error ? error.message : String(error)); } finally { setBusy(''); }
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error)); toast.error(error instanceof Error ? error.message : String(error));
+      await load(); // show what is saved now; what was typed stays (followDeal)
+    } finally { setBusy(''); }
   };
 
   const makeDocument = async (kind: 'estimate' | 'invoice') => {

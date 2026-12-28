@@ -16,6 +16,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { NOTE_COLLECTIONS, noteCountsByType, notePreview, recordNotesFromMetadata, searchRecordNotes, type NoteableType, type NoteCollection, type RecordNote } from '../../lib/recordNotes';
 import RecordNotesPanel from '../common/RecordNotesPanel';
+import { companyScopeFor, visibleDeals } from '../../areas/crm/domain/companyScope';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
@@ -36,11 +37,11 @@ const TYPE_LABELS: Record<NoteableType, string> = {
 };
 
 type LoadedRecord = {
-  id: string; name?: string; number?: string; description?: string;
+  id: string; name?: string; title?: string; number?: string; description?: string;
   metadata?: Record<string, unknown>; workspaceId?: string;
 };
 
-const recordName = (r: LoadedRecord) => String(r.name || r.number || r.description || r.id);
+const recordName = (r: LoadedRecord) => String(r.name || r.title || r.number || r.description || r.id);
 
 export default function RecordNotesReportView() {
   const reportText = useReportText();
@@ -48,7 +49,7 @@ export default function RecordNotesReportView() {
   const canEdit = useCurrentRole() !== 'viewer';
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const failed = useDataNeedsStore(s => s.failed);
-  const { loading } = useLedgerCollections('customers', 'vendors', 'inventory', 'invoices', 'bills', 'estimates', 'projects');
+  const { loading } = useLedgerCollections('customers', 'vendors', 'inventory', 'invoices', 'bills', 'estimates', 'projects', 'leads', 'deals');
   const customers = useLedgerStore(s => s.customers) as LoadedRecord[];
   const vendors = useLedgerStore(s => s.vendors) as LoadedRecord[];
   const items = useLedgerStore(s => s.inventory) as LoadedRecord[];
@@ -57,6 +58,10 @@ export default function RecordNotesReportView() {
   const estimates = useLedgerStore(s => s.estimates) as LoadedRecord[];
   const transactions = useLedgerStore(s => s.transactions) as LoadedRecord[];
   const projects = useLedgerStore(s => s.projects) as LoadedRecord[];
+  const leads = useLedgerStore(s => s.leads) as LoadedRecord[];
+  const allDeals = useLedgerStore(s => s.deals);
+  const workspace = useAuthStore(s => s.getCurrentWorkspace()) as unknown as Record<string, unknown> | undefined;
+  const deals = useMemo(() => visibleDeals(allDeals, companyScopeFor(workspace, 'person')) as LoadedRecord[], [allDeals, workspace]);
   const [query, setQuery] = useState('');
   const [type, setType] = useKeptState<NoteableType>('report.record-notes.type', 'customer');
   const [selectedId, setSelectedId] = useState('');
@@ -66,6 +71,7 @@ export default function RecordNotesReportView() {
     const lists: Array<[NoteableType, LoadedRecord[]]> = [
       ['customer', customers], ['vendor', vendors], ['item', items], ['invoice', invoices],
       ['bill', bills], ['estimate', estimates], ['transaction', transactions], ['project', projects],
+      ['lead', leads], ['deal', deals],
     ];
     for (const [entityType, records] of lists) {
       for (const record of records || []) {
@@ -77,7 +83,7 @@ export default function RecordNotesReportView() {
       }
     }
     return rows;
-  }, [workspaceId, customers, vendors, items, invoices, bills, estimates, transactions, projects]);
+  }, [workspaceId, customers, vendors, items, invoices, bills, estimates, transactions, projects, leads, deals]);
 
   const allNotes = useMemo(() => {
     const notes: RecordNote[] = [];

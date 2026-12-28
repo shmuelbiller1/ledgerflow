@@ -92,6 +92,7 @@
   "ownerField": "Owner",
   "paid": "Paid",
   "paidOf": "Paid {paid} of {invoiced}",
+  "paidUnknown": "Open the deal to see",
   "rate": "Rate",
   "rateFrom": "From currency",
   "rateTo": "To currency",

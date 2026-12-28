@@ -3,6 +3,7 @@ import { runCommand } from '../../../lib/runCommand';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { formatMoney } from '../../../lib/moneyFormat';
 import { RowTable } from '../../../components/ui/RowTable';
+import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { downloadCsv } from '../../../lib/csvExport';
 import { crmWords } from '../../../locales/areas/crm';
 import { useArea } from '../../../locales/useArea';
@@ -25,6 +26,7 @@ export default function CrmForecastView({ deals, stages, workspace }: { deals: D
   const [rate, setRate] = useState('');
 
   // the browser holds at most a part of a long list; then the server, which reads all deals, works the figures out
+  useLedgerCollections('deals');
   const cut = useLedgerStore(s => s.truncatedCollections.deals === true);
   const workspaceId = String(workspace?.id || '');
   const target3 = /^[A-Z]{3}$/.test(targetCurrency) ? targetCurrency : '';

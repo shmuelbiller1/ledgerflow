@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { companyScopeFor, visibleDeals, worldAxisId } from '../areas/crm/domain/companyScope';
 import { forecastRows, statedRate } from '../areas/crm/domain/forecast';
 import { labelsProblem, leadDuplicateWarnings, normalizeDigits, normalizeEmail, stagesProblem } from '../areas/crm/domain/rules';
-import { paidReading } from '../areas/crm/ui/crmUi';
+import { paidInList, paidReading } from '../areas/crm/ui/crmUi';
 import type { Deal } from '../areas/crm/model';
 
 const deal = (fields: Partial<Deal>): Deal => ({
@@ -193,4 +193,13 @@ test('the deal form follows a deal that changes while somebody types, and never 
   const clash = followDeal(after.form, after.opened, colleague);
   assert.deepEqual(changedSinceOpened(clash.opened as never, colleague as never, written), ['expectedAmountCents'], 'a newer amount is not written over');
   assert.deepEqual(followDeal(dealFormOf(later), later, colleague), { form: dealFormOf(colleague), opened: colleague });
+});
+
+test('the deal list does not call a deal paid, or not paid, from only a part of the invoices', () => {
+  const invoices = [{ id: 'inv1', status: 'paid', currency: 'KWD', amountCents: 1500, amountPaidCents: 1500 }];
+  const deal = { invoiceIds: ['inv1', 'inv-not-here'] };
+  assert.equal(paidInList(deal, invoices, [], true), 'paidUnknown');
+  assert.equal(paidInList({ estimateIds: ['e1'] }, invoices, [], true), 'paidUnknown');
+  assert.equal(paidInList({}, invoices, [], true), 'notPaid', 'nothing was made from this deal');
+  assert.equal(paidInList({ invoiceIds: ['inv1'] }, invoices, [], false), 'paid');
 });

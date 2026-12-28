@@ -41,7 +41,7 @@ export function companyOf(deal: Pick<Deal, 'labels'>, workspace: Record<string, 
   return labelName(axis, deal.labels?.[axis], nodes);
 }
 
-export { paidReading, paidSummary, isLivePaidInvoice, type PaidReading } from '../domain/paid';
+export { paidInList, paidReading, paidSummary, isLivePaidInvoice, type PaidReading } from '../domain/paid';
 
 export function monthOffset(offset: number): string {
   const [year, month] = getLocalDateISO().split('-').map(Number);

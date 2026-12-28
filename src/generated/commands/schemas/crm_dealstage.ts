@@ -6,7 +6,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "dealId": COMMAND_SCHEMA_PARTS.part112,
     "stage": COMMAND_SCHEMA_PARTS.part103,
-    "lostReason": COMMAND_SCHEMA_PARTS.part68
+    "lostReason": COMMAND_SCHEMA_PARTS.part68,
+    "opened": COMMAND_SCHEMA_PARTS.part169
   },
   "required": [
     "dealId",
