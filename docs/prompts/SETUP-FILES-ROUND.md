@@ -6,7 +6,7 @@ every bill, report and question depends on it, and in it the **labels** come fir
 | Order | Part | Who |
 |---|---|---|
 | 1 | Company setup by an AI | AI #21, after the first page (#2047) and before the email inbox |
-| 2 | Handing in files | AI #3, after the old chats (#2048) and the Flo panel (#2050) |
+| 2 | Handing in files | AI #3, after the old chats (#2048), the Flo panel (#2050) and the menu and CRM (`MENU-CRM.md`) |
 | 3 | The daily round | whoever is free first, after 2 |
 | 4 | The test month | AI #1 checks it |
 
