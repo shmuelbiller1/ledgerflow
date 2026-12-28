@@ -411,4 +411,4 @@ These are built with the default shown. Say so if you want one changed. The full
 ## SF-47 stored-file check (AI #21)
 
 - The byte checks run on uploaded files (`data:` addresses). A stored `https://` link cannot be read without fetching it, so a link named `.pdf` is kept by its name and declared type; say if you want links refused or fetched.
-- Pictures are checked for a sound start, a complete end and no extra bytes behind them. They are not saved again as a new picture, because the server has no image encoder; say if you want one added.
+- Pictures are checked for a sound start, a complete end and no extra bytes behind them, except the small tails that Samsung (`SEFT`) and Pixel (`ftyp`) phones add. They are not saved again as a new picture, because the server has no image encoder; say if you want one added.

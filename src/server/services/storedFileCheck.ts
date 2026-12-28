@@ -25,14 +25,9 @@
  * calls `assertStorableUpload` here. This is a content check, not a virus scanner.
  */
 
-import zlib from 'node:zlib';
+import { assertPdfEnd, assertPdfSafe, hasZipEndRecordInTail, StoredFileRefused } from '../../areas/platform/server/storedFilePdf';
 
-export class StoredFileRefused extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'StoredFileRefused';
-  }
-}
+export { StoredFileRefused } from '../../areas/platform/server/storedFilePdf';
 
 const DATA_URL = /^data:([a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*)((?:;[a-z0-9=.+-]+)*);base64,([A-Za-z0-9+/=\s]*)$/i;
 
@@ -55,11 +50,15 @@ const DISK_IMAGE_EXTENSIONS = new Set(['iso', 'img', 'vhd', 'vhdx', 'vdi', 'dmg'
 /** Archives that cannot be looked into, so they are refused outright. */
 const UNREADABLE_ARCHIVE_EXTENSIONS = new Set(['7z', 'rar']);
 
+/** Macro-enabled Office files: refused by name and inside a ZIP. */
+const MACRO_EXTENSIONS = new Set(['xlsm', 'docm', 'pptm']);
+
 /** Extensions inside a ZIP that make the whole archive unsafe. */
 const UNSAFE_ZIP_EXTENSIONS = new Set([
   ...[...EXECUTABLE_EXTENSIONS].filter(ext => ext !== 'xml'), // Office and ODF packages are made of XML parts
   ...DISK_IMAGE_EXTENSIONS,
   ...UNREADABLE_ARCHIVE_EXTENSIONS,
+  ...MACRO_EXTENSIONS,
   'zip', 'zipx', 'tar', 'gz', 'tgz', 'bz2', 'xz', 'cab', 'lzh', 'arj', 'z', 'lz', 'lzma', 'zst', 'pkg',
 ]);
 
@@ -122,6 +121,9 @@ export function assertStorableName(name: string): void {
   }
   if (DISK_IMAGE_EXTENSIONS.has(ext)) {
     throw new StoredFileRefused(`Disk images (.${ext}) cannot be kept, because they can hold a hidden program. Save the invoice as a PDF or an image instead.`);
+  }
+  if (MACRO_EXTENSIONS.has(ext)) {
+    throw new StoredFileRefused(`Macro-enabled Office files (.${ext}) cannot be kept, because their macros can run a program. Save the file without macros as .xlsx, .docx or .pptx instead.`);
   }
   if (UNREADABLE_ARCHIVE_EXTENSIONS.has(ext)) {
     throw new StoredFileRefused(`Archives in .${ext} format cannot be kept, because their contents cannot be checked. Send the files inside as a PDF or an image instead.`);
@@ -342,6 +344,10 @@ function readZipEntries(b: Buffer): ZipEntry[] {
     const localNameLength = b.readUInt16LE(localOffset + 26);
     const localExtraLength = b.readUInt16LE(localOffset + 28);
     if (localOffset + 30 + localNameLength + localExtraLength > b.length) throw new ZipProblem('unreadable');
+    const localFlags = b.readUInt16LE(localOffset + 6);
+    const rawLocalName = b.subarray(localOffset + 30, localOffset + 30 + localNameLength);
+    const localName = (localFlags & 0x0800) !== 0 ? rawLocalName.toString('utf8') : rawLocalName.toString('latin1');
+    if (localName !== name) throw new ZipProblem('unreadable');
     entries.push({ name, flags, directory: name.endsWith('/') || name.endsWith('\\') });
     pos = next;
   }
@@ -357,6 +363,9 @@ function assertZipListSafe(entries: ZipEntry[]): void {
     }
     if (entry.directory) continue;
     const base = name.split('/').pop() ?? name;
+    if (base.toLowerCase() === 'vbaproject.bin') {
+      throw new StoredFileRefused(`This ZIP archive holds "${base.slice(0, 120)}", a macro program inside an Office file, so it was refused. Save the file without macros instead.`);
+    }
     const ext = extensionOf(base);
     if (ext && UNSAFE_ZIP_EXTENSIONS.has(ext)) {
       throw new StoredFileRefused(`This ZIP archive holds "${base.slice(0, 120)}" (.${ext}), which could run or hide another file, so it was refused. Never unpack a ZIP from an unfamiliar sender.`);
@@ -401,137 +410,6 @@ function assertOfficeZip(b: Buffer, kind: 'xlsx' | 'docx' | 'pptx' | 'ods' | 'od
   }
 }
 
-function assertPdfEnd(b: Buffer): void {
-  let end = b.length - 1;
-  while (end >= 0 && (b[end] === 0x20 || b[end] === 0x0a || b[end] === 0x0d || b[end] === 0x09 || b[end] === 0x00)) end--;
-  if (end < 4 || b.subarray(end - 4, end + 1).toString('latin1') !== '%%EOF') {
-    throw new StoredFileRefused('This PDF has another file attached after its end, or is incomplete. Export it again and re-attach it.');
-  }
-}
-
-function pdfInflatedTexts(b: Buffer): string[] {
-  const out: string[] = [];
-  let pos = 0;
-  for (let seen = 0; seen < 5_000; seen++) {
-    const at = b.indexOf('stream', pos, 'latin1');
-    if (at < 0) break;
-    if (at >= 3 && b.subarray(at - 3, at).toString('latin1') === 'end') { pos = at + 6; continue; }
-    let start = at + 6;
-    if (b[start] === 0x0d && b[start + 1] === 0x0a) start += 2;
-    else if (b[start] === 0x0a) start += 1;
-    else { pos = at + 6; continue; }
-    const end = b.indexOf('endstream', start, 'latin1');
-    if (end < 0) break;
-    let raw = b.subarray(start, end);
-    while (raw.length && (raw[raw.length - 1] === 0x0a || raw[raw.length - 1] === 0x0d)) raw = raw.subarray(0, raw.length - 1);
-    try {
-      out.push(zlib.inflateSync(raw, { maxOutputLength: 8_000_000 }).toString('latin1'));
-    } catch {
-      // not a Flate stream (or not a stream at all)
-    }
-    pos = end + 9;
-  }
-  return out;
-}
-
-const PDF_NAME_END = '(?=[\\s/<>\\[\\]()%]|$)';
-
-function pdfHasName(text: string, name: string): boolean {
-  return new RegExp(`/${name}${PDF_NAME_END}`).test(text);
-}
-
-const PDF_SCRIPT_OR_LAUNCH = ['JavaScript', 'JS', 'Launch', 'RichMedia', 'SubmitForm', 'ImportData'];
-
-function isPdfSpace(code: number): boolean {
-  return code === 0x20 || (code >= 0x09 && code <= 0x0d) || code === 0x00;
-}
-
-function isPdfDigit(code: number): boolean {
-  return code >= 0x30 && code <= 0x39;
-}
-
-function isPdfWord(code: number): boolean {
-  return isPdfDigit(code) || (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a) || code === 0x5f;
-}
-
-/** Finds `n n obj ... endobj` bodies with plain string scans, never a backtracking pattern. */
-function pdfObjectBodies(chunk: string): string[] {
-  const bodies: string[] = [];
-  let pos = 0;
-  while (pos < chunk.length) {
-    const at = chunk.indexOf('obj', pos);
-    if (at < 0) break;
-    const before = at > 0 ? chunk.charCodeAt(at - 1) : 0x20;
-    const after = at + 3 < chunk.length ? chunk.charCodeAt(at + 3) : 0x20;
-    if (!isPdfSpace(before) || isPdfWord(after)) { pos = at + 3; continue; }
-    let i = at;
-    while (i > 0 && isPdfSpace(chunk.charCodeAt(i - 1))) i--;
-    if (i === at) { pos = at + 3; continue; }
-    let digitsEnd = i;
-    while (i > 0 && isPdfDigit(chunk.charCodeAt(i - 1))) i--;
-    if (i === digitsEnd) { pos = at + 3; continue; }
-    const spacesAfterSecond = i;
-    while (i > 0 && isPdfSpace(chunk.charCodeAt(i - 1))) i--;
-    if (i === spacesAfterSecond) { pos = at + 3; continue; }
-    digitsEnd = i;
-    while (i > 0 && isPdfDigit(chunk.charCodeAt(i - 1))) i--;
-    if (i === digitsEnd) { pos = at + 3; continue; }
-    let end = chunk.indexOf('endobj', at + 3);
-    while (end > 0 && (isPdfWord(chunk.charCodeAt(end - 1)) || (end + 6 < chunk.length && isPdfWord(chunk.charCodeAt(end + 6))))) {
-      end = chunk.indexOf('endobj', end + 6);
-    }
-    if (end < 0) break;
-    bodies.push(chunk.slice(at + 3, end));
-    pos = end + 6;
-  }
-  return bodies;
-}
-
-function assertPdfSafe(b: Buffer): void {
-  const rawText = b.toString('latin1');
-  const inflated = pdfInflatedTexts(b);
-  const chunks = [rawText, ...inflated];
-  for (const chunk of chunks) {
-    for (const token of PDF_SCRIPT_OR_LAUNCH) {
-      if (pdfHasName(chunk, token)) {
-        throw new StoredFileRefused('This PDF runs a script, starts a program or sends data, so it was refused. Save it as a plain exported PDF instead.');
-      }
-    }
-  }
-  const hasEmbeddedName = chunks.some(chunk => pdfHasName(chunk, 'EmbeddedFile'));
-  if (!hasEmbeddedName) return;
-  let embedded = 0;
-  let bad = false;
-  for (const chunk of chunks) {
-    for (const body of pdfObjectBodies(chunk)) {
-      if (!pdfHasName(body, 'EmbeddedFile')) continue;
-      embedded++;
-      const xmlSubtype = /\/Subtype\s*\/(?:text|application)(?:#2F|\/)xml\b/i.test(body);
-      if (!xmlSubtype) { bad = true; break; }
-      const streamAt = body.indexOf('stream');
-      if (streamAt >= 0) {
-        let start = streamAt + 6;
-        if (body[start] === '\r' && body[start + 1] === '\n') start += 2;
-        else if (body[start] === '\n') start += 1;
-        const end = body.indexOf('endstream', start);
-        if (end >= 0) {
-          let bytes = Buffer.from(body.slice(start, end), 'latin1');
-          while (bytes.length && (bytes[bytes.length - 1] === 0x0a || bytes[bytes.length - 1] === 0x0d)) bytes = bytes.subarray(0, bytes.length - 1);
-          if (/\/Filter\s*\/FlateDecode\b/.test(body)) {
-            try { bytes = zlib.inflateSync(bytes, { maxOutputLength: 4_000_000 }); } catch { bad = true; break; }
-          }
-          const content = bytes.toString('latin1').replace(/^\uFEFF/, '').trimStart();
-          if (!content.startsWith('<')) { bad = true; break; }
-        }
-      }
-    }
-    if (bad) break;
-  }
-  if (bad || embedded === 0) {
-    throw new StoredFileRefused('This PDF carries files inside it, so it was refused. A PDF from an e-invoice with only its XML inside is allowed; send other attachments as separate files.');
-  }
-}
-
 function assertPngEnd(b: Buffer): void {
   let pos = 8;
   let sawHeader = false;
@@ -548,30 +426,128 @@ function assertPngEnd(b: Buffer): void {
   if (!sawHeader || !sawEnd || pos > b.length) {
     throw new StoredFileRefused('This picture is incomplete, so it was refused. Save it again as a new picture and re-attach it.');
   }
-  if (pos !== b.length) {
+  if (pos !== b.length || hasZipEndRecordInTail(b)) {
     throw new StoredFileRefused('This picture has another file attached after its end, so it was refused. Save it again as a new picture and re-attach it.');
   }
 }
 
+/** Walks JPEG markers and entropy data to the real end of the picture. */
+function jpegTrueEnd(b: Buffer): number {
+  if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return -1;
+  let pos = 2;
+  while (pos < b.length) {
+    if (b[pos] !== 0xff) return -1;
+    while (pos < b.length && b[pos] === 0xff) pos++;
+    if (pos >= b.length) return -1;
+    const marker = b[pos++];
+    if (marker === 0xd9) return pos;
+    if (marker === 0x00) return -1;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (marker === 0xd8) return -1;
+    if (pos + 2 > b.length) return -1;
+    const segLength = b.readUInt16BE(pos);
+    if (segLength < 2 || pos + segLength > b.length) return -1;
+    pos += segLength;
+    if (marker === 0xda) {
+      while (pos < b.length) {
+        if (b[pos] !== 0xff) { pos++; continue; }
+        let next = pos + 1;
+        while (next < b.length && b[next] === 0xff) next++;
+        if (next >= b.length) return -1;
+        const m = b[next];
+        if (m === 0x00 || (m >= 0xd0 && m <= 0xd7)) { pos = next + 1; continue; }
+        if (m === 0xd9) return next + 1;
+        pos = next - 1;
+        break;
+      }
+    }
+  }
+  return -1;
+}
+
+/** The small tails that Samsung (SEFT) and Pixel (MP4 ftyp) phones add after a photo. */
+function allowedImageTail(tail: Buffer): boolean {
+  let i = 0;
+  while (i < tail.length && (tail[i] === 0x09 || tail[i] === 0x0a || tail[i] === 0x0d || tail[i] === 0x20)) i++;
+  if (i === tail.length) return true;
+  const rest = tail.subarray(i);
+  if (rest.every(byte => byte === 0)) return true;
+  if (rest.length >= 4 && rest.subarray(0, 4).toString('latin1') === 'SEFT') return true;
+  if (rest.length >= 8 && rest.subarray(4, 8).toString('latin1') === 'ftyp') {
+    const size = rest.readUInt32BE(0);
+    return size === 0 || (size >= 8 && size <= rest.length);
+  }
+  return false;
+}
+
 function assertJpegEnd(b: Buffer): void {
-  let end = b.length - 1;
-  while (end >= 0 && (b[end] === 0x00 || b[end] === 0x09 || b[end] === 0x0a || b[end] === 0x0d || b[end] === 0x20)) end--;
-  if (end < 3 || b[end - 1] !== 0xff || b[end] !== 0xd9) {
+  const end = jpegTrueEnd(b);
+  if (end < 0) {
     throw new StoredFileRefused('This picture has another file attached after its end, or is incomplete, so it was refused. Save it again as a new picture and re-attach it.');
+  }
+  if (hasZipEndRecordInTail(b) || !allowedImageTail(b.subarray(end))) {
+    throw new StoredFileRefused('This picture has another file attached after its end, so it was refused. Save it again as a new picture and re-attach it.');
   }
 }
 
 function assertWebpEnd(b: Buffer): void {
   if (b.length < 12) throw new StoredFileRefused('This picture is incomplete, so it was refused. Save it again as a new picture and re-attach it.');
   const declared = b.readUInt32LE(4) + 8;
-  if (declared !== b.length) {
+  if (declared !== b.length || hasZipEndRecordInTail(b)) {
     throw new StoredFileRefused('This picture has another file attached after its end, or is incomplete, so it was refused. Save it again as a new picture and re-attach it.');
   }
 }
 
+function skipGifSubBlocks(b: Buffer, pos: number): number {
+  while (pos < b.length) {
+    const size = b[pos++];
+    if (size === 0) return pos;
+    if (pos + size > b.length) return -1;
+    pos += size;
+  }
+  return -1;
+}
+
+/** Walks GIF blocks to the trailer, so the true end is known. */
+function gifTrueEnd(b: Buffer): number {
+  if (b.length < 13 || !hasGifHeader(b)) return -1;
+  const packed = b[10];
+  let pos = 13;
+  if ((packed & 0x80) !== 0) pos += 3 * (1 << ((packed & 0x07) + 1));
+  if (pos > b.length) return -1;
+  while (pos < b.length) {
+    const block = b[pos++];
+    if (block === 0x3b) return pos;
+    if (block === 0x21) {
+      if (pos >= b.length) return -1;
+      pos++;
+      const next = skipGifSubBlocks(b, pos);
+      if (next < 0) return -1;
+      pos = next;
+    } else if (block === 0x2c) {
+      if (pos + 9 > b.length) return -1;
+      const imgPacked = b[pos + 8];
+      pos += 9;
+      if ((imgPacked & 0x80) !== 0) pos += 3 * (1 << ((imgPacked & 0x07) + 1));
+      if (pos >= b.length) return -1;
+      pos += 1;
+      const next = skipGifSubBlocks(b, pos);
+      if (next < 0) return -1;
+      pos = next;
+    } else {
+      return -1;
+    }
+  }
+  return -1;
+}
+
 function assertGifEnd(b: Buffer): void {
-  if (b[b.length - 1] !== 0x3b) {
+  const end = gifTrueEnd(b);
+  if (end < 0) {
     throw new StoredFileRefused('This picture has another file attached after its end, or is incomplete, so it was refused. Save it again as a new picture and re-attach it.');
+  }
+  if (end !== b.length || hasZipEndRecordInTail(b)) {
+    throw new StoredFileRefused('This picture has another file attached after its end, so it was refused. Save it again as a new picture and re-attach it.');
   }
 }
 
@@ -598,6 +574,9 @@ function assertHeicComplete(b: Buffer): void {
       throw new StoredFileRefused('The picture is named as HEIC but its contents are not a HEIC picture. Save it again and re-attach it.');
     }
     pos += size;
+  }
+  if (hasZipEndRecordInTail(b)) {
+    throw new StoredFileRefused('This picture has another file attached after its end, so it was refused. Save it again as a new picture and re-attach it.');
   }
 }
 
@@ -659,8 +638,16 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
 
   const nameExt = cleanName ? extensionOf(cleanName) : '';
   const nameKind = nameExt ? EXTENSION_KINDS[nameExt] : undefined;
-  const typeKind = MIME_KINDS[type];
-  const declaredKind = (declared ? MIME_KINDS[declared] : undefined) ?? typeKind;
+  // Windows Excel sends a .csv or .txt file as application/vnd.ms-excel; with those names it is text.
+  const excelTextName = nameExt === 'csv' || nameExt === 'txt';
+  let typeKind: FileKind | undefined = MIME_KINDS[type];
+  let declaredMimeKind: FileKind | undefined = MIME_KINDS[declared];
+  const excelTextType = excelTextName && (type === 'application/vnd.ms-excel' || declared === 'application/vnd.ms-excel');
+  if (excelTextType) {
+    if (typeKind === 'xls') typeKind = undefined;
+    if (declaredMimeKind === 'xls') declaredMimeKind = undefined;
+  }
+  const declaredKind = (declared ? declaredMimeKind : undefined) ?? typeKind;
 
   // A declared or named format must start the way that format starts, whatever the other one says.
   if (declaredKind && (declaredKind === 'pdf' || declaredKind === 'png' || declaredKind === 'jpeg' || declaredKind === 'webp'
@@ -683,7 +670,7 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
     || isZipMagic(bytes)
     || bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])) // zip: xlsx, docx, odt
     || hasOleHeader(bytes);
-  const declaredText = type.startsWith('text/') || declared.startsWith('text/');
+  const declaredText = type.startsWith('text/') || declared.startsWith('text/') || excelTextType;
   const realPdf = (type === 'application/pdf' || declared === 'application/pdf' || nameKind === 'pdf')
     && hasPdfHeader(bytes) && bytes.subarray(Math.max(0, bytes.length - 2048)).includes(Buffer.from('%%EOF'));
   const mode = declaredText ? 'declared-text' : realPdf ? 'real-pdf' : knownBinary ? 'known-binary' : 'unknown';

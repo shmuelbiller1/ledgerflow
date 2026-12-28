@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { assertStorableFile, assertStorableName, assertStorableUpload, StoredFileRefused } from '../server/services/storedFileCheck';
@@ -29,7 +30,7 @@ function crc32(bytes: Buffer): number {
 
 /** A small stored (not compressed) ZIP. Only its list of names is ever read by the checker. */
 function makeZip(
-  entries: Array<{ name: string; data?: Buffer | string; encrypted?: boolean; utf8?: boolean }>,
+  entries: Array<{ name: string; data?: Buffer | string; encrypted?: boolean; utf8?: boolean; localName?: string }>,
   options: { trailing?: Buffer } = {},
 ): Buffer {
   const localParts: Buffer[] = [];
@@ -38,6 +39,7 @@ function makeZip(
   for (const entry of entries) {
     const data = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data ?? '', 'utf8');
     const name = Buffer.from(entry.name, 'utf8');
+    const localName = Buffer.from(entry.localName ?? entry.name, 'utf8');
     const flags = entry.encrypted ? 0x0001 : entry.utf8 ? 0x0800 : 0;
     const crc = crc32(data);
     const local = Buffer.alloc(30);
@@ -50,7 +52,7 @@ function makeZip(
     local.writeUInt32LE(crc, 14);
     local.writeUInt32LE(data.length, 18);
     local.writeUInt32LE(data.length, 22);
-    local.writeUInt16LE(name.length, 26);
+    local.writeUInt16LE(localName.length, 26);
     local.writeUInt16LE(0, 28);
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0);
@@ -70,9 +72,9 @@ function makeZip(
     central.writeUInt16LE(0, 36);
     central.writeUInt32LE(0, 38);
     central.writeUInt32LE(offset, 42);
-    localParts.push(local, name, data);
+    localParts.push(local, localName, data);
     centralParts.push(central, name);
-    offset += 30 + name.length + data.length;
+    offset += 30 + localName.length + data.length;
   }
   const directory = Buffer.concat(centralParts);
   const eocd = Buffer.alloc(22);
@@ -106,7 +108,7 @@ function webp(): Buffer {
   return buf;
 }
 const WEBP = webp();
-const GIF = Buffer.concat([Buffer.from('GIF89a'), Buffer.from([0, 0, 0, 0, 0, 0, 0x3b])]);
+const GIF = Buffer.concat([Buffer.from('GIF89a'), Buffer.from([0, 0, 0, 0, 0, 0, 0, 0x3b])]);
 const PDF = Buffer.from('%PDF-1.7\n1 0 obj << >> endobj\ntrailer\n%%EOF\n');
 const XLSX = makeZip([
   { name: '[Content_Types].xml', data: '<Types/>' },
@@ -616,7 +618,7 @@ test('SF-47 coverage: image endings, HEIC boxes and XLS variants are checked com
   assert.doesNotThrow(() => assertStorableUpload({ name: 'photo.jpg', fileUrl: dataUrl('image/jpeg', Buffer.concat([JPEG, Buffer.from(' \r\n\t')])), mimeType: 'image/jpeg' }));
   refused(() => assertStorableUpload({ name: 'photo.jpg', fileUrl: dataUrl('image/jpeg', JPEG.subarray(0, JPEG.length - 2)), mimeType: 'image/jpeg' }), /incomplete/);
   // GIF 87a and a GIF without its trailer.
-  const gif87 = Buffer.concat([Buffer.from('GIF87a'), Buffer.from([0, 0, 0, 0, 0, 0, 0x3b])]);
+  const gif87 = Buffer.concat([Buffer.from('GIF87a'), Buffer.from([0, 0, 0, 0, 0, 0, 0, 0x3b])]);
   assert.doesNotThrow(() => assertStorableUpload({ name: 'old.gif', fileUrl: dataUrl('image/gif', gif87), mimeType: 'image/gif' }));
   refused(() => assertStorableUpload({ name: 'bad.gif', fileUrl: dataUrl('image/gif', gif87.subarray(0, gif87.length - 1)), mimeType: 'image/gif' }), /incomplete/);
   // WebP size mismatch and a too-short header.
@@ -705,4 +707,120 @@ test('SF-47 (10): the Vault raw link downloads the file and says why', () => {
   const vault = fs.readFileSync('src/components/forensics/Vault.tsx', 'utf8');
   assert.match(vault, /href=\{downloadUrl\}\s+download=\{selectedDoc\.name\}[\s\S]{0,700}words\('vault\.raw'\)/, 'the raw link downloads the file');
   assert.match(vault, /vault\.rawDownloadOnly/, 'the drawer says stored files are downloaded, never opened as a page');
+});
+
+// ---------------------------------------------------------------- AI #1 review of 28 Dec: points A1 and 3 to 11
+
+function pdfWithStream(dict: string, bytes: Buffer): Buffer {
+  return Buffer.concat([
+    Buffer.from(`%PDF-1.4\n1 0 obj << ${dict} >>\nstream\n`),
+    bytes,
+    Buffer.from('\nendstream\nendobj\n%%EOF\n'),
+  ]);
+}
+
+test('SF-47 (A1): a small PDF with many large unpacked parts stays inside a small memory limit and is refused over the total limit', () => {
+  const script = [
+    "import zlib from 'node:zlib';",
+    "import { assertStorableFile, StoredFileRefused } from './src/server/services/storedFileCheck.ts';",
+    "const compressed = zlib.deflateSync(Buffer.alloc(7_000_000, 0x20));",
+    "const parts = [Buffer.from('%PDF-1.4\\n')];",
+    "for (let i = 0; i < 60; i++) parts.push(Buffer.from((i + 1) + ' 0 obj << /Filter /FlateDecode >>\\nstream\\n'), compressed, Buffer.from('\\nendstream\\nendobj\\n'));",
+    "parts.push(Buffer.from('%%EOF\\n'));",
+    "const bytes = Buffer.concat(parts);",
+    "const url = 'data:application/pdf;base64,' + bytes.toString('base64');",
+    "try { assertStorableFile(url, 'application/pdf', 'many.pdf'); console.log('KEPT'); }",
+    "catch (err) { console.log(err instanceof StoredFileRefused ? 'REFUSED:' + err.message : 'ERROR:' + err); }",
+  ].join('\n');
+  const result = spawnSync(process.execPath, [
+    '--max-old-space-size=256', '--no-concurrent-sparkplug', '--no-concurrent-recompilation',
+    '--import', 'tsx', '--input-type=module', '-e', script,
+  ], { cwd: process.cwd(), env: { ...process.env, NODE_ENV: 'test' }, encoding: 'utf8', timeout: 30_000 });
+  assert.equal(result.status, 0, `child failed or ran out of memory: ${result.stderr || result.stdout}`);
+  assert.match(result.stdout, /REFUSED:.*too much unpacked/);
+});
+
+test('SF-47 (A2): PDF object scanning stays fast on a pathological object list', () => {
+  const pdf = Buffer.from('%PDF-1.4\n1 0 obj << /EmbeddedFile /Subtype /text#2Fxml >> endobj\n% ' + '0'.repeat(120_000) + '\n%%EOF\n');
+  const started = process.hrtime.bigint();
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', pdf), 'application/pdf'));
+  const ms = Number(process.hrtime.bigint() - started) / 1e6;
+  assert.ok(ms < 1000, `PDF object scanning took ${ms.toFixed(1)} ms, limit 1000 ms`);
+});
+
+test('SF-47 (3): JPEG, GIF and PDF cannot hide a ZIP behind the file and add the end mark again', () => {
+  const behind = makeZip([{ name: 'payload.exe', data: 'x' }]);
+  refused(() => assertStorableUpload({ name: 'photo.jpg', fileUrl: dataUrl('image/jpeg', Buffer.concat([JPEG, behind, Buffer.from([0xff, 0xd9])])), mimeType: 'image/jpeg' }), /another file attached/);
+  refused(() => assertStorableUpload({ name: 'anim.gif', fileUrl: dataUrl('image/gif', Buffer.concat([GIF, behind, Buffer.from([0x3b])])), mimeType: 'image/gif' }), /another file attached/);
+  refused(() => assertStorableUpload({ name: 'invoice.pdf', fileUrl: dataUrl('application/pdf', Buffer.concat([PDF, behind, Buffer.from('%%EOF\n')])), mimeType: 'application/pdf' }), /another file attached/);
+  const zipEndRecord = Buffer.concat([Buffer.from([0x50, 0x4b, 0x05, 0x06]), Buffer.alloc(18)]);
+  refused(() => assertStorableFile(dataUrl('application/pdf', Buffer.concat([PDF, zipEndRecord]))), /another file attached|incomplete/);
+});
+
+test('SF-47 (4): PDF names with #xx codes are decoded before matching', () => {
+  refused(() => assertStorableFile(dataUrl('application/pdf', Buffer.from('%PDF-1.4\n1 0 obj << /S /J#61vaScript >> endobj\n%%EOF\n')), 'application/pdf'), /runs a script/);
+  refused(() => assertStorableFile(dataUrl('application/pdf', Buffer.from('%PDF-1.4\n1 0 obj << /OpenAction << /S /L#61unch /F (calc.exe) >> >> endobj\n%%EOF\n')), 'application/pdf'), /runs a script|starts a program/);
+});
+
+test('SF-47 (5): a script behind more than 8 MB of blanks, packed twice, or in an unreadable ObjStm is refused', () => {
+  const script = Buffer.from('1 0 obj << /S /JavaScript /JS (app.alert(1)) >> endobj');
+  const blanked = zlib.deflateSync(Buffer.concat([Buffer.alloc(8_500_000, 0x20), script]));
+  refused(() => assertStorableFile(dataUrl('application/pdf', pdfWithStream('/Filter /FlateDecode', blanked)), 'application/pdf'), /runs a script/);
+  const hex = Buffer.from(zlib.deflateSync(script).toString('hex') + '>', 'latin1');
+  refused(() => assertStorableFile(dataUrl('application/pdf', pdfWithStream('/Filter [ /ASCIIHexDecode /FlateDecode ]', hex)), 'application/pdf'), /runs a script/);
+  refused(() => assertStorableFile(dataUrl('application/pdf', pdfWithStream('/Type /ObjStm /Filter /FlateDecode', Buffer.from('not deflate bytes'))), 'application/pdf'), /object stream|unpack/);
+});
+
+test('SF-47 (6): macro-enabled Office names and vbaProject.bin in any Office file are refused', () => {
+  for (const name of ['books.xlsm', 'letter.docm', 'slides.pptm']) {
+    refused(() => assertStorableUpload({ name, fileUrl: dataUrl('application/octet-stream', XLSX), mimeType: 'application/octet-stream' }), /macro/i);
+  }
+  const xlsxWithMacro = makeZip([
+    { name: '[Content_Types].xml', data: '<Types/>' },
+    { name: 'xl/workbook.xml', data: '<workbook/>' },
+    { name: 'xl/vbaProject.bin', data: 'macro' },
+  ]);
+  refused(() => assertStorableUpload({ name: 'books.xlsx', fileUrl: dataUrl('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsxWithMacro), mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), /macro/i);
+  const docxWithMacro = makeZip([
+    { name: '[Content_Types].xml', data: '<Types/>' },
+    { name: 'word/document.xml', data: '<w:document/>' },
+    { name: 'word/vbaProject.bin', data: 'macro' },
+  ]);
+  refused(() => assertStorableUpload({ name: 'letter.docx', fileUrl: dataUrl('application/vnd.openxmlformats-officedocument.wordprocessingml.document', docxWithMacro), mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), /macro/i);
+});
+
+test('SF-47 (7): a ZIP local file name must match its central directory name', () => {
+  const mismatch = makeZip([{ name: 'a.txt', data: 'ok', localName: 'a.exe' }]);
+  refused(() => assertStorableUpload({ name: 'scan.zip', fileUrl: dataUrl('application/zip', mismatch), mimeType: 'application/zip' }), /cannot be read|ZIP archive/);
+  const same = makeZip([{ name: 'a.txt', data: 'ok', localName: 'a.txt' }]);
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'scan.zip', fileUrl: dataUrl('application/zip', same), mimeType: 'application/zip' }));
+});
+
+test('SF-47 (8): a .csv or .txt sent as application/vnd.ms-excel is text and stays allowed', () => {
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'statement.csv', fileUrl: dataUrl('application/vnd.ms-excel', 'Date,Amount\n2026-12-01,120.00\n'), mimeType: 'application/vnd.ms-excel' }));
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'notes.txt', fileUrl: dataUrl('application/vnd.ms-excel', 'just notes\n'), mimeType: 'application/vnd.ms-excel' }));
+  refused(() => assertStorableUpload({ name: 'old.xls', fileUrl: dataUrl('application/vnd.ms-excel', 'Date,Amount\n'), mimeType: 'application/vnd.ms-excel' }), /XLS/);
+  refused(() => assertStorableUpload({ name: 'statement.csv', fileUrl: dataUrl('application/vnd.ms-excel', 'a,b\n<script>x()</script>'), mimeType: 'application/vnd.ms-excel' }), /web page or a script/);
+});
+
+test('SF-47 (9): the known Samsung SEFT and Pixel ftyp tails are allowed after a photo; other tails are refused', () => {
+  const seft = Buffer.concat([Buffer.from('SEFT'), Buffer.from([0, 0, 0, 16]), Buffer.from('SEFH')]);
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'receipt.jpg', fileUrl: dataUrl('image/jpeg', Buffer.concat([JPEG, seft])), mimeType: 'image/jpeg' }));
+  const film = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypmp42'), Buffer.alloc(12)]);
+  assert.doesNotThrow(() => assertStorableUpload({ name: 'receipt.jpg', fileUrl: dataUrl('image/jpeg', Buffer.concat([JPEG, film])), mimeType: 'image/jpeg' }));
+  refused(() => assertStorableUpload({ name: 'receipt.jpg', fileUrl: dataUrl('image/jpeg', Buffer.concat([JPEG, Buffer.from('EVIL')])), mimeType: 'image/jpeg' }), /another file attached/);
+});
+
+test('SF-47 (10): up to 1,024 bytes of plain text after a PDF end marker are allowed', () => {
+  const pdfNoNewline = PDF.subarray(0, PDF.length - 1);
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', Buffer.concat([PDF, Buffer.from('\n% served by web.example\nmail footer\n')])), 'application/pdf'));
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', Buffer.concat([pdfNoNewline, Buffer.alloc(1024, 0x20)])), 'application/pdf'));
+  refused(() => assertStorableFile(dataUrl('application/pdf', Buffer.concat([pdfNoNewline, Buffer.alloc(1025, 0x20)])), 'application/pdf'), /another file attached|incomplete/);
+  refused(() => assertStorableFile(dataUrl('application/pdf', Buffer.concat([PDF, Buffer.from([0x01, 0x02])])), 'application/pdf'), /another file attached|incomplete/);
+});
+
+test('SF-47 (11): fillable forms with SubmitForm and ImportData are allowed; scripts stay refused', () => {
+  const form = Buffer.from('%PDF-1.7\n1 0 obj << /AcroForm << /Fields [] /DR << >> >> >> endobj\n2 0 obj << /S /SubmitForm /F (https://example.test/submit) >> endobj\n3 0 obj << /S /ImportData >> endobj\n%%EOF\n');
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', form), 'application/pdf', 'form.pdf'));
+  refused(() => assertStorableFile(dataUrl('application/pdf', pdfWithScript()), 'application/pdf'), /runs a script/);
 });
