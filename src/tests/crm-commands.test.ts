@@ -581,3 +581,18 @@ test('stage and details in one change: all is saved or nothing, with the closing
   const back = ok(await run(db, crmDealUpdateCommand, { id, data: { stage: 'qualified' } }), 'open again').deal;
   assert.deepEqual([back.closedAt, back.lostReason], [undefined, undefined]);
 });
+
+test('after an estimate is declined, the deal makes a new one', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const id = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Office refit', expectedAmountCents: 1000, expectedCloseDate: '2027-01-10', stage: 'new', labels: {} } }), 'create deal').deal.id;
+  const first = ok(await run(db, crmDealEstimateCommand, { dealId: id }), 'first estimate');
+  assert.equal(ok(await run(db, crmDealEstimateCommand, { dealId: id }), 'still open').estimateId, first.estimateId);
+  for (const status of ['declined', 'expired']) {
+    const open = ok(await run(db, crmDealEstimateCommand, { dealId: id }), 'the open one');
+    db.seed(`estimates/${open.estimateId}`, { ...db.read(`estimates/${open.estimateId}`), status });
+    const next = ok(await run(db, crmDealEstimateCommand, { dealId: id }), `after ${status}`);
+    assert.equal(next.created, true);
+    assert.notEqual(next.estimateId, open.estimateId);
+  }
+});

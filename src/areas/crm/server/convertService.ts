@@ -49,7 +49,7 @@ async function findLiveLinked(ctx: CommandContext, tx: Transaction, kind: Conver
     if (!documentId) continue;
     const snapshot = await tx.get(ctx.db.collection(collection).doc(documentId));
     const data = snapshot.data() as Record<string, unknown> | undefined;
-    if (!snapshot.exists || !data || data.workspaceId !== ctx.workspaceId || !liveDocument(data)) continue;
+    if (!snapshot.exists || !data || data.workspaceId !== ctx.workspaceId || !(kind === 'estimate' ? liveEstimate(data) : liveDocument(data))) continue;
     return {
       id: documentId,
       number: String(data.number || documentId),

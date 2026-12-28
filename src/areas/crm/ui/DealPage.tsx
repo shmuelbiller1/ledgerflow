@@ -66,7 +66,8 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   // the deal can change while somebody types (a document was made, a colleague saved): see followDeal
   const [opened, setOpened] = useState<Deal | null>(null);
   const [formFor, setFormFor] = useState('');
-  const formKey = `${deal?.id || ''}|${deal?.updatedAt || ''}`;
+  const formKeyOf = (row: Deal | undefined) => `${row?.id || ''}|${row?.updatedAt || ''}`;
+  const formKey = formKeyOf(deal);
   if (deal && formFor !== formKey) {
     const next = opened && opened.id === deal.id ? followDeal(form, opened, deal) : { form: dealFormOf(deal), opened: deal };
     setFormFor(formKey);
@@ -99,12 +100,18 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
       const changed = changedFields(form, deal);
       const moved = changed.includes('stage') || changed.includes('lostReason');
       // `opened` carries the copy the screen showed, so a colleague's newer change is not put back unseen.
-      await runNamedCommand('crm.dealupdate', { id: deal.id, opened: opened ?? deal, data: {
+      const answer = await runNamedCommand<{ deal?: Deal }>('crm.dealupdate', { id: deal.id, opened: opened ?? deal, data: {
         title, expectedAmountCents: cents, expectedCloseDate: form.closeDate, ownerUid: form.ownerUid,
         leadId: form.leadId || null, customerId: form.customerId || null, labels,
         // the stage goes in the same save: all of it is written, or nothing
         ...(moved ? { stage: form.stage, ...(form.stage === 'lost' ? { lostReason: form.lostReason.trim() } : {}) } : {}),
       } }, { workspaceId });
+      if (answer.deal) {
+        // what was just saved is the new starting point; something typed meanwhile still counts as a change
+        const saved = answer.deal;
+        setDetail(shown => (shown ? { ...shown, deal: saved } : shown));
+        setOpened(saved); setFormFor(formKeyOf(saved));
+      }
       toast.success(t('dealSaved'));
       await load();
     } catch (error) {

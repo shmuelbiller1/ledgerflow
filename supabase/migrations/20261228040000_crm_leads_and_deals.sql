@@ -70,6 +70,22 @@ begin
   revoke all on public.deals from anon;
 end $$;
 
+-- Drafts of the assistant read and change leads and deals, so both join the reviewed list of tables a sandbox may
+-- read live. The company scope of a person or of the assistant is checked by the commands and by sandboxTools.
+create or replace function sandbox.has_live_book_read(t text) returns boolean
+language sql immutable strict set search_path = '' as $$
+  select t = any (array[
+    'allocationOperations', 'assets', 'auditLogs', 'autoRules', 'bankLines', 'bills', 'budgets',
+    'chartAccounts', 'clientQueries', 'creditNotes', 'customers', 'deals', 'dimensionNodes', 'documents',
+    'employees', 'estimates', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'leads', 'loans',
+    'numberingSeries', 'partners', 'payRuns', 'paymentAllocations', 'payments', 'periodBalances',
+    'periodClosings', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring',
+    'repostQueue', 'rulePatterns', 'scenarios', 'stockClosings', 'stockMoves', 'taxRates',
+    'taxReturns', 'transactions', 'vendorCredits', 'vendors', 'workspaces'
+  ]::text[])
+$$;
+revoke execute on function sandbox.has_live_book_read(text) from public, anon, authenticated, service_role, lf_sandbox;
+
 do $$
 begin
   if to_regclass('sandbox.leads') is null then
@@ -81,6 +97,20 @@ begin
     call sandbox.install_overlay('deals');
   else
     call sandbox.configure_overlay_reads('deals');
+  end if;
+end $$;
+
+-- Live updates (only on Supabase, where the publication exists): without them a new deal shows only after a reload.
+do $$
+declare t text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach t in array array['leads', 'deals'] loop
+      if not exists (select 1 from pg_publication_tables
+                     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+        execute format('alter publication supabase_realtime add table public.%I', t);
+      end if;
+    end loop;
   end if;
 end $$;
 

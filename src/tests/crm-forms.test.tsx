@@ -141,3 +141,41 @@ test('a viewer ticks off a follow-up of their own, and not one of somebody else'
   assert.equal(box(/Call mine/).disabled, false);
   assert.equal(box(/Call theirs/).disabled, true);
 });
+
+test('after a save the same field can be changed and saved again', async () => {
+  setComponentWorkspace('owner', 'USD');
+  let saved = dealRow('a') as ReturnType<typeof dealRow> & { title: string };
+  const openedAt: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!String(input).includes('/commands/')) return answer({ status: 'success', deal: saved, estimates: [], invoices: [] });
+    const { input: sent } = JSON.parse(String(init?.body)) as { input: { opened: { title: string }; data: { title: string } } };
+    openedAt.push(sent.opened.title);
+    saved = { ...saved, title: sent.data.title, updatedAt: `2026-12-0${openedAt.length + 1}T00:00:00.000Z` };
+    return answer({ status: 'success', deal: saved });
+  }) as typeof fetch;
+  render(<DealPage dealId="a" onBack={() => {}} canWrite />);
+  const title = () => screen.getByLabelText('Title') as HTMLInputElement;
+  await waitFor(() => assert.equal(title().value, 'Deal a'));
+  for (const [index, name] of ['Second', 'Third'].entries()) {
+    fireEvent.change(title(), { target: { value: name } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => assert.equal(openedAt.length, index + 1));
+    await waitFor(() => assert.ok(screen.getByRole('heading', { name })));
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Save' })));
+  }
+  assert.deepEqual(openedAt, ['Deal a', 'Second']);
+  assert.equal(title().value, 'Third');
+});
+
+test('a forecast of the server is asked for again when a deal changes', async () => {
+  setComponentWorkspace('owner', 'JPY');
+  useLedgerStore.setState({ truncatedCollections: { deals: true } } as never);
+  let cents = 7000000;
+  globalThis.fetch = (async () => answer({ status: 'success', rows: [{ month: '2027-01', stageId: 'new', currency: 'JPY', count: 6000, expectedCents: cents, kind: 'expected' }] })) as typeof fetch;
+  const screenOf = (deals: never[]) => <CrmForecastView deals={deals} stages={[{ id: 'new' }]} workspace={{ id: 'component-workspace' }} />;
+  const view = render(screenOf([]));
+  await waitFor(() => assert.match(document.body.textContent!, /7,000,000/));
+  cents = 8000000;
+  view.rerender(screenOf([dealRow('a') as never]));
+  await waitFor(() => assert.match(document.body.textContent!, /8,000,000/));
+});

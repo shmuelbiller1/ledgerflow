@@ -41,7 +41,7 @@ export default function CrmForecastView({ deals, stages, workspace }: { deals: D
       .then(answer => { if (!stop.signal.aborted) setWhole({ path, rows: answer.rows }); })
       .catch(() => { if (!stop.signal.aborted) setWhole({ path, failed: true }); });
     return () => stop.abort();
-  }, [cut, path, workspaceId]);
+  }, [cut, path, workspaceId, deals]); // a deal that changes while the tab is open is counted again
   const answered = whole?.path === path ? whole : null;
 
   const held = useMemo(() => {

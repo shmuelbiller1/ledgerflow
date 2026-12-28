@@ -961,6 +961,16 @@ begin
   end if;
 end $$;
 
+-- The CRM pages show a new lead or deal of a colleague, and of yourself, through the same publication.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and (select count(*) from pg_publication_tables
+          where pubname = 'supabase_realtime' and schemaname = 'public' and tablename in ('leads', 'deals')) <> 2 then
+    raise exception 'FAIL CRM: leads and deals are not both in supabase_realtime';
+  end if;
+end $$;
+
 -- Audit C-1 & C-2: core ledger and posted-document tables are server-written and member-readable;
 -- browser writers cannot forge document settlement state; lf_enforce_balanced_ledger refuses
 -- unbalanced posted entries for ALL callers.
