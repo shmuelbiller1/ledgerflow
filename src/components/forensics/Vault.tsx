@@ -753,11 +753,14 @@ function Vault() {
                     {downloadUrl ? (
                       <a 
                         href={downloadUrl}
+                        download={selectedDoc.name}
+                        title={words('vault.rawDownloadOnly')}
+                        aria-label={words('vault.rawDownloadOnly')}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-tonal h-14 flex-[0.7] px-8 text-xs uppercase tracking-[0.2em]"
                       >
-                        <ExternalLink aria-hidden="true" size={18} />
+                        <Download aria-hidden="true" size={18} />
                         {words('vault.raw')}
                       </a>
                     ) : null}
@@ -768,6 +771,9 @@ function Vault() {
                       <Trash2 aria-hidden="true" size={24} />
                     </AsyncButton>
                  </div>
+                 {downloadUrl && (
+                   <p className="text-xs font-medium text-[var(--muted)]" role="note">{words('vault.rawDownloadOnly')}</p>
+                 )}
               </div>
             </motion.div>
           </div>

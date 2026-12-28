@@ -4,7 +4,7 @@ import { ATTACHMENT_COLLECTIONS, mayRemoveAttachment } from '../../lib/attachmen
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
-import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
+import { assertStorableUpload, StoredFileRefused } from '../services/storedFileCheck';
 import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache } from '../services/planLimitEnforcement';
 
 /**
@@ -67,12 +67,15 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
   async handler(ctx: CommandContext, tx, input: SaveInput) {
     const now = new Date().toISOString();
     const { id, ocrText, ...fields } = input;
-    // SEC-9(b) / DEF-079: the real bytes are checked before they are kept — no page, script or program
+    // SEC-9(b) / DEF-079 / SF-47: the one shared check of the name and the real bytes before a file is kept.
     if (fields.fileUrl !== undefined || fields.mimeType !== undefined || fields.name !== undefined) {
+      let checkName = fields.name;
+      if (checkName === undefined && id && fields.fileUrl !== undefined) {
+        const existingRow = (await tx.get(ctx.db.collection('documents').doc(id))).data() as { name?: unknown } | undefined;
+        if (typeof existingRow?.name === 'string') checkName = existingRow.name;
+      }
       try {
-        if (fields.name !== undefined) assertStorableName(fields.name);
-        if (fields.fileUrl !== undefined) assertStorableFile(fields.fileUrl, fields.mimeType);
-        else if (fields.mimeType !== undefined) assertStorableFile('https://placeholder.invalid/', fields.mimeType);
+        assertStorableUpload({ name: checkName, fileUrl: fields.fileUrl ?? 'https://placeholder.invalid/', mimeType: fields.mimeType });
       } catch (err) {
         if (err instanceof StoredFileRefused) throw new CommandRefusal(err.message, 400, 'INVALID_INPUT');
         throw err;

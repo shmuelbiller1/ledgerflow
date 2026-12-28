@@ -128,6 +128,7 @@
   "vault.protocolUpload": "Subida del protocolo",
   "vault.purchaseOrder": "Pedido de compra ({counts})",
   "vault.raw": "Sin procesar",
+  "vault.rawDownloadOnly": "Descarga el archivo original. Los archivos guardados nunca se abren como página web.",
   "vault.receiptAutoSync": "Sincronización automática de recibos",
   "vault.receiptValidationFailed": "Falló la validación del recibo",
   "vault.retrySavingOcrText": "Reintentar guardar el texto OCR",

@@ -128,6 +128,7 @@
   "vault.protocolUpload": "העלאת מסמך",
   "vault.purchaseOrder": "הזמנת רכש ({counts})",
   "vault.raw": "גולמי",
+  "vault.rawDownloadOnly": "מוריד את הקובץ המקורי. קבצים שמורים אף פעם לא נפתחים כדף אינטרנט.",
   "vault.receiptAutoSync": "סנכרון אוטומטי של קבלה",
   "vault.receiptValidationFailed": "אימות הקבלה נכשל",
   "vault.retrySavingOcrText": "ניסיון חוזר לשמירת טקסט ה־OCR",

@@ -7,7 +7,7 @@ import { itemIdsOf, priceDifferences, type PriceDifference } from '../../areas/s
 import { writerRoleRequired } from './sharedRefusals';
 
 import { createHash } from 'node:crypto';
-import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
+import { assertStorableUpload, StoredFileRefused } from '../services/storedFileCheck';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache, type StorageBytesUpdate } from '../services/planLimitEnforcement';
 import { BillSchema, CreditNoteSchema, InvoiceSchema, VendorCreditSchema } from '../../schemas';
@@ -461,8 +461,7 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
     if (input.bill.status !== 'draft') throw new CommandRefusal('Email receipts must be staged as draft bills.', 400, 'INVALID_INPUT');
     const receipt = input.emailReceipt;
     try {
-      assertStorableName(receipt.name);
-      assertStorableFile(receipt.fileUrl, receipt.mimeType);
+      assertStorableUpload({ name: receipt.name, fileUrl: receipt.fileUrl, mimeType: receipt.mimeType });
     } catch (error) {
       if (error instanceof StoredFileRefused) throw new CommandRefusal(error.message, 400, 'INVALID_INPUT');
       throw error;

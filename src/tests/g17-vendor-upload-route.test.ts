@@ -170,10 +170,21 @@ describe('G-17 vendor upload route', { skip: !process.env.LF_TEST_DATABASE_URL &
     assert.equal((await send(token, { fileName: 'x.pdf' })).status, 400);
     assert.equal((await send(token, { fileName: 'x.pdf', fileUrl: dataUrl('application/pdf', pdf()), amountText: 'x'.repeat(33) })).status, 400);
     assert.deepEqual([(await rows('vendorUploads')).length, (await rows('documents')).length], before);
-    // the four accepted kinds
-    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), crypto.randomBytes(32)]);
-    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), crypto.randomBytes(32)]);
-    const webp = Buffer.concat([Buffer.from('RIFF'), Buffer.from([0, 0, 0, 0]), Buffer.from('WEBPVP8 '), crypto.randomBytes(32)]);
+    // the four accepted kinds (small complete files, built here)
+    const pngChunk = (chunkType: string, data: Buffer) => {
+      const length = Buffer.alloc(4);
+      length.writeUInt32BE(data.length, 0);
+      return Buffer.concat([length, Buffer.from(chunkType, 'latin1'), data, Buffer.alloc(4)]);
+    };
+    const png = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      pngChunk('IHDR', Buffer.alloc(13)),
+      pngChunk('IEND', Buffer.alloc(0)),
+    ]);
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), crypto.randomBytes(32), Buffer.from([0xff, 0xd9])]);
+    const webpBody = Buffer.concat([Buffer.from('WEBPVP8 '), crypto.randomBytes(32)]);
+    const webp = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), webpBody]);
+    webp.writeUInt32LE(webp.length - 8, 4);
     for (const [type, bytes] of [['image/png', png], ['image/jpeg', jpeg], ['image/webp', webp]] as const) {
       assert.equal((await send(token, { fileName: `scan.${type.split('/')[1]}`, fileUrl: dataUrl(type, bytes) })).status, 201, type);
     }

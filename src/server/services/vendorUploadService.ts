@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
-import { assertStorableFile, assertStorableName, StoredFileRefused } from './storedFileCheck';
+import { assertStorableName, assertStorableUpload, StoredFileRefused } from './storedFileCheck';
 import { writeServerAuditLog } from './auditLogService';
 import { VENDOR_UPLOADS, type VendorPortalLink } from './vendorPortalService';
 import { assertStorageCapacity, PlanLimitError, writeStorageBytesCache, type StorageBytesUpdate } from './planLimitEnforcement';
@@ -92,8 +92,7 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
     throw new VendorUploadError('The file is larger than 3 MB.', 413, 'FILE_TOO_LARGE');
   }
   try {
-    assertStorableName(body.fileName);
-    assertStorableFile(body.fileUrl, type);
+    assertStorableUpload({ name: body.fileName, fileUrl: body.fileUrl, mimeType: type });
   } catch (err) {
     if (err instanceof StoredFileRefused) throw new VendorUploadError(err.message, 415, 'UNSUPPORTED_FILE');
     throw err;
