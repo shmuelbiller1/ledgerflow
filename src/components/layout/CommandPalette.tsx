@@ -8,12 +8,15 @@ import { RecentRecordName } from './RecentRecordName';
 interface PaletteResult { record?: RecordRef; id: string; type: string; label: string; category: string; actionId?: string; payload?: unknown; icon?: React.ReactNode; snippet?: string; mark?: string; terms?: string[]; nav?: { recordType?: string; tab?: string; sub?: string }; recordKey?: string }
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, Loader2, ArrowRight, FileText, User, Building, FolderKanban, Tags, DollarSign, Zap, FolderPlus, BookOpen, Activity, Sparkles } from 'lucide-react';
+import { Search, Loader2, ArrowRight, FileText, User, Building, FolderKanban, Tags, DollarSign, Zap, FolderPlus, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { SYSTEM_COMMANDS, ANALYTICAL_LENSES_REGISTRY } from '../../config/registry';
 import { parseSearchQuery } from '../../areas/search/domain/searchQuery';
-import { figureQuestion, highlightParts, runServerSearch, searchHelp, type ServerSearchAnswer } from '../../areas/search/ui/searchHelpers';
-import SearchResultsPage, { type SearchPageItem, type SearchResultGroup } from '../../areas/search/ui/SearchResultsPage';
+import { buildSearchExtras, paletteGroupLabel } from '../../areas/search/ui/searchPaletteResults';
+import { handleSearchPaletteNavigation, movePaletteResultFocus } from '../../areas/search/ui/searchPaletteNavigation';
+import { MarkedText } from '../../areas/search/ui/SearchMarkedText';
+import SearchAllResults from '../../areas/search/ui/SearchAllResults';
+import { useServerSearch } from '../../areas/search/ui/useServerSearch';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -29,7 +32,6 @@ import { useTimeout } from '../../hooks/useTimeout';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog } from '../../hooks/useDialog';
 import { focusOnMount } from '../../lib/focusOnMount';
-import { type PinnedPage } from '../../lib/pinnedPages';
 import { featureCatalog, featureAreaLabel } from '../../lib/featureCatalog';
 import { searchFeatures } from '../../lib/featureSearch';
 import { canUseFeature, guidanceFor, runFeatureAction } from '../../lib/featureActions';
@@ -58,12 +60,6 @@ function readSearchTerms(text: string): string[] {
   return terms;
 }
 
-function MarkedText({ text, marks }: { text: string; marks: string[] }) {
-  return <>{highlightParts(text, marks).map((part, index) => part.mark
-    ? <mark key={index} className="rounded bg-[var(--brass-soft)] px-0.5 font-semibold text-[var(--text)] underline decoration-[var(--brass)] decoration-2 underline-offset-2">{part.text}</mark>
-    : <React.Fragment key={index}>{part.text}</React.Fragment>)}</>;
-}
-
 interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
@@ -80,8 +76,6 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const { dialogProps, titleId } = useDialog(closePalette, isOpen);
   const [query, setQuery] = useState('');
   const [isExecuting, setIsExecuting] = useState(false);
-  const [serverAnswer, setServerAnswer] = useState<ServerSearchAnswer | null>(null);
-  const [serverLoading, setServerLoading] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const { setSafeTimeout } = useTimeout();
   const language = useUIStore(state => state.language);
@@ -134,25 +128,8 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     setConfirming(false);
   }
   const workspaceId = workspace?.id;
-  // Search runs server-side after a short pause; the browser's own results are already on screen.
-  // The query travels only to this app's own endpoint, never to an outside company.
-  useEffect(() => {
-    if (!isOpen || !workspaceId || query.trim().length < 2) {
-      setServerAnswer(null);
-      setServerLoading(false);
-      return;
-    }
-    setServerAnswer(null);
-    setServerLoading(true);
-    let active = true;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      void runServerSearch(workspaceId, query, controller.signal)
-        .then(answer => { if (active) { setServerAnswer(answer); setServerLoading(false); } })
-        .catch(() => { if (active) { setServerAnswer(null); setServerLoading(false); } });
-    }, 140);
-    return () => { active = false; clearTimeout(timer); controller.abort(); };
-  }, [isOpen, workspaceId, query]);
+  // Server results arrive after a short pause; the browser's own results are already on screen.
+  const { serverAnswer, serverLoading } = useServerSearch(isOpen, workspaceId, query);
   const [rules] = useBankRules(workspaceId, isOpen);
   const historyIncomplete = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'transactions'));
   const plan = useMemo(() => {
@@ -521,8 +498,6 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         setConfirming(false);
         setIsExecuting(false);
         setShowAll(false);
-        setServerAnswer(null);
-        setServerLoading(false);
       }, 0);
     }
   }, [isOpen, setSafeTimeout]);
@@ -565,59 +540,10 @@ const pageResults: PaletteResult[] = useMemo(() => {
     return [...new Set([...parsed.textTerms, ...parsed.numbers.map(number => number.raw), ...(serverAnswer?.terms || [])])];
   }, [query, serverAnswer]);
 
-  const figureResults: PaletteResult[] = useMemo(() => {
-    if (query.trim().length < 3) return [];
-    const figure = figureQuestion(query, language);
-    if (!figure) return [];
-    return [{
-      id: `figure-${figure.report}-${figure.startDate}-${figure.endDate}`,
-      type: 'figure',
-      label: tKey('search.figureLabel', { report: figure.reportTitle, period: figure.periodLabel }),
-      category: figure.periodLabel,
-      payload: { sub: figure.report, startDate: figure.startDate, endDate: figure.endDate },
-      icon: <Activity aria-hidden="true" size={16} />,
-    }];
-  }, [query, language, tKey]);
-
-  const helpResults: PaletteResult[] = useMemo(() => {
-    if (query.trim().length < 2) return [];
-    return searchHelp(query, language).map(result => ({
-      id: result.id,
-      type: 'help',
-      label: result.title,
-      category: tKey('search.helpHint'),
-      payload: { articleId: result.articleId, query: result.helpQuery },
-      icon: <BookOpen aria-hidden="true" size={16} />,
-    }));
-  }, [query, language, tKey]);
-
-  const serverResults: PaletteResult[] = useMemo(() => {
-    if (!serverAnswer || query.trim().length < 2) return [];
-    return serverAnswer.hits.map(hit => {
-      const typeKey = `search.type.${hit.type}`;
-      const typeRaw = tKey(typeKey);
-      const typeLabel = typeRaw === typeKey ? hit.type : typeRaw;
-      const fieldKey = `search.field.${hit.field}`;
-      const fieldRaw = tKey(fieldKey);
-      const fieldLabel = fieldRaw === fieldKey ? hit.field : fieldRaw;
-      const lineText = hit.line ? tKey('search.line', { line: hit.line }) : '';
-      const whereField = hit.field === 'line' && hit.line ? lineText : `${fieldLabel}${lineText ? ` · ${lineText}` : ''}`;
-      const recordType = hit.nav.recordType as RecordRef['type'] | undefined;
-      const record = recordType ? { type: recordType, id: hit.id } : undefined;
-      return {
-        id: `record-${hit.collection}-${hit.id}`,
-        type: 'record',
-        label: hit.title,
-        category: tKey('search.where', { type: typeLabel, field: whereField }),
-        snippet: hit.snippet,
-        ...(hit.mark ? { mark: hit.mark } : {}),
-        terms: termsForMarks,
-        ...(record ? { record } : {}),
-        ...(record ? { recordKey: `${record.type}:${record.id}` } : { nav: hit.nav, payload: hit.nav, actionId: 'switch-tab' }),
-        icon: <FileText aria-hidden="true" size={16} />,
-      };
-    });
-  }, [serverAnswer, query, termsForMarks, tKey]);
+  const { figureResults, helpResults, serverResults } = useMemo(
+    () => buildSearchExtras({ query, language, serverAnswer, terms: termsForMarks, tKey }),
+    [query, language, serverAnswer, termsForMarks, tKey],
+  );
 
   const exactResults: PaletteResult[] = exactMatches.map(found => numberedResult(found, booksCurrency));
   const serverRecordKeys = new Set(serverResults.map(result => result.recordKey).filter(Boolean));
@@ -625,23 +551,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
     .filter(r => !r.record || !serverRecordKeys.has(`${r.record.type}:${r.record.id}`));
   const combinedResults: PaletteResult[] = [...figureResults, ...exactResults, ...serverResults, ...otherResults, ...recentResults, ...workspaceResults, ...pageResults, ...helpResults, ...filteredCommands];
   const groupedResults = groupPaletteResults(combinedResults);
-  const groupLabel = (label: string) => {
-    if (label === 'Your records') return tKey('search.group.records');
-    if (label === 'Settings') return tKey('search.group.settings');
-    if (label === 'Help') return tKey('search.group.help');
-    if (label === 'Reports') return tKey('search.group.reports');
-    if (label === 'Pages') return tKey('search.group.pages');
-    return label;
-  };
-  const groupOf = (item: PaletteResult): SearchResultGroup => {
-    if (item.type === 'figure') return 'reports';
-    if (item.type === 'record' || item.type === 'data' || item.type === 'recent') return 'records';
-    if (item.type === 'setting') return 'settings';
-    if (item.type === 'help') return 'help';
-    if (item.type === 'page' || item.type === 'feature-guidance') return 'pages';
-    if (item.type === 'command' || item.type === 'feature-action') return 'commands';
-    return 'other';
-  };
+  const groupLabel = (label: string) => paletteGroupLabel(label, tKey);
 
   const handleSelect = async (item: PaletteResult) => {
     // go to any page, report or settings tab (BB-09); no artificial wait before acting
@@ -649,52 +559,28 @@ const pageResults: PaletteResult[] = useMemo(() => {
       rememberWorkspace(String(item.payload));
       useAuthStore.getState().setCurrentWorkspaceId(String(item.payload));
       setQuery('');
-      closePalette();
+      onClose();
       return;
     }
-    if (item.type === 'figure') {
-      const report = item.payload as { sub: string; startDate: string; endDate: string };
-      useUIStore.getState().openReportPeriod(report.sub, report.startDate, report.endDate);
-      setQuery('');
-      closePalette();
-      return;
-    }
-    if (item.type === 'help') {
-      useUIStore.getState().openHelpFocus(item.payload as { articleId?: string; query: string });
-      setQuery('');
-      closePalette();
-      return;
-    }
-    if (item.type === 'page' || item.type === 'setting') {
-      useUIStore.getState().goToPage(item.payload as PinnedPage);
-      setQuery('');
-      closePalette();
-      return;
-    }
-    if (item.type === 'record' && !item.record && item.nav?.tab) {
-      useUIStore.getState().goToPage({ tab: item.nav.tab, ...(item.nav.sub ? { sub: item.nav.sub } : {}) });
-      setQuery('');
-      closePalette();
-      return;
-    }
+    if (handleSearchPaletteNavigation(item, () => setQuery(''), onClose)) return;
     if (item.type === 'feature-guidance') {
       const guidance = guidanceFor(item.payload as import('../../lib/featureSearch').FeatureEntry);
       if (guidance) useUIStore.getState().goToPage(guidance);
       setQuery('');
-      closePalette();
+      onClose();
       return;
     }
     if (item.type === 'feature-action') {
       const entry = item.payload as import('../../lib/featureSearch').FeatureEntry;
       if (canUseFeature(entry, { modules, isOwner: isAdmin, developerMode, role }, moduleOfTab, isModuleOn) && entry.actionId && runFeatureAction(entry.actionId)) {
         setQuery('');
-        closePalette();
+        onClose();
         return;
       }
       const guidance = guidanceFor(entry);
       if (guidance) useUIStore.getState().goToPage(guidance);
       setQuery('');
-      closePalette();
+      onClose();
       return;
     }
     setIsExecuting(true);
@@ -707,34 +593,23 @@ const pageResults: PaletteResult[] = useMemo(() => {
     }
     toast.success(words('commandPalette.opened', { label: item.label }));
     setIsExecuting(false);
-    closePalette();
+    onClose();
   };
 
   if (showAll && isOpen) {
-    const pageItems: SearchPageItem[] = combinedResults.map(item => ({
-      id: item.id,
-      group: groupOf(item),
-      label: item.label,
-      category: item.category,
-      ...(item.snippet ? { snippet: item.snippet } : {}),
-      ...(item.mark ? { mark: item.mark } : {}),
-      ...(item.terms ? { terms: item.terms } : {}),
-      icon: item.icon,
-      onSelect: () => { setShowAll(false); void handleSelect(item); },
-    }));
     return (
-      <SearchResultsPage
+      <SearchAllResults
         query={query}
-        onQueryChange={value => { setQuery(value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
-        items={pageItems}
+        items={combinedResults}
         loading={serverLoading}
+        onQueryChange={value => { setQuery(value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
         onBack={() => setShowAll(false)}
         onClose={() => { setShowAll(false); setQuery(''); closePalette(); }}
         onAskFlo={text => { useUIStore.getState().askFlo(text); setShowAll(false); setQuery(''); closePalette(); }}
+        onSelectItem={item => { setShowAll(false); inBackground(handleSelect(item as unknown as PaletteResult)); }}
       />
     );
   }
-
   return (
     <AnimatePresence>
       {isOpen && (
@@ -785,16 +660,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
               </div>
             </div>
             
-            <div role="region" aria-label={words('commandPalette.results')} tabIndex={0}
-              onKeyDown={e => {
-                if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-                const buttons = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-palette-result]'));
-                if (!buttons.length) return;
-                e.preventDefault();
-                const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-                const next = e.key === 'ArrowDown' ? (at + 1) % buttons.length : (at <= 0 ? buttons.length - 1 : at - 1);
-                buttons[next]?.focus();
-              }}
+            <div role="region" aria-label={words('commandPalette.results')}
               className="max-h-[60dvh] overflow-y-auto bg-[var(--ink)]">
               {parsedIntent.type !== 'unknown' && (
                 <div className="p-3 bg-[var(--brass-soft)] border-b border-[var(--brass-line)]">
@@ -861,6 +727,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
                     <button
                       key={item.id}
                       data-palette-result
+                      onKeyDown={movePaletteResultFocus}
                       onClick={() => handleSelect(item)}
                       className="w-full flex items-center justify-between px-5 py-4 hover:bg-[var(--surface)] hover:shadow-sm rounded-xl transition-all group text-start border border-transparent hover:border-[var(--line)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
                     >

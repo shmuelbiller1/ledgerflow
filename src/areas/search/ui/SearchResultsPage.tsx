@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Search, Sparkles, X } from 'lucide-react';
 import { useArea } from '../../../locales/useArea';
 import { layoutWords } from '../../../locales/areas/layout';
@@ -41,9 +41,22 @@ const GROUP_ROWS: Record<SearchResultGroup, string> = {
 
 const GROUP_ORDER: SearchResultGroup[] = ['reports', 'records', 'pages', 'settings', 'help', 'commands', 'recent', 'other'];
 
+function markedParts(text: string, marks: string[], prefix: string) {
+  let at = 0;
+  return highlightParts(text, marks).map(part => {
+    const key = `${prefix}-${at}`;
+    at += part.text.length;
+    return part.mark
+      ? <mark key={key} className="rounded bg-[var(--brass-soft)] px-0.5 font-semibold text-[var(--text)] underline decoration-[var(--brass)] decoration-2 underline-offset-2">{part.text}</mark>
+      : <React.Fragment key={key}>{part.text}</React.Fragment>;
+  });
+}
+
 export default function SearchResultsPage({ query, onQueryChange, items, loading, onBack, onClose, onAskFlo }: Props) {
   const words = useArea(layoutWords);
   const label = (key: string) => words(key as Parameters<typeof words>[0]);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { inputRef.current?.focus(); }, []);
   const [filter, setFilter] = useState<'all' | SearchResultGroup>('all');
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -67,8 +80,8 @@ export default function SearchResultsPage({ query, onQueryChange, items, loading
         <div className="relative min-w-0 flex-1">
           <Search size={18} aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
           <input
+            ref={inputRef}
             aria-label={words('search.pageTitle')}
-            autoFocus
             value={query}
             onChange={e => { onQueryChange(e.target.value); setFilter('all'); }}
             className="input-field min-h-11 w-full rounded-lg py-2 pe-3 ps-10 text-base"
@@ -112,16 +125,12 @@ export default function SearchResultsPage({ query, onQueryChange, items, loading
                         {item.icon && <span className="mt-0.5 shrink-0">{item.icon}</span>}
                         <span className="min-w-0 flex-1">
                           <span className="block break-words text-base font-semibold text-[var(--text)]">
-                            {highlightParts(item.label, markWords(item)).map((part, index) => part.mark
-                              ? <mark key={index} className="rounded bg-[var(--brass-soft)] px-0.5 font-semibold text-[var(--text)] underline decoration-[var(--brass)] decoration-2 underline-offset-2">{part.text}</mark>
-                              : <React.Fragment key={index}>{part.text}</React.Fragment>)}
+                            {markedParts(item.label, markWords(item), `${item.id}-label`)}
                           </span>
                           <span className="mt-0.5 block text-xs font-medium text-[var(--muted)]">{item.category}</span>
                           {item.snippet && (
                             <span className="mt-1 block break-words text-sm text-[var(--text)]">
-                              {highlightParts(item.snippet, markWords(item)).map((part, index) => part.mark
-                                ? <mark key={index} className="rounded bg-[var(--brass-soft)] px-0.5 font-semibold text-[var(--text)] underline decoration-[var(--brass)] decoration-2 underline-offset-2">{part.text}</mark>
-                                : <React.Fragment key={index}>{part.text}</React.Fragment>)}
+                              {markedParts(item.snippet, markWords(item), `${item.id}-snippet`)}
                             </span>
                           )}
                         </span>

@@ -104,7 +104,7 @@ async function collectionCandidates(db: Firestore, workspaceId: string, query: R
       const snap = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(SCAN_FALLBACK).get();
       for (const doc of snap.docs) rows.push({ collection, id: doc.id, data: doc.data() as Record<string, unknown> });
     } catch {
-      // A collection that does not exist in a small test database contributes nothing.
+      // best-effort: a collection that does not exist in a small test database contributes nothing.
     }
   }
   void query;
@@ -155,7 +155,7 @@ export async function searchWorkspace(
   if (!query.textTerms.length && !query.numbers.length && !query.month && !query.year && !query.unpaid) {
     return { hits: [], count: 0, terms: [] };
   }
-  let candidates: CandidateRow[] = [];
+  let candidates: CandidateRow[];
   let incomplete = false;
   const canSql = typeof (db as unknown as { readRows?: unknown }).readRows === 'function';
   if (canSql) {

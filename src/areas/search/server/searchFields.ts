@@ -1,6 +1,5 @@
 import { currencyDigits, minorToMajor } from '../../../lib/currencyMinorUnits';
-import { TASK_KIND } from '../../work/domain/tasks';
-import { PRIVATE_PAPER_KINDS } from '../../work/domain/papers';
+import { TASK_KIND, PRIVATE_PAPER_KINDS } from '../../work/public';
 import type { SearchDocument, SearchField } from '../domain/searchQuery';
 
 export type SearchRole = 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
@@ -95,7 +94,6 @@ const RECORD_TYPE: Record<string, { type: string; recordType?: string; tab?: str
   documents: { type: 'document', recordType: 'document' },
 };
 
-const DOCUMENT_COLLECTIONS = new Set(['invoices', 'bills', 'estimates', 'purchaseOrders', 'creditNotes', 'vendorCredits']);
 const PARTY_COLLECTIONS = new Set(['customers', 'vendors']);
 
 /**
@@ -129,7 +127,7 @@ export function buildSearchDocument(
     fields.push({ key: 'amount', value: String(Math.abs(centsValue)), weight: 2 });
   };
 
-  const readableValue = (key: string, value: unknown): boolean => {
+  const readableValue = (key: string, _value: unknown): boolean => {
     if (isHiddenKey(key)) return false;
     if (!canSensitive && isBankOrPay(key)) return false;
     return true;

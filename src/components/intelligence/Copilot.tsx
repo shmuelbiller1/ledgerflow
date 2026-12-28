@@ -77,11 +77,10 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   // "Nothing found" offers Flo with the words already typed, not sent until the person presses send.
   useEffect(() => {
     if (!initialQuestion) return;
-    setQuestion(initialQuestion);
+    session.set('question', initialQuestion);
     const timer = setTimeout(() => document.getElementById(`${id}-question`)?.focus(), 0);
     return () => clearTimeout(timer);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the session setter is stable
-  }, [initialQuestion, id]);
+  }, [initialQuestion, id, session]);
   const setBusy = (value: boolean) => session.set('busy', value);
   const setError = (value: string) => session.set('error', value);
   const setListTick = (value: (old: number) => number) => session.set('listTick', value);

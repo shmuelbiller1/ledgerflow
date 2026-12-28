@@ -57,10 +57,13 @@ export default function FloatingAssistant() {
   const open = () => { setMounted(true); setOpened(true); };
   useEffect(() => {
     if (!floDraft) return;
-    setPrefill(floDraft);
-    setMounted(true);
-    setOpened(true);
-    clearFloDraft();
+    const timer = setTimeout(() => {
+      setPrefill(floDraft);
+      setMounted(true);
+      setOpened(true);
+      clearFloDraft();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [floDraft, clearFloDraft]);
   const close = () => { setOpened(false); requestAnimationFrame(() => launcher.current?.focus()); };
   const { dialogProps, titleId } = useDialog<HTMLElement>(close, opened, { modal: false });

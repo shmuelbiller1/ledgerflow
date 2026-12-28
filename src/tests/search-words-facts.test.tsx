@@ -10,6 +10,7 @@ import { searchWorkspace } from '../areas/search/server/searchWorkspace';
 import { parseSearchQuery, scoreSearchDocument, type SearchDocument } from '../areas/search/domain/searchQuery';
 import { searchHelp, figureQuestion, highlightParts } from '../areas/search/ui/searchHelpers';
 import type { SearchRole } from '../areas/search/server/searchFields';
+import { parseSearchRequest, searchRouter } from '../areas/search/server/searchRoutes';
 
 const wsA = `search-facts-a-${process.pid}-${Date.now()}`;
 const wsB = `search-facts-b-${process.pid}-${Date.now()}`;
@@ -63,6 +64,13 @@ describe('search query language (no database)', () => {
     assert.ok(help.length >= 1, 'a how-to or manual is offered');
     const brand = searchHelp('change the logo', 'en');
     assert.ok(brand.length >= 1, 'branding help is offered alongside the setting');
+  });
+
+  test('the search endpoint accepts only a short query body and is a POST router', () => {
+    assert.ok(searchRouter);
+    assert.deepEqual(parseSearchRequest({ query: '  acme 1,250  ' }), { ok: true, query: 'acme 1,250' });
+    assert.equal(parseSearchRequest({ query: '' }).ok, false);
+    assert.equal(parseSearchRequest({ query: 'acme', workspaceId: 'other' }).ok, false);
   });
 });
 

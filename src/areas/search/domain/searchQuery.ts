@@ -87,27 +87,27 @@ const STOP_WORDS = new Set([
   'how', 'do', 'does', 'did', 'i', 'we', 'you', 'my', 'our', 'me', 'can', 'could', 'would', 'should', 'please',
   'where', 'what', 'which', 'who', 'find', 'open', 'go', 'show', 'want', 'need', 'get', 'make', 'take', 'there', 'it', 'this', 'that',
   'el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'y', 'o', 'que', 'como', 'cómo', 'donde', 'dónde', 'mi', 'mis',
-  'של', 'את', 'עם', 'על', 'איך', 'איפה', 'מה', 'מי', 'אני', 'שלי', 'דו', 'נא', 'בבקשה',
+  '\u05e9\u05dc', '\u05d0\u05ea', '\u05e2\u05dd', '\u05e2\u05dc', '\u05d0\u05d9\u05da', '\u05d0\u05d9\u05e4\u05d4', '\u05de\u05d4', '\u05de\u05d9', '\u05d0\u05e0\u05d9', '\u05e9\u05dc\u05d9', '\u05d3\u05d5', '\u05e0\u05d0', '\u05d1\u05d1\u05e7\u05e9\u05d4',
 ]);
 
 const UNPAID_WORDS = [
   'unpaid', 'open', 'overdue', 'outstanding', 'due', 'not paid', 'not yet paid', 'impagada', 'impagado', 'impago', 'impagas', 'impagos',
-  'pendiente', 'pendientes', 'vencida', 'vencido', 'vencidas', 'vencidos', 'לא שולם', 'לא שולמה', 'פתוח', 'פתוחה', 'באיחור',
+  'pendiente', 'pendientes', 'vencida', 'vencido', 'vencidas', 'vencidos', '\u05dc\u05d0 \u05e9\u05d5\u05dc\u05dd', '\u05dc\u05d0 \u05e9\u05d5\u05dc\u05de\u05d4', '\u05e4\u05ea\u05d5\u05d7', '\u05e4\u05ea\u05d5\u05d7\u05d4', '\u05d1\u05d0\u05d9\u05d7\u05d5\u05e8',
 ];
 
 const MONTHS: Record<string, number> = {
-  january: 1, jan: 1, enero: 1, ינואר: 1,
-  february: 2, feb: 2, febrero: 2, פברואר: 2,
-  march: 3, mar: 3, marzo: 3, מרץ: 3, מרס: 3,
-  april: 4, apr: 4, abril: 4, אפריל: 4,
-  may: 5, mayo: 5, מאי: 5,
-  june: 6, jun: 6, junio: 6, יוני: 6,
-  july: 7, jul: 7, julio: 7, יולי: 7,
-  august: 8, aug: 8, agosto: 8, אוגוסט: 8,
-  september: 9, sep: 9, sept: 9, septiembre: 9, ספטמבר: 9,
-  october: 10, oct: 10, octubre: 10, אוקטובר: 10,
-  november: 11, nov: 11, noviembre: 11, נובמבר: 11,
-  december: 12, dec: 12, diciembre: 12, דצמבר: 12,
+  january: 1, jan: 1, enero: 1, \u05d9\u05e0\u05d5\u05d0\u05e8: 1,
+  february: 2, feb: 2, febrero: 2, \u05e4\u05d1\u05e8\u05d5\u05d0\u05e8: 2,
+  march: 3, mar: 3, marzo: 3, \u05de\u05e8\u05e5: 3, \u05de\u05e8\u05e1: 3,
+  april: 4, apr: 4, abril: 4, \u05d0\u05e4\u05e8\u05d9\u05dc: 4,
+  may: 5, mayo: 5, \u05de\u05d0\u05d9: 5,
+  june: 6, jun: 6, junio: 6, \u05d9\u05d5\u05e0\u05d9: 6,
+  july: 7, jul: 7, julio: 7, \u05d9\u05d5\u05dc\u05d9: 7,
+  august: 8, aug: 8, agosto: 8, \u05d0\u05d5\u05d2\u05d5\u05e1\u05d8: 8,
+  september: 9, sep: 9, sept: 9, septiembre: 9, \u05e1\u05e4\u05d8\u05de\u05d1\u05e8: 9,
+  october: 10, oct: 10, octubre: 10, \u05d0\u05d5\u05e7\u05d8\u05d5\u05d1\u05e8: 10,
+  november: 11, nov: 11, noviembre: 11, \u05e0\u05d5\u05d1\u05de\u05d1\u05e8: 11,
+  december: 12, dec: 12, diciembre: 12, \u05d3\u05e6\u05de\u05d1\u05e8: 12,
 };
 
 /** Lowercase, remove Hebrew points and Spanish accents, turn punctuation into spaces. */
@@ -204,19 +204,21 @@ function monthPeriod(year: number, month: number): SearchPeriod {
 }
 
 function periodOf(raw: string, folded: string, today: string): { period?: SearchPeriod; month?: number; year?: number; consumed: string[] } {
-  const [y, m] = today.split('-').map(Number);
+  const todayMatch = /^(\d{4})-(\d{2})/.exec(today);
+  const y = todayMatch ? Number(todayMatch[1]) : 0;
+  const m = todayMatch ? Number(todayMatch[2]) : 0;
   const consumed: string[] = [];
   let period: SearchPeriod | undefined;
   const relative = [
-    [/\blast month\b|\bprevious month\b|\bmes pasado\b|\bel mes pasado\b|\bהחודש שעבר\b/, () => { const pm = m === 1 ? 12 : m - 1; const py = m === 1 ? y - 1 : y; return monthPeriod(py, pm); }],
-    [/\bthis month\b|\bcurrent month\b|\beste mes\b|\bdel mes\b|\bהחודש הזה\b|\bהחודש\b/, () => monthPeriod(y, m)],
-    [/\blast year\b|\bprevious year\b|\baño pasado\b|\bel año pasado\b|\bהשנה שעברה\b/, () => ({ year: y - 1, startDate: `${y - 1}-01-01`, endDate: `${y - 1}-12-31` })],
-    [/\bthis year\b|\bcurrent year\b|\beste año\b|\bהשנה הזאת\b|\bהשנה\b/, () => ({ year: y, startDate: `${y}-01-01`, endDate: `${y}-12-31` })],
+    [/\blast month\b|\bprevious month\b|\bmes pasado\b|\bel mes pasado\b|\b\u05d4\u05d7\u05d5\u05d3\u05e9 \u05e9\u05e2\u05d1\u05e8\b/, () => { const pm = m === 1 ? 12 : m - 1; const py = m === 1 ? y - 1 : y; return monthPeriod(py, pm); }],
+    [/\bthis month\b|\bcurrent month\b|\beste mes\b|\bdel mes\b|\b\u05d4\u05d7\u05d5\u05d3\u05e9 \u05d4\u05d6\u05d4\b|\b\u05d4\u05d7\u05d5\u05d3\u05e9\b/, () => monthPeriod(y, m)],
+    [/\blast year\b|\bprevious year\b|\baño pasado\b|\bel año pasado\b|\b\u05d4\u05e9\u05e0\u05d4 \u05e9\u05e2\u05d1\u05e8\u05d4\b/, () => ({ year: y - 1, startDate: `${y - 1}-01-01`, endDate: `${y - 1}-12-31` })],
+    [/\bthis year\b|\bcurrent year\b|\beste año\b|\b\u05d4\u05e9\u05e0\u05d4 \u05d4\u05d6\u05d0\u05ea\b|\b\u05d4\u05e9\u05e0\u05d4\b/, () => ({ year: y, startDate: `${y}-01-01`, endDate: `${y}-12-31` })],
   ] as const;
   for (const [pattern, make] of relative) {
     const hit = pattern.exec(folded);
     if (hit) {
-      period = make();
+      if (y && m) period = make();
       consumed.push(...hit[0].split(/\s+/).filter(Boolean));
       break;
     }
@@ -229,7 +231,7 @@ function periodOf(raw: string, folded: string, today: string): { period?: Search
   }
   if (!period && month) {
     const py = year ?? y;
-    period = monthPeriod(py, month);
+    if (py) period = monthPeriod(py, month);
   }
   if (period && month && period.month === undefined) period = { ...period, month, ...(year ? { year } : {}) };
   // A bare year is a period for a figure question, not a content word on a record.
@@ -255,20 +257,20 @@ function detectUnpaid(folded: string): { unpaid: boolean; consumed: string[] } {
 }
 
 function detectFigure(folded: string, period: SearchPeriod | undefined, raw: string): SearchFigureQuestion | undefined {
-  const pnl = /\b(profit|net income|net profit|earnings|revenue|income|loss|margin|sales)\b|רווח|הכנסות|מכירות|הפסד|ganancia|ingreso|utilidad|ventas|perdida/.test(folded);
-  const cash = /\b(cash flow|cash position|runway)\b|תזרים|flujo de caja/.test(folded);
-  const balance = /\b(balance sheet|net worth|what we own|what we owe)\b|מאזן|balance general/.test(folded);
-  const owes = /\b(who owes me|receivables|unpaid invoices)\b|מי חייב לי|por cobrar/.test(folded);
+  const pnl = /\b(profit|net income|net profit|earnings|revenue|income|loss|margin|sales)\b|\u05e8\u05d5\u05d5\u05d7|\u05d4\u05db\u05e0\u05e1\u05d5\u05ea|\u05de\u05db\u05d9\u05e8\u05d5\u05ea|\u05d4\u05e4\u05e1\u05d3|ganancia|ingreso|utilidad|ventas|perdida/.test(folded);
+  const cash = /\b(cash flow|cash position|runway)\b|\u05ea\u05d6\u05e8\u05d9\u05dd|flujo de caja/.test(folded);
+  const balance = /\b(balance sheet|net worth|what we own|what we owe)\b|\u05de\u05d0\u05d6\u05df|balance general/.test(folded);
+  const owes = /\b(who owes me|receivables|unpaid invoices)\b|\u05de\u05d9 \u05d7\u05d9\u05d9\u05d1 \u05dc\u05d9|por cobrar/.test(folded);
   if (!pnl && !cash && !balance && !owes) return undefined;
   if (!period) return undefined;
-  if (!/\b(how much|what|show|whats|what's)\b|כמה|מה|cuanto|cuánto|cual|cuál/.test(folded) && !/\blast month\b|\bthis month\b|\blast year\b|\bthis year\b|החודש|השנה|mes pasado|este mes|año pasado|este año/.test(folded) && !/\b(profit|net income|net profit|loss|margin)\b|רווח|ganancia|utilidad/.test(folded)) return undefined;
+  if (!/\b(how much|what|show|whats|what's)\b|\u05db\u05de\u05d4|\u05de\u05d4|cuanto|cuánto|cual|cuál/.test(folded) && !/\blast month\b|\bthis month\b|\blast year\b|\bthis year\b|\u05d4\u05d7\u05d5\u05d3\u05e9|\u05d4\u05e9\u05e0\u05d4|mes pasado|este mes|año pasado|este año/.test(folded) && !/\b(profit|net income|net profit|loss|margin)\b|\u05e8\u05d5\u05d5\u05d7|ganancia|utilidad/.test(folded)) return undefined;
   void raw;
   const report = cash ? 'cash-flow' : balance ? 'balance-sheet' : owes ? 'ar-aging' : 'pnl';
   return { report, startDate: period.startDate, endDate: period.endDate, period };
 }
 
 /** Read anything a person can type: words, amounts, months, "unpaid", and figure questions. */
-export function parseSearchQuery(raw: string, today = new Date().toISOString().slice(0, 10)): ParsedSearchQuery {
+export function parseSearchQuery(raw: string, today = ''): ParsedSearchQuery {
   const trimmed = raw.trim();
   const folded = foldSearchText(trimmed);
   const tokens = trimmed.match(/"([^"]*)"|'([^']*)'|(\S+)/g) ?? [];

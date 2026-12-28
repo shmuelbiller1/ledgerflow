@@ -1,6 +1,6 @@
 import { HOW_TO_ARTICLES } from '../../../lib/helpCenterArticles';
 import { REPORT_TABS_REGISTRY } from '../../../config/registry';
-import { formatDate } from '../../../lib/utils';
+import { formatDate, getLocalDateISO } from '../../../lib/utils';
 import { runCommand } from '../../../lib/runCommand';
 import { foldSearchText, matchSearchWord, parseSearchQuery, searchTokens } from '../domain/searchQuery';
 
@@ -101,7 +101,7 @@ export function searchHelp(query: string, language: string): HelpSearchResult[] 
 }
 
 /** A figure question opens the report for its period and never calculates a number here. */
-export function figureQuestion(query: string, language: string, today?: string): FigureSearchResult | null {
+export function figureQuestion(query: string, language: string, today: string = getLocalDateISO()): FigureSearchResult | null {
   const parsed = parseSearchQuery(query, today);
   if (!parsed.figure) return null;
   const report = REPORT_TABS_REGISTRY.find(entry => entry.id === parsed.figure!.report);

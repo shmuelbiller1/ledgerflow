@@ -207,14 +207,15 @@ export default function HelpGuideView() {
   // A help search result opens the help page on its own article, not at the top of the guide.
   useEffect(() => {
     if (!helpFocus) return;
-    setMode('how-to');
-    setSearchQuery(helpFocus.query);
-    setHowToLang((useUIStore.getState().language === 'he' ? 'he' : useUIStore.getState().language === 'es' ? 'es' : 'en') as UiLanguage);
-    const id = helpFocus.articleId ? `help-article-${helpFocus.articleId}` : '';
+    const focus = helpFocus;
     const timer = setTimeout(() => {
+      setMode('how-to');
+      setSearchQuery(focus.query);
+      setHowToLang((useUIStore.getState().language === 'he' ? 'he' : useUIStore.getState().language === 'es' ? 'es' : 'en') as UiLanguage);
+      const id = focus.articleId ? `help-article-${focus.articleId}` : '';
       if (id) document.getElementById(id)?.scrollIntoView?.({ block: 'start' });
+      clearHelpFocus();
     }, 0);
-    clearHelpFocus();
     return () => clearTimeout(timer);
   }, [helpFocus, clearHelpFocus]);
   const setActiveTab = useUIStore(state => state.setActiveTab);
