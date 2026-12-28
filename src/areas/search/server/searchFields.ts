@@ -1,6 +1,9 @@
-import { currencyDigits, minorToMajor } from '../../../lib/currencyMinorUnits';
+import { minorToMajor, UNNAMED_BOOKS_CURRENCY } from '../../../lib/currencyMinorUnits';
 import { getIsoCurrency } from '../../../lib/isoCurrencyReference';
 import { byCodeUnit } from '../../../lib/codeUnitOrder';
+import { formatMoney } from '../../../lib/moneyFormat';
+import { entryCurrencyTotal } from '../../../lib/txFilters';
+import type { Transaction } from '../../../types';
 import { TASK_KIND, PRIVATE_PAPER_KINDS } from '../../work/server';
 import type { SearchCollection, SearchDocument, SearchField } from '../domain/searchQuery';
 
@@ -231,6 +234,7 @@ export function buildSearchDocument(
   raw: Record<string, unknown>,
   role: SearchRole,
   requestedWorkspaceId?: string,
+  homeCurrency?: string,
 ): SearchDocument | null {
   if (requestedWorkspaceId && raw.workspaceId !== undefined && String(raw.workspaceId) !== requestedWorkspaceId) return null;
   const canSensitive = roleCanSeeSensitive(role);
@@ -250,11 +254,10 @@ export function buildSearchDocument(
 
   const addAmount = (centsValue: unknown) => {
     if (!currency || typeof centsValue !== 'number' || !Number.isFinite(centsValue)) return;
-    const digits = currencyDigits(currency);
     const major = minorToMajor(centsValue, currency);
     amounts.push(major);
-    const formatted = new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Math.abs(major));
-    fields.push({ key: 'amount', value: formatted, weight: 2 });
+    // Show each amount with its currency through the shared money formatter, never as folded digits.
+    fields.push({ key: 'amount', value: formatMoney(Math.abs(centsValue), currency), weight: 2 });
   };
 
   const addField = (key: string, value: unknown, opts: { line?: number; weight?: 1 | 2 | 3 } = {}) => {
@@ -300,10 +303,15 @@ export function buildSearchDocument(
   const sensitiveForCollection = Object.hasOwn(SENSITIVE_SEARCHABLE_FIELDS, collection)
     ? (SENSITIVE_SEARCHABLE_FIELDS as Record<string, readonly string[]>)[collection] ?? []
     : [];
-  for (const key of AMOUNT_FIELDS[collection as keyof typeof AMOUNT_FIELDS] ?? []) {
-    if (!readableKey(key)) continue;
-    if (sensitiveForCollection.includes(key) && !allowed.has(key)) continue;
-    addAmount(raw[key]);
+  if (collection === 'transactions' || collection === 'journalEntries') {
+    // A foreign entry keeps its total in the books' currency and its lines in their own.
+    if (currency) addAmount(entryCurrencyTotal(raw as unknown as Transaction, homeCurrency || UNNAMED_BOOKS_CURRENCY));
+  } else {
+    for (const key of AMOUNT_FIELDS[collection as keyof typeof AMOUNT_FIELDS] ?? []) {
+      if (!readableKey(key)) continue;
+      if (sensitiveForCollection.includes(key) && !allowed.has(key)) continue;
+      addAmount(raw[key]);
+    }
   }
 
   for (const path of [...allowed].sort(byCodeUnit)) {

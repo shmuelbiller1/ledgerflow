@@ -49,6 +49,11 @@ describe('search query language (no database)', () => {
     assert.deepEqual(rent.textTerms, ['rent']);
     assert.equal(rent.month, 3);
     assert.equal(rent.period?.startDate, '2026-03-01');
+    const lastMonth = parseSearchQuery('acme last month', '2026-12-28');
+    assert.deepEqual(lastMonth.textTerms, ['acme']);
+    assert.equal(lastMonth.month, 11, 'a relative period filters rows by its month');
+    assert.equal(lastMonth.year, 2026);
+    assert.equal(lastMonth.period?.startDate, '2026-11-01');
     const unpaid = parseSearchQuery('unpaid green');
     assert.equal(unpaid.unpaid, true);
     assert.deepEqual(unpaid.textTerms, ['green']);
@@ -119,6 +124,68 @@ describe('search query language (no database)', () => {
     assert.deepEqual(withCurrency!.amounts, [45]);
     assert.ok(scoreSearchDocument(parseSearchQuery('45.00'), withCurrency!), '45.00 finds the USD amount');
     assert.equal(scoreSearchDocument(parseSearchQuery('4500'), withCurrency!), null, '4500 does not find 45.00 by raw minor units');
+  });
+
+  test('snippets show original text and amounts with currency: yen, dinar, apostrophe and date', async () => {
+    const { buildSearchDocument } = await import('../areas/search/server/searchFields');
+    const jpy = buildSearchDocument('invoices', 'inv-jpy', {
+      workspaceId: 'w', number: 'INV-JPY', customerName: 'Tokyo Parts', currency: 'JPY', totalAmountCents: 1250,
+      date: '2025-05-06', status: 'paid',
+    }, 'owner', 'w');
+    assert.ok(jpy);
+    const jpyHit = scoreSearchDocument(parseSearchQuery('1,250.00'), jpy!);
+    assert.ok(jpyHit, 'yen invoice found by amount');
+    const jpySnippet = jpyHit!.matches[0].snippet;
+    assert.match(jpySnippet, /1,250/, 'yen shows its real grouping');
+    assert.match(jpySnippet, /¥|JPY/, 'yen shows its currency');
+    assert.doesNotMatch(jpySnippet, /1 250 00|1 250/, 'never the folded amount');
+
+    const kwd = buildSearchDocument('invoices', 'inv-kwd', {
+      workspaceId: 'w', number: 'INV-KWD', customerName: 'Kuwait Supply', currency: 'KWD', totalAmountCents: 12345,
+      date: '2025-05-07', status: 'paid',
+    }, 'owner', 'w');
+    assert.ok(kwd);
+    const kwdHit = scoreSearchDocument(parseSearchQuery('12.345'), kwd!);
+    assert.ok(kwdHit, 'dinar invoice found by amount');
+    const kwdSnippet = kwdHit!.matches[0].snippet.replace(/\u00a0/g, ' ');
+    assert.match(kwdSnippet, /12\.345/, 'dinar keeps three decimals');
+    assert.match(kwdSnippet, /KWD/, 'dinar shows its currency');
+    assert.doesNotMatch(kwdSnippet, /12 345/, 'never the folded amount');
+
+    const vendor = buildSearchDocument('vendors', 'vend-obrien', {
+      workspaceId: 'w', name: "O'Brien & Sons", phone: '+1 555 0188',
+    }, 'owner', 'w');
+    assert.ok(vendor);
+    const nameHit = scoreSearchDocument(parseSearchQuery("o'brien"), vendor!);
+    assert.ok(nameHit, 'apostrophe name found');
+    const nameSnippet = nameHit!.matches[0].snippet;
+    assert.match(nameSnippet, /O'Brien & Sons/, 'apostrophe stays in the snippet');
+    assert.doesNotMatch(nameSnippet, /o brien sons/i, 'never the folded name');
+    const nameParts = highlightParts(nameSnippet, ['o', 'brien']);
+    assert.equal(nameParts.map(p => p.text).join(''), nameSnippet);
+    assert.ok(nameParts.some(p => p.mark && /O/.test(p.text)) && nameParts.some(p => p.mark && /Brien/.test(p.text)), 'apostrophe word is marked in the original text');
+    assert.ok(nameParts.every(p => !p.mark || !/o brien/i.test(p.text)), 'marks use original text, not folded text');
+
+    const dateHit = scoreSearchDocument(parseSearchQuery('2025-05-06'), jpy!);
+    assert.ok(dateHit, 'date found');
+    const dateSnippet = dateHit!.matches[0].snippet;
+    assert.match(dateSnippet, /2025-05-06/, 'date keeps its punctuation');
+    assert.doesNotMatch(dateSnippet, /2025 05 06/, 'never the folded date');
+  });
+
+  test('a foreign entry uses its entry-currency total, not the books-currency total', async () => {
+    const { buildSearchDocument } = await import('../areas/search/server/searchFields');
+    const foreign = buildSearchDocument('transactions', 'tx-eur', {
+      workspaceId: 'w', description: 'Euro entry', currency: 'EUR', exchangeRate: 1.1,
+      totalAmountCents: 11000, lines: [{ amountCents: 10000 }, { amountCents: -10000 }], date: '2025-05-06',
+    }, 'owner', 'w', 'USD');
+    assert.ok(foreign);
+    assert.ok(foreign!.amounts.includes(100), 'entry total is in its own currency');
+    assert.ok(!foreign!.amounts.includes(110), 'books-currency total is not passed off as entry currency');
+    assert.ok(scoreSearchDocument(parseSearchQuery('100.00'), foreign!), '100.00 EUR finds the entry');
+    assert.equal(scoreSearchDocument(parseSearchQuery('110.00'), foreign!), null, '110.00 does not match');
+    const amountField = foreign!.fields.find(field => field.key === 'amount');
+    assert.match((amountField?.value || '').replace(/\u00a0/g, ' '), /€|EUR/, 'amount field shows the entry currency');
   });
 
   test('figure questions open the report for the period and never calculate a figure', () => {
@@ -534,6 +601,26 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
     assert.equal(answer.incomplete, true, 'a timed-out query says incomplete');
     assert.deepEqual(answer.hits, []);
     assert.ok(queries.some(sql => /statement_timeout = '3000ms'/.test(sql)), 'each search sets a three-second statement timeout');
+  });
+
+  test('server search SQL filters the relative period, compact phone digits and private papers before the limit', async () => {
+    const queries: Array<{ sql: string; params: unknown[] }> = [];
+    const client = {
+      query: async (sql: string, params: unknown[]) => { queries.push({ sql, params }); return { rows: [] }; },
+      release: () => {},
+    };
+    const fake = {
+      sandboxId: '00000000-0000-4000-8000-000000000000',
+      pool: { connect: async () => client },
+    } as unknown as Firestore;
+    await searchWorkspace(fake, wsA, actors.owner, 'acme last month 15550188', '2026-12-28');
+    assert.ok(queries.some(q => q.sql.includes('search_text LIKE') && q.params.some(p => p === '%2026 11%')),
+      'acme last month asks SQL for November 2026');
+    assert.ok(queries.some(q => q.sql.includes("replace(search_text, ' ', '') LIKE") && q.params.some(p => p === '%15550188%')),
+      'digits-only phone finds its spaced form');
+    const documentsQuery = queries.find(q => q.sql.includes('from public."documents"'));
+    assert.ok(documentsQuery, 'documents candidate query ran');
+    assert.match(documentsQuery!.sql, /not \(coalesce\(data->>'kind', ''\) = any\(/, 'private paper kinds are left out before the limit');
   });
 
   test('a database fault logs no words and answers "not available" instead of scanning the tables', async () => {

@@ -34068,6 +34068,19 @@
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228070000_search_entry_currency_amounts.sql:public.lf_search_amounts#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228070000_search_entry_currency_amounts.sql",
+      "operation": "public.lf_search_amounts",
+      "fingerprint": "1a2e6a5e1ac4dbf1bd1d814292a0ef5ec4d7855986cd34903717f7dbd5902c2a",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
     }
   ]
 }

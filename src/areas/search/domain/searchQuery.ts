@@ -128,6 +128,51 @@ export function foldSearchText(text: string): string {
     .trim();
 }
 
+/** Folds text for matching while mapping every folded character back to the original string. */
+export function foldSearchTextWithOffsets(text: string): { folded: string; startMap: number[]; endMap: number[] } {
+  let folded = '';
+  const startMap: number[] = [];
+  const endMap: number[] = [];
+  let pendingSpaceStart = -1;
+  let pendingSpaceEnd = -1;
+  let i = 0;
+  while (i < text.length) {
+    const cp = text.codePointAt(i) ?? 0;
+    const step = cp > 0xffff ? 2 : 1;
+    const rawPiece = text.slice(i, i + step);
+    const piece = normalizeSearchText(rawPiece)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ');
+    for (const ch of piece) {
+      if (/\s/.test(ch)) {
+        if (folded.length > 0) {
+          if (pendingSpaceStart < 0) pendingSpaceStart = i;
+          pendingSpaceEnd = i + step;
+        }
+      } else {
+        if (pendingSpaceStart >= 0) {
+          folded += ' ';
+          startMap.push(pendingSpaceStart);
+          endMap.push(pendingSpaceEnd);
+          pendingSpaceStart = -1;
+          pendingSpaceEnd = -1;
+        }
+        folded += ch;
+        startMap.push(i);
+        endMap.push(i + step);
+      }
+    }
+    i += step;
+  }
+  return { folded, startMap, endMap };
+}
+
+function localToday(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export function foldSearchWord(text: string): string {
   return text.normalize('NFC').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019']/g, '');
 }
@@ -306,7 +351,7 @@ function parseSearchNumber(bare: string): ParsedSearchNumber | null {
 }
 
 /** Read anything a person can type: words, amounts, months, "unpaid", and figure questions. */
-export function parseSearchQuery(raw: string, today = ''): ParsedSearchQuery {
+export function parseSearchQuery(raw: string, today = localToday()): ParsedSearchQuery {
   const trimmed = raw.trim();
   const folded = foldSearchText(trimmed);
   const tokens = trimmed.match(/"([^"]*)"|'([^']*)'|(\S+)/g) ?? [];
@@ -329,6 +374,8 @@ export function parseSearchQuery(raw: string, today = ''): ParsedSearchQuery {
   const withoutAmounts = wordsBefore.join(' ');
   const foldForParts = foldSearchText(withoutAmounts);
   const { period, month, year, consumed: periodWords } = periodOf(withoutAmounts, foldForParts, today);
+  const effectiveMonth = month ?? period?.month;
+  const effectiveYear = year ?? period?.year;
   const { unpaid, consumed: statusWords } = detectUnpaid(foldForParts);
   const consumed = new Set([...periodWords, ...statusWords]);
   const textTerms = foldForParts.split(' ').filter(word => word && !consumed.has(word) && !STOP_WORDS.has(word));
@@ -339,8 +386,8 @@ export function parseSearchQuery(raw: string, today = ''): ParsedSearchQuery {
     textTerms,
     numbers,
     ...(amount ? { amount } : {}),
-    ...(month ? { month } : {}),
-    ...(year ? { year } : {}),
+    ...(effectiveMonth ? { month: effectiveMonth } : {}),
+    ...(effectiveYear ? { year: effectiveYear } : {}),
     ...(period ? { period } : {}),
     unpaid,
     ...(figure ? { figure } : {}),
@@ -372,20 +419,31 @@ function documentMatchesFilters(doc: SearchDocument, query: ParsedSearchQuery): 
   return true;
 }
 
-function snippetAround(text: string, start: number, length: number): string {
+function snippetAround(text: string, start: number, end: number): string {
   const from = Math.max(0, start - 48);
-  const to = Math.min(text.length, start + length + 72);
+  const to = Math.min(text.length, end + 72);
   return `${from > 0 ? '…' : ''}${text.slice(from, to).trim()}${to < text.length ? '…' : ''}`;
 }
 
 function markInText(text: string, queryTerms: string[], fieldWords: string[]): { snippet: string; mark?: string; exact: boolean } {
+  const { folded, startMap, endMap } = foldSearchTextWithOffsets(text);
+  const mapRange = (at: number, length: number) => ({
+    start: startMap[at] ?? 0,
+    end: endMap[at + length - 1] ?? text.length,
+  });
   for (const term of queryTerms) {
-    const at = text.indexOf(term);
-    if (at >= 0) return { snippet: snippetAround(text, at, term.length), mark: term, exact: true };
+    const at = folded.indexOf(term);
+    if (at >= 0) {
+      const range = mapRange(at, term.length);
+      return { snippet: snippetAround(text, range.start, range.end), mark: term, exact: true };
+    }
     const closest = closestWord(term, fieldWords);
     if (closest) {
-      const wordAt = text.indexOf(closest.word);
-      if (wordAt >= 0) return { snippet: snippetAround(text, wordAt, closest.word.length), mark: closest.word, exact: closest.kind !== 'typo' };
+      const wordAt = folded.indexOf(closest.word);
+      if (wordAt >= 0) {
+        const range = mapRange(wordAt, closest.word.length);
+        return { snippet: snippetAround(text, range.start, range.end), mark: closest.word, exact: closest.kind !== 'typo' };
+      }
     }
   }
   return { snippet: text.slice(0, 120).trim(), exact: false };
@@ -453,13 +511,13 @@ export function scoreSearchDocument(query: ParsedSearchQuery, doc: SearchDocumen
     used.add(key);
     const foldedValue = foldSearchText(hit.field.value);
     const words = foldedValue.split(' ').filter(Boolean);
-    const found = markInText(foldedValue, queryWords.length ? queryWords : [hit.term], words);
+    const found = markInText(hit.field.value, queryWords.length ? queryWords : [hit.term], words);
     matches.push({ field: hit.field, snippet: found.snippet, ...(found.mark ? { mark: found.mark } : {}) });
     if (matches.length >= 3) break;
   }
   if (!matches.length && doc.fields.length) {
     const first = doc.fields[0];
-    matches.push({ field: first, snippet: foldSearchText(first.value).slice(0, 120) });
+    matches.push({ field: first, snippet: first.value.slice(0, 120).trim() });
   }
   return { document: doc, score, matches };
 }

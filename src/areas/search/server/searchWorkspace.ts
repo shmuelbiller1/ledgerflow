@@ -3,6 +3,7 @@ import type { Firestore } from '../../../server/db/firestore';
 import { tableSource as pgTableSource } from '../../../server/db/pg/sandbox';
 import { foldSearchText, parseSearchQuery, rankSearchDocuments, type SearchDocument, type ScoredSearchDocument } from '../domain/searchQuery';
 import { buildSearchDocument, SEARCH_COLLECTIONS, type SearchRole } from './searchFields';
+import { PRIVATE_PAPER_KINDS } from '../../work/server';
 
 export interface SearchHit {
   collection: string;
@@ -117,12 +118,27 @@ function numberConditions(query: ReturnType<typeof parseSearchQuery>, add: (valu
       if (canonical) conditions.push(`(' ' || search_text || ' ') LIKE ${add(`% ${escapeLike(canonical)} %`)} ESCAPE '\\'`);
       continue;
     }
-    const likes = [`search_text LIKE ${add(`%${escapeLike(number.digits)}%`)} ESCAPE '\\'`];
+    const likes = [
+      `search_text LIKE ${add(`%${escapeLike(number.digits)}%`)} ESCAPE '\\'`,
+      // A phone number typed as digits only finds its spaced form, e.g. 15550188 -> +1 555 0188.
+      `replace(search_text, ' ', '') LIKE ${add(`%${escapeLike(number.digits)}%`)} ESCAPE '\\'`,
+    ];
     const folded = foldSearchText(number.raw);
     if (folded && folded !== number.digits) likes.push(`search_text LIKE ${add(`%${escapeLike(folded)}%`)} ESCAPE '\\'`);
     conditions.push(`(${likes.join(' OR ')})`);
   }
   return conditions;
+}
+
+function dateCondition(query: ReturnType<typeof parseSearchQuery>, add: (value: unknown) => string): string | null {
+  const monthValue = query.month ?? query.period?.month;
+  const yearValue = query.year ?? query.period?.year;
+  if (!monthValue && !yearValue) return null;
+  const month = monthValue ? String(monthValue).padStart(2, '0') : '';
+  const year = yearValue ? String(yearValue) : '';
+  // Dates are folded to words separated by spaces (2025-03-10 -> 2025 03 10).
+  const pattern = year && month ? `%${year} ${month}%` : month ? `% ${month} %` : `%${year}%`;
+  return `search_text LIKE ${add(pattern)} ESCAPE '\\'`;
 }
 
 function sharedConditions(query: ReturnType<typeof parseSearchQuery>, add: (value: unknown) => string): string[] {
@@ -132,15 +148,16 @@ function sharedConditions(query: ReturnType<typeof parseSearchQuery>, add: (valu
     conditions.push(`search_text LIKE ${add(pattern)} ESCAPE '\\'`);
   }
   conditions.push(...numberConditions(query, add));
-  if (query.month || query.year) {
-    const month = query.month ? String(query.month).padStart(2, '0') : '';
-    const year = query.year ? String(query.year) : '';
-    // Dates are folded to words separated by spaces (2025-03-10 -> 2025 03 10).
-    const pattern = year && month ? `%${year} ${month}%` : month ? `% ${month} %` : `%${year}%`;
-    conditions.push(`search_text LIKE ${add(pattern)} ESCAPE '\\'`);
-  }
+  const date = dateCondition(query, add);
+  if (date) conditions.push(date);
   if (query.unpaid) conditions.push(unpaidCondition(add));
   return conditions;
+}
+
+function privatePaperCondition(collection: string, add: (value: unknown) => string): string {
+  if (collection !== 'documents') return '';
+  // Private papers are never readable in step 2; leave them out before the index limit.
+  return ` and not (coalesce(data->>'kind', '') = any(${add([...PRIVATE_PAPER_KINDS])}::text[]))`;
 }
 
 async function exactCandidateIds(
@@ -155,6 +172,7 @@ async function exactCandidateIds(
     const add = (value: unknown) => { params.push(value); return `$${params.length}`; };
     const conditions = sharedConditions(query, add);
     if (!conditions.length) continue;
+    const privateCondition = privatePaperCondition(collection, add);
     const scoreParts: string[] = [];
     for (const term of query.textTerms) {
       const termPattern = add(`%${escapeLike(term)}%`);
@@ -166,7 +184,7 @@ async function exactCandidateIds(
     const sql = `select id from (
         select id, search_text, (${score}) as score
         from ${tableSource.tableSource(collection)}
-        where workspace_id = $1 and ${conditions.join(' AND ')}
+        where workspace_id = $1 and ${conditions.join(' AND ')}${privateCondition}
       ) matched
       order by score desc, length(search_text), search_text, id
       limit ${PER_COLLECTION + 1}`;
@@ -202,19 +220,16 @@ async function typoCandidateIds(
       }
     }
     conditions.push(...numberConditions(query, add));
-    if (query.month || query.year) {
-      const month = query.month ? String(query.month).padStart(2, '0') : '';
-      const year = query.year ? String(query.year) : '';
-      const pattern = year && month ? `%${year} ${month}%` : month ? `% ${month} %` : `%${year}%`;
-      conditions.push(`search_text LIKE ${add(pattern)} ESCAPE '\\'`);
-    }
+    const date = dateCondition(query, add);
+    if (date) conditions.push(date);
     if (query.unpaid) conditions.push(unpaidCondition(add));
     if (!conditions.length) continue;
+    const privateCondition = privatePaperCondition(collection, add);
     const simParts = typoTerms.map(term => `word_similarity(${add(term)}, search_text)`).join(' + ');
     const sql = `select id from (
         select id, search_text, (${simParts}) as sim
         from ${tableSource.tableSource(collection)}
-        where workspace_id = $1 and ${conditions.join(' AND ')}
+        where workspace_id = $1 and ${conditions.join(' AND ')}${privateCondition}
       ) matched
       order by sim desc, length(search_text), search_text, id
       limit ${TYPO_PER_COLLECTION + 1}`;
@@ -328,6 +343,15 @@ export async function searchWorkspace(
     await client.query(`set local statement_timeout = '${STATEMENT_TIMEOUT}'`);
     await client.query("select set_config('pg_trgm.word_similarity_threshold', '0.30', true)");
     let cut = false;
+    const workspaceRow = await client.query<{ data: Record<string, unknown> | string }>(
+      `select data from ${tableSource.tableSource('workspaces')} where id = $1 limit 1`,
+      [workspaceId],
+    );
+    const rawWorkspace = workspaceRow.rows[0]?.data;
+    const workspaceData = typeof rawWorkspace === 'string' ? JSON.parse(rawWorkspace) as Record<string, unknown> : rawWorkspace;
+    const homeCurrency = typeof workspaceData?.currency === 'string' && workspaceData.currency.trim()
+      ? workspaceData.currency.trim().toUpperCase()
+      : 'USD';
 
     // Step 1: candidate ids using the trigram index, before taking on the signed-in person's role.
     const exactIds = await exactCandidateIds(client, workspaceId, query);
@@ -339,7 +363,7 @@ export async function searchWorkspace(
     const exactRead = await readRowsByIds(client, workspaceId, actor, exactIds.ids);
     cut = cut || exactRead.cut;
     const buildDocs = (rows: CandidateRow[]) => dedupeDocs(rows
-      .map(row => buildSearchDocument(row.collection, row.id, row.data, actor.role, workspaceId))
+      .map(row => buildSearchDocument(row.collection, row.id, row.data, actor.role, workspaceId, homeCurrency))
       .filter((doc): doc is SearchDocument => Boolean(doc)));
     let docs = buildDocs(exactRead.rows);
     let ranked = rankSearchDocuments(query, docs, MAX_HITS + 1);

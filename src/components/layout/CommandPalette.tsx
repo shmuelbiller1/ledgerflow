@@ -602,24 +602,23 @@ const pageResults: PaletteResult[] = useMemo(() => {
     onClose();
   };
 
-  if (showAll && isOpen) {
-    return (
-      <React.Suspense fallback={<div role="dialog" aria-label={searchWords('search.pageTitle')} className="fixed inset-0 z-[201] flex items-center justify-center bg-[var(--surface)] text-[var(--muted)]">{searchWords('search.loading')}</div>}>
-        <SearchAllResults
-          query={query}
-          items={combinedResults}
-          loading={serverLoading}
-          incomplete={Boolean(serverAnswer?.incomplete)} error={serverError} onRetry={retryServerSearch}
-          onQueryChange={value => { setQuery(value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
-          onBack={() => setShowAll(false)}
-          onClose={() => { setShowAll(false); setQuery(''); closePalette(); }}
-          onAskFlo={text => { useUIStore.getState().askFlo(text); setShowAll(false); setQuery(''); closePalette(); }}
-          onSelectItem={item => { setShowAll(false); inBackground(handleSelect(item as unknown as PaletteResult)); }}
-        />
-      </React.Suspense>
-    );
-  }
+  const allResults = showAll && isOpen ? (
+    <React.Suspense fallback={<div role="dialog" aria-label={searchWords('search.pageTitle')} className="fixed inset-0 z-[201] flex items-center justify-center bg-[var(--surface)] text-[var(--muted)]">{searchWords('search.loading')}</div>}>
+      <SearchAllResults
+        query={query}
+        items={combinedResults}
+        loading={serverLoading}
+        incomplete={Boolean(serverAnswer?.incomplete)} error={serverError} onRetry={retryServerSearch}
+        onQueryChange={value => { setQuery(value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
+        onBack={() => setShowAll(false)}
+        onClose={() => { setShowAll(false); setQuery(''); closePalette(); }}
+        onAskFlo={text => { useUIStore.getState().askFlo(text); setShowAll(false); setQuery(''); closePalette(); }}
+        onSelectItem={item => { setShowAll(false); inBackground(handleSelect(item as unknown as PaletteResult)); }}
+      />
+    </React.Suspense>
+  ) : null;
   return (
+    <>
     <AnimatePresence>
       {isOpen && (
         <>
@@ -629,14 +628,17 @@ const pageResults: PaletteResult[] = useMemo(() => {
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[200] bg-[var(--surface)]/40 backdrop-blur-sm"
             onClick={closePalette}
+            aria-hidden={showAll || undefined}
           />
           <motion.div
             {...dialogProps}
+            aria-hidden={showAll || undefined}
             initial={{ opacity: 0, scale: 0.95, y: -20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -20 }}
             className="fixed z-[201] top-[10%] inset-x-0 mx-auto w-full max-w-3xl bg-[var(--surface)] rounded-xl shadow-2xl overflow-hidden border border-[var(--line)]"
           >
+            {!showAll && (<>
             <h2 id={titleId} className="sr-only">{words('commandPalette.commandPalette')}</h2>
             <div className="flex items-center px-6 py-5 border-b border-[var(--line)]">
               <Search aria-hidden="true" className="text-[var(--brass-text)] me-4" size={24} />
@@ -790,9 +792,12 @@ const pageResults: PaletteResult[] = useMemo(() => {
                  </div>
               )}
             </div>
+            </>)}
           </motion.div>
         </>
       )}
     </AnimatePresence>
+    {allResults}
+    </>
   );
 }

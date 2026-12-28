@@ -2,7 +2,7 @@ import { HOW_TO_ARTICLES } from '../../../lib/helpCenterArticles';
 import { REPORT_TABS_REGISTRY } from '../../../config/registry';
 import { formatDate, getLocalDateISO } from '../../../lib/utils';
 import { runCommand } from '../../../lib/runCommand';
-import { foldSearchText, matchSearchWord, parseSearchQuery, searchTokens } from '../domain/searchQuery';
+import { foldSearchText, foldSearchTextWithOffsets, matchSearchWord, parseSearchQuery, searchTokens } from '../domain/searchQuery';
 
 export interface HelpSearchResult {
   id: string;
@@ -132,7 +132,7 @@ export function highlightParts(text: string, marks: string[]): Array<{ text: str
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
   if (!words.length || !text) return [{ text, mark: false }];
-  const folded = foldSearchText(text);
+  const { folded, startMap, endMap } = foldSearchTextWithOffsets(text);
   const ranges: Array<{ start: number; end: number }> = [];
   for (const word of new Set(words)) {
     let from = 0;
@@ -141,7 +141,10 @@ export function highlightParts(text: string, marks: string[]): Array<{ text: str
       if (at < 0) break;
       const before = at === 0 ? ' ' : folded[at - 1];
       const after = at + word.length >= folded.length ? ' ' : folded[at + word.length];
-      if (before === ' ' && after === ' ') ranges.push({ start: at, end: at + word.length });
+      if (before === ' ' && after === ' ') ranges.push({
+        start: startMap[at] ?? 0,
+        end: endMap[at + word.length - 1] ?? text.length,
+      });
       from = at + word.length;
     }
   }

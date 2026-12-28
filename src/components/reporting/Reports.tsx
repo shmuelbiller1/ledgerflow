@@ -210,8 +210,10 @@ const Reports = React.memo(() => {
   useEffect(() => {
     if (linkOpened.current) return;
     linkOpened.current = true;
+    // A figure question just opened this report; an older shared-link ?report= must not replace it.
+    if (reportPeriodRequest && reportPeriodRequest.sub === activeTab) return;
     if (linked.report !== activeTab && REPORT_TABS_REGISTRY.some(t => t.id === linked.report)) setActiveTab(linked.report);
-  }, [linked.report, activeTab, setActiveTab]);
+  }, [linked.report, activeTab, setActiveTab, reportPeriodRequest]);
   useEffect(() => {
     const syncFromUrl = () => {
       const next = reportStateFromParams(linkedReportParams(), {

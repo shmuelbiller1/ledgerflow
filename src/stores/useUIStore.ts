@@ -447,7 +447,15 @@ export const useUIStore = create<UIState>((set, get) => ({
   openGroupSummary: (period) => set({ groupSummaryRequest: period, activeReportTab: 'group-summary', activeTab: 'reports' }),
   takeGroupSummaryRequest: () => { const request = get().groupSummaryRequest; if (request) set({ groupSummaryRequest: null }); return request; },
   openReportPeriod: (sub, startDate, endDate) => {
-    if (typeof window !== 'undefined' && window.location.hash !== '#reports') window.location.hash = 'reports';
+    if (typeof window !== 'undefined') {
+      if (window.location.hash !== '#reports') window.location.hash = 'reports';
+      // A search result opens its own report, never the older report named in a shared link's ?report=.
+      const url = new URL(window.location.href);
+      url.searchParams.set('report', sub);
+      for (const key of ['y', 't', 'q', 'm', 'cmp', 'start', 'end', 'focus']) url.searchParams.delete(key);
+      const next = `${url.pathname}?${url.searchParams.toString()}${url.hash}`;
+      window.history.replaceState(window.history.state, '', next);
+    }
     set({ reportPeriodRequest: { sub, startDate, endDate }, activeReportTab: sub, activeTab: 'reports', focusRecord: null });
   },
   clearReportPeriodRequest: () => set({ reportPeriodRequest: null }),

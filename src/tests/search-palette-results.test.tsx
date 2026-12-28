@@ -40,23 +40,28 @@ test('server record results are grouped, marked, say where they were found, and 
   await act(async () => {
     fireEvent.change(screen.getByLabelText('Search commands or enter a transaction'), { target: { value: 'green valve' } });
   });
+  // Server search starts after its short pause; wait for it before checking the call.
+  await settle();
   const searchCall = calls.find(call => call.url.includes('/search'));
   assert.equal(searchCall?.url, '/api/v1/workspaces/component-workspace/search');
   assert.equal(searchCall?.method, 'POST');
   assert.deepEqual(searchCall?.body, { query: 'green valve' });
-  await settle();
   assert.ok(screen.getByText('INV-2025-004 · Acme Hardware'));
   assert.match(document.body.textContent || '', /Invoice · line 2/);
   const marks = Array.from(document.querySelectorAll('mark')).map(node => node.textContent);
   assert.ok(marks.some(text => /green/i.test(text || '')), 'the found word is marked');
 
+  const paletteDialog = screen.getByRole('dialog');
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'See all results' })); });
   const dialog = screen.getByRole('dialog', { name: 'Search results' });
   assert.ok(dialog);
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Your records \(1\)/ })); });
   assert.ok(screen.getByText('INV-2025-004 · Acme Hardware'));
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Back to search' })); });
-  assert.ok(screen.getByLabelText('Search commands or enter a transaction'));
+  const input = screen.getByLabelText('Search commands or enter a transaction');
+  assert.ok(input);
+  assert.equal(screen.getByRole('dialog'), paletteDialog, 'the palette dialog stays mounted so its focus trap still works');
+  assert.ok(paletteDialog.contains(document.activeElement), 'focus is inside the palette after Back so Tab is not stuck');
 });
 
 test('nothing found says so and offers Flo with the same words', async () => {
@@ -83,10 +88,13 @@ test('a figure question opens the report for that period and shows no calculated
   const report = screen.getAllByRole('button').find(button => /^Report: .*Profit/.test(button.textContent || ''));
   assert.ok(report, 'the report result is offered');
   assert.doesNotMatch(report!.textContent || '', /\$|€|₪|USD|ILS/, 'the search shows no figure');
+  window.history.replaceState(null, '', '/?report=balance&y=2024#reports');
   await act(async () => { fireEvent.click(report!); });
   const request = useUIStore.getState().reportPeriodRequest;
   assert.ok(request);
   assert.equal(request!.sub, 'pnl');
+  assert.equal(new URLSearchParams(window.location.search).get('report'), 'pnl', 'opening a report replaces the older ?report= link');
+  assert.equal(new URLSearchParams(window.location.search).get('y'), null, 'older report period params are cleared');
   assert.equal(request!.startDate, new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toISOString().slice(0, 10));
   assert.equal(useUIStore.getState().activeTab, 'reports');
 });
