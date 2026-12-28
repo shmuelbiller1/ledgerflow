@@ -126,7 +126,7 @@ async function lookup(q: UsTaxQuery, key: string, deps: UsTaxDeps): Promise<UsTa
   try {
     const cached = (await deps.cache.read(key)) as UsTaxAnswerOk | undefined;
     if (cached?.ok) return { ...cached, route: 'cache' };
-  } catch { /* a cache failure only costs a lookup */ }
+  } catch { /* best-effort: a cache failure only costs a lookup */ }
 
   const path = usTaxPath(q);
   const ask = async (apiKey: string | undefined) => {

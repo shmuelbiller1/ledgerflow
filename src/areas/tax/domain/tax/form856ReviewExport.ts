@@ -7,6 +7,7 @@
  * No posting, filing, conversion, deduction or invented taxpayer metadata.
  */
 import { csvMoneyIn } from '../../../../lib/csvExport';
+import { civilDateParts } from '../../../../lib/calendarDate';
 import {
   form856Rows, form856Year, isForm856Payment,
   type Form856Payment, type Form856Row,
@@ -41,8 +42,7 @@ function safeCents(value: number | undefined): boolean {
 
 function validDate(date: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  const candidate = new Date(date + 'T00:00:00Z');
-  return Number.isFinite(candidate.getTime()) && candidate.toISOString().slice(0, 10) === date;
+  return civilDateParts(date) !== null;
 }
 
 function worksheetRow(row: Form856Row, year: string, bookCurrency: string): string[] {

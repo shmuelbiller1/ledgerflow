@@ -11,6 +11,7 @@
  */
 import { US_STATE_SALES_TAX } from './usStateSalesTax';
 import { taxWords } from '../../../../locales/areas/tax-words';
+import { addDaysYMD } from '../../../../lib/calendarDate';
 
 export type FilingFrequency = 'monthly' | 'quarterly' | 'semiannual' | 'annual';
 
@@ -110,7 +111,6 @@ export function hasNoStateFiling(state: string): boolean {
 const DAY_MS = 86_400_000;
 /** The date's weekday: 0 = Sunday … 6 = Saturday (1 January 1970 was a Thursday). */
 const weekdayOf = (iso: string) => (Math.round(Date.parse(`${iso}T00:00:00Z`) / DAY_MS) + 4) % 7;
-const addDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 const isLeap = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 const monthLength = (year: number, month: number) => [31, isLeap(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
 
@@ -132,8 +132,8 @@ export function filingDueDate(state: string, periodEnd: string): string | undefi
   const lastDay = monthLength(nextYear, nextMonth);
   const day = row.dueDay === 'last-day' ? lastDay : Math.min(row.dueDay, lastDay);
   const due = `${nextYear}-${String(nextMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  if (weekdayOf(due) === 6) return addDays(due, 2); // Saturday
-  if (weekdayOf(due) === 0) return addDays(due, 1); // Sunday
+  if (weekdayOf(due) === 6) return addDaysYMD(due, 2); // Saturday
+  if (weekdayOf(due) === 0) return addDaysYMD(due, 1); // Sunday
   return due;
 }
 

@@ -22,6 +22,7 @@
  * produces posts, files or saves; the claim records the rate the person leaves in the field.
  */
 import { parseCsvChecked } from '../../../../lib/csv';
+import { civilDateParts } from '../../../../lib/calendarDate';
 import type { PerDiemRow } from './expenseRateTables';
 import { taxWords } from '../../../../locales/areas/tax-words';
 
@@ -85,7 +86,7 @@ function seasonDay(cell: string, fiscalYear: number, row: number): string {
   }
   const year = month >= 10 ? fiscalYear - 1 : fiscalYear;
   const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  if (new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) !== iso) {
+  if (civilDateParts(iso) === null) {
     throw new Error(taxWords.t('gsaPerDiemImport.rowSeasonDateNotReal', { row, cell: cell.trim(), fiscalYear }));
   }
   return iso;
