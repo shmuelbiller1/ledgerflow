@@ -73,6 +73,9 @@ fair comparison), **What was done** (by whom or which agent, to open and, where 
 - It works without AI each time it opens.
 - **Before you build it,** put pictures in the pull request: computer, phone and Hebrew; shops, a building company and an accountant; an empty day and a busy
   day. Wait for the owner's yes.
+  - **Owner, 28 Dec: yes, make the pictures.** Only pictures for now: a draft pull request that adds them under `docs/verification/images/first-page/` and changes
+    nothing in the app. Use the made-up sample books, show each one at 1280 and 390 wide, English and Hebrew, and say under each what it shows and why. Give two
+    different ideas for the same busy day, so that there is something to choose. The building starts only after a second yes, to the picture.
 - The test: after ten seconds a tester can say how the business stands and what needs them.
 
 **Then stop.** Step 7 starts when the owner says so, with what testers said.
