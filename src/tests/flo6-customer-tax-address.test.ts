@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import type { Firestore } from '../server/db/firestore';
 import { customerTaxAddress, lookupUsSalesTaxForTool } from '../server/services/customerTaxAddress';
 import { lookupUsSalesTaxInput } from '../server/services/assistantToolDefinitions';
-import type { UsTaxQuery } from '../server/services/usTaxService';
+import type { UsTaxQuery } from '../areas/tax/server/usTaxService';
 
 const customers: Record<string, Record<string, unknown>> = {
   acme: { workspaceId: 'ws1', name: 'Acme Design', address: '301 W 2nd St\nAustin, TX 78701' },

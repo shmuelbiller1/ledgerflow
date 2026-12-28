@@ -10,7 +10,7 @@
  * Before, deductions were left out of the entry and it did not balance when an employee had any.
  */
 import { labelKey } from '../../../kernel/templates/TransactionTemplates';
-import { threshold1099CentsFor } from '../../../lib/tax/us1099Thresholds';
+import { threshold1099CentsFor } from '../../tax/public';
 import type { Employee } from '../../../types';
 import { asPaidFor, isHourly } from './hourlyPay';
 import { paidOn } from './payFrequency';

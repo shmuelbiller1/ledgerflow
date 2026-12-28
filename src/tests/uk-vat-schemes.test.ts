@@ -8,8 +8,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UK_FRS_CATEGORIES, UK_VAT_SCHEME_THRESHOLDS, ukFrsCategory, ukFrsPercent, ukSchemeProblems } from '../lib/tax/ukVatSchemes';
-import { UK_VAT_RATES } from '../lib/tax/ukVat';
+import { UK_FRS_CATEGORIES, UK_VAT_SCHEME_THRESHOLDS, ukFrsCategory, ukFrsPercent, ukSchemeProblems } from '../areas/tax/domain/tax/ukVatSchemes';
+import { UK_VAT_RATES } from '../areas/tax/domain/tax/ukVat';
 import { slug } from '../lib/rules/packs/shared';
 import { ukSchemesPack, ukStandardRuleIds } from '../lib/rules/packs/ukSchemesPack';
 import { ukVatPack } from '../lib/rules/packs/ukVatPack';

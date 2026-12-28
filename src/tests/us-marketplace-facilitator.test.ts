@@ -12,8 +12,8 @@ import assert from 'node:assert/strict';
 import { marketplaceChannelPack, marketplaceRuleId, taxRulePackProblems, usSalesTaxPack } from '../lib/rules/packs/index';
 import { evaluateRules } from '../lib/rules/rules';
 import { composeFacts, type Fact } from '../lib/rules/facts';
-import { US_MARKETPLACE_FACILITATORS, US_MARKETPLACE_ROW_LIMITS, marketplaceFacilitatorRow } from '../lib/tax/usMarketplaceFacilitator';
-import { US_STATE_SALES_TAX } from '../lib/tax/usStateSalesTax';
+import { US_MARKETPLACE_FACILITATORS, US_MARKETPLACE_ROW_LIMITS, marketplaceFacilitatorRow } from '../areas/tax/domain/tax/usMarketplaceFacilitator';
+import { US_STATE_SALES_TAX } from '../areas/tax/domain/tax/usStateSalesTax';
 
 const DATE = '2026-10-12';
 

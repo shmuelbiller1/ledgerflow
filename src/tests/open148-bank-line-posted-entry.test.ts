@@ -14,7 +14,7 @@ import {
   completeReconciliationCommand,
   reconcileCommand,
   updateBankLineCommand,
-} from '../server/commands/reconciliations';
+} from '../areas/banking/commands/reconciliations';
 import { executeCommand } from '../server/utils/commandExecutor';
 import { BankLineUpdateSchema } from '../schemas';
 import { fakeRequest, MemoryDb, runnerDependencies, seedWorkspace } from './helpers/commandTestUtils';

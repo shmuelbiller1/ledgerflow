@@ -20,7 +20,7 @@ export interface DocumentTaxInput {
   discountCents?: number;
   retainageCents?: number;
   /**
-   * 2 = saved by the tax-code forms (src/lib/taxCodes.ts documentTotals): `amountCents` is the
+   * 2 = saved by the tax-code forms (src/areas/tax/domain/taxCodes.ts documentTotals): `amountCents` is the
    * total owed (after the discount, tax included) and `taxAmountCents` the tax, both explicit.
    * Documents without it keep the older rules below.
    */

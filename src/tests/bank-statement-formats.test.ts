@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseQIFStatement } from '../lib/qifParser';
 import { parseBAI2Statement } from '../lib/bai2Parser';
-import { bankStatementDate } from '../lib/bankStatementDate';
+import { bankStatementDate } from '../areas/banking/domain/bankStatementDate';
 
 const sample = (name: string) => readFileSync(new URL(`./fixtures/bank-statements/${name}`, import.meta.url), 'utf8');
 const bai = sample('checking.bai2');

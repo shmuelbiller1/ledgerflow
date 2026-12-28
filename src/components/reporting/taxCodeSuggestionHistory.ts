@@ -1,5 +1,5 @@
 import type { Bill, Invoice } from '../../types';
-import type { TaxHistoryRow } from '../../lib/tax/taxSuggestions';
+import type { TaxHistoryRow } from '../../areas/tax/domain/tax/taxSuggestions';
 
 /** Build history rows from invoices and bills for suggestion learning. */
 export function historyFromDocuments(

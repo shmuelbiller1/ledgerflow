@@ -2,7 +2,7 @@
  * A-295: the warning a screen shows when its date is past the last row of a dated tax table. The screen then
  * shows no figures for that date (it does not reuse the last row); this says why and what to do.
  */
-import { staleTaxTable, type TaxTableFamily } from '../../lib/tax/taxTableLastDays';
+import { staleTaxTable, type TaxTableFamily } from '../../areas/tax/domain/tax/taxTableLastDays';
 import { fill, useReportText } from '../reporting/useReportText';
 import { formatDate } from '../../lib/utils';
 import { commonWords } from '../../locales/areas/common';

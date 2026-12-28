@@ -15,7 +15,7 @@ import {
   ilSelfEmploymentNiPeriodSettlementCents,
   ilSelfEmploymentNiRoundToShekelCents,
   ilSelfEmploymentNiProblems,
-} from '../lib/tax/ilSelfEmploymentNationalInsurance';
+} from '../areas/tax/domain/tax/ilSelfEmploymentNationalInsurance';
 
 test('the table is structurally sound and reproduces what the Authority published beside it', () => {
   assert.deepEqual(ilSelfEmploymentNiProblems(), []);

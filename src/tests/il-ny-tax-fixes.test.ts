@@ -14,9 +14,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ruleRateTable } from '../lib/tax/ruleRateTable';
-import { nexusWatch } from '../lib/tax/usNexus';
-import { productTaxabilityRows } from '../lib/tax/usProductTaxability';
+import { ruleRateTable } from '../areas/tax/domain/tax/ruleRateTable';
+import { nexusWatch } from '../areas/tax/domain/tax/usNexus';
+import { productTaxabilityRows } from '../areas/tax/domain/tax/usProductTaxability';
 import { overlappingStateSalesRuleIds } from '../lib/rules/packs/productTaxabilityPack';
 import { usNexusPack } from '../lib/rules/packs/usNexusPack';
 

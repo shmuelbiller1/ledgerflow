@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { addMonthsYMD } from '../lib/fiscalCalendar';
 import { RECORD_RETENTION_REVIEW_PERIODS, retentionReview, type RetentionSourceRecord } from '../lib/retentionReview';
 import type { DimensionNode } from '../types';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const record = (overrides: Partial<RetentionSourceRecord> = {}): RetentionSourceRecord => ({
   collection: 'invoices', id: 'inv-1', number: 'INV-1', date: '2019-05-01', status: 'paid', ...overrides,

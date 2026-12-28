@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { guardEffect } from '../services/sandboxEffects';
-import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
+import { assertStorableName, assertStorableUpload, StoredFileRefused } from '../services/storedFileCheck';
 import {
   composioError,
   composioUserIdForWorkspace,
@@ -486,9 +486,9 @@ export function createGmailComposioSyncAdapter(
           }
           if (mimeType.startsWith('image/') && bytes.length < GMAIL_MIN_IMAGE_BYTES) continue;
           const fileUrl = `data:${mimeType};base64,${bytes.toString('base64')}`;
-          // the same checks document.save makes: a refused file is left in the mailbox, never quarantined with its bytes
+          // the one shared stored-file check: a refused file is left in the mailbox, never quarantined with its bytes
           try {
-            assertStorableFile(fileUrl, mimeType);
+            assertStorableUpload({ name: att.fileName, fileUrl, mimeType });
           } catch (err) {
             if (err instanceof StoredFileRefused) continue;
             throw err;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { syncAllSteps } from '../lib/bankSyncSteps';
+import { syncAllSteps } from '../areas/banking/domain/bankSyncSteps';
 import { readSyncPages } from '../server/routes/plaidRoutes';
 
 // AU-1: /transactions/sync is read page by page from the saved cursor; the new cursor comes back

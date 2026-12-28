@@ -45,7 +45,7 @@ import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { typedAmountText } from '../../lib/currencySign';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
-import { useBankRules } from '../../hooks/useBankRules';
+import { useBankRules } from '../../areas/banking/ui/useBankRules';
 import { layoutWords } from '../../locales/areas/layout';
 import { createLabelSearch, readLabelAsks } from '../../lib/labelSearch';
 import { useLabelCatalog } from '../../hooks/useLabelCatalog';

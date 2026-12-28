@@ -8,8 +8,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UNIFORM_FIXTURE, type UniformFixtureInput } from '../lib/tax/uniformStructure';
-import { writeUniformFiles, type UniformWriteOptions } from '../lib/tax/uniformStructureWriter';
+import { UNIFORM_FIXTURE, type UniformFixtureInput } from '../areas/tax/domain/tax/uniformStructure';
+import { writeUniformFiles, type UniformWriteOptions } from '../areas/tax/domain/tax/uniformStructureWriter';
 
 const OPTIONS: UniformWriteOptions = {
   processDate: '20260115',

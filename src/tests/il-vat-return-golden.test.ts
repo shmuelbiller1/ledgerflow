@@ -8,8 +8,8 @@ import {
   israelVatReturn,
   type IlVatDocument,
   type IlVatReturn,
-} from "../lib/tax/ilVatReturn";
-import type { TaxProfiles, TaxRegistration } from "../lib/tax/profile";
+} from "../areas/tax/domain/tax/ilVatReturn";
+import type { TaxProfiles, TaxRegistration } from "../areas/tax/domain/tax/profile";
 import type { CreditNote } from "../types";
 
 const registration = "vat:IL:514000001";

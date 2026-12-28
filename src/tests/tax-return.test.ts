@@ -83,11 +83,11 @@ describe('Filing a tax return', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
   const ws = `ws_taxret_${crypto.randomBytes(4).toString('hex')}`;
   const id = (name: string) => `${ws}_${name}`;
   let db: Firestore;
-  let svc: typeof import('../server/services/taxReturnService');
+  let svc: typeof import('../areas/tax/server/taxReturnService');
 
   before(async () => {
     process.env.DATABASE_URL = url;
-    svc = await import('../server/services/taxReturnService');
+    svc = await import('../areas/tax/server/taxReturnService');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
     await db.collection('workspaces').doc(ws).set({ uid: 'o', name: 'Tax Co', currency: 'USD', members: ['o', 'v'], roles: { v: 'viewer' } });

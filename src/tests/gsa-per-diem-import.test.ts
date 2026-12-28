@@ -7,8 +7,8 @@ import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   findGsaLocality, gsaLocalitiesCsvRows, gsaLocalitiesToPerDiemRows, readGsaPerDiemCsv,
-} from '../lib/tax/gsaPerDiemImport';
-import { PER_DIEM_ROWS, perDiemRateFor } from '../lib/tax/expenseRateTables';
+} from '../areas/tax/domain/tax/gsaPerDiemImport';
+import { PER_DIEM_ROWS, perDiemRateFor } from '../areas/tax/domain/tax/expenseRateTables';
 
 const FY26 = [
   'State,Destination,County / Location Defined,Season Begin,Season End,FY26 Lodging Rate,FY26 MIE',

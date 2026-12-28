@@ -426,7 +426,7 @@ function deriveAuditlessCommandEvents(
     }];
   }
 
-  // Payroll (`src/server/commands/payroll.ts`) & Tax (`src/server/commands/tagAndTax.ts`)
+  // Payroll (`src/server/commands/payroll.ts`) & Tax (`src/areas/tax/commands/tagAndTax.ts`)
   if (commandName === 'payroll.run') {
     if (res.awaitingApproval === true) return [];
     const payRunId = String(res.payRunId ?? inp.date ?? '');

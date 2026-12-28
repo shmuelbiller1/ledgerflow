@@ -111,7 +111,7 @@ describe('P4.1 dialogs, menus and loading states', () => {
   });
 
   test('Make deposit dialog uses the shared card radius, buttons and loading sign', () => {
-    const dialog = source('src/components/banking/MakeDepositDialog.tsx');
+    const dialog = source('src/areas/banking/ui/MakeDepositDialog.tsx');
     assert.match(dialog, /rounded-xl/, 'dialog uses the shared 12px panel radius');
     assert.equal(dialog.includes('rounded-2xl'), false);
     assert.match(dialog, /className="btn-tonal"/, 'Cancel uses the shared secondary button');

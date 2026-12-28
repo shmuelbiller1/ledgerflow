@@ -6,10 +6,10 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { belongsTo, documentEntityLabels, israelVatReturn, type IlVatDocument } from '../lib/tax/ilVatReturn';
-import { usSalesTaxReturn, usSalesTaxReturnBoxes, usSaleDestination, type UsSalesDocument } from '../lib/tax/usSalesTaxReturn';
-import { resolveLineTax, taxChoiceFor, type TaxComponent } from '../lib/tax/resolveLineTax';
-import { resolveSellerProfile, type TaxProfiles } from '../lib/tax/profile';
+import { belongsTo, documentEntityLabels, israelVatReturn, type IlVatDocument } from '../areas/tax/domain/tax/ilVatReturn';
+import { usSalesTaxReturn, usSalesTaxReturnBoxes, usSaleDestination, type UsSalesDocument } from '../areas/tax/domain/tax/usSalesTaxReturn';
+import { resolveLineTax, taxChoiceFor, type TaxComponent } from '../areas/tax/domain/tax/resolveLineTax';
+import { resolveSellerProfile, type TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 // ───────────────────────── Israel's VAT return ─────────────────────────
 

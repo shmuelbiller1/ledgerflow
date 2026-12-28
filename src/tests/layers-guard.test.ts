@@ -85,9 +85,9 @@ export const PURE_ACCOUNTING_KERNEL_FILES = new Set([
   'src/lib/stockInvariants.ts',
   'src/areas/stock/reads/agedInventoryByLot.ts',
   'src/areas/stock/reads/expiringLots.ts',
-  'src/lib/taxCodes.ts',
-  'src/lib/taxExemption.ts',
-  'src/lib/taxRecompute.ts',
+  'src/areas/tax/domain/taxCodes.ts',
+  'src/areas/tax/domain/taxExemption.ts',
+  'src/areas/tax/domain/taxRecompute.ts',
 ]);
 
 export function isPureAccountingKernelFile(file: string): boolean {
@@ -95,6 +95,7 @@ export function isPureAccountingKernelFile(file: string): boolean {
     file.startsWith('src/accounting/')
     || file.startsWith('src/domain/')
     || file.startsWith('src/lib/tax/')
+    || file.startsWith('src/areas/tax/domain/')
     || PURE_ACCOUNTING_KERNEL_FILES.has(file)
   );
 }

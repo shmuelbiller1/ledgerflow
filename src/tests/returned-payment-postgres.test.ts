@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { bankClearance } from '../lib/bankClearance';
+import { bankClearance } from '../areas/banking/domain/bankClearance';
 import { DATA_CHECKS, runDataChecks } from '../lib/dataChecks';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
 

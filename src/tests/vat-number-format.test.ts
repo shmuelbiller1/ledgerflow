@@ -7,7 +7,7 @@ import {
   maskVatNumber,
   vatFormatWarning,
   type VatCountry,
-} from '../lib/tax/vatNumberFormat';
+} from '../areas/tax/domain/tax/vatNumberFormat';
 
 const fixtures: ReadonlyArray<[VatCountry, string]> = [
   ['AT', 'ATU12345678'],

@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { formatCurrency } from '../../lib/utils';
 import { calculateDocumentTax } from '../../lib/documentMath';
-import { withheldCents, withholdingOn } from '../../lib/tax/withholding';
+import { withheldCents, withholdingOn } from '../../areas/tax/domain/tax/withholding';
 import type { DocumentTaxInput } from '../../lib/documentMath';
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';

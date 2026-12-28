@@ -7,7 +7,7 @@ import { itemIdsOf, priceDifferences, type PriceDifference } from '../../areas/s
 import { writerRoleRequired } from './sharedRefusals';
 
 import { createHash } from 'node:crypto';
-import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
+import { assertStorableUpload, StoredFileRefused } from '../services/storedFileCheck';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache, type StorageBytesUpdate } from '../services/planLimitEnforcement';
 import { BillSchema, CreditNoteSchema, InvoiceSchema, VendorCreditSchema } from '../../schemas';
@@ -461,8 +461,7 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
     if (input.bill.status !== 'draft') throw new CommandRefusal('Email receipts must be staged as draft bills.', 400, 'INVALID_INPUT');
     const receipt = input.emailReceipt;
     try {
-      assertStorableName(receipt.name);
-      assertStorableFile(receipt.fileUrl, receipt.mimeType);
+      assertStorableUpload({ name: receipt.name, fileUrl: receipt.fileUrl, mimeType: receipt.mimeType });
     } catch (error) {
       if (error instanceof StoredFileRefused) throw new CommandRefusal(error.message, 400, 'INVALID_INPUT');
       throw error;
@@ -476,6 +475,9 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
   },
   async handler(ctx, tx, input) {
     const receiptBytes = input.emailReceipt ? storedFileBytes(input.emailReceipt as unknown as Record<string, unknown>) : 0;
+    const receiptCheck = input.emailReceipt
+      ? assertStorableUpload({ name: input.emailReceipt.name, fileUrl: input.emailReceipt.fileUrl, mimeType: input.emailReceipt.mimeType })
+      : null;
     let storageCache: StorageBytesUpdate[] = [];
     if (input.emailReceipt) {
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
@@ -487,7 +489,8 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
       const id = `${result.documentId}-receipt`;
       const now = new Date().toISOString();
       tx.create(ctx.db.collection('documents').doc(id), {
-        ...receipt, storageBytes: receiptBytes, id, uid: ctx.actor, workspaceId: ctx.workspaceId,
+        ...receipt, ...(receiptCheck?.pdfLocked ? { pdfLocked: true } : {}),
+        storageBytes: receiptBytes, id, uid: ctx.actor, workspaceId: ctx.workspaceId,
         source: 'email-inbox', tags: ['Receipt', 'Email Inbox'],
         linkedCollection: 'bills', linkedId: result.documentId,
         metadata: { ...(ocrText ? { ocrText } : {}), ...(messageId ? { emailMessageId: messageId } : {}) },

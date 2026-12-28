@@ -34,7 +34,7 @@ import '../services/ledgerPost/postingKit';
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
-import { computeTax, computeTaxReturn, creditTaxFrom, documentTotals, effectiveRate, type TaxCode } from '../lib/taxCodes';
+import { computeTax, computeTaxReturn, creditTaxFrom, documentTotals, effectiveRate, type TaxCode } from '../areas/tax/domain/taxCodes';
 import { calculateDocumentNet, calculateDocumentTax } from '../lib/documentMath';
 
 const gstPst: TaxCode = {

@@ -13,7 +13,7 @@
  * products holiday, Florida's disaster-preparedness and hunting/fishing/camping windows, and every
  * other state's holidays) so a person adds them from the state's own publication — never guessed.
  */
-import { US_SALES_TAX_HOLIDAYS, type SalesTaxHolidayRow } from '../../tax/usSalesTaxHolidays';
+import { US_SALES_TAX_HOLIDAYS, type SalesTaxHolidayRow } from '../../../areas/tax/domain/tax/usSalesTaxHolidays';
 import { rateRule, where, slug, type SalesTaxHolidayEffect, type TaxRulePack, type UnmappedRow } from './shared';
 import { stateSalesRuleIds } from './productTaxabilityPack';
 import { taxWords } from '../../../locales/areas/tax-words';

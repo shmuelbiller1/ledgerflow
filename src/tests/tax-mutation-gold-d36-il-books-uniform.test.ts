@@ -16,8 +16,8 @@ import {
   UNIFORM_RECORD_LAYOUTS,
   UNIFORM_FIXTURE,
   type UniformFixtureInput,
-} from '../lib/tax/uniformStructure';
-import { writeUniformFiles, type UniformWriteOptions } from '../lib/tax/uniformStructureWriter';
+} from '../areas/tax/domain/tax/uniformStructure';
+import { writeUniformFiles, type UniformWriteOptions } from '../areas/tax/domain/tax/uniformStructureWriter';
 
 const LAYOUTS: Record<string, readonly string[]> = {
   A000: [

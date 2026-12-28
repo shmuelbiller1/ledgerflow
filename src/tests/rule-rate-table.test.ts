@@ -1,9 +1,9 @@
 /** Line tax from the rule packs (PLAN §10): any place with a pack is priced by the rules, never guessed. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveSellerProfile, type TaxProfiles } from '../lib/tax/profile';
-import { resolveLineTax } from '../lib/tax/resolveLineTax';
-import { ruleRateTable } from '../lib/tax/ruleRateTable';
+import { resolveSellerProfile, type TaxProfiles } from '../areas/tax/domain/tax/profile';
+import { resolveLineTax } from '../areas/tax/domain/tax/resolveLineTax';
+import { ruleRateTable } from '../areas/tax/domain/tax/ruleRateTable';
 
 const reg = (kind: 'vat' | 'sales_tax', country: string, state?: string) => ({ kind, number: '1', place: { country, ...(state ? { state } : {}) } });
 const profiles: TaxProfiles = {

@@ -1,8 +1,8 @@
 /** A sale line's tax from the seller entity, the buyer's place, the date and certificates (PLAN §6). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveSellerProfile, type TaxProfiles } from '../lib/tax/profile';
-import { resolveLineTax } from '../lib/tax/resolveLineTax';
+import { resolveSellerProfile, type TaxProfiles } from '../areas/tax/domain/tax/profile';
+import { resolveLineTax } from '../areas/tax/domain/tax/resolveLineTax';
 
 const profiles: TaxProfiles = {
   books: { place: { country: 'IL' }, registrations: [{ kind: 'vat', number: '514000000', place: { country: 'IL' } }] },
@@ -34,7 +34,7 @@ test('The Texas entity: taxed in Texas with its permit, from the permit date; no
 });
 
 test('the tax choice for a rate: the matching code, an exempt one for zero, else a custom percent', async () => {
-  const { taxChoiceFor } = await import('../lib/tax/resolveLineTax');
+  const { taxChoiceFor } = await import('../areas/tax/domain/tax/resolveLineTax');
   const codes = [{ id: 'vat18', treatment: 'standard', components: [{ rate: 0.18 }] }, { id: 'ex', treatment: 'exempt', components: [] as Array<{ rate: number }> }];
   const eff = (c: Array<{ rate: number }>) => c.reduce((s, x) => s + x.rate, 0);
   assert.deepEqual(taxChoiceFor(0.18, codes, eff), { taxCodeId: 'vat18', taxRate: 0 });
@@ -44,7 +44,7 @@ test('the tax choice for a rate: the matching code, an exempt one for zero, else
 
 
 test('a saved tax code must match jurisdiction parts, not only the aggregate percentage', async () => {
-  const { taxChoiceFor } = await import('../lib/tax/resolveLineTax');
+  const { taxChoiceFor } = await import('../areas/tax/domain/tax/resolveLineTax');
   const codes = [
     { id: 'north', components: [{ name: 'North County', rate: 0.05 }, { name: 'North City', rate: 0.0325 }] },
     { id: 'south', components: [{ name: 'South County', rate: 0.05 }, { name: 'South City', rate: 0.0325 }] },
