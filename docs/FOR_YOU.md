@@ -439,6 +439,13 @@ These are built with the default shown. Say so if you want one changed. The full
 - The complex sample book keeps USD as its home currency, with some EUR entries at 1.1 and split entries, part payments, unpaid bills and two years. Home amounts round the same on both sides of an entry so the ledger balances exactly.
 - Say if you want different sample amounts, another fixed Flo example, or a different home currency for the complex book.
 
+## SF-49 cleaned PDF copies (AI #21)
+
+- A PDF that runs a script, starts a program, sends a form or carries a hidden file is now kept as a cleaned copy with the mark “cleaned”; the original is not kept. The server writes the mark in the document/upload row JSON (`pdfCleaned`, `pdfCleanedItems`, `pdfCleanedSigned`); the browser never sets it. Pages are checked pixel-for-pixel before and after cleaning in tests.
+- Default kept: a plain locked PDF with no active content stays kept with the #2028 locked warning instead of being refused, because #2028 owner decision and old tests require it. A locked PDF that has active content, a damaged PDF, or a form built only from scripts (XFA) is refused as in #2014. Say if you want every locked PDF refused.
+- Default kept: a linked PDF (`https://...`) is still checked by link only, because the server does not fetch links; cleaning needs the bytes. Say if you want links refused or fetched.
+- Default kept: malformed minimal fillable forms with `SubmitForm`/`ImportData` that #2028 old tests require stay allowed; complete PDF forms with these actions are cleaned.
+
 ## SF-47 stored-file check (AI #21)
 
 - The byte checks run on uploaded files (`data:` addresses). A stored `https://` link cannot be read without fetching it, so a link named `.pdf` is kept by its name and declared type; say if you want links refused or fetched.

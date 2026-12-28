@@ -7,7 +7,7 @@ import { itemIdsOf, priceDifferences, type PriceDifference } from '../../areas/s
 import { writerRoleRequired } from './sharedRefusals';
 
 import { createHash } from 'node:crypto';
-import { assertStorableUpload, StoredFileRefused } from '../services/storedFileCheck';
+import { assertStorableUpload, storedFileMarks, StoredFileRefused } from '../services/storedFileCheck';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache, type StorageBytesUpdate } from '../services/planLimitEnforcement';
 import { BillSchema, CreditNoteSchema, InvoiceSchema, VendorCreditSchema } from '../../schemas';
@@ -474,22 +474,25 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
     }, input.postingDay);
   },
   async handler(ctx, tx, input) {
-    const receiptBytes = input.emailReceipt ? storedFileBytes(input.emailReceipt as unknown as Record<string, unknown>) : 0;
     const receiptCheck = input.emailReceipt
       ? assertStorableUpload({ name: input.emailReceipt.name, fileUrl: input.emailReceipt.fileUrl, mimeType: input.emailReceipt.mimeType })
       : null;
+    const keptReceipt = input.emailReceipt && receiptCheck?.cleanedFileUrl && receiptCheck.cleanedSizeBytes !== undefined
+      ? { ...input.emailReceipt, fileUrl: receiptCheck.cleanedFileUrl, sizeBytes: receiptCheck.cleanedSizeBytes }
+      : input.emailReceipt;
+    const receiptBytes = keptReceipt ? storedFileBytes(keptReceipt as unknown as Record<string, unknown>) : 0;
     let storageCache: StorageBytesUpdate[] = [];
     if (input.emailReceipt) {
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
       storageCache = await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, receiptBytes, 0);
     }
     const result = await commitPrepared(ctx, tx);
-    if (input.emailReceipt) {
-      const { ocrText, messageId, ...receipt } = input.emailReceipt;
+    if (keptReceipt) {
+      const { ocrText, messageId, ...receipt } = keptReceipt;
       const id = `${result.documentId}-receipt`;
       const now = new Date().toISOString();
       tx.create(ctx.db.collection('documents').doc(id), {
-        ...receipt, ...(receiptCheck?.pdfLocked ? { pdfLocked: true } : {}),
+        ...receipt, ...storedFileMarks(receiptCheck),
         storageBytes: receiptBytes, id, uid: ctx.actor, workspaceId: ctx.workspaceId,
         source: 'email-inbox', tags: ['Receipt', 'Email Inbox'],
         linkedCollection: 'bills', linkedId: result.documentId,

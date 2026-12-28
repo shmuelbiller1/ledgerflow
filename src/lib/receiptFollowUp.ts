@@ -11,6 +11,10 @@ export interface ReceiptFollowUpRow {
   bankStatus: 'unmatched' | 'not-checked';
   /** Server-read mark: the stored PDF is locked and needs the warning. */
   pdfLocked?: boolean;
+  /** Server-read SF-49 marks: the stored PDF was cleaned, what was taken out, and whether a signature no longer counts. */
+  pdfCleaned?: boolean;
+  pdfCleanedItems?: string[];
+  pdfCleanedSigned?: boolean;
 }
 
 import type { Attachment } from './attachments';

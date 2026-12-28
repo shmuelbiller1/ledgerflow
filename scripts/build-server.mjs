@@ -51,7 +51,7 @@ const SERVER_ANSWER_AREAS = [
 /** Other word tables the server reads, in the languages it reads them in; compressed with the rest (26 Dec: 100 KB). */
 const IN_ALL = ['en', 'he', 'es'];
 const ALSO_READ = {
-  notices: ['he'], modules: ['en'], 'report-shared': ['en'], emails: IN_ALL, documents: IN_ALL, extensions: IN_ALL,
+  notices: ['he'], modules: ['en'], 'report-shared': ['en'], 'tax-words': ['en'], emails: IN_ALL, documents: IN_ALL, extensions: IN_ALL,
   'registered-reports': IN_ALL, 'tax-both': IN_ALL, 'flo-quality-shared': IN_ALL, 'setup-files': IN_ALL,
 };
 const COLUMNS = Object.fromEntries([...new Set([...SERVER_ANSWER_AREAS, ...Object.keys(ALSO_READ)])]

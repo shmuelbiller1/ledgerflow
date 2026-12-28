@@ -185,6 +185,33 @@ test('deal to estimate and invoice: one customer and one draft per kind; second 
   refused(await run(db, crmDealInvoiceCommand, { dealId }), 404, 'NOT_FOUND', 'a removed deal cannot convert');
 });
 
+test('a second deal of a converted lead reuses its customer before looking by e-mail or phone, in the same workspace only', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const lead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'Dana Levi', companyName: 'Northwind Ltd', email: 'dana@example.test', phone: '+1 555 0100' } }), 'lead');
+  const firstDeal = ok(await run(db, crmDealCreateCommand, { deal: { title: 'First deal', leadId: lead.lead.id, expectedAmountCents: 1000, expectedCloseDate: '2027-01-31', labels: {} } }), 'first deal');
+  const first = ok(await run(db, crmDealInvoiceCommand, { dealId: firstDeal.deal.id }), 'first invoice');
+  // A duplicate with the same e-mail would make the old e-mail/phone lookup ask to choose again.
+  db.seed('customers/dup-email', { id: 'dup-email', workspaceId, uid: owner.uid, name: 'Dana Levi', email: 'dana@example.test', status: 'active' });
+  const secondDeal = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Second deal', leadId: lead.lead.id, expectedAmountCents: 2000, expectedCloseDate: '2027-02-28', labels: {} } }), 'second deal');
+  const second = ok(await run(db, crmDealInvoiceCommand, { dealId: secondDeal.deal.id }), 'second deal invoice');
+  assert.equal(second.customerId, first.customerId, 'the customer the lead became is reused');
+  assert.equal(second.customerName, first.customerName);
+  assert.equal(second.customerCreated, false);
+  assert.equal(db.read(`deals/${secondDeal.deal.id}`)?.customerId, first.customerId);
+  assert.equal(db.entries('customers').length, 3, 'no new customer was made');
+
+  // A convertedCustomerId from another workspace is ignored, never used for this book.
+  db.seed('customers/foreign-customer', { id: 'foreign-customer', workspaceId: 'other-workspace', uid: 'other-owner', name: 'Foreign Co', status: 'active' });
+  const foreignLead = ok(await run(db, crmLeadCreateCommand, { lead: { name: 'No Contact' } }), 'foreign lead');
+  db.seed(`leads/${foreignLead.lead.id}`, { ...db.read(`leads/${foreignLead.lead.id}`), convertedCustomerId: 'foreign-customer' });
+  const foreignDeal = ok(await run(db, crmDealCreateCommand, { deal: { title: 'Foreign pointer deal', leadId: foreignLead.lead.id, expectedAmountCents: 3000, expectedCloseDate: '2027-03-31', labels: {} } }), 'foreign deal');
+  const foreign = ok(await run(db, crmDealInvoiceCommand, { dealId: foreignDeal.deal.id }), 'foreign pointer invoice');
+  assert.notEqual(foreign.customerId, 'foreign-customer');
+  assert.equal(foreign.customerCreated, true, 'a fresh customer is made in this workspace');
+  assert.equal(db.read(`customers/${foreign.customerId}`)?.workspaceId, workspaceId);
+});
+
 test('deal to invoice: several matching customers ask to choose; an explicit customerId is used', async () => {
   const db = new MemoryDb();
   seedBooks(db, workspaceId);
