@@ -28,6 +28,7 @@ const SCAN_ROOTS = ['src'];
 const ALLOWED_STORAGE_FILES = new Set([
   'src/components/layout/SnapReceiptDialog.tsx', // Scoped replay IDs and attempt timing only; no receipt contents.
   'src/components/intelligence/FloatingAssistant.tsx', // how far the Ask Flo button was moved up, in px
+  'src/components/intelligence/Copilot.tsx', // per-person "chats notice seen" UI flag only; no chat text, secrets or identifiers beyond key scope
   'src/components/Dashboard.tsx', // dashboard widget/layout preference keys
   'src/areas/work/ui/TimeTimer.tsx', // timer state
   'src/areas/connect-ai/ui/connectAi.ts', // dismissal flag for the Connect your AI reminder (UI preference only)

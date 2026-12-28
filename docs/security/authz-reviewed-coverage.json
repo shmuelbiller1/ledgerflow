@@ -12619,7 +12619,7 @@
     },
     {
       "id": "command:src/server/commands/floMemory.ts:assistant.forgetmemory#1",
-      "fingerprint": "884d41c0ff15f57fc015dac7498c3adf6cf3e068ad74266dc8f167964ad5dacb",
+      "fingerprint": "dae220d2408ea2e7d150ffd24af30f71a97635bed9aded6d4b20f2588f3e4310",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12641,16 +12641,18 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/flo-memory-commands-postgres.test.ts",
+        "src/tests/flo-chats.test.ts"
       ],
-      "assertions": "B owner clearing A memory via non-member command envelope is refused; B owner clearing own memory succeeds with deleted count equal to the independent message count, leaving zero rows.",
+      "assertions": "B owner clearing A memory via non-member command envelope is refused; B owner clearing own memory succeeds with deleted count equal to the independent message count, leaving zero rows. Real PostgreSQL run proves own delete-all clears chats and messages inside the command transaction.",
       "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
       "reviewedFingerprint": "884d41c0ff15f57fc015dac7498c3adf6cf3e068ad74266dc8f167964ad5dacb",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/floMemory.ts:assistant.setmemory#1",
-      "fingerprint": "884d41c0ff15f57fc015dac7498c3adf6cf3e068ad74266dc8f167964ad5dacb",
+      "fingerprint": "dae220d2408ea2e7d150ffd24af30f71a97635bed9aded6d4b20f2588f3e4310",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12672,9 +12674,11 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/flo-memory-commands-postgres.test.ts",
+        "src/tests/flo-chats.test.ts"
       ],
-      "assertions": "A owner writing memory settings into B via cross-workspace command envelope is refused; API key command refused 403; owner setting own memory succeeds and an independent assistant.memorySettings read shows enabled/compress/budget; B message count unchanged across refusals.",
+      "assertions": "A owner writing memory settings into B via cross-workspace command envelope is refused; API key command refused 403; owner setting own memory succeeds and an independent assistant.memorySettings read shows enabled/compress/budget. Real PostgreSQL run proves keepChats off/on through the command transaction; B message count unchanged across refusals.",
       "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
       "reviewedFingerprint": "884d41c0ff15f57fc015dac7498c3adf6cf3e068ad74266dc8f167964ad5dacb",
       "reviewedPolicy": "command-workspace"
@@ -25979,14 +25983,14 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/memory'#1",
-      "fingerprint": "536ad612793c0d82ef22cc44be7b1197b4e74cd8ad22e7fb1eee40c05cf1bcab",
+      "fingerprint": "e8f64d1918ab814c372b6b9ca33b48a84de1921039b49a8f3b24bd26344d4ef5",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/memory'",
         "middleware": [
           "floRouteLimiter",
-          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; const settings = await readMemorySettings(live.pool, workspaceId, uid); const saved = await countMessages(live.pool, workspaceId, uid); res.json({ settings, savedMessages: saved, extraTokensPerQuestion: memoryCostRange(settings), retentionDays: MEMORY_RETENTION_DAYS }); })"
+          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; const settings = await readMemorySettings(live.pool, workspaceId, uid); const saved = await countMessages(live.pool, workspaceId, uid); res.json({ settings, keepChats: await readKeepChats(live.pool, workspaceId, uid), savedMessages: saved, extraTokensPerQuestion: memoryCostRange(settings), retentionDays: MEMORY_RETENTION_DAYS }); })"
         ],
         "guardCallCandidates": [
           "memberWorkspace"
@@ -25996,23 +26000,24 @@
       },
       "tests": [
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
-        "src/tests/assistant-speed-sbx2.test.ts"
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts"
       ],
-      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "assertions": "SEC-13(g): signed-out and forged-JWT callers get 401; memberWorkspace requires a signed-in workspace member and refuses API keys/connected apps; cross-workspace memory access refused. Response is scoped to requestUser(req).uid and returns that person's settings, keepChats, savedMessages and retentionDays (no other person's or workspace's data).",
+      "reviewedAtRevision": "2bf61abb45fea0ed631693f834a802bf18bfd8b7",
       "reviewedFingerprint": "536ad612793c0d82ef22cc44be7b1197b4e74cd8ad22e7fb1eee40c05cf1bcab",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/memory/export'#1",
-      "fingerprint": "b4c5f2bed92c825df3a31c9fdd061a9f835bf6df363198193e5ed102d0ca9caf",
+      "fingerprint": "3f40cedbd5fc08f3c123ce3ea672c8f2db4a70819e4d28c869f5aaa38e17c0bb",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/memory/export'",
         "middleware": [
           "floRouteLimiter",
-          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; res.setHeader('Content-Disposition', 'attachment; filename=\"flo-memory.json\"'); res.json({ workspaceId, exportedAt: new Date().toISOString(), settings: await readMemorySettings(live.pool, workspaceId, uid), messages: await exportMessages(live.pool, workspaceId, uid) }); })"
+          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; res.setHeader('Content-Disposition', 'attachment; filename=\"flo-memory.json\"'); res.json({ workspaceId, exportedAt: new Date().toISOString(), settings: await readMemorySettings(live.pool, workspaceId, uid), keepChats: await readKeepChats(live.pool, workspaceId, uid), chats: await exportChats(live.pool, workspaceId, uid), messages: await exportMessages(live.pool, workspaceId, uid) }); })"
         ],
         "guardCallCandidates": [
           "memberWorkspace"
@@ -26021,10 +26026,11 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
       ],
-      "assertions": "A owner exporting B memory is refused and B marker absent; A owner exporting own memory succeeds.",
-      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+      "assertions": "A owner exporting B memory is refused and B marker absent; API-key callers are refused; A owner exporting own memory succeeds. Export is scoped by memberWorkspace + requestUser(req).uid and includes only that person's settings, keepChats, chats and messages with no-store.",
+      "reviewedAtRevision": "2bf61abb45fea0ed631693f834a802bf18bfd8b7"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/remembered'#1",
@@ -32140,6 +32146,180 @@
       "reviewedAtRevision": "6e9c53023af385a0c5c8cd3ced5ee33fe363a483",
       "reviewedFingerprint": "fa502d9bf0e4cb71f660b7a023248057917ab4b4155eee4b007687356b4da5ae",
       "reviewedPolicy": "command-workspace"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/chats'#1",
+      "fingerprint": "6af796f18d89c0ca4a8cf8e52bf586587c2a5a5daa8e1002663b698d2b4bae84",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/chats'",
+        "middleware": [
+          "floRouteLimiter",
+          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; const q = typeof req.query.q === 'string' ? req.query.q : ''; const [chats, keepChats] = await Promise.all([listChats(live.pool, workspaceId, uid, q), readKeepChats(live.pool, workspaceId, uid)]); res.set('Cache-Control', 'no-store'); res.json({ chats, keepChats, retentionDays: MEMORY_RETENTION_DAYS }); })"
+        ],
+        "guardCallCandidates": [
+          "memberWorkspace"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/flo-chats.test.ts",
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts"
+      ],
+      "assertions": "Signed-in member only: viewer lists only their own chats in these books, owner/member see none of the viewer's chats, another workspace lists only its own rows, removed person gets 403, and API key/connected app/developer callers are refused with no chat content. Search is scoped by workspaceId + uid; response sets Cache-Control no-store.",
+      "reviewedAtRevision": "2bf61abb45fea0ed631693f834a802bf18bfd8b7"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/chats/:chatId'#1",
+      "fingerprint": "6a87c407476cffda92ea3d4624bbe80cce222cb67c91ccc78e0cd81c3445871f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/chats/:chatId'",
+        "middleware": [
+          "floRouteLimiter",
+          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; const found = await readChat(live.pool, workspaceId, uid, param(req, 'chatId')); if (!found) throw new CommandRefusal('Chat not found', 404, 'CHAT_NOT_FOUND'); res.set('Cache-Control', 'no-store'); res.json({ chat: found.chat, messages: found.messages }); })"
+        ],
+        "guardCallCandidates": [
+          "memberWorkspace"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/flo-chats.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
+      "assertions": "Signed-in member only: viewer opens own chat and messages with dates; owner/member get 404 for the viewer's chat; another workspace gets 404; removed person, API key and connected app get 403 with no chat content. readChat filters by workspaceId + requestUser(req).uid and missing/deleted/foreign chats raise 404 CHAT_NOT_FOUND; response sets no-store.",
+      "reviewedAtRevision": "2bf61abb45fea0ed631693f834a802bf18bfd8b7"
+    },
+    {
+      "id": "command:src/server/commands/floMemory.ts:assistant.renamechat#1",
+      "fingerprint": "dae220d2408ea2e7d150ffd24af30f71a97635bed9aded6d4b20f2588f3e4310",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/flo-memory-commands-postgres.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/flo-chats.test.ts"
+      ],
+      "assertions": "Registered command with workspace scope, all four roles, peopleOnly true and apiKeyScope write:workspaces (pinned policy): real PostgreSQL run shows owner renames own chat inside the command transaction. renameChat scopes by workspaceId + actor and updates only a live own chat; input rejects invalid ids/empty names and missing/foreign chat returns 404 CHAT_NOT_FOUND. Sibling floMemory commands on the same command door refuse cross-workspace envelopes and API keys in SEC-2a.",
+      "reviewedAtRevision": "2bf61abb45fea0ed631693f834a802bf18bfd8b7"
+    },
+    {
+      "id": "command:src/server/commands/floMemory.ts:assistant.deletechat#1",
+      "fingerprint": "dae220d2408ea2e7d150ffd24af30f71a97635bed9aded6d4b20f2588f3e4310",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/flo-memory-commands-postgres.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/flo-chats.test.ts"
+      ],
+      "assertions": "Registered command with workspace scope, all four roles, peopleOnly true and apiKeyScope write:workspaces (pinned policy): real PostgreSQL run shows owner deletes own chat and its messages inside the command transaction while another chat remains. deleteChatInTransaction scopes by workspaceId + actor and tombstones only a live own chat; missing/foreign chat returns 404 CHAT_NOT_FOUND. Sibling floMemory commands on the same command door refuse cross-workspace envelopes and API keys in SEC-2a.",
+      "reviewedAtRevision": "2bf61abb45fea0ed631693f834a802bf18bfd8b7"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_assistant_deletechat#1",
+      "fingerprint": "85d584c1e76f0f40a89651468577fb561253ec670b90991dc15272dd06856d85",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "assistant.deletechat",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
+      "assertions": "SEC-13(j): [declaration parity + admission refusal] propose_assistant_deletechat has 1-to-1 declaration parity with assistant.deletechat, and stepCommand(\"assistant.deletechat\") refuses sandbox drafting at admission with 409 SANDBOX_COMMAND_UNAVAILABLE (verified across all non-admitted commands plus live PostgreSQL assistant step refusal).",
+      "reviewedAtRevision": "2bf61abb45fea0ed631693f834a802bf18bfd8b7"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_assistant_renamechat#1",
+      "fingerprint": "85d584c1e76f0f40a89651468577fb561253ec670b90991dc15272dd06856d85",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "assistant.renamechat",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
+      "assertions": "SEC-13(j): [declaration parity + admission refusal] propose_assistant_renamechat has 1-to-1 declaration parity with assistant.renamechat, and stepCommand(\"assistant.renamechat\") refuses sandbox drafting at admission with 409 SANDBOX_COMMAND_UNAVAILABLE (verified across all non-admitted commands plus live PostgreSQL assistant step refusal).",
+      "reviewedAtRevision": "2bf61abb45fea0ed631693f834a802bf18bfd8b7"
     }
   ]
 }

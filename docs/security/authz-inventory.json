@@ -2119,6 +2119,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/chats"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/chats/:chatId"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/sandboxes/memory"
     },
     {
@@ -2883,6 +2891,35 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_assistant_deletechat#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_assistant_deletechat",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "85d584c1e76f0f40a89651468577fb561253ec670b90991dc15272dd06856d85",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "assistant.deletechat",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_assistant_forgetmemory#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_assistant_forgetmemory",
@@ -2952,6 +2989,35 @@
           "owner",
           "accountant",
           "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_assistant_renamechat#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_assistant_renamechat",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "85d584c1e76f0f40a89651468577fb561253ec670b90991dc15272dd06856d85",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "assistant.renamechat",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -15222,11 +15288,67 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/floMemory.ts:assistant.deletechat#1",
+      "kind": "command",
+      "operation": "assistant.deletechat",
+      "source": "src/server/commands/floMemory.ts",
+      "fingerprint": "dae220d2408ea2e7d150ffd24af30f71a97635bed9aded6d4b20f2588f3e4310",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/floMemory.ts:assistant.forgetmemory#1",
       "kind": "command",
       "operation": "assistant.forgetmemory",
       "source": "src/server/commands/floMemory.ts",
-      "fingerprint": "884d41c0ff15f57fc015dac7498c3adf6cf3e068ad74266dc8f167964ad5dacb",
+      "fingerprint": "dae220d2408ea2e7d150ffd24af30f71a97635bed9aded6d4b20f2588f3e4310",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/floMemory.ts:assistant.renamechat#1",
+      "kind": "command",
+      "operation": "assistant.renamechat",
+      "source": "src/server/commands/floMemory.ts",
+      "fingerprint": "dae220d2408ea2e7d150ffd24af30f71a97635bed9aded6d4b20f2588f3e4310",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15254,7 +15376,7 @@
       "kind": "command",
       "operation": "assistant.setmemory",
       "source": "src/server/commands/floMemory.ts",
-      "fingerprint": "884d41c0ff15f57fc015dac7498c3adf6cf3e068ad74266dc8f167964ad5dacb",
+      "fingerprint": "dae220d2408ea2e7d150ffd24af30f71a97635bed9aded6d4b20f2588f3e4310",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29226,18 +29348,62 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/chats'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/sandboxRoutes.ts",
+      "operation": "router.get '/chats'",
+      "fingerprint": "6af796f18d89c0ca4a8cf8e52bf586587c2a5a5daa8e1002663b698d2b4bae84",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/chats'",
+        "middleware": [
+          "floRouteLimiter",
+          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; const q = typeof req.query.q === 'string' ? req.query.q : ''; const [chats, keepChats] = await Promise.all([listChats(live.pool, workspaceId, uid, q), readKeepChats(live.pool, workspaceId, uid)]); res.set('Cache-Control', 'no-store'); res.json({ chats, keepChats, retentionDays: MEMORY_RETENTION_DAYS }); })"
+        ],
+        "guardCallCandidates": [
+          "memberWorkspace"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/chats/:chatId'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/sandboxRoutes.ts",
+      "operation": "router.get '/chats/:chatId'",
+      "fingerprint": "6a87c407476cffda92ea3d4624bbe80cce222cb67c91ccc78e0cd81c3445871f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/chats/:chatId'",
+        "middleware": [
+          "floRouteLimiter",
+          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; const found = await readChat(live.pool, workspaceId, uid, param(req, 'chatId')); if (!found) throw new CommandRefusal('Chat not found', 404, 'CHAT_NOT_FOUND'); res.set('Cache-Control', 'no-store'); res.json({ chat: found.chat, messages: found.messages }); })"
+        ],
+        "guardCallCandidates": [
+          "memberWorkspace"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/memory'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
       "operation": "router.get '/memory'",
-      "fingerprint": "536ad612793c0d82ef22cc44be7b1197b4e74cd8ad22e7fb1eee40c05cf1bcab",
+      "fingerprint": "e8f64d1918ab814c372b6b9ca33b48a84de1921039b49a8f3b24bd26344d4ef5",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/memory'",
         "middleware": [
           "floRouteLimiter",
-          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; const settings = await readMemorySettings(live.pool, workspaceId, uid); const saved = await countMessages(live.pool, workspaceId, uid); res.json({ settings, savedMessages: saved, extraTokensPerQuestion: memoryCostRange(settings), retentionDays: MEMORY_RETENTION_DAYS }); })"
+          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; const settings = await readMemorySettings(live.pool, workspaceId, uid); const saved = await countMessages(live.pool, workspaceId, uid); res.json({ settings, keepChats: await readKeepChats(live.pool, workspaceId, uid), savedMessages: saved, extraTokensPerQuestion: memoryCostRange(settings), retentionDays: MEMORY_RETENTION_DAYS }); })"
         ],
         "guardCallCandidates": [
           "memberWorkspace"
@@ -29252,14 +29418,14 @@
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
       "operation": "router.get '/memory/export'",
-      "fingerprint": "b4c5f2bed92c825df3a31c9fdd061a9f835bf6df363198193e5ed102d0ca9caf",
+      "fingerprint": "3f40cedbd5fc08f3c123ce3ea672c8f2db4a70819e4d28c869f5aaa38e17c0bb",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/memory/export'",
         "middleware": [
           "floRouteLimiter",
-          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; res.setHeader('Content-Disposition', 'attachment; filename=\"flo-memory.json\"'); res.json({ workspaceId, exportedAt: new Date().toISOString(), settings: await readMemorySettings(live.pool, workspaceId, uid), messages: await exportMessages(live.pool, workspaceId, uid) }); })"
+          "guarded(async (req, res) => { const workspaceId = await memberWorkspace(req); const uid = requestUser(req).uid; res.setHeader('Content-Disposition', 'attachment; filename=\"flo-memory.json\"'); res.json({ workspaceId, exportedAt: new Date().toISOString(), settings: await readMemorySettings(live.pool, workspaceId, uid), keepChats: await readKeepChats(live.pool, workspaceId, uid), chats: await exportChats(live.pool, workspaceId, uid), messages: await exportMessages(live.pool, workspaceId, uid) }); })"
         ],
         "guardCallCandidates": [
           "memberWorkspace"
