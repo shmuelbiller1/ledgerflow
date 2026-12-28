@@ -2,10 +2,10 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { usSalesTaxReturn } from '../lib/tax/usSalesTaxReturn';
+import { usSalesTaxReturn } from '../areas/tax/domain/tax/usSalesTaxReturn';
 import { usQuarterJourney, usQuarterPermits } from '../lib/usQuarterJourney';
 import { buildSampleBusinessYear } from '../lib/sampleBusinessYear';
-import { placeState, registrationKey, type TaxProfiles } from '../lib/tax/profile';
+import { placeState, registrationKey, type TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 describe('F-01 & F-01b: TaxPlace state/region normalization and sampleBusinessYear seam', () => {
   const regKey = 'sales_tax:US-TX:32099887766';
@@ -135,7 +135,7 @@ describe('F-08: US quarter filed-return registration & kind matching', () => {
 
     const viewSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/reporting/UsQuarterJourneyReportView.tsx'), 'utf8');
     assert.ok(viewSrc.includes('r.registration'), 'UsQuarterJourneyReportView must preserve registration on filedPeriods');
-    const svcSrc = fs.readFileSync(path.join(process.cwd(), 'src/server/services/taxReturnService.ts'), 'utf8');
+    const svcSrc = fs.readFileSync(path.join(process.cwd(), 'src/areas/tax/server/taxReturnService.ts'), 'utf8');
     assert.ok(svcSrc.includes('usSalesTaxReturn'), 'taxReturnService must compute sales_tax filings via usSalesTaxReturn');
   });
 });

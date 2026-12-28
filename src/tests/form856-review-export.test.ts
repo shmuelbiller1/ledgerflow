@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { form856ReviewExport, type Form856ReviewPayment } from '../lib/tax/form856ReviewExport';
+import { form856ReviewExport, type Form856ReviewPayment } from '../areas/tax/domain/tax/form856ReviewExport';
 import { toCsv } from '../lib/csvExport';
 
 const p: Form856ReviewPayment = {

@@ -6,9 +6,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPcn874FixtureDraft, type Pcn874DraftRequest, type Pcn874FixtureDocument } from '../lib/tax/pcn874Draft';
-import { classifyIsraeliDocument, israeliDocumentTitle, type IsraeliDocumentEvidence } from '../lib/tax/israeliDocumentTypes';
-import { checkIsraeliIdentifier, israeliIdentifierWarning } from '../lib/tax/israeliIdentifiers';
+import { buildPcn874FixtureDraft, type Pcn874DraftRequest, type Pcn874FixtureDocument } from '../areas/tax/domain/tax/pcn874Draft';
+import { classifyIsraeliDocument, israeliDocumentTitle, type IsraeliDocumentEvidence } from '../areas/tax/domain/tax/israeliDocumentTypes';
+import { checkIsraeliIdentifier, israeliIdentifierWarning } from '../areas/tax/domain/tax/israeliIdentifiers';
 import { textTable } from './helpers/textTable';
 
 const doc = (fields: Partial<Pcn874FixtureDocument>): Pcn874FixtureDocument => ({

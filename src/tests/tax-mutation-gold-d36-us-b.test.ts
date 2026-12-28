@@ -9,11 +9,11 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { US_NEXUS_SUPPORTED_STATES, usNexusWatch, type NexusSaleDocument } from '../lib/tax/usNexusWatch';
-import { resolveSellerProfile, type TaxProfiles } from '../lib/tax/profile';
-import { ruleRateTable } from '../lib/tax/ruleRateTable';
-import { taxCategoryLabel } from '../lib/tax/taxCategories';
-import { categoriesInWords, isSupportedUsState, lineTaxCategory, saleDestinationSnapshot, usInvoiceTax, US_SUPPORTED_STATES } from '../lib/tax/usInvoiceTax';
+import { US_NEXUS_SUPPORTED_STATES, usNexusWatch, type NexusSaleDocument } from '../areas/tax/domain/tax/usNexusWatch';
+import { resolveSellerProfile, type TaxProfiles } from '../areas/tax/domain/tax/profile';
+import { ruleRateTable } from '../areas/tax/domain/tax/ruleRateTable';
+import { taxCategoryLabel } from '../areas/tax/domain/tax/taxCategories';
+import { categoriesInWords, isSupportedUsState, lineTaxCategory, saleDestinationSnapshot, usInvoiceTax, US_SUPPORTED_STATES } from '../areas/tax/domain/tax/usInvoiceTax';
 
 const sale = (id: string, fields: Partial<NexusSaleDocument> = {}): NexusSaleDocument => ({ id, status: 'sent', date: '2026-03-01', amountCents: 0, ...fields });
 const profiles: TaxProfiles = {

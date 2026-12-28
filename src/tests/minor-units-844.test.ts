@@ -7,8 +7,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assessAllocationNumber, needsAllocationNumber } from '../lib/tax/ilAllocation';
-import { usSalesTaxReturn, type UsSalesDocument } from '../lib/tax/usSalesTaxReturn';
+import { assessAllocationNumber, needsAllocationNumber } from '../areas/tax/domain/tax/ilAllocation';
+import { usSalesTaxReturn, type UsSalesDocument } from '../areas/tax/domain/tax/usSalesTaxReturn';
 import { documentLine } from '../lib/prepaidSchedule';
 import { lineAmount, baseAbsoluteTotal } from '../lib/txFilters';
 import type { ChartAccount, Transaction, TransactionLine } from '../types';

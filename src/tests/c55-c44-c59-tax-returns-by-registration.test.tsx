@@ -17,8 +17,8 @@ import {
   taxCapabilityCsvValue,
   taxCapabilityFor,
 } from '../lib/tax/capability';
-import { buildReturnsByRegistration } from '../lib/tax/returnsByRegistration';
-import type { TaxProfiles } from '../lib/tax/profile';
+import { buildReturnsByRegistration } from '../areas/tax/domain/tax/returnsByRegistration';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';

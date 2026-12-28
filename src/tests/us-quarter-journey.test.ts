@@ -29,12 +29,12 @@ import assert from 'node:assert/strict';
 import {
   US_QUARTER_JOURNEY_CSV_HEADERS, usQuarterJourney, usQuarterJourneyCsvRows, usQuarterOf, usQuarterPermits, usQuarterProblem,
 } from '../lib/usQuarterJourney';
-import type { UsSalesDocument } from '../lib/tax/usSalesTaxReturn';
-import type { TaxProfiles } from '../lib/tax/profile';
-import { filingDueDate } from '../lib/tax/usFilingCalendar';
-import { nexusThreshold } from '../lib/tax/usNexus';
-import { stateSalesTaxRate } from '../lib/tax/usStateSalesTax';
-import { threshold1099Cents } from '../lib/tax/us1099Preview';
+import type { UsSalesDocument } from '../areas/tax/domain/tax/usSalesTaxReturn';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
+import { filingDueDate } from '../areas/tax/domain/tax/usFilingCalendar';
+import { nexusThreshold } from '../areas/tax/domain/tax/usNexus';
+import { stateSalesTaxRate } from '../areas/tax/domain/tax/usStateSalesTax';
+import { threshold1099Cents } from '../areas/tax/domain/tax/us1099Preview';
 
 const QUARTER = '2026-Q3';
 const TODAY = '2026-10-18';

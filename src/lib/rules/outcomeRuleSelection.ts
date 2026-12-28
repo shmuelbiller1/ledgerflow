@@ -5,10 +5,10 @@
  *  - US purchase-bill use-tax item-taxability eligibility (`selectBillLineRules`) matching `reviewUseTax`.
  */
 import { convertMinorUnits } from '../currencyMinorUnits';
-import { placeState, type TaxPlace } from '../tax/profile';
-import { effectiveTaxCategory, taxCategory, type TaxCategoryId } from '../tax/taxCategories';
-import { productTreatment } from '../tax/usProductTaxability';
-import { US_SALES_TAX_HOLIDAYS, type SalesTaxHolidayRow } from '../tax/usSalesTaxHolidays';
+import { placeState, type TaxPlace } from '../../areas/tax/domain/tax/profile';
+import { effectiveTaxCategory, taxCategory, type TaxCategoryId } from '../../areas/tax/domain/tax/taxCategories';
+import { productTreatment } from '../../areas/tax/domain/tax/usProductTaxability';
+import { US_SALES_TAX_HOLIDAYS, type SalesTaxHolidayRow } from '../../areas/tax/domain/tax/usSalesTaxHolidays';
 import type { ComposedFacts, FactAttribute } from './facts';
 import type { TaxEffect } from './packs';
 import type {

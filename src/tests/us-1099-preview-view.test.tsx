@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import Us1099PreviewReportView from '../components/reporting/Us1099PreviewReportView';
-import { build1099Preview, threshold1099Cents } from '../lib/tax/us1099Preview';
+import { build1099Preview, threshold1099Cents } from '../areas/tax/domain/tax/us1099Preview';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';

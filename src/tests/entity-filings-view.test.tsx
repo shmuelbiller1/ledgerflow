@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import EntityFilingsCalendarView from '../components/reporting/EntityFilingsCalendarView';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import { entityFilings } from '../lib/tax/entityFilings';
+import { entityFilings } from '../areas/tax/domain/tax/entityFilings';
 import { factSources } from '../lib/rules/fromTaxProfiles';
 import { getLocalDateISO } from '../lib/utils';
 

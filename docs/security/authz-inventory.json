@@ -11871,6 +11871,59 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/areas/tax/commands/tagAndTax.ts:tag.change#1",
+      "kind": "command",
+      "operation": "tag.change",
+      "source": "src/areas/tax/commands/tagAndTax.ts",
+      "fingerprint": "bbeb858f9f955e26f3e9677d596d3a6bb58295d3cc4c7845f21ffa81273a49e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/tax/commands/tagAndTax.ts:tax.file#1",
+      "kind": "command",
+      "operation": "tax.file",
+      "source": "src/areas/tax/commands/tagAndTax.ts",
+      "fingerprint": "bbeb858f9f955e26f3e9677d596d3a6bb58295d3cc4c7845f21ffa81273a49e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/areas/work/commands/tasks.ts:tasks.create#1",
       "kind": "command",
       "operation": "tasks.create",
@@ -16299,7 +16352,7 @@
       "kind": "command",
       "operation": "savedlist.allocationrules",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16325,7 +16378,7 @@
       "kind": "command",
       "operation": "savedlist.approvaldelegate",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16351,7 +16404,7 @@
       "kind": "command",
       "operation": "savedlist.customergroup",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16377,7 +16430,7 @@
       "kind": "command",
       "operation": "savedlist.paymenttype",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16403,7 +16456,7 @@
       "kind": "command",
       "operation": "savedlist.pricelists",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16429,7 +16482,7 @@
       "kind": "command",
       "operation": "savedlist.roledashboard",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16455,7 +16508,7 @@
       "kind": "command",
       "operation": "savedlist.salesreps",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16481,7 +16534,7 @@
       "kind": "command",
       "operation": "savedlist.taxprofiles",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "4b70485afc9161ee9259e8c86c45534999e77a3e0d00f2846ec174b1572b3ca8",
+      "fingerprint": "a550eec98bbe4dddb20d30b1bb01fd166a506c28b37e47aca0074664794b9d16",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16841,59 +16894,6 @@
         "allowPlatformAdmin": false,
         "recentSignInSec": null,
         "authorizeInput": true,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/tagAndTax.ts:tag.change#1",
-      "kind": "command",
-      "operation": "tag.change",
-      "source": "src/server/commands/tagAndTax.ts",
-      "fingerprint": "ba9ce43734d99aea32246efb716f3582bed1d7e708350e001796870d1ebd0e15",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/tagAndTax.ts:tax.file#1",
-      "kind": "command",
-      "operation": "tax.file",
-      "source": "src/server/commands/tagAndTax.ts",
-      "fingerprint": "ba9ce43734d99aea32246efb716f3582bed1d7e708350e001796870d1ebd0e15",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
         "dated": null,
         "capacity": null
       },

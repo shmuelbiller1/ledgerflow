@@ -3,7 +3,7 @@
  * report on the screen (src/lib/vendor1099Readiness.ts puts them into words) and the registered report. Payments only: a
  * bill nobody paid is not a payment, and a payment in another currency is counted, never converted.
  */
-import { threshold1099CentsFor } from '../../../lib/tax/us1099Thresholds';
+import { threshold1099CentsFor } from '../../tax/public';
 
 export interface ReadinessVendor {
   id: string;

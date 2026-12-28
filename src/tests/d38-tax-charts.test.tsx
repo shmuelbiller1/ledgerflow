@@ -1,5 +1,5 @@
 /**
- * D-38: charts for tax (src/lib/taxCharts.ts, TaxChart.tsx on the tax return, Sales tax by place and Vendor
+ * D-38: charts for tax (src/areas/tax/domain/taxCharts.ts, TaxChart.tsx on the tax return, Sales tax by place and Vendor
  * withholding). The builders only regroup figures the screens already work out; the figures below are worked by hand.
  */
 import './helpers/dom';
@@ -7,7 +7,7 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { periodMonths, salesTaxByState, vatToPayByMonth, withholdingByMonth } from '../lib/taxCharts';
+import { periodMonths, salesTaxByState, vatToPayByMonth, withholdingByMonth } from '../areas/tax/domain/taxCharts';
 import type { TaxableDocument } from '../lib/taxReturnDocs';
 import VendorWithholdingView from '../components/reporting/VendorWithholdingView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';

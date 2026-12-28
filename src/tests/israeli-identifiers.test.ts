@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkIsraeliIdentifier, israeliIdentifierWarning } from '../lib/tax/israeliIdentifiers';
+import { checkIsraeliIdentifier, israeliIdentifierWarning } from '../areas/tax/domain/tax/israeliIdentifiers';
 
 test('E-13: independently documented company number passes format and check digit', () => {
   const valid = checkIsraeliIdentifier('516179157', 'company');

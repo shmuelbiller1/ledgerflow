@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {
   CA_SALES_TAX, CA_PROVINCES, CA_HST_PROVINCES,
   caSalesTaxRows, canadaVatComponents, canadaCombinedRate, canadaSalesTaxRateTable,
-} from '../lib/tax/caSalesTax';
+} from '../areas/tax/domain/tax/caSalesTax';
 
 const DATE = '2026-10-11';
 

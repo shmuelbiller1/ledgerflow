@@ -10,7 +10,7 @@ import { findDuplicateContactCandidates } from './contactDuplicateReview';
 import { evaluateDataQuality } from './dataQualityChecks';
 import { documentNumberGaps } from './documentNumberGaps';
 import { findDuplicateBills } from './duplicateBills';
-import { verifyGoldenFixtures } from './goldenTaxFixtures';
+import { verifyGoldenFixtures } from '../areas/tax/domain/goldenTaxFixtures';
 import { verifyGoldenYearFixtures } from './goldenYearFixtures';
 import { retentionReview, type RetentionSourceRecord } from './retentionReview';
 import { salesByTerritory } from './salesByTerritory';

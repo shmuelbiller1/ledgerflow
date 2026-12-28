@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
-import { creditTaxFrom } from '../../lib/taxCodes';
+import { creditTaxFrom } from '../../areas/tax/domain/taxCodes';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { LoadingState } from '../ui/LoadingState';
 import { SaveRetryBanner } from '../ui/SaveRetryBanner';

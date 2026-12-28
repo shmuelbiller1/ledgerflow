@@ -23,9 +23,9 @@ the jurisdiction needs them.
 | Part | Where | What you add |
 |---|---|---|
 | Rates and taxability | `src/lib/rules/packs/<name>Pack.ts`, listed in `src/lib/rules/packs/index.ts` (`taxRulePacks()`) | A rule pack: rules with a `source` (the official page), effective dates and the facts they condition on (place, `productCategory`, `taxTreatment`, …). |
-| Who is registered where | `TaxProfile.registrations` in `src/lib/tax/profile.ts` (`RegistrationKind`, `TaxPlace`) | Usually nothing. `vat`, `sales_tax`, `employer`, `income_tax` and `withholding` cover most systems. Add a kind only for a registration that is genuinely new. |
-| Line tax | `src/lib/tax/resolveLineTax.ts` | Usually nothing. It resolves the seller from the profile (or the world value's profile) and reads the packs. |
-| Returns | `src/lib/tax/returnsByRegistration.ts` (engines `il_vat`, `us_sales_tax`, `schedule_only`) | A new jurisdiction starts as `schedule_only`, which shows the period and filing schedule. Add a box builder (as in `ilVatReturn.ts` and `usSalesTaxReturn.ts`) only when the return form is modelled. |
+| Who is registered where | `TaxProfile.registrations` in `src/areas/tax/domain/tax/profile.ts` (`RegistrationKind`, `TaxPlace`) | Usually nothing. `vat`, `sales_tax`, `employer`, `income_tax` and `withholding` cover most systems. Add a kind only for a registration that is genuinely new. |
+| Line tax | `src/areas/tax/domain/tax/resolveLineTax.ts` | Usually nothing. It resolves the seller from the profile (or the world value's profile) and reads the packs. |
+| Returns | `src/areas/tax/domain/tax/returnsByRegistration.ts` (engines `il_vat`, `us_sales_tax`, `schedule_only`) | A new jurisdiction starts as `schedule_only`, which shows the period and filing schedule. Add a box builder (as in `ilVatReturn.ts` and `usSalesTaxReturn.ts`) only when the return form is modelled. |
 
 Steps:
 
@@ -41,7 +41,7 @@ Steps:
      itself.
    - **Server PDF:** add the PDF to `TAX_CAPABILITY_PDF_TABLE` (today it lists only `payslip`) and print
      `taxCapabilityPdfLine` on every page. `c88-pdf-frame.test.ts` checks every PDF in that table.
-4. Identifier formats (VAT number, tax ID) belong in `src/lib/tax/vatNumberFormat.ts` or `usTaxIdFormat.ts`, or
+4. Identifier formats (VAT number, tax ID) belong in `src/areas/tax/domain/tax/vatNumberFormat.ts` or `usTaxIdFormat.ts`, or
    in a new `<country>Identifiers.ts` like `israeliIdentifiers.ts`. A format check must not reject a number that
    is valid but unusual. Warn instead.
 5. Add tests in `src/tests/` that cite the official worked examples. Tax and money assertions are owned by AI #4,

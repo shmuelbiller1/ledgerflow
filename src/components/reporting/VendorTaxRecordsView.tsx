@@ -7,7 +7,7 @@ import {useLedgerCollections} from '../../hooks/useLedgerCollections';
 import {collection,getDocs,query,where} from '../../lib/db/firestore';
 import {db} from '../../firebase';
 import { getLocalDateISO, formatDate } from '../../lib/utils';
-import {vendorTaxRecords} from '../../lib/vendorTaxRecords';
+import {vendorTaxRecords} from '../../areas/tax/domain/vendorTaxRecords';
 import {downloadCsv} from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import {RelatedRecordEditButton} from '../common/RelatedRecordEditButton';

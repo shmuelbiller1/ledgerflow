@@ -28,14 +28,14 @@ import {
   foreignResidentInvoicesCsvRows,
   foreignResidentInvoicesReview,
   ilForeignResidentServicesPack,
-} from '../lib/tax/ilForeignResidentServices';
+} from '../areas/tax/domain/tax/ilForeignResidentServices';
 import { composeFacts } from '../lib/rules/facts';
 import { evaluateRules } from '../lib/rules/rules';
 import { taxRulePackProblems } from '../lib/rules/packs/index';
 import TaxExemptionNotice from '../components/sales/TaxExemptionNotice';
 import { useAuthStore } from '../stores/useAuthStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 afterEach(() => {
   cleanup();

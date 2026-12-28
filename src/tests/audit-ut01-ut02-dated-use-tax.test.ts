@@ -4,9 +4,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reviewUseTax } from '../lib/tax/usUseTax';
-import { stateSalesTaxRate } from '../lib/tax/usStateSalesTax';
-import { productTreatment } from '../lib/tax/usProductTaxability';
+import { reviewUseTax } from '../areas/tax/domain/tax/usUseTax';
+import { stateSalesTaxRate } from '../areas/tax/domain/tax/usStateSalesTax';
+import { productTreatment } from '../areas/tax/domain/tax/usProductTaxability';
 
 const review = (state: string, date: string, category: string) => reviewUseTax({
   state, from: date, to: date, homeCurrency: 'USD',
@@ -45,16 +45,16 @@ test('UT-02: New Mexico GRT state rate steps 5.125% → 5% (1 Jul 2022) → 4.87
 });
 
 test('UT-01 (Codex #1062): invoice pricing from the rule packs uses the dated grocery row, not the current one', async () => {
-  const { ruleRateTable } = await import('../lib/tax/ruleRateTable');
+  const { ruleRateTable } = await import('../areas/tax/domain/tax/ruleRateTable');
   const rate = (date: string) => (ruleRateTable()({ country: 'US', state: 'IL' } as never, date, 'groceries') || []).reduce((s, c) => s + c.rate, 0);
   assert.equal(rate('2025-11-01'), 0.01, 'qualifying food at the 1% state rate in 2025');
   assert.equal(rate('2026-03-01'), 0, 'exempt from 2026');
 });
 
 test('UT-02 (review #1062): the invoice and use-tax rule packs carry the dated state history, with no overlap', async () => {
-  const { ruleRateTable } = await import('../lib/tax/ruleRateTable');
-  const { usUseTaxPack } = await import('../lib/tax/usUseTax');
-  const { US_STATE_SALES_TAX_DATED } = await import('../lib/tax/usStateSalesTax');
+  const { ruleRateTable } = await import('../areas/tax/domain/tax/ruleRateTable');
+  const { usUseTaxPack } = await import('../areas/tax/domain/tax/usUseTax');
+  const { US_STATE_SALES_TAX_DATED } = await import('../areas/tax/domain/tax/usStateSalesTax');
   const { composeFacts } = await import('../lib/rules/facts');
   const { evaluateRules } = await import('../lib/rules/rules');
   const invoiceRate = (state: string, date: string) => (ruleRateTable()({ country: 'US', state } as never, date) || []).filter(c => c.level === 'state').reduce((s, c) => s + c.rate, 0);

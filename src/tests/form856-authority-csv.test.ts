@@ -13,8 +13,8 @@ import {
   form856AuthorityPayees,
   ilWithholdingFileNo,
   type Form856AuthorityPayee,
-} from '../lib/tax/form856AuthorityCsv';
-import type { Form856Payment } from '../lib/tax/form856';
+} from '../areas/tax/domain/tax/form856AuthorityCsv';
+import type { Form856Payment } from '../areas/tax/domain/tax/form856';
 import { toCsv } from '../lib/csvExport';
 import { parseCsv } from '../lib/csv';
 

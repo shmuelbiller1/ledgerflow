@@ -1,6 +1,6 @@
 # US 1099 draft review, not a filing export (E-10)
 
-`src/lib/tax/us1099Preview.ts` prepares read-only **1099-NEC** and selected **1099-MISC** box summaries plus a **1096 transmittal *review* summary** from *already-authoritatively-aggregated* vendor payment amounts supplied as typed inputs. The helper does not find/verify the vendor's tax treatment; it never posts money, stores complete tax IDs or fabricates missing W-9 details.
+`src/areas/tax/domain/tax/us1099Preview.ts` prepares read-only **1099-NEC** and selected **1099-MISC** box summaries plus a **1096 transmittal *review* summary** from *already-authoritatively-aggregated* vendor payment amounts supplied as typed inputs. The helper does not find/verify the vendor's tax treatment; it never posts money, stores complete tax IDs or fabricates missing W-9 details.
 
 **Thresholds:** 2025 or earlier payments $600 for ordinary NEC / MISC rents and miscellaneous income, rising to $2,000 for 2026. Exceptions: MISC box 2 royalties $10 and MISC box 10 attorney gross proceeds $600. These are only a subset of IRS rules; backup withholding, corporate exceptions, other reportable boxes and corrections require separate handling.
 

@@ -8,7 +8,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
-import { productIsExempt } from '../lib/tax/usProductTaxability';
+import { productIsExempt } from '../areas/tax/domain/tax/usProductTaxability';
 import { buildLenderReadyPackage } from '../lib/lenderReadyPackage';
 import { LocalTaxNotCalculatedNote } from '../areas/payroll/ui/LocalTaxNotCalculatedNote';
 import { importedPayrollDates } from '../areas/payroll/domain/payrollImportYears';

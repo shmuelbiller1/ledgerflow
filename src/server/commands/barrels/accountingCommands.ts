@@ -42,7 +42,7 @@ import {
   reconcileCommand,
   updateBankLineCommand,
 } from '../reconciliations';
-import { TAX_COMMANDS } from '../tagAndTax';
+import { TAX_COMMANDS } from '../../../areas/tax/commands/tagAndTax';
 import { TRANSACTION_COMMANDS } from '../transactions';
 import { TRANSACTION_HOUSEKEEPING_COMMANDS } from '../transactionHousekeeping';
 

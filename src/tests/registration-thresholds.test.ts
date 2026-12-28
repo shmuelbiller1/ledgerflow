@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { REGISTRATION_THRESHOLDS, REGISTRATION_THRESHOLD_ACTIVITIES } from '../lib/tax/registrationThresholds';
+import { REGISTRATION_THRESHOLDS, REGISTRATION_THRESHOLD_ACTIVITIES } from '../areas/tax/domain/tax/registrationThresholds';
 import { registrationThresholdPack } from '../lib/rules/packs/registrationThresholdPack';
 import { taxRulePackProblems } from '../lib/rules/packs';
 import { composeFacts, type Fact } from '../lib/rules/facts';

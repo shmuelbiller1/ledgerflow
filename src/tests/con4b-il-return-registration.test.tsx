@@ -19,10 +19,10 @@ import crypto from 'crypto';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { israelMonthJourney } from '../lib/israelMonthJourney';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 import { IsraelMonthJourneyPanel } from '../components/reporting/IsraelMonthJourneyReportView';
-import { wholeWorkspaceReturn, filedRegistrationChanges } from '../lib/tax/filedReturns';
-import { belongsTo, documentEntityLabels } from '../lib/tax/ilVatReturn';
+import { wholeWorkspaceReturn, filedRegistrationChanges } from '../areas/tax/domain/tax/filedReturns';
+import { belongsTo, documentEntityLabels } from '../areas/tax/domain/tax/ilVatReturn';
 
 const PROFILES: TaxProfiles = {
   books: { name: 'Tel Aviv Ltd', place: { country: 'IL', city: 'Tel Aviv' }, registrations: [{ kind: 'vat', number: '514000001', place: { country: 'IL' }, validFrom: '2020-01-01', filing: 'monthly' }] },
@@ -97,11 +97,11 @@ const url = process.env.LF_TEST_DATABASE_URL;
 describe('Filing for one registration (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
   const ws = `ws_con4b_${crypto.randomBytes(4).toString('hex')}`;
   let db: import('../server/db/pgFirestore').Firestore;
-  let svc: typeof import('../server/services/taxReturnService');
+  let svc: typeof import('../areas/tax/server/taxReturnService');
   before(async () => {
     process.env.DATABASE_URL = url;
     db = (await import('../server/db/firestore')).getDb() as never;
-    svc = await import('../server/services/taxReturnService');
+    svc = await import('../areas/tax/server/taxReturnService');
     await db.collection('workspaces').doc(ws).set({ uid: 'o', name: 'Two dealers', currency: 'ILS', members: ['o'], taxProfiles: PROFILES, dimensions: [{ id: 'world', isWorld: true, name: 'Entity' }] });
     for (const inv of invoices) await db.collection('invoices').doc(`${ws}_${inv.id}`).set({ ...inv, workspaceId: ws });
   });

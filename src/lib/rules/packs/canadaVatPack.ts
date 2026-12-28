@@ -3,7 +3,7 @@
  * where the GST and a provincial tax are separate they are two rules that accumulate, which is the
  * point of the graph: the return still sees its own parts.
  */
-import { CA_SALES_TAX, type CaTaxKind } from '../../tax/caSalesTax';
+import { CA_SALES_TAX, type CaTaxKind } from '../../../areas/tax/domain/tax/caSalesTax';
 import { percentInWords, rateRule, where, slug, type TaxRulePack } from './shared';
 
 /** Every kind of the table has its level (the type says so), so no row is left without one. */

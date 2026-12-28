@@ -4,7 +4,7 @@ import { getDb, validateWorkspaceMember } from '../db/firestore';
 import { safeFetch } from '../utils/safeFetch';
 import { retryWithBackoff, type RetryOptions } from '../utils/retryWithBackoff';
 import { errorMessage, requestUser } from '../auth/requestUser';
-import { addressQuery } from '../services/openTaxRate';
+import { addressQuery } from '../../areas/tax/server/openTaxRate';
 import { lookupUsSalesTaxFor } from '../services/usTaxLive';
 import { lookupUsSalesTaxForTool } from '../services/customerTaxAddress';
 import { CommandRefusal } from '../utils/commandExecutor';
