@@ -15,6 +15,7 @@ import { CHARTACCOUNT_COMMAND_MANIFEST } from './manifests/chartaccount';
 import { CONSOLIDATION_COMMAND_MANIFEST } from './manifests/consolidation';
 import { CONTACT_COMMAND_MANIFEST } from './manifests/contact';
 import { CREDITNOTE_COMMAND_MANIFEST } from './manifests/creditnote';
+import { CRM_COMMAND_MANIFEST } from './manifests/crm';
 import { CUSTOMER_COMMAND_MANIFEST } from './manifests/customer';
 import { DIMENSIONS_COMMAND_MANIFEST } from './manifests/dimensions';
 import { DOCUMENT_COMMAND_MANIFEST } from './manifests/document';
@@ -82,6 +83,7 @@ export const COMMAND_MANIFEST = [
   ...CONSOLIDATION_COMMAND_MANIFEST,
   ...CONTACT_COMMAND_MANIFEST,
   ...CREDITNOTE_COMMAND_MANIFEST,
+  ...CRM_COMMAND_MANIFEST,
   ...CUSTOMER_COMMAND_MANIFEST,
   ...DIMENSIONS_COMMAND_MANIFEST,
   ...DOCUMENT_COMMAND_MANIFEST,

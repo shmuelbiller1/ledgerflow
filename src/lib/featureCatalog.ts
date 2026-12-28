@@ -67,7 +67,7 @@ const AREA_BY_TAB: Record<string, FeatureAreaId> = {
   ledger: 'accounting', intercompany: 'accounting', recurring: 'accounting', 'query-builder': 'accounting',
   banking: 'banking', 'audit-trail': 'accounting', 'client-queries': 'accounting', tasks: 'accounting',
   reconciliation: 'banking', 'month-end-close': 'accounting', 'fiscal-periods': 'accounting',
-  sales: 'sales', estimates: 'sales', payments: 'sales', time: 'accounting',
+  sales: 'sales', estimates: 'sales', crm: 'sales', payments: 'sales', time: 'accounting',
   purchases: 'purchases', 'purchase-orders': 'purchases', inventory: 'purchases',
   loans: 'accounting', 'petty-cash': 'accounting', payroll: 'accounting',
   reports: 'reports', charts: 'reports', forecaster: 'reports', budgets: 'reports', projects: 'reports', intelligence: 'reports',

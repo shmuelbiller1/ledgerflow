@@ -38,6 +38,7 @@ import {
   SupportMessage
 } from '../types';
 import type { Loan } from '../lib/loans';
+import type { Deal, Lead } from '../areas/crm/model';
 
 
 import { DoubleEntryValidator } from '../kernel/validation/DoubleEntryValidator';
@@ -97,6 +98,8 @@ export interface LedgerState {
   creditNotes: CreditNote[];
   payments: Payment[];
   estimates: Estimate[];
+  leads: Lead[];
+  deals: Deal[];
   bills: Bill[];
   vendorCredits: VendorCredit[];
   inventory: InventoryItem[];
@@ -185,6 +188,8 @@ export interface LedgerState {
   setCreditNotes: (data: CreditNote[]) => void;
   setPayments: (data: Payment[]) => void;
   setEstimates: (data: Estimate[]) => void;
+  setLeads: (data: Lead[]) => void;
+  setDeals: (data: Deal[]) => void;
   setBills: (data: Bill[]) => void;
   setVendorCredits: (data: VendorCredit[]) => void;
   setInventory: (data: InventoryItem[]) => void;
@@ -242,6 +247,8 @@ function emptyLedgerData() {
     creditNotes: [],
     payments: [],
     estimates: [],
+    leads: [],
+    deals: [],
     bills: [],
     vendorCredits: [],
     inventory: [],
@@ -537,6 +544,8 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
   setCreditNotes: (creditNotes) => set({ creditNotes }),
   setPayments: (payments) => set({ payments }),
   setEstimates: (estimates) => set({ estimates }),
+  setLeads: (leads) => set({ leads }),
+  setDeals: (deals) => set({ deals }),
   setBills: (bills) => set({ bills }),
   setVendorCredits: (vendorCredits) => set({ vendorCredits }),
   setInventory: (inventory) => set({ inventory }),

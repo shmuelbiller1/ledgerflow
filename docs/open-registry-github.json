@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T09:57:23.257Z",
+  "generatedAt": "2026-12-28T15:48:07.640Z",
   "issues": [
     {
       "number": 150,
@@ -3835,6 +3835,36 @@
           "id": "SF-52",
           "checked": false,
           "text": "SF-52 [P3] A real PDF sent inside a `data:image/png` address, with the name and type of a PDF, is kept, and then cannot be shown in the Vault. Check both types against the bytes, or write the right type into the address. `assertStorableFile` in `src/server/services/storedFileCheck.ts`, from #2028."
+        },
+        {
+          "id": "SF-53",
+          "checked": true,
+          "text": "SF-53 [P3] The CRM forecast on screen and its CSV are worked out from the deals the browser holds, at most 5,000. Use the server's /crm/forecast, which reads all, or say that it is not all. src/areas/crm/ui/CrmForecastView.tsx, from #2031. Fixed in #2031."
+        },
+        {
+          "id": "SF-54",
+          "checked": false,
+          "text": "SF-54 [P2] The fields of a CRM deal (title, amount, close date, stage, owner) open in a separate form. Edit them in place with `InlineEdit`, as AGENTS.md \"Edit in place\" says; a person who may only look sees plain text. Found in #2031. For AI #3."
+        },
+        {
+          "id": "SF-55",
+          "checked": false,
+          "text": "SF-55 [P2] A second CRM deal of a lead that already became a customer looks for a customer by e-mail and phone again and may ask to choose one. Use `lead.convertedCustomerId` first, checked in the same workspace (`src/areas/crm/server/convertService.ts`, `planCustomer`). Found in #2031. For AI #3."
+        },
+        {
+          "id": "SF-56",
+          "checked": false,
+          "text": "SF-56 [P2] On the Tasks page and in Watching, \"Lead\" and \"Deal\" can be chosen but the list of records stays empty: `src/components/collaboration/recordChoices.ts` does not load them. Found in #2031. For AI #3."
+        },
+        {
+          "id": "SF-57",
+          "checked": false,
+          "text": "SF-57 [P3] Search finds nothing for words in alphabets other than Latin and Hebrew (Russian, Arabic, Japanese): `lf_search_fold` and `foldSearchText` keep only those letters. Found in #2026. For AI #3."
+        },
+        {
+          "id": "SF-58",
+          "checked": false,
+          "text": "SF-58 [P3] `leads` and `deals` keep the table grants that Supabase gives by default (insert, update, delete for signed-in people). No rule allows such a write, so it is refused, but take the grants away as for `invoices`, in the next migration, and test it in `rls.test.sql`. For AI #3."
         }
       ]
     },

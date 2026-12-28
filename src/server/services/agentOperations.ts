@@ -49,7 +49,7 @@ import { partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_R
 // ── Draftable commands: admission, risk overrides, narrowed Flo definitions ─────────────────────
 
 const STEP_AREAS: ReadonlySet<string> = new Set([
-  'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document',
+  'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'crm', 'customer', 'document',
   'employee', 'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan',
   'payment', 'payroll', 'period', 'project', 'purchaseorder', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
@@ -62,7 +62,7 @@ const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
   'payroll.run', 'payroll.undo',
   'period.reopen', 'period.yearclose', 'query.ask', 'query.reply', 'workspace.budgetcontrol', 'workspace.openingbalances', 'workspace.standardcosting', 'workspace.restoremaps',
 ]);
-const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
+const STEP_DENIED: ReadonlySet<string> = new Set(['crm.leadremove', 'crm.dealremove', 'estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
   'payroll.approve', 'payroll.reject', 'payroll.approval', 'payroll.posting', 'payroll.import',
   'inventory.consignmentmove',
@@ -356,7 +356,7 @@ export function configuredAssistantWorldScope(workspace: Record<string, unknown>
 
 export const LIVE_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview', 'offer_page']);
 export const WORLD_SCOPED_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'offer_page']);
-export const LIVE_COLLECTIONS: ReadonlySet<string> = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
+export const LIVE_COLLECTIONS: ReadonlySet<string> = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'deals', 'dimensionNodes', 'documents', 'estimates', 'leads', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
 export const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents'];
 /**
  * The reports the chat may open (owner, 23 and 24 Dec 2026: the money and stock reports; the one that joins

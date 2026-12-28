@@ -8,8 +8,8 @@ import { RECORD_TABS } from '../lib/recordLinks';
 // generic link. Internal relations and configuration need their own destination/identity contract.
 const destinations = {
   bills: 'bill', budgets: 'budget', chartAccounts: 'account', creditNotes: 'creditNote', customers: 'customer',
-  documents: 'document', estimates: 'estimate', fixedAssets: 'asset', inventory: 'item', invoices: 'invoice',
-  journalEntries: 'journalEntry', loans: 'loan', payments: 'payment', periods: 'period', projects: 'project',
+  deals: 'deal', documents: 'document', estimates: 'estimate', fixedAssets: 'asset', inventory: 'item', invoices: 'invoice',
+  journalEntries: 'journalEntry', leads: 'lead', loans: 'loan', payments: 'payment', periods: 'period', projects: 'project',
   purchaseOrders: 'purchaseOrder', reconciliations: 'reconciliation', recurring: 'recurring', stockMoves: 'stockMove',
   taxRates: 'taxRate', transactions: 'transaction', vendorCredits: 'vendorCredit', vendors: 'vendor',
 } as const;

@@ -25,40 +25,12 @@
     "GET /api/v1/user/ai-key-status",
     "GET /api/v1/workspaces",
     "GET /api/v1/workspaces/",
-    "POST /api/v1/auth/revoke-sessions",
     "POST /api/v1/math/kpi",
     "POST /api/v1/math/valuation"
   ],
   "viewerWriteRoutes": [],
   "serverErrors": {
-    "GET /api/activity-feed": "stranger: 500 {\"status\":\"error\",\"message\":\"Failed to fetch activity feed\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/reports/balance-sheet": "stranger: 500 {\"status\":\"error\",\"message\":\"Internal Reporting Error\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/reports/budget-vs-actual": "stranger: 500 {\"status\":\"error\",\"message\":\"Failed to generate budget vs actual report\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/reports/cash-flow": "stranger: 500 {\"status\":\"error\",\"message\":\"Failed to generate cash flow statement\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/reports/general-ledger": "stranger: 500 {\"status\":\"error\",\"message\":\"Failed to generate General Ledger report\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/reports/trial-balance": "stranger: 500 {\"status\":\"error\",\"message\":\"Trial Balance Failure\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/audit/jobs/:job_id": "stranger: 500 {\"status\":\"error\",\"message\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/fx/rate": "viewer: 503 {\"error\":\"The exchange rate USD \u2192 EUR is not available right now\"}",
-    "GET /api/v1/fx/rates/:base": "viewer: 503 {\"error\":\"Invalid currency code for base\"}",
-    "GET /api/v1/ledger": "stranger: 500 {\"status\":\"error\",\"message\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/logs": "stranger: 500 {\"status\":\"error\",\"message\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/metrics": "stranger: 500 {\"status\":\"error\",\"message\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/metrics/summary": "stranger: 500 {\"status\":\"error\",\"message\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/reports/balance-sheet": "stranger: 500 {\"status\":\"error\",\"message\":\"Internal Reporting Error\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/reports/budget-vs-actual": "stranger: 500 {\"status\":\"error\",\"message\":\"Failed to generate budget vs actual report\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/reports/cash-flow": "stranger: 500 {\"status\":\"error\",\"message\":\"Failed to generate cash flow statement\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/reports/general-ledger": "stranger: 500 {\"status\":\"error\",\"message\":\"Failed to generate General Ledger report\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/reports/trial-balance": "stranger: 500 {\"status\":\"error\",\"message\":\"Trial Balance Failure\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/status": "stranger: 500 {\"status\":\"error\",\"message\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/workspaces/:workspaceId/roles": "stranger: 500 {\"status\":\"error\",\"message\":\"Failed to fetch roles\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "POST /api/ai/process": "viewer: 503 {\"status\":\"error\",\"message\":\"AI service is currently unavailable. Gemini API key is missing.\"}",
-    "POST /api/v1/ai/process": "viewer: 503 {\"status\":\"error\",\"message\":\"AI service is currently unavailable. Gemini API key is missing.\"}",
-    "POST /api/v1/audit/deep": "viewer: 500 {\"status\":\"error\",\"message\":\"FORBIDDEN: your role in this workspace is read-only.\"}",
-    "POST /api/v1/brain/analyze": "viewer: 500 {\"status\":\"error\",\"message\":\"FORBIDDEN: your role in this workspace is read-only.\"}",
-    "POST /api/v1/brain/classify": "viewer: 500 {\"status\":\"error\",\"message\":\"FORBIDDEN: your role in this workspace is read-only.\"}",
-    "POST /api/v1/forensics/anomaly-scan": "viewer: 500 {\"status\":\"error\",\"message\":\"Failed to run anomaly scan\",\"details\":\"FORBIDDEN: your role in this workspace is read-only.\"}",
-    "POST /api/v1/ledger": "stranger: 500 {\"status\":\"error\",\"message\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "POST /api/v1/ledger/match": "viewer: 500 {\"status\":\"error\",\"message\":\"FORBIDDEN: your role in this workspace is read-only.\"}"
+    "GET /api/v1/fx/rates/:base": "viewer: 503 {\"error\":\"Invalid currency code for base\",\"requestId\":\"…\"}"
   },
   "tables": {
     "adminInvitations": {
@@ -74,6 +46,30 @@
       "bookkeeper": ""
     },
     "admins": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "agentClients": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "agentEvidence": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "agentGrants": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "agentRuns": {
       "anon": "",
       "stranger": "",
       "viewer": "",
@@ -95,15 +91,21 @@
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "auditLogs": {
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "ri"
+      "bookkeeper": "r"
     },
     "autoRules": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "backgroundJobs": {
       "anon": "",
       "stranger": "",
       "viewer": "",
@@ -137,7 +139,7 @@
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "chartAccounts": {
       "anon": "",
@@ -159,15 +161,15 @@
     },
     "customTemplates": {
       "anon": "",
-      "stranger": "i",
-      "viewer": "i",
-      "bookkeeper": "i"
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
     },
     "customers": {
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "dataRightsRequests": {
       "anon": "",
@@ -175,7 +177,25 @@
       "viewer": "",
       "bookkeeper": ""
     },
+    "deals": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "r",
+      "bookkeeper": "r"
+    },
     "deepAuditJobs": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "deletedItems": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "deletedProjects": {
       "anon": "",
       "stranger": "",
       "viewer": "",
@@ -185,13 +205,13 @@
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "documents": {
       "anon": "",
       "stranger": "",
-      "viewer": "ri",
-      "bookkeeper": "ri"
+      "viewer": "r",
+      "bookkeeper": "r"
     },
     "emailEvents": {
       "anon": "",
@@ -202,8 +222,8 @@
     "employees": {
       "anon": "",
       "stranger": "",
-      "viewer": "r",
-      "bookkeeper": "riud"
+      "viewer": "",
+      "bookkeeper": "r"
     },
     "errorLogs": {
       "anon": "",
@@ -211,11 +231,29 @@
       "viewer": "r",
       "bookkeeper": "r"
     },
+    "estimateSignLinks": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
     "estimates": {
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
+    },
+    "extensionRecords": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "externalEntityLinks": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
     },
     "external_api_cache": {
       "anon": "",
@@ -227,9 +265,75 @@
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
+    },
+    "floAccessLog": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "floEmergencyAccess": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "floExecutions": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "floFeedback": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "floOpportunities": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "floPreferences": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "floProposalOutcomes": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "floRegressionCases": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
     },
     "idempotencyKeys": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "integrationConnections": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "integrationInboxEvents": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "integrationSyncRuns": {
       "anon": "",
       "stranger": "",
       "viewer": "",
@@ -239,7 +343,7 @@
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "invites": {
       "anon": "",
@@ -265,6 +369,12 @@
       "viewer": "",
       "bookkeeper": ""
     },
+    "leads": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "r",
+      "bookkeeper": "r"
+    },
     "learnedDeltas": {
       "anon": "",
       "stranger": "",
@@ -275,7 +385,7 @@
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "loginAudits": {
       "anon": "",
@@ -301,11 +411,17 @@
       "viewer": "",
       "bookkeeper": ""
     },
+    "outboxEvents": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
     "partners": {
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "payRuns": {
       "anon": "",
@@ -343,6 +459,12 @@
       "viewer": "r",
       "bookkeeper": "r"
     },
+    "platformGrants": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
     "platformStaffRoles": {
       "anon": "",
       "stranger": "",
@@ -359,9 +481,15 @@
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "publicFreeInvoices": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "publicLinkCodes": {
       "anon": "",
       "stranger": "",
       "viewer": "",
@@ -371,7 +499,13 @@
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
+    },
+    "quotaMeters": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
     },
     "rateLimitEntries": {
       "anon": "",
@@ -395,9 +529,15 @@
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "repostQueue": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "reviewManifests": {
       "anon": "",
       "stranger": "",
       "viewer": "",
@@ -407,13 +547,13 @@
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "scenarios": {
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "sellerBillingRuns": {
       "anon": "",
@@ -442,20 +582,26 @@
     "supportMessages": {
       "anon": "",
       "stranger": "",
-      "viewer": "r",
-      "bookkeeper": "r"
+      "viewer": "",
+      "bookkeeper": ""
     },
     "supportTickets": {
       "anon": "",
       "stranger": "",
-      "viewer": "ru",
-      "bookkeeper": "ru"
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "syncExceptions": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
     },
     "taxRates": {
       "anon": "",
       "stranger": "",
       "viewer": "r",
-      "bookkeeper": "riud"
+      "bookkeeper": "r"
     },
     "taxReturns": {
       "anon": "",
@@ -496,20 +642,32 @@
     "vendorPortalLinks": {
       "anon": "",
       "stranger": "",
-      "viewer": "r",
-      "bookkeeper": "r"
+      "viewer": "",
+      "bookkeeper": ""
     },
     "vendorUploads": {
       "anon": "",
       "stranger": "",
-      "viewer": "r",
-      "bookkeeper": "r"
+      "viewer": "",
+      "bookkeeper": ""
     },
     "vendors": {
       "anon": "",
       "stranger": "",
-      "viewer": "r",
-      "bookkeeper": "riud"
+      "viewer": "",
+      "bookkeeper": "r"
+    },
+    "webhookDeliveries": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "webhookSubscriptions": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
     },
     "workspaceGroups": {
       "anon": "",
@@ -525,12 +683,13 @@
     },
     "workspaces": {
       "anon": "",
-      "stranger": "i",
-      "viewer": "ri",
-      "bookkeeper": "ri"
+      "stranger": "",
+      "viewer": "r",
+      "bookkeeper": "r"
     }
   },
   "otherTables": {
-    "lf_rules": "no browser grants; row security on"
+    "lf_rules": "no browser grants; row security on",
+    "transaction_lines": "no browser grants; row security on"
   }
 }
