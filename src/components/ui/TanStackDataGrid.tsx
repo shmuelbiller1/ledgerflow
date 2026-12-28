@@ -66,7 +66,6 @@ export interface TanStackDataGridProps<TData extends object> {
   manualFilter?: boolean;
   /** How many rows match when the parent hands over only the first part of them. */
   matchingCount?: number;
-  /** A list opened with a chosen order, such as oldest due date first. */
   initialSorting?: SortingState;
   /** Underlying total row count before filters; 0 triggers U-3 empty state (hides headers & tools). */
   totalCount?: number;
@@ -138,8 +137,7 @@ export function TanStackDataGrid<TData extends object>({
   searchValue,
   onSearchChange,
   manualFilter = false,
-  matchingCount,
-  initialSorting,
+  matchingCount, initialSorting,
   totalCount,
   dir,
   caption = uiWords.t('tanStackDataGrid.dataTable'),
