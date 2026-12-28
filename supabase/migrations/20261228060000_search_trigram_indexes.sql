@@ -5,23 +5,27 @@
 -- The text is a stored generated column, so it stays in step with every save and needs no trigger.
 -- Trigram GIN indexes on that column replace the 17 indexes over data::text.
 --
--- Running this on a live database without long locks:
---   1. Apply this file once. The generated columns are added and the existing rows filled; on a
---      large documents table the ALTER TABLE briefly takes an ACCESS EXCLUSIVE lock, so run it in
---      a quiet window (each ALTER is one short statement).
+-- Running this on a live database:
+--   1. Apply this file once as an ordinary database owner. No superuser is needed and no system
+--      function is changed. Each ALTER TABLE ... ADD COLUMN ... GENERATED ... STORED below is NOT
+--      a short metadata statement: PostgreSQL writes the whole table again and holds an ACCESS
+--      EXCLUSIVE lock for the whole rewrite. Measured: 40 documents of 7 MB each took about
+--      13 seconds, and the documents table was locked that whole time. Run it in a quiet window.
+--      After the column is in place, saving a 7 MB file went from about 0.19 seconds to about
+--      0.25 seconds (measured).
 --   2. The index statements below are ordinary CREATE INDEX statements for test databases. On a
 --      live database create them one at a time OUTSIDE a transaction so reads and writes continue:
 --        psql "$DATABASE_URL" -c 'CREATE INDEX CONCURRENTLY IF NOT EXISTS "invoices_search_text_trgm" ON public."invoices" USING gin (search_text gin_trgm_ops);'
 --      (repeat for every table named below; do not wrap these in BEGIN/COMMIT).
+--
+-- Row level security adds a security barrier that only lets leakproof operators reach an index.
+-- We do not mark pg_catalog.textlike leakproof: that needs a superuser and would change a system
+-- function for the whole database. Instead the server uses two steps: it first finds candidate
+-- ids with these trigram indexes (the ids are never shown, logged or counted), then reads those
+-- ids as the signed-in person with the database's own rules, and matches only on what comes back.
 -- The migration was applied locally in tests only; it has not been run on any live database.
 
 create extension if not exists pg_trgm;
-
--- Row level security adds a security barrier that only lets leakproof operators reach an index.
--- LIKE and the word-similarity operator are pure pattern tests with no error-message leak; mark them
--- leakproof so the small search_text trigram index can be used while RLS still filters every row.
-alter function pg_catalog.textlike(text, text) leakproof;
-alter function public.word_similarity_commutator_op(text, text) leakproof;
 
 -- Every collection has an explicit allowlist of searchable paths. A field absent here is not
 -- searched; a new field or table stays out until it is reviewed and added here and in searchFields.ts.
@@ -149,7 +153,9 @@ begin
   digits := public.lf_currency_digits(p_currency);
   major := abs((p_value #>> '{}')::numeric) / power(10::numeric, digits);
   pattern := 'FM999,999,999,999,990' || case when digits > 0 then '.' || repeat('0', digits) else '' end;
-  return to_char(major, pattern);
+  -- Also return a canonical three-decimal form without grouping, so the trigram index can find a
+  -- typed amount in every locale: 45.00, 1,250.00, 1.250,00, yen amounts and Kuwaiti dinar amounts.
+  return to_char(major, pattern) || ' ' || to_char(major, 'FM999999999999990.000');
 end $$;
 
 create or replace function public.lf_search_amounts(p_collection text, p_data jsonb) returns text

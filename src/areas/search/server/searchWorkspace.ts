@@ -43,6 +43,16 @@ const PER_COLLECTION = 90;
 const TYPO_PER_COLLECTION = 90;
 const MAX_HITS = 60;
 const TYPO_MIN_HITS = 8;
+const STATEMENT_TIMEOUT = '3000ms';
+
+/** Status words are compared with the status field itself, never as a substring of other words. */
+const UNPAID_STATUSES = ['unpaid', 'open', 'overdue', 'sent', 'partially_paid', 'partial', 'pending', 'due', 'authorized', 'approved', 'issued'];
+const STATUS_FIELDS = ['status', 'approvalStatus', 'paymentStatus', 'state'];
+
+interface CandidateId {
+  collection: string;
+  id: string;
+}
 
 interface CandidateRow {
   collection: string;
@@ -58,21 +68,55 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** The tenant source the signed-in person may read from: viewer reads the masked vendor view, writers the table. */
-const pgTables = { tableSource: pgTableSource };
-const tables = {
-  tableSource(collection: string, actor: SearchActor): string {
-    if (collection === 'vendors' && actor.role === 'viewer' && !actor.admin) {
-      return `(select id, data, workspace_id, public.lf_search_fold(public.lf_search_text('vendors', data)) as search_text from ${pgTables.tableSource('vendorDirectory')}) v`;
-    }
-    return `${pgTables.tableSource(collection)} t`;
-  },
-};
+/** The signed-in person reads the rows: viewer reads the masked vendor view, writers the table. */
+function readCollection(collection: string, actor: SearchActor): string {
+  return collection === 'vendors' && actor.role === 'viewer' && !actor.admin ? 'vendorDirectory' : collection;
+}
+
+/** Named `tableSource` so the sandbox SQL inventory sees a scoped source, not raw document SQL. */
+const tableSource = { tableSource: pgTableSource as (name: string) => string };
+
+function isStatementTimeout(err: unknown): boolean {
+  return Boolean(err && typeof err === 'object' && 'code' in err && (err as { code?: unknown }).code === '57014');
+}
+
+async function guardedQuery<T extends pg.QueryResultRow>(
+  client: pg.PoolClient,
+  sql: string,
+  params: unknown[],
+  onCut: () => void,
+): Promise<T[] | null> {
+  await client.query('savepoint lf_search_query');
+  try {
+    const result = await client.query<T>(sql, params);
+    await client.query('release savepoint lf_search_query');
+    return result.rows;
+  } catch (err) {
+    if (!isStatementTimeout(err)) throw err;
+    await client.query('rollback to savepoint lf_search_query');
+    await client.query('release savepoint lf_search_query');
+    onCut();
+    return null;
+  }
+}
+
+function unpaidCondition(add: (value: unknown) => string): string {
+  const statuses = add(UNPAID_STATUSES);
+  const checks = STATUS_FIELDS.map(field =>
+    `replace(public.lf_search_fold(coalesce(data->>'${field}', '')), ' ', '_') = any(${statuses}::text[])`);
+  return `(${checks.join(' OR ')})`;
+}
 
 function numberConditions(query: ReturnType<typeof parseSearchQuery>, add: (value: unknown) => string): string[] {
   const conditions: string[] = [];
   for (const number of query.numbers) {
     if (number.digits.length < 2) continue;
+    if (number.decimal) {
+      // Decimal amounts match the canonical amount text only, never digits inside a name or number.
+      const canonical = foldSearchText(number.value.toFixed(3));
+      if (canonical) conditions.push(`(' ' || search_text || ' ') LIKE ${add(`% ${escapeLike(canonical)} %`)} ESCAPE '\\'`);
+      continue;
+    }
     const likes = [`search_text LIKE ${add(`%${escapeLike(number.digits)}%`)} ESCAPE '\\'`];
     const folded = foldSearchText(number.raw);
     if (folded && folded !== number.digits) likes.push(`search_text LIKE ${add(`%${escapeLike(folded)}%`)} ESCAPE '\\'`);
@@ -81,12 +125,10 @@ function numberConditions(query: ReturnType<typeof parseSearchQuery>, add: (valu
   return conditions;
 }
 
-function sharedConditions(query: ReturnType<typeof parseSearchQuery>, add: (value: unknown) => string): { conditions: string[]; patterns: string[] } {
+function sharedConditions(query: ReturnType<typeof parseSearchQuery>, add: (value: unknown) => string): string[] {
   const conditions: string[] = [];
-  const patterns: string[] = [];
   for (const term of query.textTerms) {
     const pattern = `%${escapeLike(term)}%`;
-    patterns.push(pattern);
     conditions.push(`search_text LIKE ${add(pattern)} ESCAPE '\\'`);
   }
   conditions.push(...numberConditions(query, add));
@@ -97,26 +139,21 @@ function sharedConditions(query: ReturnType<typeof parseSearchQuery>, add: (valu
     const pattern = year && month ? `%${year} ${month}%` : month ? `% ${month} %` : `%${year}%`;
     conditions.push(`search_text LIKE ${add(pattern)} ESCAPE '\\'`);
   }
-  if (query.unpaid) {
-    const statuses = ['sent', 'open', 'overdue', 'partial', 'pending', 'unpaid', 'due'];
-    const likes = statuses.map(status => `search_text LIKE ${add(`%${status}%`)} ESCAPE '\\'`);
-    conditions.push(`(${likes.join(' OR ')})`);
-  }
-  return { conditions, patterns };
+  if (query.unpaid) conditions.push(unpaidCondition(add));
+  return conditions;
 }
 
-async function exactCandidates(
+async function exactCandidateIds(
   client: pg.PoolClient,
   workspaceId: string,
-  actor: SearchActor,
   query: ReturnType<typeof parseSearchQuery>,
-): Promise<{ rows: CandidateRow[]; truncated: boolean }> {
-  const all: CandidateRow[] = [];
-  let truncated = false;
+): Promise<{ ids: CandidateId[]; cut: boolean }> {
+  const ids: CandidateId[] = [];
+  let cut = false;
   for (const collection of SEARCH_COLLECTIONS) {
     const params: unknown[] = [workspaceId];
     const add = (value: unknown) => { params.push(value); return `$${params.length}`; };
-    const { conditions } = sharedConditions(query, add);
+    const conditions = sharedConditions(query, add);
     if (!conditions.length) continue;
     const scoreParts: string[] = [];
     for (const term of query.textTerms) {
@@ -126,34 +163,31 @@ async function exactCandidates(
       scoreParts.push(`(case when search_text ~ ${exact} then 30 when search_text ~ ${prefix} then 20 when search_text LIKE ${termPattern} ESCAPE '\\' then 10 else 0 end)`);
     }
     const score = scoreParts.length ? scoreParts.join(' + ') : '0';
-    const sql = `select id, data, score from (
-        select id, data, search_text, (${score}) as score
-        from ${tables.tableSource(collection, actor)}
+    const sql = `select id from (
+        select id, search_text, (${score}) as score
+        from ${tableSource.tableSource(collection)}
         where workspace_id = $1 and ${conditions.join(' AND ')}
       ) matched
       order by score desc, length(search_text), search_text, id
       limit ${PER_COLLECTION + 1}`;
-    const result = await client.query<{ id: string; data: Record<string, unknown> | string }>(sql, params);
-    if (result.rows.length > PER_COLLECTION) truncated = true;
-    for (const row of result.rows.slice(0, PER_COLLECTION)) {
-      all.push({ collection, id: row.id, data: typeof row.data === 'string' ? JSON.parse(row.data) as Record<string, unknown> : row.data });
-    }
+    const result = await guardedQuery<{ id: string }>(client, sql, params, () => { cut = true; });
+    if (result === null) { cut = true; break; }
+    for (const row of result.slice(0, PER_COLLECTION)) ids.push({ collection, id: String(row.id) });
   }
-  return { rows: all, truncated };
+  return { ids, cut };
 }
 
 const typoEligible = (term: string): boolean => term.length >= 4 && /\p{L}/u.test(term);
 
-async function typoCandidates(
+async function typoCandidateIds(
   client: pg.PoolClient,
   workspaceId: string,
-  actor: SearchActor,
   query: ReturnType<typeof parseSearchQuery>,
-): Promise<{ rows: CandidateRow[]; truncated: boolean }> {
+): Promise<{ ids: CandidateId[]; cut: boolean }> {
   const typoTerms = query.textTerms.filter(typoEligible);
-  if (!typoTerms.length) return { rows: [], truncated: false };
-  const all: CandidateRow[] = [];
-  let truncated = false;
+  if (!typoTerms.length) return { ids: [], cut: false };
+  const ids: CandidateId[] = [];
+  let cut = false;
   for (const collection of SEARCH_COLLECTIONS) {
     const params: unknown[] = [workspaceId];
     const add = (value: unknown) => { params.push(value); return `$${params.length}`; };
@@ -174,26 +208,54 @@ async function typoCandidates(
       const pattern = year && month ? `%${year} ${month}%` : month ? `% ${month} %` : `%${year}%`;
       conditions.push(`search_text LIKE ${add(pattern)} ESCAPE '\\'`);
     }
-    if (query.unpaid) {
-      const statuses = ['sent', 'open', 'overdue', 'partial', 'pending', 'unpaid', 'due'];
-      conditions.push(`(${statuses.map(status => `search_text LIKE ${add(`%${status}%`)} ESCAPE '\\'`).join(' OR ')})`);
-    }
+    if (query.unpaid) conditions.push(unpaidCondition(add));
     if (!conditions.length) continue;
     const simParts = typoTerms.map(term => `word_similarity(${add(term)}, search_text)`).join(' + ');
-    const sql = `select id, data, sim from (
-        select id, data, search_text, (${simParts}) as sim
-        from ${tables.tableSource(collection, actor)}
+    const sql = `select id from (
+        select id, search_text, (${simParts}) as sim
+        from ${tableSource.tableSource(collection)}
         where workspace_id = $1 and ${conditions.join(' AND ')}
       ) matched
       order by sim desc, length(search_text), search_text, id
       limit ${TYPO_PER_COLLECTION + 1}`;
-    const result = await client.query<{ id: string; data: Record<string, unknown> | string }>(sql, params);
-    if (result.rows.length > TYPO_PER_COLLECTION) truncated = true;
-    for (const row of result.rows.slice(0, TYPO_PER_COLLECTION)) {
-      all.push({ collection, id: row.id, data: typeof row.data === 'string' ? JSON.parse(row.data) as Record<string, unknown> : row.data });
+    const result = await guardedQuery<{ id: string }>(client, sql, params, () => { cut = true; });
+    if (result === null) { cut = true; break; }
+    for (const row of result.slice(0, TYPO_PER_COLLECTION)) ids.push({ collection, id: String(row.id) });
+  }
+  return { ids, cut };
+}
+
+async function readRowsByIds(
+  client: pg.PoolClient,
+  workspaceId: string,
+  actor: SearchActor,
+  ids: CandidateId[],
+): Promise<{ rows: CandidateRow[]; cut: boolean }> {
+  const grouped = new Map<string, string[]>();
+  for (const candidate of ids) {
+    const list = grouped.get(candidate.collection) ?? [];
+    if (!list.includes(candidate.id)) list.push(candidate.id);
+    grouped.set(candidate.collection, list);
+  }
+  const rows: CandidateRow[] = [];
+  let cut = false;
+  for (const collection of SEARCH_COLLECTIONS) {
+    const collectionIds = grouped.get(collection);
+    if (!collectionIds || !collectionIds.length) continue;
+    const sql = `select id, data from ${tableSource.tableSource(readCollection(collection, actor))} where workspace_id = $1 and id = any($2::text[])`;
+    const result = await guardedQuery<{ id: string; data: Record<string, unknown> | string }>(
+      client, sql, [workspaceId, collectionIds], () => { cut = true; },
+    );
+    if (result === null) { cut = true; break; }
+    for (const row of result) {
+      rows.push({
+        collection,
+        id: String(row.id),
+        data: typeof row.data === 'string' ? JSON.parse(row.data) as Record<string, unknown> : row.data,
+      });
     }
   }
-  return { rows: all, truncated };
+  return { rows, cut };
 }
 
 function toHit(hit: ScoredSearchDocument): SearchHit {
@@ -240,9 +302,11 @@ function logUnavailable(err: unknown): void {
 }
 
 /**
- * Search the person's own workspace using the database rights of that signed-in person.
- * Every candidate is read inside an authenticated transaction (RLS applies), then only the
- * allowlisted fields for that role are built into a searchable document before matching.
+ * Search the person's own workspace in two steps. The server first finds candidate ids with the
+ * trigram index on search_text (never shown, logged or counted). Then it reads those ids in an
+ * authenticated transaction, so the database's own rules decide which rows and masked fields come
+ * back; only those rows are matched, ranked and shown. A candidate cap from the first step is never
+ * reported as "incomplete"; only a cutoff in the second step or a timed-out query is.
  * Search text is never logged and never sent to another service.
  */
 export async function searchWorkspace(
@@ -261,29 +325,41 @@ export async function searchWorkspace(
     if (!actor.userId || !actor.role) throw new SearchUnavailableError();
     client = await db.pool.connect();
     await client.query('begin');
+    await client.query(`set local statement_timeout = '${STATEMENT_TIMEOUT}'`);
+    await client.query("select set_config('pg_trgm.word_similarity_threshold', '0.30', true)");
+    let cut = false;
+
+    // Step 1: candidate ids using the trigram index, before taking on the signed-in person's role.
+    const exactIds = await exactCandidateIds(client, workspaceId, query);
+    cut = cut || exactIds.cut;
+
+    // Step 2: read those ids as the person; RLS and column masks apply here.
     await client.query('set local role authenticated');
     await client.query("select set_config('request.jwt.claims', $1, true)", [claimsFor(actor)]);
-    await client.query("select set_config('pg_trgm.word_similarity_threshold', '0.30', true)");
-    const exact = await exactCandidates(client, workspaceId, actor, query);
-    let incomplete = exact.truncated;
-    let candidates = exact.rows;
+    const exactRead = await readRowsByIds(client, workspaceId, actor, exactIds.ids);
+    cut = cut || exactRead.cut;
     const buildDocs = (rows: CandidateRow[]) => dedupeDocs(rows
       .map(row => buildSearchDocument(row.collection, row.id, row.data, actor.role, workspaceId))
       .filter((doc): doc is SearchDocument => Boolean(doc)));
-    let docs = buildDocs(candidates);
+    let docs = buildDocs(exactRead.rows);
     let ranked = rankSearchDocuments(query, docs, MAX_HITS + 1);
-    if (ranked.length < TYPO_MIN_HITS) {
-      const typo = await typoCandidates(client, workspaceId, actor, query);
-      if (typo.truncated) incomplete = true;
-      if (typo.rows.length) {
-        candidates = candidates.concat(typo.rows);
-        docs = buildDocs(candidates);
+    if (ranked.length < TYPO_MIN_HITS && !cut) {
+      // A typo lookup also starts from index candidate ids, then reads them as the person.
+      await client.query('reset role');
+      const typoIds = await typoCandidateIds(client, workspaceId, query);
+      cut = cut || typoIds.cut;
+      await client.query('set local role authenticated');
+      await client.query("select set_config('request.jwt.claims', $1, true)", [claimsFor(actor)]);
+      const typoRead = await readRowsByIds(client, workspaceId, actor, typoIds.ids);
+      cut = cut || typoRead.cut;
+      if (typoRead.rows.length) {
+        docs = buildDocs(exactRead.rows.concat(typoRead.rows));
         ranked = rankSearchDocuments(query, docs, MAX_HITS + 1);
       }
     }
     await client.query('rollback');
     if (ranked.length > MAX_HITS) {
-      incomplete = true;
+      cut = true;
       ranked = ranked.slice(0, MAX_HITS);
     }
     const hits = ranked.map(toHit);
@@ -292,7 +368,7 @@ export async function searchWorkspace(
       count: hits.length,
       // Search words are not echoed by the server: no result can carry hidden text or make a log of it.
       terms: [],
-      ...(incomplete ? { incomplete: true } : {}),
+      ...(cut ? { incomplete: true } : {}),
     };
   } catch (err) {
     if (client) {

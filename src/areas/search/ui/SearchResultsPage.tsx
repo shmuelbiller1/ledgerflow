@@ -24,6 +24,9 @@ interface Props {
   onQueryChange: (value: string) => void;
   items: SearchPageItem[];
   loading?: boolean;
+  incomplete?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
   onBack: () => void;
   onClose: () => void;
   onAskFlo: (query: string) => void;
@@ -53,7 +56,7 @@ function markedParts(text: string, marks: string[], prefix: string) {
   });
 }
 
-export default function SearchResultsPage({ query, onQueryChange, items, loading, onBack, onClose, onAskFlo }: Props) {
+export default function SearchResultsPage({ query, onQueryChange, items, loading, incomplete, error, onRetry, onBack, onClose, onAskFlo }: Props) {
   const words = useArea(searchArea);
   const label = (key: string) => words(key as Parameters<typeof words>[0]);
   const { dialogProps, titleId } = useDialog(onClose);
@@ -112,6 +115,21 @@ export default function SearchResultsPage({ query, onQueryChange, items, loading
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6">
+        {error && (
+          <div role="alert" className="mx-auto mb-4 max-w-4xl rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 text-center">
+            <p className="text-base font-bold text-[var(--text)]">{words('search.unavailable')}</p>
+            {onRetry && (
+              <button type="button" onClick={onRetry} className="btn-tonal mt-3 min-h-11 px-4 text-sm font-semibold">
+                {words('search.tryAgain')}
+              </button>
+            )}
+          </div>
+        )}
+        {incomplete && !error && (
+          <p role="status" className="mx-auto mb-4 max-w-4xl rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3 text-sm text-[var(--muted)]">
+            {words('search.moreResultsAddWord')}
+          </p>
+        )}
         {groups.length > 0 ? (
           <div className="mx-auto max-w-4xl space-y-6">
             {groups.map(section => (
@@ -144,7 +162,7 @@ export default function SearchResultsPage({ query, onQueryChange, items, loading
               </section>
             ))}
           </div>
-        ) : (
+        ) : error ? null : (
           <div role="status" className="mx-auto max-w-xl px-4 py-16 text-center text-[var(--muted)]">
             <Search size={40} aria-hidden="true" className="mx-auto mb-3 text-[var(--faint)]" />
             <p className="text-lg font-bold text-[var(--text)]">{words('search.noResultsFor', { query })}</p>

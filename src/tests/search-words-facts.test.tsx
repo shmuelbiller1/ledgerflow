@@ -74,6 +74,35 @@ describe('search query language (no database)', () => {
     assert.equal(scoreSearchDocument(parseSearchQuery('green unpaid'), doc)?.document.id, 'inv-1');
   });
 
+  test('amounts with decimals are compared as amounts in locales, yen and Kuwaiti dinar', () => {
+    assert.deepEqual(parseSearchQuery('45.00').numbers.map(n => ({ value: n.value, decimal: n.decimal })), [{ value: 45, decimal: true }]);
+    assert.deepEqual(parseSearchQuery('1,250.00').numbers.map(n => ({ value: n.value, decimal: n.decimal })), [{ value: 1250, decimal: true }]);
+    assert.deepEqual(parseSearchQuery('1.250,00').numbers.map(n => ({ value: n.value, decimal: n.decimal })), [{ value: 1250, decimal: true }]);
+    assert.deepEqual(parseSearchQuery('1,250').numbers.map(n => ({ value: n.value, decimal: n.decimal })), [{ value: 1250, decimal: false }]);
+    assert.deepEqual(parseSearchQuery('1.250').numbers.map(n => ({ value: n.value, decimal: n.decimal })), [{ value: 1.25, decimal: true }]);
+
+    const decoy: SearchDocument = {
+      collection: 'invoices', id: 'inv-14500', title: 'INV-14500', type: 'invoice',
+      fields: [{ key: 'number', value: 'INV-14500' }, { key: 'note', value: 'monthly service 24500' }],
+      amounts: [100], dates: [], statuses: ['sent'], nav: {},
+    };
+    assert.equal(scoreSearchDocument(parseSearchQuery('45.00'), decoy), null, '45.00 must not match INV-14500 or 24500');
+    assert.equal(scoreSearchDocument(parseSearchQuery('45.00'), { ...decoy, fields: [{ key: 'note', value: '45.00 in a note' }], amounts: [1] }), null,
+      'a decimal amount never falls back to text');
+    const exact: SearchDocument = {
+      collection: 'invoices', id: 'inv-1250', title: 'INV-1250', type: 'invoice',
+      fields: [{ key: 'amount', value: '1,250.00' }], amounts: [1250], dates: [], statuses: ['sent'], nav: {},
+    };
+    for (const typed of ['1250.00', '1,250.00', '1.250,00']) {
+      assert.equal(scoreSearchDocument(parseSearchQuery(typed), exact)?.document.id, 'inv-1250', `${typed} finds 1,250.00`);
+    }
+    const yen: SearchDocument = { ...exact, id: 'inv-jpy', fields: [{ key: 'amount', value: '1,250' }], amounts: [1250] };
+    assert.equal(scoreSearchDocument(parseSearchQuery('1,250.00'), yen)?.document.id, 'inv-jpy', 'yen amount matches a decimal query');
+    const kwd: SearchDocument = { ...exact, id: 'inv-kwd', fields: [{ key: 'amount', value: '12.345' }], amounts: [12.345] };
+    assert.equal(scoreSearchDocument(parseSearchQuery('12.345'), kwd)?.document.id, 'inv-kwd', 'Kuwaiti dinar keeps three decimals');
+    assert.equal(scoreSearchDocument(parseSearchQuery('12.346'), kwd), null, 'KWD compares to the smallest unit');
+  });
+
   test('a record without a currency has no amount to find; raw minor units are not an amount', async () => {
     const { buildSearchDocument } = await import('../areas/search/server/searchFields');
     const noCurrency = buildSearchDocument('invoices', 'inv-no-currency', {
@@ -234,6 +263,33 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
     await put('documents', `${wsB}-task-1`, {
       workspaceId: wsB, kind: 'task', title: 'OTHER-WORKSPACE-TASK green', note: 'secret', assignee: 'u2', createdBy: 'u2', status: 'open',
     });
+    await put('invoices', `${wsA}-inv-14500`, {
+      workspaceId: wsA, number: 'INV-14500', customerName: 'Dover Metals', status: 'sent', date: '2025-05-05',
+      currency: 'USD', totalAmountCents: 10_000, notes: 'monthly service 24500',
+    });
+    await put('invoices', `${wsA}-inv-jpy`, {
+      workspaceId: wsA, number: 'INV-JPY', customerName: 'Tokyo Parts', status: 'paid', date: '2025-05-06',
+      currency: 'JPY', totalAmountCents: 1250, notes: 'yen invoice',
+    });
+    await put('invoices', `${wsA}-inv-kwd`, {
+      workspaceId: wsA, number: 'INV-KWD', customerName: 'Kuwait Supply', status: 'paid', date: '2025-05-07',
+      currency: 'KWD', totalAmountCents: 12345, notes: 'dinar invoice',
+    });
+    await put('documents', `${wsA}-doc-status-open`, {
+      workspaceId: wsA, kind: 'task', title: 'keepword open status', note: 'status is open', assignee: 'u1', createdBy: 'u1',
+      status: 'open', createdAt: '2026-03-02T09:00:00.000Z', due: '2026-03-20',
+    });
+    await put('documents', `${wsA}-doc-status-done`, {
+      workspaceId: wsA, kind: 'task', title: 'keepword overdue open words', note: 'the title says overdue and open', assignee: 'u1', createdBy: 'u1',
+      status: 'done', createdAt: '2026-03-02T09:00:00.000Z', due: '2026-03-20',
+    });
+    // Many private papers whose search text matches: the index cap must not look like "incomplete" when
+    // the person may read none of them.
+    for (let i = 0; i < 95; i += 1) {
+      await put('documents', `${wsA}-caponly-${i}`, {
+        workspaceId: wsA, kind: 'timeRates', name: `Secret caponlyword ${i}`, notes: 'caponlyword', metadata: { ocrText: 'caponlyword' },
+      });
+    }
     // One probe row in every searchable collection so every role can be checked collection by collection.
     for (const collection of SEARCH_COLLECTIONS) {
       await put(collection, `${wsA}-probe-${collection}`, {
@@ -368,6 +424,30 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
     assert.ok(otherSpanishLike.hits.some(h => h.id === `${wsA}-vend-1` || h.id === `${wsA}-cust-1`));
   });
 
+  test('decimal amounts compare as amounts in USD, locales, yen and Kuwaiti dinar', async () => {
+    const noDecoy = await search('owner', '45.00');
+    assert.ok(!noDecoy.hits.some(h => h.id === `${wsA}-inv-14500`), '45.00 must not match INV-14500 or monthly service 24500');
+    for (const typed of ['1250.00', '1,250.00', '1.250,00']) {
+      const found = await search('owner', typed);
+      assert.ok(found.hits.some(h => h.id === `${wsA}-inv-1` || h.id === `${wsA}-inv-jpy`), `${typed} finds the 1,250.00 invoice`);
+    }
+    const yen = await search('owner', '1,250.00');
+    assert.ok(yen.hits.some(h => h.id === `${wsA}-inv-jpy`), 'a yen amount of 1,250 matches a decimal query');
+    const kwd = await search('owner', '12.345');
+    assert.ok(kwd.hits.some(h => h.id === `${wsA}-inv-kwd`), 'Kuwaiti dinar amount matches three decimals');
+    const kwdWrong = await search('owner', '12.346');
+    assert.ok(!kwdWrong.hits.some(h => h.id === `${wsA}-inv-kwd`), 'a different fils amount does not match');
+  });
+
+  test('status words ask the status field itself, and an index cap is not reported as incomplete', async () => {
+    const openStatus = await search('viewer', 'unpaid keepword');
+    assert.ok(openStatus.hits.some(h => h.id === `${wsA}-doc-status-open`), 'status open counts as unpaid/open');
+    assert.ok(!openStatus.hits.some(h => h.id === `${wsA}-doc-status-done`), 'the words overdue/open in a done task title do not make it unpaid');
+    const hiddenOnly = await search('viewer', 'caponlyword');
+    assert.deepEqual(hiddenOnly.hits, [], 'private papers are hidden by the database from the viewer');
+    assert.equal(hiddenOnly.incomplete, undefined, 'a first-step index cap caused by hidden rows is not reported as incomplete');
+  });
+
   test('never returns another business, another workspace, private papers or hidden company rows', async () => {
     for (const role of ['owner', 'accountant', 'bookkeeper', 'viewer'] as const) {
       const other = await search(role, 'OTHER-WORKSPACE-SECRET');
@@ -431,6 +511,29 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
         assert.doesNotMatch(JSON.stringify(answer), /987654321|70,000|4,500|BANK-NOA/, 'sensitive employee values never appear');
       }
     }
+  });
+
+  test('a query cut by statement_timeout is incomplete, not empty and not a failure', async () => {
+    const queries: string[] = [];
+    const client = {
+      query: async (sql: string) => {
+        queries.push(sql);
+        if (sql.startsWith('select id from (')) {
+          const timeout = Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
+          throw timeout;
+        }
+        return { rows: [] };
+      },
+      release: () => {},
+    };
+    const fake = {
+      sandboxId: '00000000-0000-4000-8000-000000000000',
+      pool: { connect: async () => client },
+    } as unknown as Firestore;
+    const answer = await searchWorkspace(fake, wsA, actors.owner, 'acne secret words', '2026-12-28');
+    assert.equal(answer.incomplete, true, 'a timed-out query says incomplete');
+    assert.deepEqual(answer.hits, []);
+    assert.ok(queries.some(sql => /statement_timeout = '3000ms'/.test(sql)), 'each search sets a three-second statement timeout');
   });
 
   test('a database fault logs no words and answers "not available" instead of scanning the tables', async () => {

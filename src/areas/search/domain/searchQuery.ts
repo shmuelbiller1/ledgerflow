@@ -59,15 +59,23 @@ export interface ParsedSearchQuery {
   /** Literal content words, with numbers, months and status words removed. */
   textTerms: string[];
   /** Plain numbers (amounts, phone and tax numbers) matched against amounts or any shown field. */
-  numbers: Array<{ value: number; digits: string; raw: string }>;
+  numbers: ParsedSearchNumber[];
   /** First number, kept for callers that ask for one amount. */
-  amount?: { value: number; digits: string; raw: string };
+  amount?: ParsedSearchNumber;
   month?: number;
   year?: number;
   period?: SearchPeriod;
   unpaid: boolean;
   /** A figure question opens a report for its period; no figure is ever produced or estimated here. */
   figure?: SearchFigureQuestion;
+}
+
+export interface ParsedSearchNumber {
+  value: number;
+  digits: string;
+  raw: string;
+  /** True when the typed number has decimals and must match an amount, never text that contains the digits. */
+  decimal: boolean;
 }
 
 export interface MatchedSearchField {
@@ -269,6 +277,34 @@ function detectFigure(folded: string, period: SearchPeriod | undefined, raw: str
   return { report, startDate: period.startDate, endDate: period.endDate, period };
 }
 
+/** Reads a typed number as an amount, accepting 1,250.00, 1.250,00, 45,00 and plain digits. */
+function parseSearchNumber(bare: string): ParsedSearchNumber | null {
+  const token = bare.replace(/^[$€£₪]\s*/, '');
+  if (!/^\d[\d.,]*$/.test(token) || /[.,]$/.test(token) || /[.,]{2}/.test(token)) return null;
+  const hasComma = token.includes(',');
+  const hasDot = token.includes('.');
+  let normalized: string;
+  let decimal = false;
+  if (hasComma && hasDot) {
+    const separator = token.lastIndexOf(',') > token.lastIndexOf('.') ? ',' : '.';
+    const parts = token.split(separator);
+    if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+    normalized = `${parts[0].replace(/[.,]/g, '')}.${parts[1]}`;
+    decimal = true;
+  } else if (hasComma) {
+    if (/^\d{1,3}(,\d{3})+$/.test(token)) normalized = token.replace(/,/g, '');
+    else if (/^\d+,\d+$/.test(token)) { normalized = token.replace(',', '.'); decimal = true; }
+    else return null;
+  } else if (hasDot) {
+    if (!/^\d+\.\d+$/.test(token)) return null;
+    normalized = token;
+    decimal = true;
+  } else normalized = token;
+  const value = Number(normalized);
+  if (!Number.isFinite(value)) return null;
+  return { value, digits: token.replace(/[^\d]/g, ''), raw: token, decimal };
+}
+
 /** Read anything a person can type: words, amounts, months, "unpaid", and figure questions. */
 export function parseSearchQuery(raw: string, today = ''): ParsedSearchQuery {
   const trimmed = raw.trim();
@@ -281,14 +317,11 @@ export function parseSearchQuery(raw: string, today = ''): ParsedSearchQuery {
     let bareEnd = clean.length;
     while (bareEnd > 0 && '.,;:!?'.includes(clean[bareEnd - 1])) bareEnd -= 1;
     const bare = clean.slice(0, bareEnd);
-    const money = /^(?:[$€£₪]\s*)?(\d[\d,]*(?:\.\d+)?)$/.exec(bare);
-    const isYear = Boolean(money && /^(?:19|20|21)\d{2}$/.test(money[1].replace(/,/g, '')));
-    if (money && !isYear) {
-      const value = Number(money[1].replace(/,/g, ''));
-      if (Number.isFinite(value)) {
-        numbers.push({ value, digits: money[1].replace(/[^\d]/g, ''), raw: money[1] });
-        continue;
-      }
+    const parsedNumber = parseSearchNumber(bare);
+    const isYear = Boolean(parsedNumber && !parsedNumber.decimal && /^(?:19|20|21)\d{2}$/.test(parsedNumber.digits));
+    if (parsedNumber && !isYear) {
+      numbers.push(parsedNumber);
+      continue;
     }
     wordsBefore.push(clean);
   }
@@ -393,12 +426,14 @@ export function scoreSearchDocument(query: ParsedSearchQuery, doc: SearchDocumen
   }
   for (const number of query.numbers) {
     const amountField = fieldTexts.find(item => item.field.key === 'amount')?.field ?? { key: 'amount', value: number.raw };
-    const amountMatch = doc.amounts.some(n => Math.abs(n - number.value) < 0.005);
+    // Money has at most three decimals (KWD), so half of its smallest unit is the equality tolerance.
+    const amountMatch = doc.amounts.some(n => Math.abs(n - number.value) < 0.0005);
     if (amountMatch) {
       score += 10;
       hits.push({ field: amountField, term: number.digits, kind: 'amount', weight: 10 });
       continue;
     }
+    if (number.decimal) return null;
     const textMatch = fieldTexts.find(item => item.field.key !== 'amount' && item.foldedValue.replace(/\s+/g, '').includes(number.digits));
     if (!textMatch) return null;
     score += 7;

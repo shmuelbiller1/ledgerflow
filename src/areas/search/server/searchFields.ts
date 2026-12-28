@@ -1,5 +1,6 @@
 import { currencyDigits, minorToMajor } from '../../../lib/currencyMinorUnits';
 import { getIsoCurrency } from '../../../lib/isoCurrencyReference';
+import { byCodeUnit } from '../../../lib/codeUnitOrder';
 import { TASK_KIND, PRIVATE_PAPER_KINDS } from '../../work/server';
 import type { SearchCollection, SearchDocument, SearchField } from '../domain/searchQuery';
 
@@ -305,7 +306,7 @@ export function buildSearchDocument(
     addAmount(raw[key]);
   }
 
-  for (const path of [...allowed].sort()) {
+  for (const path of [...allowed].sort(byCodeUnit)) {
     if (path.startsWith('items.') || path.startsWith('lines.')) continue;
     const key = path.includes('.') ? path.slice(path.lastIndexOf('.') + 1) : path;
     if (!readableKey(key)) continue;
@@ -373,7 +374,7 @@ export function buildSearchDocument(
     }
   }
 
-  for (const path of [...allowed].sort()) {
+  for (const path of [...allowed].sort(byCodeUnit)) {
     if (!path.startsWith('metadata.')) continue;
     const metaKey = path.slice('metadata.'.length);
     if (metaKey === 'ocrText' || !readableKey(metaKey)) continue;

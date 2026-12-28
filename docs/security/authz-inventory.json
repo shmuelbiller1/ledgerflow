@@ -2110,6 +2110,10 @@
       "path": "/api/v1/workspaces/:workspaceId/sandboxes/remembered"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/search/"
+    },
+    {
       "method": "PUT",
       "path": "/api/v1/workspaces/:workspaceId/security/two-person"
     },
@@ -20637,6 +20641,28 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/search'#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/workspaceRoutes.ts",
+      "operation": "workspaceRouter.use '/:workspaceId/search'",
+      "fingerprint": "78751410b1989206f26dc61e3952169d1099c94cf232092fb4c0b889ceecd020",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/search'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer'])",
+          "searchRouter"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/security'#1",
       "kind": "express-mount",
       "source": "src/server/routes/workspaceRoutes.ts",
@@ -21251,6 +21277,23 @@
           "authenticate",
           "integrationAdmins"
         ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/search/server/searchRoutes.ts:searchRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/search/server/searchRoutes.ts",
+      "operation": "searchRouter.post '/'",
+      "fingerprint": "76a57f746cf49abf8c5f5dd2bfa4c7eac6cdec7ae9a15875d61ed89b43faf94a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -33944,6 +33987,84 @@
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_json_search_scalars#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_json_search_scalars",
+      "fingerprint": "843d490acd9ca9b4b36ba0b314272aa65c12d78b5656391c119a3a84901974a9",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_search_amount#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_search_amount",
+      "fingerprint": "471ab85972ee6e59067d9daef42e6d477775715be8bb8ea0a0369d0990b85e2c",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_search_amounts#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_search_amounts",
+      "fingerprint": "95e51cb6b803aa04a9f8ec3e16c7740e21b5ace2cf359fa78fcd29c7b5918065",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_search_fold#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_search_fold",
+      "fingerprint": "67f6dc34baa5334c3cf02ab62687f27a0096d176c9c524906480f3ee007b9785",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_search_paths#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_search_paths",
+      "fingerprint": "d7e16504d41d554934ac5e091400a7aa0856094c79f924c59a0c5f089b64b053",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_search_text#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_search_text",
+      "fingerprint": "255f1e0b5750517b569dfb20577fd38bbfeb40870087c1a01deb53b7ba3eee93",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "evidence": "SOURCE_PATTERN"

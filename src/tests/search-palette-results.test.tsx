@@ -105,3 +105,33 @@ test('a program question offers the help article and the setting, and the articl
   assert.ok(useUIStore.getState().helpFocus?.articleId, 'help opens on a specific article');
   assert.equal(useUIStore.getState().activeTab, 'help');
 });
+
+
+test('a broken search says it is not available and offers Try again, never "No results"', async () => {
+  const calls = stubFetchWithBodies(503, { error: 'Search is not available right now' });
+  render(<CommandPalette isOpen onClose={() => {}} />);
+  await act(async () => {
+    fireEvent.change(screen.getByLabelText('Search commands or enter a transaction'), { target: { value: 'green valve' } });
+  });
+  await settle();
+  assert.match(document.body.textContent || '', /Search is not available right now/);
+  assert.doesNotMatch(document.body.textContent || '', /No results matched/);
+  const retry = screen.getByRole('button', { name: 'Try again' });
+  await act(async () => { fireEvent.click(retry); });
+  await settle();
+  assert.equal(calls.filter(call => call.url.includes('/search')).length, 2, 'Try again asks the server again');
+});
+
+test('incomplete search says there are more results in the list and on the results page', async () => {
+  stubFetchWithBodies(200, { hits: [hit], count: 1, terms: [], incomplete: true });
+  render(<CommandPalette isOpen onClose={() => {}} />);
+  await act(async () => {
+    fireEvent.change(screen.getByLabelText('Search commands or enter a transaction'), { target: { value: 'green valve' } });
+  });
+  await settle();
+  assert.ok(screen.getByText('There are more results; add a word'));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'See all results' })); });
+  const dialog = screen.getByRole('dialog', { name: 'Search results' });
+  assert.ok(dialog);
+  assert.ok(screen.getAllByText('There are more results; add a word').length >= 1, 'results page shows the incomplete message');
+});

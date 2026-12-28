@@ -14,10 +14,13 @@ export interface SearchAllResultItem {
 }
 
 /** Full-screen results page: all groups, filters and the same select behavior as the palette. */
-export default function SearchAllResults({ query, items, loading, onQueryChange, onBack, onClose, onAskFlo, onSelectItem }: {
+export default function SearchAllResults({ query, items, loading, incomplete, error, onRetry, onQueryChange, onBack, onClose, onAskFlo, onSelectItem }: {
   query: string;
   items: SearchAllResultItem[];
   loading: boolean;
+  incomplete?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
   onQueryChange: (value: string) => void;
   onBack: () => void;
   onClose: () => void;
@@ -41,6 +44,9 @@ export default function SearchAllResults({ query, items, loading, onQueryChange,
       onQueryChange={onQueryChange}
       items={pageItems}
       loading={loading}
+      incomplete={incomplete}
+      error={error}
+      onRetry={onRetry}
       onBack={onBack}
       onClose={onClose}
       onAskFlo={onAskFlo}

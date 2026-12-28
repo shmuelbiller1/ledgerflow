@@ -133,7 +133,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   }
   const workspaceId = workspace?.id;
   // Server results arrive after a short pause; the browser's own results are already on screen.
-  const { serverAnswer, serverLoading } = useServerSearch(isOpen, workspaceId, query);
+  const { serverAnswer, serverLoading, serverError, retry: retryServerSearch } = useServerSearch(isOpen, workspaceId, query);
   const [rules] = useBankRules(workspaceId, isOpen);
   const historyIncomplete = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'transactions'));
   const plan = useMemo(() => {
@@ -609,6 +609,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
           query={query}
           items={combinedResults}
           loading={serverLoading}
+          incomplete={Boolean(serverAnswer?.incomplete)} error={serverError} onRetry={retryServerSearch}
           onQueryChange={value => { setQuery(value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
           onBack={() => setShowAll(false)}
           onClose={() => { setShowAll(false); setQuery(''); closePalette(); }}
@@ -727,6 +728,8 @@ const pageResults: PaletteResult[] = useMemo(() => {
               ) : combinedResults.length > 0 ? (
                 <div className="p-3 space-y-1">
                   {serverLoading && <p role="status" className="px-5 py-1 text-xs text-[var(--muted)]">{searchWords('search.loading')}</p>}
+                  {serverError && <div role="alert" className="mx-2 my-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-4 py-3 text-sm"><span>{searchWords('search.unavailable')}</span><button type="button" onClick={retryServerSearch} className="btn-tonal min-h-11 px-3 text-sm font-semibold">{searchWords('search.tryAgain')}</button></div>}
+                  {serverAnswer?.incomplete && !serverError && <p role="status" className="px-5 py-1 text-xs font-medium text-[var(--muted)]">{searchWords('search.moreResultsAddWord')}</p>}
                   {groupedResults.map(group => (
                     <section key={group.label} aria-label={groupLabel(group.label)}>
                       <h3 className="px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">{groupLabel(group.label)}</h3>
@@ -765,16 +768,20 @@ const pageResults: PaletteResult[] = useMemo(() => {
                   )}
                 </div>
               ) : query.length > 0 ? (
-                <div role="status" className="p-16 text-center text-[var(--muted)]">
-                  <Tags aria-hidden="true" size={48} className="mx-auto mb-4 text-[var(--faint)]" />
-                  <p className="text-lg font-bold text-[var(--text)]">{words('commandPalette.noResultsMatched')}</p>
-                  <p className="text-sm font-medium mt-1">{words('commandPalette.trySearchingTagsUnitsCategories')}</p>
-                  {serverLoading && <p className="mt-2 text-xs">{searchWords('search.loading')}</p>}
-                  <button type="button" onClick={() => { useUIStore.getState().askFlo(query); setQuery(''); closePalette(); }} className="btn-tonal mt-4 min-h-11 gap-2 px-4 text-sm font-semibold">
-                    <Sparkles aria-hidden="true" size={16} />
-                    {searchWords('search.askFlo')}
-                  </button>
-                </div>
+                serverError ? (
+                  <div role="alert" className="p-16 text-center text-[var(--muted)]"><p className="text-lg font-bold text-[var(--text)]">{searchWords('search.unavailable')}</p><button type="button" onClick={retryServerSearch} className="btn-tonal mt-4 min-h-11 px-4 text-sm font-semibold">{searchWords('search.tryAgain')}</button></div>
+                ) : (
+                  <div role="status" className="p-16 text-center text-[var(--muted)]">
+                    <Tags aria-hidden="true" size={48} className="mx-auto mb-4 text-[var(--faint)]" />
+                    <p className="text-lg font-bold text-[var(--text)]">{words('commandPalette.noResultsMatched')}</p>
+                    <p className="text-sm font-medium mt-1">{words('commandPalette.trySearchingTagsUnitsCategories')}</p>
+                    {serverLoading && <p className="mt-2 text-xs">{searchWords('search.loading')}</p>}
+                    <button type="button" onClick={() => { useUIStore.getState().askFlo(query); setQuery(''); closePalette(); }} className="btn-tonal mt-4 min-h-11 gap-2 px-4 text-sm font-semibold">
+                      <Sparkles aria-hidden="true" size={16} />
+                      {searchWords('search.askFlo')}
+                    </button>
+                  </div>
+                )
               ) : (
                  <div className="p-10 flex items-center justify-center opacity-50">
                     <p className="text-xs font-bold uppercase tracking-widest text-[var(--muted)] text-center max-w-sm">
