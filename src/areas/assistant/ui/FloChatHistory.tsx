@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { runNamedCommand } from '../../../lib/commandByName';
-import { useAssistantText, assistantDate } from '../../../components/intelligence/assistantText';
+import { useAssistantText, assistantDate, assistantErrorText } from '../../../components/intelligence/assistantText';
 import { useUiLanguage } from '../../../lib/i18n/useUiLanguage';
 import type { FloChatSummary } from '../../../components/intelligence/floChatSession';
 
@@ -61,24 +61,26 @@ export function FloChatHistory({ chats, loading, error, search, activeChatId, di
     setRenamingId(chat.id);
     setRenameText(chat.title);
   };
-  const saveRename = async (chatId: string) => {
+  const saveRename = async (chatId: string): Promise<boolean> => {
     const title = renameText.trim();
-    if (!title) { setActionError(t('Give the chat a name.')); return; }
+    if (!title) { setActionError(t('Give the chat a name.')); return false; }
     setActing(true); setActionError('');
     try {
       const result = await runNamedCommand<{ chat?: FloChatSummary }>('assistant.renamechat', { chatId, title }, { workspaceId });
       if (result?.chat) onRenamed(result.chat);
       setRenamingId('');
-    } catch { setActionError(t('The chat could not be renamed.')); }
+      return true;
+    } catch (err) { setActionError(assistantErrorText(err, t, language, 'The chat could not be renamed.')); return false; }
     finally { setActing(false); }
   };
-  const deleteOne = async (chatId: string) => {
+  const deleteOne = async (chatId: string): Promise<boolean> => {
     setActing(true); setActionError('');
     try {
       await runNamedCommand('assistant.deletechat', { chatId }, { workspaceId });
       onDeleted(chatId);
       setDeletingId('');
-    } catch { setActionError(t('The chat could not be deleted.')); }
+      return true;
+    } catch (err) { setActionError(assistantErrorText(err, t, language, 'The chat could not be deleted.')); return false; }
     finally { setActing(false); }
   };
 

@@ -21,26 +21,27 @@ export const CHAT_LIST_LIMIT = 500;
 export const CHAT_TITLE_MAX = 120;
 export const CHAT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
-type LockableRunner = Runner & { connect?: () => Promise<Runner & { release?: (err?: Error) => void }> };
+type PoolConnection = Runner & { release?: (err?: Error) => void };
+type ConnectableRunner = Runner & { connect: () => Promise<PoolConnection> };
 const chatLockKey = (workspaceId: string, userId: string) => `${workspaceId}:${userId}:flo-chats`;
 
 /**
- * Takes the per-person chat lock in its own statement, inside one transaction, before any read or write.
+ * Takes the per-person chat lock in its own statement on a runner whose transaction is already open.
  * PostgreSQL evaluates a same-statement lock after the rows it already read, so a following save could miss a
- * delete that was waiting on that lock. The lock is held until commit, and every later statement sees what the
- * delete committed. A simple test runner without connect runs the lock before the work on its own connection.
+ * delete that was waiting on that lock. The lock is held until that transaction commits, and every later
+ * statement sees what the delete committed. Never begins, commits or borrows another connection here.
  */
-async function withChatLock<T>(db: Runner, workspaceId: string, userId: string, work: (runner: Runner) => Promise<T>): Promise<T> {
-  const connect = (db as LockableRunner).connect;
-  if (!connect) {
-    await db.query('select pg_advisory_xact_lock(hashtext($1))', [chatLockKey(workspaceId, userId)]);
-    return work(db);
-  }
-  const client = await connect.call(db);
+async function withChatLockInTransaction<T>(runner: Runner, workspaceId: string, userId: string, work: (runner: Runner) => Promise<T>): Promise<T> {
+  await runner.query('select pg_advisory_xact_lock(hashtext($1))', [chatLockKey(workspaceId, userId)]);
+  return work(runner);
+}
+
+/** Opens one transaction on a pool, takes the chat lock inside it, and commits (or rolls back) that transaction. */
+async function withPoolChatLock<T>(db: Runner, workspaceId: string, userId: string, work: (runner: Runner) => Promise<T>): Promise<T> {
+  const client = await (db as ConnectableRunner).connect();
   try {
     await client.query('begin');
-    await client.query('select pg_advisory_xact_lock(hashtext($1))', [chatLockKey(workspaceId, userId)]);
-    const result = await work(client);
+    const result = await withChatLockInTransaction(client, workspaceId, userId, work);
     await client.query('commit');
     return result;
   } catch (err) {
@@ -100,13 +101,21 @@ export async function readKeepChats(db: Runner, workspaceId: string, userId: str
 }
 
 /** Turning keeping off stops new saves; existing chats stay until the person deletes them. */
+async function saveKeepChatsUnderLock(runner: Runner, workspaceId: string, userId: string, keep: boolean): Promise<void> {
+  await runner.query(`insert into assistant."memorySettings" (workspace_id, user_id, keep_chats, chats_updated_at, updated_at)
+    values ($1, $2, $3, now(), now())
+    on conflict (workspace_id, user_id) do update set keep_chats = excluded.keep_chats, chats_updated_at = now(), updated_at = now()`,
+  [workspaceId, userId, keep]);
+}
+
+/** For a registered command: takes the lock on the command's already-open transaction and never opens another. */
+export async function saveKeepChatsInTransaction(runner: Runner, workspaceId: string, userId: string, keep: boolean): Promise<void> {
+  await withChatLockInTransaction(runner, workspaceId, userId, r => saveKeepChatsUnderLock(r, workspaceId, userId, keep));
+}
+
+/** For a pool caller: opens one transaction, takes the lock inside it, and saves. */
 export async function saveKeepChats(db: Runner, workspaceId: string, userId: string, keep: boolean): Promise<void> {
-  await withChatLock(db, workspaceId, userId, async runner => {
-    await runner.query(`insert into assistant."memorySettings" (workspace_id, user_id, keep_chats, chats_updated_at, updated_at)
-      values ($1, $2, $3, now(), now())
-      on conflict (workspace_id, user_id) do update set keep_chats = excluded.keep_chats, chats_updated_at = now(), updated_at = now()`,
-    [workspaceId, userId, keep]);
-  });
+  await withPoolChatLock(db, workspaceId, userId, r => saveKeepChatsUnderLock(r, workspaceId, userId, keep));
 }
 
 /** A chat counts as an earlier one when it is at least this old, so a second question of the same sitting does not. */
@@ -149,7 +158,7 @@ export async function saveChatTurn(db: Runner, workspaceId: string, userId: stri
   const title = cleanChatTitle(input.title ?? '');
   for (let attempt = 0; ; attempt++) {
     try {
-      const saved = await withChatLock(db, workspaceId, userId, async runner => {
+      const saved = await withPoolChatLock(db, workspaceId, userId, async runner => {
         const result = await runner.query(`with guard as (
           select (
             not exists (select 1 from assistant."memorySettings" s where s.workspace_id = $1 and s.user_id = $2)
@@ -242,7 +251,7 @@ export async function importMessages(db: Runner, workspaceId: string, userId: st
 
 /** Removes this person's messages and empty/old chats older than the retention limit; run before every read. */
 async function applyRetention(db: Runner, workspaceId: string, userId: string): Promise<void> {
-  await withChatLock(db, workspaceId, userId, async runner => {
+  await withPoolChatLock(db, workspaceId, userId, async runner => {
     await runner.query(`delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2
       and created_at < now() - make_interval(days => $3)`,
     [workspaceId, userId, MEMORY_RETENTION_DAYS]);
@@ -323,18 +332,26 @@ export async function renameChat(db: Runner, workspaceId: string, userId: string
   return r ? { id: r.chat_id, title: r.title, createdAt: new Date(r.created_at).toISOString(), updatedAt: new Date(r.updated_at).toISOString() } : null;
 }
 
-/** Deletes one chat of this person: marks it gone, empties its saved name and removes its messages under the turn lock. */
+async function deleteChatUnderLock(runner: Runner, workspaceId: string, userId: string, chatId: string): Promise<{ found: boolean; deleted: number }> {
+  const marked = await runner.query(`update assistant."conversationChats" set deleted_at = now(), updated_at = now(), title = ''
+    where workspace_id = $1 and user_id = $2 and chat_id = $3 and deleted_at is null
+    returning chat_id`, [workspaceId, userId, chatId]);
+  if ((marked.rowCount ?? 0) === 0) return { found: false, deleted: 0 };
+  const gone = await runner.query('delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 and chat_id = $3',
+    [workspaceId, userId, chatId]);
+  return { found: true, deleted: gone.rowCount ?? 0 };
+}
+
+/** For a registered command: takes the lock on the command's already-open transaction and never opens another. */
+export async function deleteChatInTransaction(runner: Runner, workspaceId: string, userId: string, chatId: string): Promise<{ found: boolean; deleted: number }> {
+  if (!CHAT_ID_PATTERN.test(chatId)) return { found: false, deleted: 0 };
+  return withChatLockInTransaction(runner, workspaceId, userId, r => deleteChatUnderLock(r, workspaceId, userId, chatId));
+}
+
+/** For a pool caller: opens one transaction, takes the lock inside it, and deletes one chat. */
 export async function deleteChat(db: Runner, workspaceId: string, userId: string, chatId: string): Promise<{ found: boolean; deleted: number }> {
   if (!CHAT_ID_PATTERN.test(chatId)) return { found: false, deleted: 0 };
-  return withChatLock(db, workspaceId, userId, async runner => {
-    const marked = await runner.query(`update assistant."conversationChats" set deleted_at = now(), updated_at = now(), title = ''
-      where workspace_id = $1 and user_id = $2 and chat_id = $3 and deleted_at is null
-      returning chat_id`, [workspaceId, userId, chatId]);
-    if ((marked.rowCount ?? 0) === 0) return { found: false, deleted: 0 };
-    const gone = await runner.query('delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 and chat_id = $3',
-      [workspaceId, userId, chatId]);
-    return { found: true, deleted: gone.rowCount ?? 0 };
-  });
+  return withPoolChatLock(db, workspaceId, userId, r => deleteChatUnderLock(r, workspaceId, userId, chatId));
 }
 
 /** How many messages are saved, without reading them (Codex #1071). */
@@ -362,18 +379,25 @@ export async function exportMessages(db: Runner, workspaceId: string, userId: st
   return rows.map(r => ({ seq: Number(r.seq), role: r.role, content: r.content, createdAt: new Date(r.created_at).toISOString(), chatId: r.chat_id, version: r.version, provenance: r.provenance }));
 }
 
+async function clearMessagesUnderLock(runner: Runner, workspaceId: string, userId: string): Promise<number> {
+  // marks the moment, so an answer still being written cannot bring the messages or chats back (Codex #1071)
+  await runner.query(`insert into assistant."memorySettings" (workspace_id, user_id, cleared_at, chats_cleared_at, chats_updated_at)
+    values ($1, $2, now(), now(), now())
+    on conflict (workspace_id, user_id) do update set cleared_at = now(), chats_cleared_at = now(), chats_updated_at = now()`,
+  [workspaceId, userId]);
+  const gone = await runner.query('delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 returning 1', [workspaceId, userId]);
+  await runner.query('delete from assistant."conversationChats" where workspace_id = $1 and user_id = $2', [workspaceId, userId]);
+  return gone.rowCount ?? 0;
+}
+
+/** For a registered command: takes the lock on the command's already-open transaction and never opens another. */
+export async function clearMessagesInTransaction(runner: Runner, workspaceId: string, userId: string): Promise<number> {
+  return withChatLockInTransaction(runner, workspaceId, userId, r => clearMessagesUnderLock(r, workspaceId, userId));
+}
+
 /** Deletes this person's saved conversation and chats in this workspace. Returns how many messages went. */
 export async function clearMessages(db: Runner, workspaceId: string, userId: string): Promise<number> {
-  // marks the moment, so an answer still being written cannot bring the messages or chats back (Codex #1071)
-  return withChatLock(db, workspaceId, userId, async runner => {
-    await runner.query(`insert into assistant."memorySettings" (workspace_id, user_id, cleared_at, chats_cleared_at, chats_updated_at)
-      values ($1, $2, now(), now(), now())
-      on conflict (workspace_id, user_id) do update set cleared_at = now(), chats_cleared_at = now(), chats_updated_at = now()`,
-    [workspaceId, userId]);
-    const gone = await runner.query('delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2 returning 1', [workspaceId, userId]);
-    await runner.query('delete from assistant."conversationChats" where workspace_id = $1 and user_id = $2', [workspaceId, userId]);
-    return gone.rowCount ?? 0;
-  });
+  return withPoolChatLock(db, workspaceId, userId, r => clearMessagesUnderLock(r, workspaceId, userId));
 }
 
 /** Account deletion: everything this person saved, in every workspace. */

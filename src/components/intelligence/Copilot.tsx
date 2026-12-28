@@ -162,10 +162,10 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   useEffect(() => {
     if (chats === null || !keepChats) return;
     let seen = false;
-    try { seen = localStorage.getItem(noticeKey) === '1'; } catch { /* storage blocked: show it this time */ }
+    try { seen = localStorage.getItem(noticeKey) === '1'; } catch { /* intentional: storage blocked, show the notice this time */ }
     if (seen) return;
     setShowChatsNotice(true);
-    try { localStorage.setItem(noticeKey, '1'); } catch { /* storage blocked: the line simply shows next time */ }
+    try { localStorage.setItem(noticeKey, '1'); } catch { /* intentional: storage blocked, the notice simply shows next time */ }
   }, [chats, keepChats, noticeKey]);
 
   const newChat = () => {

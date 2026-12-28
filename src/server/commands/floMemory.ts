@@ -9,7 +9,7 @@ import type { CommandDefinition } from './types';
 import type { Runner } from '../db/pg/sql';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { BUDGET_TOKENS, COMPRESS_DAYS, type MemorySettings } from '../services/conversationMemory';
-import { cleanChatTitle, clearMessages, deleteChat, readKeepChats, readMemorySettings, renameChat, saveKeepChats, saveMemorySettings, CHAT_TITLE_MAX } from '../services/conversationStore';
+import { cleanChatTitle, clearMessagesInTransaction, deleteChatInTransaction, readKeepChats, readMemorySettings, renameChat, saveKeepChatsInTransaction, saveMemorySettings, CHAT_TITLE_MAX } from '../services/conversationStore';
 
 const membershipRequired = { code: 'ROLE_REQUIRED', when: 'The caller is not a member of these books.', next: 'Sign in to a workspace you belong to.' };
 
@@ -49,7 +49,7 @@ export const setMemoryCommand: CommandDefinition<typeof setMemoryInput, { settin
       const parsed = memorySettingsInput.parse({ enabled: input.enabled, compressAfterDays: input.compressAfterDays, budgetTokens: input.budgetTokens });
       await saveMemorySettings(db, ctx.workspaceId, ctx.actor, parsed);
     }
-    if (input.keepChats !== undefined) await saveKeepChats(db, ctx.workspaceId, ctx.actor, input.keepChats);
+    if (input.keepChats !== undefined) await saveKeepChatsInTransaction(db, ctx.workspaceId, ctx.actor, input.keepChats);
     return { settings: await readMemorySettings(db, ctx.workspaceId, ctx.actor), keepChats: await readKeepChats(db, ctx.workspaceId, ctx.actor) };
   },
   async preview(_ctx, input) {
@@ -124,7 +124,7 @@ export const deleteChatCommand: CommandDefinition<typeof deleteChatInput, { dele
   input: deleteChatInput,
   roles: [...ALL_ROLES],
   async handler(ctx, tx, input) {
-    const result = await deleteChat(runnerOf(tx), ctx.workspaceId, ctx.actor, input.chatId);
+    const result = await deleteChatInTransaction(runnerOf(tx), ctx.workspaceId, ctx.actor, input.chatId);
     if (!result.found) throw new CommandRefusal('Chat not found', 404, 'CHAT_NOT_FOUND');
     return { deleted: true };
   },
@@ -154,7 +154,7 @@ export const forgetMemoryCommand: CommandDefinition<typeof forgetMemoryInput, { 
   input: forgetMemoryInput,
   roles: [...ALL_ROLES],
   async handler(ctx, tx) {
-    return { deleted: await clearMessages(runnerOf(tx), ctx.workspaceId, ctx.actor) };
+    return { deleted: await clearMessagesInTransaction(runnerOf(tx), ctx.workspaceId, ctx.actor) };
   },
   async preview() {
     return { title: 'Delete all your saved Flo chats and messages', lines: ['Every chat and message saved for you in this workspace is deleted; this cannot be undone'] };

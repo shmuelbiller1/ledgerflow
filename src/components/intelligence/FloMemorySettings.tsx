@@ -3,7 +3,7 @@ import { commonWords } from '../../locales/areas/common';
 
 import { runCommand } from '../../lib/runCommand';
 import { runNamedCommand } from '../../lib/commandByName';
-import { assistantTextIn, useAssistantText } from './assistantText';
+import { assistantErrorText, assistantTextIn, useAssistantText } from './assistantText';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import ExpandableSection from '../ui/ExpandableSection';
 import { screenLocale } from '../../lib/monthTitle';
@@ -47,16 +47,17 @@ export function FloMemorySettings({ base, workspaceId, startOpen = false, onChat
     catch { setError(t('The memory setting could not be saved.')); }
     finally { setBusy(false); }
   };
-  const saveKeep = async (keepChats: boolean) => {
-    if (!memory) return;
+  const saveKeep = async (keepChats: boolean): Promise<boolean> => {
+    if (!memory) return false;
     setBusy(true); setError('');
     try {
       const saved = await runNamedCommand<{ keepChats?: boolean }>('assistant.setmemory', { keepChats }, { workspaceId });
       const value = typeof saved?.keepChats === 'boolean' ? saved.keepChats : keepChats;
       setMemory(m => m ? { ...m, keepChats: value } : m);
       setTick(t => t + 1);
+      return value;
     }
-    catch { setError(t('The chat keeping setting could not be saved.')); }
+    catch (err) { setError(assistantErrorText(err, t, uiLanguageNow(), 'The chat keeping setting could not be saved.')); return false; }
     finally { setBusy(false); }
   };
   const exportAll = async () => {
