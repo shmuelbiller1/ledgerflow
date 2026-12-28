@@ -1,4 +1,6 @@
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
+import { commonWords } from '../../locales/areas/common';
+
 import ExpandableSection from '../ui/ExpandableSection';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useUIStore } from '../../stores/useUIStore';
@@ -134,7 +136,7 @@ export default function ConnectedBanks({ refresh = 0, syncingId = null, onSync }
               )}
               {bank.status === 'login_required' && role !== 'viewer' && <PlaidConnectButton bankId={bank.id} label={bankText('connected.reconnect', 'Reconnect')} onSuccessSync={() => setReload(n => n + 1)} />}
               {(role === 'owner' || role === 'accountant') && (
-                <button type="button" disabled={busy !== ''} aria-busy={busy !== ''} onClick={() => void disconnect(bank)} className="btn-quiet text-[var(--neg)]">
+                <button type="button" disabled={busy !== ''} aria-busy={busy !== ''} onClick={() => void disconnect(bank)} className="btn-quiet text-[var(--neg)]" title={busy !== '' ? commonWords.t('loading') : undefined}>
                   {bankText('connected.disconnect', 'Disconnect')}<span className="sr-only"> {bank.institutionName}</span>
                 </button>
               )}

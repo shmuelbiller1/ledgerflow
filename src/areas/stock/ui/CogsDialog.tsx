@@ -1,4 +1,6 @@
 import { runCommand } from '../../../lib/runCommand';
+import { commonWords } from '../../../locales/areas/common';
+
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -71,7 +73,7 @@ export default function CogsDialog({ item, workspaceId, accounts, currency, onCl
             <h2 id={titleId} className="text-lg font-black text-[var(--text)] tracking-tight">{t('cogsDialog.recognizeCogsRecordSale')}</h2>
             <p className="text-xs text-[var(--muted)] font-mono mt-0.5">{item.name} ({item.sku})</p>
           </div>
-          <button type="button" aria-label={t('cogsDialog.closeCostGoodsSoldDialog')} onClick={requestClose} disabled={posting} aria-busy={posting} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
+          <button type="button" aria-label={t('cogsDialog.closeCostGoodsSoldDialog')} onClick={requestClose} disabled={posting} aria-busy={false} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
             <X aria-hidden="true" size={18} className="text-[var(--muted)]" />
           </button>
         </div>
@@ -100,7 +102,7 @@ export default function CogsDialog({ item, workspaceId, accounts, currency, onCl
           <button
             type="submit" disabled={posting || unitCost <= 0} aria-busy={posting}
             className="w-full py-4 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-2xl font-bold text-sm transition-all disabled:opacity-50"
-          >
+           title={posting ? commonWords.t('loading') : undefined}>
             {posting ? t('cogsDialog.postingLedger') : unitCost <= 0 ? t('cogsDialog.setUnitCostFirst') : t('cogsDialog.postUnitsCogsLedger', { quantity })}
           </button>
         </form>

@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import type { BankStatementLine, ChartAccount } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -83,7 +85,7 @@ export function CreateFromBankLine({ line, accounts, onCreate }: {
         </label>
       </div>
       <button type="button" disabled={busy || !accountId} aria-busy={busy} onClick={submit}
-        className="btn-primary self-end whitespace-nowrap">
+        className="btn-primary self-end whitespace-nowrap" title={busy ? commonWords.t('loading') : undefined}>
         {words('createFromBankLine.createEntry')}
       </button>
     </div>

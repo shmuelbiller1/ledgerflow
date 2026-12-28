@@ -435,7 +435,7 @@ export function FloQualityPanel() {
         </label>
         <div className="flex flex-wrap gap-2">
           <button type="submit" disabled={pending !== null || testForm.question.trim().length < 5} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-60">{pending ? t('Creating…') : t('Create test')}</button>
-          <button type="button" onClick={() => setTestFor(null)} disabled={pending !== null} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-60">{t('Cancel')}</button>
+          <button type="button" onClick={() => setTestFor(null)} disabled={pending !== null} className="btn-tonal text-sm font-semibold disabled:opacity-60">{t('Cancel')}</button>
         </div>
       </form>}
     </div>}

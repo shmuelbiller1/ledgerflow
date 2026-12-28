@@ -111,7 +111,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
       <div className="flex items-center gap-4 flex-1 min-w-0 justify-center max-w-xl w-full hidden md:flex">
         <button 
           onClick={() => setCommandPaletteOpen(true)}
-          className="w-full min-h-11 flex items-center gap-2.5 bg-[var(--panel)] hover:bg-[var(--elevated)] text-[var(--muted)] px-3.5 py-2 rounded-lg text-[0.8125rem] border border-[var(--line)] shadow-sm transition-all group"
+          className="btn-tonal w-full flex items-center gap-2.5 text-[var(--muted)] text-[0.8125rem] shadow-sm group"
         >
           <Search aria-hidden="true" size={15} className="text-[var(--faint)] group-hover:text-[var(--brass-text)] transition-colors" />
           <span className="font-mono text-xs text-[var(--faint)] truncate">

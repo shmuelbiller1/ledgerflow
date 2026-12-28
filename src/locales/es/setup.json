@@ -42,6 +42,7 @@
   "setup.skip": "Omitir configuración",
   "setup.next": "Siguiente",
   "setup.saving": "Guardando…",
+  "setup.loading": "Cargando…",
   "setup.chart.heading": "Cuadro de cuentas",
   "setup.chart.existing": "Este espacio de trabajo tiene {count} cuentas. Consérvalas, o elige listas ya hechas para sustituirlas (solo es posible antes del primer apunte).",
   "setup.chart.legend": "Listas de cuentas ya hechas. Marca más de una y se convierten en una sola lista, sin duplicados.",

@@ -642,7 +642,7 @@ function StatementImporterContent({
                   <div className="flex items-center gap-4">
                     <button 
                       onClick={toggleAll}
-                      className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest hover:underline"
+                      className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest link-affordance"
                      >
                       {parsedTxs.every(t => t.selected) ? words('reconciliationView.deselectAll') : words('reconciliationView.selectAll')}
                     </button>

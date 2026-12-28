@@ -1,4 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { Link2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -119,11 +121,11 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
             if (!navigator.clipboard?.writeText) { toast.error(t('customerPortalLink.clipboardUnavailableSelectLinkCopy')); return; }
             void navigator.clipboard.writeText(link).then(() => toast.success(t('customerPortalLink.linkCopied'))).catch(() => { toast.error(t('customerPortalLink.couldNotCopyLinkClipboard')); });
           }}
-            className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('customerPortalLink.copy')}</button>
+            className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">{t('customerPortalLink.copy')}</button>
             <>
               <button type="button" disabled={busy} aria-busy={busy} onClick={() => { if (safeConfirm(t('customerPortalLink.makeNewLinkOldOne'))) void call('POST'); }}
-                className="btn-quiet">{busy ? t('customerPortalLink.making') : t('customerPortalLink.newLink')}</button>
-              <button type="button" disabled={busy} aria-busy={busy} onClick={() => void call('DELETE')} className="btn-danger">{busy ? t('customerPortalLink.turningOff') : t('customerPortalLink.turnOff')}</button>
+                className="btn-quiet" title={busy ? commonWords.t('loading') : undefined}>{busy ? t('customerPortalLink.making') : t('customerPortalLink.newLink')}</button>
+              <button type="button" disabled={busy} aria-busy={busy} onClick={() => void call('DELETE')} className="btn-danger" title={busy ? commonWords.t('loading') : undefined}>{busy ? t('customerPortalLink.turningOff') : t('customerPortalLink.turnOff')}</button>
             </>
         </div>
       ) : readError ? (
@@ -132,7 +134,7 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
         <p role="status" className="text-xs text-[var(--muted)]">{t('customerPortalLink.loadingLink')}</p>
       ) : (
         <button type="button" disabled={busy} aria-busy={busy} onClick={() => void call('POST')}
-          className="btn-primary">{busy ? t('customerPortalLink.making') : t('customerPortalLink.makePortalLink')}</button>
+          className="btn-primary" title={busy ? commonWords.t('loading') : undefined}>{busy ? t('customerPortalLink.making') : t('customerPortalLink.makePortalLink')}</button>
       )}
     </section>
   );

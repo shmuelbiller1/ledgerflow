@@ -577,6 +577,7 @@ columns={[
         <AsyncButton
           type="button"
           loading={isSaving}
+          loadingText={t('dimensionsSettings.saving')}
           onClick={handleSaveChanges}
           className="px-8 py-3 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all flex items-center gap-2"
         >

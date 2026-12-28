@@ -220,7 +220,7 @@ until another AI's usage resets: its tasks are small, self-contained and come wi
 | AI | Every model call measured and priced through the AI gateway; canned answers removed | `aiGateway.ts`, `brainRoutes.ts` |
 | Reports | Plain words (Income, Expenses, Net profit, Assets, Liabilities) instead of jargon | ProfitAndLossView, BalanceSheetView |
 | CI | Screenshot tests; a hand-run workflow refreshes them, and Claude looks at them before accepting | `visual-baselines.yml` |
-| Count | Daily lines of code, to-do and AI queue counts | `docs/LINE_COUNT.md` |
+| Count | Live lines of code, renewed after every merge | the branch `code-count` (history before: `docs/LINE_COUNT.md`) |
 
 Next: see §4.
 

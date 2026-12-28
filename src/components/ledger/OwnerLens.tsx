@@ -130,7 +130,7 @@ export default function OwnerLens() {
           {transactions.length > 5 && (
             <button 
               onClick={() => setShowAllActivity(!showAllActivity)}
-              className="text-xs font-mono font-semibold text-[var(--brass-text)] hover:underline transition-colors cursor-pointer"
+              className="text-xs font-mono font-semibold text-[var(--brass-text)] link-affordance transition-colors cursor-pointer"
             >
               {showAllActivity ? words('ownerLens.showTop5') : words('ownerLens.viewAll', { count: transactions.length })}
             </button>

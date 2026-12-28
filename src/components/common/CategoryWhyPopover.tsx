@@ -79,7 +79,7 @@ export default function CategoryWhyPopover({ description, accountName, className
         aria-controls={panelId}
         onClick={(e) => { e.stopPropagation(); setIsOpen(!isOpen); }}
         title={t('categoryWhyPopover.categoryResolutionAuditTrailWhy')}
-        className="btn-quiet min-h-0 rounded px-1.5 py-0.5 text-xs font-bold tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/60 border border-[var(--brass-line)] cursor-pointer group"
+        className="btn-quiet min-h-11 rounded-lg px-1.5 py-0.5 text-xs font-bold tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/60 border border-[var(--brass-line)] cursor-pointer group"
       >
         <BrainCircuit size={10} className="text-[var(--brass-text)] group-hover:scale-110 transition-transform" />
         <span>{t('categoryWhyPopover.why')}</span>

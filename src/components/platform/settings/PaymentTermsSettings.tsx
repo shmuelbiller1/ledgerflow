@@ -118,7 +118,7 @@ export function PaymentTermsSettings() {
             type="submit"
             disabled={saving || !draftValid || draftKnown}
             aria-busy={saving}
-            className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-sm font-medium text-[var(--text)] disabled:opacity-50"
+            className="btn-tonal text-sm font-medium text-[var(--text)] disabled:opacity-50"
           >
             {t('paymentTermsSettings.addTerm')}
           </button>

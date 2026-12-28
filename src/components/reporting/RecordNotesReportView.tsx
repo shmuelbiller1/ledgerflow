@@ -154,7 +154,7 @@ export default function RecordNotesReportView() {
                 cell: ({ note, row }) => (
                   <button
                     type="button"
-                    className="text-left hover:underline"
+                    className="text-left link-affordance"
                     dir="auto"
                     aria-label={fill(reportText('r.open-notes-on-0', 'Open notes on {0}'), { 0: nameOfNote(note) })}
                     onClick={() => {

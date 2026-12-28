@@ -153,6 +153,7 @@ export function OldLabelConversion({ dimensions, dimensionNodes, onNodes }: {
           role="button"
           variant="secondary"
           loading={isMigrating}
+          loadingText={t('dimensionsSettings.migrating')}
           onClick={handleRunBackfillOnly}
           className="btn-tonal px-4 py-3 border-[var(--brass)]/40 bg-[var(--surface)] hover:bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold text-xs shadow-sm whitespace-nowrap"
         >
@@ -165,6 +166,7 @@ export function OldLabelConversion({ dimensions, dimensionNodes, onNodes }: {
           role="button"
           variant="primary"
           loading={isMigrating}
+          loadingText={t('dimensionsSettings.migrating')}
           onClick={handleRunMigration}
           className="btn-primary px-6 py-3 font-bold text-xs shadow-md whitespace-nowrap"
         >

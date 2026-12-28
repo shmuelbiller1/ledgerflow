@@ -152,7 +152,7 @@ export default function PlatformAdmins() {
               <li key={admin.uid} className="px-3 py-2 flex items-center justify-between gap-2">
                 <span className="text-[var(--text)] font-medium"><bdi>{labelEmail}</bdi>{isSelf && <span className="ml-2 text-[var(--muted)]">{t('grantManagementPanel.you')}</span>}</span>
                 {!isSelf && admin.email && (
-                  <button type="button" disabled={adminBusy} onClick={() => void revokeAdminByEmail(admin)} className="text-[var(--neg)] hover:underline disabled:opacity-50">{t('grantManagementPanel.remove')}<span className="sr-only"> {admin.email}</span></button>
+                  <button type="button" disabled={adminBusy} onClick={() => void revokeAdminByEmail(admin)} className="text-[var(--neg)] link-affordance disabled:opacity-50">{t('grantManagementPanel.remove')}<span className="sr-only"> {admin.email}</span></button>
                 )}
               </li>
             );

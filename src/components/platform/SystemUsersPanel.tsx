@@ -105,7 +105,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
               onClick={() => void handleReactivateUser(row)}
               className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--pos)]/30 bg-[var(--pos)]/10 text-[var(--pos)] hover:bg-[var(--pos)]/10 transition-all disabled:opacity-50"
             >
-              {t('systemUsersPanel.reactivate')}
+              {busy ? t('systemUsersPanel.working') : t('systemUsersPanel.reactivate')}
             </button>
           ) : state === 'active' ? (
             <button
@@ -114,7 +114,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
               onClick={() => void handleSuspendUser(row)}
               className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--neg)]/30 bg-[var(--neg)]/10 text-[var(--neg)] hover:bg-[var(--neg)]/10 transition-all disabled:opacity-50"
             >
-              {t('systemUsersPanel.suspend')}
+              {busy ? t('systemUsersPanel.working') : t('systemUsersPanel.suspend')}
             </button>
           ) : null}
         </div>

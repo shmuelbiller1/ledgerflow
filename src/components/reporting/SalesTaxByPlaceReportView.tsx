@@ -331,7 +331,7 @@ export default function SalesTaxByPlaceReportView({
                   <button
                     type="button"
                     onClick={() => openRecord({ type: 'invoice', id: r.sampleInvoiceId! })}
-                    className="font-semibold text-[var(--brass-text)] underline-offset-2 hover:underline"
+                    className="font-semibold text-[var(--brass-text)] underline-offset-2 link-affordance"
                   >
                     {r.documentCount}
                   </button>
