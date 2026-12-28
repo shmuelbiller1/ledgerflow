@@ -129,7 +129,7 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={requestClose} disabled={busy} aria-busy={false} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm disabled:opacity-50">{t('accountRegisterView.cancel')}</button>
-          <button type="submit" disabled={busy || !currency} aria-busy={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('creditActionDialog.saving') : title}</button>
+          <button type="submit" disabled={busy || !currency} aria-busy={busy} aria-label={title} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('creditActionDialog.saving') : title}</button>
         </div>
       </form>
     </div>

@@ -142,7 +142,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
               <label className="flex flex-col gap-0.5">{t('stockAccountFields.date')}
                 <input type="date" value={move.date} onChange={e => setMove(m => ({ ...m, date: e.target.value }))} className="input-field rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1" />
               </label>
-              <button type="button" onClick={() => void doMove()} disabled={moving || !move.quantity || Boolean(moveProblem)} aria-busy={moving} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50" title={moving ? commonWords.t('loading') : undefined}>{moving ? t('inventory.moving') : t('stockHistoryDialog.move')}</button>
+              <button type="button" onClick={() => void doMove()} disabled={moving || !move.quantity || Boolean(moveProblem)} aria-busy={moving} aria-label={t('stockHistoryDialog.move')} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50" title={moving ? commonWords.t('loading') : undefined}>{moving ? t('inventory.moving') : t('stockHistoryDialog.move')}</button>
               {moveProblem && <p role="status" className="w-full text-[var(--warn)] dark:text-[var(--warn)]">{moveProblem}</p>}
             </fieldset>
           )}

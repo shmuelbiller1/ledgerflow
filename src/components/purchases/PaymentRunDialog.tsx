@@ -227,7 +227,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
             <div role="alert" className="rounded-lg border border-[var(--warn)]/40 p-3 space-y-2">
               <p className="text-[var(--text)]">{t('paymentRun.unconfirmed', { vendors: unconfirmed.flatMap(r => r.payouts.map(p => p.vendorName)).join(', ') })}</p>
               {unconfirmed.map(run => (
-                <button key={run.payouts[0].operationId} type="button" disabled={saving} aria-busy={saving} onClick={() => void sendPayoutRun(run)}
+                <button key={run.payouts[0].operationId} type="button" disabled={saving} aria-busy={saving} aria-label={t('paymentRun.checkAgain', { vendors: run.payouts.map(p => p.vendorName).join(', ') })} onClick={() => void sendPayoutRun(run)}
                   className="btn-tonal text-[var(--text)] font-semibold disabled:opacity-50">
                   {saving ? t('paymentRunDialog.sending') : t('paymentRun.checkAgain', { vendors: run.payouts.map(p => p.vendorName).join(', ') })}
                 </button>
@@ -244,11 +244,11 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
               {t('paymentRunDialog.bankFileOnly')}
             </button>
             <button type="button" onClick={() => void sendProcessorPayouts()}
-              aria-busy={saving} disabled={payments.length === 0 || !cashAccountId || saving || missing.length > 0 || missingConnect.length > 0}
+              aria-busy={saving} aria-label={t('paymentRunDialog.sendBankPayouts')} disabled={payments.length === 0 || !cashAccountId || saving || missing.length > 0 || missingConnect.length > 0}
               className="px-3 py-2 rounded-lg border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('paymentRunDialog.sending') : t('paymentRunDialog.sendBankPayouts')}
             </button>
-            <button type="button" onClick={() => void pay(true)} disabled={payments.length === 0 || !cashAccountId || saving} aria-busy={saving}
+            <button type="button" onClick={() => void pay(true)} disabled={payments.length === 0 || !cashAccountId || saving} aria-busy={saving} aria-label={t('paymentRunDialog.payDownloadBankFile')}
               className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('paymentRunDialog.recording') : t('paymentRunDialog.payDownloadBankFile')}
             </button>

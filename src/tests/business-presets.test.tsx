@@ -188,7 +188,7 @@ test('opening reply after a workspace switch cannot mark either workspace as imp
     fireEvent.change(screen.getByLabelText(/Checking/), { target: { value: '1000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Record opening balances' }));
     await waitFor(() => assert.equal(calls, 1));
-    fireEvent.click(screen.getByRole('button', { name: 'Recording…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Record opening balances' }));
     assert.equal(calls, 1, 'the pending write cannot be submitted twice');
     const other = { ...ws, id: 'other-books' };
     await act(async () => { useAuthStore.setState({ workspaces: [ws, other], currentWorkspaceId: other.id }); });

@@ -184,7 +184,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
           <p className="text-xs text-[var(--muted)]">{t('orderInvoiceDialog.savedAsDraftReviewSales')}</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={close} className="px-3 py-2 text-[var(--muted)] link-affordance">{t('estimateDepositDialog.cancel')}</button>
-            <button type="button" onClick={() => void create()} disabled={Boolean(problem) || saving} aria-busy={saving || undefined}
+            <button type="button" onClick={() => void create()} disabled={Boolean(problem) || saving} aria-busy={saving || undefined} aria-label={t('orderInvoiceDialog.createInvoice', { amount: money(cents) })}
               className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
               {saving ? t('orderInvoiceDialog.creating') : t('orderInvoiceDialog.createInvoice', { amount: money(cents) })}
             </button>

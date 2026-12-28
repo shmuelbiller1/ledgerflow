@@ -69,8 +69,8 @@ describe('The deposit dialog', () => {
     try {
       render(<EstimateDepositDialog estimate={estimate} onClose={() => closed++} />);
       fireEvent.click(screen.getByRole('button', { name: 'Record $500.00 deposit' }));
-      await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Recording…' })));
-      const busy = screen.getByRole('button', { name: 'Recording…' });
+      await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Record $500.00 deposit' })));
+      const busy = screen.getByRole('button', { name: 'Record $500.00 deposit' });
       assert.equal(busy.getAttribute('aria-busy'), 'true');
       fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
       assert.equal(closed, 0, 'Escape cannot close while saving');

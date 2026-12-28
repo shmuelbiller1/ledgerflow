@@ -30,8 +30,8 @@ test('pending employee creation refuses repeats and cannot populate a different 
  render(<PayrollView />); fireEvent.click(screen.getByRole('button', { name: 'Add Employee' }));
  fireEvent.change(screen.getByLabelText('Full Name'), { target: { value: 'Old workspace draft' } }); fireEvent.change(screen.getByLabelText(/^Annual Salary \(/), { target: { value: '60000' } });
  fireEvent.click(screen.getByRole('button', { name: 'Save Employee' })); await waitFor(() => assert.equal(writes, 1));
- assert.equal((screen.getByRole('button', { name: 'Saving employee…' }) as HTMLButtonElement).disabled, true);
- fireEvent.click(screen.getByRole('button', { name: 'Saving employee…' })); assert.equal(writes, 1);
+ assert.equal((screen.getByRole('button', { name: 'Save Employee' }) as HTMLButtonElement).disabled, true);
+ fireEvent.click(screen.getByRole('button', { name: 'Save Employee' })); assert.equal(writes, 1);
  await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'new-workspace', workspaces: [{ ...workspace, id: 'new-workspace' }] }); });
  await act(async () => { release!(); await new Promise<void>(resolve => setTimeout(resolve, 0)); }); assert.equal(useLedgerStore.getState().employees.length, 0); assert.equal(screen.queryByRole('dialog', { name: 'Add Employee to Roster' }), null);
 });
