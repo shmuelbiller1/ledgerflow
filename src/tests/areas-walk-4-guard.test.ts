@@ -70,10 +70,7 @@ const SCROLL_LEFTOVERS: Record<string, number> = {
  * answer for #1810 is already implemented on the standalone branch ai3/1470-d14-ai-cost-rule;
  * this ratchet only stops the set from growing here.
  */
-const AI_COST_LEFTOVERS = [
-  'src/components/platform/settings/RecentAssistantTurns.tsx',
-  'src/components/platform/settings/UsagePanel.tsx',
-];
+const AI_COST_LEFTOVERS = [];
 
 test('Settings and Access waiting controls: exact leftovers that can only shrink', () => {
   const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<button\b(?:=>|[^>])*>/g)]
