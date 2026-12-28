@@ -263,6 +263,9 @@ function startsLikePage(b: Buffer): boolean {
 /** An unmistakable page or script anywhere in the bytes: refused in every file, whatever its format. */
 const UNMISTAKABLE_PAGE = /<(?:!doctype\s+html|html|script|svg|iframe)[\s>/]/i;
 
+/** Page elements no bank statement has: OFX has tags of its own, such as `<STMTTRN>` and `<MEMO>`. */
+const PAGE_ELEMENT = /<(?:head|body|img|object|embed|form|input|button|link|meta|base|style|video|audio|details|math|marquee|a)(?:\s[^<>]{0,2000})?\/?>|<[a-z][^<>]{0,2000}\son[a-z]{3,30}\s{0,20}=/i;
+
 function looksLikePageOrScript(b: Buffer, mode: 'declared-text' | 'unknown' | 'known-binary' | 'real-pdf'): boolean {
   if (mode === 'real-pdf') return false;
   const text = textHead(b, b.length).replace(/\0/g, '');
@@ -550,7 +553,7 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
   const mode = declaredText ? 'declared-text' : realPdf ? 'real-pdf' : knownBinary ? 'known-binary' : 'unknown';
   const bankText = BANK_TEXT_EXTENSIONS.has(nameExt);
   const pageLike = bankText
-    ? UNMISTAKABLE_PAGE.test(textHead(bytes, bytes.length).replace(/\0/g, ''))
+    ? [UNMISTAKABLE_PAGE, PAGE_ELEMENT].some(page => page.test(textHead(bytes, bytes.length).replace(/\0/g, '')))
     : startsLikePage(bytes) || looksLikePageOrScript(bytes, mode);
   if (pageLike) {
     throw new StoredFileRefused('This file contains a web page or a script, which cannot be kept. Save it as a PDF or an image instead.');

@@ -22,6 +22,8 @@ export class StoredFileRefused extends Error {
 
 const PDF_TOTAL_INFLATE_LIMIT = 64 * 1024 * 1024;
 const PDF_TRAILING_TEXT_LIMIT = 1024;
+/** So many streams the main scan could not reach are looked into; a file with more is refused. */
+const PDF_MISSED_STREAM_LIMIT = 10_000;
 
 const PDF_TOO_MUCH_UNPACKED_MESSAGE = 'This PDF holds too much unpacked data to check, so it was refused. Export it again as a plain PDF and re-attach it.';
 const PDF_OBJSTM_UNREADABLE_MESSAGE = 'This PDF has an object stream that cannot be unpacked, so it was refused. Export it again as a plain PDF and re-attach it.';
@@ -215,6 +217,11 @@ function applyPdfPredictorToken(info: PdfStreamInfo, token: string): void {
   else info.predictorUnsupported = true;
 }
 
+/** `/Encrypt` locks a PDF only when its value is a dictionary or points to one: `/Encrypt null` locks nothing. */
+function isPdfLockValue(text: string, at: number): boolean {
+  return /^(?:<<|\d{1,10}[\s\0]+\d{1,5}[\s\0]+R(?![A-Za-z0-9]))/.test(text.slice(at, at + 64));
+}
+
 /** Reads keys and values of one PDF dictionary (and nested dictionaries) with decoded names. */
 function parsePdfDictionary(text: string, start: number, end: number, info: PdfStreamInfo, depth = 0): number {
   let i = start;
@@ -228,7 +235,7 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
     if (!key) { i++; continue; }
     i = skipPdfSpaceAndComments(text, key.next, end);
     const keyName = key.name;
-    if (keyName === 'Encrypt' && depth === 0) info.encryptKey = true;
+    if (keyName === 'Encrypt' && depth === 0 && isPdfLockValue(text, i)) info.encryptKey = true;
     const code = i < end ? text.charCodeAt(i) : -1;
     if (code === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
       markUnsupportedStreamValue(info, keyName);
@@ -283,7 +290,7 @@ function parseBarePdfKeys(text: string, start: number, end: number, info: PdfStr
     if (!key) { i = slash + 1; continue; }
     i = key.next;
     if (!['Type', 'Subtype', 'Filter', 'Predictor', 'Encrypt'].includes(key.name)) continue;
-    if (key.name === 'Encrypt') { info.encryptKey = true; continue; }
+    if (key.name === 'Encrypt') { if (isPdfLockValue(text, skipPdfSpaceAndComments(text, i, end))) info.encryptKey = true; continue; }
     const at = skipPdfSpaceAndComments(text, i, end);
     const value = readPdfNameAt(text, at, end);
     if (value) {
@@ -400,6 +407,11 @@ function asciiHexDecode(data: Buffer): Buffer | null {
   return out.subarray(0, o);
 }
 
+/** Data packed by Flate starts with two bytes that fit together. */
+function isZlibHeader(raw: Buffer): boolean {
+  return raw.length > 2 && (raw[0] & 0x0f) === 8 && raw.readUInt16BE(0) % 31 === 0;
+}
+
 type PdfDecode = { ok: true; data: Buffer } | { ok: false; reason: 'limit' | 'failed' };
 
 function decodePdfStream(raw: Buffer, filters: string[], budget: { left: number }): PdfDecode {
@@ -492,6 +504,8 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   const rawText = b.toString('latin1');
   const budget = { left: PDF_TOTAL_INFLATE_LIMIT };
   const checkedObjStm = new Set<number>();
+  /** The streams the main scan reached, by the place of their `stream` word. */
+  const seenStreams = new Set<number>();
   let hasEmbeddedName = false;
   let embedded = 0;
   let encrypted = false;
@@ -568,6 +582,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
     let nextEnd = find('endstream', 0);
     let closePos = find('>>', 0);
     let lastClose = -1;
+    let missedStreams = 0;
     while (pos < rawText.length) {
       const at = find('stream', pos);
       if (at < 0) break;
@@ -577,21 +592,32 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
         closePos = find('>>', closePos + 2);
       }
       if (!isPdfStreamKeyword(rawText, at) || checkedObjStm.has(at)) continue;
-      const windowStart = Math.max(0, at - 4096);
-      if (lastClose < windowStart) continue;
-      const start = pdfStreamChunkStart(rawText, at, lastClose, windowStart);
-      if (start < 0) continue;
-      const chunk = rawText.slice(start, at);
-      if (!pdfHasName(chunk, 'ObjStm') && !(pdfHasName(chunk, 'N') && pdfHasName(chunk, 'First'))) continue;
       let contentStart = at + 6;
       if (rawText.charCodeAt(contentStart) === 0x0d && rawText.charCodeAt(contentStart + 1) === 0x0a) contentStart += 2;
       else if (rawText.charCodeAt(contentStart) === 0x0a || rawText.charCodeAt(contentStart) === 0x0d) contentStart += 1;
       else continue;
+      let before = at;
+      while (before > 0 && isPdfSpace(rawText.charCodeAt(before - 1))) before--;
+      // a real stream the main scan did not reach: it stands right behind the end of a dictionary
+      const missed = !seenStreams.has(at) && before >= 2 && lastClose === before - 2;
+      if (missed && ++missedStreams > PDF_MISSED_STREAM_LIMIT) { deferredObjStm = true; break; }
+      const windowStart = Math.max(0, at - 4096);
+      const start = lastClose < windowStart ? -1 : pdfStreamChunkStart(rawText, at, lastClose, windowStart);
+      if (start < 0 && !missed) continue;
       while (nextEnd >= 0 && nextEnd < contentStart) nextEnd = find('endstream', contentStart);
       if (nextEnd < 0) break;
+      // behind a dictionary too long to read it can hold anything
+      if (start < 0) { deferredObjStm = true; break; }
       const raw = b.subarray(contentStart, nextEnd);
       const info = readPdfObjectInfo(rawText, start, at);
-      inspectObjStm(raw, info);
+      const chunk = rawText.slice(start, at);
+      if (pdfHasName(chunk, 'ObjStm') || (pdfHasName(chunk, 'N') && pdfHasName(chunk, 'First'))) inspectObjStm(raw, info);
+      else if (missed && isZlibHeader(raw)) {
+        // its dictionary may be cut short by a string that only looks like one: look inside when it can be unpacked
+        const unpacked = decodePdfStream(raw, ['FlateDecode'], budget);
+        if (unpacked.ok) checkChunk(unpacked.data.toString('latin1'));
+        else if (unpacked.reason === 'limit') deferredLimit = true;
+      }
     }
   };
 
@@ -670,6 +696,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
     else if (rawText.charCodeAt(start) === 0x0a || rawText.charCodeAt(start) === 0x0d) start += 1;
     else { dictReady = false; continue; }
     const at = tokenStart;
+    seenStreams.add(at);
     const end = b.indexOf('endstream', start, 'latin1');
     if (end < 0) {
       reportText(textPos, b.length);

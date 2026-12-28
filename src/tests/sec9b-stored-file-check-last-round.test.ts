@@ -405,3 +405,36 @@ test('SF-47: a program behind a motion photo and a web page called XML are refus
   refused(einvoice('<?xml version="1.0"?><x:html xmlns:x="http://www.w3.org/1999/xhtml"><x:script>1</x:script></x:html>'), /carries files/);
   refused(einvoice(Buffer.from('\ufeff<Invoice><script>1</script></Invoice>', 'utf16le')), /carries files/);
 });
+
+test('SF-47: a stream the scan did not reach is looked into, also behind a very long dictionary or a false object in a string', () => {
+  const z = zlib.deflateSync(Buffer.from('1 0 <</S/JavaScript/JS(x)>>'));
+  const pdf = (dict: string) => dataUrl('application/pdf', Buffer.concat([
+    Buffer.from(`%PDF-1.7\n4 0 obj\n(open\nendobj\n5 0 obj<<${dict}>>stream\n`), z, Buffer.from('\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'),
+  ]));
+  const kind = '/Type/ObjStm/N 1/First 4/Filter/FlateDecode';
+  refused(() => assertStorableFile(pdf(kind), 'application/pdf'), /runs a script/);
+  refused(() => assertStorableFile(pdf(kind + ' '.repeat(4500)), 'application/pdf'), /object stream/);
+  refused(() => assertStorableFile(pdf(`${kind}/X(${' '.repeat(50)}1 0 obj <<)`), 'application/pdf'), /runs a script/);
+});
+
+test('SF-47: only a real lock keeps a PDF with the locked warning: /Encrypt null locks nothing', () => {
+  const pdf = (lock: string) => dataUrl('application/pdf', `%PDF-1.7\n1 0 obj << /Type /EmbeddedFile /Subtype /application#2Foctet-stream >>\nstream\nMZ\nendstream\nendobj\ntrailer\n<< /Root 1 0 R ${lock} >>\n%%EOF\n`);
+  for (const lock of ['', '/Encrypt null', '/Encrypt false', '/Encrypt 5', '/Encrypt (x)', '/Encrypt %c\n null']) {
+    refused(() => assertStorableFile(pdf(lock), 'application/pdf'), /carries files/, lock);
+  }
+  for (const lock of ['/Encrypt 9 0 R', '/Encrypt << /Filter /Standard >>', '/Encrypt %c\n 9 0 R']) {
+    assert.equal(assertStorableFile(pdf(lock), 'application/pdf').pdfLocked, true, lock);
+  }
+});
+
+test('SF-47: a web page does not get through by calling itself a bank statement', () => {
+  const statement = 'OFXHEADER:100\nDATA:OFXSGML\n<OFX><BANKMSGSRSV1><STMTTRN><TRNTYPE>DEBIT<TRNAMT>-5.00<NAME>A & B <MEMO>once = twice</STMTTRN></OFX>';
+  const check = (name: string, text: string) => () => assertStorableUpload({ name, fileUrl: dataUrl('text/plain', text), mimeType: 'text/plain' });
+  for (const name of ['invoice.ofx', 'invoice.qif', 'invoice.mt940']) {
+    assert.doesNotThrow(check(name, statement), name);
+    for (const page of ['<body onload="alert(1)"><p>Invoice</p></body>', '<img src=x onerror=alert(1)>', '<p onclick="x()">a</p>', '<a href="x">y</a>']) {
+      refused(check(name, page), /web page or a script/, `${name} ${page}`);
+    }
+  }
+  assert.doesNotThrow(check('new.ofx', '<?xml version="1.0"?><?OFX OFXHEADER="200"?><OFX><SIGNONMSGSRSV1/></OFX>'));
+});
