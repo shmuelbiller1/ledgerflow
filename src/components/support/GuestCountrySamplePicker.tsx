@@ -3,6 +3,7 @@ import { localized, type Language } from '../../locales/config';
 import { supportCopyRows, supportCopyWords } from '../../locales/both/support-copy';
 import { guestSession } from '../../lib/db/guestDatabase';
 import { replaceGuestCompany } from '../../lib/guestCompany';
+import { loadGuestSampleBook, type GuestSampleBook } from '../../areas/reports/domain/personalPages/guestSampleBooks';
 import React, { useState } from 'react';
 import { Globe2, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -109,6 +110,14 @@ export default function GuestCountrySamplePicker() {
     } catch (error) { setStatusNote(t('guestCountrySamplePicker.couldNotLoadSample', { reason: error instanceof Error ? error.message : String(error) })); }
   };
 
+  const handleLoadBook = (kind: GuestSampleBook) => {
+    if (!sandboxAllowed) return;
+    try {
+      const book = loadGuestSampleBook(kind);
+      setStatusNote(supportCopyWords.t('guestCountrySamplePicker.loadedBook', { name: book.name, entries: book.tables.transactions?.length ?? 0 }, language));
+    } catch (error) { setStatusNote(t('guestCountrySamplePicker.couldNotLoadSample', { reason: error instanceof Error ? error.message : String(error) })); }
+  };
+
   const handleReset = (mode: 'starter' | 'empty') => {
     if (!sandboxAllowed) return;
     try {
@@ -195,6 +204,22 @@ export default function GuestCountrySamplePicker() {
                 </div>
               );
             })}
+          </div>
+
+          <div className="space-y-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3">
+            <p className="text-xs font-semibold text-[var(--text)]">{supportCopyWords.t('guestCountrySamplePicker.sampleBooksTitle', undefined, language)}</p>
+            <div className="flex flex-wrap gap-2">
+              {(['simple', 'five-shops', 'complex', 'empty'] as const).map(kind => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => handleLoadBook(kind)}
+                  className="btn-tonal min-h-11 px-3 rounded-lg text-xs font-semibold"
+                >
+                  {supportCopyWords.t(`guestCountrySamplePicker.book.${kind}`, undefined, language)}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--line)]">

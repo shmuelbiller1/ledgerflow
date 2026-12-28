@@ -37,5 +37,7 @@
   "entriesNow": "This period",
   "entriesFromTo": "Entries from {start} to {end}",
   "entriesThrough": "Entries through {date}",
-  "offerOtherBooks": "This page was made in {name}. Open those books to keep it."
+  "offerOtherBooks": "This page was made in {name}. Open those books to keep it.",
+  "guestOfferHelp": "These sample books work here without an account. Flo can show you a fixed example page to try.",
+  "guestOfferTry": "Try a sample offer"
 }
