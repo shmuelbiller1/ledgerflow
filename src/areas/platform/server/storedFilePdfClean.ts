@@ -14,6 +14,7 @@ import {
   PDFArray, PDFContext, PDFDict, PDFName, PDFNullValue as PDFNull, PDFNumber, PDFObject, PDFObjectParser,
   PDFRawStream, PDFRef, PDFStream, decodePDFRawStream,
 } from './storedFilePdfObjects';
+import { pdfBodyIsPlainXml } from './storedFilePdfText';
 
 export type PdfCleanedItem = 'script' | 'program-start' | 'form-send' | 'start-action' | 'hidden-file' | 'xfa-form';
 
@@ -107,6 +108,24 @@ function nameOf(dict: PDFDict, key: string): string | null {
 function isXmlSubtype(name: string | null): boolean {
   const lower = (name ?? '').toLowerCase();
   return lower === 'text/xml' || lower === 'application/xml';
+}
+
+/** Only a file entry (`/Type /Filespec`, or `/F` or `/UF` beside `/EF`) owns embedded files. */
+function isPdfFileEntry(dict: PDFDict): boolean {
+  return nameOf(dict, 'Type') === 'Filespec'
+    || dict.get(PDFName.of('F')) !== undefined
+    || dict.get(PDFName.of('UF')) !== undefined;
+}
+
+/** True only when an embedded stream holds real XML, not a program that only calls itself XML. */
+function isPlainXmlStream(stream: PDFStream, limits: PdfCleanLimits): boolean {
+  if (!(stream instanceof PDFRawStream)) return false;
+  try {
+    const decoded = decodePDFRawStream(stream, limits.maxStreamBytes).decode();
+    return pdfBodyIsPlainXml(Buffer.from(decoded.buffer, decoded.byteOffset, decoded.byteLength));
+  } catch {
+    return false;
+  }
 }
 
 /** True when a dictionary (an AcroForm) has at least one ordinary form field. */
@@ -506,14 +525,14 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
           continue;
         }
       }
-      if (keyName === 'EF') {
+      if (keyName === 'EF' && isPdfFileEntry(value)) {
         const ef = resolved instanceof PDFDict ? resolved : null;
         if (ef) {
           let keepsXml = false;
           for (const [entryKey, entryValue] of [...ef.entries()]) {
             const real = entryValue instanceof PDFRef ? context.lookup(entryValue) : entryValue;
             if (entryValue instanceof PDFRef && !real) throw new PdfCleanError('damaged');
-            if (real instanceof PDFStream && isXmlSubtype(nameOf(real.dict, 'Subtype'))) {
+            if (real instanceof PDFStream && isXmlSubtype(nameOf(real.dict, 'Subtype')) && isPlainXmlStream(real, limits)) {
               keepsXml = true;
               continue;
             }

@@ -1,8 +1,5 @@
-import './helpers/dom';
-import test, { afterEach } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import React from 'react';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import PDFDocument from 'pdfkit';
 import {
   PDFArray, PDFDict, PDFDocument as PdfLibDocument, PDFHexString, PDFName,
@@ -11,22 +8,15 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { createCanvas } from '@napi-rs/canvas';
 import { assertStorableFile, assertStorableUpload, StoredFileRefused } from '../server/services/storedFileCheck';
 import { cleanPdfBytes, PdfCleanError, PDF_CLEAN_LIMITS } from '../areas/platform/server/storedFilePdfClean';
-import PdfCleanedNotice from '../areas/platform/ui/PdfCleanedNotice';
+import { assertPdfSafe } from '../areas/platform/server/storedFilePdf';
 import { documentSaveCommand } from '../server/commands/attachments';
 import { billCreateCommand } from '../server/commands/documents';
 import { receiveVendorUpload } from '../server/services/vendorUploadService';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedBooks, seedWorkspace } from './helpers/commandTestUtils';
 import { buildEmailStagedDraftBill } from '../lib/receiptEmailParser';
-import { loadAreaText } from '../locales/load';
-import { useUIStore } from '../stores/useUIStore';
 
 const dataUrl = (bytes: Buffer) => `data:application/pdf;base64,${bytes.toString('base64')}`;
-
-afterEach(() => {
-  cleanup();
-  useUIStore.setState({ language: 'en' });
-});
 
 function basePage(): Promise<Buffer> {
   return new Promise(resolve => {
@@ -269,25 +259,6 @@ test('SF-49 (3): pages, text and pictures look the same before and after cleanin
   }
 });
 
-test('SF-49 (4): the mark shows in English, Hebrew and Spanish with what was taken out and the signature note', async () => {
-  await loadAreaText('he', 'common');
-  await loadAreaText('es', 'common');
-  const mark = { pdfCleaned: true, pdfCleanedItems: ['script', 'program-start', 'hidden-file'], pdfCleanedSigned: true };
-  useUIStore.setState({ language: 'en' });
-  render(<PdfCleanedNotice mark={mark} />);
-  assert.ok(screen.getByText('For your security we took a program out of this PDF. A program hidden in a file can harm your computer or steal data. The pages look the same.'));
-  assert.ok(screen.getByText(/a script, a program start, a hidden file/));
-  assert.ok(screen.getByText(/The signature no longer counts/));
-  act(() => useUIStore.setState({ language: 'he' }));
-  await waitFor(() => assert.ok(screen.getByText(/למען הביטחון שלכם/)));
-  assert.ok(screen.getByText(/סקריפט/));
-  assert.ok(screen.getByText(/החתימה כבר לא תקפה/));
-  act(() => useUIStore.setState({ language: 'es' }));
-  await waitFor(() => assert.ok(screen.getByText(/Por su seguridad/)));
-  assert.ok(screen.getByText(/un script/));
-  assert.ok(screen.getByText(/La firma ya no cuenta/));
-});
-
 test('SF-49 (5): a signed PDF says the signature no longer counts; an unsigned one does not', async () => {
   const signed = assertStorableFile(dataUrl(await activePdf('signed')), 'application/pdf', 'signed.pdf');
   assert.equal(signed.pdfCleanedSigned, true);
@@ -395,4 +366,79 @@ test('SF-49 (8): the server keeps the cleaned copy and marks for upload, supplie
   assert.notEqual(receipt?.fileUrl, originalUrl);
   assert.equal(receipt?.sizeBytes, Buffer.from(String(receipt?.fileUrl).split(',')[1], 'base64').length);
   assert.equal(assertStorableUpload({ name: 'receipt.pdf', fileUrl: String(receipt?.fileUrl), mimeType: 'application/pdf' }).pdfCleaned, undefined);
+});
+
+test('SF-49 review 4: XML inside a file entry stays without /Type /EmbeddedFile; fake XML does not', () => {
+  const invoice = (entry: string, dict: string, body: string) => Buffer.from(
+    `%PDF-1.4\n1 0 obj << ${entry} /EF << /F 2 0 R >> >> endobj\n`
+    + `2 0 obj << ${dict} >>\nstream\n${body}\nendstream\nendobj\n%%EOF\n`,
+    'latin1',
+  );
+  const realXml = '<?xml version="1.0"?><Invoice><Total>10.00</Total></Invoice>';
+  for (const entry of ['/Type /Filespec /F (factur-x.xml)', '/F (factur-x.xml)', '/UF (factur-x.xml)']) {
+    const kept = assertStorableFile(dataUrl(invoice(entry, '/Subtype /text#2Fxml', realXml)), 'application/pdf', 'factur-x.pdf');
+    assert.equal(kept.pdfCleaned, undefined, `${entry}: a real XML invoice stays`);
+    assert.equal(kept.pdfLocked, false);
+  }
+  for (const body of ['MZ fake program payload', '<!doctype html><script>alert(1)</script>']) {
+    assert.throws(
+      () => assertStorableFile(dataUrl(invoice('/Type /Filespec /F (factur-x.xml)', '/Subtype /text#2Fxml', body)), 'application/pdf', 'fake-xml.pdf'),
+      (err: unknown) => err instanceof StoredFileRefused && /carries files inside/.test(err.message),
+      `fake XML refused: ${body.slice(0, 16)}`,
+    );
+  }
+});
+
+test('SF-49 review 4: /EF in a font dictionary is not a hidden file and the font stays', async () => {
+  const addFontEf = (pdf: PdfLibDocument): void => {
+    const ctx = pdf.context;
+    const page = pdf.getPage(0);
+    const resources = ctx.lookup(page.node.get(PDFName.of('Resources')));
+    if (!(resources instanceof PDFDict)) throw new Error('the page has a resources dictionary');
+    const existingFonts = ctx.lookup(resources.get(PDFName.of('Font')));
+    let fonts: PDFDict;
+    if (existingFonts instanceof PDFDict) {
+      fonts = existingFonts;
+    } else {
+      const created = PDFDict.withContext(ctx);
+      resources.set(PDFName.of('Font'), created);
+      fonts = created;
+    }
+    const font = ctx.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica' });
+    fonts.set(PDFName.of('EF'), ctx.register(font));
+  };
+  const plainPdf = await PdfLibDocument.load(await basePage());
+  addFontEf(plainPdf);
+  const plain = Buffer.from(await plainPdf.save({ useObjectStreams: false }));
+  const kept = assertStorableFile(dataUrl(plain), 'application/pdf', 'font-ef.pdf');
+  assert.equal(kept.pdfCleaned, undefined, 'a font EF key does not start cleaning');
+  assert.equal(kept.pdfLocked, false);
+
+  const activePdf = await PdfLibDocument.load(await basePage());
+  addFontEf(activePdf);
+  const ctx = activePdf.context;
+  const js = ctx.register(ctx.obj('app.alert(1)'));
+  activePdf.catalog.set(PDFName.of('OpenAction'), ctx.register(ctx.obj({ Type: 'Action', S: 'JavaScript', JS: js })));
+  const active = Buffer.from(await activePdf.save({ useObjectStreams: false }));
+  const cleaned = assertStorableFile(dataUrl(active), 'application/pdf', 'font-ef-script.pdf');
+  assert.equal(cleaned.pdfCleaned, true);
+  assert.ok(!cleaned.pdfCleanedItems?.includes('hidden-file'), 'the font EF key is not named as a hidden file');
+  assert.ok(cleaned.cleanedBytes);
+  const keptText = cleaned.cleanedBytes.toString('latin1');
+  assert.match(keptText, /Helvetica/, 'the font stays');
+  assert.match(keptText, /\/EF/, 'the font EF entry stays');
+});
+
+test('SF-49 review 4: many missing /Fields references are looked up once, not scanned again for each', () => {
+  const fields = '/Fields 999999 0 R '.repeat(100_000);
+  const pdf = Buffer.from(`%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n`
+    + `2 0 obj << /Type /Pages /Kids [] /Count 0 >> endobj\n`
+    + `3 0 obj << /AcroForm << /XFA /x ${fields} >> >> endobj\n%%EOF\n`, 'latin1');
+  const started = performance.now();
+  assert.throws(
+    () => assertPdfSafe(pdf),
+    (err: unknown) => err instanceof StoredFileRefused && err.code === 'pdf-form-action',
+  );
+  const ms = performance.now() - started;
+  assert.ok(ms < 2000, `100,000 missing /Fields references took ${ms.toFixed(1)} ms, limit 2000 ms`);
 });

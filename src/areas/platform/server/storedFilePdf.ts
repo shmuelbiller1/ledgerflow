@@ -12,6 +12,10 @@ import {
   isPdfNameDelimiter, isPdfSpace, pdfBodyIsPlainXml, pdfHasName, pdfHexNibble, readPdfNameAt,
   skipPdfHexString, skipPdfLiteralString,
 } from './storedFilePdfText';
+import {
+  indexPdfObjectDefinitions, isPdfObjectKeyword, isPdfWord, pdfChunkFileEntryEfRefs,
+  pdfChunkHasNonEmptyFields, pdfObjectRefKeyAt, readPdfTokenAt, skipPdfSpaceAndComments,
+} from './storedFilePdfEntries';
 
 export class StoredFileRefused extends Error {
   constructor(message: string, readonly code?: string) {
@@ -63,14 +67,6 @@ export function assertPdfEnd(b: Buffer): void {
   }
 }
 
-function isPdfDigit(code: number): boolean {
-  return code >= 0x30 && code <= 0x39;
-}
-
-function isPdfWord(code: number): boolean {
-  return isPdfDigit(code) || (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a) || code === 0x5f;
-}
-
 /** Finds `n n obj ... endobj` bodies with plain string scans, never a backtracking pattern. */
 function pdfObjectBodies(chunk: string): string[] {
   const bodies: string[] = [];
@@ -90,64 +86,8 @@ function pdfObjectBodies(chunk: string): string[] {
   return bodies;
 }
 
-function isPdfObjectKeyword(text: string, at: number): boolean {
-  if (text.slice(at, at + 3) !== 'obj') return false;
-  const before = at > 0 ? text.charCodeAt(at - 1) : 0x20;
-  const after = at + 3 < text.length ? text.charCodeAt(at + 3) : 0x20;
-  if (!isPdfSpace(before) || isPdfWord(after)) return false;
-  let i = at;
-  while (i > 0 && isPdfSpace(text.charCodeAt(i - 1))) i--;
-  if (i === at) return false;
-  let digitsEnd = i;
-  while (i > 0 && isPdfDigit(text.charCodeAt(i - 1))) i--;
-  if (i === digitsEnd) return false;
-  const spacesAfterSecond = i;
-  while (i > 0 && isPdfSpace(text.charCodeAt(i - 1))) i--;
-  if (i === spacesAfterSecond) return false;
-  digitsEnd = i;
-  while (i > 0 && isPdfDigit(text.charCodeAt(i - 1))) i--;
-  return i !== digitsEnd;
-}
-
 const PDF_SCRIPT_OR_LAUNCH = ['JavaScript', 'JS', 'Launch', 'RichMedia'];
 
-function skipPdfSpaceAndCommentsInChunk(text: string, i: number): number {
-  while (i < text.length) {
-    const code = text.charCodeAt(i);
-    if (isPdfSpace(code)) { i++; continue; }
-    if (code === 0x25) {
-      while (i < text.length && text.charCodeAt(i) !== 0x0a && text.charCodeAt(i) !== 0x0d) i++;
-      continue;
-    }
-    break;
-  }
-  return i;
-}
-
-function fieldsArrayHasValues(text: string, openBracket: number): boolean {
-  const i = skipPdfSpaceAndCommentsInChunk(text, openBracket + 1);
-  return i < text.length && text.charCodeAt(i) !== 0x5d;
-}
-
-/** Reads whether `/Fields` is a non-empty array, directly or through a reference, to tell an ordinary form from XFA-only. */
-function pdfChunkHasNonEmptyFields(chunk: string, rawText: string): boolean {
-  const fieldKey = /\/Fields(?![^\s\0()<>\x5B\x5D{}/%])/g;
-  for (let found = fieldKey.exec(chunk); found; found = fieldKey.exec(chunk)) {
-    const i = skipPdfSpaceAndCommentsInChunk(chunk, found.index + found[0].length);
-    if (chunk.charCodeAt(i) === 0x5b) {
-      if (fieldsArrayHasValues(chunk, i)) return true;
-      continue;
-    }
-    const ref = /^(\d+)[\s\0]+(\d+)[\s\0]+R(?![A-Za-z0-9])/.exec(chunk.slice(i, i + 48));
-    if (!ref) continue;
-    const header = new RegExp(`(?:^|[^0-9])${ref[1]}[\\s\\0]+${ref[2]}[\\s\\0]+obj(?![A-Za-z0-9])`);
-    const def = header.exec(rawText);
-    if (!def) continue;
-    const after = skipPdfSpaceAndCommentsInChunk(rawText, def.index + def[0].length);
-    if (rawText.charCodeAt(after) === 0x5b && fieldsArrayHasValues(rawText, after)) return true;
-  }
-  return false;
-}
 /**
  * The kind of an action (`/S`) that is kept somewhere else (`/S 7 0 R`): it can be any kind, so it counts as a script.
  * A comment in the middle of it hides the same thing.
@@ -155,19 +95,6 @@ function pdfChunkHasNonEmptyFields(chunk: string, rawText: string): boolean {
 const KEPT_ELSEWHERE = String.raw`(?:[\s\0]*%|[\s\0]+\d+(?:[\s\0]*%|[\s\0]+\d+(?:[\s\0]*%|[\s\0]+R(?![A-Za-z0-9]))))`;
 const ACTION_KIND_ELSEWHERE = new RegExp(String.raw`\/(?:S|#53)${KEPT_ELSEWHERE}`);
 const VALUE_KEPT_ELSEWHERE = new RegExp(KEPT_ELSEWHERE, 'y');
-
-function skipPdfSpaceAndComments(text: string, i: number, end: number): number {
-  while (i < end) {
-    const code = text.charCodeAt(i);
-    if (isPdfSpace(code)) { i++; continue; }
-    if (code === 0x25) {
-      while (i < end && text.charCodeAt(i) !== 0x0a && text.charCodeAt(i) !== 0x0d) i++;
-      continue;
-    }
-    break;
-  }
-  return i;
-}
 
 interface PdfStreamInfo {
   appliesFilters: boolean;
@@ -237,16 +164,6 @@ function markPdfTypeInfo(info: PdfStreamInfo, name: string, xrefAtTop: boolean):
   if (name === 'ObjStm') info.objStm = true;
   if (name === 'EmbeddedFile') info.embeddedFile = true;
   if (xrefAtTop && name === 'XRef') info.xref = true;
-}
-
-function readPdfTokenAt(text: string, start: number, end: number): { next: number; token: string } {
-  let i = start;
-  while (i < end) {
-    const c = text.charCodeAt(i);
-    if (isPdfSpace(c) || isPdfNameDelimiter(c)) break;
-    i++;
-  }
-  return { next: i, token: text.slice(start, i) };
 }
 
 function applyPdfPredictorToken(info: PdfStreamInfo, token: string): void {
@@ -544,6 +461,13 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   const checkedObjStm = new Set<number>();
   /** The streams the main scan reached, by the place of their `stream` word. */
   const seenStreams = new Set<number>();
+  const efRefKeys = new Set<string>();
+  const streamByRef = new Map<string, { rawStart: number; rawEnd: number; info: PdfStreamInfo; checked: boolean }>();
+  let objectDefinitions: Map<string, number> | null = null;
+  const definitionAt = (num: string, gen: string): number => {
+    if (!objectDefinitions) objectDefinitions = indexPdfObjectDefinitions(rawText);
+    return objectDefinitions.get(`${num} ${gen}`) ?? -1;
+  };
   let hasEmbeddedName = false;
   let hasEfName = false;
   let hasXfa = false;
@@ -599,7 +523,7 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   };
 
   const checkChunk = (chunk: string): void => {
-    if (!hasOrdinaryFields && pdfHasName(chunk, 'Fields') && pdfChunkHasNonEmptyFields(chunk, rawText)) {
+    if (!hasOrdinaryFields && pdfHasName(chunk, 'Fields') && pdfChunkHasNonEmptyFields(chunk, rawText, definitionAt)) {
       hasOrdinaryFields = true;
     }
     if (pdfHasName(chunk, 'XFA')) hasXfa = true;
@@ -610,9 +534,12 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       if (pdfHasName(chunk, token)) throw new StoredFileRefused(PDF_SCRIPT_MESSAGE, 'pdf-active');
     }
     const embeddedName = pdfHasName(chunk, 'EmbeddedFile');
-    const efName = pdfHasName(chunk, 'EF');
     if (embeddedName) hasEmbeddedName = true;
-    if (efName) hasEfName = true;
+    const fileEntryEf = pdfChunkFileEntryEfRefs(chunk, rawText, definitionAt);
+    if (fileEntryEf.found) {
+      hasEfName = true;
+      for (const ref of fileEntryEf.refs) efRefKeys.add(ref);
+    }
     if (!embeddedName) return;
     for (const body of pdfObjectBodies(chunk)) {
       if (!pdfHasName(body, 'EmbeddedFile')) continue;
@@ -659,6 +586,10 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       const raw = b.subarray(contentStart, nextEnd);
       const info = readPdfObjectInfo(rawText, start, at);
       const chunk = rawText.slice(start, at);
+      const refKey = pdfObjectRefKeyAt(rawText, start);
+      if (refKey && !streamByRef.has(refKey)) {
+        streamByRef.set(refKey, { rawStart: contentStart, rawEnd: nextEnd, info, checked: false });
+      }
       if (pdfHasName(chunk, 'ObjStm') || (pdfHasName(chunk, 'N') && pdfHasName(chunk, 'First'))) inspectObjStm(raw, info);
       else if (missed && isZlibHeader(raw)) {
         // its dictionary may be cut short by a string that only looks like one: look inside when it can be unpacked
@@ -760,11 +691,18 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
       const dictText = rawText.slice(objAt, at);
       const info = readPdfObjectInfo(rawText, objAt, at);
       if (info.xref && info.encryptKey) encrypted = true;
-      const isEmbedded = info.embeddedFile || pdfHasName(dictText, 'EmbeddedFile');
+      const refKey = pdfObjectRefKeyAt(rawText, objAt);
+      const isEmbedded = info.embeddedFile || pdfHasName(dictText, 'EmbeddedFile') || (refKey !== null && efRefKeys.has(refKey));
+      let checked = false;
       if (info.objStm) {
         checkedObjStm.add(at);
         inspectObjStm(raw, info);
-      } else if (isEmbedded) checkEmbeddedStream(raw, info);
+      } else if (isEmbedded) { checkEmbeddedStream(raw, info); checked = true; }
+      if (refKey) {
+        const existing = streamByRef.get(refKey);
+        if (existing) existing.checked = existing.checked || checked;
+        else streamByRef.set(refKey, { rawStart: start, rawEnd: end, info, checked });
+      }
     }
     textPos = end + 9;
     scanPos = end + 9;
@@ -775,6 +713,13 @@ export function assertPdfSafe(b: Buffer): { pdfLocked: boolean } {
   }
   if (textPos < b.length) reportText(textPos, b.length);
   sweepHiddenObjStm();
+  for (const key of efRefKeys) {
+    const record = streamByRef.get(key);
+    if (record && !record.checked) {
+      checkEmbeddedStream(b.subarray(record.rawStart, record.rawEnd), record.info);
+      record.checked = true;
+    }
+  }
 
   // A locked PDF cannot be unpacked without its key: keep it with the warning after all visible checks.
   if (encrypted) return { pdfLocked: true };
