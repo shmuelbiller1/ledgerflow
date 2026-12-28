@@ -1638,6 +1638,10 @@
       "path": "/api/v1/workspaces/:workspaceId/chart-accounts/merge/preview"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/connect-ai/events"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/connected-apps"
     },
@@ -2124,6 +2128,10 @@
     {
       "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/sandboxes/remembered"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/search/"
     },
     {
       "method": "PUT",
@@ -17588,7 +17596,7 @@
       "kind": "command",
       "operation": "user.preferences",
       "source": "src/server/commands/userPreferences.ts",
-      "fingerprint": "e5f89461f31893ff417245f10cf591c06df3c75538778430e596273702b8d071",
+      "fingerprint": "72956a0744592a0f9baccb7a102ae8c2df78ee8f87738f039d8582d8d776a125",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -21223,6 +21231,28 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/search'#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/workspaceRoutes.ts",
+      "operation": "workspaceRouter.use '/:workspaceId/search'",
+      "fingerprint": "78751410b1989206f26dc61e3952169d1099c94cf232092fb4c0b889ceecd020",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/search'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer'])",
+          "searchRouter"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/security'#1",
       "kind": "express-mount",
       "source": "src/server/routes/workspaceRoutes.ts",
@@ -21637,6 +21667,46 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/areas/connect-ai/server/connectAiRoutes.ts:app.get '/api/v1/workspaces/:workspaceId/connected-apps'#1",
+      "kind": "express-route",
+      "source": "src/areas/connect-ai/server/connectAiRoutes.ts",
+      "operation": "app.get '/api/v1/workspaces/:workspaceId/connected-apps'",
+      "fingerprint": "0752a1eccdfdc0ae9e28054ed0e18f69943175ad5c95214497e8935e427c3236",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/connected-apps'",
+        "middleware": [
+          "authenticate",
+          "requireOwner"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/connect-ai/server/connectAiRoutes.ts:app.post '/api/v1/workspaces/:workspaceId/connect-ai/events'#1",
+      "kind": "express-route",
+      "source": "src/areas/connect-ai/server/connectAiRoutes.ts",
+      "operation": "app.post '/api/v1/workspaces/:workspaceId/connect-ai/events'",
+      "fingerprint": "42d66c80d2b721081319db03a42906ade5d1e6cc92685dfc38a9bd339d09fe27",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/connect-ai/events'",
+        "middleware": [
+          "authenticate",
+          "requireEventRole"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/areas/crm/server/crmRoutes.ts:crmRouter.get '/deals'#1",
       "kind": "express-route",
       "source": "src/areas/crm/server/crmRoutes.ts",
@@ -21915,6 +21985,23 @@
           "authenticate",
           "integrationAdmins"
         ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/search/server/searchRoutes.ts:searchRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/search/server/searchRoutes.ts",
+      "operation": "searchRouter.post '/'",
+      "fingerprint": "76a57f746cf49abf8c5f5dd2bfa4c7eac6cdec7ae9a15875d61ed89b43faf94a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -23876,28 +23963,6 @@
         "middleware": [
           "authenticate",
           "requireWorkspaceRole(LEDGER_WRITER_ROLES)"
-        ],
-        "guardCallCandidates": [
-          "requireWorkspaceRole"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/agentRoutes.ts:app.get '/api/v1/workspaces/:workspaceId/connected-apps'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/agentRoutes.ts",
-      "operation": "app.get '/api/v1/workspaces/:workspaceId/connected-apps'",
-      "fingerprint": "0f7ffe5df8a233ee918880354256dfd24d5b6f14bb49c530370e82fdff6536b3",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/api/v1/workspaces/:workspaceId/connected-apps'",
-        "middleware": [
-          "authenticate",
-          "requireWorkspaceRole(['owner'])"
         ],
         "guardCallCandidates": [
           "requireWorkspaceRole"
@@ -34618,6 +34683,84 @@
       "source": "supabase/migrations/20261228040000_crm_leads_and_deals.sql",
       "operation": "sandbox.has_live_book_read",
       "fingerprint": "65c6de8f81d9634f2366d8bada8ffb7fe0e7e8ac126585ecc346854e0af9a45c",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_json_search_scalars#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_json_search_scalars",
+      "fingerprint": "64050c0b2c11cdd75e288b106e3b5534b35299fd479940612603ad139d7a795e",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_search_amount#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_search_amount",
+      "fingerprint": "471ab85972ee6e59067d9daef42e6d477775715be8bb8ea0a0369d0990b85e2c",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_search_amounts#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_search_amounts",
+      "fingerprint": "5f3f106bcc4417f2555628ee41e253f20ad5ba19ceae9fd510bde28f06a2f872",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_search_fold#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_search_fold",
+      "fingerprint": "67f6dc34baa5334c3cf02ab62687f27a0096d176c9c524906480f3ee007b9785",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_search_paths#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_search_paths",
+      "fingerprint": "0cb3f08e4cf2477345efc047dce0aaba7c000d6a3a693dae2e0d1d505409552c",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261228060000_search_trigram_indexes.sql:public.lf_search_text#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
+      "operation": "public.lf_search_text",
+      "fingerprint": "e0822f7373ef4995ee7ea7c6e7390adb6b64378c3fd5d5480b96399ffcab3f40",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

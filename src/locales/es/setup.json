@@ -95,5 +95,16 @@
   "setup.ai.startOver": "Empezar de nuevo",
   "setup.ai.replaces": "Esto sustituye las cuentas que tienen ahora estos libros. Solo se puede antes del primer asiento.",
   "setup.ai.saved": "Guardado: {accounts} cuentas, {labels} etiquetas con {values} valores, {rules} reglas.",
-  "setup.ai.notSaved": "No se pudieron guardar {count} partes. Revísalas en Ajustes."
+  "setup.ai.notSaved": "No se pudieron guardar {count} partes. Revísalas en Ajustes.",
+  "setup.step.connectAi": "Tu IA",
+  "setup.connectAi.heading": "Conecta tu propia IA",
+  "setup.connectAi.question": "¿Ya usas Claude, ChatGPT u otro asistente?",
+  "setup.connectAi.yes": "Sí, muéstrame",
+  "setup.connectAi.notNow": "Ahora no",
+  "setup.connectAi.step1": "Pulsa Copiar dirección abajo.",
+  "setup.connectAi.step2": "En tu asistente, abre dónde conecta otras apps o herramientas y pega la dirección.",
+  "setup.connectAi.step3": "Inicia sesión, elige qué puede ver y pulsa Permitir.",
+  "setup.connectAi.onTheDay": "Los menús cambian. Comprueba estos pasos en la app el mismo día.",
+  "setup.connectAi.ownerOnly": "Solo un propietario de estos libros puede conectar una IA. Pídeselo a un propietario si quieres usar una.",
+  "setup.connectAi.continue": "Continuar"
 }

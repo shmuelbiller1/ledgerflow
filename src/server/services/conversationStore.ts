@@ -247,9 +247,14 @@ async function applyRetention(db: Runner, workspaceId: string, userId: string): 
       and created_at < now() - make_interval(days => $3)`,
     [workspaceId, userId, MEMORY_RETENTION_DAYS]);
     if (!(await chatTableExists(runner))) return;
-    await runner.query(`delete from assistant."conversationChats" where workspace_id = $1 and user_id = $2
-      and ((deleted_at is null and updated_at < now() - make_interval(days => $3))
-        or (deleted_at is not null and deleted_at < now() - make_interval(hours => $4)))`,
+    await runner.query(`with oldchats as (
+        delete from assistant."conversationChats" where workspace_id = $1 and user_id = $2
+          and ((deleted_at is null and updated_at < now() - make_interval(days => $3))
+            or (deleted_at is not null and deleted_at < now() - make_interval(hours => $4)))
+        returning chat_id
+      )
+      delete from assistant."conversationMessages" where workspace_id = $1 and user_id = $2
+        and chat_id in (select chat_id from oldchats)`,
     [workspaceId, userId, MEMORY_RETENTION_DAYS, DELETED_CHAT_RETENTION_HOURS]);
   });
 }
@@ -394,15 +399,24 @@ export async function pruneExpiredConversations(db: Runner, now = new Date()): P
   const cutoff = new Date(now.getTime() - MEMORY_RETENTION_DAYS * 86_400_000).toISOString();
   const deletedCutoff = new Date(now.getTime() - DELETED_CHAT_RETENTION_HOURS * 3_600_000).toISOString();
   const messages = await db.query('delete from assistant."conversationMessages" where created_at < $1', [cutoff]);
+  let messageCount = messages.rowCount ?? 0;
   let chats = 0;
   try {
-    const gone = await db.query(`delete from assistant."conversationChats"
-      where (deleted_at is null and updated_at < $1) or (deleted_at is not null and deleted_at < $2)`, [cutoff, deletedCutoff]);
-    chats = gone.rowCount ?? 0;
+    const gone = await db.query<{ chats: number; messages: number }>(`with oldchats as (
+        delete from assistant."conversationChats"
+        where (deleted_at is null and updated_at < $1) or (deleted_at is not null and deleted_at < $2)
+        returning workspace_id, user_id, chat_id
+      ), gone as (
+        delete from assistant."conversationMessages" m using oldchats c
+        where m.workspace_id = c.workspace_id and m.user_id = c.user_id and m.chat_id = c.chat_id returning 1
+      )
+      select (select count(*) from oldchats)::int as chats, (select count(*) from gone)::int as messages`, [cutoff, deletedCutoff]);
+    chats = Number(gone.rows[0]?.chats ?? 0);
+    messageCount += Number(gone.rows[0]?.messages ?? 0);
   } catch (err) {
     if (!isMissingRelation(err)) throw err;
   }
-  return { messages: messages.rowCount ?? 0, chats };
+  return { messages: messageCount, chats };
 }
 
 /** How long a finished Flo reply waits for a person whose connection dropped. */

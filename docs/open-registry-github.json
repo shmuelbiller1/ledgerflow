@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T14:13:24.424Z",
+  "generatedAt": "2026-12-28T18:53:15.588Z",
   "issues": [
     {
       "number": 150,
@@ -3855,6 +3855,51 @@
           "id": "SF-56",
           "checked": false,
           "text": "SF-56 [P2] On the Tasks page and in Watching, \"Lead\" and \"Deal\" can be chosen but the list of records stays empty: `src/components/collaboration/recordChoices.ts` does not load them. Found in #2031. For AI #3."
+        },
+        {
+          "id": "SF-57",
+          "checked": false,
+          "text": "SF-57 [P3] Search finds nothing for words in alphabets other than Latin and Hebrew (Russian, Arabic, Japanese): `lf_search_fold` and `foldSearchText` keep only those letters. Found in #2026. For AI #3."
+        },
+        {
+          "id": "SF-58",
+          "checked": false,
+          "text": "SF-58 [P3] `leads` and `deals` keep the table grants that Supabase gives by default (insert, update, delete for signed-in people). No rule allows such a write, so it is refused, but take the grants away as for `invoices`, in the next migration, and test it in `rls.test.sql`. For AI #3."
+        },
+        {
+          "id": "SF-59",
+          "checked": false,
+          "text": "SF-59 [P2] A person who reports a problem with Flo gets a support case, and its text (shown to them in Support, `SupportView.tsx`) holds the technical line with our real AI cost and the name of the model (`costCents=…`, `model=…`: `summarizeDiagnostics` in `src/server/services/floQualityService.ts`, put into the case by `buildFeedbackReport`; the server's answer to \"Preview\" carries it too, unseen on the screen). Owner's rule of 27 Dec: customers see AI credits only. Leave both out of the case a"
+        },
+        {
+          "id": "SF-60",
+          "checked": false,
+          "text": "SF-60 [P3] In the same report every \"the\" became `[CUSTOMER_1]`, so the text cannot be read: `replaceKnown` in `src/lib/floQuality/cleaner.ts` replaces a book name also when it is a common word (it looks like a customer called \"The\"). Do not replace a name that is only a common word, or only when it is written exactly like the record. Found by the owner. For AI #3."
+        },
+        {
+          "id": "SF-61",
+          "checked": false,
+          "text": "SF-61 [P3] Guest sample page: the names \"Shop\", \"When\" and \"Compare with\" stay English in Hebrew and Spanish (`FIVE_SHOPS_PAGE` in `src/areas/reports/domain/personalPages/fiveShops.ts`, shown by the sample offer in `OwnPagesView.tsx`). Found in #2039."
+        },
+        {
+          "id": "SF-62",
+          "checked": false,
+          "text": "SF-62 [P3] PDF check, two rare cases: 100,000 dictionaries inside each other (outside `/EF`) end in \"Maximum call stack size exceeded\" and not in a plain refusal (`storedFilePdfText.ts` / `storedFilePdfEntries.ts`); and a page whose fonts are called both `/F` and `/EF` is taken for a hidden file (`isPdfFileEntry` in `storedFilePdfClean.ts`), so the font `EF` is removed. Found while checking #2030."
+        },
+        {
+          "id": "SF-63",
+          "checked": false,
+          "text": "SF-63 [P2] Guest mode, My pages: \"Try a sample offer\" always offers the page of the five shops. With the normal sample company, or the simple, complex or empty book, its accounts and labels do not exist, so \"Keep\" is refused (`guestOfferRecipe` in `src/components/reporting/OwnPagesView.tsx`). Offer a page that fits the open book, or show the button only with the five shops. Found in #2039."
+        },
+        {
+          "id": "SF-64",
+          "checked": false,
+          "text": "SF-64 [P3] Sample books \"complex\" and \"five shops\": the entries of invoices, bills and their payments carry no link to the document (`invoice-accrual` / `bill-accrual`), so the reports on cash basis leave them out (`guestSampleBooks.ts`, `fiveShops.ts`). Only made-up books. Found in #2039."
+        },
+        {
+          "id": "SF-65",
+          "checked": false,
+          "text": "SF-65 [P3] Connect your AI, counting: the browser remembers \"seen\" before the server has it, so a person whose first request fails is never counted as seen (`src/areas/connect-ai/ui/connectAi.ts:39`). Remember it after the answer. Only the count is wrong. Found in #2043."
         }
       ]
     },

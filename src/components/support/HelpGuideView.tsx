@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { startTour } from "../../lib/productTour";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { UiLanguage } from "../../lib/i18n/uiLanguage";
 import { directionOf } from "../../lib/i18n/uiLanguage";
 import { localized } from "../../locales/config";
@@ -202,6 +202,22 @@ export default function HelpGuideView() {
   const [selectedSection, setSelectedSection] = useState(GUIDE_SECTIONS[0]);
   // Q-1: the library opens in the app language; the picker still switches it for this visit
   const [howToLang, setHowToLang] = useState<UiLanguage>(() => useUIStore.getState().language);
+  const helpFocus = useUIStore(state => state.helpFocus);
+  const clearHelpFocus = useUIStore(state => state.clearHelpFocus);
+  // A help search result opens the help page on its own article, not at the top of the guide.
+  useEffect(() => {
+    if (!helpFocus) return;
+    const focus = helpFocus;
+    const timer = setTimeout(() => {
+      setMode('how-to');
+      setSearchQuery(focus.query);
+      setHowToLang((useUIStore.getState().language === 'he' ? 'he' : useUIStore.getState().language === 'es' ? 'es' : 'en') as UiLanguage);
+      const id = focus.articleId ? `help-article-${focus.articleId}` : '';
+      if (id) document.getElementById(id)?.scrollIntoView?.({ block: 'start' });
+      clearHelpFocus();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [helpFocus, clearHelpFocus]);
   const setActiveTab = useUIStore(state => state.setActiveTab);
   const helpText = useScreenText(HELP_VIEW_TEXT);
   const goToPage = useUIStore(state => state.goToPage);
@@ -302,16 +318,16 @@ export default function HelpGuideView() {
             </div>
             <div dir={directionOf(howToLang)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {matchingHowTo.map(article => (
-                <article key={article.id} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 flex flex-col justify-between gap-3">
+                <article key={article.id} id={`help-article-${article.id}`} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 flex flex-col justify-between gap-3">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs text-[var(--muted)]">
                       <span className="font-semibold">{howToCategoryLabel(article.category, howToLang)}</span>
                       <span className="font-mono">{article.screenId}</span>
                     </div>
-                    <h3 className="font-bold text-sm text-[var(--text)]">{localized({ en: article.titleEn, he: article.titleHe }, howToLang)}</h3>
-                    <p className="text-xs text-[var(--muted)]">{localized({ en: article.summaryEn, he: article.summaryHe }, howToLang)}</p>
+                    <h3 className="font-bold text-sm text-[var(--text)]">{localized({ en: article.titleEn, he: article.titleHe, ...(article.titleEs ? { es: article.titleEs } : {}) }, howToLang)}</h3>
+                    <p className="text-xs text-[var(--muted)]">{localized({ en: article.summaryEn, he: article.summaryHe, ...(article.summaryEs ? { es: article.summaryEs } : {}) }, howToLang)}</p>
                     <ol className="list-decimal pl-5 space-y-1 text-xs text-[var(--text)]">
-                      {localized({ en: article.stepsEn, he: article.stepsHe }, howToLang).map(st => <li key={st}>{st}</li>)}
+                      {localized({ en: article.stepsEn, he: article.stepsHe, ...(article.stepsEs ? { es: article.stepsEs } : {}) }, howToLang).map(st => <li key={st}>{st}</li>)}
                     </ol>
                   </div>
                   <button

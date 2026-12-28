@@ -236,12 +236,14 @@ test('a delete that holds the chat lock keeps a late save out, counted in conver
     'select count(*)::int as n from assistant."conversationMessages" where workspace_id = $1 and user_id = $2',
     [ws, 'u1'])).rows[0].n);
 
-  // Delete one chat: start the delete under a held lock, then start the save, then let the lock go.
+  // Delete one chat: start the turn before the delete, hold the lock, start the delete, then start the save, then let the lock go.
   await saveChatTurn(pool, ws, 'u1', { chatId: 'held', createChat: true, title: 'Held', messages: [{ role: 'user', content: 'first q' }, { role: 'assistant', content: 'first a' }] });
+  const beforeDelete = (await pool.query<{ t: Date }>('select now() as t')).rows[0].t;
+  await sleep(20);
   await lock();
   const deleting = deleteChat(pool, ws, 'u1', 'held');
   await sleep(60);
-  const lateSave = saveChatTurn(pool, ws, 'u1', { chatId: 'held', createChat: false, messages: [{ role: 'user', content: 'late q' }, { role: 'assistant', content: 'late a' }] });
+  const lateSave = saveChatTurn(pool, ws, 'u1', { chatId: 'held', createChat: false, messages: [{ role: 'user', content: 'late q' }, { role: 'assistant', content: 'late a' }], turnStartedAt: beforeDelete });
   await sleep(60);
   await release();
   const [removed, late] = await Promise.all([deleting, lateSave]);
@@ -251,12 +253,14 @@ test('a delete that holds the chat lock keeps a late save out, counted in conver
   assert.equal(await rowsForChat('held'), 0, 'the late question and answer are not stored');
   assert.equal((await exportMessages(pool, ws, 'u1')).filter(m => m.chatId === 'held').length, 0);
 
-  // Delete all: a new chat's turn that waits behind it must not store its messages either.
+  // Delete all: a turn that began before it and waits behind the lock must not store its messages either.
   await saveChatTurn(pool, ws, 'u1', { chatId: 'all-held', createChat: true, title: 'All held', messages: [{ role: 'user', content: 'kept q' }, { role: 'assistant', content: 'kept a' }] });
+  const beforeClear = (await pool.query<{ t: Date }>('select now() as t')).rows[0].t;
+  await sleep(20);
   await lock();
   const clearing = clearMessages(pool, ws, 'u1');
   await sleep(60);
-  const lateNew = saveChatTurn(pool, ws, 'u1', { chatId: 'late-new', createChat: true, title: 'Late new', messages: [{ role: 'user', content: 'late new q' }, { role: 'assistant', content: 'late new a' }] });
+  const lateNew = saveChatTurn(pool, ws, 'u1', { chatId: 'late-new', createChat: true, title: 'Late new', messages: [{ role: 'user', content: 'late new q' }, { role: 'assistant', content: 'late new a' }], turnStartedAt: beforeClear });
   await sleep(60);
   await release();
   const [cleared, lateAfterClear] = await Promise.all([clearing, lateNew]);

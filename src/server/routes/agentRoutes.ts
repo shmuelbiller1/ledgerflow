@@ -20,7 +20,7 @@ import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { getDb } from '../db/firestore';
 import {
   AgentGrantRefused, agentConsentSchema, agentGrantContext, consentAgentGrant, createAgentAuthenticate,
-  exchangeAgentGrantCode, listAgentGrants, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
+  exchangeAgentGrantCode, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
   type AgentRequest,
 } from '../auth/agentGrant';
 import { connectionKeyRequest, createConnectionKey } from '../auth/connectionKey';
@@ -49,6 +49,7 @@ import {
   revokeHandoffsForGrant,
 } from '../services/agentHandoff';
 import { handoffDesk } from '../services/agentHandoffDesk';
+import { registerConnectAiRoutes } from '../../areas/connect-ai/server/connectAiRoutes';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { createMcpHandler } from '../integrations/mcpAdapter';
@@ -84,11 +85,6 @@ function signInChallenge(req: express.Request): string | undefined {
   try {
     return `Bearer resource_metadata="${getTrustedAppUrl(req)}${PARTNER_PROTECTED_RESOURCE_METADATA_PATH}${PARTNER_API_BASE}/mcp"`;
   } catch { return undefined; }
-}
-
-/** The address a person gives an assistant: the one the sign-in page names, which the assistant compares letter by letter. */
-function assistantAddress(req: express.Request): string | undefined {
-  try { return oauthProtectedResourceMetadata(getTrustedAppUrl(req)).resource; } catch { return undefined; }
 }
 
 function sendAgentError(req: express.Request, res: express.Response, error: ReturnType<typeof normalizeAgentError>): void {
@@ -426,17 +422,14 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.status(201).json({ status: 'success', ...made });
   };
 
-  // ── Owner consent and revocation inside existing settings ────────────────────────────────────
-  app.get('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
-    res.setHeader('Cache-Control', 'private, no-store');
-    try {
-      const grants = await listAgentGrants(db, String(req.params.workspaceId));
-      res.json({ status: 'success', grants, contractVersion: PARTNER_CONTRACT_VERSION, assistantAddress: assistantAddress(req) });
-    } catch (error) {
-      const normalized = normalizeAgentError(error);
-      res.status(normalized.status).json({ status: 'error', code: normalized.code, message: normalized.message });
-    }
+  // ── Connect your AI funnel counts and connected-apps list (shared with the browser test server) ──
+  registerConnectAiRoutes(app, db, {
+    authenticate,
+    requireEventRole: requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']),
+    requireOwner: requireWorkspaceRole(['owner']),
   });
+
+  // ── Owner consent and revocation inside existing settings ────────────────────────────────────
 
   app.post('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');

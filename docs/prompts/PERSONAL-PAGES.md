@@ -73,6 +73,27 @@ fair comparison), **What was done** (by whom or which agent, to open and, where 
 - It works without AI each time it opens.
 - **Before you build it,** put pictures in the pull request: computer, phone and Hebrew; shops, a building company and an accountant; an empty day and a busy
   day. Wait for the owner's yes.
+  - **Owner, 28 Dec: yes, make the pictures.** Only pictures for now: a draft pull request that adds them under `docs/verification/images/first-page/` and changes
+    nothing in the app. Use the made-up sample books, show each one at 1280 and 390 wide, English and Hebrew, and say under each what it shows and why. Give two
+    different ideas for the same busy day, so that there is something to choose. The building starts only after a second yes, to the picture.
+  - **What is wrong with the first page today** (owner's comparison, 28 Dec). The pictures must show an answer to each:
+    1. Nothing says what to do next. The first thing on the page is the next step, with its button.
+    2. Four bars stand on top of each other before the page starts, one of them only for Help. Show the page with fewer.
+    3. The same thing stands twice: the name of the books, search, help, the menu, and "New" beside "Add Entry". Once is enough.
+    4. Accountant's words: "Liquid Cash & Bank Funds", "Sparklines", "Double-Entry Balanced", "Past payments are not reconstructed". Say it as a shop owner would.
+    5. "Views" with "Default" badges has the best place. It belongs lower down or in Settings.
+    6. No quick buttons for the things done every day (invoice, bill, money received, receipt). Show a few that fit this business.
+    7. Keep what is good: the four main figures seen at once, and no advertising.
+  - **Which picture (28 Dec):** the owner left the choice to AI #1 and gave the measure: *nothing looks messy, everything is clear, I know what to do and what is
+    going on.* AI #1 chose **idea B with the light top of idea A** (pictures: #2042). Build that:
+    - Order: do this first (one line, one button), needs you, how you stand (four figures in one strip), quick buttons, what was done.
+    - "Needs you" shows at most five, the most urgent first, then "Show all". What stands in "Do this first" is not repeated there. Nothing waiting: one calm line.
+    - One main button on the page; the others are quiet. One accent colour, the colours and parts the app has already, and no new ones. Amber or red only for
+      something late or wrong.
+    - Every line says in plain words what it is, how much, since when, and what the button does. Late means past its due date: count every late bill.
+    - A control that does not exist yet (the question about a split, the check of a rate) is left out until it works. No button that does nothing.
+    - It stands first as **a new page to try**, marked "New: tell us what you think", with one press to go back. Nobody's opening page changes until the
+      owner has tried it and says so.
 - The test: after ten seconds a tester can say how the business stands and what needs them.
 
 **Then stop.** Step 7 starts when the owner says so, with what testers said.

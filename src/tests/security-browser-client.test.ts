@@ -30,6 +30,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/components/intelligence/FloatingAssistant.tsx', // how far the Ask Flo button was moved up, in px
   'src/components/Dashboard.tsx', // dashboard widget/layout preference keys
   'src/areas/work/ui/TimeTimer.tsx', // timer state
+  'src/areas/connect-ai/ui/connectAi.ts', // dismissal flag for the Connect your AI reminder (UI preference only)
   'src/components/collaboration/TimeView.tsx', // pending-invoice draft state
   'src/components/common/DocumentMoreOptions.tsx', // per-person menu option visibility
   'src/components/dashboard/DashboardWidgets.tsx', // dashboard layout per person+workspace

@@ -3,6 +3,7 @@ import { Maximize2, Minimize2, Move, Sparkles, X } from 'lucide-react';
 import Copilot from './Copilot';
 import { useDialog, useModalDialogOpen } from '../../hooks/useDialog';
 import { useAssistantText } from './assistantText';
+import { useUIStore } from '../../stores/useUIStore';
 
 interface Box { x: number; y: number; width: number; height: number }
 const margin = 8;
@@ -34,6 +35,9 @@ const keepRaised = (px: number): boolean => {
 /** Non-modal workspace companion: the underlying screen stays mounted and usable. */
 export default function FloatingAssistant() {
   const [opened, setOpened] = useState(false);
+  const [prefill, setPrefill] = useState<{ text: string; at: number } | null>(null);
+  const floDraft = useUIStore(state => state.floDraft);
+  const clearFloDraft = useUIStore(state => state.clearFloDraft);
   const t = useAssistantText();
   const [mounted, setMounted] = useState(false);
   const modalOpen = useModalDialogOpen();
@@ -51,6 +55,16 @@ export default function FloatingAssistant() {
   const keepInView = useCallback(() => { setBox(current => clampBox(current)); setRaised(current => Math.min(highest(), current)); }, []);
   useEffect(() => { window.addEventListener('resize', keepInView); return () => window.removeEventListener('resize', keepInView); }, [keepInView]);
   const open = () => { setMounted(true); setOpened(true); };
+  useEffect(() => {
+    if (!floDraft) return;
+    const timer = setTimeout(() => {
+      setPrefill(floDraft);
+      setMounted(true);
+      setOpened(true);
+      clearFloDraft();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [floDraft, clearFloDraft]);
   const close = () => { setOpened(false); requestAnimationFrame(() => launcher.current?.focus()); };
   const { dialogProps, titleId } = useDialog<HTMLElement>(close, opened, { modal: false });
   const resize = (delta: number) => setBox(current => clampBox({ ...current, width: current.width + delta, height: current.height + delta }));
@@ -75,7 +89,7 @@ export default function FloatingAssistant() {
         <button type="button" onClick={() => resize(80)} aria-label={t('Make assistant bigger')} title={t('Make assistant bigger')} className="flex h-11 w-11 items-center justify-center rounded hover:bg-[var(--elevated)]"><Maximize2 aria-hidden="true" size={17} /></button>
         <button type="button" onClick={close} aria-label={t('Minimize assistant')} title={t('Minimize assistant')} className="flex h-11 w-11 items-center justify-center rounded hover:bg-[var(--elevated)]"><X aria-hidden="true" size={18} /></button>
       </div>
-      <div role="region" aria-label={t('Flo · your AI assistant')} tabIndex={0} className="min-h-0 flex-1 overflow-auto"><Copilot preservePage /></div>
+      <div role="region" aria-label={t('Flo · your AI assistant')} tabIndex={0} className="min-h-0 flex-1 overflow-auto">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}<Copilot preservePage initialQuestion={prefill?.text} /></div>
     </aside>}
   </>;
 }

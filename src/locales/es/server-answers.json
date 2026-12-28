@@ -3251,6 +3251,8 @@
   "quickBooks.browserBindingMissing": "No se pudo vincular el inicio de sesión de QuickBooks con este navegador. Inicia la conexión de nuevo desde la aplicación",
   "quickBooks.linkExpiredOrOtherBrowser": "El enlace de inicio de sesión de QuickBooks ha caducado, ya se usó o pertenece a otro navegador. Inicia la conexión de nuevo desde la aplicación",
   "quickBooks.connectionIdentityMismatch": "Esta conexión de QuickBooks es para otra empresa. Desconéctala antes de conectar una empresa diferente",
+  "search.needsFewWords": "La búsqueda necesita algunas palabras",
+  "search.notAvailable": "La búsqueda no está disponible en este momento",
   "crm.madeDraft": "Borrador {docName} {id} creado para {customerName}",
   "crm.returnedDoc": "Se abrió {docName} {id}, que ya existía, para {customerName}",
   "crm.alreadyInvoiced": "Esta oportunidad ya tiene la factura {number}. Cambie esa factura o anúlela antes de hacer un presupuesto",
@@ -3284,5 +3286,6 @@
   "crm.notesFieldsUnknown": "Este comando no cambia estos campos de metadatos: {unknown}. Usa el panel de notas para las notas",
   "crm.notesMetadataList": "Los metadatos de las notas deben ser una lista",
   "crm.customerMaybeMatch": "Un cliente {why}: {name} ({id}). Elige ese cliente o crea uno nuevo",
-  "crm.reasonNeedsStage": "Envía la etapa \"lost\" junto con el motivo"
+  "crm.reasonNeedsStage": "Envía la etapa \"lost\" junto con el motivo",
+  "connectAi.invalidStage": "Etapa de evento no válida"
 }

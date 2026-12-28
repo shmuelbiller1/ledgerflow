@@ -156,7 +156,7 @@ test('a new question with memory off reads no old chats; continuing one old chat
     return { status: r.status, body: await r.json() as Record<string, unknown> };
   };
   const screenMessages = (prefix: string) => Array.from({ length: SCREEN_MESSAGES }, (_, i) => ({
-    role: i % 2 ? 'flo' as const : 'person' as const, text: `${prefix}-${i} ` + 'y'.repeat(SCREEN_MESSAGE_LIMIT),
+    role: i % 2 ? 'flo' as const : 'person' as const, text: (`${prefix}-${i} ` + 'y'.repeat(SCREEN_MESSAGE_LIMIT)).slice(0, SCREEN_MESSAGE_LIMIT),
   }));
 
   // memory is off (no settings row); old chats v1/v2/long exist, but a new question must not read them

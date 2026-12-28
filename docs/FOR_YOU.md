@@ -12,11 +12,21 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-28 (Flo old-chat keeping question added).
+Last updated: 2026-12-28 (Flo old-chat keeping, search and Connect your AI questions added).
 
 ## 28 Dec — Flo old chats: turning keeping off
 
-- [ ] **When a person turns off keeping new Flo chats, are the old chats deleted too?** The switch stops new saves only; old chats stay so the person can open or export them. They can still delete one chat or delete all in the Flo chat list, and deleting the workspace or account deletes them. **Safe default used now:** keep old chats when keeping is turned off; nothing new is saved, and the person chooses whether to delete the old chats.
+- [ ] **When a person turns off keeping new Flo chats, are the old chats deleted too?** The switch stops new saves only; old chats stay so the person can open or export them. They can still delete one chat from the list or delete all in Flo settings, and deleting the workspace or account deletes them. **Safe default used now:** keep old chats when keeping is turned off; nothing new is saved, and the person chooses whether to delete the old chats.
+
+## 28 Dec — Search: who sees pay/bank details and scanned text (search words and facts)
+
+- [ ] **Who may find pay and bank details in search?** Today only owners and accountants find an employee's salary or bank account, and a customer's or vendor's bank details. Bookkeepers and view-only members do not get them in results, count, snippet or marked word. Should a bookkeeper who may edit the books see them too? **Safe default used now:** owner and accountant only; bookkeeper and view-only stay hidden.
+- [ ] **What about text read from a file (OCR)?** Today OCR text on a record is searchable by every role that may see the record; private papers (time rates, other people's hours, watchers) are hidden for every role. If the owner wants OCR text that contains bank or pay details handled like those fields, say so. **Safe default used now:** OCR follows the record the same way for every role in the workspace; no extra external service receives search text (only Flo if a person presses "Ask Flo").
+- [ ] **How long are search indexes kept?** The trigram indexes are part of the database tables and stay only as long as their rows stay; no search text is stored or logged. **Safe default used now:** no separate search history, no retention change. Tell me if you want a different retention rule or a plan limit for search.
+
+## 28 Dec — Connect your AI page: which app steps may be named
+
+- [ ] **ChatGPT and other assistants.** Claude Code and Claude on the web are the only assistants tested by hand (see E09 above). The new **Settings → Connect your AI** page, setup step and help article name Claude in the per-app steps and give a generic path for another assistant; the question still says Claude, ChatGPT or another assistant. Do you want us to add ChatGPT steps after a live check by hand, and update them whenever the app changes? **Safe default used now:** name only Claude in the written steps, mark Claude as checked by hand, and keep the other assistant generic until someone checks it on the day.
 
 ## 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md)
 
@@ -160,8 +170,9 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 
 - [x] `supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql` (from #1964) applied to the live database on 27 Dec.
 - [x] `supabase/migrations/20261227020000_document_settled_base_cents.sql` (from #1961) applied to the live database on 27 Dec.
-- [ ] `supabase/migrations/20261228030000_ai_cost_traces_admin_only.sql` (from #2027) **waits for your "Run the updates"**. Until then a member of a business can still read the real AI cost of that business from the database with their own login; the screens no longer show it.
-- [ ] `supabase/migrations/20261228040000_crm_leads_and_deals.sql` (from #2031) **waits for your "Run the updates"**. Until then the CRM page opens, but a lead or a deal cannot be saved in real books; the sample books work.
+- [x] `supabase/migrations/20261228030000_ai_cost_traces_admin_only.sql` (from #2027) applied to the live database on 28 Dec. Members of a business can no longer read the real AI cost, also not from the database.
+- [x] `supabase/migrations/20261228040000_crm_leads_and_deals.sql` (from #2031) applied to the live database on 28 Dec. Leads and deals can be saved in real books.
+- [x] `supabase/migrations/20261228060000_search_trigram_indexes.sql` (from #2026) applied to the live database on 28 Dec, and checked there: all 19 tables have the search text and its index. Search in real books finds words and amounts; no amount changed.
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
@@ -402,6 +413,7 @@ These are built with the default shown. Say so if you want one changed. The full
 - Unused AI credits do not roll over. No free trial. Each client's books pay for themselves. After a downgrade everyone keeps access, but no new invites.
 - 1 AI credit = $0.001 with a 20% markup.
 - Flo uses GPT-6 Luna (17 Dec). Its memory is off until a person turns it on.
+- Old chats with Flo are kept by default for 365 days, seen only by the person who wrote them, who can delete them or turn it off (28 Dec, not built yet: `docs/prompts/FLO-CHATS.md`). Flo using them for new answers stays off.
 
 **Security and access**
 - API keys cannot close a year, restate FX or change workspace settings. A repeat of the same request without a key within 10 minutes is not posted twice (#942).
@@ -418,6 +430,14 @@ These are built with the default shown. Say so if you want one changed. The full
 - The browser size budget was approved on 10 Dec and replaces the 8 Dec question.
 - `SYSTEM_SALT` stays as it is and is backed up; this replaces the old advice to change it.
 - The 22 Oct ERPNext list is built: credit limits, repost, payment ledger, year-end record, landed cost, stock closing, server bank rules, open-invoice import and budget checks.
+
+## Personal pages part 2b: guest sample books (AI #21)
+
+- The five-shops sample book is the same made-up test data used by the part 2 five-shops page tests: five values of the label **Location** (Alder, Birch, Cedar, Dogwood, Elm shops), one Electricity account, sales and electricity for last year and this year, a split electricity entry and unpaid contractor bills. Nothing is typed in for the example; the normal report code reads it.
+- The simple, five-shops, complex and empty sample books exist only in the guest's browser. Loading one replaces only the guest tables; nothing goes to a server or anyone's workspace.
+- Flo's offer in guest mode is a fixed example: the five-shops page (Electricity, Sales income, Profit compared with last year, and unpaid contractors). A guest can try it, change its choices and keep it in this browser.
+- The complex sample book keeps USD as its home currency, with some EUR entries at 1.1 and split entries, part payments, unpaid bills and two years. Home amounts round the same on both sides of an entry so the ledger balances exactly.
+- Say if you want different sample amounts, another fixed Flo example, or a different home currency for the complex book.
 
 ## SF-47 stored-file check (AI #21)
 

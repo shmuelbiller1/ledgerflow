@@ -12689,6 +12689,24 @@
               "language"
             ],
             "additionalProperties": false
+          },
+          "connectAiDismissed": {
+            "type": "object",
+            "properties": {
+              "workspaceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "dismissed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "workspaceId",
+              "dismissed"
+            ],
+            "additionalProperties": false
           }
         },
         "additionalProperties": false

@@ -18,6 +18,8 @@ import {
 } from './helpers/fiveShops';
 import { MemoryDb } from './helpers/commandTestUtils';
 
+const FIXED_TODAY = '2026-11-30';
+
 function seedBooks(books: Pick<FiveShopsBooks, 'workspaceId' | 'currency' | 'accounts' | 'dimensionNodes' | 'transactions'> & Partial<Pick<FiveShopsBooks, 'vendors' | 'bills'>>, extraTransactions: FiveShopsBooks['transactions'] = []): { db: MemoryDb; execute: (reportId: string, params?: Record<string, unknown>, workspaceId?: string) => Promise<Awaited<ReturnType<typeof executeRegisteredReport>>> } {
   const db = new MemoryDb();
   const dimensionIds = new Set(books.dimensionNodes.map(node => node.dimensionId));
@@ -68,7 +70,7 @@ const rowAmount = (output: { readonly rows: ReadonlyArray<{ id: string; cells: R
 
 for (const currency of ['USD', 'JPY', 'KWD'] as const) {
   test(`five shops in ${currency}: electricity, sales, profit and unpaid bills match the official reports`, async () => {
-    const books = fiveShopsBooks(currency);
+    const books = fiveShopsBooks(currency, 'five-shops', false, FIXED_TODAY);
     const { execute } = seedBooks(books);
     const recipe = pageOf(FIVE_SHOPS_PAGE);
     assert.deepEqual(parseOwnPageOffer(recipe), checkRecipe(recipe));
@@ -139,7 +141,7 @@ for (const currency of ['USD', 'JPY', 'KWD'] as const) {
 
 for (const currency of ['USD', 'JPY', 'KWD'] as const) {
   test(`five shops with units in ${currency}: Shop A is its own entries and both units, now, last year and in the entries panel`, async () => {
-    const books = fiveShopsBooks(currency, 'five-shops', true);
+    const books = fiveShopsBooks(currency, 'five-shops', true, FIXED_TODAY);
     const { execute } = seedBooks(books);
     const recipe = pageOf(FIVE_SHOPS_PAGE);
     const electricityBrick = recipe.bricks.find(brick => brick.id === 'electricity')!;
@@ -200,7 +202,7 @@ for (const currency of ['USD', 'JPY', 'KWD'] as const) {
 }
 
 test('the second business uses the same bricks with Project in place of Location', async () => {
-  const books = fiveShopsBooks('USD');
+  const books = fiveShopsBooks('USD', 'five-shops', false, FIXED_TODAY);
   const second = { ...books.secondBusiness, transactions: books.secondBusiness.transactions };
   const { execute } = seedBooks(second);
   const recipe = pageOf(PROJECT_PAGE);
@@ -213,7 +215,7 @@ test('the second business uses the same bricks with Project in place of Location
 });
 
 test('a page with two currencies shows the books currency with each entry converted at its rate, never added raw', async () => {
-  const books = fiveShopsBooks('USD');
+  const books = fiveShopsBooks('USD', 'five-shops', false, FIXED_TODAY);
   const fx = {
     id: 'fx-eur', workspaceId: books.workspaceId, date: '2026-02-10', description: 'EUR electricity Alder', status: 'posted',
     currency: 'EUR', exchangeRate: 1.2, totalAmountCents: 10_000,
@@ -235,7 +237,7 @@ test('a page with two currencies shows the books currency with each entry conver
 });
 
 test('books without labels of their own use the built-in Location label, and an unknown label or value adds no figures', async () => {
-  const books = fiveShopsBooks('USD');
+  const books = fiveShopsBooks('USD', 'five-shops', false, FIXED_TODAY);
   const part = { report: 'profit-and-loss', period: 'this-year' as const, compare: 'lastYear' as const, labels: 'location=alder' };
   // no label of its own: the built-in Location label is known, so the missing value is what the report refuses
   const noOwnLabels = seedBooks({ ...books, dimensionNodes: [] });
@@ -249,7 +251,7 @@ test('books without labels of their own use the built-in Location label, and an 
 
 test('5,000 entries: the five-shop page report time is measured', async () => {
   const currency = 'USD';
-  const books = fiveShopsBooks(currency);
+  const books = fiveShopsBooks(currency, 'five-shops', false, FIXED_TODAY);
   const extra: FiveShopsBooks['transactions'] = [];
   for (let i = 0; i < 5_000; i++) {
     const shop = FIVE_SHOPS[i % FIVE_SHOPS.length];

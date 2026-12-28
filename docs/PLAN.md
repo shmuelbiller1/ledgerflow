@@ -751,12 +751,13 @@ app is set to "always allow". So it cannot be treated as proof that a person agr
 - It is marked "through (name of the connection)", never "approved by" a person, since LedgerFlow did not see that person.
 - What is outside the limits is not lost. It waits as a draft, and the app gets the link.
 
-**Memory: three kinds, kept apart**
+**Memory: kinds kept apart**
 
 | Kind | Example | Whose | At the start |
 |---|---|---|---|
 | What the books have learned | "This phone company is always Phone expense" | The set of books, so every person and agent that may see it gets the same answer | On. Seen, changed and removed in Settings |
-| Conversations with Flo | "Continue what we did yesterday" | One person in one set of books | Off. Asked once, at the moment it would help |
+| Old chats with Flo, to open again | The list of my chats | One person in one set of books; nobody else sees them | On (owner, 28 Dec). Kept 365 days; that person can delete them or turn it off (`docs/prompts/FLO-CHATS.md`) |
+| Flo using old chats for a new answer | "Continue what we did yesterday" | The same person in the same books | Off. Asked once, at the moment it would help |
 | What an outside app remembers | Its own chats | That app; LedgerFlow cannot see or clear it | Not ours. The sign-in page says so |
 
 - What was learned is a suggestion, never a permission. Only a rule a person approved can record alone (§20).

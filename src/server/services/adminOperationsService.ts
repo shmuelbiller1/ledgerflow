@@ -333,6 +333,10 @@ export async function buildOperationalOverview(db: Firestore, now = new Date()):
   await metric('outboxDeadLetter', `select count(*)::int as n from ${db.tableSource('outboxEvents')} where data->>'status' = 'dead_letter'`);
   await metric('failedEmailEvents', `select count(*)::int as n from ${db.tableSource('emailEvents')} where data->>'event' = 'failed'`);
   await metric('openDataRightsRequests', `select count(*)::int as n from ${db.tableSource('dataRightsRequests')} where data->>'status' in ('open', 'in_review')`);
+  // Connect your AI: distinct people who saw it, copied the address to start, and finished a connection.
+  await metric('connectAiSeenPeople', `select count(distinct data->>'personKey')::int as n from ${db.tableSource('connectAiEvents')} where data->>'stage' = 'seen'`);
+  await metric('connectAiStartedPeople', `select count(distinct data->>'personKey')::int as n from ${db.tableSource('connectAiEvents')} where data->>'stage' = 'started'`);
+  await metric('connectAiFinishedPeople', `select count(distinct data->>'personKey')::int as n from ${db.tableSource('connectAiEvents')} where data->>'stage' = 'finished'`);
 
   // #1470 H05: background queue, evidence work, partner evidence, review steps, usage and cost.
   const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();

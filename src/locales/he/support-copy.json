@@ -60,5 +60,11 @@
   "guestCountrySamplePicker.loadIsrael": "טעינת חברת דמו ({currency})",
   "guestCountrySamplePicker.loadUnitedStates": "טעינת חברת דמו ({currency})",
   "firstMonthOnboardingHub.markComplete": "סימון {title} כהושלם",
-  "glossaryView.tryWords": "נסו “accrual”, “מלאי” או “tax”"
+  "glossaryView.tryWords": "נסו “accrual”, “מלאי” או “tax”",
+  "guestCountrySamplePicker.sampleBooksTitle": "ספרים מדומים לעמודים שלי",
+  "guestCountrySamplePicker.book.simple": "פשוט",
+  "guestCountrySamplePicker.book.five-shops": "חמישה חנויות",
+  "guestCountrySamplePicker.book.complex": "מורכב",
+  "guestCountrySamplePicker.book.empty": "ריק",
+  "guestCountrySamplePicker.loadedBook": "נטען ספר דוגמה: {name} ({entries} רישומים)."
 }

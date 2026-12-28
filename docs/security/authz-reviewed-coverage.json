@@ -16223,7 +16223,7 @@
     },
     {
       "id": "command:src/server/commands/userPreferences.ts:user.preferences#1",
-      "fingerprint": "e5f89461f31893ff417245f10cf591c06df3c75538778430e596273702b8d071",
+      "fingerprint": "72956a0744592a0f9baccb7a102ae8c2df78ee8f87738f039d8582d8d776a125",
       "policy": "command-person",
       "details": {
         "roles": [

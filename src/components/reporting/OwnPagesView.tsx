@@ -4,16 +4,25 @@ import { Link2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useOwnPages, type OwnPagesProblem } from '../../hooks/useOwnPages';
-import { MAX_OWN_PAGES, MAX_PAGE_NAME, linkedOwnPage, ownPageFromLink, ownPageLink, withoutOwnPage, type OwnPage, type OwnPagePart, type PageRecipe } from '../../lib/ownPages';
+import { MAX_OWN_PAGES, MAX_PAGE_NAME, checkRecipe, linkedOwnPage, ownPageFromLink, ownPageLink, withoutOwnPage, type OwnPage, type OwnPagePart, type PageRecipe } from '../../lib/ownPages';
 import { OwnPageEditor } from './ownPages/OwnPageEditor';
 import { OwnPagePartView } from './ownPages/OwnPagePartView';
 import { PersonalPageBricks } from '../../areas/reports/ui/PersonalPageBricks';
+import { FloOwnPageOffer } from '../../areas/reports/ui/FloOwnPageOffer';
 import { useValuesWithProjects } from '../../areas/reports/ui/useLabelValues';
 import { useOwnPageWords } from './ownPages/useOwnPageWords';
 import { ownPagesWords } from '../../locales/areas/own-pages';
 import { useArea } from '../../locales/useArea';
+import { FIVE_SHOPS_PAGE } from '../../areas/reports/domain/personalPages/fiveShops';
 
 const quiet = 'btn-tonal inline-flex min-h-11 items-center gap-1 px-3 text-sm';
+
+/** A fixed example offer for guest mode, where Flo's live offer tool is not available. */
+function guestOfferRecipe(): PageRecipe {
+  const checked = checkRecipe({ ...FIVE_SHOPS_PAGE, id: 'page-guest-offer', layer: 'person' });
+  if (!checked) throw new Error('The sample offer recipe is invalid.');
+  return checked;
+}
 
 /** The same report can stand on a page twice, even with the same dates. */
 function withKeys(parts: readonly OwnPagePart[]) {
@@ -40,6 +49,8 @@ export default function OwnPagesView() {
 function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }: { pages: OwnPage[]; recipes: PageRecipe[]; newer: string[]; save: ReturnType<typeof useOwnPages>['save']; remove: ReturnType<typeof useOwnPages>['remove']; workspaceId: string }) {
   const { t } = useOwnPageWords();
   const pageWords = useArea(ownPagesWords);
+  const isGuest = useAuthStore(s => s.isGuest && !s.user);
+  const [showOffer, setShowOffer] = useState(false);
   useLedgerCollections('vendors', 'accounts');
   const nodes = useValuesWithProjects(true);
   const [offered, setOffered] = useState(() => ownPageFromLink(window.location.search));
@@ -125,6 +136,11 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
       </div>}
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       <p role="status" className="text-sm text-[var(--muted)]">{notice}</p>
+      {isGuest && <div className="space-y-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm" data-testid="guest-sample-offer">
+        <p className="text-[var(--muted)]">{pageWords('guestOfferHelp')}</p>
+        <button type="button" className="btn-tonal" onClick={() => setShowOffer(true)}>{pageWords('guestOfferTry')}</button>
+        {showOffer && <FloOwnPageOffer recipe={guestOfferRecipe()} workspaceId={workspaceId} />}
+      </div>}
       {newer.length > 0 && <div role="note" className="space-y-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm">
         <p>{pageWords('newerReadOnly')}</p>
         <ul className="list-disc ps-5">{(() => { const seen = new Map<string, number>(); return newer.map(name => {
