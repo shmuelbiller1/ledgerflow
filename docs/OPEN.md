@@ -194,7 +194,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:340 |
 | OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:346 |
 | OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:354 |
-| OPEN-3726 | unrated | Owner | needs-owner | SF-47 stored-file check (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:418 |
+| OPEN-3726 | unrated | Owner | needs-owner | SF-47 stored-file check (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:419 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. *(LATER — running payroll is stage C, PLAN §15; importing a provider's results, PAY-1, is what  | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1075 | unrated | AI #3 | open | P2-9 Navigation map: group ~160 screens into clear sections; nothing reachable only by search; dead screens removed. | docs/TODO_2.md (P2-9) | no code cited | docs/TODO_2.md:25 · source ID P2-9 |
 | OPEN-1076 | unrated | AI #3 | in-progress | P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11. — partly done in #1672 (fe59548dc): invented scores, made-up security claims and simulated | docs/TODO_2.md (P2-10) | no code cited | docs/TODO_2.md:26 · source ID P2-10 · #1672 |

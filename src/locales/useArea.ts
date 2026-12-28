@@ -34,15 +34,18 @@ function currentReader<Ids extends string>(area: Area<Ids>, language: Language, 
  * `useArea(area)` for its re-draw alone.
  */
 export function useArea<Ids extends string>(area: Area<Ids>): Area<Ids>['t'] {
+  return useAreaWhen(true, area);
+}
+
+/** Same as useArea, but the non-English language file is fetched only while `active` is true. */
+export function useAreaWhen<Ids extends string>(active: boolean, area: Area<Ids>): Area<Ids>['t'] {
   const language = useUIStore(state => state.language);
-  // Adopt the language being drawn during this render: a screen must not show a column the store has
-  // already left. Quiet on purpose — the store change is what re-drew this screen.
   adoptLanguage(language);
-  // Re-draw when a language file arrives (or anything else changes the table).
   const version = useSyncExternalStore(subscribeText, textVersion, textVersion);
   useEffect(() => {
+    if (!active) return;
     void loadAreaText(language, area.name);
     loadDefinedAreas(language);
-  }, [language, area.name]);
+  }, [active, language, area.name]);
   return currentReader(area, language, version);
 }

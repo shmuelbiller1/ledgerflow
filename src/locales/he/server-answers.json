@@ -3257,6 +3257,8 @@
   "storedFileCheck.sf49PdfCleanActiveTooLarge": "ה-PDF הזה מריץ סקריפט, מפעיל תוכנית או שולח נתונים, והעותק המנוקה שלו גדול מדי לשמירה, ולכן הוא נדחה. שמרו אותו כ-PDF מיוצא ופשוט במקום",
   "storedFileCheck.sf49PdfCleanAttachedTooLarge": "ה-PDF הזה מכיל קבצים בתוכו, והעותק המנוקה שלו גדול מדי לשמירה, ולכן הוא נדחה. שלחו קבצים מצורפים אחרים כקבצים נפרדים",
   "storedFileCheck.sf49PdfTooLong": "בדיקת ה-PDF הזה אורכת זמן רב מדי, ולכן הוא נדחה. יש לייצא אותו מחדש כ-PDF פשוט ולצרף אותו מחדש",
+  "search.needsFewWords": "החיפוש צריך כמה מילים",
+  "search.notAvailable": "החיפוש אינו זמין כרגע",
   "crm.madeDraft": "נוצרה טיוטה {docName} {id} עבור {customerName}",
   "crm.returnedDoc": "נפתח המסמך הקיים {docName} {id} עבור {customerName}",
   "crm.alreadyInvoiced": "לעסקה הזאת כבר יש חשבונית {number}. שנו את החשבונית הזאת, או בטלו אותה לפני שתכינו הצעת מחיר",

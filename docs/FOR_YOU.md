@@ -12,7 +12,13 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-28 (CRM plan questions added).
+Last updated: 2026-12-28 (search owner questions added).
+
+## 28 Dec — Search: who sees pay/bank details and scanned text (search words and facts)
+
+- [ ] **Who may find pay and bank details in search?** Today only owners and accountants find an employee's salary or bank account, and a customer's or vendor's bank details. Bookkeepers and view-only members do not get them in results, count, snippet or marked word. Should a bookkeeper who may edit the books see them too? **Safe default used now:** owner and accountant only; bookkeeper and view-only stay hidden.
+- [ ] **What about text read from a file (OCR)?** Today OCR text on a record is searchable by every role that may see the record; private papers (time rates, other people's hours, watchers) are hidden for every role. If the owner wants OCR text that contains bank or pay details handled like those fields, say so. **Safe default used now:** OCR follows the record the same way for every role in the workspace; no extra external service receives search text (only Flo if a person presses "Ask Flo").
+- [ ] **How long are search indexes kept?** The trigram indexes are part of the database tables and stay only as long as their rows stay; no search text is stored or logged. **Safe default used now:** no separate search history, no retention change. Tell me if you want a different retention rule or a plan limit for search.
 
 ## 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md)
 
@@ -158,6 +164,7 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 - [x] `supabase/migrations/20261227020000_document_settled_base_cents.sql` (from #1961) applied to the live database on 27 Dec.
 - [x] `supabase/migrations/20261228030000_ai_cost_traces_admin_only.sql` (from #2027) applied to the live database on 28 Dec. Members of a business can no longer read the real AI cost, also not from the database.
 - [x] `supabase/migrations/20261228040000_crm_leads_and_deals.sql` (from #2031) applied to the live database on 28 Dec. Leads and deals can be saved in real books.
+- [x] `supabase/migrations/20261228060000_search_trigram_indexes.sql` (from #2026) applied to the live database on 28 Dec, and checked there: all 19 tables have the search text and its index. Search in real books finds words and amounts; no amount changed.
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
@@ -398,6 +405,7 @@ These are built with the default shown. Say so if you want one changed. The full
 - Unused AI credits do not roll over. No free trial. Each client's books pay for themselves. After a downgrade everyone keeps access, but no new invites.
 - 1 AI credit = $0.001 with a 20% markup.
 - Flo uses GPT-6 Luna (17 Dec). Its memory is off until a person turns it on.
+- Old chats with Flo are kept by default for 365 days, seen only by the person who wrote them, who can delete them or turn it off (28 Dec, not built yet: `docs/prompts/FLO-CHATS.md`). Flo using them for new answers stays off.
 
 **Security and access**
 - API keys cannot close a year, restate FX or change workspace settings. A repeat of the same request without a key within 10 minutes is not posted twice (#942).

@@ -3257,6 +3257,8 @@
   "storedFileCheck.sf49PdfCleanActiveTooLarge": "Este PDF ejecuta un script, inicia un programa o envía datos, y su copia limpia es demasiado grande para guardarla, así que se rechazó. Guárdalo como un PDF exportado sencillo",
   "storedFileCheck.sf49PdfCleanAttachedTooLarge": "Este PDF contiene archivos dentro, y su copia limpia es demasiado grande para guardarla, así que se rechazó. Envía los demás archivos adjuntos como archivos separados",
   "storedFileCheck.sf49PdfTooLong": "Este PDF tarda demasiado en comprobarse, así que se rechazó. Vuélvelo a exportar como un PDF normal y adjúntalo de nuevo",
+  "search.needsFewWords": "La búsqueda necesita algunas palabras",
+  "search.notAvailable": "La búsqueda no está disponible en este momento",
   "crm.madeDraft": "Borrador {docName} {id} creado para {customerName}",
   "crm.returnedDoc": "Se abrió {docName} {id}, que ya existía, para {customerName}",
   "crm.alreadyInvoiced": "Esta oportunidad ya tiene la factura {number}. Cambie esa factura o anúlela antes de hacer un presupuesto",
