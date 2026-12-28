@@ -2,7 +2,7 @@
 import './helpers/dom';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import CrmLeadForm from '../areas/crm/ui/CrmLeadForm';
 import CrmDealForm from '../areas/crm/ui/CrmDealForm';
 import DealPage from '../areas/crm/ui/DealPage';
@@ -154,6 +154,82 @@ test('the deal page edits title, amount, close date, stage and owner in place, o
   assert.equal(sent[3].opened.expectedCloseDate, '2027-02-15');
   assert.equal(sent[4].opened.stage, 'qualified');
   assert.equal(screen.queryByRole('button', { name: 'Save' }), null, 'no separate deal form');
+});
+
+test('a stage chosen after a colleague changed the deal carries the copy from when the field was opened and is refused', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const initial = dealRow('a');
+  const colleague = dealRow('a', { stage: 'qualified', expectedAmountCents: 99900, updatedAt: '2026-12-02T00:00:00.000Z' });
+  let serverDeal = initial;
+  let detailLoads = 0;
+  const sent: Array<{ opened: ReturnType<typeof dealRow>; data: Record<string, unknown> }> = [];
+  const conflict = 'Somebody changed this after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours.';
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (!url.includes('/commands/')) { detailLoads++; return answer({ status: 'success', deal: serverDeal, estimates: [], invoices: [] }); }
+    const { input: payload } = JSON.parse(String(init?.body)) as { input: { opened: ReturnType<typeof dealRow>; data: Record<string, unknown> } };
+    sent.push(payload);
+    return answer({ status: 'error', code: 'CONFLICT', message: conflict }, 409);
+  }) as typeof fetch;
+  useLedgerStore.setState({ deals: [initial] } as never);
+  render(<DealPage dealId="a" onBack={() => {}} canWrite />);
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: inlineEditName('Edit Stage') })));
+  fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Stage') }));
+  const select = screen.getByLabelText('Stage') as HTMLSelectElement;
+  assert.equal(select.value, 'new');
+  serverDeal = colleague;
+  act(() => { useLedgerStore.setState({ deals: [colleague] } as never); });
+  await waitFor(() => assert.ok(screen.getByText('$999.00')));
+  assert.ok(detailLoads >= 2, 'the page refreshed from the store change while the stage list was open');
+  fireEvent.change(select, { target: { value: 'won' } });
+  await act(async () => { fireEvent.keyDown(select, { key: 'Enter' }); });
+  await waitFor(() => assert.equal(sent.length, 1));
+  assert.equal(sent[0].data.stage, 'won');
+  assert.equal(sent[0].opened.stage, 'new', 'the save carries the first copy, not the colleague change');
+  assert.equal(sent[0].opened.expectedAmountCents, 100);
+  await waitFor(() => assert.match(document.body.textContent!, /Somebody changed this after you opened it/));
+});
+
+test('the lost-reason window sends the copy from when the stage field opened, and a double click saves once with the busy state', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const initial = dealRow('a');
+  const colleague = dealRow('a', { stage: 'qualified', expectedAmountCents: 99900, updatedAt: '2026-12-02T00:00:00.000Z' });
+  let serverDeal = initial;
+  const sent: Array<{ opened: ReturnType<typeof dealRow>; data: Record<string, unknown> }> = [];
+  let release: ((response: Response) => void) | null = null;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (!url.includes('/commands/')) return answer({ status: 'success', deal: serverDeal, estimates: [], invoices: [] });
+    const { input: payload } = JSON.parse(String(init?.body)) as { input: { opened: ReturnType<typeof dealRow>; data: Record<string, unknown> } };
+    sent.push(payload);
+    return await new Promise<Response>(resolve => { release = resolve; });
+  }) as typeof fetch;
+  useLedgerStore.setState({ deals: [initial] } as never);
+  render(<DealPage dealId="a" onBack={() => {}} canWrite />);
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: inlineEditName('Edit Stage') })));
+  fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Stage') }));
+  const select = screen.getByLabelText('Stage') as HTMLSelectElement;
+  serverDeal = colleague;
+  act(() => { useLedgerStore.setState({ deals: [colleague] } as never); });
+  await waitFor(() => assert.ok(screen.getByText('$999.00')));
+  fireEvent.change(select, { target: { value: 'lost' } });
+  await act(async () => { fireEvent.keyDown(select, { key: 'Enter' }); });
+  const dialog = await screen.findByRole('dialog');
+  const reason = within(dialog).getByLabelText('Why was it lost?');
+  fireEvent.change(reason, { target: { value: 'Price too high' } });
+  const save = screen.getByRole('button', { name: 'Save' });
+  fireEvent.click(save);
+  fireEvent.click(save);
+  await waitFor(() => assert.equal(sent.length, 1));
+  const busy = screen.getByRole('button', { name: 'Saving…' }) as HTMLButtonElement;
+  assert.equal(busy.disabled, true);
+  assert.equal(busy.getAttribute('aria-busy'), 'true');
+  assert.equal(sent[0].opened.stage, 'new', 'the lost save carries the copy from when the stage field opened');
+  assert.equal(sent[0].opened.expectedAmountCents, 100);
+  assert.deepEqual(sent[0].data, { stage: 'lost', lostReason: 'Price too high' });
+  await act(async () => { release?.(answer({ status: 'success', deal: { ...colleague, stage: 'lost', lostReason: 'Price too high' } })); await Promise.resolve(); });
+  await waitFor(() => assert.equal(screen.queryByRole('dialog'), null));
+  assert.equal(sent.length, 1, 'a double click sent one save only');
 });
 
 test('a viewer sees the deal fields as plain text, with no InlineEdit controls', async () => {

@@ -25,6 +25,8 @@ export interface InlineEditProps {
   placeholder?: string;
   /** False: plain text (viewers). */
   canEdit?: boolean;
+  /** Called when editing starts, so a caller can keep the copy it showed before a later live change. */
+  onEditStart?: () => void;
   /** How the value is shown when not editing. */
   display?: React.ReactNode;
   /** Return a message to refuse a value before saving. */
@@ -43,7 +45,7 @@ export interface InlineEditProps {
  * Suggestions from the workspace's own data appear while typing (I-23).
  */
 export default function InlineEdit({
-  value, label, onSave, kind = 'text', options, suggestions, placeholder, canEdit = true, display, validate, className, inputClassName, reopenOnFailure = true, currency,
+  value, label, onSave, kind = 'text', options, suggestions, placeholder, canEdit = true, onEditStart, display, validate, className, inputClassName, reopenOnFailure = true, currency,
 }: InlineEditProps) {
   const t = useArea(uiWords);
   const listId = useId();
@@ -69,6 +71,7 @@ export default function InlineEdit({
 
   const start = () => {
     if (saving) return; // the last value is still being saved
+    onEditStart?.();
     done.current = false;
     setDraft(inlineEditText(kind, value, moneyCurrency));
     setError('');

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
 import { runNamedCommand } from '../../../lib/commandByName';
@@ -46,6 +46,9 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   const [lostOpen, setLostOpen] = useState(false);
   const [lostReason, setLostReason] = useState('');
   const [lostProblem, setLostProblem] = useState('');
+  const [savingLost, setSavingLost] = useState(false);
+  const lostSaving = useRef(false);
+  const openedDeal = useRef<Deal | null>(null);
   const { dialogProps: lostDialogProps, titleId: lostTitleId } = useDialog(() => { setLostOpen(false); setLostReason(''); setLostProblem(''); }, lostOpen);
   const deal = detail?.deal || storeDeal;
   const stages = useMemo(() => stagesWithClosed(workspace), [workspace]);
@@ -76,14 +79,16 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
     );
   }
 
-  const saveFields = async (data: Record<string, unknown>) => {
+  const rememberOpened = () => { openedDeal.current = deal; };
+  const saveFields = async (data: Record<string, unknown>, opened = openedDeal.current ?? deal) => {
     try {
-      // `opened` carries the copy the screen showed, so a colleague's newer change is not put back unseen.
-      const answer = await runNamedCommand<{ deal?: Deal }>('crm.dealupdate', { id: deal.id, opened: deal, data }, { workspaceId });
+      // `opened` carries the copy the screen showed when the field was opened, so a colleague's newer change is not put back unseen.
+      const answer = await runNamedCommand<{ deal?: Deal }>('crm.dealupdate', { id: deal.id, opened, data }, { workspaceId });
       if (answer.deal) {
         const saved = answer.deal;
         setDetail(shown => (shown ? { ...shown, deal: saved } : shown));
       }
+      openedDeal.current = null;
       toast.success(t('dealSaved'));
       await load();
     } catch (error) {
@@ -104,13 +109,16 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   };
 
   const confirmLost = async () => {
+    if (lostSaving.current) return;
     const reason = lostReason.trim();
     if (!reason) { setLostProblem(t('lostReasonRequired')); return; }
     setLostProblem('');
+    lostSaving.current = true; setSavingLost(true);
     try {
       await saveFields({ stage: 'lost', lostReason: reason });
       setLostOpen(false); setLostReason('');
     } catch (error) { setLostProblem(error instanceof Error ? error.message : String(error)); }
+    finally { lostSaving.current = false; setSavingLost(false); }
   };
 
   const makeDocument = async (kind: 'estimate' | 'invoice') => {
@@ -161,13 +169,13 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
         <section aria-label={t('details')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
           <div className="flex flex-wrap gap-3">
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)] flex-1 min-w-48">{t('titleField')}
-              <InlineEdit value={deal.title} label={t('titleField')} canEdit={canWrite}
+              <InlineEdit value={deal.title} label={t('titleField')} canEdit={canWrite} onEditStart={rememberOpened}
                 validate={value => String(value).trim() ? null : t('titleRequired')}
                 onSave={value => saveFields({ title: String(value).trim() })} className="text-base font-semibold text-[var(--text)]" />
             </div>
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('amount')}
               <InlineEdit kind="money" currency={deal.currency} value={deal.expectedAmountCents} display={formatMoney(deal.expectedAmountCents, deal.currency)}
-                label={t('amount')} canEdit={canWrite}
+                label={t('amount')} canEdit={canWrite} onEditStart={rememberOpened}
                 validate={value => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? null : t('amountInvalid')}
                 onSave={value => saveFields({ expectedAmountCents: Number(value) })} />
             </div>
@@ -176,37 +184,37 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
             </div>
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('closeDate')}
               <InlineEdit kind="date" value={deal.expectedCloseDate} display={deal.expectedCloseDate ? formatDate(deal.expectedCloseDate) : t('noDate')}
-                label={t('closeDate')} canEdit={canWrite}
+                label={t('closeDate')} canEdit={canWrite} onEditStart={rememberOpened}
                 validate={value => isRealDay(String(value)) ? null : t('closeDateInvalid')}
                 onSave={value => saveFields({ expectedCloseDate: String(value) })} />
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('ownerField')}
-              <InlineEdit kind="select" value={deal.ownerUid} display={personLabel(people, deal.ownerUid)} label={t('ownerField')} canEdit={canWrite}
+              <InlineEdit kind="select" value={deal.ownerUid} display={personLabel(people, deal.ownerUid)} label={t('ownerField')} canEdit={canWrite} onEditStart={rememberOpened}
                 options={ownerChoices.map(uid => ({ value: uid, label: personLabel(people, uid) }))}
                 onSave={value => saveFields({ ownerUid: String(value) })} />
             </div>
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('stageField')}
-              <InlineEdit kind="select" value={deal.stage} display={stageLabel(deal.stage)} label={t('stageField')} canEdit={canWrite}
+              <InlineEdit kind="select" value={deal.stage} display={stageLabel(deal.stage)} label={t('stageField')} canEdit={canWrite} onEditStart={rememberOpened}
                 options={stages.map(stage => ({ value: stage.id, label: stageTitle(stage, t as never) }))}
                 onSave={saveStage} />
             </div>
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('lead')}
               <InlineEdit kind="select" value={deal.leadId || ''} display={leadChoices.find(lead => lead.id === deal.leadId)?.name || t('selectLead')}
-                label={t('lead')} canEdit={canWrite}
+                label={t('lead')} canEdit={canWrite} onEditStart={rememberOpened}
                 options={[{ value: '', label: t('selectLead') }, ...leadChoices.map(lead => ({ value: lead.id, label: lead.name }))]}
                 onSave={value => saveFields({ leadId: String(value) || null })} />
             </div>
             <div className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('customer')}
               <InlineEdit kind="select" value={deal.customerId || ''} display={customerChoices.find(customer => customer.id === deal.customerId)?.name || t('selectCustomer')}
-                label={t('customer')} canEdit={canWrite}
+                label={t('customer')} canEdit={canWrite} onEditStart={rememberOpened}
                 options={[{ value: '', label: t('selectCustomer') }, ...customerChoices.map(customer => ({ value: customer.id, label: customer.name }))]}
                 onSave={value => saveFields({ customerId: String(value) || null })} />
             </div>
           </div>
           {deal.stage === 'lost' && <div className="flex flex-col gap-1 text-xs text-[var(--muted)] max-w-md">{t('lostReason')}
-            <InlineEdit value={deal.lostReason || ''} label={t('lostReason')} canEdit={canWrite}
+            <InlineEdit value={deal.lostReason || ''} label={t('lostReason')} canEdit={canWrite} onEditStart={rememberOpened}
               validate={value => String(value).trim() ? null : t('lostReasonRequired')}
               onSave={value => saveFields({ stage: 'lost', lostReason: String(value).trim() })} />
           </div>}
@@ -221,10 +229,10 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
               return (
                 <div key={axisId} className="flex flex-col gap-1 text-xs text-[var(--muted)]">{label}
                   <InlineEdit kind="select" value={deal.labels?.[axisId] || ''} display={current?.description || deal.labels?.[axisId] || t('selectCompany')}
-                    label={label} canEdit={canWrite}
+                    label={label} canEdit={canWrite} onEditStart={rememberOpened}
                     options={[{ value: '', label: t('selectCompany') }, ...options.map(node => ({ value: node.id, label: node.description || node.id }))]}
                     onSave={value => {
-                      const next = dealFormOf(deal).labels;
+                      const next = dealFormOf(openedDeal.current ?? deal).labels;
                       const id = String(value);
                       if (id) next[axisId] = id; else delete next[axisId];
                       return saveFields({ labels: next });
@@ -314,7 +322,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
         {lostProblem && <p role="alert" className="text-sm text-[var(--neg)]">{lostProblem}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="btn-quiet" onClick={() => { setLostOpen(false); setLostReason(''); setLostProblem(''); }}>{t('cancel')}</button>
-          <button type="button" className="btn-tonal" onClick={() => void confirmLost()}>{t('save')}</button>
+          <button type="button" className="btn-tonal" disabled={savingLost} aria-busy={savingLost || undefined} onClick={() => void confirmLost()}>{savingLost ? t('saving') : t('save')}</button>
         </div>
       </ModalShell>
     )}
