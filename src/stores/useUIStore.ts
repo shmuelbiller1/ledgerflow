@@ -642,8 +642,10 @@ if (typeof window !== 'undefined') {
     const sub = (tab === 'reports' || tab === 'settings') && parts.length === 2 && parts[0] === tab && !parts[1].includes('=') ? (() => { try { return decodeURIComponent(parts[1]); } catch { return ''; } })() : '';
     const subState = tab === 'settings' ? { activeSettingsTab: sub } : (sub ? { activeReportTab: sub } : {});
     const settingsChanged = tab === 'settings' && state.activeSettingsTab !== sub;
-    if (tab && (state.activeTab !== tab || record || create || state.newRecord || state.focusRecord || sub || settingsChanged)) {
+    if (tab && (state.activeTab !== tab || record || create || state.newRecord || state.focusRecord || sub)) {
       useUIStore.setState({ activeTab: tab as AppTab, focusRecord: record || null, newRecord: create || null, ...subState });
+    } else if (settingsChanged) {
+      useUIStore.setState({ activeSettingsTab: sub });
     }
   });
 
