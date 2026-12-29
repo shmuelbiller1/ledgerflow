@@ -35600,6 +35600,19 @@
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229030000_search_fold_unicode_and_crm_grants.sql:public.lf_search_fold#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229030000_search_fold_unicode_and_crm_grants.sql",
+      "operation": "public.lf_search_fold",
+      "fingerprint": "d06fee6233603be58493eed93d07ffdc31b7eea2af06d708ad2fd3d18a5213a3",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
     }
   ]
 }
