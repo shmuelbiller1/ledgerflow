@@ -18,8 +18,9 @@ export const setupPlanCommandInput = z
   })
   .strict();
 type SetupPlanInput = z.output<typeof setupPlanCommandInput>;
+type SetupPrepared = { preview: Record<string, unknown>; saved?: Awaited<ReturnType<typeof saveSetupPlan>> };
 
-export const setupPlanCommand: CommandDefinition<typeof setupPlanCommandInput, Record<string, unknown>> = {
+export const setupPlanCommand: CommandDefinition<typeof setupPlanCommandInput, Record<string, unknown>, SetupPrepared> = {
   name: "workspace.setupplan",
   apiKeyScope: "write:workspaces",
   peopleOnly: true,
@@ -30,19 +31,21 @@ export const setupPlanCommand: CommandDefinition<typeof setupPlanCommandInput, R
     if (user.usedApiKeyId || user.developerWorkspaceId || user.assistantSandboxId || user.agentGrantId)
       throw new CommandRefusal("Only a signed-in person can set up books", 403, "PERSON_ONLY");
   },
-  async handler(ctx, _tx, input: SetupPlanInput) {
+  async prepare(ctx, input: SetupPlanInput) {
     const preview = setupPlanPreviewShape(input.plan, input.sampleLines ?? [], (input.oldAccounts ?? []) as OldAccount[]);
-    if (preview.ready)
-      ctx.afterCommit(async () => ({
-        saved: await saveSetupPlan(ctx.db, {
-          workspaceId: ctx.workspaceId,
-          actor: { uid: ctx.actor, ...(ctx.email ? { email: ctx.email } : {}) },
-          plan: input.plan,
-          ...(input.sampleLines?.length ? { sampleLines: input.sampleLines } : {}),
-          ...(input.oldAccounts?.length ? { oldAccounts: input.oldAccounts as OldAccount[] } : {}),
-        }),
-      }));
-    return preview as unknown as Record<string, unknown>;
+    if (!preview.ready) return { preview: preview as unknown as Record<string, unknown> };
+    const saved = await saveSetupPlan(ctx.db, {
+      workspaceId: ctx.workspaceId,
+      actor: { uid: ctx.actor, ...(ctx.email ? { email: ctx.email } : {}) },
+      plan: input.plan,
+      ...(input.sampleLines?.length ? { sampleLines: input.sampleLines } : {}),
+      ...(input.oldAccounts?.length ? { oldAccounts: input.oldAccounts as OldAccount[] } : {}),
+    });
+    return { preview: preview as unknown as Record<string, unknown>, saved };
+  },
+  async handler(ctx) {
+    const { preview, saved } = ctx.prepared as SetupPrepared;
+    return { ...preview, ...(saved ? { saved } : {}) };
   },
   async preview(_ctx, input: SetupPlanInput) {
     const done = setupPlanPreviewShape(input.plan, input.sampleLines ?? [], (input.oldAccounts ?? []) as OldAccount[]);

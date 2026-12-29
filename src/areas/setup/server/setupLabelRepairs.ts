@@ -65,7 +65,8 @@ async function planAndRun(db: Firestore, input: RepairInput, apply: boolean): Pr
   if (role !== "owner" && role !== "accountant") throw Object.assign(new Error("Only owners and accountants repair labels"), { status: 403 });
   const entries = (await db.collection("transactions").where("workspaceId", "==", input.workspaceId).get()).docs;
   const repairs: LabelRepairResult[] = [];
-  const updates: Array<{ id: string; next: Record<string, unknown> }> = [];
+  const working = new Map<string, Record<string, unknown>>();
+  const entryEdits = new Map<string, Array<{ label: string; from: string; into: string }>>();
   const now = new Date().toISOString();
   for (const repair of input.repairs) {
     const from = mapId(input.codeOf, repair.label, repair.from);
@@ -76,7 +77,7 @@ async function planAndRun(db: Firestore, input: RepairInput, apply: boolean): Pr
     const closedMonths: string[] = [];
     if (repair.action === "merge" && into)
       for (const doc of entries) {
-        const data = doc.data() as Record<string, unknown>;
+        const data = working.get(doc.id) ?? (doc.data() as Record<string, unknown>);
         const changed = replaceInDimensions(data, repair.label, from, into);
         if (!changed.changes) continue;
         const date = typeof data.date === "string" ? data.date : "";
@@ -87,11 +88,12 @@ async function planAndRun(db: Firestore, input: RepairInput, apply: boolean): Pr
           continue;
         }
         entriesChange++;
-        if (apply)
-          updates.push({
-            id: doc.id,
-            next: changed.value as Record<string, unknown>,
-          });
+        working.set(doc.id, changed.value as Record<string, unknown>);
+        if (apply) {
+          const edits = entryEdits.get(doc.id) ?? [];
+          edits.push({ label: repair.label, from, into });
+          entryEdits.set(doc.id, edits);
+        }
       }
     repairs.push({
       label: repair.label,
@@ -109,17 +111,17 @@ async function planAndRun(db: Firestore, input: RepairInput, apply: boolean): Pr
     await db.runTransaction(async (tx: Transaction) => {
       const node = (await tx.get(fromRef)).data();
       if (!node || node.workspaceId !== input.workspaceId) return;
+      const target = repair.action === "merge" && toRef && node.description ? (await tx.get(toRef)).data() : undefined;
       if (repair.action === "move")
         tx.update(fromRef, {
           ...(parent ? { parentId: parent } : {}),
           updatedAt: now,
         });
       else tx.update(fromRef, { status: "archived", updatedAt: now });
-      if (repair.action === "merge" && toRef && node.description) {
-        const target = (await tx.get(toRef)).data();
-        const aliases = Array.isArray(target?.aliases) ? (target.aliases as string[]) : [];
-        if (target?.workspaceId === input.workspaceId && !aliases.includes(String(node.description)))
-          tx.update(toRef, {
+      if (target) {
+        const aliases = Array.isArray(target.aliases) ? (target.aliases as string[]) : [];
+        if (target.workspaceId === input.workspaceId && !aliases.includes(String(node.description)))
+          tx.update(toRef!, {
             aliases: [...aliases, String(node.description)].slice(0, 50),
             updatedAt: now,
           });
@@ -127,10 +129,14 @@ async function planAndRun(db: Firestore, input: RepairInput, apply: boolean): Pr
     });
   }
   if (apply) {
-    for (const update of updates)
+    for (const [entryId, edits] of entryEdits)
       await db.runTransaction(async (tx: Transaction) => {
-        const ref = db.collection("transactions").doc(update.id);
-        if ((await tx.get(ref)).exists) await ledgerWrite(tx, ref, update.next, { existing: true });
+        const ref = db.collection("transactions").doc(entryId);
+        const snap = await tx.get(ref);
+        if (!snap.exists) return;
+        let next = snap.data() as Record<string, unknown>;
+        for (const edit of edits) next = replaceInDimensions(next, edit.label, edit.from, edit.into).value as Record<string, unknown>;
+        await ledgerWrite(tx, ref, next, { existing: true });
       });
     await writeServerAuditLog({
       workspaceId: input.workspaceId,
@@ -143,7 +149,7 @@ async function planAndRun(db: Firestore, input: RepairInput, apply: boolean): Pr
         description: `Repaired ${repairs.length} label(s), ${repairs.reduce((s, r) => s + r.entriesChange, 0)} entries changed`,
         repairs,
       },
-    });
+    }, { db });
   }
   return {
     repairs,

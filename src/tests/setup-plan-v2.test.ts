@@ -335,6 +335,36 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.equal(recordingRuleOf('workspace.setupplan'), null, 'recording alone never accepts setup');
   });
 
+  test('the setup command fails when its save fails, and the same retry saves instead of replaying the preview', async () => {
+    const db = fresh();
+    let failSave = true;
+    const wrapped = new Proxy(db, {
+      get(target, prop) {
+        if (prop === 'collection') return (name: string) => {
+          if (name === 'setupPlanSaves' && failSave) {
+            failSave = false;
+            return { doc: () => { throw new Error('save failed'); } };
+          }
+          return target.collection(name);
+        };
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    }) as unknown as Firestore;
+    const input = setupPlanCommandInput.parse({ plan: fullPlan() });
+    const run = () => runRegisteredCommand(
+      syntheticReq(owner, 'flo-setup-fails', input),
+      { definition: commandRegistry.get('workspace.setupplan')!, workspaceId: ws, input },
+      runnerDependencies(wrapped as never),
+    );
+    const first = await run();
+    assert.equal(first.ok, false, 'a failed save is not reported as success');
+    assert.equal(db.entries('chartAccounts').length, 0);
+    const retry = await run();
+    assert.equal(retry.ok, true, retry.ok ? '' : retry.message);
+    assert.ok(db.entries('chartAccounts').length >= 5, 'the retry saved the plan instead of replaying the old preview');
+  });
+
   test('two people at once and a partly stopped save give one setup, and the home currency stays while books are empty only', async () => {
     const db = fresh();
     const [a, b] = await Promise.all([
@@ -417,6 +447,38 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     const mine = stored.pending?.find(p => p.id === prepared.id);
     assert.equal(prepared.preview.repairPreview?.repairs[0]?.entriesChange, 1);
     assert.equal(mine?.preview?.repairPreview?.repairs[0]?.entriesChange, 1, 'the stored pending preview has the repair count too');
+  });
+
+  test('a revised plan reuses its shared-cost rule instead of failing on a duplicate name', async () => {
+    const db = fresh();
+    const sharedPlan = (name: string, first: number) => planOf({
+      business: { currency: 'USD', name },
+      sharedCosts: [{ match: 'head office rent', how: 'fixed', shares: [{ percent: first, account: '5000' }, { percent: 100 - first, account: '5000' }] }],
+    });
+    const first = await saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: sharedPlan('First Books', 60) });
+    assert.equal(first.alreadySaved, false);
+    const before = (db.read(`workspaces/${ws}`)?.allocationRules ?? []) as Array<{ id: string; name: string; shares: Array<{ percent: number }> }>;
+    assert.equal(before.length, 1);
+    assert.equal(before[0].name, 'Shared:head office rent');
+    const revised = await saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: sharedPlan('Revised Books', 70) });
+    assert.equal(revised.alreadySaved, false);
+    const after = (db.read(`workspaces/${ws}`)?.allocationRules ?? []) as Array<{ id: string; name: string; shares: Array<{ percent: number }> }>;
+    assert.equal(after.length, 1, 'updated, not added twice');
+    assert.equal(after[0].id, before[0].id, 'the saved rule is reused');
+    assert.deepEqual(after[0].shares.map(s => s.percent), [70, 30]);
+  });
+
+  test('tax settings keep the saved state, city and postal code when the country is unchanged', async () => {
+    const db = fresh();
+    const seeded = db.read(`workspaces/${ws}`)!;
+    db.seed(`workspaces/${ws}`, { ...seeded, taxProfiles: { books: { name: 'Test Books', place: { country: 'US', state: 'TX', city: 'Austin', postalCode: '78701' } } } });
+    await saveSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws,
+      actor: { uid: owner },
+      plan: planOf({ business: { currency: 'USD', legalName: 'Test Books LLC', country: 'US' }, taxSettings: [{ country: 'US', kind: 'sales_tax', number: 'TX-1' }] }),
+    });
+    const tax = db.read(`workspaces/${ws}`)?.taxProfiles as { books?: { place?: Record<string, string> } };
+    assert.deepEqual(tax.books?.place, { country: 'US', state: 'TX', city: 'Austin', postalCode: '78701' });
   });
 
   test('values keep their details once, and the first save fills the labels tree only from the plan', () => {

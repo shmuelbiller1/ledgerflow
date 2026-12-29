@@ -607,6 +607,11 @@ export async function saveSetupPlan(
         const beforeTax = (fresh.taxProfiles ?? {}) as Record<string, unknown>;
         const beforeBooks = (beforeTax.books ?? {}) as Record<string, unknown>;
         const books = { ...beforeBooks, ...taxBooks };
+        const beforePlace = beforeBooks.place as Record<string, unknown> | undefined;
+        const nextPlace = (taxBooks as { place?: Record<string, unknown> }).place;
+        if (beforePlace && nextPlace && typeof beforePlace.country === "string" && beforePlace.country === nextPlace.country) {
+          books.place = { ...beforePlace, ...nextPlace };
+        }
         if (Array.isArray(beforeBooks.registrations) && Array.isArray((taxBooks as { registrations?: unknown[] }).registrations)) {
           const seen = new Set(
             (
@@ -677,7 +682,14 @@ export async function saveSetupPlan(
               : {}),
           })),
         }));
-        await callCommand(db, input.actor.uid, input.workspaceId, "savedlist.allocationrules", { rules: [...beforeRules, ...newRules], opened: beforeRules }, `setup-shared-${hash}`);
+        const byName = new Map(beforeRules.map((rule) => [String(rule.name), rule]));
+        for (const rule of newRules) {
+          const existing = byName.get(rule.name);
+          byName.set(rule.name, existing && typeof existing.id === "string" ? { ...rule, id: existing.id } : rule);
+        }
+        const mergedRules = [...byName.values()];
+        if (JSON.stringify(mergedRules) !== JSON.stringify(beforeRules))
+          await callCommand(db, input.actor.uid, input.workspaceId, "savedlist.allocationrules", { rules: mergedRules, opened: beforeRules }, `setup-shared-${hash}`);
       }
       if (plan.repeatingCosts?.length) leftOut.push(`${plan.repeatingCosts.length} repeating cost(s) still need setup.`);
       await markStep("company");

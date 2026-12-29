@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { SETUP_AI_CREDITS } from '../lib/aiCredits';
 import { Firestore } from '../server/db/firestore';
 import type { ModelClient } from '../server/services/assistantTurn';
+import { applyLabelRepairs } from '../areas/setup/server/setupLabelRepairs';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const plan = { business: { currency: 'USD' }, labels: [], accounts: [{ code: '1', name: 'Customers', type: 'asset', kind: 'receivable' }, { code: '2', name: 'Suppliers', type: 'liability', kind: 'payable' }], oldAccounts: [], rules: [], owners: [], whatGoesWhere: [], questions: [] };
@@ -124,5 +125,112 @@ describe('setup plan route (PostgreSQL)', { skip: !url && 'LF_TEST_DATABASE_URL 
     release();
     const done = await Promise.all(all);
     assert.ok(done.filter(r => r.body.code === 'SETUP_CREDIT_USED').length >= 3);
+  });
+});
+
+describe('setup label repairs (PostgreSQL)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
+  const run = randomUUID().slice(0, 8), owner = `repair-owner-${run}`;
+  const workspaces: string[] = [];
+  let live: Firestore;
+  before(() => { live = new Firestore({ connectionString: url, max: 4 }); });
+  after(async () => {
+    for (const id of workspaces) {
+      for (const table of ['transactions', 'dimensionNodes', 'auditLogs']) {
+        await live.pool.query(`delete from public."${table}" where workspace_id = $1`, [id]);
+      }
+      await live.pool.query('delete from public.workspaces where id = $1', [id]);
+    }
+    await live.pool.end();
+  });
+  const makeWorkspace = async (tag: string) => {
+    const id = `ws-${tag}-${run}`;
+    await live.collection('workspaces').doc(id).set({ id, uid: owner, name: id, currency: 'USD', members: [owner], roles: { [owner]: 'owner' } });
+    workspaces.push(id);
+    return id;
+  };
+  const seedNode = (ws: string, label: string, code: string, description = '') =>
+    live.collection('dimensionNodes').doc(`${ws}_${label}_${code}`).set({
+      id: `${ws}_${label}_${code}`, workspaceId: ws, dimensionId: label, description, status: 'active', aliases: [],
+    });
+  const seedEntry = (ws: string, id: string, dimensions: Record<string, unknown>, more: Record<string, unknown> = {}) =>
+    live.collection('transactions').doc(id).set({
+      id, workspaceId: ws, uid: owner, date: '2026-12-01', status: 'posted', type: 'actual', currency: 'USD',
+      description: 'Original', totalAmountCents: 100,
+      lines: [
+        { id: 'l1', accountId: 'acc1', amountCents: 100, dimensions },
+        { id: 'l2', accountId: 'acc2', amountCents: -100 },
+      ],
+      ...more,
+    });
+  const readEntry = async (id: string) => (await live.collection('transactions').doc(id).get()).data() as Record<string, unknown>;
+
+  test('a label merge reads the target before queuing the source update', async () => {
+    const ws = await makeWorkspace('merge');
+    await seedNode(ws, 'branch', 'N', 'North branch');
+    await seedNode(ws, 'branch', 'S', 'South branch');
+    const result = await applyLabelRepairs(live, {
+      workspaceId: ws, uid: owner,
+      repairs: [{ label: 'branch', action: 'merge', from: 'N', into: 'S', reason: 'one branch' }],
+    });
+    assert.equal(result.repairs[0].entriesChange, 0);
+    const source = (await live.collection('dimensionNodes').doc(`${ws}_branch_N`).get()).data();
+    const target = (await live.collection('dimensionNodes').doc(`${ws}_branch_S`).get()).data();
+    assert.equal(source?.status, 'archived');
+    assert.deepEqual(target?.aliases, ['North branch']);
+  });
+
+  test('two repairs on one entry both stay', async () => {
+    const ws = await makeWorkspace('twice');
+    await seedNode(ws, 'branch', 'N');
+    await seedNode(ws, 'branch', 'S');
+    await seedNode(ws, 'department', 'A');
+    await seedNode(ws, 'department', 'B');
+    const entryId = `${ws}_t1`;
+    await seedEntry(ws, entryId, { branch: 'N', department: 'A' });
+    await applyLabelRepairs(live, {
+      workspaceId: ws, uid: owner,
+      repairs: [
+        { label: 'branch', action: 'merge', from: 'N', into: 'S', reason: 'merge branches' },
+        { label: 'department', action: 'merge', from: 'A', into: 'B', reason: 'merge departments' },
+      ],
+    });
+    const entry = await readEntry(entryId);
+    const lines = entry.lines as Array<{ dimensions?: Record<string, string> }>;
+    assert.deepEqual(lines[0].dimensions, { branch: 'S', department: 'B' });
+  });
+
+  test('a concurrent edit, reconcile or void is kept when only the label changes', async () => {
+    const ws = await makeWorkspace('concurrent');
+    await seedNode(ws, 'branch', 'N');
+    await seedNode(ws, 'branch', 'S');
+    const entryId = `${ws}_t1`;
+    await seedEntry(ws, entryId, { branch: 'N' });
+    let transactions = 0;
+    const racing = new Proxy(live, {
+      get(target, prop) {
+        if (prop === 'runTransaction') return async (handler: unknown, options?: unknown) => {
+          transactions++;
+          if (transactions === 2) {
+            await target.collection('transactions').doc(entryId).update({
+              description: 'Edited meanwhile', status: 'void', voidedReason: 'duplicate', isReconciled: true,
+            });
+          }
+          return (target.runTransaction as unknown as (h: unknown, o?: unknown) => Promise<unknown>)(handler, options);
+        };
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    }) as Firestore;
+    await applyLabelRepairs(racing, {
+      workspaceId: ws, uid: owner,
+      repairs: [{ label: 'branch', action: 'merge', from: 'N', into: 'S', reason: 'merge branches' }],
+    });
+    const entry = await readEntry(entryId);
+    assert.equal(entry.description, 'Edited meanwhile');
+    assert.equal(entry.isReconciled, true);
+    assert.equal(entry.status, 'void');
+    assert.equal(entry.voidedReason, 'duplicate');
+    const lines = entry.lines as Array<{ dimensions?: Record<string, string> }>;
+    assert.equal(lines[0].dimensions?.branch, 'S');
   });
 });
