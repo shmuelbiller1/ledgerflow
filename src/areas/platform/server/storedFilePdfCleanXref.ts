@@ -23,6 +23,7 @@ interface Cursor { bytes: Uint8Array; at: number; end: number; }
 const PDF_MAX_OBJECT_NUMBER = 8_388_607;
 const MAX_ENTRIES = 1_000_000;
 const MAX_SECTIONS = 256;
+const MAX_XREF_STREAM_BYTES = 16 * 1024 * 1024;
 
 function isSpace(byte: number): boolean {
   return byte === 0 || byte === 9 || byte === 10 || byte === 12 || byte === 13 || byte === 32;
@@ -240,8 +241,9 @@ function decodeStream(bytes: Uint8Array, start: number, end: number, dict: Map<s
   if (!filterName) return raw;
   if (filterName !== 'FlateDecode') return null;
   try {
-    return zlib.inflateSync(Buffer.from(raw));
-  } catch {
+    return zlib.inflateSync(Buffer.from(raw), { maxOutputLength: MAX_XREF_STREAM_BYTES });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === 'ERR_BUFFER_TOO_LARGE') throw new PdfXrefLimitError();
     return null;
   }
 }
