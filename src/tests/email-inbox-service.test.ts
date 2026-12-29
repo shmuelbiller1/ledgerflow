@@ -623,7 +623,7 @@ test('a failed conversation write cannot strand the mail as processed: the redel
 test('two deliveries racing for the last flood slot: exactly one is read in', async () => {
   const h = await harness();
   let arrived = 0;
-  let release = () => undefined;
+  let release: (value?: void) => void = () => undefined;
   const gate = new Promise<void>(resolve => { release = resolve; });
   const barrierClient: ResendInboundClient = {
     async fetchReceived(emailId) {
@@ -780,7 +780,7 @@ test('two people fetching two files of one message at once keep both results', a
   if (stored.kind !== 'stored') return;
 
   let saves = 0;
-  let release = () => undefined;
+  let release: (value?: void) => void = () => undefined;
   const gate = new Promise<void>(resolve => { release = resolve; });
   const gatedSave: SaveInboundDocument = async dev => {
     saves++;
