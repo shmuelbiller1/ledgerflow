@@ -159,6 +159,13 @@ export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
   },
   {
     file: 'src/server/routes/agentRoutes.ts',
+    route: '/books/tools/:tool',
+    why: 'The six explain-the-books read tools: an outside assistant asks for an explanation, comparison, document trace, '
+      + 'books health check, cash forecast or bank-line suggestions. It is posted because account and label lists do not '
+      + 'fit in a link. Every tool runs under the books.read grant through the shared read checks and writes nothing.',
+  },
+  {
+    file: 'src/server/routes/agentRoutes.ts',
     route: '/actions/find',
     why: 'An outside assistant looks up which actions it may prepare and their input (#1470 E12). It searches the '
       + 'list of commands in memory; no book record is read or written.',
