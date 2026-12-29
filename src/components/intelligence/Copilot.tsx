@@ -61,7 +61,17 @@ export default function Copilot({ preservePage = false, initialQuestion, panelCh
   const canOpenDraft = useCurrentRole() !== 'viewer';
   const t = useAssistantText();
   // A new component instance drops messages and in-flight results on person/workspace changes.
-  if (guest || user?.isAnonymous) return <GuestFloExample preservePage={preservePage} />;
+  if (guest || user?.isAnonymous) {
+    if (!preservePage) return <GuestFloExample />;
+    return <section data-assistant-exclude className="mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col">
+      <div data-testid="flo-panel-head" className="relative flex shrink-0 items-center gap-0.5 border-b border-[var(--line)] bg-[var(--panel)] p-1">
+        {panelChrome ? panelChrome(null) : <h1 className="sr-only"><Sparkles aria-hidden="true" /> {t('Flo · your AI assistant')}</h1>}
+      </div>
+      <div role="region" aria-label={t('Conversation')} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto p-3">
+        <GuestFloExample preservePage />
+      </div>
+    </section>;
+  }
   if (!workspaceId || !user) return <section className="p-6"><h1 className="text-2xl font-bold">{t('Flo · your AI assistant')}</h1><p className="mt-3">{t('Sign in and select a workspace to use the assistant.')}</p></section>;
   const key = `${user.uid}:${workspaceId}:${canOpenDraft}`;
   return <AssistantChat key={key} sessionKey={key} workspaceId={workspaceId} uid={user.uid} preservePage={preservePage} canOpenDraft={canOpenDraft} initialQuestion={initialQuestion} panelChrome={panelChrome} panelVisible={panelVisible} panelWidth={panelWidth} />;
