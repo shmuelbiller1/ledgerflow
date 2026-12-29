@@ -225,7 +225,7 @@ export async function partnerReadBookTool(db: Firestore, context: AgentGrantCont
   }
   // Stopped while it was being read: the answer is not given out.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
-  return { ...shownBookToolAnswer(result.body as Record<string, unknown>), booksCurrency: currency, amountUnit: 'minor units of the books’ currency' };
+  return { ...shownBookToolAnswer(result.body as Record<string, unknown>), booksCurrency: currency, amountUnit: 'minor units of the record’s own currency, else of booksCurrency' };
 }
 
 type SavedRow = Record<string, unknown> & { id: string };

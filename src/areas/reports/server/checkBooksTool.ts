@@ -6,9 +6,9 @@
  * holds at most CHECK_BOOKS_FINDINGS_MAX findings; the summary still counts them all.
  */
 import { z } from 'zod';
-import type { ChartAccount, Invoice, Bill, RecurringTransaction, Transaction } from '../../../types';
 import type { Firestore } from '../../../server/db/firestore';
 import { runDataChecks, type CheckContext } from '../../../lib/dataChecks';
+import { LEDGER_HEALTH_SOURCES } from '../../../server/services/ledgerHealthService';
 import { formatTzDate } from '../../../server/utils/formatTzDate';
 import type { BooksToolsContext } from './booksTools';
 import { textFor } from './booksTools';
@@ -50,27 +50,23 @@ export async function runCheckBooks(db: Firestore, ctx: BooksToolsContext, input
   const timeZone = typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : 'UTC';
   const asOf = input.asOfDate ?? formatTzDate(new Date(), timeZone);
   const ws = ctx.workspace as Record<string, unknown>;
-  const transactions = (await db.collection('transactions').where('workspaceId', '==', ctx.workspaceId).get())
-    .docs.map(doc => ({ ...doc.data(), id: doc.id }) as Transaction);
-  const accounts = (await db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get())
-    .docs.map(doc => ({ ...doc.data(), id: doc.id }) as ChartAccount);
-  const invoices = (await db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get())
-    .docs.map(doc => ({ ...doc.data(), id: doc.id }) as Invoice);
-  const bills = (await db.collection('bills').where('workspaceId', '==', ctx.workspaceId).get())
-    .docs.map(doc => ({ ...doc.data(), id: doc.id }) as Bill);
-  const recurring = (await db.collection('recurring').where('workspaceId', '==', ctx.workspaceId).get())
-    .docs.map(doc => ({ ...doc.data(), id: doc.id }) as RecurringTransaction);
+  // Read the same sources, with the same caps, as the health monitor so the findings match it.
+  const loaded = await Promise.all(Object.entries(LEDGER_HEALTH_SOURCES).map(async ([key, source]) => {
+    const snap = await db.collection(source.table).where('workspaceId', '==', ctx.workspaceId).limit(source.cap).get();
+    return [key, snap.docs.map(doc => ({ ...doc.data(), id: doc.id }))] as const;
+  }));
+  const data = Object.fromEntries(loaded) as unknown as CheckContext;
+  const truncated = loaded
+    .filter(([key, rows]) => rows.length >= LEDGER_HEALTH_SOURCES[key as keyof typeof LEDGER_HEALTH_SOURCES].cap)
+    .map(([key]) => key);
 
   const checksCtx: CheckContext = {
-    transactions,
-    accounts,
-    invoices,
-    bills,
-    recurring,
+    ...data,
     today: asOf,
     baseCurrency: ctx.currency,
     books: ws as CheckContext['books'],
     dimensions: Array.isArray(ws.dimensions) ? ws.dimensions as CheckContext['dimensions'] : undefined,
+    truncated,
   };
 
   const findings = runDataChecks(checksCtx);

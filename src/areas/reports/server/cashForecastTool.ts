@@ -100,6 +100,7 @@ export async function runCashForecast(db: Firestore, ctx: BooksToolsContext, inp
     amountCents: rule.amountCents,
     frequency: rule.frequency,
     nextOccurrence: rule.nextOccurrence,
+    anchorDay: rule.anchorDay,
     endDate: rule.endDate,
     isActive: rule.isActive,
     status: rule.status,

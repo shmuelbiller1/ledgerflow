@@ -49,6 +49,7 @@ export interface TraceDocumentAnswer {
     date: string;
     description: string;
     totalAmountCents: number | null;
+    currency?: string;
     lines: number;
     link: string;
   }>;
@@ -69,6 +70,7 @@ export interface TraceDocumentAnswer {
     date: string;
     status: string;
     amountCents: number;
+    currency?: string;
     remainingCents: number;
     refundedCents?: number;
     reason?: string;
@@ -110,10 +112,11 @@ export async function runTraceDocument(db: Firestore, ctx: BooksToolsContext, in
     .where('workspaceId', '==', ctx.workspaceId)
     .where('documentId', '==', input.id)
     .get();
-  const paymentIds = [...new Set(allocationSnap.docs
+  const liveAllocations = allocationSnap.docs
     .map(doc => doc.data() as Record<string, unknown>)
-    .filter(row => (row.sourceType === undefined || row.sourceType === 'payment')
-      && row.kind !== 'reversal' && !row.reversedBy && typeof row.sourceId === 'string' && row.sourceId)
+    .filter(row => row.kind !== 'reversal' && !row.reversedBy && typeof row.sourceId === 'string' && row.sourceId);
+  const paymentIds = [...new Set(liveAllocations
+    .filter(row => (row.sourceType === undefined || row.sourceType === 'payment') && row.kind !== 'credit')
     .map(row => String(row.sourceId)))];
   const paymentSnaps = paymentIds.length
     ? await db.getAll(...paymentIds.map(id => db.collection('payments').doc(id)))
@@ -125,15 +128,28 @@ export async function runTraceDocument(db: Firestore, ctx: BooksToolsContext, in
       && (payment.allocations as Array<{ documentId?: unknown }>).some(allocation => allocation.documentId === input.id))
     .sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
 
-  // the credits against this document
+  // the credits against this document: its own document link and credits applied to it through allocation rows
   const creditSnap = await db.collection(side.credits)
     .where('workspaceId', '==', ctx.workspaceId)
     .where(side.creditKey, '==', input.id)
     .get();
-  const credits = creditSnap.docs
-    .map(doc => ({ ...doc.data(), id: doc.id }) as Row)
-    .filter(credit => String(credit[side.creditKey] ?? '') === input.id)
-    .sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
+  const creditsById = new Map<string, Row>();
+  for (const doc of creditSnap.docs) {
+    const credit = { ...doc.data(), id: doc.id } as Row;
+    if (String(credit[side.creditKey] ?? '') === input.id) creditsById.set(credit.id, credit);
+  }
+  const appliedCreditIds = [...new Set(liveAllocations
+    .filter(row => row.kind === 'credit' && (row.sourceType === undefined || row.sourceType === side.creditsType))
+    .map(row => String(row.sourceId)))].filter(id => !creditsById.has(id));
+  if (appliedCreditIds.length) {
+    const creditSnaps = await db.getAll(...appliedCreditIds.map(id => db.collection(side.credits).doc(id)));
+    for (const snap of creditSnaps) {
+      if (!snap.exists) continue;
+      const credit = { ...(snap.data() as Record<string, unknown>), id: snap.id } as Row;
+      if (String(credit.workspaceId ?? '') === ctx.workspaceId) creditsById.set(credit.id, credit);
+    }
+  }
+  const credits = [...creditsById.values()].sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
 
   const held = input.type === 'invoice' ? heldBackCents(document as never) : 0;
   const heldDay = input.type === 'invoice' ? heldBackDay(document as never) : '';
@@ -167,6 +183,7 @@ export async function runTraceDocument(db: Firestore, ctx: BooksToolsContext, in
       date: String(tx.date ?? '').slice(0, 10),
       description: String(tx.description ?? ''),
       totalAmountCents: typeof tx.totalAmountCents === 'number' ? tx.totalAmountCents : null,
+      ...(tx.currency ? { currency: String(tx.currency) } : {}),
       lines: Array.isArray(tx.lines) ? tx.lines.length : 0,
       link: recordLink(app, 'transaction', tx.id),
     })),
@@ -189,6 +206,7 @@ export async function runTraceDocument(db: Firestore, ctx: BooksToolsContext, in
       date: String(credit.date ?? '').slice(0, 10),
       status: String(credit.status ?? 'unknown'),
       amountCents: Number(credit.amountCents) || 0,
+      ...(credit.currency ? { currency: String(credit.currency) } : {}),
       remainingCents: Number(credit.remainingCents) || 0,
       ...(typeof credit.refundedCents === 'number' ? { refundedCents: credit.refundedCents } : {}),
       ...(credit.reason ? { reason: String(credit.reason) } : {}),

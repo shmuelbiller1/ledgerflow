@@ -13,6 +13,7 @@ import {
   runExplainFigure, runComparePeriods, runTraceDocument, runCheckBooks, runCashForecast, runBankLineSuggestions,
 } from '../areas/reports/server';
 import { runBookTool } from '../areas/assistant/server/bookToolsService';
+import { shownBookToolAnswer } from '../server/services/agentBooks';
 import type { BooksToolsContext } from '../areas/reports/server';
 import { createMcpHandler } from '../server/integrations/mcpAdapter';
 import { MemoryDb } from './helpers/commandTestUtils';
@@ -21,6 +22,7 @@ type Row = Record<string, unknown> & { id: string; workspaceId?: string };
 
 type Query = {
   where: (field: string, op: string, value: unknown) => Query;
+  limit: (count: number) => Query;
   get: () => Promise<{ docs: Array<{ id: string; data: () => Row; exists: boolean }>; size: number }>;
   stream: () => AsyncIterable<{ id: string; data: () => Row }>;
 };
@@ -50,6 +52,7 @@ function fakeDb(rows: Record<string, Row[]>) {
     }));
   const query = (name: string, clauses: Array<{ field: string; op: string; value: unknown }> = []): Query => ({
     where(field, op, value) { return query(name, [...clauses, { field, op, value }]); },
+    limit() { return query(name, clauses); },
     get: async () => {
       const docs = applyFilters(name, clauses).map(row => makeSnapshot(name, row));
       return { docs, size: docs.length };
@@ -305,6 +308,21 @@ test('check-the-books: an empty books passes, and the note is in the asked langu
   assert.notEqual(hebrew.note, answer.note);
 });
 
+test('check-the-books: loads the extra sources the health monitor reads', async () => {
+  const db = fakeDb({
+    chartAccounts: [account('cash', 'asset', 'Cash'), account('rev', 'income', 'Revenue')],
+    transactions: [{
+      id: 'tx1', workspaceId: CTX.workspaceId, date: '2026-03-01', description: 'Sale', status: 'completed',
+      currency: 'USD', totalAmountCents: 100, lines: [{ accountId: 'cash', amountCents: 100 }, { accountId: 'rev', amountCents: -100 }],
+    }],
+    invoices: [], bills: [], recurring: [],
+    payments: [{ id: 'pay_missing', workspaceId: CTX.workspaceId, number: 'PAY-1', status: 'completed', amountCents: 5000, paymentDate: '2026-03-05', currency: 'USD' }],
+  });
+  const answer = await runCheckBooks(db as never, CTX, { asOfDate: '2026-03-15' });
+  assert.equal(answer.verdict, 'problems');
+  assert.ok(answer.checks.some(check => check.id === 'payment-ledger' && check.title.includes('PAY-1')));
+});
+
 test('check-the-books: many findings are capped, and the summary still counts them all', async () => {
   const transactions: Row[] = Array.from({ length: 120 }, (_, index) => ({
     id: `tx${index}`, workspaceId: CTX.workspaceId, date: '2026-01-01', status: 'completed', currency: 'USD',
@@ -339,6 +357,21 @@ test('cash-forecast: a typed opening cash gives week rows; the books’ own cash
   const fromBooks = await runCashForecast(booksDb as never, CTX, { asOfDate: '2026-01-05', weeks: 1 });
   assert.equal(fromBooks.openingCashFromBooks, true);
   assert.equal(fromBooks.openingCashCents, 150000);
+});
+
+test('cash-forecast: a month-end recurring rule keeps its anchor day', async () => {
+  const db = fakeDb({
+    chartAccounts: [account('rent', 'expense', 'Rent')],
+    transactions: [], invoices: [], bills: [],
+    recurring: [{
+      id: 'r_anchor', workspaceId: CTX.workspaceId, description: 'Rent', amountCents: 100000, frequency: 'monthly',
+      nextOccurrence: '2027-02-28', anchorDay: 31, endDate: '2027-03-30', isActive: true, status: 'active',
+      template: { lines: [{ accountId: 'rent', amountCents: 100000 }] },
+    }],
+  });
+  const answer = await runCashForecast(db as never, CTX, { asOfDate: '2027-02-01', weeks: 10 });
+  assert.equal(answer.totalOutflowCents, 100000);
+  assert.equal(answer.weekRows.reduce((sum, week) => sum + week.outflowCents, 0), 100000);
 });
 
 test('cash-forecast: a ledger reading that fails is refused, with the reason, not approximated', async () => {
@@ -379,6 +412,19 @@ test('bank-line-suggestions: reason notes are translated and the Hebrew is corre
   assert.match(rows['bookTools.bank.undone'], /ובוטלה/);
 });
 
+test('shownBookToolAnswer: bank and tax numbers in account and party names are cut', () => {
+  const shown = shownBookToolAnswer({
+    accountNames: { cash: 'Bank 123456789012' },
+    lines: [{ accountName: 'Bank 123456789012', partyName: 'Acme 12-3456789' }],
+    linkedParty: 'Acme 12-3456789',
+  });
+  const text = JSON.stringify(shown);
+  assert.equal(text.includes('123456789012'), false);
+  assert.equal(text.includes('12-3456789'), false);
+  assert.match(text, /…9012/);
+  assert.match(text, /…6789/);
+});
+
 test('runBookTool: wraps the answer with the books currency and the amount unit, in all six tools', async () => {
   const { db, context } = partnerFixture();
   seedPartnerBooks(db);
@@ -395,8 +441,23 @@ test('runBookTool: wraps the answer with the books currency and the amount unit,
     const answer = await runBookTool(db as never, context, tool, input);
     assert.equal(answer.tool, expected, tool);
     assert.equal(answer.booksCurrency, 'USD', tool);
-    assert.equal(answer.amountUnit, 'minor units of the books’ currency', tool);
+    assert.equal(answer.amountUnit, 'minor units of the record’s own currency, else of booksCurrency', tool);
   }
+});
+
+test('runBookTool: foreign-currency amounts are not declared as the books currency', async () => {
+  const { db, context } = partnerFixture();
+  seedPartnerBooks(db);
+  db.seed('invoices/inv_jpy', {
+    id: 'inv_jpy', workspaceId: PARTNER_WS, number: 'INV-JPY', status: 'open', date: '2026-03-01', dueDate: '2026-04-01',
+    amountCents: 1000, amountPaidCents: 0, currency: 'JPY', exchangeRate: 0.0067, customerName: 'Tokyo Co', customerId: 'cust_jp',
+  });
+  const trace = await runBookTool(db as never, context, 'trace-document', { type: 'invoice', id: 'inv_jpy' });
+  assert.equal(trace.booksCurrency, 'USD');
+  assert.equal(trace.amountUnit, 'minor units of the record’s own currency, else of booksCurrency');
+  const document = trace.document as { amountCents: number; currency?: string };
+  assert.equal(document.amountCents, 1000);
+  assert.equal(document.currency, 'JPY');
 });
 
 test('runBookTool: unknown tool is a 404, a bad input is a 400', async () => {
@@ -452,6 +513,34 @@ test('runBookTool: a world-scoped books refuses all six explain tools with ASSIS
       tool,
     );
   }
+});
+
+test('trace-document: credits applied to another document appear from their allocation rows', async () => {
+  const db = fakeDb({
+    invoices: [
+      { id: 'invA', workspaceId: CTX.workspaceId, number: 'A-1', status: 'open', date: '2026-03-01', amountCents: 10000, amountPaidCents: 0, currency: 'USD', customerId: 'c1' },
+      { id: 'invB', workspaceId: CTX.workspaceId, number: 'B-1', status: 'paid', date: '2026-03-02', amountCents: 10000, amountPaidCents: 10000, currency: 'USD', customerId: 'c1' },
+    ],
+    bills: [
+      { id: 'billA', workspaceId: CTX.workspaceId, number: 'BA-1', status: 'open', date: '2026-03-01', amountCents: 5000, amountPaidCents: 0, currency: 'USD', vendorId: 'v1' },
+      { id: 'billB', workspaceId: CTX.workspaceId, number: 'BB-1', status: 'paid', date: '2026-03-02', amountCents: 5000, amountPaidCents: 5000, currency: 'USD', vendorId: 'v1' },
+    ],
+    transactions: [], payments: [],
+    paymentAllocations: [
+      { id: 'alloc_cn', workspaceId: CTX.workspaceId, documentId: 'invB', documentType: 'invoice', kind: 'credit', sourceType: 'creditNote', sourceId: 'cn1', amountCents: 10000 },
+      { id: 'alloc_vc', workspaceId: CTX.workspaceId, documentId: 'billB', documentType: 'bill', kind: 'credit', sourceType: 'vendorCredit', sourceId: 'vc1', amountCents: 5000 },
+    ],
+    creditNotes: [{ id: 'cn1', workspaceId: CTX.workspaceId, number: 'CN-1', date: '2026-03-03', status: 'applied', amountCents: 10000, remainingCents: 0, currency: 'USD', invoiceId: 'invA' }],
+    vendorCredits: [{ id: 'vc1', workspaceId: CTX.workspaceId, number: 'VC-1', date: '2026-03-03', status: 'applied', amountCents: 5000, remainingCents: 0, currency: 'USD', billId: 'billA' }],
+  });
+  const invoice = await runTraceDocument(db as never, CTX, { type: 'invoice', id: 'invB' });
+  assert.equal(invoice.document.openCents, 0);
+  assert.deepEqual(invoice.credits.map(credit => credit.id), ['cn1']);
+  assert.equal(invoice.credits[0].amountCents, 10000);
+  const bill = await runTraceDocument(db as never, CTX, { type: 'bill', id: 'billB' });
+  assert.equal(bill.document.openCents, 0);
+  assert.deepEqual(bill.credits.map(credit => credit.id), ['vc1']);
+  assert.equal(bill.credits[0].amountCents, 5000);
 });
 
 test('runBookTool: long numbers in typed text are cut, and pay, bank and tax fields stay out', async () => {
