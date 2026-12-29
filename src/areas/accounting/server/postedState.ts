@@ -13,8 +13,8 @@ type Reader = { readRows?: (sql: string, params: unknown[]) => Promise<PostedRow
 
 async function readPosted(db: Firestore, t: unknown, sql: string, params: unknown[]): Promise<PostedRow[]> {
   if (!db.sandboxId) return [];
-  const readRows = (t as Reader | null | undefined)?.readRows;
-  return readRows ? readRows(sql, params) : [];
+  const reader = t as Reader | null | undefined;
+  return reader && typeof reader.readRows === 'function' ? reader.readRows(sql, params) : [];
 }
 
 /** The posted row of one collection, or undefined when the record exists only in a draft. */
