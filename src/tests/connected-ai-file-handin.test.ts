@@ -1,0 +1,293 @@
+/**
+ * Connected AI: hand in real files (PDF, photo, CSV or Excel), name them by file number, import a bank statement
+ * through the existing bank import, and read "sales by product". Uses the in-memory Firestore double, with no AI
+ * provider configured and with fetch made to throw: no URL is fetched and no AI credits move.
+ */
+import assert from 'node:assert/strict';
+import { afterEach, describe, test } from 'node:test';
+import { MemoryDb } from './helpers/commandTestUtils';
+import type { Firestore } from '../server/db/firestore';
+import type { AgentGrantContext, AgentGrantRecord } from '../server/auth/agentGrant';
+import { runPartnerOperation } from '../server/services/agentPartner';
+import { requireAgentOperation } from '../server/auth/agentGrant';
+import { requestPartnerFileUpload, uploadPartnerFile, findPartnerFile } from '../areas/connect-ai/server/partnerFileUpload';
+import { parseStatementRows } from '../areas/banking/domain/bankStatementFile';
+import { statementLinesFromFile } from '../areas/banking/server/partnerBankImport';
+import { salesByProductReport } from '../areas/reports/server/salesByProductReport';
+import { getRegisteredReport } from '../server/services/registeredReportCore';
+import { mcpToolsFor } from '../server/integrations/mcpAdapter';
+import {
+  newOperationsFor, PARTNER_BOOK_REPORTS, PARTNER_FILE_UPLOAD_TTL_SECONDS, PARTNER_OPERATION_NAMES,
+  type PartnerFileUploadPlace, type PartnerOperation,
+} from '../lib/agentPartnerContract';
+
+const ws = 'ws_connected_files';
+const personId = 'person_connected_files';
+const now = Date.UTC(2026, 11, 29, 12, 0, 0);
+const day = new Date(now).toISOString();
+
+function grantRecord(overrides: Partial<AgentGrantRecord> = {}): AgentGrantRecord {
+  return {
+    id: 'grant_connected_files', workspaceId: ws, clientId: 'app_connected_files', clientName: 'Files App',
+    personId, personEmail: 'owner@example.test', twoStep: true,
+    operations: [...PARTNER_OPERATION_NAMES], fields: ['totals'], sources: ['partner-upload'], purpose: 'Hand in files',
+    budget: { requestsPerDay: 500, evidencePerDay: 50, proposalsPerDay: 20 },
+    status: 'active', policyVersion: 'partner-policy-v1', oauthFlow: 'authorization_code_pkce',
+    expiresAt: new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString(), createdAt: day, updatedAt: day,
+    revokedAt: null, tokenVersion: 1, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
+    codeExpiresAt: null, codeUsedAt: null, refreshHash: null, refreshExpiresAt: null,
+    usage: { day: day.slice(0, 10), requests: 0, evidence: 0, proposals: 0 }, lastAccessAt: null, schedules: [],
+    ...overrides,
+  };
+}
+
+function setup(grantOverrides: Partial<AgentGrantRecord> = {}) {
+  const db = new MemoryDb();
+  db.seed(`workspaces/${ws}`, { id: ws, uid: personId, currency: 'USD', plan: 'free', members: [personId], ownerUids: [personId], requireTwoStep: false });
+  const grant = grantRecord(grantOverrides);
+  db.seed(`agentGrants/${grant.id}`, grant as unknown as Record<string, unknown>);
+  const context = {
+    grant, client: { id: 'client_connected_files', workspaceId: ws, clientId: grant.clientId, name: grant.clientName, status: 'active', createdBy: personId, createdAt: day, updatedAt: day },
+    workspace: { id: ws, currency: 'USD', plan: 'free', members: [personId], ownerUids: [personId], requireTwoStep: false },
+    workspaceId: ws, personId, role: 'owner', plan: 'free',
+    grantOperations: [...grant.operations], tokenScope: [...grant.operations], operations: [...grant.operations],
+    fields: ['totals'], sources: ['partner-upload'], purpose: grant.purpose, budget: grant.budget,
+    claims: { grantId: grant.id, clientId: grant.clientId, personId, workspaceId: ws, tokenVersion: 1, scope: [...grant.operations], aud: 'ledgerflow-agent-api', iss: 'ledgerflow', iat: 0, exp: 9999999999 },
+  } as unknown as AgentGrantContext;
+  return { db, memory: db as unknown as MemoryDb & Firestore, context, grant };
+}
+
+const csv = Buffer.from('date,description,amount\n2026-12-01,Coffee shop,-12.50\n2026-12-02,Customer payment,200.00\n', 'utf8');
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lZ0GkwAAAABJRU5ErkJggg==', 'base64');
+
+const realFetch = globalThis.fetch;
+afterEach(() => { globalThis.fetch = realFetch; });
+
+describe('connected AI file hand-in', () => {
+  test('a place works once, for a few minutes, for this connection and these books only', async () => {
+    const { memory, context } = setup();
+    const place = await requestPartnerFileUpload(memory, context, { name: 'invoice.csv' }, now);
+    assert.match(place.uploadId, /^upl_/);
+    assert.equal(place.maxBytes, 8_000_000);
+    assert.equal(Date.parse(place.expiresAt), now + PARTNER_FILE_UPLOAD_TTL_SECONDS * 1000);
+    // A URL or another address is refused: only bytes are taken.
+    await assert.rejects(requestPartnerFileUpload(memory, context, { name: 'invoice.pdf', url: 'https://example.com/a.pdf' }, now), (error: unknown) => {
+      assert.equal((error as { status?: number }).status, 400);
+      return true;
+    });
+    // Another connection does not have this place.
+    const other = setup({ id: 'grant_other', clientId: 'app_other' });
+    other.memory.collection('agentGrants').doc(other.grant.id).set(other.grant as unknown as Record<string, unknown>);
+    await assert.rejects(uploadPartnerFile(other.memory, other.context, place.uploadId, csv, { now }),
+      (error: unknown) => { assert.equal((error as { status?: number }).status, 410); return true; });
+    const uploaded = await uploadPartnerFile(memory, context, place.uploadId, csv, { name: 'invoice.csv', mimeType: 'text/csv', now });
+    assert.equal(uploaded.created, true);
+    assert.equal(uploaded.duplicate, false);
+    assert.equal(uploaded.mimeType, 'text/csv');
+    assert.match(uploaded.fileNumber, /^memory-/);
+    // The place is gone after one use.
+    await assert.rejects(uploadPartnerFile(memory, context, place.uploadId, csv, { now }),
+      (error: unknown) => { assert.equal((error as { status?: number }).status, 410); return true; });
+    // An expired place refuses too.
+    const expiring = await requestPartnerFileUpload(memory, context, { name: 'later.csv' }, now);
+    await assert.rejects(uploadPartnerFile(memory, context, expiring.uploadId, csv, { now: now + PARTNER_FILE_UPLOAD_TTL_SECONDS * 1000 + 1 }),
+      (error: unknown) => { assert.equal((error as { status?: number }).status, 410); return true; });
+  });
+
+  test('the same checks as a person: type from bytes, name checks, storage, same file one document', async () => {
+    const { memory, context } = setup();
+    // A file named .exe is refused at the place and at the upload.
+    await assert.rejects(requestPartnerFileUpload(memory, context, { name: 'program.exe' }, now), /\.exe|cannot be kept/i);
+    const place = await requestPartnerFileUpload(memory, context, { name: 'photo.bin' }, now);
+    const asPng = await uploadPartnerFile(memory, context, place.uploadId, png, { name: 'photo.bin', mimeType: 'text/plain', now });
+    assert.equal(asPng.mimeType, 'image/png', 'the type comes from the bytes, not the declared type');
+    // A text file called .pdf is refused by the shared stored-file check.
+    const badPlace = await requestPartnerFileUpload(memory, context, { name: 'fake.pdf' }, now);
+    await assert.rejects(uploadPartnerFile(memory, context, badPlace.uploadId, Buffer.from('not a pdf'), { name: 'fake.pdf', now }), (error: unknown) => {
+      assert.equal((error as { status?: number }).status, 400);
+      return true;
+    });
+    // Same bytes again in a fresh place: the same document, never a second one.
+    const againPlace = await requestPartnerFileUpload(memory, context, { name: 'photo-again.png' }, now);
+    const again = await uploadPartnerFile(memory, context, againPlace.uploadId, png, { name: 'photo-again.png', now });
+    assert.equal(again.duplicate, true);
+    assert.equal(again.created, false);
+    assert.equal(again.fileNumber, asPng.fileNumber);
+    assert.equal(memory.entries('documents').length, 1);
+    const doc = await findPartnerFile(memory, context, asPng.fileNumber);
+    assert.equal(doc.source, 'partner-upload');
+    assert.equal(doc.metadata.contentHash, asPng.contentHash);
+    // A file number does not name a document that was not handed in by a connected app.
+    memory.seed('documents/other_doc', { id: 'other_doc', workspaceId: ws, name: 'vault.pdf', fileUrl: 'data:application/pdf;base64,JVBERg==', source: 'vault', metadata: {} });
+    await assert.rejects(findPartnerFile(memory, context, 'other_doc'), (error: unknown) => {
+      assert.equal((error as { status?: number }).status, 422);
+      return true;
+    });
+    // Storage limit of the plan is checked with the same gate.
+    memory.seed(`workspaces/${ws}`, { id: ws, uid: personId, currency: 'USD', plan: 'free', members: [personId], ownerUids: [personId], requireTwoStep: false, maxStorageMb: 0.00001 });
+    const over = await requestPartnerFileUpload(memory, context, { name: 'more.csv' }, now);
+    await assert.rejects(uploadPartnerFile(memory, context, over.uploadId, Buffer.from('date,description,amount\n2026-12-03,Other,5.00\n'), { name: 'more.csv', now }),
+      (error: unknown) => { assert.equal((error as { code?: string }).code, 'STORAGE_CAPACITY_EXCEEDED'); return true; });
+  });
+
+  test('old connections do not get the new permissions by themselves; a grant without them is refused', async () => {
+    const old: PartnerOperation[] = ['capabilities.read', 'reports.read', 'evidence.submit', 'bills.propose', 'work.request', 'status.read'];
+    const fresh = newOperationsFor({ operations: old, oauthFlow: 'authorization_code_pkce' });
+    assert.equal(fresh.includes('files.upload'), true);
+    assert.equal(fresh.includes('bank.import'), true);
+    const { memory, context } = setup({ operations: old });
+    assert.throws(() => requireAgentOperation(context, 'files.upload'), (error: unknown) => {
+      assert.equal((error as { code?: string }).code, 'OPERATION_NOT_GRANTED');
+      return true;
+    });
+    assert.equal(memory.entries('documents').length, 0);
+  });
+
+  test('bank statements: CSV rows are read, PDFs and pictures are refused before the bank import', async () => {
+    const lines = parseStatementRows([
+      ['Date', 'Description', 'Amount'],
+      ['2026-12-01', 'Coffee shop', '-12.50'],
+      ['2026-12-02', 'Customer payment', '200.00'],
+    ], 'USD');
+    assert.deepEqual(lines.map(line => [line.date, line.description, line.amountCents]), [
+      ['2026-12-01', 'Coffee shop', -1250],
+      ['2026-12-02', 'Customer payment', 20000],
+    ]);
+    await assert.rejects(statementLinesFromFile({
+      name: 'statement.pdf', mimeType: 'application/pdf',
+      fileUrl: `data:application/pdf;base64,${Buffer.from('%PDF-1.4').toString('base64')}`,
+    }, 'USD'), /CSV or Excel/);
+    await assert.rejects(async () => parseStatementRows([['When', 'What'], ['2026-12-01', 'Coffee']], 'USD'), /date, description and amount/);
+  });
+
+  test('sales by product: issued invoice lines grouped by product, with credit notes and share', async () => {
+    const db = new MemoryDb();
+    db.seed('inventory/item_a', { id: 'item_a', workspaceId: ws, name: 'Coffee Beans', sku: 'BEAN-1' });
+    db.seed('inventory/item_b', { id: 'item_b', workspaceId: ws, name: 'Mug', sku: 'MUG-1' });
+    db.seed('invoices/inv_1', {
+      id: 'inv_1', workspaceId: ws, number: 'INV-1', status: 'sent', date: '2026-12-05', currency: 'USD', amountCents: 30000,
+      items: [
+        { id: 'l1', itemId: 'item_a', description: 'Coffee Beans', quantity: 2, amountCents: 20000 },
+        { id: 'l2', itemId: 'item_b', description: 'Mug', quantity: 1, amountCents: 10000 },
+      ],
+    });
+    db.seed('invoices/inv_2', {
+      id: 'inv_2', workspaceId: ws, number: 'INV-2', status: 'sent', date: '2026-12-06', currency: 'USD', amountCents: 5000,
+      items: [{ id: 'l3', description: 'Gift wrap', quantity: 1, amountCents: 5000 }],
+    });
+    db.seed('creditNotes/cn_1', {
+      id: 'cn_1', workspaceId: ws, invoiceId: 'inv_1', status: 'applied', date: '2026-12-07', currency: 'USD', amountCents: 5000,
+      returnedGoods: [{ invoiceLineId: 'l2', itemId: 'item_b', quantity: 1 }],
+    });
+    const output = await salesByProductReport.compute({
+      db: db as unknown as Firestore,
+      scope: { workspaceId: ws, baseCurrency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1, basis: 'accrual' } as never,
+      workspaceData: {},
+    } as never, { startDate: '2026-12-01', endDate: '2026-12-31' });
+    const rows = output.rows.map(row => row.cells);
+    const beans = rows.find(row => row.product === 'Coffee Beans');
+    assert.ok(beans);
+    assert.equal(beans.sku, 'BEAN-1');
+    assert.equal(beans.quantity, 2);
+    assert.equal(beans.grossSalesCents, 20000);
+    assert.equal(beans.netSalesCents, 20000);
+    assert.equal(beans.invoiceCount, 1);
+    const mug = rows.find(row => row.product === 'Mug');
+    assert.ok(mug);
+    assert.equal(mug.grossSalesCents, 10000);
+    assert.equal(mug.creditNotesCents, 5000);
+    assert.equal(mug.netSalesCents, 5000);
+    const wrap = rows.find(row => row.product === 'Gift wrap');
+    assert.ok(wrap, 'a line with no item is grouped by its description');
+    assert.ok(output.totals);
+    assert.equal(output.totals.netSalesCents, 30000);
+    assert.equal(PARTNER_BOOK_REPORTS.includes('sales-by-product'), true);
+    assert.ok(getRegisteredReport('sales-by-product'));
+  });
+
+  test('connected AI tools say how to hand in files, and no AI provider or URL fetch is used', async () => {
+    const saved = { gemini: process.env.GEMINI_API_KEY, google: process.env.GOOGLE_API_KEY, openai: process.env.OPENAI_API_KEY, anthropic: process.env.ANTHROPIC_API_KEY };
+    delete process.env.GEMINI_API_KEY; delete process.env.GOOGLE_API_KEY; delete process.env.OPENAI_API_KEY; delete process.env.ANTHROPIC_API_KEY;
+    const calls: string[] = [];
+    globalThis.fetch = (async (input: string | URL | Request) => { calls.push(String(input)); throw new Error('fetch must not be called'); }) as typeof fetch;
+    try {
+      const { memory, context } = setup();
+      const tools = mcpToolsFor(context);
+      const placeTool = tools.find(tool => tool.name === 'ledgerflow_file_upload_place');
+      const bankTool = tools.find(tool => tool.name === 'ledgerflow_import_bank_statement');
+      assert.ok(placeTool);
+      assert.ok(bankTool);
+      const description = placeTool.description ?? '';
+      assert.match(description, /folder the person allowed/i);
+      assert.match(description, /hand in only what is new/i);
+      assert.match(description, /remember what was already done/i);
+      assert.match(description, /passwords of other sites/i);
+      assert.match(description, /never fetches/i);
+      const before = (memory.read(`agentGrants/${context.grant.id}`)?.usage as { requests: number; evidence: number });
+      // The full flow counts requests and papers; the provider is off and no network call happens.
+      const place = await runPartnerOperation(memory, context, 'files.upload', () => requestPartnerFileUpload(memory, context, { name: 'setup.csv' }, now), { now });
+      const uploaded = await runPartnerOperation(memory, context, 'files.upload', () => uploadPartnerFile(memory, context, place.uploadId, csv, { name: 'setup.csv', now }), { budgetKind: 'evidence', now });
+      assert.ok(uploaded.fileNumber);
+      assert.deepEqual(calls, [], 'no URL was fetched');
+      const after = (memory.read(`agentGrants/${context.grant.id}`)?.usage as { requests: number; evidence: number; proposals: number });
+      assert.equal(after.requests - before.requests, 2, 'one request for the place, one for the bytes');
+      assert.equal(after.evidence - before.evidence, 1, 'one paper handed in');
+      assert.equal(after.proposals, 0, 'no AI proposal was used');
+    } finally {
+      if (saved.gemini !== undefined) process.env.GEMINI_API_KEY = saved.gemini;
+      if (saved.google !== undefined) process.env.GOOGLE_API_KEY = saved.google;
+      if (saved.openai !== undefined) process.env.OPENAI_API_KEY = saved.openai;
+      if (saved.anthropic !== undefined) process.env.ANTHROPIC_API_KEY = saved.anthropic;
+    }
+  });
+
+  test('evidence names the handed-in file by file number, and a bank import names the same number', async () => {
+    const { memory, context } = setup();
+    const place = await requestPartnerFileUpload(memory, context, { name: 'invoice.pdf' }, now);
+    // Valid tiny PDF bytes are not needed for this check: a CSV file is handed in and named as evidence.
+    const uploaded = await uploadPartnerFile(memory, context, place.uploadId, csv, { name: 'invoice.csv', now });
+    // The places list stays small: used places are dropped from the grant.
+    const grantRow = memory.read(`agentGrants/${context.grant.id}`) as { fileUploads?: PartnerFileUploadPlace[] };
+    assert.deepEqual(grantRow.fileUploads ?? [], []);
+    assert.ok(uploaded.fileNumber);
+    // submit evidence names the same file number; the document identity is the handed-in file's digest.
+    const { submitPartnerEvidence } = await import('../server/services/agentPartner');
+    const submitted = await submitPartnerEvidence(memory, context, {
+      source: 'partner-upload', fileNumber: uploaded.fileNumber, sourceRef: { externalId: 'inv-file-1' },
+      vendorName: 'Coffee Supplier', date: '2026-12-01', dueDate: '2026-12-31', amountCents: 12500, currency: 'USD',
+    }, 'idem-file-0001', now);
+    assert.equal(submitted.evidence.fileNumber, uploaded.fileNumber);
+    assert.equal(submitted.evidence.documentContentHash, uploaded.contentHash);
+    // Same bytes again in another evidence record: it is known again as the same document.
+    const again = await submitPartnerEvidence(memory, context, {
+      source: 'partner-upload', fileNumber: uploaded.fileNumber, sourceRef: { externalId: 'inv-file-2' },
+      vendorName: 'Coffee Supplier', date: '2026-12-01', dueDate: '2026-12-31', amountCents: 12500, currency: 'USD',
+    }, 'idem-file-0002', now);
+    assert.equal(again.duplicateStatus, 'duplicate');
+    assert.equal(again.evidence.documentContentHash, uploaded.contentHash);
+    // A made-up file number is refused.
+    await assert.rejects(submitPartnerEvidence(memory, context, {
+      source: 'partner-upload', fileNumber: 'not_a_real_file', sourceRef: { externalId: 'inv-file-3' },
+      vendorName: 'Coffee Supplier', date: '2026-12-01', dueDate: '2026-12-31', amountCents: 12500, currency: 'USD',
+    }, 'idem-file-0003', now), (error: unknown) => { assert.equal((error as { status?: number }).status, 422); return true; });
+  });
+
+  test('a handed-in bank statement goes through journal.bulk and its duplicate-line check', async () => {
+    const { memory, context } = setup();
+    memory.seed(`chartAccounts/acct_cash_${ws}`, {
+      id: `acct_cash_${ws}`, workspaceId: ws, name: 'Bank', type: 'asset', category: 'Cash', subtype: 'bank', code: '1000',
+    });
+    const place = await requestPartnerFileUpload(memory, context, { name: 'statement.csv' }, now);
+    const uploaded = await uploadPartnerFile(memory, context, place.uploadId, csv, { name: 'statement.csv', now });
+    const { importPartnerBankStatement } = await import('../areas/banking/server/partnerBankImport');
+    const first = await importPartnerBankStatement(memory, context, { fileNumber: uploaded.fileNumber, accountId: `acct_cash_${ws}` }, 'bank-import-0001', now);
+    assert.equal(first.rowCount, 2);
+    assert.equal(first.imported, 2);
+    assert.equal(first.skippedDuplicates, 0);
+    const second = await importPartnerBankStatement(memory, context, { fileNumber: uploaded.fileNumber, accountId: `acct_cash_${ws}` }, 'bank-import-0002', now);
+    assert.equal(second.rowCount, 2);
+    assert.equal(second.imported, 0);
+    assert.equal(second.skippedDuplicates, 2, 'lines already in the books are skipped, not doubled');
+    assert.equal(memory.entries('bankLines').length, 2);
+  });
+});

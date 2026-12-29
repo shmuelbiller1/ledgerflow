@@ -539,6 +539,10 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/agent/v1/bank-import"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/agent/v1/books/:read"
     },
     {
@@ -556,6 +560,14 @@
     {
       "method": "POST",
       "path": "/api/v1/agent/v1/evidence"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agent/v1/files/uploads"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agent/v1/files/uploads/:uploadId/content"
     },
     {
       "method": "_ALL",
@@ -24507,6 +24519,23 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/bank-import'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/bank-import'",
+      "fingerprint": "16dc79dde21014fd3cf9ee72e468cfec5082053692b1413cfd75e15150175de0",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/bank-import'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/books/:read'#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
@@ -24562,11 +24591,45 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "surface.post '/evidence'",
-      "fingerprint": "58237c3a1050b59e6de67ec17e98812b61db9184eb02b25a2c484be3abacca8c",
+      "fingerprint": "82b9025cfc883ad19f41214888c797b5538d2ba5a875d33b107a1636bee8ecb2",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/evidence'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/files/uploads'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/files/uploads'",
+      "fingerprint": "aa347b52a2491264c97b62cb4469e4394420da474782eced83dc7defbb93b074",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/files/uploads'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/files/uploads/:uploadId/content'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/files/uploads/:uploadId/content'",
+      "fingerprint": "aa648d9add606323300917b37b0aeb7d3fb10987741307936b77119a6aba1ed0",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/files/uploads/:uploadId/content'",
         "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",

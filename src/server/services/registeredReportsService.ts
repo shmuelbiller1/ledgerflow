@@ -52,6 +52,7 @@ import { openBillsReport, openInvoicesReport } from '../../areas/reports/server/
 import { booksOverviewReport } from '../../areas/reports/server/booksOverview';
 import { monthEndChecklistReport } from './registeredCloseReports';
 import { depreciationLedgerReport, profitabilityReport, vendor1099Report, vendorWithholdingReport } from '../../areas/reports/server/analysisReports';
+import { salesByProductReport } from '../../areas/reports/server/salesByProductReport';
 
 export {
   apAgingSummaryReport,
@@ -68,6 +69,7 @@ export {
   reportParameterNames,
   ReportRegistryError,
   salesByCustomerReport,
+  salesByProductReport,
   taxSummaryReport,
   type RegisteredReportDefinition,
   type ReportComputationResult,
@@ -429,6 +431,7 @@ registerReport(arAgingSummaryReport);
 registerReport(apAgingSummaryReport);
 registerReport(generalLedgerReport);
 registerReport(salesByCustomerReport);
+registerReport(salesByProductReport);
 registerReport(expensesByVendorReport);
 registerReport(budgetVsActualReport);
 registerReport(taxSummaryReport);

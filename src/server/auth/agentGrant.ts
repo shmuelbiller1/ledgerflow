@@ -26,7 +26,7 @@ import { recordConnectAiEvent } from '../../areas/connect-ai/server/funnel';
 export { AGENT_GRANTS_COLLECTION, recordAgentGrantError } from '../../areas/platform/server/agentGrantRefusals';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
-  PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
+  PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerFileUploadPlace, type PartnerWorkKind,
   PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
   newOperationsFor, type PartnerAbilityChoices, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
   type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerRun, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
@@ -123,6 +123,8 @@ export interface AgentGrantRecord extends PartnerAbilityChoices {
   drafts?: AgentPreparedDraft[];
   /** E17: what it asked, oldest first */
   questions?: PartnerQuestion[];
+  /** open places for files.upload: one use each, a few minutes, this connection and these books only */
+  fileUploads?: PartnerFileUploadPlace[];
   /** E14: record alone inside the owner's limits (off unless set here with an amount) */
   recordAlone?: RecordMatchesSwitchWithDaily;
   /** E16: record what the person approved on the app's screen, in two steps (off unless set here with an amount) */

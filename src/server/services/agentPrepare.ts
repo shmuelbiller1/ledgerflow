@@ -35,6 +35,7 @@ import { learnedDifferences } from './rememberedDecisions';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
 import { personOnlyFor } from '../../areas/assistant/domain/personOnly';
+import { findPartnerFile } from '../../areas/connect-ai/server/partnerFileUpload';
 import { fieldsOfKind, kindIn, neededByKind } from '../../areas/assistant/domain/recordKinds';
 import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerTryOutView, PartnerWorkKind } from '../../lib/agentPartnerContract';
 
@@ -332,6 +333,33 @@ async function accountsOfSteps(db: Firestore, context: AgentGrantContext, steps:
   throw new AgentGrantRefused('That account is not in these books. Read chartAccounts and send the id of the account.', 422, 'ACCOUNT_NOT_FOUND', { ...wrong, ...(didYouMean.length ? { didYouMean } : {}) });
 }
 
+/** Every `fileNumber` in the steps names a file handed in to these books through a connected app; a bill, invoice or other draft can name it. */
+async function filesOfSteps(db: Firestore, context: AgentGrantContext, steps: ReadonlyArray<{ action: string; input: Record<string, unknown> }>): Promise<void> {
+  const wanted = new Map<string, { step: number; field: string }>();
+  steps.forEach((step, index) => {
+    const walk = (value: unknown, path: string): void => {
+      if (Array.isArray(value)) { value.forEach((inner, i) => walk(inner, `${path}[${i}]`)); return; }
+      if (!value || typeof value !== 'object') return;
+      for (const [key, inner] of Object.entries(value)) {
+        const at = path ? `${path}.${key}` : key;
+        if (key === 'fileNumber' && typeof inner === 'string' && inner.trim() && !wanted.has(inner.trim())) wanted.set(inner.trim(), { step: index, field: at });
+        else walk(inner, at);
+      }
+    };
+    walk(step.input, '');
+  });
+  for (const [fileNumber, where] of wanted) {
+    try {
+      await findPartnerFile(db, context, fileNumber);
+    } catch (error) {
+      if (error instanceof AgentGrantRefused) {
+        throw new AgentGrantRefused(error.message, 422, 'INVALID_INPUT', { step: where.step, field: where.field, fileNumber });
+      }
+      throw error;
+    }
+  }
+}
+
 /**
  * SF-15: a learned account is books data. It is only for a caller allowed to read the books; a caller that may
  * only prepare gets the same steps without `suggestions`, never an account name from these books.
@@ -363,6 +391,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   const asRefusal = (error: unknown): unknown => (error instanceof CommandRefusal ? new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details) : error);
   const grantRequest = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
   if (tryOut) {
+    await filesOfSteps(db, context, sent);
     await accountsOfSteps(db, context, sent);
     // beside the work that already waits from this app, as the real call would be
     const waiting = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).find(row => row.id === live.openSandboxId);
@@ -379,6 +408,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     if (steps.length) return draftView(context, earlier, steps, false);
   }
   // after the look for the same work sent before: that one is answered as it stands
+  await filesOfSteps(db, context, sent);
   await accountsOfSteps(db, context, sent);
   const open = earlier && (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).some(row => row.id === earlier.sandboxId);
   const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personBehindGrant(live), at);
