@@ -479,3 +479,9 @@ These are built with the default shown. Say so if you want one changed. The full
 ## 29 Dec — Explain-the-books tools: findings cap (#1958)
 
 - [ ] **How many findings should `check-the-books` show?** The tool now shows at most 100 findings and says in `findingsNotShown` how many it left out; the summary counts all findings. **Safe default used now:** keep the cap at 100. Tell me if you want a different number or every finding.
+
+## 29 Dec — The daily round: Flo's cost and defaults (#daily-round)
+
+- [ ] **What a round by Flo costs.** A round that Flo runs is shown in Settings → Schedule as up to **15 AI credits** each time (the same reserved turn amount as one Flo answer). A connected AI's round uses no AI credits, and the scheduled round runs by plain code with no AI credits either. **Safe default used now:** show “up to 15 AI credits” before the owner turns the round on. Tell me if a Flo round should have a different price or show the actual usage after it runs.
+- [ ] **Who runs the scheduled round.** The timer runs the same plain-code round as the connected-AI door, in the owner's name, with no model and no credits; the “by Flo” note is a cost disclosure for a Flo-triggered round. **Safe default used now:** keep the scheduled timer on plain code and charge no credits. Tell me if the timed round should instead be a Flo model turn.
+- [ ] **Default time and days before the owner changes them.** The toggle starts off. When an owner turns it on, the screen starts at **07:00** local time and **Monday to Friday** in the books' time zone, and the owner can change both. **Safe default used now:** keep 07:00 Monday–Friday until changed. Tell me if another starting choice is better.

@@ -15224,7 +15224,7 @@
     },
     {
       "name": "propose_workspace_scheduledwork",
-      "description": "Propose workspace.scheduledwork for review; never apply it to the live books. Turn one kind of daily work on or off: draft bills from new files, or a daily list of utility bills, bank matches, receipts or month-end steps; or recording certain bank matches without asking, up to an amount; do not use it to run the work now.\nExample input: {\"work\":\"bankMatching\",\"on\":true}\nINVALID_INPUT: The work is not one of the listed kinds, or recording matches is turned on without an amount. Choose one of the listed kinds; for recordMatches also give askAboveCents.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to change this setting.\nPERSON_ONLY: The call came from an API key. Sign in and change it in Settings → Schedule.",
+      "description": "Propose workspace.scheduledwork for review; never apply it to the live books. Turn one kind of daily work on or off: draft bills from new files, or a daily list of utility bills, bank matches, receipts or month-end steps; the daily round at a chosen time in the books time zone; or recording certain bank matches without asking, up to an amount; do not use it to run the work now.\nExample input: {\"work\":\"bankMatching\",\"on\":true}\nINVALID_INPUT: The work is not one of the listed kinds, recording matches is turned on without an amount, or the daily round is turned on without a time and day. Choose one of the listed kinds; for recordMatches also give askAboveCents, and for dailyRound give time and days.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to change this setting.\nPERSON_ONLY: The call came from an API key. Sign in and change it in Settings → Schedule.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -15236,7 +15236,8 @@
               "bankMatching",
               "receiptProcessing",
               "monthEndChecklist",
-              "recordMatches"
+              "recordMatches",
+              "dailyRound"
             ]
           },
           "on": {
@@ -15246,6 +15247,20 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "days": {
+            "minItems": 1,
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            }
           }
         },
         "required": [

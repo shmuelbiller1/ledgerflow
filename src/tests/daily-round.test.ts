@@ -1,0 +1,209 @@
+/** The daily round (SETUP-FILES-ROUND part 3): owner schedule, one order, resume, failure isolation, stop and no credits. */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { runRoundForWorkspace, runDueDailyRounds } from '../areas/assistant/server/dailyRound';
+import {
+  DAILY_ROUND_DEFAULT_DAYS, booksTimezone, dailyRoundSchedule, dailyRoundState, mostRecentDailyRoundSlot, nextDailyRoundAt,
+} from '../areas/assistant/domain/dailyRound';
+import { DAILY_ROUND, ALL_STOPPED, RECORD_MATCHES } from '../lib/scheduledWork';
+import { workspaceScheduledWorkCommand } from '../server/commands/scheduledWork';
+import type { AnyCommandDefinition } from '../server/commands/types';
+import { runRegisteredCommand } from '../server/utils/commandExecutor';
+import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
+
+const runSwitch = (db: MemoryDb, input: unknown, user: { uid: string } = owner) => runRegisteredCommand(
+  fakeRequest(user as typeof owner, input),
+  { definition: workspaceScheduledWorkCommand as unknown as AnyCommandDefinition, workspaceId, input },
+  runnerDependencies(db),
+);
+const workspace = (db: MemoryDb) => db.read(`workspaces/${workspaceId}`)!;
+
+test('the round is off at the start; the owner chooses time and days in the time zone of the books', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { timezone: 'America/New_York' });
+  assert.equal(dailyRoundSchedule(workspace(db)), null, 'off until an owner turns it on');
+  const invalid = async (input: unknown) => { const outcome = await runSwitch(db, input); return outcome.ok ? 'ok' : outcome.code; };
+  assert.equal(await invalid({ work: DAILY_ROUND, on: true }), 'INVALID_INPUT');
+  assert.equal(await invalid({ work: DAILY_ROUND, on: true, time: '07:00' }), 'INVALID_INPUT');
+  assert.equal(await invalid({ work: DAILY_ROUND, on: true, time: '25:00', days: [1] }), 'INVALID_INPUT');
+  assert.equal(await invalid({ work: DAILY_ROUND, on: true, time: '07:00', days: [] }), 'INVALID_INPUT');
+  assert.equal(await invalid({ work: 'bankMatching', on: true, time: '07:00', days: [1] }), 'INVALID_INPUT');
+
+  assert.equal(await invalid({ work: DAILY_ROUND, on: true, time: '07:30', days: [1, 3, 5] }), 'ok');
+  const saved = dailyRoundSchedule(workspace(db));
+  assert.ok(saved);
+  assert.deepEqual([saved.time, saved.days, saved.timezone, saved.byUid], ['07:30', [1, 3, 5], 'America/New_York', owner.uid]);
+  assert.equal(await invalid({ work: DAILY_ROUND, on: false }), 'ok');
+  assert.equal(dailyRoundSchedule(workspace(db)), null);
+  assert.equal(booksTimezone({}), 'UTC');
+});
+
+test('the chosen wall-clock time follows the books time zone, days and daylight saving', () => {
+  const winter = mostRecentDailyRoundSlot(new Date('2026-12-28T12:30:00Z'), {
+    time: '07:00', days: [1], timezone: 'America/New_York', at: '2026-12-28T00:00:00Z',
+  });
+  assert.equal(winter?.slot, '2026-12-28');
+  assert.equal(winter?.dueAt.toISOString(), '2026-12-28T12:00:00.000Z');
+  assert.equal(mostRecentDailyRoundSlot(new Date('2026-12-28T12:30:00Z'), {
+    time: '07:00', days: [1], timezone: 'America/New_York', at: '2026-12-28T12:10:00Z',
+  }), null, 'turning it on after the time waits for the next chosen day');
+
+  const summer = mostRecentDailyRoundSlot(new Date('2026-07-01T11:30:00Z'), {
+    time: '07:00', days: [3], timezone: 'America/New_York', at: '2026-06-01T00:00:00Z',
+  });
+  assert.equal(summer?.slot, '2026-07-01');
+  assert.equal(summer?.dueAt.toISOString(), '2026-07-01T11:00:00.000Z');
+  const next = nextDailyRoundAt(new Date('2026-07-01T11:30:00Z'), {
+    time: '07:00', days: [3], timezone: 'America/New_York', at: '2026-06-01T00:00:00Z',
+  });
+  assert.equal(next?.slot, '2026-07-08');
+  assert.deepEqual([...DAILY_ROUND_DEFAULT_DAYS], [1, 2, 3, 4, 5]);
+});
+
+test('a connected-AI round works with no AI provider and moves no credits or allowance', async () => {
+  const savedKeys = { gemini: process.env.GEMINI_API_KEY, google: process.env.GOOGLE_API_KEY, openai: process.env.OPENAI_API_KEY };
+  delete process.env.GEMINI_API_KEY; delete process.env.GOOGLE_API_KEY; delete process.env.OPENAI_API_KEY;
+  try {
+    const db = new MemoryDb();
+    seedWorkspace(db, workspaceId, { timezone: 'UTC', lockedUntilDate: '9999-12-31', currency: 'USD' });
+    const before = {
+      credits: db.entries('aiCreditBalances').length, ledger: db.entries('billingLedger').length,
+      notices: db.entries('notifications').length,
+    };
+    const outcome = await runRoundForWorkspace(db as never, workspaceId, {
+      trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T09:00:00Z'),
+    });
+    assert.equal(outcome.status, 'completed');
+    if (outcome.status !== 'completed') return;
+    assert.equal(outcome.summary.message, '', 'nothing to say means no message');
+    assert.equal(outcome.summary.since, '', 'the first round looks at what is new and waiting');
+    assert.deepEqual(Object.keys(outcome.summary.steps).sort(), ['fetch', 'match', 'monthEnd', 'prepare', 'readFiles', 'record']);
+    assert.equal(db.entries('notifications').length, before.notices, 'no notice when there is nothing to say');
+    assert.equal(db.entries('aiCreditBalances').length, before.credits);
+    assert.equal(db.entries('billingLedger').length, before.ledger);
+    assert.equal(db.entries('agentRuns').length, 0, 'no model run and no AI reservation');
+  } finally {
+    if (savedKeys.gemini !== undefined) process.env.GEMINI_API_KEY = savedKeys.gemini; else delete process.env.GEMINI_API_KEY;
+    if (savedKeys.google !== undefined) process.env.GOOGLE_API_KEY = savedKeys.google; else delete process.env.GOOGLE_API_KEY;
+    if (savedKeys.openai !== undefined) process.env.OPENAI_API_KEY = savedKeys.openai; else delete process.env.OPENAI_API_KEY;
+  }
+});
+
+test('a stopped round resumes where it stopped and never repeats a finished step', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, {
+    timezone: 'UTC', lockedUntilDate: '9999-12-31', currency: 'USD',
+    scheduledWorkflows: {
+      dailyRoundState: {
+        current: {
+          roundId: 'connected-ai:2026-12-29:resume', slot: '2026-12-29', trigger: 'connected-ai',
+          startedAt: '2026-12-29T08:00:00.000Z', since: '2026-12-28T09:00:00.000Z', actorUid: owner.uid,
+          pausedAt: '2026-12-29T08:01:00.000Z',
+          steps: { fetch: { at: '2026-12-29T08:00:10.000Z', ok: true, data: { sources: 2, fetched: 2, failures: [] } } },
+        },
+      },
+    },
+  });
+  const outcome = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T09:00:00Z'),
+  });
+  assert.equal(outcome.status, 'completed');
+  if (outcome.status !== 'completed') return;
+  assert.equal(outcome.summary.roundId, 'connected-ai:2026-12-29:resume');
+  assert.equal(outcome.summary.steps.fetch?.at, '2026-12-29T08:00:10.000Z', 'the finished fetch step was kept, not run again');
+  assert.match(outcome.summary.message, /Fetched 2 of 2 connected sources/);
+  const state = dailyRoundState(workspace(db));
+  assert.equal(state.current, undefined);
+  assert.equal(state.last?.roundId, 'connected-ai:2026-12-29:resume');
+});
+
+test('one failing connected source is named and does not stop the rest of the round', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { timezone: 'UTC', lockedUntilDate: '9999-12-31', currency: 'USD' });
+  db.seed('integrationConnections/conn_bad', {
+    id: 'conn_bad', workspaceId, provider: 'plaid', status: 'connected', createdAt: '2026-12-01T00:00:00.000Z',
+  });
+  db.tables = async () => new Set(['integrationConnections']);
+  const outcome = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T09:00:00Z'),
+  });
+  assert.equal(outcome.status, 'completed');
+  if (outcome.status !== 'completed') return;
+  assert.equal(outcome.summary.failures.some(line => /plaid:/.test(line)), true);
+  assert.match(outcome.summary.message, /Not done:.*plaid:/);
+  assert.ok(outcome.summary.steps.monthEnd, 'the later steps still ran');
+  assert.ok(outcome.summary.steps.prepare);
+});
+
+test('Stop everything stops the round before any work', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, {
+    timezone: 'UTC', currency: 'USD',
+    scheduledWorkflows: { [ALL_STOPPED]: { enabled: true, byUid: owner.uid, at: '2026-12-28T00:00:00Z' } },
+  });
+  const outcome = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T09:00:00Z'),
+  });
+  assert.equal(outcome.status, 'skipped');
+  if (outcome.status === 'skipped') assert.equal(outcome.reason, 'stopped');
+  assert.equal(dailyRoundState(workspace(db)).current, undefined);
+  assert.equal(db.entries('notifications').length, 0);
+});
+
+test('the scheduled timer runs each owner slot once, ends with one notice, and keeps the bank limit switch', async () => {
+  const now = new Date('2026-12-29T09:30:00Z');
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, {
+    timezone: 'UTC', currency: 'USD', lockedUntilDate: '9999-12-31',
+    scheduledWorkflows: {
+      dailyRound: { enabled: true, byUid: owner.uid, at: '2026-12-28T00:00:00Z', time: '09:00', days: [2], timezone: 'UTC' },
+      [RECORD_MATCHES]: { enabled: true, byUid: owner.uid, at: '2026-12-28T00:00:00Z', askAboveCents: 10000, currency: 'USD' },
+    },
+  });
+  const first = await runDueDailyRounds(db as never, { now });
+  assert.equal(first.ran, 1);
+  const second = await runDueDailyRounds(db as never, { now });
+  assert.equal(second.ran, 0, 'the same slot is not done twice');
+  const state = dailyRoundState(workspace(db));
+  assert.equal(state.current, undefined);
+  assert.equal(state.last?.roundId, 'schedule:2026-12-29');
+  assert.equal(state.last?.trigger, 'schedule');
+  assert.equal((state as { scheduledSlot?: string }).scheduledSlot, '2026-12-29');
+});
+
+test('when there is something to say, the round ends with one notice and questions have proposed answers', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, {
+    timezone: 'UTC', currency: 'USD', lockedUntilDate: '9999-12-31',
+    scheduledWorkflows: {
+      dailyRound: { enabled: true, byUid: owner.uid, at: '2026-12-28T00:00:00Z', time: '09:00', days: [2], timezone: 'UTC' },
+    },
+  });
+  // a finished step with a result to tell: the notice text comes from the same summary as the tool answer
+  const ws = workspace(db);
+  const state = dailyRoundState(ws);
+  db.seed(`workspaces/${workspaceId}`, {
+    ...ws,
+    scheduledWorkflows: {
+      ...(ws.scheduledWorkflows as Record<string, unknown>),
+      dailyRoundState: {
+        ...state,
+        current: {
+          roundId: 'schedule:2026-12-29', slot: '2026-12-29', trigger: 'schedule',
+          startedAt: '2026-12-29T09:00:00.000Z', since: '2026-12-28T00:00:00.000Z', actorUid: owner.uid,
+          steps: { fetch: { at: '2026-12-29T09:00:01.000Z', ok: true, data: { sources: 1, fetched: 1, failures: [] } } },
+        },
+      },
+    },
+  });
+  const outcome = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'schedule', actorUid: owner.uid, now: new Date('2026-12-29T09:30:00Z'),
+  });
+  assert.equal(outcome.status, 'completed');
+  if (outcome.status !== 'completed') return;
+  assert.match(outcome.summary.message, /Fetched 1 of 1 connected source/);
+  const notices = db.entries('notifications');
+  assert.equal(notices.length, 1, 'one message at the end');
+  assert.equal(notices[0].data.kind, 'workflow.ready');
+  assert.equal(notices[0].data.eventKey, `dailyRound:${outcome.summary.roundId}`);
+});

@@ -435,19 +435,22 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (47 entries + the as
     );
   });
 
-  test('verifies cron-endpoint secret gate and all 27 scheduled-job registry definitions & failure isolation', async () => {
-    assert.equal(CRON_SCHEDULES.length, 1);
+  test('verifies cron-endpoint secret gate and all 28 scheduled-job registry definitions & failure isolation', async () => {
+    assert.equal(CRON_SCHEDULES.length, 2);
     assert.equal(CRON_SCHEDULES[0].id, 'daily');
     assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
-    // 27: #1513 `payoutSettlement` + #1335 `platformGrantExpiry` + onboarding emails + #1319 `sellerMetering` + FLO-Q `floQualityRetention` + Section F four workflows + PLAN §20 `recordMatches` + Section D `backgroundJobs` + #1470 E07 `partnerWorkSchedules`.
-    assert.equal(BACKGROUND_JOBS.length, 27);
+    assert.equal(CRON_SCHEDULES[1].id, 'round');
+    assert.equal(CRON_SCHEDULES[1].path, '/api/cron/round');
+    // 28: 27 daily jobs plus the 15-minute timer that finds each workspace's owner-chosen round time.
+    assert.equal(BACKGROUND_JOBS.length, 28);
     assert.equal(jobsFor('daily').length, 27);
+    assert.deepEqual(jobsFor('round').map(job => job.id), ['dailyRound']);
 
     const seenIds = new Set<string>();
     for (const job of BACKGROUND_JOBS) {
       assert.equal(seenIds.has(job.id), false);
       seenIds.add(job.id);
-      assert.equal(job.cron, 'daily');
+      assert.equal(job.cron, job.id === 'dailyRound' ? 'round' : 'daily');
       assert.equal(typeof job.run, 'function');
     }
 

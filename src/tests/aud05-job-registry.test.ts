@@ -63,8 +63,11 @@ const HAND_WORKED = [
   'receiptProcessing', // Section F: read-only unlinked receipt proposals
   'monthEndChecklist', // Section F: read-only month-end checklist proposals
   'partnerWorkSchedules', // #1470 E07: due outside-assistant work schedules draft or remind once per slot
+  'dailyRound', // SETUP-FILES-ROUND part 3: the owner's daily round at the chosen time in the books' time zone
   'backgroundJobs', // Section D: recover queued/expired evidence runs and prune private run records
-].map(id => ({ id, cron: 'daily', path: `/api/cron/daily`, schedule: '10 6 * * *', standaloneBoot: id === 'recurring' || id === 'outboxSweep' || id === 'partnerWorkSchedules' || id === 'backgroundJobs' }));
+].map(id => id === 'dailyRound'
+  ? { id, cron: 'round', path: '/api/cron/round', schedule: '*/15 * * * *', standaloneBoot: false }
+  : { id, cron: 'daily', path: `/api/cron/daily`, schedule: '10 6 * * *', standaloneBoot: id === 'recurring' || id === 'outboxSweep' || id === 'partnerWorkSchedules' || id === 'backgroundJobs' });
 
 
 describe('the registry is the list', () => {
@@ -189,12 +192,14 @@ describe('the standalone timer', () => {
     };
   };
 
-  test('the next run: today if the time has not come, otherwise tomorrow; anything but daily is refused', () => {
+  test('the next run: today if the time has not come, otherwise tomorrow; minute steps run on the next step; other cron shapes are refused', () => {
     assert.equal(nextRunAfter('10 6 * * *', new Date('2026-10-22T03:00:00Z')).toISOString(), '2026-10-22T06:10:00.000Z');
     assert.equal(nextRunAfter('10 6 * * *', new Date('2026-10-22T06:10:00Z')).toISOString(), '2026-10-23T06:10:00.000Z');
     assert.equal(nextRunAfter('10 6 * * *', new Date('2026-12-31T23:00:00Z')).toISOString(), '2027-01-01T06:10:00.000Z');
-    assert.throws(() => nextRunAfter('*/5 * * * *', new Date()), /only daily/);
-    assert.throws(() => nextRunAfter('0 6 * * 1', new Date()), /only daily/);
+    assert.equal(nextRunAfter('*/15 * * * *', new Date('2026-10-22T03:07:00Z')).toISOString(), '2026-10-22T03:15:00.000Z');
+    assert.equal(nextRunAfter('*/15 * * * *', new Date('2026-10-22T03:15:00Z')).toISOString(), '2026-10-22T03:30:00.000Z');
+    assert.equal(nextRunAfter('*/5 * * * *', new Date('2026-10-22T03:15:30Z')).toISOString(), '2026-10-22T03:20:00.000Z');
+    assert.throws(() => nextRunAfter('0 6 * * 1', new Date()), /only minute-step or daily/);
   });
 
   test('schedules exactly the registry entries, and a day later every promised job has run once', async () => {
@@ -213,18 +218,24 @@ describe('the standalone timer', () => {
       runAtBoot: async id => { booted.push(id); },
     }, {});
     assert.deepEqual(scheduled.map(s => `${s.id} ${s.path} ${s.schedule}`), CRON_SCHEDULES.map(c => `${c.id} ${c.path} ${c.schedule}`));
-    assert.deepEqual(scheduled.map(s => s.nextRunAt), ['2026-10-23T06:10:00.000Z']);
+    assert.deepEqual(scheduled.map(s => s.nextRunAt), ['2026-10-23T06:10:00.000Z', '2026-10-22T09:15:00.000Z']);
     assert.equal(clock.timers.length, CRON_SCHEDULES.length, 'one timer per schedule');
     assert.deepEqual(booted, BACKGROUND_JOBS.filter(j => j.standaloneBootReason).map(j => j.id), 'the start-up pass is the registry\'s');
     assert.ok(isStandaloneSchedulerRunning() && isJobScheduleConfigured({}), 'the status page counts the timer as set up');
 
-    await clock.fireNext();
-    assert.deepEqual(claims, ['daily 2026-10-23T06:10:00.000Z']);
-    assert.deepEqual(ran, BACKGROUND_JOBS.map(j => j.id), 'every promised job, in order, once');
-    assert.equal(written.length, 1, 'the run left its record for Settings → Schedule');
-    assert.deepEqual(written[0].results, Object.fromEntries(BACKGROUND_JOBS.map(j => [j.id, 'ok'])));
-    assert.equal(clock.timers.length, 1, 'and it armed itself again');
-    assert.equal(new Date(clock.timers[0].at).toISOString(), '2026-10-24T06:10:00.000Z', 'for the next day');
+    for (let i = 0; i < 100 && !claims.some(claim => claim.startsWith('daily ')); i++) await clock.fireNext();
+    const roundClaims = claims.filter(claim => claim.startsWith('round '));
+    assert.deepEqual(claims.filter(claim => claim.startsWith('daily ')), ['daily 2026-10-23T06:10:00.000Z']);
+    assert.equal(roundClaims[0], 'round 2026-10-22T09:15:00.000Z');
+    assert.equal(roundClaims.length > 1, true, 'the round timer runs more than once a day');
+    assert.equal(new Set(roundClaims).size, roundClaims.length, 'no round slot was claimed twice');
+    const dailyIds = BACKGROUND_JOBS.filter(j => j.cron === 'daily').map(j => j.id);
+    assert.deepEqual(ran.filter(id => id !== 'dailyRound').sort(), [...dailyIds].sort(), 'every daily job, once');
+    assert.equal(ran.filter(id => id === 'dailyRound').length, roundClaims.length, 'the round job ran for each round slot only');
+    assert.equal(written.length, 1, 'the daily run left its record for Settings → Schedule');
+    assert.deepEqual(written[0].results, Object.fromEntries(dailyIds.map(id => [id, 'ok'])));
+    assert.equal(clock.timers.length, CRON_SCHEDULES.length, 'each armed itself again');
+    assert.deepEqual(clock.timers.map(t => new Date(t.at).toISOString()).sort(), ['2026-10-23T06:15:00.000Z', '2026-10-24T06:10:00.000Z']);
   });
 
   test('a run another server claimed is skipped, and the timer still goes on', async () => {
@@ -233,7 +244,7 @@ describe('the standalone timer', () => {
     startStandaloneScheduler({ now: clock.now, setTimer: clock.setTimer, claim: async () => false, run: async () => { runs++; }, runAtBoot: async () => undefined }, {});
     await clock.fireNext();
     assert.equal(runs, 0);
-    assert.equal(clock.timers.length, 1);
+    assert.equal(clock.timers.length, CRON_SCHEDULES.length);
   });
 
   test('LF_STANDALONE_JOBS=off: nothing is scheduled, and the status page is not told otherwise', () => {

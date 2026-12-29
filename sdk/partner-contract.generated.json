@@ -377,6 +377,7 @@
       "ledgerflow_propose_bill",
       "ledgerflow_find_action",
       "ledgerflow_prepare",
+      "ledgerflow_daily_round",
       "ledgerflow_record",
       "ledgerflow_ask",
       "ledgerflow_request_work",

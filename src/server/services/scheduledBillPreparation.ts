@@ -29,24 +29,9 @@ export async function startScheduledBillPreparation(db: Firestore, now = new Dat
     const { byUid, at } = (data.scheduledWorkflows as { prepareBills: ScheduledWorkSwitch }).prepareBills;
     if (booksAtRest(data) || automationStopped(data) || !byUid || !at || !WRITERS.includes(String(workspaceRole(data as never, byUid)))) { result.skipped++; continue; }
     try {
-      const files = await db.readRows<{ id: string }>(
-        `select d.id from ${db.tableSource('documents')} d
-          where d.workspace_id = $1 and d.data->>'createdAt' >= $2 and d.data->>'createdAt' > $3 and d.data->>'createdAt' <= $4
-            and d.data->>'fileUrl' ~* '^data:[^,]*;base64,'
-            and btrim(coalesce(d.data->'metadata'->>'ocrText', '')) <> ''
-            and coalesce(d.data->>'linkedId', '') = '' and coalesce(d.data->>'linkedTransactionId', '') = ''
-            and coalesce(d.data->>'source', '') <> 'vendor_portal' and coalesce(d.data->>'deleteAfter', '') = ''
-            and not exists (select 1 from ${db.tableSource('agentRuns')} r where r.workspace_id = $1 and r.data->'documentIds' ? d.id)
-          order by d.data->>'createdAt', d.id limit $5`, [workspaceId, at, addDays(now.toISOString(), -RUN_KEPT_DAYS), now.toISOString(), MAX_LOOKED_AT]);
-      const documentIds: string[] = [];
-      for (const { id } of files) {
-        if (documentIds.length === MAX_FILES) break;
-        if (await usable(db, workspaceId, id)) documentIds.push(id);
-      }
-      if (documentIds.length === 0) continue;
-      const key = crypto.createHash('sha256').update(documentIds.join('\n')).digest('hex').slice(0, 32);
-      const { created } = await startEvidenceIntakeRun(db, { workspaceId, actorUser: { uid: byUid } as RequestUser, documentIds, idempotencyKey: `${NIGHT_KEY}${key}`, now });
-      if (created) { result.started++; result.files += documentIds.length; }
+      const one = await prepareWorkspaceBills(db, { workspaceId, byUid, since: at, now });
+      result.started += one.started;
+      result.files += one.files;
     } catch (error) {
       // one workspace must not stop the others
       result.errors++;
@@ -54,6 +39,32 @@ export async function startScheduledBillPreparation(db: Firestore, now = new Dat
     }
   }
   return result;
+}
+
+/** One workspace's new scanned files, started as the same evidence run a person starts from the Vault. */
+export async function prepareWorkspaceBills(
+  db: Firestore,
+  input: { workspaceId: string; byUid: string; since: string; now: Date },
+): Promise<{ started: number; files: number; runId?: string }> {
+  const { workspaceId, byUid, since, now } = input;
+  const files = await db.readRows<{ id: string }>(
+    `select d.id from ${db.tableSource('documents')} d
+      where d.workspace_id = $1 and d.data->>'createdAt' >= $2 and d.data->>'createdAt' > $3 and d.data->>'createdAt' <= $4
+        and d.data->>'fileUrl' ~* '^data:[^,]*;base64,'
+        and btrim(coalesce(d.data->'metadata'->>'ocrText', '')) <> ''
+        and coalesce(d.data->>'linkedId', '') = '' and coalesce(d.data->>'linkedTransactionId', '') = ''
+        and coalesce(d.data->>'source', '') <> 'vendor_portal' and coalesce(d.data->>'deleteAfter', '') = ''
+        and not exists (select 1 from ${db.tableSource('agentRuns')} r where r.workspace_id = $1 and r.data->'documentIds' ? d.id)
+      order by d.data->>'createdAt', d.id limit $5`, [workspaceId, since, addDays(now.toISOString(), -RUN_KEPT_DAYS), now.toISOString(), MAX_LOOKED_AT]);
+  const documentIds: string[] = [];
+  for (const { id } of files) {
+    if (documentIds.length === MAX_FILES) break;
+    if (await usable(db, workspaceId, id)) documentIds.push(id);
+  }
+  if (documentIds.length === 0) return { started: 0, files: 0 };
+  const key = crypto.createHash('sha256').update(documentIds.join('\n')).digest('hex').slice(0, 32);
+  const { run, created } = await startEvidenceIntakeRun(db, { workspaceId, actorUser: { uid: byUid } as RequestUser, documentIds, idempotencyKey: `${NIGHT_KEY}${key}`, now });
+  return created ? { started: 1, files: documentIds.length, runId: run.id } : { started: 0, files: 0, runId: run.id };
 }
 
 /** The check a run makes of all its files before it starts, for one file: a run with an unusable file never starts. */
