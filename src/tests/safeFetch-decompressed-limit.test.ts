@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import zlib from 'node:zlib';
 import type { AddressInfo } from 'node:net';
-import { MAX_DECOMPRESSED_RESPONSE_BYTES, requestPinned, type SafeTarget } from './safeFetch';
+import { MAX_DECOMPRESSED_RESPONSE_BYTES, requestPinned, type SafeTarget } from '../server/utils/safeFetch';
 
 const smallJson = JSON.stringify({ ok: true, text: 'x'.repeat(200) });
 const bigJson = JSON.stringify({ ok: true, text: 'x'.repeat(5000) });
