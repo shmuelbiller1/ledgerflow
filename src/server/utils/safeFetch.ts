@@ -5,7 +5,7 @@ import net from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
 import zlib from 'node:zlib';
-import { Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 
 /** Resolves a hostname to every address it has (dns.lookup with all: true). Injectable for tests. */
 export type HostResolver = (hostname: string) => Promise<Array<{ address: string; family: number }>>;
@@ -13,9 +13,14 @@ export type HostResolver = (hostname: string) => Promise<Array<{ address: string
 export interface SafeFetchOptions extends RequestInit {
   allowedHostnames?: string[];
   timeoutMs?: number;
+  /** Largest decompressed reply body in bytes. Defaults to 10 MiB; a larger `.json()` read rejects. */
+  maxResponseBytes?: number;
   /** Tests only: replaces DNS. The answer is checked once and the connection is pinned to it. */
   resolver?: HostResolver;
 }
+
+/** Largest decompressed reply accepted by safeFetch (bytes). */
+export const MAX_DECOMPRESSED_RESPONSE_BYTES = 10 * 1024 * 1024;
 
 /** The checked destination: the URL plus the one address the connection will be made to. */
 export interface SafeTarget {
@@ -268,8 +273,32 @@ function decoded(res: http.IncomingMessage): Readable {
   return res;
 }
 
+/** Counts decompressed bytes so a large JSON reply cannot be buffered whole by `.json()`. */
+function limitedDecoded(res: http.IncomingMessage, maxResponseBytes: number): Readable {
+  const source = decoded(res);
+  const cap = Number.isFinite(maxResponseBytes) && maxResponseBytes > 0
+    ? Math.floor(maxResponseBytes)
+    : MAX_DECOMPRESSED_RESPONSE_BYTES;
+  let total = 0;
+  const limiter = new Transform({
+    transform(chunk: Buffer, _encoding, callback) {
+      total += chunk.length;
+      if (total > cap) {
+        callback(new Error(`safeFetch: decompressed response body exceeds ${cap} bytes.`));
+        return;
+      }
+      callback(null, chunk);
+    },
+  });
+  source.on('error', err => limiter.destroy(err));
+  limiter.on('error', () => source.destroy());
+  limiter.on('close', () => source.destroy());
+  source.pipe(limiter);
+  return limiter;
+}
+
 /** Sends the request to the pinned address. Does not validate: call resolveSafeTarget first. */
-export function requestPinned(target: SafeTarget, init: RequestInit = {}, signal?: AbortSignal): Promise<Response> {
+export function requestPinned(target: SafeTarget, init: RequestInit = {}, signal?: AbortSignal, maxResponseBytes = MAX_DECOMPRESSED_RESPONSE_BYTES): Promise<Response> {
   const headers: Record<string, string> = {};
   new Headers(init.headers).forEach((value, key) => { headers[key] = value; });
   headers['accept-encoding'] ??= 'gzip, deflate, br';
@@ -293,7 +322,7 @@ export function requestPinned(target: SafeTarget, init: RequestInit = {}, signal
       }
       const noBody = method === 'HEAD' || status === 204 || status === 304;
       if (noBody) res.resume();
-      const stream = noBody ? null : Readable.toWeb(decoded(res)) as ReadableStream<Uint8Array>;
+      const stream = noBody ? null : Readable.toWeb(limitedDecoded(res, maxResponseBytes)) as ReadableStream<Uint8Array>;
       try {
         resolve(new Response(stream, { status, statusText: res.statusMessage, headers: responseHeaders }));
       } catch (err) {
@@ -316,14 +345,14 @@ export function requestPinned(target: SafeTarget, init: RequestInit = {}, signal
  */
 export async function safeFetch(inputUrl: string, options: SafeFetchOptions = {}): Promise<Response> {
   assertOutsideCommandStage('Network calls must run after the command has committed');
-  const { allowedHostnames, timeoutMs = 10000, resolver, ...fetchOptions } = options;
+  const { allowedHostnames, timeoutMs = 10000, maxResponseBytes = MAX_DECOMPRESSED_RESPONSE_BYTES, resolver, ...fetchOptions } = options;
 
   const target = await resolveSafeTarget(inputUrl, allowedHostnames, resolver);
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await requestPinned(target, fetchOptions, controller.signal);
+    return await requestPinned(target, fetchOptions, controller.signal, maxResponseBytes);
   } finally {
     clearTimeout(timeoutId);
   }
