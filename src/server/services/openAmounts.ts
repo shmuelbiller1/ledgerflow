@@ -14,17 +14,27 @@ import type { DocumentData, Firestore } from '../db/firestore';
 import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { liveDocumentPostings } from '../../services/ledgerPost/postingCore';
-import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
+import { openAmountCents, depositAppliedCents } from '../../lib/documentMath';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { findRetainageReceivable } from '../../lib/retainageAccount';
 import { isManualJournal } from '../../lib/manualJournalMarker';
 import { postedControl } from '../../lib/postedControl';
 import { baseOf, centsOf, mergedParts, takeParts, takeRecorded, withBase, type LabelShare, type OpenPart } from '../../lib/openParts';
 import { liveStoredRowsOf, liveStoredRowsOfSource, type StoredAllocation } from './allocationLedger';
+import { effectiveDocument, postedWhere } from './postedState';
 
 export type CreditKind = 'customer' | 'vendor';
 /** A transaction (or anything that reads like one). */
 type Reads = { get: (q: never) => Promise<{ docs: Array<{ id: string; data: () => DocumentData | undefined }> }> };
+
+/** Live or draft entries matching one metadata link (or the posted rows in a sandbox, per the waiting-draft rule). */
+async function relatedTransactions(db: Firestore, t: unknown, workspaceId: string, field: string, value: string, posted: boolean): Promise<LedgerEntry[]> {
+  if (posted && db.sandboxId) {
+    return (await postedWhere(db, t, 'transactions', workspaceId, field, value)).map(({ id, data }) => ({ ...data, id }) as LedgerEntry);
+  }
+  const snap = await (t as Reads).get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(field, '==', value) as never);
+  return snap.docs.map(e => ({ ...(e.data() || {}), id: e.id }) as LedgerEntry);
+}
 
 export interface OpenAmounts {
   parts: OpenPart[];
@@ -139,10 +149,10 @@ const OWN_ENTRIES = { invoice: ['invoice-accrual', 'invoice-deposit', 'invoice-p
 
 /** What an invoice (bill) still has open. Read inside the caller's transaction, before any write. */
 export async function documentOpen(db: Firestore, t: unknown, d: DocumentToSettle): Promise<OpenAmounts> {
-  const doc = d.document;
+  const settled = await effectiveDocument(db, t, d.workspaceId, d.type === 'invoice' ? 'invoices' : 'bills', d.id, d.document);
+  const doc = settled.doc;
   const { inBooks, same } = converter(doc, d.books);
-  const query = db.collection('transactions').where('workspaceId', '==', d.workspaceId).where(`metadata.${d.type}Id`, '==', d.id);
-  const live = liveDocumentPostings((await (t as Reads).get(query as never)).docs.map(e => ({ ...(e.data() || {}), id: e.id }) as LedgerEntry), e => !isManualJournal(e));
+  const live = liveDocumentPostings(await relatedTransactions(db, t, d.workspaceId, `metadata.${d.type}Id`, d.id, settled.posted), e => !isManualJournal(e));
   const own = live.filter(e => OWN_ENTRIES[d.type].includes(String(e.metadata?.type)));
   const control = postedControl(live, d.chart, doc);
 
@@ -151,7 +161,7 @@ export async function documentOpen(db: Firestore, t: unknown, d: DocumentToSettl
   const retained = d.type === 'invoice' ? Math.min(amount, Math.max(0, Number(doc.retainageCents) || 0)) : 0;
   const retainageAccount = retained > 0 ? findRetainageReceivable(d.chart, d.mappings) : undefined;
   const rows = d.ledgerReady && paid > 0
-    ? (await liveStoredRowsOf(db, t as never, d.workspaceId, d.id)).filter(r => r.data.documentType === d.type && r.data.kind !== 'deposit' && r.data.kind !== 'manual')
+    ? (await liveStoredRowsOf(db, t as never, d.workspaceId, d.id, settled.posted)).filter(r => r.data.documentType === d.type && r.data.kind !== 'deposit' && r.data.kind !== 'manual')
       .sort((a, b) => String(a.data.createdAt || '').localeCompare(String(b.data.createdAt || '')) || a.id.localeCompare(b.id))
     : [];
   // what no row knows was typed on the document itself (or settled before there were rows)
@@ -171,25 +181,24 @@ export async function documentOpen(db: Firestore, t: unknown, d: DocumentToSettl
   for (const row of rows) {
     const taken = recordedParts(row.data.clearedLabels);
     parts = taken ? takeRecorded(parts, taken)
-      : takeParts(parts, Math.min(Number(row.data.amountCents) || 0, centsOf(parts)), Number(row.data.baseClearedCents) || 0, await labelsBefore(db, t, d, row)).left;
+      : takeParts(parts, Math.min(Number(row.data.amountCents) || 0, centsOf(parts)), Number(row.data.baseClearedCents) || 0, await labelsBefore(db, t, d, row, settled.posted)).left;
   }
-  return { parts: provenOr(parts, calculateAmountDue(doc), inBooks, same, rows.length, estimate), ...(control ? { accountId: control.id } : {}), inBooks };
+  return { parts: provenOr(parts, openAmountCents(doc), inBooks, same, rows.length, estimate), ...(control ? { accountId: control.id } : {}), inBooks };
 }
 
 /** The labels a row from before 24 Dec 2026 took: the ones it names, a credit's own, else the document's lines. */
-async function labelsBefore(db: Firestore, t: unknown, d: DocumentToSettle, row: StoredAllocation): Promise<LabelShare[]> {
+async function labelsBefore(db: Firestore, t: unknown, d: DocumentToSettle, row: StoredAllocation, posted: boolean): Promise<LabelShare[]> {
   if (Array.isArray(row.data.clearedLabels)) return row.data.clearedLabels as LabelShare[];
   if (row.data.kind !== 'credit') return documentLabelWeights(d.document, d.type, Number(row.data.amountCents) || 0);
   const kind: CreditKind = d.type === 'invoice' ? 'customer' : 'vendor';
-  const issued = await liveIssuance(db, t as Reads, kind, d.workspaceId, String(row.data.sourceId));
+  const issued = await liveIssuance(db, t as Reads, kind, d.workspaceId, String(row.data.sourceId), posted);
   return heldByLabel(issued, postedControl(issued, d.chart)?.id, kind === 'customer' ? -1 : 1, d.books).map(p => ({ cents: p.base, ...(p.dimensions ? { dimensions: p.dimensions } : {}) }));
 }
 
 /** The credit's own issuance entries in force (not reversed, in the books). */
-export async function liveIssuance(db: Firestore, t: Reads, kind: CreditKind, workspaceId: string, creditId: string): Promise<LedgerEntry[]> {
+export async function liveIssuance(db: Firestore, t: Reads, kind: CreditKind, workspaceId: string, creditId: string, posted = false): Promise<LedgerEntry[]> {
   const key = kind === 'customer' ? 'creditNoteId' : 'vendorCreditId';
-  const entries = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, '==', creditId) as never)).docs
-    .map(d => ({ ...(d.data() || {}), id: d.id }) as LedgerEntry);
+  const entries = await relatedTransactions(db, t, workspaceId, `metadata.${key}`, creditId, posted);
   const reversed = new Set(entries.map(e => e.metadata?.reversesTxId || e.metadata?.reversedTransactionId).filter(Boolean).map(String));
   // only the credit's own issuance counts (a returned-goods stock entry carries the same id), and only if it is in the books
   const issuance = kind === 'customer' ? 'credit-note-issuance' : 'vendor-credit-issuance';
@@ -202,25 +211,26 @@ export const remainingOf = (credit: DocumentData): number =>
 
 /** What a credit note (vendor credit) still has open: what it was issued with, less its uses and what was paid back. */
 export async function creditOpen(db: Firestore, t: unknown, c: { workspaceId: string; kind: CreditKind; id: string; credit: DocumentData; books: string; chart: ChartAccount[] }): Promise<OpenAmounts> {
-  const currency = String(c.credit.currency || c.books);
-  const { inBooks, same } = converter(c.credit, c.books);
-  const issued = await liveIssuance(db, t as Reads, c.kind, c.workspaceId, c.id);
+  const settled = await effectiveDocument(db, t, c.workspaceId, c.kind === 'customer' ? 'creditNotes' : 'vendorCredits', c.id, c.credit);
+  const credit = settled.doc;
+  const currency = String(credit.currency || c.books);
+  const { inBooks, same } = converter(credit, c.books);
+  const issued = await liveIssuance(db, t as Reads, c.kind, c.workspaceId, c.id, settled.posted);
   const control = postedControl(issued, c.chart);
   const sign = c.kind === 'customer' ? -1 : 1;
-  const amount = Number(c.credit.amountCents) || 0;
+  const amount = Number(credit.amountCents) || 0;
   let parts = inDocumentCents(heldByLabel(issued, control?.id, sign, c.books), amount);
-  const refunds = liveDocumentPostings((await (t as Reads).get(db.collection('transactions').where('workspaceId', '==', c.workspaceId).where('metadata.refundOfCreditId', '==', c.id) as never)).docs
-    .map(e => ({ ...(e.data() || {}), id: e.id }) as LedgerEntry), e => !e.reversalEventId && !isManualJournal(e));
+  const refunds = liveDocumentPostings(await relatedTransactions(db, t, c.workspaceId, 'metadata.refundOfCreditId', c.id, settled.posted), e => !e.reversalEventId && !isManualJournal(e));
   for (const entry of refunds) {
     const lines = heldByLabel([entry], control?.id, sign === 1 ? -1 : 1, c.books).filter(p => p.base !== 0);
     // only a refund the credit knows of says part by part what it took, and only while its lines say the same: their labels
     // may be corrected in the journal
-    const kept = Array.isArray(c.credit.refundTransactionIds) && c.credit.refundTransactionIds.includes(entry.id) ? recordedParts(entry.metadata?.clearedParts) : undefined;
+    const kept = Array.isArray(credit.refundTransactionIds) && credit.refundTransactionIds.includes(entry.id) ? recordedParts(entry.metadata?.clearedParts) : undefined;
     const taken = kept && sameByLabel(kept, lines) ? kept : undefined;
     const cents = Number(entry.metadata?.documentAmountCents) || (String(entry.currency || c.books) === currency ? Math.abs((entry.lines || []).filter(l => l.accountId === control?.id).reduce((sum, l) => sum + l.amountCents, 0)) : 0);
     parts = takeRecorded(parts, taken ?? inDocumentCents(lines, cents));
   }
-  const rows = await liveStoredRowsOfSource(db, t as never, c.workspaceId, c.kind === 'customer' ? 'creditNote' : 'vendorCredit', c.id);
+  const rows = await liveStoredRowsOfSource(db, t as never, c.workspaceId, c.kind === 'customer' ? 'creditNote' : 'vendorCredit', c.id, settled.posted);
   for (const { data } of rows) {
     const taken = recordedParts(data.settledLabels);
     // rows from before 24 Dec 2026: one without an entry cleared the credit's own labels, the others left all of them alike
@@ -231,5 +241,5 @@ export async function creditOpen(db: Firestore, t: unknown, c: { workspaceId: st
     const held = heldByLabel(issued, control?.id, sign, c.books).filter(p => p.base !== 0);
     return held.length ? held.map(p => ({ ...p, cents: p.base })) : [{ cents: 1 }];
   };
-  return { parts: provenOr(parts, remainingOf(c.credit), inBooks, same, rows.length + refunds.length, estimate), ...(control ? { accountId: control.id } : {}), inBooks };
+  return { parts: provenOr(parts, remainingOf(credit), inBooks, same, rows.length + refunds.length, estimate), ...(control ? { accountId: control.id } : {}), inBooks };
 }

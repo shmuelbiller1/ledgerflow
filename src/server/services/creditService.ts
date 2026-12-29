@@ -4,7 +4,7 @@ import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGua
 import { ledgerCreate } from './ledgerDoor';
 import { bookCurrencyOf } from './balanceSnapshots';
 import type { DocumentData, DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
-import { calculateAmountDue, recordsClearedBaseCents, settledStatus } from '../../lib/documentMath';
+import { openAmountCents, recordsClearedBaseCents, settledStatus } from '../../lib/documentMath';
 import { inChartOrder, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { accountInUse, BETWEEN_LABELS_KEY, DEFAULT_ACCOUNT_SLOTS } from '../../lib/accountDefaults';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -15,6 +15,7 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { formatTzDate } from '../../lib/calendarDate';
 import { accountToClear, addedUp, linesOfParts, payeeLabels, paymentFxAccount, type ClearedPart } from './paymentOffsetLines';
 import { creditOpen, documentOpen, liveIssuance, remainingOf, takeFrom, type CreditKind, type OpenAmounts } from './openAmounts';
+import { effectiveDocument } from './postedState';
 import { amountMoved, baseOf, mergedParts, partsToKeep, takeParts, withBase, withTotal, type OpenPart } from '../../lib/openParts';
 import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { createHash } from 'crypto';
@@ -75,15 +76,15 @@ type EntryReads = { get: (q: never) => Promise<{ docs: Array<{ id: string; data:
  */
 async function postedCreditProblem(
   db: Firestore, t: EntryReads,
-  kind: CreditKind, workspaceId: string, creditId: string, credit: DocumentData, baseCurrency: string,
+  kind: CreditKind, workspaceId: string, creditId: string, credit: DocumentData, baseCurrency: string, posted = false,
 ): Promise<string | null> {
-  const live = await liveIssuance(db, t, kind, workspaceId, creditId);
+  const live = await liveIssuance(db, t, kind, workspaceId, creditId, posted);
   const label = SIDES[kind].label;
   if (!live.length) return `${label} ${credit.number || creditId} has no entry in the books, so it can't be used. Issue it first.`;
-  const posted = live.reduce((sum, e) => sum + amountMoved(e as Parameters<typeof amountMoved>[0]), 0);
+  const postedCents = live.reduce((sum, e) => sum + amountMoved(e as Parameters<typeof amountMoved>[0]), 0);
   // the credit's amount in the books' currency, converted as issuance converts it (ISO minor units: ¥ has none)
   const owed = convertMinorUnits(Number(credit.amountCents) || 0, rateOf(credit, baseCurrency), String(credit.currency || baseCurrency), baseCurrency);
-  if (posted + 1 < owed || remainingOf(credit) > (Number(credit.amountCents) || 0)) {
+  if (postedCents + 1 < owed || remainingOf(credit) > (Number(credit.amountCents) || 0)) {
     return `${label} ${credit.number || creditId} is larger than its entry in the books, so it can't be used. Correct it first.`;
   }
   return null;
@@ -307,13 +308,17 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
       if (previous.requestHash !== requestHash || previous.actor !== (input.uid || null)) throw new CreditError(409, 'Idempotency key reused for a different application or actor');
       return { ...(previous.result as { creditRemainingCents: number; documentAmountDueCents: number }), replayed: true };
     }
-    const credit = creditSnap.data();
-    const document = documentSnap.data();
+    const overlayCredit = creditSnap.data();
+    const overlayDocument = documentSnap.data();
     const workspace = workspaceSnap.data() || {};
-    if (!credit || credit.workspaceId !== input.workspaceId) throw new CreditError(404, `${side.label} not found`);
-    if (!document || document.workspaceId !== input.workspaceId) throw new CreditError(404, `The ${side.documentLabel} was not found`);
+    if (!overlayCredit || overlayCredit.workspaceId !== input.workspaceId) throw new CreditError(404, `${side.label} not found`);
+    if (!overlayDocument || overlayDocument.workspaceId !== input.workspaceId) throw new CreditError(404, `The ${side.documentLabel} was not found`);
+    const creditState = await effectiveDocument(db, t, input.workspaceId, side.credits, input.creditId, overlayCredit);
+    const documentState = await effectiveDocument(db, t, input.workspaceId, side.documents, input.documentId, overlayDocument);
+    const credit = creditState.doc;
+    const document = documentState.doc;
     if (!USABLE_CREDIT.has(credit.status)) throw new CreditError(409, `${side.label} is ${credit.status}; nothing left to apply`);
-    const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, bookCurrencyOf(workspace) ?? '');
+    const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, bookCurrencyOf(workspace) ?? '', creditState.posted);
     if (unposted) throw new CreditError(409, unposted);
     if (CLOSED_DOCUMENT.has(document.status)) throw new CreditError(409, `A ${document.status} ${side.documentLabel} can't be settled`);
     // G-19 (#893): a bill over the approval limit is approved before anything settles it
@@ -327,7 +332,7 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
     if (!bookCurrency || creditCurrency !== documentCurrency) throw new CreditError(400, 'The credit and the document are in different currencies');
 
     const remaining = remainingOf(credit);
-    const due = calculateAmountDue(document);
+    const due = openAmountCents(document);
     if (due === 0) throw new CreditError(409, `The ${side.documentLabel} is already paid`);
     const [left, stillDue] = [formatCurrency(remaining, creditCurrency), formatCurrency(due, documentCurrency)];
     if (amountCents > remaining) throw new CreditError(400, `Only ${left} is left on this credit`);
@@ -405,8 +410,8 @@ export function planCreditApplications(kind: CreditKind, credits: Row[], documen
     return raw[0] === bookCurrency;
   };
   const party = SIDES[kind].party;
-  const open = documents.filter(d => !CLOSED_DOCUMENT.has(String(d.status)) && calculateAmountDue(d) > 0).sort(byOldest(d => d.dueDate || d.date));
-  const dueLeft = new Map(open.map(d => [d.id, calculateAmountDue(d)]));
+  const open = documents.filter(d => !CLOSED_DOCUMENT.has(String(d.status)) && openAmountCents(d) > 0).sort(byOldest(d => d.dueDate || d.date));
+  const dueLeft = new Map(open.map(d => [d.id, openAmountCents(d)]));
   const out: CreditApplication[] = [];
   for (const credit of credits.filter(c => USABLE_CREDIT.has(String(c.status)) && remainingOf(c) > 0).sort(byOldest(c => c.date || c.createdAt))) {
     let left = remainingOf(credit);
@@ -433,17 +438,27 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
     const workspace = await workspaceIn(db, t, input.workspaceId) || {};
     let creditQuery = db.collection(side.credits).where('workspaceId', '==', input.workspaceId);
     if (input.partyId) creditQuery = creditQuery.where(side.party, '==', input.partyId);
-    const credits: Row[] = (await t.get(creditQuery)).docs.map(d => ({ ...d.data(), id: d.id }) as Row)
-      .filter(c => USABLE_CREDIT.has(String(c.status)) && remainingOf(c) > 0);
+    const credits: Row[] = [];
+    const creditPosted = new Map<string, boolean>();
+    for (const d of (await t.get(creditQuery)).docs) {
+      const settled = await effectiveDocument(db, t, input.workspaceId, side.credits, d.id, { ...d.data(), id: d.id });
+      const credit = { ...settled.doc, id: d.id } as Row;
+      if (!USABLE_CREDIT.has(String(credit.status)) || remainingOf(credit) <= 0) continue;
+      credits.push(credit);
+      creditPosted.set(d.id, settled.posted);
+    }
     // #646: only credits with their own live entry in the books take part; the rest are left alone
     for (let i = credits.length - 1; i >= 0; i--) {
-      if (await postedCreditProblem(db, t as never, input.kind, input.workspaceId, String(credits[i].id), credits[i], bookCurrencyOf(workspace) ?? '')) credits.splice(i, 1);
+      if (await postedCreditProblem(db, t as never, input.kind, input.workspaceId, String(credits[i].id), credits[i], bookCurrencyOf(workspace) ?? '', creditPosted.get(String(credits[i].id)))) credits.splice(i, 1);
     }
     const parties = [...new Set(credits.map(c => String(c[side.party] || '')).filter(Boolean))];
     const documents: Row[] = [];
     for (const partyId of parties) {
       const snap = await t.get(db.collection(side.documents).where('workspaceId', '==', input.workspaceId).where(side.party, '==', partyId));
-      documents.push(...snap.docs.map(d => ({ ...d.data(), id: d.id }) as Row));
+      for (const d of snap.docs) {
+        const settled = await effectiveDocument(db, t, input.workspaceId, side.documents, d.id, { ...d.data(), id: d.id });
+        documents.push({ ...settled.doc, id: d.id } as Row);
+      }
     }
     // EG-2: dated today; an application dated before its credit or document is left for later (not refused:
     // the rest of the plan still applies)
@@ -463,7 +478,7 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
     const operationId = db.collection(ALLOCATION_OPERATIONS).doc().id;
     const rowArgs: CreditRowArgs[] = [];
     if (ledgerReady) {
-      const dueLeft = new Map(documents.map(d => [d.id, calculateAmountDue(d)]));
+      const dueLeft = new Map(documents.map(d => [d.id, openAmountCents(d)]));
       for (const a of applications) {
         const due = dueLeft.get(a.documentId) || 0;
         rowArgs.push({
@@ -548,13 +563,15 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
   return inOneSaving(db, outerTx, async (t) => {
     const [workspaceSnap, creditSnap, cashSnap] = await t.getAll(workspaceRef, creditRef, cashRef);
     const workspace = workspaceSnap.data();
-    const credit = creditSnap.data();
+    const overlayCredit = creditSnap.data();
     const cash = cashSnap.data() as ChartAccount | undefined;
     if (!workspace) throw new CreditError(404, 'Workspace not found');
-    if (!credit || credit.workspaceId !== input.workspaceId) throw new CreditError(404, `${side.label} not found`);
+    if (!overlayCredit || overlayCredit.workspaceId !== input.workspaceId) throw new CreditError(404, `${side.label} not found`);
     if (!cash || cash.workspaceId !== input.workspaceId || resolveAccountRole(cash) !== 'cash') {
       throw new CreditError(400, 'Choose a cash or bank account of this workspace');
     }
+    const creditState = await effectiveDocument(db, t, input.workspaceId, side.credits, input.creditId, overlayCredit);
+    const credit = creditState.doc;
     const refundDate = input.date || todayIn(workspace);
     const lock = postingLock(refundDate, workspace, input.uid, [credit, await creditedDocument(db, t, input.kind, credit)].flatMap(said => worldValuesOfEntry(said as never, workspace)));
     if (lock) throw new CreditError(400, lockMessage(refundDate, lock));
@@ -565,7 +582,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
       throw new CreditError(400, `The refund is dated ${refundDate}, before the ${side.label.toLowerCase()} was issued on ${creditDate}; date it on or after ${creditDate}`);
     }
     if (!USABLE_CREDIT.has(credit.status)) throw new CreditError(409, `${side.label} is ${credit.status}; nothing left to refund`);
-    const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, bookCurrencyOf(workspace) ?? '');
+    const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, bookCurrencyOf(workspace) ?? '', creditState.posted);
     if (unposted) throw new CreditError(409, unposted);
     const remaining = remainingOf(credit);
     const left = formatCurrency(remaining, String(credit.currency || bookCurrencyOf(workspace) || ''));

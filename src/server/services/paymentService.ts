@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { ledgerWrite } from './ledgerDoor';
 import { deriveScopedOperationKey } from '../utils/idempotency';
 import { isWithholdingAccount } from '../../areas/tax/domain/tax/withholding';
-import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
+import { openAmountCents, settledStatus } from '../../lib/documentMath';
 import { writeServerAuditLog } from './auditLogService';
 import { resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
@@ -24,6 +24,7 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
 import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAllocations, type AllocationSide } from './allocationLedger';
 import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError, PaymentRefusedError } from './paymentOffsetLines';
 import { documentOpen, settlingRate, takeFrom } from './openAmounts';
+import { effectiveDocument } from './postedState';
 import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
 import { recordsClearedBaseCents } from '../../lib/documentMath';
 
@@ -297,10 +298,11 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
         throw new PaymentRefusedError(`Document ${alloc.documentId} not found`);
       }
 
-      const docData = docSnap.data() || {};
-      if (docData.workspaceId !== workspaceId) {
+      const overlayDoc = docSnap.data() || {};
+      if (overlayDoc.workspaceId !== workspaceId) {
         throw new PaymentRefusedError(`Document ${alloc.documentId} not found`);
       }
+      const docData = (await effectiveDocument(db, tx, workspaceId, collName, alloc.documentId, overlayDoc)).doc;
 
       if (docData.status === 'void' || docData.status === 'draft' || docData.status === 'cancelled' || docData.status === 'rejected') throw new PaymentRefusedError(`Cannot record a payment against a ${docData.status} document`);
       if (!seenDocumentType) seenDocumentType = alloc.documentType;
@@ -322,7 +324,7 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
       if (!documentRate) documentRate = { recorded: (docData.metadata as { rateUsed?: Partial<RateUsed> } | undefined)?.rateUsed, date: String(docData.date || docData.issueDate || paymentDate) };
 
       const currentPaid = docData.amountPaidCents || 0;
-      const remainingBalance = calculateAmountDue(docData);
+      const remainingBalance = openAmountCents(docData);
       // EG-2: a settlement is never dated before the document it settles
       assertApplicationDate(paymentDate, undefined, docData.date || docData.issueDate, docData.number || alloc.documentId);
       allocDocs.push({ partyId: (alloc.documentType === 'invoice' ? docData.customerId : docData.vendorId) || null, dueCents: remainingBalance });

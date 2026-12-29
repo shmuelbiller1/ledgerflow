@@ -10,6 +10,7 @@ import type { OpenPart } from '../../lib/openParts';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { allocateCents } from '../../kernel/templates/TransactionTemplates';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
+import { postedWhere } from './postedState';
 
 export type AllocationKind = 'payment' | 'advance_application' | 'credit' | 'write_off' | 'deposit' | 'manual' | 'reversal';
 export type AllocationSide = 'receivable' | 'payable';
@@ -187,17 +188,27 @@ export function baseFigures(side: AllocationSide, amountCents: number, currency:
 export interface StoredAllocation { id: string; data: Record<string, unknown> }
 
 /** A document's live (not reversed, not a reversal) rows as stored, for a reversal; read before any write. */
-export async function liveStoredRowsOf(db: Firestore, tx: Reader, workspaceId: string, documentId: string): Promise<StoredAllocation[]> {
-  const query = db.collection(ALLOCATIONS).where('workspaceId', '==', workspaceId).where('documentId', '==', documentId);
-  const snap = tx ? await tx.get(query as never) : await query.get();
-  return snap.docs.map(d => ({ id: d.id, data: d.data() })).filter(r => r.data.kind !== 'reversal' && !r.data.reversedBy);
+export async function liveStoredRowsOf(db: Firestore, tx: Reader, workspaceId: string, documentId: string, posted = false): Promise<StoredAllocation[]> {
+  const rows = posted && db.sandboxId
+    ? await postedWhere(db, tx, ALLOCATIONS, workspaceId, 'documentId', documentId)
+    : await (async () => {
+      const query = db.collection(ALLOCATIONS).where('workspaceId', '==', workspaceId).where('documentId', '==', documentId);
+      const snap = tx ? await tx.get(query as never) : await query.get();
+      return snap.docs.map(d => ({ id: d.id, data: d.data() }));
+    })();
+  return rows.filter(r => r.data.kind !== 'reversal' && !r.data.reversedBy);
 }
 
 /** Every live row a source (a payment, a credit) settled, across its documents, for its void; read before any write. */
-export async function liveStoredRowsOfSource(db: Firestore, tx: Reader, workspaceId: string, sourceType: NewAllocation['sourceType'], sourceId: string): Promise<StoredAllocation[]> {
-  const query = db.collection(ALLOCATIONS).where('workspaceId', '==', workspaceId).where('sourceId', '==', sourceId);
-  const snap = tx ? await tx.get(query as never) : await query.get();
-  return snap.docs.map(d => ({ id: d.id, data: d.data() }))
+export async function liveStoredRowsOfSource(db: Firestore, tx: Reader, workspaceId: string, sourceType: NewAllocation['sourceType'], sourceId: string, posted = false): Promise<StoredAllocation[]> {
+  const rows = posted && db.sandboxId
+    ? await postedWhere(db, tx, ALLOCATIONS, workspaceId, 'sourceId', sourceId)
+    : await (async () => {
+      const query = db.collection(ALLOCATIONS).where('workspaceId', '==', workspaceId).where('sourceId', '==', sourceId);
+      const snap = tx ? await tx.get(query as never) : await query.get();
+      return snap.docs.map(d => ({ id: d.id, data: d.data() }));
+    })();
+  return rows
     .filter(r => r.data.sourceType === sourceType && r.data.kind !== 'reversal' && !r.data.reversedBy)
     .sort((a, b) => a.id.localeCompare(b.id));
 }

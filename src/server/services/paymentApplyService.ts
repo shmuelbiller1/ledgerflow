@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { ledgerCreate } from './ledgerDoor';
 import { deriveScopedOperationKey } from '../utils/idempotency';
-import { calculateAmountDue, recordsClearedBaseCents, settledStatus } from '../../lib/documentMath';
+import { openAmountCents, recordsClearedBaseCents, settledStatus } from '../../lib/documentMath';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { writeServerAuditLog } from './auditLogService';
 import type { ChartAccount, Transaction as LedgerTransaction } from '../../types';
@@ -30,6 +30,7 @@ function bookCurrency(workspace: { currency?: unknown } | undefined): string {
 import { inChartOrder } from '../../lib/accountUtils';
 import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
 import { documentOpen, takeFrom } from './openAmounts';
+import { effectiveDocument } from './postedState';
 import { accountToClear, addedUp, linesOfParts, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
 
 export { PaymentApplyError } from './paymentOffsetLines';
@@ -103,8 +104,9 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     for (const alloc of allocations) {
       if (alloc.documentType !== wanted) throw new PaymentApplyError(400, `A payment ${received ? 'received' : 'made'} is applied to ${wanted}s`);
       const ref = db.collection(received ? 'invoices' : 'bills').doc(alloc.documentId);
-      const doc = (await tx.get(ref)).data();
-      if (!doc || doc.workspaceId !== workspaceId) throw new PaymentApplyError(404, `Document ${alloc.documentId} not found`);
+      const overlay = (await tx.get(ref)).data();
+      if (!overlay || overlay.workspaceId !== workspaceId) throw new PaymentApplyError(404, `Document ${alloc.documentId} not found`);
+      const doc = (await effectiveDocument(db, tx, workspaceId, received ? 'invoices' : 'bills', alloc.documentId, overlay)).doc;
       worldSources.push(doc as Record<string, unknown>);
       if (doc.status === 'void' || doc.status === 'draft') throw new PaymentApplyError(409, `Cannot apply a payment to a ${doc.status} document`);
       if (!received && billAwaitsApproval(doc, wsData)) throw new PaymentApplyError(409, BILL_PAID_BEFORE_APPROVAL);
@@ -118,7 +120,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       }
       const docRate = String(doc.currency || baseCurrency) === baseCurrency ? 1 : (typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1);
       if (docRate !== rate) throw new PaymentApplyError(409, `${doc.number || alloc.documentId} is booked at another exchange rate (${docRate}) than the payment (${rate}); applying it at another rate is not supported yet`);
-      const due = calculateAmountDue(doc);
+      const due = openAmountCents(doc);
       allocDocs.push({ partyId: (received ? doc.customerId : doc.vendorId) || null, dueCents: due });
       if (alloc.amountCents > due) throw new PaymentApplyError(409, `${doc.number || alloc.documentId} has only ${formatCurrency(due, paymentCurrency)} left to pay`);
       const paid = (Number(doc.amountPaidCents) || 0) + alloc.amountCents;
