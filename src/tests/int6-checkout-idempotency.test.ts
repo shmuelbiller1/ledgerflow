@@ -68,7 +68,7 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     await db.collection('workspaces').doc(ws).set({ uid: OWNER, name: 'Pay links', currency: 'USD', members: [OWNER] });
     const now = new Date().toISOString();
     await db.collection('integrationConnections').doc(`${ws}_stripe`).set({ id: `${ws}_stripe`, workspaceId: ws, provider: 'stripe', displayName: 'Stripe', externalAccountId: 'acct_test_business', status: 'connected',
-      scopes: [], credentialsEncrypted: null, credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null, metadata: { chargesEnabled: true, feesPayer: 'account' }, createdBy: OWNER, createdAt: now, updatedAt: now });
+      scopes: [], credentialsEncrypted: null, credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null, metadata: { chargesEnabled: true, feesPayer: 'account', usBankAccountAchPayments: 'active' }, createdBy: OWNER, createdAt: now, updatedAt: now });
     await db.collection('invoices').doc(invoiceId).set({
       workspaceId: ws, uid: OWNER, number: 'INV-7', customerName: 'Tenant', status: 'sent', currency: 'USD', paymentToken: token,
       amountCents: 100_000, amountPaidCents: 0, date: '2026-10-01', dueDate: '2026-10-31',
@@ -128,6 +128,34 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     assert.notEqual(calls[0].key, calls[1].key);
     assert.equal((await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'other' })).status, 400);
     assert.equal(calls.length, 2);
+  });
+
+  test('the ACH option is hidden and refused in plain words until the connected account capability is active; card still works', async () => {
+    calls.length = 0;
+    const connRef = db.collection('integrationConnections').doc(`${ws}_stripe`);
+    const original = (await connRef.get()).data()!;
+    try {
+      await connRef.set({ ...original, metadata: { ...original.metadata, usBankAccountAchPayments: 'pending' } });
+      const hidden = await fetch(`${base}/api/v1/invoices/public/${token}`).then(r => r.json()) as { invoice: { payOnline: boolean; bankPayOnline?: boolean } };
+      assert.equal(hidden.invoice.payOnline, true, 'card payments stay offered');
+      assert.equal(hidden.invoice.bankPayOnline, false, 'bank transfer is hidden until active');
+      const refused = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'us_bank_account' });
+      assert.equal(refused.status, 409);
+      assert.equal(refused.body.code, 'US_BANK_PAYMENTS_NOT_AVAILABLE');
+      assert.match(refused.body.error, /cannot take US bank transfer payments yet/);
+      assert.equal(calls.length, 0, 'Stripe is not asked to open an invalid bank session');
+      const card = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'card' });
+      assert.equal(card.status, 200, JSON.stringify(card.body));
+      assert.equal(calls.length, 1);
+      await connRef.set({ ...original, metadata: { ...original.metadata, usBankAccountAchPayments: 'active' } });
+      const offered = await fetch(`${base}/api/v1/invoices/public/${token}`).then(r => r.json()) as { invoice: { payOnline: boolean; bankPayOnline?: boolean } };
+      assert.equal(offered.invoice.bankPayOnline, true);
+      const bank = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'us_bank_account' });
+      assert.equal(bank.status, 200, JSON.stringify(bank.body));
+      assert.deepEqual(calls.at(-1)?.params.payment_method_types, ['us_bank_account']);
+    } finally {
+      await connRef.set(original);
+    }
   });
 
   test('a JPY invoice refuses US bank transfer before Stripe and still permits a card session', async () => {

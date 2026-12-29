@@ -188,6 +188,49 @@ export function buildBalanceTransactionItem(
 }
 
 /** A saved balance-transaction payload as the row it came from, in the books' units, or null when it is not one. */
+export function buildPayoutSyncItem(opts: {
+  workspaceId: string;
+  payoutId: string;
+  amountCents: number;
+  currency: string;
+  dateIso: string;
+  description: string;
+  clearingAccountId: string;
+  payoutBankAccountId: string;
+}): ExternalSyncItem {
+  const { workspaceId, payoutId, amountCents, currency, dateIso, description, clearingAccountId, payoutBankAccountId } = opts;
+  return {
+    entityType: 'transaction',
+    externalId: payoutId,
+    externalVersion: 'paid',
+    commandName: 'journal.create',
+    input: {
+      transaction: {
+        workspaceId,
+        date: dateIso,
+        description,
+        currency,
+        totalAmountCents: amountCents,
+        status: 'completed',
+        type: 'actual',
+        lines: [
+          { accountId: payoutBankAccountId, amountCents, description },
+          { accountId: clearingAccountId, amountCents: -amountCents, description },
+        ],
+      },
+    },
+    diagnosticPayload: {
+      kind: 'stripe_payout',
+      payoutId,
+      amountCents,
+      amount: amountCents,
+      currency,
+      date: dateIso,
+      description,
+    },
+  };
+}
+
 export function balanceRowFromSaved(saved: Record<string, unknown>, externalId: string): StripeBalanceRow | null {
   const int = (v: unknown) => (typeof v === 'number' && Number.isSafeInteger(v) ? v : null);
   const amount = int(saved.amount);

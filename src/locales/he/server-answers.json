@@ -1088,6 +1088,7 @@
   "publicInvoiceRoutes.businessFinishedSettingUpBooksSo": "העסק הזה לא סיים להגדיר את הספרים שלו, ולכן עדיין אי אפשר לשלם באינטרנט. יש לפנות אליו כדי לשלם את החשבונית",
   "publicInvoiceRoutes.amountPaidOnlineContactBusinessPay": "אי אפשר לשלם את הסכום הזה באינטרנט ב-{invoiceCurrency}. יש לפנות לעסק כדי לשלם את החשבונית",
   "publicInvoiceRoutes.usBankTransferAvailableUsdInvoices": "העברה בנקאית בארה״ב זמינה רק לחשבוניות בדולרים",
+  "publicInvoiceRoutes.businessCannotTakeUsBankTransferPaymentsYet": "העסק הזה עדיין לא יכול לקבל העברות בנקאיות בארה״ב. יש לשלם בכרטיס או לפנות אליו",
   "publicInvoiceRoutes.paymentAlreadyBeingOpenedWaitMoment": "התשלום הזה כבר נפתח. יש להמתין רגע ולנסות שוב",
   "publicInvoiceRoutes.failedCreatePaymentSession": "לא ניתן היה לפתוח את התשלום",
   "receiptFollowUpRoutes.receiptFollowUpCouldLoaded": "לא ניתן היה לטעון את המעקב אחרי הקבלות",

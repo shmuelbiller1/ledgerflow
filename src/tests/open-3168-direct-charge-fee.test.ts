@@ -6,11 +6,11 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { integrationStripeConnectStartCommand } from '../server/commands/integrations';
-import { createStripeConnectSyncAdapter, createStripeConnectWebhookProcessor, registerStripeConnectWebhookProcessor, setStripeConnectClientForTests, type StripeConnectClientLike } from '../server/integrations/stripeConnectService';
+import { createStripeConnectSyncAdapter, createStripeConnectWebhookProcessor, refreshStripeConnectStatus, registerStripeConnectWebhookProcessor, setStripeConnectClientForTests, startStripeConnectOnboarding, type StripeConnectClientLike } from '../server/integrations/stripeConnectService';
 import { handleInboundProviderWebhook, signInboundWebhookPayload } from '../server/integrations/inboundWebhookGateway';
 import { registerIntegrationSyncAdapter, runIntegrationConnectionSync } from '../server/integrations/syncEngine';
 import { clearingAccountId } from '../server/services/onlinePaymentService';
-import { connectedPaymentAccount } from '../server/services/onlinePaymentAccount';
+import { connectedPaymentAccount, connectedPaymentRails } from '../server/services/onlinePaymentAccount';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { fakeRequest, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 import { live, registerStripeTestCleanup, StripeTestDb, type Row } from './helpers/stripeConnectTestUtils';
@@ -55,8 +55,8 @@ const directRows: Row[] = [
   { id: 'txn_app_fee', amount: -150, fee: 0, net: -150, currency: 'usd', created: 1764400001, type: 'application_fee', status: 'available', description: 'Application fee', source: null },
 ];
 
-function fakeStripe(rows: Row[], created: Array<Record<string, unknown>> = []): StripeConnectClientLike {
-  const account = { id: 'acct_direct', charges_enabled: true, payouts_enabled: true, details_submitted: true, default_currency: 'usd', business_profile: { name: 'Harbor Supply' }, controller: { fees: { payer: 'account' } } };
+function fakeStripe(rows: Row[], created: Array<Record<string, unknown>> = [], accountOverrides: Record<string, unknown> = {}): StripeConnectClientLike {
+  const account = { id: 'acct_direct', charges_enabled: true, payouts_enabled: true, details_submitted: true, default_currency: 'usd', business_profile: { name: 'Harbor Supply' }, controller: { fees: { payer: 'account' } }, ...accountOverrides };
   return {
     accounts: {
       async create(params) { created.push(params as unknown as Record<string, unknown>); return account; },
@@ -68,11 +68,11 @@ function fakeStripe(rows: Row[], created: Array<Record<string, unknown>> = []): 
   };
 }
 
-async function connect(db: StripeTestDb, rows: Row[], created: Array<Record<string, unknown>> = []) {
+async function connect(db: StripeTestDb, rows: Row[], created: Array<Record<string, unknown>> = [], accountOverrides: Record<string, unknown> = {}) {
   seedWorkspace(db, workspaceId, { twoStepVerified: true, currency: 'USD' });
   const account = (id: string, name: string, type: string, extra = {}) => db.collection('chartAccounts').doc(id).set({ workspaceId, name, type, code: id, ...extra });
   await account('rev', 'Sales', 'income'); await account('fees', 'Bank fees', 'expense'); await account('bank', 'Checking', 'asset', { role: 'cash' }); await account('receivable', 'Accounts Receivable', 'asset', { category: 'Receivables' });
-  setStripeConnectClientForTests(fakeStripe(rows, created));
+  setStripeConnectClientForTests(fakeStripe(rows, created, accountOverrides));
   const input = { returnUrl: 'https://app.example/?stripe=return', refreshUrl: 'https://app.example/?stripe=refresh', country: 'US', payoutBankAccountId: 'bank', feeAccountId: 'fees', revenueAccountId: 'rev' };
   const person = { ...owner, twoFactorVerified: true, amr: [{ method: 'pwd' }, { method: 'totp' }] };
   const answer = await runRegisteredCommand(fakeRequest(person as never, input), { definition: integrationStripeConnectStartCommand, workspaceId, input }, runnerDependencies(db));
@@ -95,12 +95,66 @@ describe('CR-D1: invoice payments use direct charges and book Stripe\'s real fee
     assert.equal((connection.metadata as Record<string, unknown>).feesPayer, 'account');
     assert.deepEqual((created[0].controller as { fees: unknown }).fees, { payer: 'account' }, 'legacy type: express would make the platform pay');
     assert.equal(created[0].type, undefined);
+    assert.deepEqual(created[0].capabilities, { card_payments: { requested: true }, transfers: { requested: true }, us_bank_account_ach_payments: { requested: true } }, 'ACH capability is requested for a US connected account');
     process.env.STRIPE_SECRET_KEY = 'sk_test_x';
     assert.equal(await connectedPaymentAccount(live(db), workspaceId), 'acct_direct');
+    assert.deepEqual(await connectedPaymentRails(live(db), workspaceId), { accountId: 'acct_direct', bankTransfer: false }, 'bank is not offered until Stripe says the capability is active');
     const ref = db.collection('integrationConnections').doc(connection.id);
     const saved = (await ref.get()).data()!;
     await ref.set({ ...saved, metadata: { ...(saved.metadata as object), feesPayer: 'application_express' } });
     assert.equal(await connectedPaymentAccount(live(db), workspaceId), null, 'a legacy account where the platform pays Stripe fees is not used');
+  });
+
+  test('ACH capability is requested only for US accounts, and a refusal still lets card onboarding finish', async () => {
+    const baseAccount = { id: 'acct_ach', charges_enabled: true, payouts_enabled: true, details_submitted: true, default_currency: 'usd', business_profile: { name: 'Harbor Supply' }, controller: { fees: { payer: 'account' } } };
+    const usCalls: Array<Record<string, unknown>> = [];
+    const usDb = new StripeTestDb();
+    seedWorkspace(usDb, workspaceId, { twoStepVerified: true, currency: 'USD' });
+    const usFake: StripeConnectClientLike = {
+      accounts: {
+        async create(params) {
+          usCalls.push(params as unknown as Record<string, unknown>);
+          if ('us_bank_account_ach_payments' in (params.capabilities as Record<string, unknown>)) {
+            throw Object.assign(new Error('The capability us_bank_account_ach_payments is not available for this account'), { statusCode: 400 });
+          }
+          return baseAccount;
+        },
+        async retrieve() { return { ...baseAccount, requirements: { disabled_reason: null } }; },
+      },
+      accountLinks: { async create() { return { url: 'https://connect.stripe.com/setup/s/acct_ach/test', expires_at: 1800000000 }; } },
+    };
+    const usStarted = await startStripeConnectOnboarding(live(usDb), { workspaceId, actorUid: owner.uid, returnUrl: 'https://app.example/a', refreshUrl: 'https://app.example/b', country: 'US' }, { stripe: usFake });
+    assert.equal(usStarted.connection.externalAccountId, 'acct_ach');
+    assert.equal(usCalls.length, 2, 'Stripe refused the ACH capability, so card onboarding is tried without it');
+    assert.deepEqual(usCalls[0].capabilities, { card_payments: { requested: true }, transfers: { requested: true }, us_bank_account_ach_payments: { requested: true } });
+    assert.deepEqual(usCalls[1].capabilities, { card_payments: { requested: true }, transfers: { requested: true } });
+
+    const caCalls: Array<Record<string, unknown>> = [];
+    const caDb = new StripeTestDb();
+    seedWorkspace(caDb, workspaceId, { twoStepVerified: true, currency: 'USD' });
+    const caFake: StripeConnectClientLike = {
+      accounts: {
+        async create(params) { caCalls.push(params as unknown as Record<string, unknown>); return { ...baseAccount, id: 'acct_ca', country: 'CA' }; },
+        async retrieve() { return { ...baseAccount, id: 'acct_ca', country: 'CA', requirements: { disabled_reason: null } }; },
+      },
+      accountLinks: { async create() { return { url: 'https://connect.stripe.com/setup/s/acct_ca/test', expires_at: 1800000000 }; } },
+    };
+    const caStarted = await startStripeConnectOnboarding(live(caDb), { workspaceId, actorUid: owner.uid, returnUrl: 'https://app.example/a', refreshUrl: 'https://app.example/b', country: 'CA' }, { stripe: caFake });
+    assert.equal(caStarted.connection.externalAccountId, 'acct_ca');
+    assert.deepEqual(caCalls[0].capabilities, { card_payments: { requested: true }, transfers: { requested: true } }, 'a non-US account is not asked for US bank ACH');
+  });
+
+  test('the bank rail is offered only after the connected account ACH capability is active', async () => {
+    const db = new StripeTestDb();
+    const connection = await connect(db, [], [], { capabilities: { us_bank_account_ach_payments: 'pending' } });
+    assert.equal((connection.metadata as Record<string, unknown>).usBankAccountAchPayments, 'pending');
+    process.env.STRIPE_SECRET_KEY = 'sk_test_x';
+    assert.deepEqual(await connectedPaymentRails(live(db), workspaceId), { accountId: 'acct_direct', bankTransfer: false });
+    setStripeConnectClientForTests(fakeStripe([], [], { capabilities: { us_bank_account_ach_payments: 'active' } }));
+    await refreshStripeConnectStatus(live(db), { workspaceId, connectionId: connection.id, actorUid: owner.uid });
+    const metadata = (await db.collection('integrationConnections').doc(connection.id).get()).data()!.metadata as Record<string, unknown>;
+    assert.equal(metadata.usBankAccountAchPayments, 'active');
+    assert.deepEqual(await connectedPaymentRails(live(db), workspaceId), { accountId: 'acct_direct', bankTransfer: true });
   });
 
   test('a direct charge invoice payment books Stripe\'s 3.20 fee and the 1.50 platform fee once, not the sale again', async () => {
@@ -195,6 +249,34 @@ describe('CR-D1: invoice payments use direct charges and book Stripe\'s real fee
 
   test('a payment_refund of a direct bank payment is held as an invoice refund, not booked as an ordinary refund', async () => {
     await heldInvoiceRefund('payment_refund', 'pyr_bank', 'py_bank_direct');
+  });
+
+  test('a payment_refund of a direct bank payment is held as an invoice refund, not booked as an ordinary refund', async () => {
+    const db = new StripeTestDb();
+    const refundRows: Row[] = [{
+      id: 'txn_bank_refund', amount: -10_000, fee: 0, net: -10_000, currency: 'usd', created: 1764400001, type: 'payment_refund', status: 'available', description: 'Refund INV-B',
+      source: { id: 'pyr_bank', charge: 'py_bank_direct' },
+    }];
+    const connection = await connect(db, refundRows);
+    await paid(db);
+    setStripeConnectClientForTests({ ...fakeStripe(refundRows), charges: { async retrieve(id, _params, options) {
+      assert.equal(options?.stripeAccount, 'acct_direct');
+      return id === 'py_bank_direct' ? { id, payment_intent: 'pi_direct', metadata: { invoiceId: 'inv_direct', workspaceId }, source_transfer: null } : { id, source_transfer: null };
+    } } });
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
+    try {
+      const result = await runIntegrationConnectionSync(live(db), { workspaceId, connectionId: connection.id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      assert.equal(result.kind, 'completed', JSON.stringify(result));
+    } finally { unregister(); }
+    const booked = (await db.collection('transactions').where('workspaceId', '==', workspaceId).get()).docs
+      .filter(d => ((d.data() as { metadata?: unknown }).metadata as { type?: string } | undefined)?.type !== 'payment-posting');
+    assert.deepEqual(booked, [], 'the refund is not booked as an ordinary revenue reduction');
+    const waiting = (await db.collection('syncExceptions').where('workspaceId', '==', workspaceId).get()).docs.map(d => d.data() as { status: string; message: string; sanitizedPayload?: Record<string, unknown> });
+    const open = waiting.filter(e => e.status === 'open');
+    assert.equal(open.length, 1, JSON.stringify(open));
+    assert.match(open[0].message, /gives back money from an invoice that was paid online/);
+    assert.equal(open[0].sanitizedPayload?.transferRefund, true);
+    assert.equal(open[0].sanitizedPayload?.paymentIntentId, 'pi_direct');
   });
 
   test('when Stripe refuses to return a charge (400, 403, 404), the row waits for a person and is not booked as a sale', async () => {
