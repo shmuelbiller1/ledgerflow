@@ -18,7 +18,7 @@ fix what is real, answer what is not, bring in `main` only for a conflict.
 **AI #3, in this order**
 1. Finish what is open: #2068, #2071, then #2074, #2075, #2076, #2077, #2082, one or two at a time. #2075 takes a new migration timestamp (#1965 had `20261229010000` first).
 2. MENU-B, the side menu ([`AI-3.md`](docs/coordination/AI-3.md), with the drawing). Then its second part: clickable things that look like plain words.
-3. FILTERS (`AI-3.md`): the design note first. While it waits for the owner's yes, go on.
+3. CONNECTED-APPS, then DASHBOARD (`AI-3.md`, with the drawings; approved by the owner). Then FILTERS: the design note first. While it waits for the owner's yes, go on.
 4. The P0 lines OPEN-002 to OPEN-008 of [`docs/OPEN.md`](docs/OPEN.md) (estimates in Sales, buttons, editable fields, feedback picker): check each in today's screens; tick what is done, fix what is not.
 5. #1952: Hebrew wording. Join `main`, repair what the review named, or say what you drop.
 6. The open lines of [#1620](https://github.com/shmuelbiller1/ledgerflow/issues/1620), oldest first, several in one pull request.

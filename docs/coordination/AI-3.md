@@ -16,6 +16,14 @@ Never how money is calculated: report that under Messages for AI #4.
   - Closed (narrow) menu: all icons centred in one straight line (today the "all tools" icon sits to the left).
   - Keep keyboard use, reordering, permissions and module gates, Hebrew (right to left) and the phone sheet working.
   - **After it merges, a second PR:** the same problem elsewhere — things that can be clicked but look like plain words. List the places in the PR body first.
+- [ ] **CONNECTED-APPS — the screen for outside assistants (owner approved, 29 Dec). After MENU-B.** Drawings: [`connected-apps-list.png`](../design/connected-apps-list.png) (use only its top part, the short list) and [`connected-apps-manage.png`](../design/connected-apps-manage.png). One PR with screenshots.
+  - One short line per app: what it may do, last used, **Manage**. Manage opens: Read only / Prepare, I approve / Do it without asking. The person types the amounts and ticks each kind; nothing they can change today is lost; the rest sits in sections that open.
+  - New abilities are offered once for all apps ("Allow for all apps"), and the line says it gives them to every connected app; one app can still be chosen alone.
+  - No permission gets wider than what the person picks, the things that always ask stay, and server checks are unchanged. Hide the "Add address" box that is not available yet.
+- [ ] **DASHBOARD — calmer first page (owner approved, 29 Dec). After CONNECTED-APPS.** Drawing: [`dashboard-idea.png`](../design/dashboard-idea.png). One PR with screenshots.
+  - Dates at the top; four figures that open their reports, bank accounts under Cash; "Needs you" (one list from the two of today, setup steps in it); latest entries; the rest under **More**; "Choose what shows here" and Refresh stay. Nothing a person can see today is removed, and saved layouts keep working.
+  - The saved-views row leaves the dashboard: it filters the entries list only. It stays on the entries page. What's new moves to the bell.
+  - Figures are computed as today; this item changes the layout only. FILTERS builds on it.
 - [ ] **FILTERS — the person chooses what the big numbers show, and Flo can change it (owner, 29 Dec). After MENU-B.** First a short design note (`docs/design/`) for AI #1 and the owner; build after the yes.
   - Today a saved view filters only the list of entries. Pressing one on the dashboard changes no number there.
   - The person sets the dashboard's filter (dates, a saved view, labels, accounts) on a settings page of its own; the big numbers and charts then follow it.
