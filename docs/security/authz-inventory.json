@@ -10306,7 +10306,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_setupplan",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "85d584c1e76f0f40a89651468577fb561253ec670b90991dc15272dd06856d85",
+      "fingerprint": "741cf7a41a2f0a0e6f00d81d16b0a6e1527f20abedeef9f1841443bd1e13b7ec",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.setupplan",

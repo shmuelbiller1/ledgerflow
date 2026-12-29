@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PageHeader } from './ui/PageHeader';
 import NeedsAttentionCard from './dashboard/NeedsAttentionCard';
 import BooksSafeCard from './dashboard/BooksSafeCard';
@@ -71,10 +71,21 @@ export default function Dashboard() {
   const [checklistVisible, setChecklistVisible] = useState(true);
   const setupStarted = Boolean(currentWorkspaceId && setupStartedFor === currentWorkspaceId);
   const setupClosed = Boolean(currentWorkspaceId && setupClosedFor === currentWorkspaceId);
-  const [setupReview, setSetupReview] = useState<string | null>(() => {
+  const [setupReview, setSetupReview] = useState<{ id: string; workspaceId: string | null } | null>(() => {
     if (typeof window === 'undefined') return null;
-    return new URLSearchParams(window.location.search).get('setupReview')?.trim() || null;
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('setupReview')?.trim();
+    return id ? { id, workspaceId: params.get('workspaceId')?.trim() || null } : null;
   });
+  const reviewWorkspaceId = setupReview?.workspaceId ?? null;
+  const reviewWorkspace = reviewWorkspaceId ? workspaces.find(w => w.id === reviewWorkspaceId) : undefined;
+  const reviewUnavailable = Boolean(reviewWorkspaceId && !reviewWorkspace);
+  const reviewSwitching = Boolean(reviewWorkspaceId && reviewWorkspace && currentWorkspaceId !== reviewWorkspaceId);
+  useEffect(() => {
+    if (reviewWorkspaceId && reviewWorkspace && currentWorkspaceId !== reviewWorkspaceId) {
+      useAuthStore.getState().setCurrentWorkspaceId(reviewWorkspaceId);
+    }
+  }, [reviewWorkspaceId, reviewWorkspace, currentWorkspaceId]);
   const closeSetup = () => {
     setSetupReview(null);
     setSetupClosedFor(currentWorkspaceId);
@@ -82,6 +93,7 @@ export default function Dashboard() {
       const url = new URL(window.location.href);
       if (url.searchParams.has('setupReview')) {
         url.searchParams.delete('setupReview');
+        url.searchParams.delete('workspaceId');
         window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
       }
     }
@@ -103,6 +115,12 @@ export default function Dashboard() {
       : <LoadingState what={dashText('dashboard.whatBooks', 'your books')} rows={12} />;
   }
 
+  if (reviewUnavailable && !setupClosed) {
+    return <SetupWizard key={`${currentWorkspaceId}:review-unavailable`} reviewOnly reviewUnavailable onStarted={() => {}} onDone={closeSetup} />;
+  }
+  if (reviewSwitching && !setupClosed) {
+    return <LoadingState what={dashText('dashboard.whatBooks', 'your books')} rows={12} />;
+  }
   if ((setupReview || needsSetup || setupStarted) && !setupClosed) {
     return <SetupWizard key={currentWorkspaceId} reviewOnly={Boolean(setupReview)} onStarted={() => setSetupStartedFor(currentWorkspaceId)} onDone={closeSetup} />;
   }

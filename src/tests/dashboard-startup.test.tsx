@@ -150,3 +150,55 @@ test('back from a setupReview link returns to the dashboard without approving', 
   assert.equal(screen.queryByRole('heading', { name: 'Let Flo set up your books' }), null);
   assert.equal(new URL(window.location.href).searchParams.has('setupReview'), false);
 });
+
+test('a setupReview link with a workspace opens that workspace when the person has it', async () => {
+  const first = setComponentWorkspace();
+  const second = { ...first, id: 'second-books', name: 'Second books', setupCompletedAt: '2026-10-11T12:00:00Z', currency: 'USD' };
+  useAuthStore.setState({ workspaces: [{ ...first, setupCompletedAt: '2026-10-11T12:00:00Z', currency: 'USD' }, second], currentWorkspaceId: first.id });
+  useLedgerStore.setState({ transactions: [], accounts: [] });
+  useDataNeedsStore.getState().resetLoaded(first.id);
+  const plan = { business: { currency: 'USD', summary: 'Waiting plan on the second business.' }, labels: [], accounts: [], oldAccounts: [], rules: [], owners: [], whatGoesWhere: [], questions: [] };
+  let asked = '';
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes('/setup-plan/pending/p1')) {
+      asked = url;
+      return new Response(JSON.stringify({ status: 'success', pending: { id: 'p1', plan } }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return new Response(JSON.stringify(url.includes('/rest/v1/') ? [] : { banks: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  window.history.replaceState({}, '', '/?setupReview=p1&workspaceId=second-books');
+  render(<Dashboard />);
+  await waitFor(() => assert.equal(useAuthStore.getState().currentWorkspaceId, 'second-books'));
+  await act(async () => {
+    const data = useDataNeedsStore.getState();
+    data.resetLoaded('second-books');
+    data.markLoaded('transactions');
+    data.markLoaded('accounts');
+  });
+  assert.ok(await screen.findByRole('heading', { name: 'Let Flo set up your books' }));
+  assert.ok(await screen.findByText('Waiting plan on the second business.'));
+  assert.match(asked, /\/workspaces\/second-books\/setup-plan\/pending\/p1$/);
+  assert.equal(new URL(window.location.href).searchParams.get('workspaceId'), 'second-books');
+  assert.equal(useAuthStore.getState().currentWorkspaceId, 'second-books');
+});
+
+test('a setupReview link for books the person does not have says plainly what is wrong', async () => {
+  const ws = setComponentWorkspace();
+  useAuthStore.getState().setWorkspaces([{ ...ws, setupCompletedAt: '2026-10-11T12:00:00Z', currency: 'USD' }]);
+  useLedgerStore.setState({ transactions: [], accounts: [] });
+  useDataNeedsStore.getState().resetLoaded(ws.id);
+  let asked = false;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes('/setup-plan/')) asked = true;
+    return new Response(JSON.stringify(url.includes('/rest/v1/') ? [] : { banks: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  window.history.replaceState({}, '', '/?setupReview=p1&workspaceId=gone-books');
+  render(<Dashboard />);
+  await act(async () => { useDataNeedsStore.getState().markLoaded('transactions'); useDataNeedsStore.getState().markLoaded('accounts'); });
+  const alert = await screen.findByRole('alert');
+  assert.match(alert.textContent || '', /not available|do not have access/);
+  assert.equal(asked, false, 'no review request goes to books this person does not have');
+  assert.ok(screen.getByRole('button', { name: 'Back' }));
+});

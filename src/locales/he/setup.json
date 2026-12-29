@@ -140,5 +140,10 @@
   "setup.connectAi.step3": "התחברו, בחרו מה הוא רשאי לראות ולחצו על אישור.",
   "setup.connectAi.onTheDay": "התפריטים משתנים. בדקו את הצעדים באפליקציה ביום השימוש.",
   "setup.connectAi.ownerOnly": "רק בעל הספרים יכול לחבר עוזר AI. בקשו מבעל הספרים אם תרצו להשתמש בו.",
-  "setup.connectAi.continue": "המשך"
+  "setup.connectAi.continue": "המשך",
+  "setup.review.workspaceUnavailable": "הספרים האלה אינם זמינים. ייתכן שנמחקו, או שאין לך גישה אליהם.",
+  "setup.review.noAccess": "אין לך אפשרות לבדוק את תוכנית ההגדרה הזאת. רק בעל הספרים או רואה חשבון יכולים לפתוח אותה.",
+  "setup.review.notFound": "תוכנית ההגדרה הזאת לא ממתינה לאישור. ייתכן שכבר אושרה.",
+  "setup.review.alreadyApproved": "תוכנית ההגדרה הזאת כבר אושרה.",
+  "setup.review.loadFailed": "לא ניתן היה לטעון את תוכנית ההגדרה. בדקו את החיבור ונסו שוב."
 }

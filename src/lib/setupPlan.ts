@@ -239,6 +239,24 @@ export function setupPlanProblems(plan: SetupPlan, oldAccounts: readonly OldAcco
   if (opening) {
     for (const line of opening.lines) if (!accounts.has(line.account)) problems.push(`An opening balance goes to account ${line.account}, which is not in the plan.`);
     for (const c of twice(opening.lines.map(l => l.account))) problems.push(`Account ${c} has two opening balances. Put one amount for each account.`);
+    const openingByAccount = new Map<string, number>();
+    for (const line of opening.lines) openingByAccount.set(line.account, (openingByAccount.get(line.account) ?? 0) + line.amountCents);
+    const oldByAccount = new Map<string, { amountCents: number; from: string[] }>();
+    for (const row of plan.oldBalances ?? []) {
+      const target = mapped.get(plainWords(row.from));
+      if (!target || !accounts.has(target.account)) continue;
+      const current = oldByAccount.get(target.account) ?? { amountCents: 0, from: [] };
+      current.amountCents += row.amountCents;
+      if (!current.from.includes(row.from)) current.from.push(row.from);
+      oldByAccount.set(target.account, current);
+    }
+    for (const [code, old] of oldByAccount) {
+      const proposed = openingByAccount.get(code) ?? 0;
+      if (proposed === old.amountCents) continue;
+      const account = accounts.get(code)!;
+      const source = old.from.length === 1 ? `for "${old.from[0]}"` : `for ${old.from.map(name => `"${name}"`).join(', ')}`;
+      problems.push(`The opening balance for account ${code} "${account.name}" is ${proposed} minor units, but the old trial balance ${source} is ${old.amountCents} minor units. Make them match before saving.`);
+    }
   }
   for (const cost of plan.sharedCosts ?? []) {
     if (cost.how === 'not_answered' || cost.how == null) continue;

@@ -129,4 +129,12 @@ describe('Let Flo set up your books', () => {
     assert.ok(screen.getByText(formatMoney(123_450, 'JPY'), { exact: false }), 'the report uses the books currency');
     assert.equal(screen.queryByText(formatMoney(1000, 'USD')), null);
   });
+
+  test('a review link for books this person cannot open says why in words', async () => {
+    globalThis.fetch = (async () => new Response(JSON.stringify({ status: 'error', code: 'ROLE_REQUIRED', message: 'Only an owner or accountant can set up these books' }), { status: 403, headers: { 'content-type': 'application/json' } })) as typeof fetch;
+    window.history.replaceState({}, '', '/?setupReview=p1&workspaceId=w1');
+    show();
+    const alert = await screen.findByRole('alert');
+    assert.match(alert.textContent || '', /Only an owner or an accountant/);
+  });
 });

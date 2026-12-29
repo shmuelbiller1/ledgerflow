@@ -352,7 +352,7 @@ export async function preparePendingSetupPlan(
     problems: preview.problems,
     preview,
     pending: true,
-    reviewUrl: "/?setupReview=" + encodeURIComponent(id),
+    reviewUrl: "/?setupReview=" + encodeURIComponent(id) + "&workspaceId=" + encodeURIComponent(input.workspaceId),
   };
 }
 

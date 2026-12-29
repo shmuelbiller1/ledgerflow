@@ -44,6 +44,7 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
   const [answered, setAnswered] = useState<Array<{ ask: string; answer: string }>>([]);
   const [busy, setBusy] = useState<'plan' | 'save' | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const busyRef = useRef(false);
 
   useEffect(() => {
@@ -54,14 +55,31 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
     if (waiting) {
       runCommand<{ pending: { id: string; plan: SetupPlan; repairPreview?: LabelRepairPreview; preview?: { repairPreview?: LabelRepairPreview } } }>({ path: `${path}/pending/${encodeURIComponent(waiting)}`, method: 'GET' })
         .then(r => { if (here && r?.pending) { setPendingId(r.pending.id); setPlan(r.pending.plan); setRepairPreview(r.pending.repairPreview ?? r.pending.preview?.repairPreview ?? null); setCredits(0); } })
-        .catch(() => undefined);
+        .catch(error => {
+          if (!here) return;
+          const status = error && typeof error === 'object' && 'status' in error ? Number((error as { status?: unknown }).status) : 0;
+          const body = error && typeof error === 'object' && 'body' in error ? (error as { body?: unknown }).body : undefined;
+          const code = body && typeof body === 'object' && 'code' in body ? String((body as { code?: unknown }).code) : '';
+          setReviewError(status === 403 || code === 'ROLE_REQUIRED' ? setupText('setup.review.noAccess', language)
+            : status === 404 || code === 'NOT_FOUND' ? setupText('setup.review.notFound', language)
+            : status === 409 || code === 'ALREADY_APPROVED' ? setupText('setup.review.alreadyApproved', language)
+            : setupText('setup.review.loadFailed', language));
+        });
       return () => { here = false; };
     }
     // not offered, or no answer: the wizard is complete without this part
     runCommand<{ offered: boolean; creditsLeft: number; seconds?: number }>({ path, method: 'GET' }).then(r => { if (here && r?.offered) { setCredits(r.creditsLeft); if (r.seconds) setSeconds(r.seconds); } }).catch(() => undefined);
     return () => { here = false; };
-  }, [path]);
+  }, [path, language]);
 
+  if (reviewError) {
+    return (
+      <section data-testid="setup-with-flo" aria-labelledby={`${id}-heading`} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 space-y-4">
+        <h2 id={`${id}-heading`} className="flex items-center gap-2 text-lg font-semibold"><Sparkles size={18} aria-hidden="true" /> {t('setup.ai.heading')}</h2>
+        <p role="alert" className="text-sm">{reviewError}</p>
+      </section>
+    );
+  }
   if (credits === null || (credits < 1 && !plan)) return null;
 
   const attempt = async (what: 'plan' | 'save', action: () => Promise<void>) => {

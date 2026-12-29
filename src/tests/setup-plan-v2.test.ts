@@ -303,6 +303,9 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.deepEqual(state.pending, []);
     assert.equal(state.instructions, SETUP_INSTRUCTIONS);
     const first = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', plan: fullPlan() });
+    const link = new URL(first.reviewUrl, 'https://app.example');
+    assert.equal(link.searchParams.get('setupReview'), first.id);
+    assert.equal(link.searchParams.get('workspaceId'), ws);
     const again = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', plan: fullPlan() });
     assert.equal(first.id, again.id, 'two tries of the same plan leave one waiting plan');
     assert.equal(((await readSetupState(db as unknown as Firestore, ws)) as { pending: unknown[] }).pending.length, 1);
@@ -322,6 +325,32 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.equal(second.alreadySaved, true);
     assert.equal(db.entries('chartAccounts').length, accountsAfter, 'a second try or lost answer does not save twice');
     assert.equal(db.entries('billingLedgerTraces').length, 0);
+  });
+
+  test('an opening balance that differs from the old trial balance is a problem and posts nothing; a matching plan posts once', async () => {
+    const oldAccounts = [{ from: 'Old bank', account: '1010' }];
+    const bankPlan = (openingCents: number) => planOf({
+      accounts: [...accounts, { code: '1010', name: 'Bank', type: 'asset', kind: 'bank' }],
+      oldAccounts,
+      oldBalances: [{ from: 'Old bank', amountCents: 10_000 }],
+      openingBalances: { date: '2026-01-01', lines: [{ account: '1010', amountCents: openingCents }] },
+    });
+    const wrong = bankPlan(99_000);
+    const problems = setupPlanProblems(wrong);
+    assert.ok(problems.some(p => /opening balance for account 1010 "Bank"/.test(p) && /99000/.test(p) && /for "Old bank"/.test(p) && /10000/.test(p)), problems.join('\n'));
+    assert.equal(setupPlanPreviewShape(wrong).ready, false);
+    const db = fresh();
+    await assert.rejects(
+      saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: wrong }),
+      (error: unknown) => error instanceof CommandRefusal && error.code === 'SETUP_PLAN_PROBLEMS',
+    );
+    assert.equal(db.entries('chartAccounts').length, 0, 'a mismatched plan writes no accounts');
+    assert.equal(db.entries('transactions').length, 0, 'a mismatched plan posts no opening entry');
+    const right = bankPlan(10_000);
+    assert.deepEqual(setupPlanProblems(right), []);
+    const saved = await saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: right });
+    assert.equal(saved.openingBalances, 1);
+    assert.equal(db.entries('transactions').filter(e => (e.data.metadata as { type?: string } | undefined)?.type === 'opening-balance').length, 1, 'a matching plan posts its opening entry');
   });
 
   test('the setup window function and Flo command call the same save; Flo cannot record setup alone', async () => {

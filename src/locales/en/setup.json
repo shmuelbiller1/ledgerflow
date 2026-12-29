@@ -140,5 +140,10 @@
   "setup.connectAi.step3": "Sign in, choose what it may see and press Allow.",
   "setup.connectAi.onTheDay": "Menus change. Check these steps in the app on the day.",
   "setup.connectAi.ownerOnly": "Only an owner of these books can connect an AI. Ask an owner if you want to use one.",
-  "setup.connectAi.continue": "Continue"
+  "setup.connectAi.continue": "Continue",
+  "setup.review.workspaceUnavailable": "These books are not available. They may have been deleted, or you may not have access to them.",
+  "setup.review.noAccess": "You cannot review this setup plan. Only an owner or an accountant of these books can open it.",
+  "setup.review.notFound": "This setup plan is not waiting for approval. It may have been approved already.",
+  "setup.review.alreadyApproved": "This setup plan was already approved.",
+  "setup.review.loadFailed": "The setup plan could not be loaded. Check your connection and try again."
 }
