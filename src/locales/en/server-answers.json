@@ -3391,6 +3391,7 @@
   "dailyRound.noActor": "Nobody who can run the round is available for these books",
   "dailyRound.busy": "Another worker finished this round first",
   "dailyRound.alreadyRunning": "This round is already running",
+  "dailyRound.anotherInProgress": "Another round is already in progress",
   "dailyRound.slotAlreadyRan": "This slot already ran",
   "dailyRound.notDue": "No round is due",
   "dailyRound.needsValidTimeDay": "The daily round needs a valid time and at least one day",

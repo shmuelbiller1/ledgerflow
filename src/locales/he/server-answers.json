@@ -3391,6 +3391,7 @@
   "dailyRound.noActor": "אין מי שיכול להריץ את הסבב בספרים האלה",
   "dailyRound.busy": "עובד אחר סיים את הסבב הזה קודם",
   "dailyRound.alreadyRunning": "הסבב הזה כבר רץ",
+  "dailyRound.anotherInProgress": "סבב אחר כבר נמצא בעיצומו",
   "dailyRound.slotAlreadyRan": "המשבצת הזו כבר רצה",
   "dailyRound.notDue": "אין סבב שמגיע עכשיו",
   "dailyRound.needsValidTimeDay": "הסבב היומי צריך שעה תקינה ולפחות יום אחד",
