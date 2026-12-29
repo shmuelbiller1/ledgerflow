@@ -251,34 +251,6 @@ describe('CR-D1: invoice payments use direct charges and book Stripe\'s real fee
     await heldInvoiceRefund('payment_refund', 'pyr_bank', 'py_bank_direct');
   });
 
-  test('a payment_refund of a direct bank payment is held as an invoice refund, not booked as an ordinary refund', async () => {
-    const db = new StripeTestDb();
-    const refundRows: Row[] = [{
-      id: 'txn_bank_refund', amount: -10_000, fee: 0, net: -10_000, currency: 'usd', created: 1764400001, type: 'payment_refund', status: 'available', description: 'Refund INV-B',
-      source: { id: 'pyr_bank', charge: 'py_bank_direct' },
-    }];
-    const connection = await connect(db, refundRows);
-    await paid(db);
-    setStripeConnectClientForTests({ ...fakeStripe(refundRows), charges: { async retrieve(id, _params, options) {
-      assert.equal(options?.stripeAccount, 'acct_direct');
-      return id === 'py_bank_direct' ? { id, payment_intent: 'pi_direct', metadata: { invoiceId: 'inv_direct', workspaceId }, source_transfer: null } : { id, source_transfer: null };
-    } } });
-    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
-    try {
-      const result = await runIntegrationConnectionSync(live(db), { workspaceId, connectionId: connection.id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
-      assert.equal(result.kind, 'completed', JSON.stringify(result));
-    } finally { unregister(); }
-    const booked = (await db.collection('transactions').where('workspaceId', '==', workspaceId).get()).docs
-      .filter(d => ((d.data() as { metadata?: unknown }).metadata as { type?: string } | undefined)?.type !== 'payment-posting');
-    assert.deepEqual(booked, [], 'the refund is not booked as an ordinary revenue reduction');
-    const waiting = (await db.collection('syncExceptions').where('workspaceId', '==', workspaceId).get()).docs.map(d => d.data() as { status: string; message: string; sanitizedPayload?: Record<string, unknown> });
-    const open = waiting.filter(e => e.status === 'open');
-    assert.equal(open.length, 1, JSON.stringify(open));
-    assert.match(open[0].message, /gives back money from an invoice that was paid online/);
-    assert.equal(open[0].sanitizedPayload?.transferRefund, true);
-    assert.equal(open[0].sanitizedPayload?.paymentIntentId, 'pi_direct');
-  });
-
   test('when Stripe refuses to return a charge (400, 403, 404), the row waits for a person and is not booked as a sale', async () => {
     const db = new StripeTestDb();
     const hiddenRows: Row[] = [400, 403, 404].map(code => ({
