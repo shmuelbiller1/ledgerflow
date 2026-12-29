@@ -79,6 +79,8 @@ export default function EmailInboxView() {
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors');
   // A slow answer must never land in a different workspace than the one it was asked for.
   const workspaceIdRef = useRef(workspaceId);
+  // Each open or refresh takes the next number; a slower earlier answer must never overwrite a later pick.
+  const detailSeqRef = useRef(0);
   useEffect(() => { workspaceIdRef.current = workspaceId; }, [workspaceId]);
 
   const [address, setAddress] = useState<AddressView | 'failed' | null>(null);
@@ -139,12 +141,14 @@ export default function EmailInboxView() {
 
   const openConversation = useCallback(async (id: string) => {
     const requestedWorkspaceId = workspaceId;
-    // A stale callback (an old workspace's send finishing late) must not even change the selection.
+    // A stale callback (an old workspace's send finishing late) must not even change the selection,
+    // and neither must a slower answer for a conversation the person has already moved past.
     if (requestedWorkspaceId !== workspaceIdRef.current) return;
+    const seq = ++detailSeqRef.current;
     setOpenedId(id); setDetail(null);
     try {
       const data = await runCommand<{ conversation: ConversationView; messages: MessageView[]; nextBefore?: string | null; canReplyAddress?: string | null }>({ path: `${base}/conversations/${enc(id)}`, method: 'GET' });
-      if (requestedWorkspaceId !== workspaceIdRef.current) return;
+      if (seq !== detailSeqRef.current || requestedWorkspaceId !== workspaceIdRef.current) return;
       setDetail({
         conversation: data.conversation,
         messages: data.messages,
@@ -152,8 +156,26 @@ export default function EmailInboxView() {
         canReplyAddress: data.canReplyAddress ?? null,
       });
     } catch {
-      if (workspaceIdRef.current === requestedWorkspaceId) setDetail('failed');
+      if (seq === detailSeqRef.current && workspaceIdRef.current === requestedWorkspaceId) setDetail('failed');
     }
+  }, [base, workspaceId]);
+
+  // Same fetch, but the open thread stays on screen while it runs: a link save or a file fetch must
+  // not unmount the conversation (and with it the half-written reply or draft bill inside it).
+  const refreshConversation = useCallback(async (id: string) => {
+    const requestedWorkspaceId = workspaceId;
+    if (requestedWorkspaceId !== workspaceIdRef.current) return;
+    const seq = ++detailSeqRef.current;
+    try {
+      const data = await runCommand<{ conversation: ConversationView; messages: MessageView[]; nextBefore?: string | null; canReplyAddress?: string | null }>({ path: `${base}/conversations/${enc(id)}`, method: 'GET' });
+      if (seq !== detailSeqRef.current || requestedWorkspaceId !== workspaceIdRef.current) return;
+      setDetail({
+        conversation: data.conversation,
+        messages: data.messages,
+        nextBefore: data.nextBefore ?? null,
+        canReplyAddress: data.canReplyAddress ?? null,
+      });
+    } catch { /* best-effort refresh: the thread already on screen stays as it is */ }
   }, [base, workspaceId]);
 
   const loadMoreConversations = async () => {
@@ -350,7 +372,7 @@ export default function EmailInboxView() {
                 replySent={sentReplyFor === detail.conversation.id}
                 onReplySent={() => setSentReplyFor(detail.conversation.id)}
                 onReplyEdited={() => setSentReplyFor(null)}
-                onChanged={() => { void loadList(); void openConversation(detail.conversation.id); }}
+                onChanged={() => { void loadList(); void refreshConversation(detail.conversation.id); }}
                 onOpenPurchases={() => setActiveTab('purchases')}
               />
             )}

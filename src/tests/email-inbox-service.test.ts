@@ -525,20 +525,27 @@ test('only this workspace\u2019s one address receives mail: made-up addresses ar
 
 // ------------------------------------------------------------------ review fixes (AI #1 / Codex, 29 Dec)
 
-const seedMessage = (over: Partial<EmailMessageRecord> & { id: string }): EmailMessageRecord => ({
-  workspaceId: WS, conversationId: '', direction: 'in', status: 'processed',
-  messageIdHeader: '', inReplyTo: '', references: [], from: { address: 'a@x.test', name: '' },
-  to: [ADDRESS], cc: [], subject: 's', textBody: 't', htmlBody: '', receivedAt: '2026-01-01T00:00:00.000Z',
-  auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass' }, warnings: [], links: [], attachments: [],
-  ...over,
-});
+const seedMessage = (over: Partial<EmailMessageRecord> & { id: string }): EmailMessageRecord => {
+  const row: EmailMessageRecord = {
+    workspaceId: WS, conversationId: '', direction: 'in', status: 'processed',
+    messageIdHeader: '', inReplyTo: '', references: [], from: { address: 'a@x.test', name: '' },
+    to: [ADDRESS], cc: [], subject: 's', textBody: 't', htmlBody: '', receivedAt: '2026-01-01T00:00:00.000Z',
+    auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass' }, warnings: [], links: [], attachments: [],
+    ...over,
+  };
+  // Real writes carry the pagination sort key; seeds do the same so paging walks the real cursors.
+  return { ...row, sortKey: over.sortKey ?? `${row.receivedAt}#${row.id}` };
+};
 
-const seedConversation = (over: Partial<EmailConversationRecord> & { id: string }): EmailConversationRecord => ({
-  workspaceId: WS, subject: 's', snippet: 't', lastFrom: 'a@x.test',
-  lastMessageAt: '2026-01-01T00:00:00.000Z', createdAt: '2026-01-01T00:00:00.000Z',
-  linkedCustomerId: null, linkedVendorId: null, linkedInvoiceId: null, linkedBillId: null,
-  ...over,
-});
+const seedConversation = (over: Partial<EmailConversationRecord> & { id: string }): EmailConversationRecord => {
+  const row: EmailConversationRecord = {
+    workspaceId: WS, subject: 's', snippet: 't', lastFrom: 'a@x.test',
+    lastMessageAt: '2026-01-01T00:00:00.000Z', createdAt: '2026-01-01T00:00:00.000Z',
+    linkedCustomerId: null, linkedVendorId: null, linkedInvoiceId: null, linkedBillId: null,
+    ...over,
+  };
+  return { ...row, sortKey: over.sortKey ?? `${row.lastMessageAt}#${row.id}` };
+};
 
 test('the provider adapter reads Resend snake_case: forwarded envelope and attachment facts', () => {
   const got = normalizeResendReceivedEmail({
@@ -818,4 +825,150 @@ test('clearing a link with null unlinks it; omitting the field leaves it alone',
   assert.equal(untouched.linkedCustomerId, 'cust-1', 'an omitted field is not a change');
   const cleared = await linkConversation(h.db, WS, stored.conversationId, { linkedCustomerId: null });
   assert.equal(cleared.linkedCustomerId, null, 'an explicit null clears the link');
+});
+
+test('replies already sent do not consume the receiving flood allowance', async () => {
+  const h = await harness();
+  const nowIso = new Date().toISOString();
+  for (let i = 0; i < 60; i++) {
+    const out = seedMessage({ id: `em-out-${i}`, direction: 'out', conversationId: 'emconv-out', receivedAt: nowIso });
+    await h.db.collection('emailMessages').doc(out.id).set(out);
+  }
+  h.received.set('e1', { id: 'e1', from: 'a@x.test', to: [ADDRESS], subject: 'Still arriving', text: 'hi', headers: { 'message-id': '<m1@x.test>' } });
+  const outcome = await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument });
+  assert.equal(outcome.kind, 'stored', 'sixty outbound rows must not stand in for sixty arrivals');
+});
+
+test('flood rank follows claim order even when the earlier claim finishes last', async () => {
+  const h = await harness();
+  h.received.set('ea', { id: 'ea', from: 'a@x.test', to: [ADDRESS], subject: 'A', text: 'a', headers: { 'message-id': '<ma@x.test>' } });
+  h.received.set('eb', { id: 'eb', from: 'b@x.test', to: [ADDRESS], subject: 'B', text: 'b', headers: { 'message-id': '<mb@x.test>' } });
+  let releaseB: (value?: void) => void = () => undefined;
+  const gateB = new Promise<void>(resolve => { releaseB = resolve; });
+  let signalB: (value?: void) => void = () => undefined;
+  const bFetching = new Promise<void>(resolve => { signalB = resolve; });
+  const client: ResendInboundClient = {
+    async fetchReceived(emailId) {
+      if (emailId === 'eb') { signalB(); await gateB; }
+      return h.received.get(emailId)!;
+    },
+    fetchAttachmentBytes: h.client.fetchAttachmentBytes,
+  };
+  const deps = { client, saveDocument: h.saveDocument, floodLimitPerHour: 1 };
+  const pendingB = handleResendInboundEvent(h.db, notice('eb'), deps);
+  await bFetching;
+  const outA = await handleResendInboundEvent(h.db, notice('ea'), deps);
+  releaseB();
+  const outB = await pendingB;
+  assert.deepEqual([outA.kind, outB.kind].sort(), ['ignored', 'stored'], 'exactly one delivery takes the single slot');
+  for (const outcome of [outA, outB]) if (outcome.kind === 'ignored') assert.equal(outcome.reason, 'flood_limited');
+  assert.equal((await listConversations(h.db, WS)).conversations.length, 1);
+});
+
+test('pagination cursors carry ties: same-timestamp threads and messages are all reachable', async () => {
+  const h = await harness();
+  const stamp = '2026-01-01T00:00:00.000Z';
+  for (let i = 1; i <= 51; i++) {
+    const c = seedConversation({ id: `emconv-tie-${String(i).padStart(2, '0')}`, lastMessageAt: stamp, createdAt: stamp });
+    await h.db.collection('emailConversations').doc(c.id).set(c);
+  }
+  const page1 = await listConversations(h.db, WS);
+  assert.equal(page1.conversations.length, 50);
+  assert.ok(page1.nextBefore);
+  const page2 = await listConversations(h.db, WS, { before: page1.nextBefore! });
+  assert.equal(page2.conversations.length, 1, 'the 51st tied thread is not skipped at the boundary');
+  assert.equal(new Set([...page1.conversations, ...page2.conversations].map(c => c.id)).size, 51);
+
+  const conv = seedConversation({ id: 'emconv-tied-thread' });
+  await h.db.collection('emailConversations').doc(conv.id).set(conv);
+  for (let i = 1; i <= 201; i++) {
+    const msg = seedMessage({ id: `em-tied-${String(i).padStart(3, '0')}`, conversationId: conv.id, messageIdHeader: `tied-${i}@x.test`, receivedAt: stamp });
+    await h.db.collection('emailMessages').doc(msg.id).set(msg);
+  }
+  const m1 = await getConversation(h.db, WS, conv.id);
+  assert.equal(m1.messages.length, 200);
+  const m2 = await getConversation(h.db, WS, conv.id, { before: m1.nextBefore! });
+  assert.equal(m2.messages.length, 1, 'the 201st tied message is not skipped at the boundary');
+  assert.equal(new Set([...m1.messages, ...m2.messages].map(m => m.id)).size, 201);
+});
+
+test("a reply goes to the sender's Reply-To when they gave one, not their From", async () => {
+  const h = await harness();
+  h.received.set('e1', {
+    id: 'e1', from: 'No Reply <noreply@relay.test>', replyTo: 'Human <human@supplier.test>',
+    to: [ADDRESS], subject: 'Contact form', text: 'hello', headers: { 'message-id': '<m1@relay.test>' },
+  });
+  const stored = await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument });
+  assert.equal(stored.kind, 'stored');
+  if (stored.kind !== 'stored') return;
+  const detail = await getConversation(h.db, WS, stored.conversationId);
+  assert.equal(detail.messages[0].replyTo, 'human@supplier.test');
+  assert.equal(detail.canReplyAddress, 'human@supplier.test');
+  await replyToConversation(h.db, { workspaceId: WS, uid: 'owner-1', conversationId: stored.conversationId, text: 'Thanks — got it.' });
+  assert.equal(h.sent[h.sent.length - 1].to, 'human@supplier.test');
+});
+
+test('a replaced receiving address stays reserved: another business cannot claim it or receive its mail', async () => {
+  const h = await harness();
+  await setEmailAddress(h.db, { workspaceId: WS, uid: 'owner-1', localPart: 'newname1' });
+  await assert.rejects(
+    setEmailAddress(h.db, { workspaceId: OTHER_WS, uid: 'owner-2', localPart: 'billing42' }),
+    /already uses that address name/,
+    'the retired name is not free for the taking',
+  );
+  h.received.set('e1', { id: 'e1', from: 'a@x.test', to: [ADDRESS], subject: 'For the old name', text: 'hi', headers: { 'message-id': '<m1@x.test>' } });
+  const outcome = await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument });
+  assert.deepEqual(outcome, { kind: 'ignored', reason: 'unknown_recipient' }, 'mail to a retired name is turned away, not quietly rehomed');
+  assert.equal((await listConversations(h.db, WS)).conversations.length, 0);
+  assert.equal((await listConversations(h.db, OTHER_WS)).conversations.length, 0);
+  await setEmailAddress(h.db, { workspaceId: WS, uid: 'owner-1', localPart: 'billing42' });
+  const back = await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument });
+  assert.equal(back.kind, 'stored', 'the owner can take their own retired name back');
+});
+
+test('an inline picture kept with the message is reachable in the formatted view, resolved at serve time', async () => {
+  const h = await harness();
+  h.received.set('e1', {
+    id: 'e1', from: 'Supplier <ap@supplier.example.test>', to: [ADDRESS], subject: 'Invoice',
+    text: 'See the logo.', html: '<p>Invoice</p><img src="cid:logo1@x.test" alt="logo">',
+    headers: { 'message-id': '<m1@x.test>' },
+    attachments: [{ id: 'att-logo', filename: 'logo.png', contentType: 'image/png', contentDisposition: 'inline', contentId: '<logo1@x.test>', size: PNG.length }],
+  });
+  const stored = await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument });
+  assert.equal(stored.kind, 'stored');
+  if (stored.kind !== 'stored') return;
+  const detail = await getConversation(h.db, WS, stored.conversationId);
+  const attachment = detail.messages[0].attachments[0];
+  assert.equal(attachment.status, 'with_message');
+  assert.equal(attachment.contentId, 'logo1@x.test');
+  assert.equal(h.saved.length, 0, 'an inline picture is not filed as a document');
+  const off = await getMessageHtmlDocument(h.db, WS, stored.messageId, false);
+  assert.ok(off.includes('data-lf-src="data:image/png;base64,'), 'kept bytes ride the inert attribute while pictures are off');
+  assert.ok(!off.includes('cid:'), 'no sender-side reference survives serving');
+  const on = await getMessageHtmlDocument(h.db, WS, stored.messageId, true);
+  assert.ok(on.includes('src="data:image/png;base64,'), 'with pictures on, the kept picture shows');
+  assert.ok(!on.includes('data-lf-src'), 'restored, not left inert');
+});
+
+test('a returning reply threads to the outbound RFC Message-ID, not the provider id', async () => {
+  const h = await harness();
+  setMailTransportForTests(async message => {
+    h.sent.push(message);
+    return { delivered: true, provider: 'test', messageId: 'api-uuid-1', rfcMessageId: '<sent-1@inbox.example.test>' };
+  });
+  h.received.set('e1', { id: 'e1', from: 'A <a@x.test>', to: [ADDRESS], subject: 'Invoice question', text: 'hi', headers: { 'message-id': '<m1@x.test>' } });
+  const first = await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument });
+  assert.equal(first.kind, 'stored');
+  if (first.kind !== 'stored') return;
+  const outbound = await replyToConversation(h.db, { workspaceId: WS, uid: 'owner-1', conversationId: first.conversationId, text: 'Answering.' });
+  assert.equal(outbound.providerMessageId, 'api-uuid-1');
+  assert.equal(outbound.messageIdHeader, 'sent-1@inbox.example.test');
+  h.received.set('e2', {
+    id: 'e2', from: 'A <a@x.test>', to: [ADDRESS], subject: 'Re: Invoice question', text: 'and thanks',
+    headers: { 'message-id': '<m2@x.test>', 'in-reply-to': '<sent-1@inbox.example.test>' },
+  });
+  const second = await handleResendInboundEvent(h.db, notice('e2'), { client: h.client, saveDocument: h.saveDocument });
+  assert.equal(second.kind, 'stored');
+  if (second.kind !== 'stored') return;
+  assert.equal(second.conversationId, first.conversationId, 'the returning reply joins the same thread');
 });

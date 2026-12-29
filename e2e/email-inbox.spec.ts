@@ -55,6 +55,7 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
           address: 'billing42@inbox.example.test', localPart: 'billing42', enabled: true,
         };
       }
+      if (url.includes('/email-inbox/conversations/conv-1/links')) return { status: 'success', conversation };
       if (url.includes('/email-inbox/conversations/conv-1') && method === 'GET') {
         return { status: 'success', conversation, messages: [message] };
       }
@@ -109,6 +110,13 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
   await expect(frame).toHaveAttribute('sandbox', '');
   await expect(page.getByText(/Pictures are blocked/)).toBeVisible();
 
+  // Saving unrelated metadata refreshes the thread behind the scenes; the reply being written
+  // must still be there afterwards, untouched.
+  await page.getByPlaceholder('Write your reply…').fill('Draft in progress');
+  await page.getByRole('button', { name: 'Save links' }).click();
+  await expect(page.getByText(/Links saved/)).toBeVisible();
+  await expect(page.getByPlaceholder('Write your reply…')).toHaveValue('Draft in progress');
+
   // A mistyped amount is refused in place: no bill is created behind the error.
   await page.getByLabel(/Amount/).fill('not-a-number');
   await page.getByRole('button', { name: 'Make draft bill' }).click();
@@ -116,7 +124,12 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
   expect((options.requests ?? []).some(req => req.url.includes('/commands/bill.create'))).toBe(false);
 
   await page.getByLabel(/Amount/).fill('42.50');
+  await page.route('**/commands/bill.create**', async route => {
+    await new Promise(resolve => setTimeout(resolve, 900));
+    await route.fulfill({ status: 200, contentType: 'application/json', json: { status: 'success', data: { documentId: 'bill-1' } } });
+  });
   await page.getByRole('button', { name: 'Make draft bill' }).click();
+  await expect(page.getByLabel(/Amount/)).toBeDisabled();
   await expect(page.getByText(/Draft bill made/)).toBeVisible();
 
   await page.getByPlaceholder('Write your reply…').fill('Received, thank you.');

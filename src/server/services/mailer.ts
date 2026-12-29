@@ -33,6 +33,8 @@ export interface MailResult {
   delivered: true;
   provider: 'resend' | 'postmark' | 'sendgrid' | 'test';
   messageId?: string;
+  /** The RFC Message-ID header the sent mail carries (Resend: retrieved after sending) — what replies reference. */
+  rfcMessageId?: string;
   responseSummary?: string;
 }
 
@@ -128,7 +130,22 @@ export async function sendMail(input: MailMessage): Promise<MailResult> {
     });
     const body = await res.json().catch(() => ({})) as { id?: string; message?: string; name?: string };
     if (!res.ok) throw new MailRejected('Resend', res.status, body.message || body.name || res.statusText);
-    return { delivered: true, provider: 'resend', messageId: body.id, responseSummary: `Dispatched via Resend [ID: ${body.id}]` };
+    // The provider's id is not the Message-ID header other mail clients thread by; Resend returns that
+    // header on retrieval. A failed lookup must never fail a send that already landed.
+    let rfcMessageId: string | undefined;
+    if (body.id) {
+      try {
+        const got = await safeFetch(`https://api.resend.com/emails/${encodeURIComponent(body.id)}`, {
+          allowedHostnames: ['api.resend.com'],
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+        });
+        if (got.ok) {
+          const fetched = await got.json().catch(() => null) as { message_id?: unknown } | null;
+          if (typeof fetched?.message_id === 'string' && fetched.message_id.trim()) rfcMessageId = fetched.message_id.trim();
+        }
+      } catch { /* threading is best-effort; the send itself already succeeded */ }
+    }
+    return { delivered: true, provider: 'resend', messageId: body.id, rfcMessageId, responseSummary: `Dispatched via Resend [ID: ${body.id}]` };
   }
 
   if (process.env.POSTMARK_SERVER_TOKEN) {

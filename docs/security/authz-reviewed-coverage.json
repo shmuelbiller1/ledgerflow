@@ -30074,6 +30074,23 @@
     },
     {
       "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#2",
+      "fingerprint": "31ae17e1308c588049c701da4809c21d5c4b48de2322718a0b378fb7848f88ab",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "`https://api.resend.com/emails/${encodeURIComponent(body.id)}`",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
+      "assertions": "SEC-13(l): after a Resend send lands, sendMail retrieves that one sent email (GET https://api.resend.com/emails/{provider id from the send response}) through the same safeFetch pinned-DNS SSRF protection (host pinned to api.resend.com; the only path segment is the provider-issued id, encodeURIComponent'd; no message content or user input reaches the URL), as verified in security-sec13l; a failed lookup is swallowed so retrieval can never fail or duplicate a send.",
+      "reviewedAtRevision": "6e612242e9de625a6282e00f8cd1bfe2cf1367cd",
+      "reviewedFingerprint": "31ae17e1308c588049c701da4809c21d5c4b48de2322718a0b378fb7848f88ab",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#3",
       "fingerprint": "0ab0813e38db75734a577f6d8f8b67ec4f6cb3c99a5023d3a831f53b8b475d06",
       "policy": "outbound-unreviewed",
       "details": {
@@ -30085,12 +30102,12 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "SEC-13(l): server HTTP egress (safeFetch in src/server/services/mailer.ts) routes through safeFetch pinned-DNS SSRF protection (blocking private/loopback/link-local/metadata IPv4+IPv6, NAT64/6to4, non-HTTPS/unapproved hosts, redirects, oversized bodies, and command-stage execution) as verified in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "3a7accbf0372e2b3973f17e759549174fec14b0dde21fda1dd2aa838f0362bb2",
+      "reviewedAtRevision": "6e612242e9de625a6282e00f8cd1bfe2cf1367cd",
+      "reviewedFingerprint": "0ab0813e38db75734a577f6d8f8b67ec4f6cb3c99a5023d3a831f53b8b475d06",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
-      "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#3",
+      "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#4",
       "fingerprint": "f9f43faa2b097e154a842b129b14f26ecea15eefa4247121d7ae2ae195116bb3",
       "policy": "outbound-unreviewed",
       "details": {
@@ -30102,8 +30119,8 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "SEC-13(l): server HTTP egress (safeFetch in src/server/services/mailer.ts) routes through safeFetch pinned-DNS SSRF protection (blocking private/loopback/link-local/metadata IPv4+IPv6, NAT64/6to4, non-HTTPS/unapproved hosts, redirects, oversized bodies, and command-stage execution) as verified in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "e26061dce668932562cfe8642680ca2420b64fbf3ac8419c0eeb672fef8eecde",
+      "reviewedAtRevision": "6e612242e9de625a6282e00f8cd1bfe2cf1367cd",
+      "reviewedFingerprint": "f9f43faa2b097e154a842b129b14f26ecea15eefa4247121d7ae2ae195116bb3",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

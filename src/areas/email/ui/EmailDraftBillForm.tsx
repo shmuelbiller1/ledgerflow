@@ -92,20 +92,20 @@ export function EmailDraftBillForm({ workspaceId, currency, attachment, message,
       <span className="text-xs font-bold text-[var(--text)]">{t('draftBillHeading')}</span>
       <label className="text-xs text-[var(--muted)]">
         {t('draftBillVendor')}{' '}
-        <select value={vendorId} disabled={Boolean(createdBillId)} onChange={e => setVendorId(e.target.value)} className="input-field rounded border border-[var(--line)] bg-[var(--surface)] px-1 py-1 text-sm text-[var(--text)]">
+        <select value={vendorId} disabled={busy || Boolean(createdBillId)} onChange={e => setVendorId(e.target.value)} className="input-field rounded border border-[var(--line)] bg-[var(--surface)] px-1 py-1 text-sm text-[var(--text)]">
           <option value="">—</option>
           {vendors.map(v => <option key={v.id} value={v.id}>{v.name || v.id}</option>)}
         </select>
       </label>
       <label className="text-xs text-[var(--muted)]">
         {t('draftBillAmount')}{' '}
-        <input value={amountText} disabled={Boolean(createdBillId)} onChange={e => setAmountText(e.target.value)} inputMode="decimal" dir="ltr"
+        <input value={amountText} disabled={busy || Boolean(createdBillId)} onChange={e => setAmountText(e.target.value)} inputMode="decimal" dir="ltr"
           className="input-field w-24 rounded border border-[var(--line)] bg-[var(--surface)] px-1 py-1 text-sm text-[var(--text)]" />
       </label>
       {amountInvalid ? <span role="alert" className="text-xs font-bold text-[var(--neg)]">{t('draftBillAmountInvalid')}</span> : null}
       <label className="text-xs text-[var(--muted)]">
         {t('draftBillDate')}{' '}
-        <input type="date" value={date} disabled={Boolean(createdBillId)} onChange={e => setDate(e.target.value)} dir="ltr"
+        <input type="date" value={date} disabled={busy || Boolean(createdBillId)} onChange={e => setDate(e.target.value)} dir="ltr"
           className="input-field rounded border border-[var(--line)] bg-[var(--surface)] px-1 py-1 text-sm text-[var(--text)]" />
       </label>
       <button type="button" className="btn-quiet" disabled={busy || !currency} onClick={() => void makeDraft()}>

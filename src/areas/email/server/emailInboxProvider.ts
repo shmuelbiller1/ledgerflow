@@ -293,6 +293,8 @@ export interface EmailAttachmentRecord {
    */
   status: 'saved' | 'refused' | 'with_message' | 'not_fetched';
   documentId?: string;
+  /** The mail's own content-id for an inline picture (`cid:` in the HTML), without angle brackets. */
+  contentId?: string;
   /** Inline pictures only, bounded by MAX_INLINE_ATTACHMENT_BYTES — stored on the record, never served as a page. */
   dataUri?: string;
   refusal?: string;
@@ -381,7 +383,8 @@ export async function keepInboundAttachment(input: {
   const { client, saveDocument, workspaceId, ownerUid, emailId, ref, index } = input;
   const filename = (ref.filename || `attachment-${index + 1}`).slice(0, 200);
   const declaredSize = typeof ref.size === 'number' && Number.isFinite(ref.size) ? ref.size : undefined;
-  const base: EmailAttachmentRecord = { id: ref.id || newId('ematt'), filename, mimeType: '', sizeBytes: declaredSize ?? 0, status: 'refused' };
+  const contentId = ref.contentId?.trim().replace(/^</, '').replace(/>$/, '').trim();
+  const base: EmailAttachmentRecord = { id: ref.id || newId('ematt'), filename, mimeType: '', sizeBytes: declaredSize ?? 0, status: 'refused', ...(contentId ? { contentId } : {}) };
   // Housekeeping on the declared facts alone (how many files, how big, plainly-not-kept types) —
   // the bytes themselves are decided only by the shared check below.
   const meta = decideAttachment({ filename, declaredType: ref.contentType, sizeBytes: declaredSize, index });

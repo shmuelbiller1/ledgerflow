@@ -20,7 +20,7 @@
     "dev": "tsx server.ts",
     "build": "node scripts/generate-supabase-config.mjs && tsx scripts/generate-commands.ts && tsx scripts/vercel-csp.ts && vite build && node scripts/build-server.mjs",
     "lint": "npm run lint:types && npm run lint:eslint",
-    "lint:types": "node --max-old-space-size=8192 ./node_modules/typescript/bin/tsc --noEmit",
+    "lint:types": "tsc --noEmit",
     "lint:eslint": "eslint . --max-warnings 0",
     "test": "NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --no-concurrent-recompilation --import tsx --test --test-force-exit --test-timeout=300000 src/tests/*.test.ts src/tests/*.test.tsx src/lib/*.test.ts src/server/utils/*.test.ts",
     "test:accounting": "NODE_ENV=test ENCRYPTION_SECRET=test-ledgerflow-encr-secret-32ch SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --no-concurrent-recompilation --import tsx --test --test-force-exit src/lib/*.test.ts src/tests/financial-accounting.test.ts src/tests/fx-gold.test.ts src/tests/fx-posting.test.ts src/tests/fx-revaluation.test.ts src/tests/credits.test.ts src/tests/prepaid-spread.test.ts src/tests/eg2-credits-writeoffs.test.ts src/tests/layers-guard.test.ts",

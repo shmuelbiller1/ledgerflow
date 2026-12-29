@@ -33443,6 +33443,19 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
       "operation": "safeFetch",
+      "fingerprint": "31ae17e1308c588049c701da4809c21d5c4b48de2322718a0b378fb7848f88ab",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "`https://api.resend.com/emails/${encodeURIComponent(body.id)}`",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#3",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/services/mailer.ts",
+      "operation": "safeFetch",
       "fingerprint": "0ab0813e38db75734a577f6d8f8b67ec4f6cb3c99a5023d3a831f53b8b475d06",
       "policy": "outbound-unreviewed",
       "details": {
@@ -33452,7 +33465,7 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#3",
+      "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#4",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
       "operation": "safeFetch",

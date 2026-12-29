@@ -152,6 +152,11 @@ function keptAttributes(tag: string, attributes: ReadonlyMap<string, string>, al
       if (!pictureEmitted && isPictureUrl(value)) {
         push(allowExternalImages ? 'src' : 'data-lf-src', value);
         pictureEmitted = true;
+      } else if (!pictureEmitted && /^cid:[^\s"'<>]{1,250}$/i.test(value.trim())) {
+        // An inline picture kept with the message: the reference stays inert here and is resolved
+        // to the vetted bytes (or dropped) when the message is served — never fetched from a sender.
+        push('data-lf-src', value.trim());
+        pictureEmitted = true;
       }
       continue;
     }

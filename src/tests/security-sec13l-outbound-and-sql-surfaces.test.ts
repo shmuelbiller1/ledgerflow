@@ -97,7 +97,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/services/assistantTurn.ts': 2,
   'src/server/services/assistantTurnHandler.ts': 1,
   'src/server/services/freeFxRates.ts': 2,
-  'src/server/services/mailer.ts': 3,
+  'src/server/services/mailer.ts': 4, // three provider sends + the Resend sent-mail retrieval for its RFC Message-ID (K-35 threading)
   'src/server/services/payoutTransferService.ts': 3,
   'src/server/services/receiptOcr.ts': 1,
   'src/server/services/secondSubscription.ts': 6,
