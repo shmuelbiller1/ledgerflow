@@ -1,5 +1,5 @@
-import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { assistant } from '../../locales/areas/assistant';
+import { useArea } from '../../locales/useArea';
 import assistantEnglish from '../../locales/en/assistant.json';
 import assistantHebrew from '../../locales/he/assistant.json';
 import { registerAreaText } from '../../locales/table';
@@ -30,9 +30,9 @@ export function assistantDate(iso: string, language: UiLanguage): string {
   return isRtl(language) && /[A-Za-z]/.test(shown) ? formatDate(iso, 'DD/MM/YYYY') : shown;
 }
 
-/** The text in the reader's language. */
+/** The text in the reader's language. Loads the assistant column lazily, including Spanish. */
 export function useAssistantText(): AssistantText {
-  return assistantTextIn(useUiLanguage());
+  return useArea(assistant);
 }
 
 /** The refusals the assistant's server sends, by code; their own wording is English only. */
