@@ -92,7 +92,7 @@ function fiveShopsBook(today: string): GuestSampleBookData {
       customers: [],
       vendors: shops.vendors.map(vendor => mine(vendor as unknown as Record<string, unknown>)),
       bills: shops.bills.map(bill => mine(bill as unknown as Record<string, unknown>)),
-      invoices: [], payments: [], paymentAllocations: [], projects: [],
+      invoices: [], payments: shops.payments.map(payment => mine(payment as unknown as Record<string, unknown>)), paymentAllocations: [], projects: [],
     },
   };
 }

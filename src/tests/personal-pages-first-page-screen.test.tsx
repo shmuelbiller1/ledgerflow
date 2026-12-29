@@ -3,6 +3,8 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import OwnPagesView from '../components/reporting/OwnPagesView';
+import VendorRecordPage from '../components/purchases/VendorRecordPage';
+import { runGuestReport } from '../areas/reports/ui/guestReport';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -340,6 +342,29 @@ test('the guest sample offer button reads Try a sample offer in Hebrew and Spani
       setChosenLanguage('en');
       useUIStore.setState({ language: 'en' });
     }
+  }
+});
+
+test('five-shops guest vendor page shows the $250 part payment and keeps the payable total matching', async () => {
+  startGuestDatabase();
+  try {
+    initializeGuestDatabase({ workspaces: { guest: { id: 'guest', name: 'old', currency: 'USD' } }, chartAccounts: {}, transactions: {}, dimensionNodes: {}, payments: {}, paymentAllocations: {} });
+    useAuthStore.setState({ user: null, isGuest: true, currentWorkspaceId: 'guest', workspaces: [{ id: 'guest', name: 'Five shops', currency: 'USD', dimensions: [{ id: 'location', name: 'Location', role: 'informational' }] }] } as never);
+    loadGuestSampleBook('five-shops', today);
+    globalThis.fetch = (async () => { throw new Error('a guest vendor page must not call the server'); }) as typeof fetch;
+    render(<VendorRecordPage vendorId="vendor-contractor" onBack={() => {}} />);
+    await waitFor(() => assert.ok(screen.getByText('Oakview Contractors')));
+    await waitFor(() => assert.ok(screen.getByText(/Payments Made \(1\)/i)));
+    assert.match(screen.getByText('Total Disbursements').parentElement?.textContent ?? '', /\$250\.00/, 'the paid card shows the $250 part payment');
+    assert.ok(screen.getByText('-$250.00'), 'the payment row shows the $250 part payment');
+    const aging = await runGuestReport(`/api/v1/reports/registry/ap-aging-summary?workspaceId=guest&asOfDate=${today}`);
+    const agingTotal = aging.rows.filter(row => row.id.startsWith('party:')).reduce((sum, row) => sum + Number(row.cells.totalCents ?? 0), 0);
+    const sheet = await runGuestReport(`/api/v1/reports/registry/balance-sheet?workspaceId=guest&endDate=${today}`);
+    const ap = Number(sheet.rows.find(row => row.id === 'acc:shop-ap')?.cells.balanceCents ?? NaN);
+    assert.equal(agingTotal, 218_000, 'the two open contractor bills total $2,180');
+    assert.equal(Math.abs(ap), agingTotal, 'accounts payable on the balance sheet still equals the open bills');
+  } finally {
+    endGuestDatabase();
   }
 });
 
