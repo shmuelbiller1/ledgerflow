@@ -10,7 +10,7 @@ import { motion } from 'motion/react';
 import MonthNavigator from '../ui/MonthNavigator';
 import DrillDownModal from '../layout/DrillDownModal';
 import { statementTotalDrill, type StatementTotal } from '../../lib/statementDrill';
-import { balanceSheetEarningsRows, balanceSheetEarningsTotal } from '../../lib/balanceSheetEarnings';
+import { balanceSheetEarningsRows, balanceSheetEarningsTotal } from '../../areas/reports/domain/balanceSheetEarnings';
 import type { BalanceSheetModel } from './BalanceSheetView';
 import { StatementColumns } from './StatementColumns';
 import { ReportProvenanceNote } from '../reporting/ReportProvenanceNote';

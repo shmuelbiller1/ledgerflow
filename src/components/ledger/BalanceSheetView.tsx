@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import { BalanceSheetReport } from './BalanceSheetReport';
 import type { ReportColumnMode } from '../../lib/reportColumns';
 import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
-import { balanceSheetEarningsRows, balanceSheetEarningsTotal } from '../../lib/balanceSheetEarnings';
+import { balanceSheetEarningsRows, balanceSheetEarningsTotal } from '../../areas/reports/domain/balanceSheetEarnings';
 import { STATEMENT_COLLECTIONS, useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { provenanceFromResponse } from '../../lib/reportProvenance';
 import { balanceEntries, opensFromServer, SERVER_OPENING_ENTRY_ID } from '../../lib/serverBalances';

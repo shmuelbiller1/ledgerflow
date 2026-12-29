@@ -11,7 +11,7 @@
  * the two apart (cash basis, or a read of one day's entries) carries neither figure, and one line of all-time earnings
  * is shown as before — never a wrong split.
  */
-import { addDaysYMD } from './calendarDate';
+import { addDaysYMD } from '../../../lib/calendarDate';
 
 export interface BalanceSheetEarningsFigures {
   netIncome: number;

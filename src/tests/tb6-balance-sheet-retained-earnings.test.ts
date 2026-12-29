@@ -15,7 +15,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { computeBalanceSheet, computeProfitAndLoss, splitBalanceSheetEarnings } from '../server/reports/computeReports';
-import { balanceSheetEarningsRows, balanceSheetEarningsTotal } from '../lib/balanceSheetEarnings';
+import { balanceSheetEarningsRows, balanceSheetEarningsTotal } from '../areas/reports/domain/balanceSheetEarnings';
 import type { ChartAccount, Transaction } from '../types';
 import { makeChartAccount, makeTransaction } from './fixtures';
 import { expectedMoney } from './helpers/currencyExpectations';
