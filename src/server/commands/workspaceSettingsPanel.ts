@@ -53,6 +53,10 @@ const settingsSchema = z.object({
   taxRounding: z.enum(['half_up', 'half_even', 'down']).optional(),
   moneyDisplay: optionalDict,
   paymentTermDays: z.array(integer.min(1).max(365)).max(100).transform(normalizeTermDays).optional(),
+  /** Invoice settings a setup plan can save; omitted or blank values never replace saved ones. */
+  invoicePrefix: text(20).optional(),
+  defaultNotes: text(500).optional(),
+  invoiceSettings: z.object({ invoicePrefix: text(20).optional(), defaultNotes: text(500).optional() }).strict().optional(),
   customFields: z.array(z.unknown()).max(200).optional(),
   defaultAccountMappings: optionalDict,
   scheduledReports: z.array(z.unknown()).max(50).optional(),
@@ -190,6 +194,9 @@ export const workspaceSettingsCommand: CommandDefinition<typeof workspaceSetting
         const stored = (before.invoiceApproval ?? {}) as Record<string, unknown>;
         const kept = Object.fromEntries(['billThresholdCents', 'raisedClaimsWait'].filter(name => stored[name] !== undefined).map(name => [name, stored[name]]));
         patch[key] = { ...kept, ...(value as Record<string, unknown>) };
+      } else if (key === 'invoiceSettings') {
+        // A partial invoice-settings save keeps the other field the business already stored.
+        patch[key] = { ...((before.invoiceSettings ?? {}) as Record<string, unknown>), ...(value as Record<string, unknown>) };
       } else {
         patch[key] = key === 'currency' ? String(value).toUpperCase() : value;
       }

@@ -12,6 +12,7 @@ import { accountsToSend, axesWithPlan, nodeDetailsOf, valuesToSave, type SavedAc
 import { DEFAULT_WORKSPACE_DIMENSIONS } from "../../../lib/dimensionUtils";
 import { entityProfilesRevision, type EntityProfile, type EntityProfiles } from "../../../lib/entityProfiles";
 import { previewLabelRepairs, type LabelRepair, type LabelRepairPreview } from "./setupLabelRepairs";
+import { invoiceSettingsForPlan, saveSetupInvoiceNumbering } from "./setupInvoiceSettings";
 import type { DimensionDefinition, DimensionNode } from "../../../types";
 import { getLocalDateISO } from "../../../lib/calendarDate";
 import { bookCurrencyFrom } from "../../../lib/bookCurrency";
@@ -594,9 +595,10 @@ export async function saveSetupPlan(
       if (b.businessTypes?.length) settings.businessTypes = b.businessTypes;
       const termDays = b.paymentTermDays?.length ? b.paymentTermDays : b.invoiceSettings?.paymentTermDays;
       if (termDays?.length) settings.paymentTermDays = termDays;
-      if (b.invoiceSettings?.invoicePrefix) leftOut.push("Invoice prefix stays with the person.");
-      if (b.invoiceSettings?.defaultNotes) leftOut.push("Invoice notes stay with the person.");
+      const { settings: invoiceSettings, invoicePrefix } = invoiceSettingsForPlan(b.invoiceSettings);
+      Object.assign(settings, invoiceSettings);
       if (Object.keys(settings).length) await callCommand(db, input.actor.uid, input.workspaceId, "workspace.settings", settings, `setup-settings-${hash}`);
+      if (invoicePrefix) await saveSetupInvoiceNumbering({ db, workspaceId: input.workspaceId, prefix: invoicePrefix, hash, workspace: fresh, command: (name, commandInput, opId) => callCommand(db, input.actor.uid, input.workspaceId, name, commandInput, opId) });
       if (plan.modules?.length) {
         const nowModules = {
           ...((fresh.modules as Record<string, boolean> | undefined) ?? {}),

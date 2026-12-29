@@ -18,6 +18,16 @@ export const COMMAND_INPUT_SCHEMA = {
     "taxRounding": COMMAND_SCHEMA_PARTS.part_e29493a5bb50fe957ac3494cc586a19fbfab3b80d71c120910f602fabf52d130,
     "moneyDisplay": COMMAND_SCHEMA_PARTS.part169,
     "paymentTermDays": COMMAND_SCHEMA_PARTS.part_30a098a795d78aca8fc1edc430f9f88e7a5e7ab63577d9b4340832f1ee7fa9b5,
+    "invoicePrefix": COMMAND_SCHEMA_PARTS.part56,
+    "defaultNotes": COMMAND_SCHEMA_PARTS.part68,
+    "invoiceSettings": {
+      "type": "object",
+      "properties": {
+        "invoicePrefix": COMMAND_SCHEMA_PARTS.part56,
+        "defaultNotes": COMMAND_SCHEMA_PARTS.part68
+      },
+      "additionalProperties": false
+    },
     "customFields": {
       "maxItems": 200,
       "type": "array",

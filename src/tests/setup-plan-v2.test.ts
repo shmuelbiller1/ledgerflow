@@ -702,4 +702,54 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.equal(axes[0].role, 'informational');
     assert.equal(JSON.stringify(nodes).includes('logo'), false);
   });
+
+  test('approval saves the invoice prefix from the plan and does not say it stays with the person', async () => {
+    const db = fresh();
+    const saved = await saveSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws,
+      actor: { uid: owner },
+      plan: planOf({ business: { currency: 'USD', invoiceSettings: { invoicePrefix: 'ACME-2027-' } } }),
+    });
+    const stored = db.read(`workspaces/${ws}`);
+    assert.equal(stored?.invoicePrefix, 'ACME-2027-');
+    assert.equal((stored?.invoiceSettings as { invoicePrefix?: string } | undefined)?.invoicePrefix, 'ACME-2027-');
+    assert.equal(db.read(`numberingSeries/${ws}_invoice`)?.prefix, 'ACME-2027-');
+    assert.equal(saved.leftOut.some(line => /Invoice prefix stays/.test(line)), false);
+  });
+
+  test('approval saves the default invoice notes from the plan and does not say they stay with the person', async () => {
+    const db = fresh();
+    const saved = await saveSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws,
+      actor: { uid: owner },
+      plan: planOf({ business: { currency: 'USD', invoiceSettings: { defaultNotes: 'Thank you for your business.' } } }),
+    });
+    const stored = db.read(`workspaces/${ws}`);
+    assert.equal(stored?.defaultNotes, 'Thank you for your business.');
+    assert.equal((stored?.invoiceSettings as { defaultNotes?: string } | undefined)?.defaultNotes, 'Thank you for your business.');
+    assert.equal(saved.leftOut.some(line => /Invoice notes stay/.test(line)), false);
+  });
+
+  test('an earlier saved invoice prefix and notes stay when the plan leaves them out or blank', async () => {
+    const db = fresh();
+    const seeded = db.read(`workspaces/${ws}`)!;
+    db.seed(`workspaces/${ws}`, {
+      ...seeded,
+      invoicePrefix: 'OLD-',
+      defaultNotes: 'Keep these notes.',
+      invoiceSettings: { invoicePrefix: 'OLD-', defaultNotes: 'Keep these notes.' },
+    });
+    db.seed(`numberingSeries/${ws}_invoice`, { workspaceId: ws, type: 'invoice', prefix: 'OLD-', nextNumber: 7, padding: 4 });
+    await saveSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws,
+      actor: { uid: owner },
+      plan: planOf({ business: { currency: 'USD', invoiceSettings: { invoicePrefix: '', defaultNotes: '   ' } } }),
+    });
+    const stored = db.read(`workspaces/${ws}`);
+    assert.equal(stored?.invoicePrefix, 'OLD-');
+    assert.equal(stored?.defaultNotes, 'Keep these notes.');
+    assert.deepEqual(stored?.invoiceSettings, { invoicePrefix: 'OLD-', defaultNotes: 'Keep these notes.' });
+    assert.equal(db.read(`numberingSeries/${ws}_invoice`)?.prefix, 'OLD-');
+    assert.equal(db.read(`numberingSeries/${ws}_invoice`)?.nextNumber, 7);
+  });
 });
