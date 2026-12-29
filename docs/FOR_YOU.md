@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-28 (Flo old-chat keeping, search and Connect your AI questions added).
+Last updated: 2026-12-29 (Search palette test date question added).
+
+## 29 Dec — Search palette test date in time zones east of UTC (#2053)
+
+- [ ] **Search palette "profit last month" test date.** `src/tests/search-palette-results.test.tsx` line 119 built a local month start and called `.toISOString()`. In a zone east of UTC (Auckland), that moves the date back one day: it expected `2026-10-31` while the app correctly returned `2026-11-01`. I changed only that expected-date expression to use the local calendar date, which the separate search test already expects. **Safe default used now:** keep the corrected date (`2026-11-01` in this case). Tell me if you want a different rule.
 
 ## 28 Dec — Flo old chats: turning keeping off
 
