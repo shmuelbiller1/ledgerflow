@@ -202,7 +202,7 @@ describe('connected AI file hand-in', () => {
 
   test('real HTTP raw upload skips the JSON parser and accepts bytes up to the 4.4 MB cap', async () => {
     const { memory, context } = setup();
-    const place = await requestPartnerFileUpload(memory, context, { name: 'receipt.png' }, now);
+    const place = await requestPartnerFileUpload(memory, context, { name: 'receipt.png' }, Date.now()); // the route below uses the real clock
     const app = express();
     applyJsonBodyParser(app);
     const surface = express.Router();
