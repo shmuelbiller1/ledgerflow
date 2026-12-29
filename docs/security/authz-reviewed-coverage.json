@@ -8930,7 +8930,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:setNewPassword#1",
-      "fingerprint": "a4f09e8fed032d7c4ce97e1bc109560bbe6406476be513d85ea0adea3f60d2d8",
+      "fingerprint": "4f256040c97d88fb3cbfa4ab010914a8ee27063daf655c904bd1ceb5cba85b05",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -8944,7 +8944,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithEmailAndPassword#1",
-      "fingerprint": "5285df252d0ce07cea54bbe043c8e53e168ab44571231c1303e366075dfbb3de",
+      "fingerprint": "af3d38a8e77b816e680d1650e78dba559532b52344bbf980aa730284c2da8f1c",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -28877,16 +28877,16 @@
     },
     {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:fetch#1",
-      "fingerprint": "d12f2f892f74a6c5c4f604caba897e35584759532be97460ab8662adfc693d59",
+      "fingerprint": "56dfe5acea9e47377b9e24f78d3247dec8a571869de4f9d9e1f03517ec96c684",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "'/api/v1/auth/password-sign-in'",
+        "targetExpression": "path",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "tests": [
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): browser auth/client SDK call (fetch in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l.",
+      "assertions": "SEC-13(l): browser auth/client SDK call (fetch in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in for sign-in and same-origin /api/v1/auth/audit for the best-effort password-reset security email, using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "d12f2f892f74a6c5c4f604caba897e35584759532be97460ab8662adfc693d59",
       "reviewedPolicy": "outbound-unreviewed"

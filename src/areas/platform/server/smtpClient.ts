@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import net from 'node:net';
 import tls from 'node:tls';
 import { cleanDisplayName, parseMailbox } from '../domain/emailIdentity';
+import { logger } from '../../../server/utils/logger';
 
 /**
  * The fourth way to send: SMTP. Port 587 upgrades with STARTTLS before any sign-in or message
@@ -50,6 +51,18 @@ export class SmtpError extends Error {
 
 const HOSTNAME = /^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
 const SMTP_TIMEOUT_MS = 20_000;
+const SMTP_DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+});
+
+function rfc5322Date(now: Date): string {
+  const parts: Record<string, string> = {};
+  for (const part of SMTP_DATE_FORMAT.formatToParts(now)) {
+    if (part.type !== 'literal') parts[part.type] = part.value;
+  }
+  return `${parts.weekday}, ${parts.day} ${parts.month} ${parts.year} ${parts.hour}:${parts.minute}:${parts.second} +0000`;
+}
 
 /** True when any SMTP setting is set, so a partial setup is not mistaken for "off". */
 export function smtpSettingsPresent(env: Record<string, string | undefined> = process.env): boolean {
@@ -159,7 +172,7 @@ export function buildSmtpMessage(message: SmtpMessage): { messageId: string; raw
     `To: ${to}`,
     ...(replyTo ? [`Reply-To: ${replyTo}`] : []),
     `Subject: ${subject}`,
-    `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
+    `Date: ${rfc5322Date(new Date())}`,
     `Message-ID: ${messageId}`,
     'MIME-Version: 1.0',
   ];
@@ -257,7 +270,9 @@ class SmtpSession {
       current.reject(error);
     }
     this.queue = [];
-    try { this.socket?.destroy(); } catch { /* already gone */ }
+    try { this.socket?.destroy(); } catch (error) {
+      logger.warn('SMTP socket close failed after a connection error', { error: error instanceof Error ? error.message : String(error) });
+    }
   }
 
   private flush(): void {
@@ -291,7 +306,9 @@ class SmtpSession {
   }
 
   destroy(): void {
-    try { this.socket?.destroy(); } catch { /* already gone */ }
+    try { this.socket?.destroy(); } catch (error) {
+      logger.warn('SMTP session socket close failed', { error: error instanceof Error ? error.message : String(error) });
+    }
     this.socket = null;
   }
 }
@@ -412,7 +429,9 @@ export async function sendViaSmtp(message: SmtpMessage, settings: SmtpSettings, 
     const payload = stuffed.endsWith('\r\n') ? stuffed : `${stuffed}\r\n`;
     session.writeRaw(`${payload}.\r\n`);
     ensure(await session.readResponse(), [250], 'Message', false);
-    try { await session.command('QUIT'); } catch { /* the message is already accepted */ }
+    try { await session.command('QUIT'); } catch (error) {
+      logger.warn('SMTP QUIT failed after the message was accepted', { error: error instanceof Error ? error.message : String(error) });
+    }
     return { messageId, responseSummary: 'Dispatched via SMTP' };
   } catch (error) {
     if (error instanceof SmtpError) {
@@ -423,6 +442,8 @@ export async function sendViaSmtp(message: SmtpMessage, settings: SmtpSettings, 
     throw new SmtpError(`The mail service connection failed: ${detail.slice(0, 200)}`, 0, notSent());
   } finally {
     session.destroy();
-    try { socket?.destroy(); } catch { /* already gone */ }
+    try { socket?.destroy(); } catch (error) {
+      logger.warn('SMTP connection socket close failed', { error: error instanceof Error ? error.message : String(error) });
+    }
   }
 }

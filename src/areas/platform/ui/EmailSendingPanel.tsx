@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { RowTable } from '../../../components/ui/RowTable';
 import { fetchWithAuth } from '../../../components/platform/SystemCommandCenterShared';
 import { adminWords } from '../../../locales/areas/admin';
@@ -58,6 +58,7 @@ export function EmailSendingPanel() {
   const [loading, setLoading] = useState(true);
   const [testBusy, setTestBusy] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const testRequest = useRef(0);
 
   const refresh = () => { setLoading(true); setError(''); setVersion(v => v + 1); };
 
@@ -80,19 +81,22 @@ export function EmailSendingPanel() {
   }, [version]);
 
   const sendTest = async () => {
+    const requestId = ++testRequest.current;
     setTestBusy(true);
     setTestResult(null);
     try {
       const res = await fetchWithAuth('/api/v1/admin/email-sending/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const body = await res.json().catch(() => ({})) as { to?: string; message?: string; error?: string };
+      if (requestId !== testRequest.current) return;
       if (!res.ok) throw new Error(body.message || body.error || adminWords.t('emailSendingPanel.testFailed', { status: res.status }));
       setTestResult({ ok: true, text: adminWords.t('emailSendingPanel.testSent', { to: body.to || '' }) });
       setLoading(true); setError('');
       setVersion(v => v + 1);
     } catch (err) {
+      if (requestId !== testRequest.current) return;
       setTestResult({ ok: false, text: err instanceof Error ? err.message : adminWords.t('emailSendingPanel.testFailed', { status: '?' }) });
     } finally {
-      setTestBusy(false);
+      if (requestId === testRequest.current) setTestBusy(false);
     }
   };
 
@@ -147,7 +151,7 @@ export function EmailSendingPanel() {
       <div className="space-y-2">
         <h3 className="text-sm font-bold text-[var(--text)]">{t('emailSendingPanel.domainChecks')}</h3>
         <p className="text-xs text-[var(--muted)]">{t('emailSendingPanel.domainChecksIntro', { domain: view.dns.domain })}</p>
-        <div className="overflow-x-auto" role="region" aria-label={t('emailSendingPanel.domainChecks')} tabIndex={0}>
+        <div className="overflow-x-auto" role="region" aria-label={t('emailSendingPanel.domainChecks')}>
           <RowTable
             caption={t('emailSendingPanel.domainChecks')}
             rows={dnsRows}
@@ -177,7 +181,7 @@ export function EmailSendingPanel() {
                 </li>
               ))}
             </ul>
-            <div className="hidden md:block overflow-x-auto" role="region" aria-label={t('emailSendingPanel.lastFailures')} tabIndex={0}>
+            <div className="hidden md:block overflow-x-auto" role="region" aria-label={t('emailSendingPanel.lastFailures')}>
               <RowTable
                 caption={t('emailSendingPanel.lastFailures')}
                 rows={view.lastFailures}

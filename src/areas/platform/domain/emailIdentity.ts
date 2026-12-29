@@ -40,7 +40,9 @@ export function parseMailbox(value: unknown): Mailbox | null {
   const address = (angled ? angled[2] : raw).trim();
   if (!isEmailShape(address) || address.length > 254) return null;
   if (!angled) return { address };
-  const name = cleanDisplayName(angled[1].trim().replace(/^"(.*)"$/, '$1'));
+  const rawName = angled[1].trim();
+  const unquoted = rawName.length >= 2 && rawName.startsWith('"') && rawName.endsWith('"') ? rawName.slice(1, -1) : rawName;
+  const name = cleanDisplayName(unquoted);
   return name ? { name, address } : { address };
 }
 

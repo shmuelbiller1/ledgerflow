@@ -1,6 +1,6 @@
 import { resolveTxt as dnsResolveTxt } from 'node:dns/promises';
 import type { Firestore } from '../../../server/db/firestore';
-import { configuredMailProvider, isMailConfigured, MailRejected, sendMail } from '../../../server/services/mailer';
+import { configuredMailProvider, isMailConfigured, sendMail } from '../../../server/services/mailer';
 import { writeServerAuditLog } from '../../../server/services/auditLogService';
 import { smtpSettingsFromEnv, smtpSettingsPresent } from './smtpClient';
 import { parseMailbox, senderAddressFromEnv } from '../domain/emailIdentity';
@@ -246,9 +246,7 @@ export async function sendTestEmail(
     }, { db }).catch(() => undefined);
     return { to, provider: result.provider, messageId: result.messageId || null };
   } catch (error) {
-    const plain = error instanceof MailRejected
-      ? plainDeliveryFailure('failed', error, configuredMailProvider())
-      : plainDeliveryFailure('failed', error, configuredMailProvider());
+    const plain = plainDeliveryFailure('failed', error, configuredMailProvider());
     await writeServerAuditLog({
       workspaceId: 'system', uid: actor.uid, email: actor.email || '',
       action: 'ADMIN_EMAIL_TEST_FAILED', entityType: 'system', entityId: 'email-sending',

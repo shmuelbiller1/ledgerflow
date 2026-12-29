@@ -227,13 +227,17 @@ export function signOut(auth: Auth): Promise<void> {
   return auth.signOut();
 }
 
+async function postAuthJson(path: string, body: unknown, token?: string): Promise<Response> {
+  return fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+}
+
 export async function signInWithEmailAndPassword(_auth: Auth, email: string, password: string): Promise<UserCredential> {
   try {
-    const res = await fetch('/api/v1/auth/password-sign-in', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
+    const res = await postAuthJson('/api/v1/auth/password-sign-in', { email, password });
     if (res.ok) {
       const payload = (await res.json()) as { access_token: string; refresh_token: string; user: Parameters<typeof toUser>[0] };
       const { data, error } = await getSupabase().auth.setSession({
@@ -328,11 +332,7 @@ export async function setNewPassword(auth: Auth, password: string): Promise<void
   try {
     const idToken = await auth.currentUser?.getIdToken();
     if (idToken && typeof fetch === 'function') {
-      await fetch('/api/v1/auth/audit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify({ event: 'password_reset' }),
-      });
+      await postAuthJson('/api/v1/auth/audit', { event: 'password_reset' }, idToken);
     }
   } catch { /* the password is already changed */ }
 }
