@@ -167,8 +167,8 @@ describe('what a connected app may do', { skip: !process.env.LF_TEST_DATABASE_UR
     assert.deepEqual(await notices(), [{ title: 'Perm App can do something new, if you allow it', tab: 'settings' }]);
     assert.deepEqual((await row()).operations, BEFORE);
     await change({ seen: ['support.report'] }, secondToken);
-    assert.deepEqual(newOperationsFor(await row()), ['support.report'], 'another owner does not answer for the person who connected it');
-    const declined = await change({ seen: ['support.report'] });
+    assert.deepEqual(newOperationsFor(await row()), ['setup.prepare', 'support.report'], 'another owner does not answer for the person who connected it');
+    const declined = await change({ seen: ['setup.prepare', 'support.report'] });
     assert.deepEqual(grantOf(declined).newOperations, []);
     assert.deepEqual((await row()).operations, BEFORE);
   });

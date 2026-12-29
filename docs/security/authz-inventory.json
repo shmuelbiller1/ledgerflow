@@ -10301,12 +10301,12 @@
         "scope": "workspace",
         "risk": "normal",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
         "recentSignInSec": null,
-        "authorizeInput": false,
+        "authorizeInput": true,
         "dated": null,
         "capacity": null
       },
@@ -14483,12 +14483,12 @@
         "scope": "workspace",
         "risk": "normal",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
         "recentSignInSec": null,
-        "authorizeInput": false,
+        "authorizeInput": true,
         "dated": null,
         "capacity": null
       },
@@ -30244,13 +30244,13 @@
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.get '/pending/:pendingId'",
-      "fingerprint": "0f05b7b0a23a882a187b8ad149082836e84e8a0a37a89929586c4a52e6e9cc85",
+      "fingerprint": "a4ca50fc5b2b425feefacc95d501bd1e81e22882cf0c9b51e79f0ea332c0a742",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/pending/:pendingId'",
         "middleware": [
-          "guarded(async (req, res) => { await setupPerson(live, req); const workspaceId = String((req.params as Record<string, string>).workspaceId ?? ''); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<{ id: string; approvedAt?: string }> } | undefined; const pending = (doc?.pending ?? []).find(p => p.id === pendingId); if (!pending) throw new CommandRefusal('No such setup plan is waiting for approval', 404, 'NOT_FOUND'); if (pending.approvedAt) throw new CommandRefusal('This setup plan was already approved', 409, 'ALREADY_APPROVED'); res.json({ status: 'success', pending }); })"
+          "guarded(async (req, res) => { const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<{ id: string; approvedAt?: string; plan: SetupPlan; preview?: Record<string, unknown> }> } | undefined; const pending = (doc?.pending ?? []).find(p => p.id === pendingId); if (!pending) throw new CommandRefusal('No such setup plan is waiting for approval', 404, 'NOT_FOUND'); if (pending.approvedAt) throw new CommandRefusal('This setup plan was already approved', 409, 'ALREADY_APPROVED'); const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, pending.plan); const preview = { ...pending.preview, ...(repairPreview ? { repairPreview } : {}) }; res.json({ status: 'success', pending: { ...pending, preview, ...(repairPreview ? { repairPreview } : {}) } }); })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -30282,14 +30282,14 @@
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.post '/'",
-      "fingerprint": "d0dc94115ed5a034742b3f799d4fed38224886e6c6d7e2143d2067a841c0c740",
+      "fingerprint": "b5ab5f9db0938082fcd39a00dfd23250fb060bf5a09b69edee95547149a89003",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/'",
         "middleware": [
           "rateLimit",
-          "guarded(async (req, res) => { const began = performance.now(); const parsed = setupBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Tell about your business in up to 8,000 characters, with up to six text files', 400, 'INVALID_INPUT'); const { user, workspaceId, workspace } = await setupPerson(live, req); const chosen = setupModel(), model = client(); if (workspace.aiAnswers === 'off') throw new CommandRefusal('AI is turned off for these books in Settings', 403, 'AI_OFF'); if (!chosen || !model) throw new CommandRefusal('Setup with AI is not available now. You can set up the books yourself.', 503, 'SETUP_AI_UNAVAILABLE'); const hold = await reserveSetupCredit(live, workspaceId, user.uid); if (hold === 'too-many-failed') throw new CommandRefusal('Making a plan failed several times today. Try again tomorrow, or set up the books yourself.', 429, 'SETUP_FAILED_TOO_OFTEN'); if (hold === 'credit-used') throw new CommandRefusal('Your free setup credit is used up. You can finish the setup yourself, or ask Flo.', 402, 'SETUP_CREDIT_USED'); const { story, files, answers, previous } = parsed.data; const traces: AiCallTrace[] = []; const settle = (ok: boolean) => { const ms = performance.now() - began; return recordAssistantTurn(live, workspaceId, user.uid, turnMetric({ path: 'model', traces, toolsOffered: 0, toolsCalled: [], answerMs: ms, totalMs: ms, ok }), hold.id, markupFor(workspace), undefined, traces); }; try { const result = await planBusinessSetup(withBusyRetry(tracedClient(model, traces))!, chosen.model, { story: [story, ...(answers.length ? ['', 'My answers to your questions:', ...answers.map(a => `- ${a.ask}\\n ${a.answer}`)] : []), ...(previous ? ['', 'Your plan before these answers. Keep what is still right:', JSON.stringify(previous)] : [])].join('\\n'), files, today: new Date().toISOString().slice(0, 10), }, { thinking: chosen.thinking, until: began + chosen.seconds * 1000 }); await settle(Boolean(result.plan)); if (!result.plan) throw new CommandRefusal('No usable plan came back. Nothing was charged. Please try again.', 503, 'SETUP_NO_PLAN'); res.json({ status: 'success', plan: result.plan, creditsLeft: setupCreditsLeft(await setupCreditsUsed(live, user.uid)) }); } catch (error) { if (error instanceof CommandRefusal) throw error; await settle(false); throw new CommandRefusal('The plan could not be made in time. Nothing was charged. Please try again, or with less text.', 503, 'SETUP_NO_PLAN'); } })"
+          "guarded(async (req, res) => { const began = performance.now(); const parsed = setupBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Tell about your business in up to 8,000 characters, with up to six text files', 400, 'INVALID_INPUT'); const { user, workspaceId, workspace } = await setupPerson(live, req); const chosen = setupModel(), model = client(); if (workspace.aiAnswers === 'off') throw new CommandRefusal('AI is turned off for these books in Settings', 403, 'AI_OFF'); if (!chosen || !model) throw new CommandRefusal('Setup with AI is not available now. You can set up the books yourself.', 503, 'SETUP_AI_UNAVAILABLE'); const hold = await reserveSetupCredit(live, workspaceId, user.uid); if (hold === 'too-many-failed') throw new CommandRefusal('Making a plan failed several times today. Try again tomorrow, or set up the books yourself.', 429, 'SETUP_FAILED_TOO_OFTEN'); if (hold === 'credit-used') throw new CommandRefusal('Your free setup credit is used up. You can finish the setup yourself, or ask Flo.', 402, 'SETUP_CREDIT_USED'); const { story, files, answers, previous } = parsed.data; const traces: AiCallTrace[] = []; const settle = (ok: boolean) => { const ms = performance.now() - began; return recordAssistantTurn(live, workspaceId, user.uid, turnMetric({ path: 'model', traces, toolsOffered: 0, toolsCalled: [], answerMs: ms, totalMs: ms, ok }), hold.id, markupFor(workspace), undefined, traces); }; try { const result = await planBusinessSetup(withBusyRetry(tracedClient(model, traces))!, chosen.model, { story: [story, ...(answers.length ? ['', 'My answers to your questions:', ...answers.map(a => `- ${a.ask}\\n ${a.answer}`)] : []), ...(previous ? ['', 'Your plan before these answers. Keep what is still right:', JSON.stringify(previous)] : [])].join('\\n'), files, today: new Date().toISOString().slice(0, 10), }, { thinking: chosen.thinking, until: began + chosen.seconds * 1000 }); await settle(Boolean(result.plan)); if (!result.plan) throw new CommandRefusal('No usable plan came back. Nothing was charged. Please try again.', 503, 'SETUP_NO_PLAN'); const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, result.plan); const preview = { ...setupPlanPreviewShape(result.plan), ...(repairPreview ? { repairPreview } : {}) }; res.json({ status: 'success', plan: result.plan, preview, ...(repairPreview ? { repairPreview } : {}), creditsLeft: setupCreditsLeft(await setupCreditsUsed(live, user.uid)) }); } catch (error) { if (error instanceof CommandRefusal) throw error; await settle(false); throw new CommandRefusal('The plan could not be made in time. Nothing was charged. Please try again, or with less text.', 503, 'SETUP_NO_PLAN'); } })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -30302,13 +30302,13 @@
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.post '/check'",
-      "fingerprint": "b42c1b64e8a9addaab8a8a753543b2d3fa1362bf4a06bcbc41a5734a0de445f6",
+      "fingerprint": "0c769f7cd66e2833f78571013ea3735c6cad7da39c282d3c38e66596a0a583dd",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/check'",
         "middleware": [
-          "guarded(async (req, res) => { const parsed = checkBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send a setup plan to check', 400, 'INVALID_INPUT'); const { workspaceId } = await setupPerson(live, req); const preview = setupPlanPreviewShape(parsed.data.plan, parsed.data.sampleLines ?? [], parsed.data.oldAccounts ?? []); let repairPreview; if (parsed.data.plan.labelRepairs?.length) { repairPreview = await previewLabelRepairs(live, { workspaceId, uid: String((req as express.Request & { user?: { uid?: string } }).user?.uid), repairs: parsed.data.plan.labelRepairs as LabelRepair[] }); } res.json({ status: 'success', ...preview, ...(repairPreview ? { repairPreview } : {}), creditsLeft: null }); })"
+          "guarded(async (req, res) => { const parsed = checkBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send a setup plan to check', 400, 'INVALID_INPUT'); const { user, workspaceId } = await setupPerson(live, req); const preview = setupPlanPreviewShape(parsed.data.plan, parsed.data.sampleLines ?? [], parsed.data.oldAccounts ?? []); const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, parsed.data.plan); res.json({ status: 'success', ...preview, ...(repairPreview ? { repairPreview } : {}), creditsLeft: null }); })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
