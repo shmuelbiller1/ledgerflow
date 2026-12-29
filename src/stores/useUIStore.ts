@@ -356,8 +356,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   reportPreferencesDeviceError: false,
   goToPage: (page, sort) => {
     // leaving a half-filled form asks first, as switching tabs does
-    const otherSettingsPage = page.tab === 'settings' && Boolean(get().activeSettingsTab) && (page.sub ?? '') !== get().activeSettingsTab;
-    if ((page.tab !== get().activeTab || otherSettingsPage) && !confirmUnsavedLeave()) return;
     const hash = page.tab === 'settings'
       ? (page.sub ? `settings/${encodeURIComponent(page.sub)}` : 'settings')
       : page.tab;
@@ -658,6 +656,13 @@ export const useUIStore = create<UIState>((set, get) => ({
     return { speedDials: nextSpeedDials };
   })
 }));
+
+/** A button that jumps to a settings page: an unsaved form asks first. (Search and links keep goToPage.) */
+export function openSettingsPage(sub: string): void {
+  const state = useUIStore.getState();
+  if ((state.activeTab !== 'settings' || sub !== state.activeSettingsTab) && !confirmUnsavedLeave()) return;
+  state.goToPage({ tab: 'settings', sub });
+}
 
 if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => {

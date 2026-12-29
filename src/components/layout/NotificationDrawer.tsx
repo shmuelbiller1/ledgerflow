@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Bell, CheckCheck, X, FileText, CreditCard, Landmark, Users, MailWarning, Settings2, ArrowRight, MessageCircleQuestion } from 'lucide-react';
 import { fullMoment, howLongAgo } from '../../lib/monthTitle';
 import { unreadCount, useNotificationStore } from '../../stores/useNotificationStore';
-import { useUIStore } from '../../stores/useUIStore';
+import { openSettingsPage, useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { loadNotificationPrefs, markNotificationsRead, saveNotificationPrefs } from '../../hooks/useNotificationFeed';
@@ -171,7 +171,7 @@ export default function NotificationDrawer() {
     } else if (n.linkTab) {
       if (n.kind === 'draft.ready' && n.recordId) requestDraft(n.workspaceId, n.uid, n.recordId);
       // An app asked to look at a document it handed in: its request is listed with the app, not among the drafts
-      if (n.kind === 'draft.ready' && n.linkTab === 'settings') useUIStore.getState().goToPage({ tab: 'settings', sub: 'developer' });
+      if (n.kind === 'draft.ready' && n.linkTab === 'settings') openSettingsPage('developer');
       else setActiveTab(n.linkTab);
       setDrawerOpen(false);
     }

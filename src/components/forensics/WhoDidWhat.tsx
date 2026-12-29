@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Settings } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useUIStore } from '../../stores/useUIStore';
+import { openSettingsPage, useUIStore } from '../../stores/useUIStore';
 import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
 import { useArea } from '../../locales/useArea';
 import { recordingAloneWords } from '../../locales/areas/recording-alone';
@@ -69,7 +69,7 @@ export default function WhoDidWhat() {
 
 /** The settings page with the switches of Flo (`rule`) or of a connected app. */
 const switchesOf = (who: Who): string | null => (who.kind === 'flo' ? 'rule' : who.kind === 'app' ? 'developer' : null);
-const openSettings = (page: string) => { useUIStore.getState().goToPage({ tab: 'settings', sub: page }); };
+const openSettings = (page: string) => { openSettingsPage(page); };
 
 function History({ workspaceId }: { workspaceId: string }) {
   const t = useArea(whoDidWhatWords);

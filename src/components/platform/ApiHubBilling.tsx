@@ -1,7 +1,7 @@
 import { CreditCard } from 'lucide-react';
 import { inBackground } from '../../lib/inBackground';
 import { planFor } from '../../lib/plans';
-import { useUIStore } from '../../stores/useUIStore';
+import { openSettingsPage } from '../../stores/useUIStore';
 import type { useApiHubModel } from './useApiHubModel';
 import { apiHubWords } from '../../locales/areas/api-hub';
 import { useArea } from '../../locales/useArea';
@@ -40,7 +40,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
         <p className="text-sm text-[var(--text)]">{t('apiHubBilling.pricesWhatEachPlanIncludes')}</p>
         <button
           type="button"
-          onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'billing' }); }}
+          onClick={() => { openSettingsPage('billing'); }}
           className="min-h-11 px-4 btn-tonal text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 shrink-0"
         >
           <CreditCard aria-hidden="true" size={16} /> {t('apiHubBilling.openBilling')}
