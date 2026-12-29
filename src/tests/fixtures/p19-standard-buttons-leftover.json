@@ -5,7 +5,7 @@
   "src/components/common/ShowMoreRows.tsx": 1,
   "src/components/dashboard/DashboardWidgets.tsx": 1,
   "src/components/hr/PayrollImportDialog.tsx": 1,
-  "src/components/intelligence/Copilot.tsx": 8,
+  "src/components/intelligence/Copilot.tsx": 7,
   "src/components/layout/MovedBooksBanner.tsx": 1,
   "src/components/layout/ShortcutOverlay.tsx": 1,
   "src/components/layout/Sidebar.tsx": 1,

@@ -88,7 +88,8 @@ test('the chat panel in Hebrew: empty chat, page sharing, memory, drafted change
   await screen.findByLabelText('סביבת הטיוטה');
   await screen.findByText('ממתינים לכם: 3 שינויים');
   assert.ok(screen.getByRole('button', { name: 'מה יתרת המזומנים שלי?' }), 'the example questions are in Hebrew');
-  // every part opened: Flo settings (the memory switch lives there), how it works, page sharing, memory
+  // every part opened: the options menu, Flo settings (the memory switch lives there), how it works, page sharing, memory
+  fireEvent.click(screen.getByRole('button', { name: 'אפשרויות נוספות לעוזר' }));
   fireEvent.click(screen.getByRole('button', { name: 'הגדרות Flo' }));
   for (const details of Array.from(document.querySelectorAll('details'))) { details.open = true; fireEvent(details, new (details.ownerDocument.defaultView as Window & typeof globalThis).Event('toggle')); }
   fireEvent.click(screen.getByLabelText('שיתוף טקסט מהדף עם העוזר'));

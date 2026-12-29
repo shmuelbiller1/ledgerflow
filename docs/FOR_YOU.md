@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-28 (Flo old-chat keeping, search and Connect your AI questions added).
+Last updated: 2026-12-29 (Search palette test date question added).
+
+## 29 Dec — Search palette test date in time zones east of UTC (#2053)
+
+- [ ] **Search palette "profit last month" test date.** `src/tests/search-palette-results.test.tsx` line 119 built a local month start and called `.toISOString()`. In a zone east of UTC (Auckland), that moves the date back one day: it expected `2026-10-31` while the app correctly returned `2026-11-01`. I changed only that expected-date expression to use the local calendar date, which the separate search test already expects. **Safe default used now:** keep the corrected date (`2026-11-01` in this case). Tell me if you want a different rule.
 
 ## 28 Dec — Flo old chats: turning keeping off
 
@@ -174,6 +178,7 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 - [x] `supabase/migrations/20261228040000_crm_leads_and_deals.sql` (from #2031) applied to the live database on 28 Dec. Leads and deals can be saved in real books.
 - [x] `supabase/migrations/20261228060000_search_trigram_indexes.sql` (from #2026) applied to the live database on 28 Dec, and checked there: all 19 tables have the search text and its index. Search in real books finds words and amounts; no amount changed.
 - [x] `supabase/migrations/20261228070000_connect_ai_events.sql` (from #2043) applied to the live database on 28 Dec, and checked there: the table exists, only the server can read or write it, and it holds nothing from the books. Connect your AI now counts how many people open the page, start and finish.
+- [x] `supabase/migrations/20261228080000_flo_old_chats.sql` (from #2048) applied to the live database on 29 Dec, and checked there: the chat table and new columns exist, only the server can read the chats, and every saved message belongs to a chat.
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
@@ -456,3 +461,8 @@ These are built with the default shown. Say so if you want one changed. The full
 ## 28 Dec — Flo chats on legal hold (#2048)
 
 - [ ] **Chats and legal hold:** May a person delete their chats while the books are on legal hold? **Safe default used now:** automatic chat retention is paused while the books are on legal hold, in the daily job and when a person opens the chat list. A person can still delete their own chats or all their chats; what they delete stays deleted.
+
+## 29 Dec — Menu by topic and CRM in the sample books (#2055, guest example #2052)
+
+- [ ] **Topic names and grouping for "Show all tools".** The menu uses nine topics: Every day, Sales, Purchases, Bank, Bookkeeping, Month end, Payroll and loans, Reports, and Settings and help. The same names and groups are used in the menu, the phone's More panel, the page buttons at the top, breadcrumbs and search. **Safe default used now:** keep these nine topics and this grouping as built in #2055. Tell me if you want different names or a tool moved to another topic.
+- [ ] **Sample CRM rows in the "empty" sample book.** The "empty" sample book has no business records, but the three made-up CRM leads and three deals still appear there because sample CRM rows are kept when the sample books change. **Safe default used now:** keep the sample CRM rows in every sample book, including "empty". Tell me if "empty" should show no leads or deals.
