@@ -3384,5 +3384,9 @@
   "partnerFileUpload.auditHandedIn": "{clientName} handed in a file",
   "agentRoutes.fileTooLargeOrUnreadable": "The file is too large or could not be read. One file may hold up to 4.4 MB",
   "paymentService.moneySideNeverExpenseAccount": "“{cashAccountId}” is an expense account: the money side of a payment goes in a bank, cash, card or loan account",
-  "paymentService.moneySideNeverIncomeAccount": "“{cashAccountId}” is an income account: the money side of a payment goes in a bank, cash, card or loan account"
+  "paymentService.moneySideNeverIncomeAccount": "“{cashAccountId}” is an income account: the money side of a payment goes in a bank, cash, card or loan account",
+  "journalEdit.missingTransaction": "Invalid payload: missing transaction",
+  "journalEdit.atLeastTwoLines": "An entry has at least two lines",
+  "journalEdit.postedLinesReverseAndRepost": "A posted entry’s lines are not corrected in place. Post a reversing entry and a corrected one instead",
+  "documents.salesAccountNotInBooks": "The sales account named on this invoice is not one of these books' accounts; choose one from the chart"
 }

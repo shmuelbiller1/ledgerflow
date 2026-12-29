@@ -1,0 +1,162 @@
+/**
+ * TB-15 (#2086) — actions that failed when they should have worked:
+ *
+ *   1. `journal.edit` asked for a `workspaceId` its own schema has no field for, so a plain replacement of an entry
+ *      was refused with "Invalid payload: missing workspaceId";
+ *   2. a journal's lines could not be corrected at all: `partialUpdate` answered "Restricted fields cannot be modified
+ *      via partialUpdate" for every entry, draft or posted.
+ *
+ * Both are fixed here: the entry's books are the command's, and lines are corrected through the same door and the same
+ * checks a full edit meets (a posted entry still says to reverse and repost, which is the accounting, not a bug).
+ *
+ * The rest of the item: `watches.create` and `project.create` answer properly once given the fields they document (the
+ * tests below hold them working), and `journal.bulk` with entries needs a PostgreSQL database to run — its test is
+ * here and skips without `LF_TEST_DATABASE_URL`, as the other database tests do.
+ */
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import type { AnyCommandDefinition } from '../server/commands/types';
+import { journalEditCommand } from '../server/commands/journalEdit';
+import { ledgerBulkCommand } from '../server/commands/ledgerBulk';
+import { watchCreateCommand } from '../server/commands/watches';
+import { projectCreateCommand } from '../server/commands/projects';
+import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
+import { TEST_CURRENCY } from './helpers/testCurrency';
+
+const OWNER = 'owner-1';
+const WS = 'ws-tb15';
+const id = (name: string) => `${WS}_${name}`;
+const COMMANDS: AnyCommandDefinition[] = [journalEditCommand, ledgerBulkCommand, watchCreateCommand, projectCreateCommand];
+
+const lines = (amount: number) => [
+  { accountId: id('bank'), amountCents: amount },
+  { accountId: id('rent'), amountCents: -amount },
+];
+
+function seed(db: MemoryDb): void {
+  db.seed(`workspaces/${WS}`, { uid: OWNER, name: 'Ledger Lane Co', currency: TEST_CURRENCY, members: [OWNER], roles: { [OWNER]: 'owner' } });
+  for (const account of [
+    { id: id('bank'), name: 'Harbor Bank', type: 'asset', category: 'Cash', code: '1010' },
+    { id: id('sales'), name: 'Service Revenue', type: 'income', category: 'Revenue', code: '4000' },
+    { id: id('rent'), name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
+  ]) db.seed(`chartAccounts/${account.id}`, { workspaceId: WS, uid: OWNER, balanceCents: 0, ...account });
+  db.seed(`transactions/${id('draft')}`, {
+    workspaceId: WS, uid: OWNER, date: '2026-03-10', description: 'Draft journal', status: 'draft', type: 'journal',
+    currency: TEST_CURRENCY, totalAmountCents: 100, lines: [{ accountId: id('bank'), amountCents: 100 }, { accountId: id('sales'), amountCents: -100 }],
+  });
+  db.seed(`transactions/${id('posted')}`, {
+    workspaceId: WS, uid: OWNER, date: '2026-03-10', description: 'Posted journal', status: 'completed', type: 'journal',
+    currency: TEST_CURRENCY, totalAmountCents: 100, lines: [{ accountId: id('bank'), amountCents: 100 }, { accountId: id('sales'), amountCents: -100 }],
+  });
+  db.seed(`invoices/${id('inv')}`, { workspaceId: WS, uid: OWNER, customerId: id('c1'), number: 'INV-9', amountCents: 5000, status: 'sent', date: '2026-03-01' });
+}
+
+const harness = () => commandHarness({ commands: COMMANDS, workspaceId: WS, seed });
+
+describe('TB-15 a journal is corrected', () => {
+  test('a full replacement no longer asks for the workspace it already knows', async () => {
+    const h = await harness();
+    const answer = await h.run(OWNER, 'journal.edit', {
+      id: id('draft'),
+      transaction: { date: '2026-03-11', description: 'Corrected', status: 'draft', type: 'journal', currency: TEST_CURRENCY, lines: lines(300) },
+    });
+    assert.equal(answer.status, 200, JSON.stringify(await answer.clone().json()));
+    const stored = h.db.read(`transactions/${id('draft')}`) as Record<string, unknown>;
+    assert.equal(stored.description, 'Corrected');
+    assert.equal((stored.lines as Array<{ accountId: string }>)[1].accountId, id('rent'));
+    assert.equal(Number(stored.totalAmountCents), 300);
+  });
+
+  test('naming another set of books is still refused', async () => {
+    const h = await harness();
+    const answer = await h.run(OWNER, 'journal.edit', {
+      id: id('draft'),
+      transaction: { workspaceId: 'someone-else', date: '2026-03-11', lines: lines(100), status: 'draft', type: 'journal' },
+    });
+    assert.equal(answer.status, 403);
+  });
+
+  test("a draft's lines are corrected, and the total follows them", async () => {
+    const h = await harness();
+    const answer = await h.run(OWNER, 'journal.edit', { id: id('draft'), partialUpdate: { lines: lines(250) } });
+    assert.equal(answer.status, 200, JSON.stringify(await answer.clone().json()));
+    const stored = h.db.read(`transactions/${id('draft')}`) as Record<string, unknown>;
+    const kept = (stored.lines as Array<{ accountId: string; amountCents: number }>).map(line => ({ accountId: line.accountId, amountCents: line.amountCents }));
+    assert.deepEqual(kept, lines(250));
+    assert.equal(Number(stored.totalAmountCents), 250);
+  });
+
+  test('lines on an account outside the chart are refused, as a full edit refuses them', async () => {
+    const h = await harness();
+    const answer = await h.run(OWNER, 'journal.edit', {
+      id: id('draft'),
+      partialUpdate: { lines: [{ accountId: 'no-such-account', amountCents: 100 }, { accountId: id('rent'), amountCents: -100 }] },
+    });
+    assert.equal(answer.status, 400);
+    const body = await answer.json() as { message?: string };
+    assert.match(String(body.message), /does not exist|not belong/i);
+  });
+
+  test('a posted entry says to reverse and repost rather than bending its lines', async () => {
+    const h = await harness();
+    const answer = await h.run(OWNER, 'journal.edit', { id: id('posted'), partialUpdate: { lines: lines(250) } });
+    assert.equal(answer.status, 409);
+    const body = await answer.json() as { message?: string };
+    assert.match(String(body.message), /reversing entry and a corrected one/);
+    const stored = h.db.read(`transactions/${id('posted')}`) as Record<string, unknown>;
+    assert.equal(Number(stored.totalAmountCents), 100, 'nothing was written');
+  });
+
+  test('a note beside corrected lines is written with them', async () => {
+    const h = await harness();
+    const answer = await h.run(OWNER, 'journal.edit', {
+      id: id('draft'), partialUpdate: { lines: lines(400), description: 'Corrected with a note' },
+    });
+    assert.equal(answer.status, 200, JSON.stringify(await answer.clone().json()));
+    const stored = h.db.read(`transactions/${id('draft')}`) as Record<string, unknown>;
+    assert.equal(stored.description, 'Corrected with a note');
+    const kept = (stored.lines as Array<{ accountId: string; amountCents: number }>).map(line => ({ accountId: line.accountId, amountCents: line.amountCents }));
+    assert.deepEqual(kept, lines(400));
+  });
+});
+
+describe('TB-15 the actions that answered with internal messages', () => {
+  test('watches.create answers a record it cannot see with words, never with an internal message', async () => {
+    const h = await harness();
+    // the watch store reads the record's row from the database; without one it is "not in this workspace", plainly
+    const missing = await h.run(OWNER, 'watches.create', { record: { type: 'invoice', id: id('nope'), label: 'INV-0' } });
+    assert.equal(missing.status, 404);
+    const body = await missing.json() as { message?: string; code?: string };
+    assert.match(String(body.message), /not in this workspace/);
+    assert.equal(body.code, 'NOT_FOUND');
+    assert.doesNotMatch(String(body.message), /internal server error/i);
+  });
+
+  test('project.create makes the project, budget and all', async () => {
+    const h = await harness();
+    const made = await h.run(OWNER, 'project.create', { name: 'Harbor job', budgetLimitCents: 500_000 });
+    assert.equal(made.status, 200, JSON.stringify(await made.clone().json()));
+    const madeBody = await made.json() as { data?: { project?: { id: string; name: string } } };
+    assert.equal(madeBody.data?.project?.name, 'Harbor job');
+    const stored = h.db.read(`projects/${madeBody.data?.project?.id}`) as Record<string, unknown>;
+    assert.equal(Number(stored.budgetCents), 500_000);
+  });
+});
+
+describe('TB-15 journal.bulk and watches.create against a real database', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set: the bulk door and the watch store read PostgreSQL' }, () => {
+  test('watches.create watches an invoice that exists', async () => {
+    const h = await harness();
+    const watched = await h.run(OWNER, 'watches.create', { record: { type: 'invoice', id: id('inv'), label: 'INV-9' } });
+    assert.equal(watched.status, 200, JSON.stringify(await watched.clone().json()));
+  });
+
+  test('entries sent to journal.bulk are posted, not refused with an internal message', async () => {
+    const h = await harness();
+    const answer = await h.run(OWNER, 'journal.bulk', {
+      transactions: [{
+        workspaceId: WS, date: '2026-03-12', description: 'Bulk entry', status: 'draft', type: 'journal', currency: TEST_CURRENCY, lines: lines(120),
+      }],
+    });
+    assert.equal(answer.status, 200, JSON.stringify(await answer.clone().json()));
+  });
+});

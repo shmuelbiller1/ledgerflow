@@ -4,7 +4,7 @@ import { WRITERS } from './types';
 import { writerRoleRequired } from './sharedRefusals';
 import { optionalText, z } from '../../lib/validation';
 import { TransactionLineSchema, TransactionSchema } from '../../schemas';
-import type { DimensionDefinition, Transaction } from '../../types';
+import type { ChartAccount, DimensionDefinition, Transaction } from '../../types';
 import { getAbsoluteTotal } from '../../lib/txFilters';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { ledgerCreate } from '../services/ledgerDoor';
@@ -17,6 +17,8 @@ import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliatio
 import { stripServerOwnedEntryFields } from '../services/ledgerEditGuards';
 import { refuseEntryFromBilledFile } from '../services/billSourceGuard';
 import { asManualJournal } from '../journalEntryClass';
+import { emptyEntryProblem, impossibleDateProblem, partylessLedgerProblem, unknownCurrencyProblem } from '../../areas/accounting/domain/entryInputGuards';
+import { resolveAccountRole } from '../../lib/accountUtils';
 import type { CommandContext, CommandDefinition } from './types';
 
 const JournalEntryInputSchema = TransactionSchema.extend({
@@ -43,6 +45,22 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   if (!parsed.success) throw Object.assign(new HttpError('Schema validation failed', 400), { details: parsed.error.issues });
   const docKey = documentPostedByServer({ transactions: [parsed.data] });
   if (docKey) throw new HttpError(`${docKey} are saved and posted by the server; use the document command instead of journal.create.`, 400);
+  // TB-14 (#2086): inputs that were saved without a word — no day on the calendar, no currency, an entry of nothing,
+  // and an entry straight to what customers owe with nobody named. Asked here, so every route and a preview get it.
+  for (const problem of [
+    impossibleDateProblem('date', parsed.data.date),
+    unknownCurrencyProblem(parsed.data.currency),
+    emptyEntryProblem(parsed.data.lines),
+  ]) if (problem) throw new HttpError(problem, 400);
+  const chart = (await db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
+    .map(doc => ({ id: doc.id, ...doc.data() } as ChartAccount));
+  const roles = new Map(chart.map(account => [account.id, resolveAccountRole(account)]));
+  const meta = (parsed.data.metadata || {}) as Record<string, unknown>;
+  const partyless = partylessLedgerProblem(parsed.data.lines, accountId => roles.get(accountId), {
+    customerId: meta.customerId ?? meta.customer,
+    vendorId: meta.vendorId ?? meta.vendor,
+  });
+  if (partyless) throw new HttpError(partyless, 400);
   const transactionToSave = { ...parsed.data, id: parsed.data.id || db.collection('transactions').doc().id } as Transaction;
   const validated = await TransactionValidator.validateAndPrepare(transactionToSave, {
     db,

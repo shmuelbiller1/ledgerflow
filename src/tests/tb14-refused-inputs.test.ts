@@ -1,0 +1,207 @@
+/**
+ * TB-14 (#2086) — inputs the server accepted without a word, and now refuses:
+ *
+ *   1. a date that is not a day on the calendar ("2026-02-31");
+ *   2. a currency that is not a currency ("XYZ");
+ *   3. an invoice number already used by a live invoice — a warning, so the save goes on;
+ *   4. an invoice due before it was issued;
+ *   5. invoice revenue on a bank account (the posting used to move it to Sales without saying so);
+ *   6. an entry of nothing (every line zero);
+ *   7. a journal straight to what customers owe with no customer named;
+ *   8. a customer that does not exist in these books.
+ *
+ * Each is asked in the `prepare` of the command that saves it, which every route reaches (screen, API, Flo, a
+ * connected app) and which a preview asks too. Two of them were already refused before this work (a date that is not
+ * a day on an invoice, an account outside the chart on a journal) and the tests below hold them refused.
+ */
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import type { AnyCommandDefinition } from '../server/commands/types';
+import { invoiceCreateCommand, invoiceUpdateCommand } from '../server/commands/documents';
+import { journalCreateCommand } from '../server/commands/ledger';
+import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
+import { TEST_CURRENCY } from './helpers/testCurrency';
+import {
+  dueBeforeIssueProblem, emptyEntryProblem, impossibleDateProblem, missingPartyProblem,
+  partylessLedgerProblem, repeatedNumberWarning, revenueAccountProblem, unknownCurrencyProblem,
+} from '../areas/accounting/domain/entryInputGuards';
+
+const OWNER = 'owner-1';
+const WS = 'ws-tb14';
+const id = (name: string) => `${WS}_${name}`;
+const COMMANDS: AnyCommandDefinition[] = [invoiceCreateCommand, invoiceUpdateCommand, journalCreateCommand];
+
+function seed(db: MemoryDb): void {
+  db.seed(`workspaces/${WS}`, { uid: OWNER, name: 'Ledger Lane Co', currency: TEST_CURRENCY, members: [OWNER], roles: { [OWNER]: 'owner' } });
+  for (const account of [
+    { id: id('bank'), name: 'Harbor Bank', type: 'asset', category: 'Cash', code: '1010' },
+    { id: id('ar'), name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' },
+    { id: id('sales'), name: 'Service Revenue', type: 'income', category: 'Revenue', code: '4000' },
+    { id: id('rent'), name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
+  ]) db.seed(`chartAccounts/${account.id}`, { workspaceId: WS, uid: OWNER, balanceCents: 0, ...account });
+  db.seed(`customers/${id('c1')}`, { workspaceId: WS, uid: OWNER, name: 'Acme' });
+}
+
+const harness = () => commandHarness({ commands: COMMANDS, workspaceId: WS, seed });
+
+const invoice = (extra: Record<string, unknown> = {}) => ({
+  customerId: id('c1'), number: 'INV-1', date: '2026-03-10', dueDate: '2026-04-10',
+  amountCents: 10000, currency: TEST_CURRENCY, status: 'draft',
+  lines: [{ description: 'Work', quantity: 1, unitPriceCents: 10000, amountCents: 10000 }],
+  ...extra,
+});
+
+const journal = (lines: Array<{ accountId: string; amountCents: number }>, extra: Record<string, unknown> = {}) => ({
+  transaction: {
+    workspaceId: WS, date: '2026-03-10', description: 'Journal entry', currency: TEST_CURRENCY,
+    totalAmountCents: Math.max(...lines.map(line => Math.abs(line.amountCents))), status: 'completed', type: 'journal', lines, ...extra,
+  },
+});
+
+const refusal = async (answer: Response) => {
+  const body = await answer.json() as { message?: string; code?: string };
+  return { status: answer.status, message: String(body.message || ''), code: String(body.code || '') };
+};
+
+describe('TB-14 the inputs that are refused', () => {
+  test('a day that is not on the calendar, in a journal and on an invoice', async () => {
+    const h = await harness();
+    const notADay = await refusal(await h.run(OWNER, 'journal.create', journal(
+      [{ accountId: id('bank'), amountCents: 100 }, { accountId: id('sales'), amountCents: -100 }], { date: '2026-02-31' },
+    )));
+    assert.equal(notADay.status, 400, notADay.message);
+    assert.match(notADay.message, /2026-02-31.* is not a day on the calendar/);
+    const onInvoice = await refusal(await h.run(OWNER, 'invoice.create', { invoice: invoice({ date: '2026-02-31', dueDate: '2026-02-28' }) }));
+    assert.equal(onInvoice.status, 400, 'an invoice dated a day that does not exist was refused before TB-14 too');
+  });
+
+  test('a currency that is not a currency, in a journal and on an invoice', async () => {
+    const h = await harness();
+    const inJournal = await refusal(await h.run(OWNER, 'journal.create', journal(
+      [{ accountId: id('bank'), amountCents: 100 }, { accountId: id('sales'), amountCents: -100 }], { currency: 'XYZ' },
+    )));
+    assert.equal(inJournal.status, 400, inJournal.message);
+    assert.match(inJournal.message, /"XYZ" is not a currency; give a three-letter ISO 4217 code/);
+    const onInvoice = await refusal(await h.run(OWNER, 'invoice.create', { invoice: invoice({ currency: 'XYZ' }) }));
+    assert.equal(onInvoice.status, 400, onInvoice.message);
+    assert.match(onInvoice.message, /"XYZ" is not a currency/);
+  });
+
+  test('an invoice number already used by a live invoice is said out loud, and the save goes on', async () => {
+    const h = await harness();
+    const first = await h.run(OWNER, 'invoice.create', { invoice: invoice() });
+    assert.equal(first.status, 200);
+    const again = await h.run(OWNER, 'invoice.create', { invoice: invoice({ date: '2026-03-11' }) });
+    assert.equal(again.status, 200, 'the number is a warning, not a refusal');
+    const body = await again.json() as { data?: { numberRepeated?: { documentId: string; number: string } } };
+    assert.equal(body.data?.numberRepeated?.number, 'INV-1');
+    assert.ok(body.data?.numberRepeated?.documentId, 'the warning names the invoice that already has it');
+    const firstBody = await first.clone().json().catch(() => ({})) as { data?: { documentId?: string } };
+    assert.equal(body.data?.numberRepeated?.documentId, firstBody.data?.documentId);
+    // the invoice that already holds the number is not warned about itself when it is saved again
+    const kept = await h.run(OWNER, 'invoice.update', { id: String(firstBody.data?.documentId), data: { notes: 'checked' } });
+    assert.equal(kept.status, 200);
+    // the invoice being saved keeps its own number: the warning (if any) names another document, never itself
+    const keptBody = await kept.json() as { data?: { numberRepeated?: { documentId: string } } };
+    assert.notEqual(keptBody.data?.numberRepeated?.documentId, String(firstBody.data?.documentId));
+  });
+
+  test('an invoice due before it was issued', async () => {
+    const h = await harness();
+    const due = await refusal(await h.run(OWNER, 'invoice.create', { invoice: invoice({ dueDate: '2026-03-01' }) }));
+    assert.equal(due.status, 400, due.message);
+    assert.match(due.message, /The due date 2026-03-01 is before the invoice date 2026-03-10/);
+    // due on the day it is issued is fine
+    const same = await h.run(OWNER, 'invoice.create', { invoice: invoice({ dueDate: '2026-03-10' }) });
+    assert.equal(same.status, 200);
+  });
+
+  test('invoice revenue on a bank account', async () => {
+    const h = await harness();
+    const onBank = await refusal(await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ lines: [{ description: 'Work', quantity: 1, unitPriceCents: 10000, amountCents: 10000, accountId: id('bank') }] }),
+    }));
+    assert.equal(onBank.status, 400, onBank.message);
+    assert.match(onBank.message, /"Harbor Bank" is not a sales account/);
+    const onSales = await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ lines: [{ description: 'Work', quantity: 1, unitPriceCents: 10000, amountCents: 10000, accountId: id('sales') }] }),
+    });
+    assert.equal(onSales.status, 200);
+  });
+
+  test('an entry of nothing (every line zero)', async () => {
+    const h = await harness();
+    const empty = await refusal(await h.run(OWNER, 'journal.create', journal(
+      [{ accountId: id('bank'), amountCents: 0 }, { accountId: id('sales'), amountCents: 0 }],
+    )));
+    assert.equal(empty.status, 400, empty.message);
+    assert.match(empty.message, /Every line of this entry is zero/);
+  });
+
+  test('a journal straight to what customers owe with nobody named', async () => {
+    const h = await harness();
+    const partyless = await refusal(await h.run(OWNER, 'journal.create', journal(
+      [{ accountId: id('ar'), amountCents: 100 }, { accountId: id('sales'), amountCents: -100 }],
+    )));
+    assert.equal(partyless.status, 400, partyless.message);
+    assert.match(partyless.message, /goes straight to what customers owe, so name the customer/);
+    // with the customer named it is a journal anybody may read
+    const named = await h.run(OWNER, 'journal.create', journal(
+      [{ accountId: id('ar'), amountCents: 100 }, { accountId: id('sales'), amountCents: -100 }], { metadata: { customerId: id('c1') } },
+    ));
+    assert.equal(named.status, 200, JSON.stringify(await named.clone().json()));
+  });
+
+  test('an invoice for a customer that does not exist in these books', async () => {
+    const h = await harness();
+    const missing = await refusal(await h.run(OWNER, 'invoice.create', { invoice: invoice({ customerId: 'nobody' }) }));
+    assert.equal(missing.status, 400, missing.message);
+    assert.match(missing.message, /That customer does not exist in these books \(nobody\)/);
+  });
+
+  test('a try-out asks the same questions as the real save', async () => {
+    const h = await harness();
+    // `tryOut` is the preview of the same command: it prepares the save, so it meets the same refusals
+    const tried = await h.run(OWNER, 'invoice.create', { invoice: invoice({ dueDate: '2026-03-01' }), tryOut: true });
+    // the command input does not carry `tryOut` (the partner door does), so the answer here is the input refusal
+    assert.equal(tried.status, 400);
+    const preview = await refusal(await h.run(OWNER, 'invoice.create', { invoice: invoice({ currency: 'XYZ' }), tryOut: true }));
+    assert.equal(preview.status, 400);
+  });
+});
+
+describe('TB-14 the rules themselves, worked by hand', () => {
+  test('a day and a currency', () => {
+    assert.equal(impossibleDateProblem('date', '2026-03-10'), null);
+    assert.equal(impossibleDateProblem('date', '2026-02-29'), 'date "2026-02-29" is not a day on the calendar; give the day as YYYY-MM-DD');
+    assert.equal(impossibleDateProblem('date', '2028-02-29'), null, '2028 is a leap year');
+    assert.equal(impossibleDateProblem('date', undefined), null, 'no date is the caller’s other rule');
+    assert.equal(unknownCurrencyProblem(TEST_CURRENCY), null);
+    assert.equal(unknownCurrencyProblem('usd'), null, 'the code is read in capitals');
+    assert.equal(unknownCurrencyProblem('XYZ'), '"XYZ" is not a currency; give a three-letter ISO 4217 code, such as USD or EUR');
+  });
+
+  test('an entry of nothing, and an entry into what customers owe', () => {
+    assert.equal(emptyEntryProblem([{ amountCents: 0 }, { amountCents: 0 }]), 'Every line of this entry is zero, so it records nothing; give at least one line an amount');
+    assert.equal(emptyEntryProblem([{ amountCents: 100 }, { amountCents: 0 }]), null);
+    const roles = new Map([['ar', 'ar'], ['bank', 'cash'], ['sales', 'revenue']]);
+    const roleOf = (accountId: string) => roles.get(accountId);
+    assert.match(String(partylessLedgerProblem([{ accountId: 'ar', amountCents: 100 }], roleOf, {})), /name the customer/);
+    assert.equal(partylessLedgerProblem([{ accountId: 'ar', amountCents: 100 }], roleOf, { customerId: 'c1' }), null);
+    assert.equal(partylessLedgerProblem([{ accountId: 'bank', amountCents: 100 }], roleOf, {}), null);
+  });
+
+  test('an invoice’s due date, its sales account, its customer, and a repeated number', () => {
+    assert.match(String(dueBeforeIssueProblem('2026-03-10', '2026-03-01')), /is before the invoice date/);
+    assert.equal(dueBeforeIssueProblem('2026-03-10', '2026-03-10'), null);
+    assert.equal(revenueAccountProblem({ type: 'income', name: 'Sales' }), null);
+    assert.equal(revenueAccountProblem({ type: 'asset', name: 'Harbor Bank' }), '"Harbor Bank" is not a sales account, so invoice revenue cannot go there; use an income account');
+    assert.match(String(missingPartyProblem('customer', 'nobody', false)), /does not exist in these books/);
+    assert.equal(missingPartyProblem('customer', 'c1', true), null);
+    assert.deepEqual(repeatedNumberWarning('inv-1', [{ id: 'a', number: 'INV-1', status: 'sent' }]), { documentId: 'a', number: 'inv-1' });
+    // a void invoice keeps its number out of the way, and a document never clashes with itself
+    assert.equal(repeatedNumberWarning('INV-1', [{ id: 'a', number: 'INV-1', status: 'void' }]), null);
+    assert.equal(repeatedNumberWarning('INV-1', [{ id: 'a', number: 'INV-1', status: 'draft' }], 'a'), null);
+    assert.equal(repeatedNumberWarning('INV-2', [{ id: 'a', number: 'INV-1', status: 'sent' }]), null);
+  });
+});

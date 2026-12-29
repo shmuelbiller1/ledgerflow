@@ -3384,5 +3384,9 @@
   "partnerFileUpload.auditHandedIn": "{clientName} entregó un archivo",
   "agentRoutes.fileTooLargeOrUnreadable": "El archivo es demasiado grande o no se pudo leer. Un archivo puede contener hasta 4.4 MB",
   "paymentService.moneySideNeverExpenseAccount": "«{cashAccountId}» es una cuenta de gasto: el lado del dinero de un pago va en una cuenta bancaria, de efectivo, de tarjeta o de préstamo",
-  "paymentService.moneySideNeverIncomeAccount": "«{cashAccountId}» es una cuenta de ingresos: el lado del dinero de un pago va en una cuenta bancaria, de efectivo, de tarjeta o de préstamo"
+  "paymentService.moneySideNeverIncomeAccount": "«{cashAccountId}» es una cuenta de ingresos: el lado del dinero de un pago va en una cuenta bancaria, de efectivo, de tarjeta o de préstamo",
+  "journalEdit.missingTransaction": "Datos no válidos: falta la transacción",
+  "journalEdit.atLeastTwoLines": "Un asiento tiene al menos dos líneas",
+  "journalEdit.postedLinesReverseAndRepost": "Las líneas de un asiento registrado no se corrigen en el sitio. Registra un asiento de reversión y uno corregido",
+  "documents.salesAccountNotInBooks": "La cuenta de ventas indicada en esta factura no es una cuenta de estos libros; elige una del plan de cuentas"
 }

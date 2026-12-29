@@ -25,6 +25,12 @@ import type { CommandContext, CommandDefinition, CommandPreview } from './types'
 import type { InventoryItem, Transaction as LedgerTransaction } from '../../types';
 import type { PriceList } from '../../lib/priceLists';
 
+import {
+  dueBeforeIssueProblem, impossibleDateProblem, missingPartyProblem, repeatedNumberWarning, revenueAccountProblem, unknownCurrencyProblem,
+} from '../../areas/accounting/domain/entryInputGuards';
+import { isOpeningBalanceEquity } from '../../lib/openingBalances';
+import { resolveAccountRole } from '../../lib/accountUtils';
+
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
 const requiredDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash');
 const workspaceIdInput = optionalId200;
@@ -123,6 +129,8 @@ type PreparedDocumentCommand = {
   plan: PreparedDocumentPost;
   /** a new invoice only: its lines that are not at this customer's price */
   prices?: PriceDifference[];
+  /** TB-14: the number this document repeats from another live one (a warning, not a refusal) */
+  numberRepeated?: { documentId: string; number: string };
 };
 
 type DocumentCommandResult = {
@@ -137,6 +145,8 @@ type DocumentCommandResult = {
   totalDifference?: TotalDifference;
   priceDifferences?: PriceDifference[];
   cogsPendingReason?: string;
+  /** TB-14: the number this document repeats from another live one (a warning, not a refusal) */
+  numberRepeated?: { documentId: string; number: string };
   approvalNotice?: {
     invoiceId: string;
     event: 'requested' | 'approved' | 'rejected';
@@ -179,6 +189,53 @@ function recordAt(input: Record<string, unknown>, key: string): Record<string, u
   return value as Record<string, unknown>;
 }
 
+/**
+ * TB-14 (#2086): what an invoice may not say. Refused here, in the one place every route to a document save passes
+ * (screen, API, Flo, a connected app, and a preview), so no route can save what another refuses.
+ */
+async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknown>): Promise<void> {
+  const currency = unknownCurrencyProblem(data.currency);
+  if (currency) throw new CommandRefusal(currency, 400, 'INVALID_INPUT');
+  for (const day of [impossibleDateProblem('date', data.date), impossibleDateProblem('dueDate', data.dueDate)]) {
+    if (day) throw new CommandRefusal(day, 400, 'INVALID_INPUT');
+  }
+  const due = dueBeforeIssueProblem(data.date, data.dueDate);
+  if (due) throw new CommandRefusal(due, 400, 'INVALID_INPUT');
+  if (typeof data.customerId === 'string' && data.customerId) {
+    const customer = await ctx.db.collection('customers').doc(data.customerId).get();
+    const missing = missingPartyProblem('customer', data.customerId, !!customer.data() && customer.data()?.workspaceId === ctx.workspaceId);
+    if (missing) throw new CommandRefusal(missing, 400, 'INVALID_INPUT');
+  }
+  // an invoice line names the account its revenue goes to; the posting quietly moves it to Sales when that account
+  // is not a sales account, so a bank account there was a sale nobody could find. The posting's own rule, said out loud.
+  for (const row of [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>) {
+    const accountId = typeof row.accountId === 'string' ? row.accountId : '';
+    if (!accountId) continue;
+    const account = (await ctx.db.collection('chartAccounts').doc(accountId).get()).data();
+    if (!account || account.workspaceId !== ctx.workspaceId) continue;
+    const chartAccount = { ...account, id: accountId } as never;
+    if (resolveAccountRole(chartAccount) === 'revenue' || isOpeningBalanceEquity(chartAccount)) continue;
+    const wrong = revenueAccountProblem({ type: account.type, name: account.name, role: resolveAccountRole(chartAccount) });
+    if (wrong) throw new CommandRefusal(wrong, 400, 'INVALID_INPUT', { line: String(row.description || accountId), accountId });
+  }
+  if (typeof data.revenueAccountId === 'string' && data.revenueAccountId) {
+    const account = (await ctx.db.collection('chartAccounts').doc(data.revenueAccountId).get()).data();
+    if (!account || account.workspaceId !== ctx.workspaceId) {
+      throw new CommandRefusal('The sales account named on this invoice is not one of these books\' accounts; choose one from the chart', 400, 'INVALID_INPUT');
+    }
+    const wrong = revenueAccountProblem({ type: account.type, name: account.name, role: resolveAccountRole({ ...account, id: data.revenueAccountId } as never) });
+    if (wrong) throw new CommandRefusal(wrong, 400, 'INVALID_INPUT');
+  }
+}
+
+/** TB-14: the number this invoice repeats from another live one, said out loud as a warning (the save goes on). */
+async function repeatedInvoiceNumber(ctx: PrepareContext, data: Record<string, unknown>, ownId: string) {
+  if (typeof data.number !== 'string' || !data.number.trim()) return undefined;
+  const others = (await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get()).docs
+    .map(doc => ({ id: doc.id, ...doc.data() } as Record<string, unknown>));
+  return repeatedNumberWarning(data.number, others.map(other => ({ id: String(other.id), number: other.number, status: other.status })), ownId) ?? undefined;
+}
+
 function preparePost(
   ctx: PrepareContext,
   collection: PostedDocumentType,
@@ -209,7 +266,7 @@ function preparePost(
   }));
 }
 
-function prepareCreate(
+async function prepareCreate(
   ctx: PrepareContext,
   collection: PostedDocumentType,
   data: Record<string, unknown>,
@@ -219,7 +276,10 @@ function prepareCreate(
   assertWorkspaceId(typeof data.workspaceId === 'string' ? data.workspaceId : undefined, ctx.workspaceId);
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
-  return preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
+  if (collection === 'invoices') await refuseBadInvoice(ctx, document);
+  const prepared = await preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
+  const numberRepeated = collection === 'invoices' ? await repeatedInvoiceNumber(ctx, document, id) : undefined;
+  return numberRepeated ? { ...prepared, numberRepeated } : prepared;
 }
 
 /** An invoice names few items; one with more is an import, and is not judged. */
@@ -245,7 +305,7 @@ function previewLines(prepared: PreparedDocumentCommand, workspace: { currency?:
     `${String(prepared.document.status || 'document')} — ${formatMoney(Number(prepared.document.amountCents) || 0, documentCurrency(prepared.document, workspace))}`,
     `${prepared.plan.transactions.length} ledger posting${prepared.plan.transactions.length === 1 ? '' : 's'} prepared`,
     `${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
-    ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices }, documentCurrency(prepared.document, workspace)),
+    ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices, numberRepeated: prepared.numberRepeated }, documentCurrency(prepared.document, workspace)),
   ];
 }
 
@@ -285,6 +345,7 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     ...(prepared.prices?.length ? { priceDifferences: prepared.prices } : {}),
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
+    ...(prepared.numberRepeated ? { numberRepeated: prepared.numberRepeated } : {}),
   };
 }
 
@@ -393,19 +454,30 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
   const { collection, input } = config;
-  const prepare = (ctx: PrepareContext, raw: z.output<Schema>) => {
+  const prepare = async (ctx: PrepareContext, raw: z.output<Schema>) => {
     const inputRecord = raw as Record<string, unknown>;
     const data = (inputRecord.data || {}) as Record<string, unknown>;
-    return preparePost(
+    const id = String(inputRecord.id);
+    const prepared = await preparePost(
       ctx,
       collection,
-      String(inputRecord.id),
+      id,
       'update',
       data,
       typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
       inputRecord.creditLimitOverride as { reason: string } | undefined,
       inputRecord.opened as Record<string, unknown> | undefined,
     );
+    if (collection !== 'invoices') return prepared;
+    // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
+    // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).
+    const touched = ['date', 'dueDate', 'currency', 'customerId', 'lines', 'items'].some(key => key in data);
+    if (touched) {
+      const merged = { ...(prepared.document as Record<string, unknown>), ...data };
+      await refuseBadInvoice(ctx, merged);
+    }
+    const numberRepeated = 'number' in data ? await repeatedInvoiceNumber(ctx, { ...(prepared.document as Record<string, unknown>), ...data }, id) : undefined;
+    return numberRepeated ? { ...prepared, numberRepeated } : prepared;
   };
   return {
     name: config.name,

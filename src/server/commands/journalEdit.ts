@@ -7,7 +7,7 @@ import { assertPostingOpen, lockMessage, postingLock, worldValuesOfEntry } from 
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import type { DimensionDefinition, Transaction as Entry } from '../../types';
 import { HttpError } from '../auth/requestUser';
-import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
+import { FieldValue, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { ledgerRewrite, ledgerUpdateFields } from '../services/ledgerDoor';
 import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
 import { auditSnapshot, certifyRefusal, recordEntryEditRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedStatusRefusal, keepServerOwnedEntryFields, keepServerOwnedPartialUpdate, stripServerOwnedEntryFields, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
@@ -38,18 +38,64 @@ function checkVersion(input: EditInput, current: Record<string, unknown>, id: st
   }
 }
 
+/**
+ * TB-15 (#2086): correct a journal's lines. A posted entry is not rewritten in place — that is what a reversing entry
+ * and a corrected one are for — and an entry that is not posted is rewritten through the same door as a full edit,
+ * after the whole entry (with the new lines) has passed the same checks: the chart, the books' currency, required
+ * labels, the locks, and the guards on document entries.
+ */
+async function correctLines(
+  ctx: Parameters<NonNullable<CommandDefinition<typeof editInput, EditResult, EditPrepared>['handler']>>[0],
+  tx: Parameters<Parameters<Firestore['runTransaction']>[0]>[0],
+  ref: Parameters<typeof ledgerUpdateFields>[1],
+  current: Record<string, unknown>,
+  transactionId: string,
+  ws: Record<string, unknown> | undefined,
+  partial: Record<string, unknown>,
+  before: Record<string, unknown> | null,
+): Promise<EditResult> {
+  const entry = current as Partial<Entry>;
+  if (isPostedEntry(entry)) {
+    fail('A posted entry’s lines are not corrected in place. Post a reversing entry and a corrected one instead.', 409);
+  }
+  const asked = { ...partial };
+  delete asked.expectedUpdatedAt;
+  const documentProblem = documentEntryRefusal(current as Partial<Entry>, Boolean(ctx.user.admin), Object.keys(asked))
+    || recordEntryEditRefusal(current as Partial<Entry>, Boolean(ctx.user.admin), Object.keys(asked))
+    || documentLinkEditRefusal(current as Partial<Entry>, asked);
+  if (documentProblem) fail(documentProblem, 409);
+  if (Array.isArray(partial.lines) && partial.lines.length < 2) fail('An entry has at least two lines');
+  const merged = { ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId };
+  const validated = await TransactionValidator.validateAndPrepare(merged as unknown as Partial<Entry>, {
+    db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ws,
+  }, current as unknown as Entry, tx);
+  const missingLabels = refusedLabels(validated, ws?.dimensions as DimensionDefinition[] | undefined);
+  if (missingLabels.length) throw Object.assign(new HttpError(refusedLabelsMessage(missingLabels), 400), { missingLabels });
+  if (entry.date) assertPostingOpen(entry.date, ws, ctx.actor, [...worldValuesOfEntry(entry as never, ws), ...worldValuesOfEntry(validated, ws)]);
+  const save = { ...validated } as Entry & { expectedUpdatedAt?: unknown };
+  delete save.expectedUpdatedAt;
+  const kept = keepServerOwnedEntryFields(current as Partial<Entry>, keepManualJournalMarker(current as Partial<Entry>, save as unknown as Record<string, unknown>));
+  const unposted = settlesUnpostedRefusal(transactionId, current, kept as unknown as Record<string, unknown>);
+  if (unposted) fail(unposted, 409);
+  ledgerRewrite(tx, ref, { ...(kept as Record<string, unknown>), updatedAt: FieldValue.serverTimestamp() });
+  return { transactionId, before, after: auditSnapshot(kept as unknown as Partial<Entry>), partial: true };
+}
+
 export const journalEditCommand: CommandDefinition<typeof editInput, EditResult, EditPrepared> = {
   name: 'journal.edit', apiKeyScope: 'write:transactions', input: editInput, roles: WRITERS, allowPlatformAdmin: true,
   async prepare(ctx, input) {
     if (input.partialUpdate) return {};
     const raw = input.transaction;
-    if (!raw || !raw.workspaceId) fail('Invalid payload: missing workspaceId');
-    if (raw.workspaceId !== ctx.workspaceId) fail('Workspace mismatch', 403);
+    if (!raw) fail('Invalid payload: missing transaction');
+    // TB-15 (#2086): the entry's own workspace is the command's, so a caller that does not name it (the schema has no
+    // such field) is not refused for the one thing it cannot know. Naming another workspace is still refused.
+    if (raw.workspaceId !== undefined && raw.workspaceId !== ctx.workspaceId) fail('Workspace mismatch', 403);
+    raw.workspaceId = ctx.workspaceId;
     const transaction = { ...stripServerOwnedEntryFields(raw), id: raw.id || input.id, uid: ctx.actor };
     const existing = (await ctx.db.collection('transactions').doc(input.id).get()).data() as Entry | undefined;
     const docProblem = documentEntryRefusal(existing, Boolean(ctx.user.admin));
     if (docProblem) fail(docProblem, 409);
-    const validated = await TransactionValidator.validateAndPrepare(transaction as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ctx.workspace }, existing);
+    const validated = await TransactionValidator.validateAndPrepare(transaction as unknown as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ctx.workspace }, existing);
     const missing = refusedLabels(validated, ctx.workspace.dimensions as DimensionDefinition[] | undefined);
     if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
     return { transaction, validated };
@@ -66,6 +112,11 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const before = auditSnapshot(current as Partial<Entry>);
     if (input.partialUpdate) {
       const partial = input.partialUpdate;
+      // TB-15: a journal's lines are corrected, not only its notes. A partial update that names lines (or the amounts)
+      // replaces the entry's ledger part under the same rules as a full edit; everything else in it is written beside.
+      if (['lines', 'amountCents', 'totalAmountCents'].some(key => partial[key] !== undefined)) {
+        return correctLines(ctx, tx, ref, current ?? {}, snap.id, ws, partial, before);
+      }
       if (current.date) assertPostingOpen(current.date, ws, ctx.actor, worldValuesOfEntry(current as never, ws));
       if ((current.status === 'certified' || current.status === 'void') && !ctx.user.admin) fail(`Forbidden: Transaction status is locked (${current.status}).`, 403);
       const lockedField = Object.keys(partial).some(k => ['status', 'type', 'reversalEventId', 'isDeleted', 'deletedAt'].includes(k) || k === 'metadata' || k.startsWith('metadata.'));

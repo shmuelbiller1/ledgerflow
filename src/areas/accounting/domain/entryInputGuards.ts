@@ -1,0 +1,125 @@
+/**
+ * TB-14 (#2086): inputs the server accepted that it should have refused.
+ *
+ * Every one of these was saved without a word on the owner's test books. They are rules about the *input*, so they
+ * live here as pure functions: the command that saves the entry asks them in its `prepare`, which every route reaches
+ * (screen, API, Flo, a connected app) and which a preview (`tryOut`) asks too.
+ *
+ * The rules:
+ * - a date that is not a day on the calendar ("2026-02-31" is not a day);
+ * - a currency that is not a currency;
+ * - an entry of nothing (every line zero);
+ * - an entry straight to what customers owe (or to what we owe a supplier) with no customer (or supplier) named;
+ * - an invoice whose due date is before its own date;
+ * - an invoice's sales account that is not a sales account;
+ * - a customer or supplier that does not exist in these books;
+ * - an invoice number already used by a live invoice — a warning, not a refusal: a number can be reused once the
+ *   document it belonged to is void or cancelled, and an imported book keeps whatever numbers it has.
+ */
+import { getIsoCurrency } from '../../../lib/isoCurrencyReference';
+import { isIsoDate } from '../../../lib/warehouseRecordUtils';
+
+/** A day that is not a day on the calendar, or no day at all. */
+export function impossibleDateProblem(field: string, value: unknown): string | null {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' || !isIsoDate(value)) {
+    return `${field} "${String(value)}" is not a day on the calendar; give the day as YYYY-MM-DD`;
+  }
+  return null;
+}
+
+/** A three-letter code that is not a currency. */
+export function unknownCurrencyProblem(value: unknown): string | null {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' || !getIsoCurrency(value.trim().toUpperCase())) {
+    return `"${String(value)}" is not a currency; give a three-letter ISO 4217 code, such as USD or EUR`;
+  }
+  return null;
+}
+
+export interface EntryLineInput {
+  accountId?: unknown;
+  amountCents?: unknown;
+}
+
+/** An entry whose every line is zero: it moves nothing and cannot be a journal. */
+export function emptyEntryProblem(lines: EntryLineInput[] | undefined): string | null {
+  if (!lines || lines.length === 0) return null;
+  const anyMoney = lines.some(line => Number(line.amountCents) !== 0);
+  return anyMoney ? null : 'Every line of this entry is zero, so it records nothing; give at least one line an amount';
+}
+
+export interface EntryParty {
+  customerId?: unknown;
+  vendorId?: unknown;
+}
+
+/**
+ * An entry straight to what customers owe, or to what we owe a supplier, with nobody named: nothing later can say
+ * which customer pays it or which supplier is paid.
+ */
+export function partylessLedgerProblem(
+  lines: EntryLineInput[] | undefined,
+  roleOf: (accountId: string) => string | undefined,
+  party: EntryParty,
+): string | null {
+  if (!lines || lines.length === 0) return null;
+  const hasCustomer = typeof party.customerId === 'string' && party.customerId !== '';
+  const hasVendor = typeof party.vendorId === 'string' && party.vendorId !== '';
+  for (const line of lines) {
+    if (Number(line.amountCents) === 0) continue;
+    const role = roleOf(String(line.accountId || ''));
+    if (role === 'ar' && !hasCustomer) {
+      return 'This entry goes straight to what customers owe, so name the customer it belongs to';
+    }
+    if (role === 'ap' && !hasVendor) {
+      return 'This entry goes straight to what you owe suppliers, so name the supplier it belongs to';
+    }
+  }
+  return null;
+}
+
+/** An invoice due before it was issued is one nobody can pay on time. */
+export function dueBeforeIssueProblem(date: unknown, dueDate: unknown): string | null {
+  if (typeof date !== 'string' || typeof dueDate !== 'string' || !date || !dueDate) return null;
+  if (!isIsoDate(date) || !isIsoDate(dueDate)) return null;
+  return dueDate < date
+    ? `The due date ${dueDate} is before the invoice date ${date}; a due date is on or after the day the invoice is issued`
+    : null;
+}
+
+/** The account an invoice's revenue is posted to has to be a sales account, not a bank or an expense. */
+export function revenueAccountProblem(account: { type?: unknown; name?: unknown; role?: unknown } | undefined): string | null {
+  if (!account) return null;
+  const type = String(account.type || '').toLowerCase();
+  if (type === 'income' || type === 'revenue') return null;
+  // a book may hold its sales under another type name; the role says what it is for
+  if (String(account.role || '') === 'revenue') return null;
+  const name = typeof account.name === 'string' && account.name ? `"${account.name}"` : 'That account';
+  return `${name} is not a sales account, so invoice revenue cannot go there; use an income account`;
+}
+
+/** A customer or supplier named on a document has to exist in these books. */
+export function missingPartyProblem(kind: 'customer' | 'supplier', id: string, found: boolean): string | null {
+  return found ? null : `That ${kind} does not exist in these books (${id}); choose one from the ${kind} list`;
+}
+
+/** Documents whose number no longer stands in the way of reusing it. */
+const RETIRED_STATUS = new Set(['void', 'cancelled', 'canceled', 'deleted']);
+
+/**
+ * The other live document with this number, if there is one: a warning that goes back with the save, so a repeated
+ * number is said out loud while the book keeps the numbers it was imported with.
+ */
+export function repeatedNumberWarning(
+  number: unknown,
+  others: Array<{ id: string; number?: unknown; status?: unknown }>,
+  ownId?: string,
+): { documentId: string; number: string } | null {
+  if (typeof number !== 'string' || number.trim() === '') return null;
+  const wanted = number.trim().toLowerCase();
+  const clash = others.find(other => other.id !== ownId
+    && !RETIRED_STATUS.has(String(other.status || '').toLowerCase())
+    && typeof other.number === 'string' && other.number.trim().toLowerCase() === wanted);
+  return clash ? { documentId: clash.id, number: number.trim() } : null;
+}
