@@ -3389,6 +3389,8 @@
   "journalEdit.atLeastTwoLines": "entry יש לפחות שני שורות",
   "journalEdit.postedLinesReverseAndRepost": "אין לתקן את שורותיה של פקודה שנרשמה במקום. רשום פקודת היפוך ופקודה מתוקנת במקומה",
   "documents.salesAccountNotInBooks": "חשבון המכירות הנקוב בחשבונית זו אינו מחשבון הספרים האלה; בחר אחד מתוך מפתח החשבונות",
+  "storedFileCheck.sf50PdfTooDeep": "ל-PDF הזה יש יותר מדי מילונים מקוננים לבדיקה, ולכן הוא נדחה. יש לייצא אותו שוב כ-PDF רגיל ולצרף מחדש",
+  "storedFileCheck.sf52SaysAddressNot": "כתובת הקובץ אומרת שהוא {label} אבל התוכן שלו אינו כזה. יש לייצא אותו שוב ולצרף מחדש",
   "emailInbox.receivedLookupFailed": "חיפוש הדוא״ל שהתקבל ב-Resend נכשל ({status})",
   "emailInbox.fileDownloadFailed": "הורדת הקובץ מ-Resend נכשלה ({status})",
   "emailInbox.fileLookupFailed": "חיפוש הקובץ ב-Resend נכשל ({status})",

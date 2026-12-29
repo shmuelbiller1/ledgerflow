@@ -22278,7 +22278,7 @@
       "kind": "express-route",
       "source": "src/areas/payroll/routes/payRunRoutes.ts",
       "operation": "payRunRouter.get '/:payRunId/payslips/:employeeId'",
-      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
+      "fingerprint": "3185391cb6b68d706d10758967251dc1833560799ffc60a54f0be95a90aaeb8d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -26860,7 +26860,7 @@
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
       "operation": "emailWebhookRouter.post '/'",
-      "fingerprint": "03cc42dfb1773eef56adb4889d4f274a68580a8e88a065f94c9e838499c3e88a",
+      "fingerprint": "9f6288b3754c43bedf331975c9b69c2bc980c0181c23d450019d0649e0c197ae",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -35594,6 +35594,19 @@
       "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
       "operation": "public.lf_search_text",
       "fingerprint": "e0822f7373ef4995ee7ea7c6e7390adb6b64378c3fd5d5480b96399ffcab3f40",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229030000_search_fold_unicode_and_crm_grants.sql:public.lf_search_fold#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229030000_search_fold_unicode_and_crm_grants.sql",
+      "operation": "public.lf_search_fold",
+      "fingerprint": "d06fee6233603be58493eed93d07ffdc31b7eea2af06d708ad2fd3d18a5213a3",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

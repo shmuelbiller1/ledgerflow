@@ -3389,6 +3389,8 @@
   "journalEdit.atLeastTwoLines": "An entry has at least two lines",
   "journalEdit.postedLinesReverseAndRepost": "A posted entry’s lines are not corrected in place. Post a reversing entry and a corrected one instead",
   "documents.salesAccountNotInBooks": "The sales account named on this invoice is not one of these books' accounts; choose one from the chart",
+  "storedFileCheck.sf50PdfTooDeep": "This PDF has too many nested dictionaries to check, so it was refused. Export it again as a plain PDF and re-attach it",
+  "storedFileCheck.sf52SaysAddressNot": "The file address says it is {label} but its contents are not. Export it again and re-attach it",
   "emailInbox.receivedLookupFailed": "Resend answering the received-email lookup failed ({status})",
   "emailInbox.fileDownloadFailed": "Downloading the file from Resend failed ({status})",
   "emailInbox.fileLookupFailed": "Looking up the file at Resend failed ({status})",
