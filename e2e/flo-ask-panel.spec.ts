@@ -133,3 +133,67 @@ test('phone: keyboard opens Flo full screen with invoice examples on the invoice
   await page.keyboard.press('Enter');
   await expect(panel).toBeHidden();
 });
+
+for (const width of [390, 1280]) test(`panel head holds chats, new chat and more options together, and twenty chats keep the question box visible at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 850 });
+  const chats = Array.from({ length: 20 }, (_, i) => ({
+    id: `chat-${i}`, title: `Chat ${i + 1}`,
+    createdAt: `2026-12-${String(28 - Math.floor(i / 2)).padStart(2, '0')}T09:00:00.000Z`,
+    updatedAt: `2026-12-${String(28 - Math.floor(i / 2)).padStart(2, '0')}T09:00:00.000Z`,
+  }));
+  await mountJourney(page, {
+    workspaceId: `flo-ask-panel-chats-${width}`, ledger: {}, mounts: [floating],
+    api: ({ url }) => {
+      const path = new URL(url).pathname;
+      if (path.endsWith('/sandboxes')) return { json: { sandboxes: [] } };
+      if (path.endsWith('/sandboxes/chats')) return { json: { chats, keepChats: false, retentionDays: 365 } };
+      return null;
+    },
+  });
+  await page.evaluate(async () => {
+    const { useUIStore } = await import('/src/stores/useUIStore.ts');
+    useUIStore.setState({ activeTab: 'dashboard', language: 'en' });
+  });
+  await page.getByRole('button', { name: 'Ask Flo' }).click();
+  const panel = page.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  const box = (await panel.boundingBox())!;
+  const head = panel.getByTestId('flo-panel-head');
+  const headBox = (await head.boundingBox())!;
+  const chatsButton = panel.getByRole('button', { name: 'Your chats' });
+  const newChat = panel.getByRole('button', { name: 'New chat' });
+  const options = panel.getByRole('button', { name: 'More assistant options' });
+  const move = panel.getByRole('button', { name: /Move assistant/ });
+  await expect(chatsButton).toBeVisible();
+  await expect(newChat).toBeVisible();
+  await expect(options).toBeVisible();
+  for (const control of [chatsButton, newChat, options, move]) {
+    const controlBox = (await control.boundingBox())!;
+    const center = controlBox.y + controlBox.height / 2;
+    expect(center).toBeGreaterThanOrEqual(headBox.y);
+    expect(center).toBeLessThanOrEqual(headBox.y + headBox.height);
+    expect(controlBox.x).toBeGreaterThanOrEqual(box.x);
+    expect(controlBox.x + controlBox.width).toBeLessThanOrEqual(box.x + box.width);
+  }
+  const overflow = await head.evaluate(el => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+  expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1);
+
+  // Old chats start closed behind the one head button; the question box is visible.
+  await expect(panel.getByRole('heading', { name: 'Your chats' })).toBeHidden();
+  await expect(panel.getByLabel('Your question')).toBeVisible();
+  await chatsButton.click();
+  await expect(panel.getByRole('heading', { name: 'Your chats' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /^Chat \d+$/ })).toHaveCount(20);
+
+  // Twenty chats scroll in the list; the question box stays inside the panel and visible.
+  const question = panel.getByLabel('Your question');
+  await expect(question).toBeVisible();
+  const questionBox = (await question.boundingBox())!;
+  expect(questionBox.y).toBeGreaterThanOrEqual(box.y);
+  expect(questionBox.y + questionBox.height).toBeLessThanOrEqual(box.y + box.height);
+  const listBox = (await panel.getByRole('heading', { name: 'Your chats' }).boundingBox())!;
+  expect(questionBox.y).toBeGreaterThan(listBox.y);
+  await expect(newChat).toBeVisible();
+  await newChat.click();
+  await expect(panel.getByRole('heading', { name: 'Your chats' })).toBeHidden();
+  await expect(panel.getByLabel('Your question')).toBeVisible();
+});

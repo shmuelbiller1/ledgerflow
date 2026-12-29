@@ -116,3 +116,44 @@ test('the panel keeps its options, small print and file notice hidden until aske
   assert.ok(within(panel).getByRole('button', { name: 'Start assistant' }));
   assert.ok(within(panel).getByRole('button', { name: 'Refresh drafts' }));
 });
+
+
+
+test('panel head holds Chats, New chat and more options together, and old chats open behind Chats with twenty chats', async () => {
+  setComponentWorkspace('owner');
+  const chats = Array.from({ length: 20 }, (_, i) => ({
+    id: `c-${i}`, title: `Chat ${i + 1}`,
+    createdAt: `2026-12-${String(28 - Math.floor(i / 2)).padStart(2, '0')}T09:00:00.000Z`,
+    updatedAt: `2026-12-${String(28 - Math.floor(i / 2)).padStart(2, '0')}T09:00:00.000Z`,
+  }));
+  globalThis.fetch = (async (input) => {
+    if (String(input).endsWith('/chats')) return Response.json({ chats, keepChats: true, retentionDays: 365 });
+    return Response.json({ sandboxes: [] });
+  }) as typeof fetch;
+  useUIStore.setState({ activeTab: 'dashboard', language: 'en' });
+  render(<FloatingAssistant />);
+  fireEvent.click(screen.getByRole('button', { name: 'Ask Flo' }));
+  const panel = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  const head = within(panel).getByTestId('flo-panel-head');
+  const chatsButton = within(head).getByRole('button', { name: 'Your chats' });
+  assert.ok(within(chatsButton).getByText('Chats'), 'the head button says Chats');
+  assert.ok(within(head).getByRole('button', { name: 'New chat' }));
+  assert.ok(within(head).getByRole('button', { name: 'More assistant options' }));
+  assert.ok(within(head).getByRole('button', { name: /Move assistant/ }));
+
+  const chatsPanel = document.getElementById(chatsButton.getAttribute('aria-controls') || '')!;
+  assert.ok(chatsPanel.className.includes('hidden'), 'old chats start behind the Chats button');
+  const question = within(panel).getByLabelText('Your question');
+  assert.equal(chatsPanel.contains(question), false, 'the question box stays outside the chats list');
+
+  fireEvent.click(chatsButton);
+  assert.equal(chatsButton.getAttribute('aria-expanded'), 'true');
+  assert.ok(chatsPanel.className.includes('flex'));
+  await waitFor(() => assert.equal(within(chatsPanel).getAllByRole('listitem').length, 20));
+  assert.ok(within(panel).getByLabelText('Your question'), 'the question box stays when chats are open');
+  assert.equal(within(head).getAllByRole('button', { name: 'New chat' }).length, 1, 'one New chat in the head');
+
+  fireEvent.click(within(head).getByRole('button', { name: 'New chat' }));
+  assert.equal(chatsButton.getAttribute('aria-expanded'), 'false');
+  assert.ok(chatsPanel.className.includes('hidden'), 'New chat closes the chats list');
+});

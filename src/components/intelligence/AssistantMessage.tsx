@@ -6,7 +6,7 @@ import { ASSISTANT_NAME, sourceLabel, type AnswerSource } from '../../config/ass
 import type { FloRecordingReport } from '../../lib/floRecording';
 import { useArea } from '../../locales/useArea';
 import { recordingAloneWords } from '../../locales/areas/recording-alone';
-import { useAssistantText, type AssistantString } from './assistantText';
+import { useAssistantText, assistantDate, type AssistantString } from './assistantText';
 import { answerLinkHash, type AnswerLink } from '../../lib/assistantRecordLinks';
 import type { FigureScope } from '../../lib/figureScope';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
@@ -18,7 +18,7 @@ import type { MemoryOffer } from '../../lib/floTurn';
 import type { PageRecipe } from '../../lib/ownPages';
 import { FloOwnPageOffer } from '../../areas/reports/ui/FloOwnPageOffer';
 
-export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer; ownPage?: PageRecipe }
+export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer; ownPage?: PageRecipe; /** shown only on messages loaded from an old saved chat */ createdAt?: string }
 
 /**
  * A-287: the model's Markdown, rendered safely. Raw HTML in an answer is never rendered (react-markdown drops it
@@ -102,7 +102,10 @@ export function AssistantMessage({ message, question, previousMessages, workspac
   return <div className="flex items-start gap-2.5">
     <span aria-hidden="true" className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brass-soft)] text-sm font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)]">{ASSISTANT_NAME[0]}</span>
     <div className="min-w-0 max-w-[90%] rounded-2xl rounded-es-sm border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-sm">
-      <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
+      <p className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--muted)]">
+        <span>{ASSISTANT_NAME}</span>
+        {message.createdAt && <time dateTime={message.createdAt} className="font-normal">{assistantDate(message.createdAt, language)}</time>}
+      </p>
       <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)] [&_table]:my-2 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto" data-testid="answer-body"
         {...(scrollAnswer ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
         {message.page && <a className="link-affordance" href={`${window.location.pathname}#${message.page}${message.pageSub ? `/${encodeURIComponent(message.pageSub)}` : ''}`} onClick={openHere} onAuxClick={openHere} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}

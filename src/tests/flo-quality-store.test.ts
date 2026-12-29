@@ -14,7 +14,7 @@ import { floQualityMemoryDb as memoryDb, type Row } from './helpers/floQualityMe
 import { verifyAccessLogChain, type AccessLogEntry } from '../lib/floQuality/access';
 import type { FloTurnFacts } from '../lib/floQuality/types';
 import {
-  FLO_COLLECTIONS, floConsentFor, logFloAccess, readFloContent, recordFloExecution,
+  FLO_COLLECTIONS, floConsentFor, logFloAccess, previewFloFeedback, readFloContent, recordFloExecution,
   recordFloFeedback, recordProposalDrafted, recordProposalOutcome,
 } from '../server/services/floQualityService';
 import { approveEmergencyGrant, createEmergencyGrant, revokeEmergencyGrant } from '../server/services/floEmergencyAccess';
@@ -133,6 +133,32 @@ test('a report creates the feedback row and a linked support case, with only cle
   assert.ok(messages.length >= 1);
   assert.match(JSON.stringify(messages), /Execution: flo-exec-3/);
   assert.match(JSON.stringify(messages), /Wrong calculation/);
+});
+
+test('a preview and its support case leave costCents and model out of the customer text', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-diagnostics', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+    versions: floVersions({}), consent: { level: 'cleaned', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  const request = {
+    workspaceId: 'w', executionId: 'flo-exec-diagnostics', rating: 'down' as const, categories: ['wrong_calculation'],
+    share: { diagnostics: true, questionAndAnswer: false, previousMessages: false, selectedAccountingDetails: false },
+  };
+  const preview = await previewFloFeedback(db, user, request);
+  const previewDiagnostics = String(preview.cleaned.diagnostics ?? '');
+  assert.match(previewDiagnostics, /prompt=/);
+  assert.doesNotMatch(previewDiagnostics, /costCents|model=/, 'the preview answer never shows our cost or model');
+  assert.equal(rows('floFeedback').size, 0, 'preview writes nothing');
+
+  const result = await recordFloFeedback(db, user, request);
+  const caseText = [...rows('supportMessages').values()]
+    .filter(message => message.ticketId === result.ticketId)
+    .map(message => String(message.body ?? ''))
+    .join('\n');
+  assert.match(caseText, /Technical diagnostics:/);
+  assert.doesNotMatch(caseText, /costCents|model=/, 'the customer support case never shows our cost or model');
 });
 
 test('a viewer cannot share book content, even by asking the API directly', async () => {

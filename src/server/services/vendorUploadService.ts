@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
-import { assertStorableName, assertStorableUpload, StoredFileRefused } from './storedFileCheck';
+import { assertStorableName, assertStorableUpload, storedFileMarks, StoredFileRefused } from './storedFileCheck';
 import { writeServerAuditLog } from './auditLogService';
 import { VENDOR_UPLOADS, type VendorPortalLink } from './vendorPortalService';
 import { assertStorageCapacity, PlanLimitError, writeStorageBytesCache, type StorageBytesUpdate } from './planLimitEnforcement';
@@ -87,17 +87,18 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
   if (!head || !VENDOR_UPLOAD_TYPES.has(type)) {
     throw new VendorUploadError('Send a PDF, JPEG, PNG or WebP file.', 415, 'UNSUPPORTED_FILE');
   }
-  const bytes = Buffer.from(body.fileUrl.slice(head[0].length).replace(/\s+/g, ''), 'base64');
-  if (bytes.length > VENDOR_UPLOAD_LIMITS.fileBytes) {
+  const originalBytes = Buffer.from(body.fileUrl.slice(head[0].length).replace(/\s+/g, ''), 'base64');
+  if (originalBytes.length > VENDOR_UPLOAD_LIMITS.fileBytes) {
     throw new VendorUploadError('The file is larger than 3 MB.', 413, 'FILE_TOO_LARGE');
   }
-  let pdfLocked = false;
+  let fileCheck;
   try {
-    pdfLocked = assertStorableUpload({ name: body.fileName, fileUrl: body.fileUrl, mimeType: type }).pdfLocked;
+    fileCheck = assertStorableUpload({ name: body.fileName, fileUrl: body.fileUrl, mimeType: type });
   } catch (err) {
     if (err instanceof StoredFileRefused) throw new VendorUploadError(err.message, 415, 'UNSUPPORTED_FILE');
     throw err;
   }
+  const bytes = fileCheck.cleanedBytes ?? originalBytes;
 
   const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
   const name = safeUploadName(body.fileName);
@@ -150,7 +151,7 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
       name,
       fileUrl,
       mimeType: type,
-      ...(pdfLocked ? { pdfLocked: true } : {}),
+      ...storedFileMarks(fileCheck),
       sizeBytes: bytes.length,
       storageBytes: bytes.length,
       tags: ['inbox', 'vendor_portal'],
@@ -170,7 +171,7 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
       status: 'pending',
       reference,
       documentId,
-      ...(pdfLocked ? { pdfLocked: true } : {}),
+      ...storedFileMarks(fileCheck),
       fileName: safeUploadName(body.fileName),
       sha256,
       size: bytes.length,

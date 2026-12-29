@@ -27,6 +27,7 @@
 
 import zlib from 'node:zlib';
 import { assertPdfEnd, assertPdfSafe, StoredFileRefused } from '../../areas/platform/server/storedFilePdf';
+import { cleanPdfBytes, PdfCleanError, type PdfCleanedItem } from '../../areas/platform/server/storedFilePdfClean';
 import { assertGifEnd, assertHeicComplete, assertJpegEnd, assertPngEnd, assertWebpEnd } from '../../areas/platform/server/storedFilePictures';
 
 export { StoredFileRefused } from '../../areas/platform/server/storedFilePdf';
@@ -35,6 +36,18 @@ export { StoredFileRefused } from '../../areas/platform/server/storedFilePdf';
 export interface StoredFileCheckResult {
   /** True when the file is a PDF with `/Encrypt`; the row keeps the warning and the browser shows it. */
   pdfLocked: boolean;
+  /** SF-49: true when a PDF that ran something was replaced by a safe copy; the row shows the warning. */
+  pdfCleaned?: boolean;
+  /** What the server took out of the PDF: a script, a program start, a form send, a start action or a hidden file. */
+  pdfCleanedItems?: PdfCleanedItem[];
+  /** True when the original PDF was signed; the signature no longer counts. */
+  pdfCleanedSigned?: boolean;
+  /** The data address of the cleaned copy that must be kept instead of the original. */
+  cleanedFileUrl?: string;
+  /** The cleaned bytes, for callers that keep bytes (supplier link, Gmail). */
+  cleanedBytes?: Buffer;
+  /** The size of the cleaned copy in bytes. */
+  cleanedSizeBytes?: number;
 }
 
 const DATA_URL = /^data:([a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*)((?:;[a-z0-9=.+-]+)*);base64,([A-Za-z0-9+/=\s]*)$/i;
@@ -467,9 +480,52 @@ function assertXlsContent(b: Buffer, name?: string): void {
  */
 export function assertStorableFile(fileUrl: string, declaredType?: string | null, name?: string | null): StoredFileCheckResult {
   let pdfLocked = false;
+  let pdfCheck: StoredFileCheckResult | null = null;
   const checkPdf = (bytes: Buffer): void => {
+    if (pdfCheck) return;
     assertPdfEnd(bytes);
-    if (assertPdfSafe(bytes).pdfLocked) pdfLocked = true;
+    try {
+      if (assertPdfSafe(bytes).pdfLocked) pdfLocked = true;
+      pdfCheck = { pdfLocked };
+      return;
+    } catch (err) {
+      if (!(err instanceof StoredFileRefused) || (err.code !== 'pdf-active' && err.code !== 'pdf-embedded' && err.code !== 'pdf-form-action')) throw err;
+      let cleaned: ReturnType<typeof cleanPdfBytes>;
+      try {
+        cleaned = cleanPdfBytes(bytes, {
+          verify: (copy) => {
+            assertPdfEnd(copy);
+            assertPdfSafe(copy);
+          },
+        });
+      } catch (cleanErr) {
+        if (!(cleanErr instanceof PdfCleanError) && !(cleanErr instanceof StoredFileRefused)) throw cleanErr;
+        if (err.code === 'pdf-active' || (err.code === 'pdf-form-action' && !(cleanErr instanceof PdfCleanError && cleanErr.reason === 'form'))) {
+          throw new StoredFileRefused('This PDF runs a script, starts a program or sends data, and it cannot be cleaned because it is locked, damaged or built only from scripts, so it was refused. Save it as a plain exported PDF instead.');
+        }
+        if (err.code === 'pdf-form-action') {
+          throw new StoredFileRefused('This PDF is a form built only from scripts, so it cannot be cleaned and was refused. Save it as a plain exported PDF instead.');
+        }
+        throw new StoredFileRefused('This PDF carries files inside it, and it cannot be cleaned because it is locked or damaged, so it was refused. A PDF from an e-invoice with only its XML inside is allowed; send other attachments as separate files.');
+      }
+      const cleanedFileUrl = `data:application/pdf;base64,${cleaned.bytes.toString('base64')}`;
+      if (cleanedFileUrl.length > 8_000_000) {
+        if (err.code === 'pdf-active') {
+          throw new StoredFileRefused('This PDF runs a script, starts a program or sends data, and its cleaned copy is too large to keep, so it was refused. Save it as a plain exported PDF instead.');
+        }
+        throw new StoredFileRefused('This PDF carries files inside it, and its cleaned copy is too large to keep, so it was refused. Send other attachments as separate files.');
+      }
+      pdfLocked = false;
+      pdfCheck = {
+        pdfLocked: false,
+        pdfCleaned: true,
+        pdfCleanedItems: cleaned.items,
+        pdfCleanedSigned: cleaned.signed,
+        cleanedFileUrl,
+        cleanedBytes: cleaned.bytes,
+        cleanedSizeBytes: cleaned.bytes.length,
+      };
+    }
   };
   const value = fileUrl.trim();
   const declared = (declaredType || '').trim().toLowerCase().split(';')[0];
@@ -626,7 +682,7 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
   if (hasPdfHeader(bytes) && (nameKind === 'pdf' || declaredKind === 'pdf' || type === 'application/pdf' || declared === 'application/pdf')) {
     checkPdf(bytes);
   }
-  return { pdfLocked };
+  return pdfCheck ?? { pdfLocked };
 }
 
 /**
@@ -636,4 +692,16 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
 export function assertStorableUpload(input: { name?: string | null; fileUrl: string; mimeType?: string | null }): StoredFileCheckResult {
   if (typeof input.name === 'string' && input.name.trim()) assertStorableName(input.name.trim());
   return assertStorableFile(input.fileUrl, input.mimeType, input.name);
+}
+
+/** The server-written marks for a document or supplier-upload row; the browser never sets these. */
+export function storedFileMarks(check: StoredFileCheckResult | null | undefined): Record<string, unknown> {
+  const marks: Record<string, unknown> = {};
+  if (check?.pdfLocked) marks.pdfLocked = true;
+  if (check?.pdfCleaned) {
+    marks.pdfCleaned = true;
+    marks.pdfCleanedItems = check.pdfCleanedItems ?? [];
+    marks.pdfCleanedSigned = check.pdfCleanedSigned === true;
+  }
+  return marks;
 }

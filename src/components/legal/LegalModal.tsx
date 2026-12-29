@@ -63,6 +63,7 @@ const PRIVACY: LegalSection[] = [
   { get title() { return legalWords.t('legalModal.4FloOtherAiFeatures'); }, get body() { return [
     legalWords.t('legalModal.whenYouAskFloQuestion'),
     legalWords.t('legalModal.everyFloAnswerWeKeep'),
+    legalWords.t('legalModal.floChatsKept365Days'),
   ]; } },
   { get title() { return legalWords.t('legalModal.5HelpingUsImproveFlo'); }, get body() { return [
     legalWords.t('legalModal.feedbackYouCanRateAny'),

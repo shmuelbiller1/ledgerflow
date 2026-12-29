@@ -145,6 +145,7 @@
   "attachmentActions.filesAttached": "צורפו {saved} קבצים",
   "attachmentActions.mostFilesOnce": "{maxFilesAtOnce} קבצים לכל היותר בבת אחת",
   "attachmentActions.notAttached": "לא צורפו: {refused}",
+  "attachmentActions.savedNotShown": "הקובץ {name} נשמר, אבל עדיין אי אפשר להציג אותו. טענו מחדש את הדף כדי לפתוח אותו.",
   "attachmentActions.recordWorkspaceChangedBeforeFile": "הרשומה או סביבת העבודה השתנו לפני שהקובץ הזה צורף",
   "commandTransport.commandAvailableOnlyLiveWorkspace": "הפקודה הזו זמינה רק בסביבת עבודה מחוברת.",
   "commandTransportService.contactNotFoundWorkspace": "איש הקשר לא נמצא בסביבת העבודה הזו.",

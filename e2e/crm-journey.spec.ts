@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mountJourney } from './support/journeyFixture';
 import { stockJourneyServer } from './support/stockJourneyServer';
 import { initGuest, setThemeAndLanguage } from './helpers/phase9Matrix';
+import { inlineEditName } from '../src/tests/helpers/inlineEditName';
 
 /**
  * The CRM journey the owner asked for (docs/prompts/CRM.md, "Done means"), in a real browser
@@ -128,9 +129,11 @@ test('lead, deal, move, follow-up, estimate, win, invoice and payment in the rea
     expect(await server.all('transactions'), 'a draft estimate posts nothing').toEqual([]);
     expect((await server.all('leads'))[0].convertedCustomerId).toBe(estimate.customerId);
 
-    // 6. Win the deal on the deal page. Winning posts nothing either.
-    await dealRegion.getByRole('combobox', { name: 'Stage', exact: true }).selectOption('won');
-    const [won] = await Promise.all([command('crm.dealupdate'), dealRegion.getByRole('button', { name: 'Save', exact: true }).click()]);
+    // 6. Win the deal in place on the deal page. Winning posts nothing either.
+    await dealRegion.getByRole('button', { name: inlineEditName('Edit Stage') }).click();
+    const stageBox = dealRegion.getByLabel('Stage', { exact: true });
+    await stageBox.selectOption('won');
+    const [won] = await Promise.all([command('crm.dealupdate'), stageBox.press('Enter')]);
     expect(won.status()).toBe(200);
     expect((await server.all('deals'))[0].stage).toBe('won');
     expect(await server.all('transactions'), 'winning posts nothing').toEqual([]);
@@ -179,8 +182,9 @@ test('lead, deal, move, follow-up, estimate, win, invoice and payment in the rea
     await dealRegion.getByRole('button', { name: 'Back', exact: true }).click();
     await crm.getByRole('button', { name: 'Northwind Ltd', exact: true }).click();
     const paidRegion = page.getByRole('region', { name: 'Northwind Ltd', exact: true });
-    await expect(paidRegion.locator('span').filter({ hasText: /^Won$/ })).toBeVisible();
-    await expect(paidRegion.locator('span').filter({ hasText: /^Paid$/ })).toBeVisible();
+    await expect(paidRegion.locator('span.rounded-full').filter({ hasText: /^Won$/ })).toBeVisible();
+    await expect(paidRegion.getByRole('button', { name: inlineEditName('Edit Stage') })).toContainText('Won');
+    await expect(paidRegion.locator('span.rounded-full').filter({ hasText: /^Paid$/ })).toBeVisible();
     await expect(paidRegion.getByRole('button', { name: String(invoice.number), exact: true })).toBeVisible();
 
     // 9. Look at the finished deal at 1280 and 390, light and dark, English and Hebrew.

@@ -163,6 +163,7 @@ const schemaPart125 = { "type": "string", "pattern": "^dlv_[a-z0-9]{8,40}$" } as
 const schemaPart126 = [schemaPart121] as const;
 const schemaPart127 = [schemaPart64, schemaPart21] as const;
 const schemaPart_7ab2cf76c81193c95ae12947489520df39789e5d1e2e7c113f5ec0d3c1d8861b = { "command": "crm.dealstage", "label": "Move the deal" } as const;
+const schemaPart_e7559e205f4857bd22dddb0a8dc13a567490b3b0bfba1dfc75cde989031ee3a3 = { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" } as const;
 const schemaPart128 = { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,80}$" } as const;
 const schemaPart129 = [schemaPart122] as const;
 const schemaPart130 = { "type": "number", "exclusiveMinimum": 0, "maximum": 100 } as const;
@@ -1485,6 +1486,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part126: schemaPart126,
   part127: schemaPart127,
   part_7ab2cf76c81193c95ae12947489520df39789e5d1e2e7c113f5ec0d3c1d8861b: schemaPart_7ab2cf76c81193c95ae12947489520df39789e5d1e2e7c113f5ec0d3c1d8861b,
+  part_e7559e205f4857bd22dddb0a8dc13a567490b3b0bfba1dfc75cde989031ee3a3: schemaPart_e7559e205f4857bd22dddb0a8dc13a567490b3b0bfba1dfc75cde989031ee3a3,
   part128: schemaPart128,
   part129: schemaPart129,
   part130: schemaPart130,

@@ -81,6 +81,18 @@ test('the report body contains only the ticked content and always names the exec
   assert.match(feedbackReference('feedback-abcd1234ef'), /^ABCD1234$/);
 });
 
+test('the support case leaves the model and cost fields out of its diagnostics', () => {
+  const report = buildFeedbackReport({
+    executionId: 'exec-12345678', rating: 'down', categories: [],
+    share: { ...DEFAULT_SHARE, diagnostics: true }, decision: contentSharingDecision('owner'),
+    cleaned: { ...cleaned, diagnostics: 'prompt=p1; model=gpt-6-luna; latencyMs=900; costCents=1.2; checks amount=PASS' },
+  });
+  assert.match(report.ticketBody, /Technical diagnostics:/);
+  assert.match(report.ticketBody, /prompt=p1/);
+  assert.match(report.ticketBody, /checks amount=PASS/);
+  assert.doesNotMatch(report.ticketBody, /costCents|model=/);
+});
+
 test('D1/D2 retention: free is cleaned by default, paid only on report or opt-in, and both can opt out', () => {
   assert.equal(diagnosticsDecision({ plan: 'free', trigger: 'turn' }).level, 'cleaned');
   assert.equal(diagnosticsDecision({ plan: 'paid', trigger: 'turn' }).level, 'metadata');

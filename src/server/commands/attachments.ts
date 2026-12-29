@@ -4,7 +4,7 @@ import { ATTACHMENT_COLLECTIONS, mayRemoveAttachment } from '../../lib/attachmen
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
-import { assertStorableUpload, StoredFileRefused, type StoredFileCheckResult } from '../services/storedFileCheck';
+import { assertStorableUpload, storedFileMarks, StoredFileRefused, type StoredFileCheckResult } from '../services/storedFileCheck';
 import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache } from '../services/planLimitEnforcement';
 
 /**
@@ -87,7 +87,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
     const now = new Date().toISOString();
-    const { id, ocrText, pdfLocked: _clientPdfLocked, ...fields } = input as SaveInput & { pdfLocked?: unknown };
+    const { id, ocrText, pdfLocked: _clientPdfLocked, pdfCleaned: _clientPdfCleaned, pdfCleanedItems: _clientPdfCleanedItems, pdfCleanedSigned: _clientPdfCleanedSigned, ...fields } = input as SaveInput & { pdfLocked?: unknown; pdfCleaned?: unknown; pdfCleanedItems?: unknown; pdfCleanedSigned?: unknown };
     let fileCheck: StoredFileCheckResult | null = null;
     const docRef = id ? ctx.db.collection('documents').doc(id) : null;
     const existingSnapshot = docRef ? await tx.get(docRef) : null;
@@ -103,6 +103,11 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
         if (err instanceof StoredFileRefused) throw new CommandRefusal(err.message, 400, 'INVALID_INPUT');
         throw err;
       }
+    }
+    // SF-49: when the server kept a cleaned copy of a PDF, the row points at that copy, never the original.
+    if (fileCheck?.cleanedFileUrl && fileCheck.cleanedSizeBytes !== undefined) {
+      fields.fileUrl = fileCheck.cleanedFileUrl;
+      fields.sizeBytes = fileCheck.cleanedSizeBytes;
     }
     // #912: evidence can only point at a real entry of these books
     const linkTarget = typeof fields.linkedTransactionId === 'string' ? fields.linkedTransactionId.trim() : '';
@@ -134,7 +139,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       const rowId = (ref as unknown as { id: string }).id;
       tx.set(ref, {
         ...fields,
-        ...(fileCheck?.pdfLocked ? { pdfLocked: true } : {}),
+        ...storedFileMarks(fileCheck),
         storageBytes: measuredBytes,
         ...(ocrText !== undefined ? { metadata: { ocrText } } : {}),
         id: rowId,
@@ -175,8 +180,15 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     const sentLinks = fields as Record<string, unknown>;
     const linksIt = EVIDENCE_LINK_FIELDS.some(key => typeof sentLinks[key] === 'string' && sentLinks[key] !== '');
     const keepPatch = linksIt && existing.deleteAfter != null ? { deleteAfter: null } : {};
-    const markPatch = fields.fileUrl !== undefined
-      ? (fileCheck?.pdfLocked ? { pdfLocked: true } : existing?.pdfLocked === true ? { pdfLocked: false } : {})
+    // the same file sent again keeps its marks: it is still the cleaned copy, and its signature still does not count
+    const sameFile = fields.fileUrl === existing.fileUrl;
+    const markPatch = fields.fileUrl !== undefined && !(sameFile && !fileCheck?.pdfCleaned && !fileCheck?.pdfLocked)
+      ? {
+        ...(fileCheck?.pdfLocked ? { pdfLocked: true } : existing?.pdfLocked === true ? { pdfLocked: false } : {}),
+        ...(fileCheck?.pdfCleaned
+          ? storedFileMarks(fileCheck)
+          : existing?.pdfCleaned === true ? { pdfCleaned: false, pdfCleanedItems: [], pdfCleanedSigned: false } : {}),
+      }
       : {};
     const replacesFile = typeof fields.fileUrl === 'string' && fields.fileUrl !== existing.fileUrl;
     const resizesFile = fields.sizeBytes !== undefined && fields.sizeBytes !== existing.sizeBytes;

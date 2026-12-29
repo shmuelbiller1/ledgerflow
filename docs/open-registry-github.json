@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T18:53:15.588Z",
+  "generatedAt": "2026-12-28T23:14:53.817Z",
   "issues": [
     {
       "number": 150,
@@ -3843,18 +3843,18 @@
         },
         {
           "id": "SF-54",
-          "checked": false,
-          "text": "SF-54 [P2] The fields of a CRM deal (title, amount, close date, stage, owner) open in a separate form. Edit them in place with `InlineEdit`, as AGENTS.md \"Edit in place\" says; a person who may only look sees plain text. Found in #2031. For AI #3."
+          "checked": true,
+          "text": "SF-54 [P2] The fields of a CRM deal (title, amount, close date, stage, owner) open in a separate form. Edit them in place with `InlineEdit`, as AGENTS.md \"Edit in place\" says; a person who may only look sees plain text. Found in #2031. For AI #3. (fixed in #2041)"
         },
         {
           "id": "SF-55",
-          "checked": false,
-          "text": "SF-55 [P2] A second CRM deal of a lead that already became a customer looks for a customer by e-mail and phone again and may ask to choose one. Use `lead.convertedCustomerId` first, checked in the same workspace (`src/areas/crm/server/convertService.ts`, `planCustomer`). Found in #2031. For AI #3."
+          "checked": true,
+          "text": "SF-55 [P2] A second CRM deal of a lead that already became a customer looks for a customer by e-mail and phone again and may ask to choose one. Use `lead.convertedCustomerId` first, checked in the same workspace (`src/areas/crm/server/convertService.ts`, `planCustomer`). Found in #2031. For AI #3. (fixed in #2041)"
         },
         {
           "id": "SF-56",
-          "checked": false,
-          "text": "SF-56 [P2] On the Tasks page and in Watching, \"Lead\" and \"Deal\" can be chosen but the list of records stays empty: `src/components/collaboration/recordChoices.ts` does not load them. Found in #2031. For AI #3."
+          "checked": true,
+          "text": "SF-56 [P2] On the Tasks page and in Watching, \"Lead\" and \"Deal\" can be chosen but the list of records stays empty: `src/components/collaboration/recordChoices.ts` does not load them. Found in #2031. For AI #3. (fixed in #2041)"
         },
         {
           "id": "SF-57",
@@ -3868,13 +3868,13 @@
         },
         {
           "id": "SF-59",
-          "checked": false,
+          "checked": true,
           "text": "SF-59 [P2] A person who reports a problem with Flo gets a support case, and its text (shown to them in Support, `SupportView.tsx`) holds the technical line with our real AI cost and the name of the model (`costCents=…`, `model=…`: `summarizeDiagnostics` in `src/server/services/floQualityService.ts`, put into the case by `buildFeedbackReport`; the server's answer to \"Preview\" carries it too, unseen on the screen). Owner's rule of 27 Dec: customers see AI credits only. Leave both out of the case a"
         },
         {
           "id": "SF-60",
-          "checked": false,
-          "text": "SF-60 [P3] In the same report every \"the\" became `[CUSTOMER_1]`, so the text cannot be read: `replaceKnown` in `src/lib/floQuality/cleaner.ts` replaces a book name also when it is a common word (it looks like a customer called \"The\"). Do not replace a name that is only a common word, or only when it is written exactly like the record. Found by the owner. For AI #3."
+          "checked": true,
+          "text": "SF-60 [P3] In the same report every \"the\" became `[CUSTOMER_1]`, so the text cannot be read: `replaceKnown` in `src/lib/floQuality/cleaner.ts` replaces a book name also when it is a common word (it looks like a customer called \"The\"). Do not replace a name that is only a common word, or only when it is written exactly like the record. Found by the owner. For AI #3. (fixed in #2044)"
         },
         {
           "id": "SF-61",
@@ -3900,6 +3900,11 @@
           "id": "SF-65",
           "checked": false,
           "text": "SF-65 [P3] Connect your AI, counting: the browser remembers \"seen\" before the server has it, so a person whose first request fails is never counted as seen (`src/areas/connect-ai/ui/connectAi.ts:39`). Remember it after the answer. Only the count is wrong. Found in #2043."
+        },
+        {
+          "id": "SF-66",
+          "checked": false,
+          "text": "SF-66 [P3] Cleaned PDFs: a note that was removed from the PDF before, but whose bytes are still in the file (marked free in the cross-reference table), can be seen again in the cleaned copy, because the reader goes by the bytes and not by the table (`readPdfContext` in `storedFilePdfClean.ts`). Read the free entries of tables and cross-reference streams, the newest wins, and treat them as empty. Only for a PDF that is cleaned at all. Found in #2045."
         }
       ]
     },

@@ -27,8 +27,10 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { inBackground } from '../../lib/inBackground';
 import { runWrite } from '../../lib/runCommand';
-import { removeAttachment } from '../../services/attachmentActions';
+import { removeAttachment, storedCopy } from '../../services/attachmentActions';
 import EvidenceIntakePanel from './EvidenceIntakePanel';
+import PdfCleanedNotice from '../../areas/platform/ui/PdfCleanedNotice';
+import { commonWords } from '../../locales/areas/common';
 import { forensicsWords } from '../../locales/areas/forensics';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -144,7 +146,9 @@ function Vault() {
               tags: newDoc.tags,
               source: 'vault',
             });
-            setDocuments(prev => prev.filter(d => d.id !== docRef.id).map(d => d.id === generatedId ? { ...d, id: docRef.id } : d));
+            const stored = await storedCopy({ ...newDoc, id: docRef.id });
+            setDocuments(prev => prev.filter(d => d.id !== docRef.id).map(d => d.id === generatedId ? { ...d, ...stored } : d));
+            setSelectedDoc(prev => (prev && (prev.id === generatedId || prev.id === docRef.id) ? { ...prev, ...stored } : prev));
           } catch (saveErr) {
             // not saved: it doesn't stay on the list as if it were
             setDocuments(prev => prev.filter(d => d.id !== generatedId));
@@ -362,7 +366,8 @@ function Vault() {
           <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter mb-2">{words('vault.documents')}</h1>
           <p className="text-[var(--muted)] font-black text-xs uppercase tracking-widest truncate opacity-80">{words('vault.enterpriseSecureStorageEncryptionActive')}</p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <p className="text-xs text-[var(--muted)] sm:max-w-xs sm:text-end">{commonWords.t('pdfCleaned.beforeSave')}</p>
           <label htmlFor={uploadId} className="btn-primary group h-12 cursor-pointer gap-3 px-6 text-xs uppercase tracking-wider shadow-md">
             <div className="w-7 h-7 bg-black/10 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
               <Upload aria-hidden="true" size={16} />
@@ -490,6 +495,7 @@ function Vault() {
                   {documentOwnerLabel(docItem) ? words('vault.belongs2', { documentOwnerLabel: documentOwnerLabel(docItem) ?? '' }) : words('vault.notAttachedRecordYet')}
                 </p>
                 {docItem.pdfLocked && <p role="status" className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{words('vault.lockedPdfWarning')}</p>}
+                <PdfCleanedNotice mark={docItem} />
                 {searchTerm.trim() && documentOcrMatchSnippet(docItem, searchTerm) && (
                   <p data-testid="vault-ocr-snippet" className="text-xs font-medium text-[var(--pos)] line-clamp-2">
                     {words('vault.ocrMatch', { documentOcrMatchSnippet: documentOcrMatchSnippet(docItem, searchTerm) ?? '' })}
@@ -585,6 +591,7 @@ function Vault() {
               </div>
 
               {selectedDoc.pdfLocked && <div role="status" className="mx-4 mt-3 flex items-start gap-2 rounded-xl border border-[var(--warn-line)] bg-[var(--warn-soft)] px-4 py-3 text-sm font-semibold text-[var(--warn)]"><AlertTriangle aria-hidden="true" size={18} className="mt-0.5 shrink-0" />{words('vault.lockedPdfWarning')}</div>}
+              {selectedDoc.pdfCleaned && <PdfCleanedNotice mark={selectedDoc} className="mx-4 mt-3" />}
               <div className="flex-1 bg-[var(--ink)]/20 p-12 flex items-center justify-center overflow-auto">
                 {selectedKind === 'image' && embedUrl ? (
                   <img 
