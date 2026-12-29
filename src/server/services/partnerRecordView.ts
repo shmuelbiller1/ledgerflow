@@ -31,7 +31,9 @@ const STAGE_POLICY: FieldPolicy = { id: 'read', stage: 'read', record: { read: {
 export const partnerPolicyOf = (collection: string): FieldPolicy | undefined =>
   (({ bankLines: BANK_LINE_POLICY, autoRules: RULE_POLICY, timeEntries: TIME_POLICY, recordStages: STAGE_POLICY }) as Record<string, FieldPolicy>)[collection];
 
-const TYPED_TEXT = new Set(['descriptionContains', 'descriptionStartsWith', 'descriptionPrefix', 'descriptionSuffix', 'setNotes', 'description', 'memo', 'notes', 'note', 'reference', 'text', 'title', 'payee', 'label', 'message', 'terms', 'reason', 'comment', 'details', 'name', 'address', 'website']);
+const TYPED_TEXT = new Set(['descriptionContains', 'descriptionStartsWith', 'descriptionPrefix', 'descriptionSuffix', 'setNotes', 'description', 'memo', 'notes', 'note', 'reference', 'text', 'title', 'payee', 'label', 'message', 'terms', 'reason', 'comment', 'details', 'name', 'accountName', 'partyName', 'linkedParty', 'address', 'website']);
+/** Name maps such as accountNames: every value is a typed name, whatever its key is. */
+const TYPED_TEXT_MAPS = new Set(['accountNames']);
 /** Text fields that are cut, so they cannot be asked about by filter or order. Names stay: they are how a person finds a record. */
 const NOT_ASKED = new Set([...TYPED_TEXT].filter(key => key !== 'name'));
 export const isTypedText = (path: string) => path.split('.').some(key => NOT_ASKED.has(key));
@@ -51,6 +53,6 @@ export function cutLongNumbers(text: string): string {
 export function cutTypedText<T>(value: T, key = ''): T {
   if (typeof value === 'string') return (TYPED_TEXT.has(key) ? cutLongNumbers(value) : value) as T;
   if (Array.isArray(value)) return value.map(item => cutTypedText(item, key)) as T;
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, cutTypedText(inner, name)])) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, cutTypedText(inner, TYPED_TEXT_MAPS.has(key) ? 'name' : name)])) as T;
   return value;
 }

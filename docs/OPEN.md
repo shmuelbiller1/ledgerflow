@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-29 · Rows scanned: 2943 · Open: 318 (source-stated P0–P2: 7, unrated: 298, backlog P3: 13) · Decided: 18 · Done: 1096 · Duplicates merged: 418
+Generated: 2026-12-29 · Rows scanned: 2943 · Open: 317 (source-stated P0–P2: 7, unrated: 297, backlog P3: 13) · Decided: 18 · Done: 1097 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-29 · Rows scanned: 2943 · Open: 318 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 108 | listed and unticked in the source file |
+| Still open in its source | 107 | listed and unticked in the source file |
 | In progress | 89 | started, not finished ([~]) |
 | Waiting for an owner | 45 | questions/decisions that need the owner first |
 | Needs re-verification | 7 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **318** | sum of the rows above |
+| **Total open** | **317** | sum of the rows above |
 
-Severity coverage of those 318: **298 carry no severity** (no source states a grade — the check pass assigns it), 7 are source-graded P0–P2, 13 are P3 backlog.
+Severity coverage of those 317: **297 carry no severity** (no source states a grade — the check pass assigns it), 7 are source-graded P0–P2, 13 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 316 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 315 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -56,12 +56,12 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | P1 | 3 |
 | P2 | 4 |
 | P3 | 13 |
-| unrated | 298 |
+| unrated | 297 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 111 |
-| unassigned | 69 |
+| unassigned | 68 |
 | AI #3 | 60 |
 | Owner | 45 |
 | AI #4 | 12 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | in-progress | 89 |
 | needs-owner | 45 |
 | needs-verification | 7 |
-| open | 108 |
+| open | 107 |
 | parked | 69 |
 
 ## Code check — 2 open rows read against the code (0 still open · 0 fixed · 2 unclear)
@@ -99,7 +99,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 · #1852, #1856, #1867, #1879 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
 
-## Open — unrated (298): the source states no severity — assign it in the check pass
+## Open — unrated (297): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -161,7 +161,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3740 | unrated | unassigned | open | SF-65 [P3] Connect your AI, counting: the browser remembers "seen" before the server has it, so a person whose first request fails is never counted as seen (`src/areas/connect-ai/ui/connectAi.ts:39`). Remember it after t | GitHub #1620 (SF-65) | no code cited | GitHub #1620:0 · source ID SF-65 · #2043 |
 | OPEN-3743 | unrated | unassigned | open | SF-66 [P3] Cleaned PDFs: a note that was removed from the PDF before, but whose bytes are still in the file (marked free in the cross-reference table), can be seen again in the cleaned copy, because the reader goes by th | GitHub #1620 (SF-66) | no code cited | GitHub #1620:0 · source ID SF-66 · #2045 |
 | OPEN-3745 | unrated | unassigned | open | SF-67 [P3] `conversationStore.ts` reaches the scoped table helper through a made-up object (`tableSource.tableSource(…)`) so that the sandbox SQL guard sees it. It reads the right table. Pass the data layer (or its `tabl | GitHub #1620 (SF-67) | no code cited | GitHub #1620:0 · source ID SF-67 · #2048 |
-| OPEN-3746 | unrated | unassigned | open | Yen, KWD or time-zone tests failed on main | GitHub #2053 | no code cited | GitHub #2053:0 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3747 | unrated | Owner | needs-owner | 29 Dec — Search palette test date in time zones east of UTC (#2053) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:17 · #2053 |
 | OPEN-3748 | unrated | Owner | needs-owner | 28 Dec — Flo old chats: turning keeping off | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:21 |
@@ -1210,7 +1209,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1096) — kept for audit, not counted as open
+## Done (1097) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1414,7 +1413,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3486 | P2 | unassigned | H10 (medium) Saving a draft can be refused under parallel load: PostgreSQL stops one of two unrelated saves (40001) and the 16 tries in `SANDBOX_BATCH_RETRIES` can run out. Seen in CI on #1535 (one test, passed on re-run | GitHub #1470 (H10) | GitHub #1470:0 · source ID H10 · #1535, #1541 |
 | OPEN-3411 | P2 | unassigned | LB-05 [P2] Two open checkout tabs can start two subscriptions; the second replaces the first and adds credits twice. Where: `stripeWebhookRoutes.ts:74-94`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open. | GitHub #1513 (LB-05) | GitHub #1513:0 · source ID LB-05 · #1325, #1548 · GitHub #1513 closed |
 | OPEN-3412 | P2 | unassigned | LB-13 [P2] Totals and filters still fall back to US dollars when no home currency is passed. Where: `txFilters.ts:112,157`. How it moved: CUR-1, partly fixed in #1366 (#1081 CUR-1) → checked 22 Dec, still open. Fixed in  | GitHub #1513 (LB-13) | GitHub #1513:0 · source ID LB-13 · #1366, #1081, #1572 · GitHub #1513 closed |
-| … | | | 896 more done rows (see `--json`) | | |
+| … | | | 897 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2546,7 +2545,6 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1029 | 1 |
 | GitHub #1373 | 1 |
 | GitHub #1514 | 1 |
-| GitHub #2053 | 1 |
 | docs/COORDINATION.md | 1 |
 | docs/coordination/AI-14.md | 1 |
 | docs/coordination/AI-18.md | 1 |
@@ -2555,4 +2553,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-29T03:46:43.125Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-29T04:54:06.603Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

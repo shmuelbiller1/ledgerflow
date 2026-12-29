@@ -1,4 +1,4 @@
-import type { DocumentData, Firestore, Transaction } from '../db/firestore';
+import { FieldValue, type DocumentData, type Firestore, type Transaction } from '../db/firestore';
 import { BUSINESS_TEMPLATES } from '../../lib/businessTemplates';
 import { mergedTemplateAccounts } from '../../lib/templateMerge';
 
@@ -75,11 +75,23 @@ export async function applyTemplateInTransaction(db: Firestore, t: Transaction, 
   const existing = (await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs;
   const hasTransactions = !(await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId).limit(1))).empty;
 
-  const replaced = hasTransactions ? [] : existing.filter(d => d.data().isSystem !== true);
-  const kept = existing.filter(d => !replaced.includes(d)).map(d => d.data());
+  const normal = (value: unknown) => String(value || '').trim().toLowerCase();
+  const side = (type: unknown) => (type === 'income' ? 'revenue' : type === 'cost_of_goods' ? 'expense' : type);
+  const matched = new Set<string>();
+  const matchedUpdates = new Map<string, DocumentData>();
+  const candidates = hasTransactions ? prepared.accounts : prepared.accounts.filter(a => {
+    const found = existing.find(d => d.data().isSystem !== true && !matched.has(d.id)
+      && normal(d.data().name) === normal(a.name) && side(d.data().type) === side(a.type));
+    if (!found) return true;
+    matched.add(found.id);
+    matchedUpdates.set(found.id, a);
+    return false;
+  });
+  const replaced = hasTransactions ? [] : existing.filter(d => d.data().isSystem !== true && !matched.has(d.id));
+  const kept = existing.filter(d => !replaced.includes(d)).map(d => (matchedUpdates.has(d.id) ? { ...d.data(), ...matchedUpdates.get(d.id) } : d.data()));
   const codes = new Set(kept.map(a => a.code).filter(Boolean));
   const names = new Set(kept.map(a => String(a.name || '').trim().toLowerCase()));
-  const toCreate = prepared.accounts.filter(a => {
+  const toCreate = candidates.filter(a => {
     const duplicate = (a.code && codes.has(a.code)) || names.has(String(a.name).trim().toLowerCase());
     if (!duplicate) {
       if (a.code) codes.add(a.code);
@@ -90,6 +102,14 @@ export async function applyTemplateInTransaction(db: Firestore, t: Transaction, 
 
   const now = new Date().toISOString();
   replaced.forEach(d => t.delete(d.ref));
+  for (const [id, fields] of matchedUpdates) {
+    const row = existing.find(d => d.id === id)!;
+    const update: DocumentData = { ...fields };
+    for (const field of ACCOUNT_FIELDS) {
+      if (!(field in fields)) update[field] = FieldValue.delete();
+    }
+    t.update(row.ref, update);
+  }
   for (const account of toCreate) {
     const ref = db.collection('chartAccounts').doc();
     t.set(ref, { ...account, id: ref.id, uid: input.uid, workspaceId: input.workspaceId, balanceCents: 0, isArchived: false, createdAt: now });

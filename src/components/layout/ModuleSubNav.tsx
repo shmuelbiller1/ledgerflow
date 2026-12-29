@@ -4,8 +4,7 @@ import { APP_TABS, isTabVisible } from '../../config/registry';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { businessKinds } from '../../lib/businessKinds';
-import { layoutWords } from '../../locales/areas/layout';
-import { useArea } from '../../locales/useArea';
+import { topicForTab, topicLabel } from '../../ui/toolTopics';
 
 interface ModuleSubNavProps {
   activeTab: string;
@@ -13,7 +12,6 @@ interface ModuleSubNavProps {
 }
 
 export default function ModuleSubNav({ activeTab, onTabChange }: ModuleSubNavProps) {
-  const words = useArea(layoutWords);
   const scrollRef = useRef<HTMLDivElement>(null);
   const user = useAuthStore(s => s.user);
   const isGuest = useAuthStore(s => s.isGuest);
@@ -46,10 +44,12 @@ export default function ModuleSubNav({ activeTab, onTabChange }: ModuleSubNavPro
   }, [activeTab]);
 
   const currentTabDef = APP_TABS.find(t => t.id === activeTab);
-  if (!currentTabDef || !currentTabDef.groupId) return null;
+  const currentTopic = topicForTab(activeTab);
+  if (!currentTabDef || !currentTopic) return null;
   
+  // Page buttons at the top share the same topic list as Show all tools, More and search.
   // The assistant's sandbox requires a signed-in person; keep its active page visible when opened from All tools.
-  const groupTabs = APP_TABS.filter(t => t.groupId === currentTabDef.groupId && (t.id !== 'copilot' || t.id === activeTab || (!isGuest && user && !user.isAnonymous)) && (isTabVisible(t, { isOwner, isProMode, developerMode, modules, businessType }) || (t.id === activeTab && isTabVisible(t, { isOwner, isProMode, developerMode, modules, showAll: true }))));
+  const groupTabs = APP_TABS.filter(t => topicForTab(t.id) === currentTopic && (t.id !== 'copilot' || t.id === activeTab || (!isGuest && user && !user.isAnonymous)) && (isTabVisible(t, { isOwner, isProMode, developerMode, modules, businessType }) || (t.id === activeTab && isTabVisible(t, { isOwner, isProMode, developerMode, modules, showAll: true }))));
   
   if (groupTabs.length <= 1) return null;
 
@@ -59,7 +59,7 @@ export default function ModuleSubNav({ activeTab, onTabChange }: ModuleSubNavPro
         ref={scrollRef}
         data-testid="module-navigation"
         role="navigation"
-        aria-label={words('moduleSubNav.modulePages')}
+        aria-label={topicLabel(currentTopic, language)}
         className="flex overflow-x-auto no-scrollbar items-center gap-1.5 py-2.5"
       >
         {groupTabs.map(tab => {

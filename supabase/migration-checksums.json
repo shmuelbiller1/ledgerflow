@@ -150,6 +150,7 @@
     "20261228060000_search_trigram_indexes.sql",
     "20261228070000_connect_ai_events.sql",
     "20261228080000_flo_old_chats.sql",
+    "20261229000000_setup_plan_saves_and_label_details.sql",
     "20261229010000_email_inbox.sql"
   ],
   "migrations": {
@@ -302,6 +303,7 @@
     "20261228060000_search_trigram_indexes.sql": "c9f4ccbea6b6f4694cf52ff721a33acab19354a2b0d00d5ccf030670ac9a174e",
     "20261228070000_connect_ai_events.sql": "ec520dd2ae608cca1e0aa3002d556778c91ff97b6814fa5ab2279dd4ee34e026",
     "20261228080000_flo_old_chats.sql": "58fbcd8778ed1d037b455c7eda792517dedb0a45cfdf12245df0cc7c384ce60a",
+    "20261229000000_setup_plan_saves_and_label_details.sql": "ba30a6a70bd0ef3b25193ddf064d2bc44afa67970a2e0e444e1272605806efbf",
     "20261229010000_email_inbox.sql": "e74058f54e52c1f1e36b2bb503e900bd6aa7961e369341eb782d7889fb1d0c22"
   }
 }

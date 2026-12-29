@@ -7,6 +7,7 @@ import { guestRows, guestSession, guestTableNames, SAMPLE_WORKSPACE_ID, writeGue
 import { publishGuestCompany } from '../../../../lib/guestCompany';
 import { dayNumber, fromDayNumber, getLocalDateISO } from '../../../../lib/calendarDate';
 import { fiveShopsBooks } from './fiveShops';
+import { guestCrmSampleRows } from '../../../crm/public';
 
 export type GuestSampleBook = 'simple' | 'five-shops' | 'complex' | 'empty';
 export interface GuestSampleBookData {
@@ -221,6 +222,11 @@ export function loadGuestSampleBook(kind: GuestSampleBook, today = getLocalDateI
   const keptTables = new Set(['leads', 'deals']);
   const operations: GuestOperation[] = guestTableNames(session).filter(table => table !== 'workspaces' && !keptTables.has(table))
     .flatMap(table => guestRows(table).map(row => ({ op: 'delete' as const, table, id: row.id })));
+  if (guestRows('leads').length === 0 && guestRows('deals').length === 0) {
+    const crm = guestCrmSampleRows(SAMPLE_WORKSPACE_ID);
+    for (const record of crm.leads) operations.push({ op: 'set', table: 'leads', id: record.id, data: { ...record } });
+    for (const record of crm.deals) operations.push({ op: 'set', table: 'deals', id: record.id, data: { ...record } });
+  }
   for (const [table, rows] of Object.entries(book.tables)) {
     for (const row of rows) {
       const id = String(row.id);

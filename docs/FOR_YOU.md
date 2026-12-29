@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Search palette test date question added).
+Last updated: 2026-12-29 (Settings by category visual baseline question added).
+
+## 29 Dec — Settings by category: visual-regression baselines
+
+- [ ] **The Settings opening pictures changed on purpose.** `docs/prompts/MENU-CRM.md` asks Settings to open on the five closed groups, so the old `settings-1280-light` and `settings-390-light` baselines now show a different screen. I did not re-baseline them because the task says never re-baseline a test. The new proof pictures are in `docs/verification/images/settings-categories/`. **Safe default used now:** keep the old baselines untouched; `visual settings desktop light` and `visual settings phone light` fail only on those two pictures until you approve new baselines. Tell me to accept new Settings baselines, or to keep old ones and accept that check failing.
 
 ## 29 Dec — Search palette test date in time zones east of UTC (#2053)
 
@@ -31,6 +35,12 @@ Last updated: 2026-12-29 (Search palette test date question added).
 ## 28 Dec — Connect your AI page: which app steps may be named
 
 - [ ] **ChatGPT and other assistants.** Claude Code and Claude on the web are the only assistants tested by hand (see E09 above). The new **Settings → Connect your AI** page, setup step and help article name Claude in the per-app steps and give a generic path for another assistant; the question still says Claude, ChatGPT or another assistant. Do you want us to add ChatGPT steps after a live check by hand, and update them whenever the app changes? **Safe default used now:** name only Claude in the written steps, mark Claude as checked by hand, and keep the other assistant generic until someone checks it on the day.
+
+## 29 Dec — Company setup by an AI (SETUP-FILES-ROUND part 1): what only you can decide
+
+- [ ] **Invoice prefix and default invoice notes.** The setup plan can carry `invoiceSettings.invoicePrefix` and `defaultNotes`, but there is no server command that keeps those fields on the workspace yet, so the save says they were left out. Should setup save them in a new workspace invoice-settings store, or should they stay with the person on the invoice screen? **Safe default used now:** leave prefix and default notes out of the save and name them in "Still to set up"; the logo always stays with the person.
+- [ ] **Tax rates with a source.** A rate the plan carries with `foundIn` (where the person's file or words showed it) is saved as a tax rate after the person's yes; registrations without a number are kept as a note. Should a rate also require a separate tax-confirmation screen before it can be used on documents? **Safe default used now:** the plan review page shows the rate and its `foundIn`, and the owner's or accountant's yes is the confirmation.
+- [ ] **Connected-AI setup review link.** A connected AI prepares a plan and gets a review link (`/?setupReview=<id>&workspaceId=<id>`). Should the link also open the right workspace after sign-in, or is a link the person opens inside the workspace enough? **Safe default used now:** the link carries the workspace and opens it when the person may open it; when they may not, the setup window says plainly what is wrong.
 
 ## 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md)
 
@@ -482,7 +492,20 @@ These are built with the default shown. Say so if you want one changed. The full
 
 - [ ] **Chats and legal hold:** May a person delete their chats while the books are on legal hold? **Safe default used now:** automatic chat retention is paused while the books are on legal hold, in the daily job and when a person opens the chat list. A person can still delete their own chats or all their chats; what they delete stays deleted.
 
+## Connected AI: hand in real files, and sales by product
+
+- A connected AI can now hand in a real file (PDF, photo, CSV or Excel): it asks for a place (`files.upload`), sends the bytes there once, and gets a file number. The place works once, for 5 minutes, for that connection and those books only; old connections do not get `files.upload` or `bank.import` by themselves (`asks`, allowed by the owner in Settings or by connecting again). The bytes take the same checks as a person's upload: type from the bytes, cleaned PDF copies, plan storage limit, and the same bytes return the same document (no duplicate). The server never fetches an address an AI names; only bytes sent to the place are kept.
+- A bill, invoice draft, bank import or setup plan can name the file number. `ledgerflow_submit_evidence` names it; the bill draft keeps `metadata.evidenceFileNumber`. A bank statement file goes through `journal.bulk` and its existing duplicate-line check. `sales-by-product` is added beside `sales-by-customer` for connected AI `books.read`.
+- **Owner decision — daily limits:** measured with the connection's provider off (no AI call, no AI credits): **first setup** (one source file for the plan, then prepare the setup plan) needs **3 requests, 1 paper, 1 proposal** (request place + upload bytes + prepare; the paper counts at upload, naming it in evidence is one request and no second paper). **Busy month** of 40 bills needs **160 requests, 40 papers, 40 proposals** at 4 requests per bill (place + upload + evidence + bill proposal), 1 paper per file. At the current defaults (500 requests, 50 papers, 20 proposals a day) the 40 bill proposals stop after 20 unless the owner raises the proposal limit; 120 bills would also reach the 50-paper and near the 500-request limits. **Safe default used now:** keep the current defaults (500/50/20) and report the limit in the refusal; the owner decides whether to raise defaults or per-connection limits.
+- **Owner decision — upload place and file rules:** safe defaults used now: one use, **5 minutes**, **8 MB** per file, at most **10 open places** per connection, same storage checks as a person. A PDF that runs something is kept as a cleaned copy. Handed-in files are stored like any other upload and are **not read by LedgerFlow's own AI** unless the person asks; connected-AI work uses no AI provider and takes no AI credits. Say if you want other minutes, size or place counts.
+- **Owner decision — bank statements:** safe default used now: a handed-in bank statement must be CSV or Excel `.xlsx`; old `.xls` asks to save as `.xlsx` or `.csv`; a PDF or picture is refused for bank import (it can still be handed in as a bill file). Say if you want `.xls` read or PDF statements OCR'd.
+- **Owner decision — sales by product:** safe default used now: issued invoice lines are grouped by inventory item, or by the line description when no item is named; credit notes reduce the product rows (returned goods first, otherwise spread over the invoice's lines); lines without an item are shown, not dropped. Say if you want another grouping.
+
 ## 29 Dec — Menu by topic and CRM in the sample books (#2055, guest example #2052)
 
 - [ ] **Topic names and grouping for "Show all tools".** The menu uses nine topics: Every day, Sales, Purchases, Bank, Bookkeeping, Month end, Payroll and loans, Reports, and Settings and help. The same names and groups are used in the menu, the phone's More panel, the page buttons at the top, breadcrumbs and search. **Safe default used now:** keep these nine topics and this grouping as built in #2055. Tell me if you want different names or a tool moved to another topic.
 - [ ] **Sample CRM rows in the "empty" sample book.** The "empty" sample book has no business records, but the three made-up CRM leads and three deals still appear there because sample CRM rows are kept when the sample books change. **Safe default used now:** keep the sample CRM rows in every sample book, including "empty". Tell me if "empty" should show no leads or deals.
+
+## 29 Dec — Explain-the-books tools: findings cap (#1958)
+
+- [ ] **How many findings should `check-the-books` show?** The tool now shows at most 100 findings and says in `findingsNotShown` how many it left out; the summary counts all findings. **Safe default used now:** keep the cap at 100. Tell me if you want a different number or every finding.

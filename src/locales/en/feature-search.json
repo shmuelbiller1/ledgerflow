@@ -168,5 +168,14 @@
   "record.bill": "Bill",
   "record.customer": "Customer",
   "record.vendor": "Vendor",
-  "bookmark.record": "Bookmark: {name}"
+  "bookmark.record": "Bookmark: {name}",
+  "topic.everyDay": "Every day",
+  "topic.sales": "Sales",
+  "topic.purchases": "Purchases",
+  "topic.bank": "Bank",
+  "topic.bookkeeping": "Bookkeeping",
+  "topic.monthEnd": "Month end",
+  "topic.payrollLoans": "Payroll and loans",
+  "topic.reports": "Reports",
+  "topic.settingsHelp": "Settings and help"
 }

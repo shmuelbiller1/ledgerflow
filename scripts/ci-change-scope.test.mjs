@@ -315,7 +315,7 @@ test('marking a draft ready does not repeat what passed on the same commit', () 
   assert.doesNotMatch(reuse, /status=success/);
   assert.match(reuse, /select\(\.id != \$SELF\)/);
   assert.match(reuse, /\[ "\$STATUS" = completed \] && break/);
-  assert.match(reuse, /\[ "\$PASSED" = 5 \] && \{ \[ "\$BUILD" = success \]/);
+  assert.match(reuse, /\[ "\$PASSED" = 6 \] && \{ \[ "\$BUILD" = success \]/);
   assert.match(reuse, /reuse_validate_build_run=\$RUN/);
   assert.match(reuse, /continue-on-error: true/);
   assert.match(reuse, /permissions:\n {6}actions: read/);
