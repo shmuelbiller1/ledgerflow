@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Firestore } from '../../../server/db/firestore';
 import { MailRejected, isMailConfigured, sendMail } from '../../../server/services/mailer';
 import { logEmailEvent } from '../../../server/services/documentEmailService';
+import { PlanLimitError, assertEmailAllowance } from '../../../server/services/planLimitEnforcement';
 import { redactForLogs } from '../../../lib/logRedaction';
 import {
   EmailInboxError, REFUSAL_MESSAGES, activeResendInboundClient, addressesOf, assessAttachmentBytes, headerOf,
@@ -47,6 +48,26 @@ const MAX_TEXT_CHARS = 256_000;
 
 const sha256 = (value: string) => crypto.createHash('sha256').update(value, 'utf8').digest('hex');
 const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().replace(/-/g, '')}`;
+
+/**
+ * Cleaned HTML as plain words for the bank-details scan: each tag becomes one space, found by hand
+ * rather than by pattern — a regex over stranger mail is a super-linear backtracking risk on a `<`
+ * with no close (Sonar). An unclosed `<` (and an empty `<>`, which the pattern never matched) stays
+ * as written, exactly as the pattern this replaces behaved.
+ */
+function stripTags(html: string): string {
+  let out = '';
+  let i = 0;
+  while (i < html.length) {
+    const lt = html.indexOf('<', i);
+    if (lt < 0) { out += html.slice(i); break; }
+    const gt = html.indexOf('>', lt + 1);
+    if (gt <= lt + 1) { out += html.slice(i, lt + 1); i = lt + 1; continue; }
+    out += `${html.slice(i, lt)} `;
+    i = gt + 1;
+  }
+  return out;
+}
 
 // ------------------------------------------------------------------ records
 
@@ -186,10 +207,17 @@ async function finalizeInboundMessage(
     }
     tx.set(ref, { ...message, status: 'processed', leaseToken: null, processingStartedAt: null });
     if (conversation && convRef) {
+      // The message is always stored, but the thread's latest-mail summary only moves forwards: an
+      // older delivery that finishes after a newer one (claimed first, kept files slowly) must not
+      // drag lastMessageAt, the snippet or the suspicious flag back to itself.
+      const isNewest = !existing || conversation.lastMessageAt >= existing.lastMessageAt;
       tx.set(convRef, existing ? {
-        ...existing, snippet: conversation.snippet, lastFrom: conversation.lastFrom,
-        lastMessageAt: conversation.lastMessageAt, suspicious: conversation.suspicious,
-        sortKey: conversationSortKey(conversation),
+        ...existing,
+        ...(isNewest ? {
+          snippet: conversation.snippet, lastFrom: conversation.lastFrom,
+          lastMessageAt: conversation.lastMessageAt, suspicious: conversation.suspicious,
+          sortKey: conversationSortKey(conversation),
+        } : {}),
       } : conversation);
     }
     return true;
@@ -313,7 +341,7 @@ async function ingestForWorkspace(
     const ownHeaderId = normalizeMessageId(fetched.messageId || headerOf(headers, 'message-id')) || `${emailId}@resend.inbound`;
     const ancestors = ancestorIdsOf(inReplyTo, references);
     const existingConversationId = await findConversationForAncestors(db, workspaceId, ancestors);
-    const conversationId = existingConversationId ?? newId('emconv');
+    let conversationId = existingConversationId ?? newId('emconv');
 
     const from = parseSender(fetched.from);
     const subject = (fetched.subject ?? '').trim().slice(0, 500) || '(no subject)';
@@ -337,14 +365,41 @@ async function ingestForWorkspace(
     if (impostor) warnings.unshift('sender_impostor');
     const suspicious = impostor || warnings.includes('sender_auth_failed');
     const senderUnverified = warnings.length > 0;
-    const htmlText = htmlBody.replace(/<[^>]+>/g, ' ');
+    const htmlText = stripTags(htmlBody);
     if (mentionsBankDetails(`${subject}\n${textBody}\n${htmlText}`)) warnings.push('bank_details_mentioned');
     if (existingConversationId && senderUnverified) warnings.push('unverified_joined_conversation');
     const links = extractEmailLinks(htmlBody);
+    // Threading identity lands on the claim before any file is downloaded: a reply arriving while
+    // this delivery is still keeping its attachments must find its parent here (it reads only the
+    // header id and conversation id), not open a second thread that never merges. Best-effort —
+    // the finalize below is the authority, and the late re-check after the downloads catches a
+    // reply that raced ahead of even this write.
+    await db.runTransaction(async tx => {
+      const ref = db.collection(MESSAGES).doc(messageId);
+      const current = (await tx.get(ref)).data() as EmailMessageRecord | undefined;
+      if (current?.status === 'processing' && current.leaseToken === leaseToken) {
+        tx.set(ref, { ...current, messageIdHeader: ownHeaderId, conversationId, inReplyTo, references });
+      }
+    }).catch(() => undefined);
     const attachments: EmailAttachmentRecord[] = [];
     const refs = fetched.attachments ?? [];
     for (const [index, ref] of refs.entries()) {
       attachments.push(await keepInboundAttachment({ client, saveDocument, workspaceId, ownerUid, emailId, ref, index, suspicious }));
+    }
+    if (!existingConversationId) {
+      // A child that claimed while this delivery was still being read — before the identity above
+      // landed — may already have opened the thread under its own id: join that thread rather
+      // than leave the reply and its parent in two. (Searching by ancestor header id cannot see
+      // it: the only row carrying this delivery's header id is this delivery's own claim.)
+      const children = await db.collection(MESSAGES).where('workspaceId', '==', workspaceId)
+        .where('inReplyTo', '==', ownHeaderId).limit(5).get();
+      const childConversation = children.docs
+        .map(doc => doc.data() as EmailMessageRecord)
+        .find(row => row.workspaceId === workspaceId && row.conversationId && row.conversationId !== conversationId);
+      if (childConversation?.conversationId) {
+        conversationId = childConversation.conversationId;
+        if (senderUnverified) warnings.push('unverified_joined_conversation');
+      }
     }
 
     const receivedAt = claimedAt;
@@ -503,31 +558,43 @@ export async function linkConversation(
   conversationId: string,
   links: Partial<Record<string, string | null>>,
 ): Promise<EmailConversationRecord> {
-  const conversation = await conversationRow(db, workspaceId, conversationId);
-  const next: EmailConversationRecord = { ...conversation };
+  await conversationRow(db, workspaceId, conversationId);
+  // Targets are validated first; the write itself patches only the link fields onto the row as it
+  // stands inside a transaction. Replacing a whole row read earlier could erase a reply intent
+  // recorded in between — the retry that replays it would then send a second copy.
+  const updates: Partial<Pick<EmailConversationRecord, 'linkedCustomerId' | 'linkedVendorId' | 'linkedInvoiceId' | 'linkedBillId'>> = {};
   for (const [field, collection, label] of LINK_TARGETS) {
     if (!(field in links)) continue;
     const value = links[field];
     if (value === undefined) continue; // the route sends every field; absent means "not part of this change"
     if (value === null || value === '') {
-      next[field] = null;
+      updates[field] = null;
       continue;
     }
     const target = (await db.collection(collection).doc(String(value)).get()).data() as { workspaceId?: string } | undefined;
     if (!target || target.workspaceId !== workspaceId) {
       throw new EmailInboxError(400, `That ${label} is not in this workspace.`, 'LINK_TARGET_NOT_FOUND');
     }
-    next[field] = String(value);
+    updates[field] = String(value);
   }
-  await db.collection(CONVERSATIONS).doc(conversationId).set(next);
-  return next;
+  return db.runTransaction(async tx => {
+    const ref = db.collection(CONVERSATIONS).doc(conversationId);
+    const current = (await tx.get(ref)).data() as EmailConversationRecord | undefined;
+    if (!current || current.workspaceId !== workspaceId) {
+      throw new EmailInboxError(404, 'That conversation is not in this workspace.', 'NOT_FOUND');
+    }
+    const next = { ...current, ...updates };
+    tx.set(ref, next);
+    return next;
+  });
 }
 
 /**
  * The one send path: a person pressed Send in the inbox screen. Thread headers point at the latest
  * inbound message (asked for directly, so a thread longer than one screenful still replies to its
- * newest sender); the outbound copy joins the same conversation, and when the conversation is linked
- * to an invoice or bill the send also lands in that record's existing email log, so the reply shows there.
+ * newest sender); the outbound copy joins the same conversation, and every send counts against the
+ * monthly email allowance and lands in the shared email log — naming the linked invoice or bill when
+ * the conversation has one, so the reply shows there too.
  *
  * Sending is intent-first: a key for this exact text is stored on the conversation before the provider
  * is called, and the provider is asked to honour it. If its answer is lost — or our own writes fail
@@ -569,6 +636,17 @@ export async function replyToConversation(
     const existing = current.replyIntent;
     if (existing && existing.textHash === textHash && existing.uid === input.uid) {
       return { key: existing.key, base: current };
+    }
+    // A fresh send counts against the monthly email allowance before anything goes out — the same
+    // gate every other server send passes. A replayed intent skips it: that send was accepted (and
+    // counted) on its first attempt, and refusing the retry at the cap would strand it unconfirmed.
+    // Every read precedes the intent write below, as the transaction layer requires.
+    const wsData = ((await tx.get(db.collection('workspaces').doc(input.workspaceId))).data() ?? {}) as Record<string, unknown>;
+    try {
+      await assertEmailAllowance(db, input.workspaceId, wsData, new Date(), tx);
+    } catch (err) {
+      if (err instanceof PlanLimitError) throw new EmailInboxError(err.status, err.message, err.code);
+      throw err;
     }
     const fresh = { key: newId('emreply'), textHash, uid: input.uid, createdAt: new Date().toISOString() };
     tx.set(ref, { ...current, replyIntent: fresh });
@@ -628,14 +706,14 @@ export async function replyToConversation(
   const linked = intent.base.linkedInvoiceId
     ? { documentType: 'invoice', documentId: intent.base.linkedInvoiceId }
     : intent.base.linkedBillId ? { documentType: 'bill', documentId: intent.base.linkedBillId } : null;
-  if (linked && result.messageId) {
-    // The reply is sent and stored; a failed log write must not tell the person it failed (their retry
-    // would then be a second send) — it is reported to the server log instead.
-    await logEmailEvent(db, {
-      event: 'sent', workspaceId: input.workspaceId, ...linked,
-      recipient, messageId: result.messageId, subject,
-    }).catch(err => console.error('[Email inbox reply log]', redactForLogs(err instanceof Error ? err.message : String(err))));
-  }
+  // Every send is metered in the shared email log — linked ones naming their document, unlinked
+  // ones by workspace alone — so the monthly allowance counts inbox replies too, not just document
+  // mail. The reply is sent and stored; a failed log write must not tell the person it failed
+  // (their retry would then be a second send) — it is reported to the server log instead.
+  await logEmailEvent(db, {
+    event: 'sent', workspaceId: input.workspaceId, ...(linked ?? {}),
+    recipient, messageId: result.messageId || null, subject,
+  }).catch(err => console.error('[Email inbox reply log]', redactForLogs(err instanceof Error ? err.message : String(err))));
   return outbound;
 }
 

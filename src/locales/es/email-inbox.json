@@ -63,6 +63,7 @@
   "draftBillVendor": "Proveedor",
   "draftBillAmount": "Importe",
   "draftBillDate": "Fecha",
+  "draftBillCurrency": "Moneda",
   "draftBillDone": "Borrador de factura de proveedor creado. Ábralo en Compras y revíselo antes de contabilizar nada.",
   "draftBillFailed": "No se pudo crear el borrador de factura de proveedor. Nada se contabilizó.",
   "openPurchases": "Abrir Compras",

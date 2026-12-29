@@ -9,76 +9,23 @@
  */
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { floQualityMemoryDb } from './helpers/floQualityMemoryDb';
-import { MailRejected, setMailTransportForTests, type MailMessage } from '../server/services/mailer';
+import { setMailTransportForTests } from '../server/services/mailer';
 import { SerialDb } from './helpers/commandTestUtils';
+import { ADDRESS, OTHER_WS, PASS_AUTH, PDF, PNG, WS, harness, notice, seedConversation, seedMessage, type Harness } from './helpers/emailInboxHarness';
 import { normalizeResendReceivedEmail } from '../areas/email/server/emailInboxProvider';
 import {
   EmailInboxError, getConversation, getMessageHtmlDocument, handleResendInboundEvent, linkConversation,
   listConversations, refetchAttachment, replyToConversation, setEmailAddress, setEmailAddressEnabled,
-  type EmailConversationRecord, type EmailMessageRecord, type ResendInboundClient, type ResendReceivedEmail, type SaveInboundDocument,
+  type EmailMessageRecord, type ResendInboundClient, type ResendReceivedEmail, type SaveInboundDocument,
 } from '../areas/email/server/emailInboxService';
 import { MAX_ATTACHMENT_BYTES } from '../areas/email/domain/emailThreading';
 
 process.env.RESEND_INBOUND_DOMAIN = 'inbox.example.test';
 
-const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<<>>\n%%EOF\n');
-// A real 1x1 PNG: the shared check reads a picture to its end, so magic bytes alone no longer pass.
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
-
-const WS = 'ws-inbox-a';
-const OTHER_WS = 'ws-inbox-b';
-const ADDRESS = 'billing42@inbox.example.test';
-
 after(() => {
   delete process.env.RESEND_INBOUND_DOMAIN;
   setMailTransportForTests(null);
 });
-
-interface Harness {
-  db: ReturnType<typeof floQualityMemoryDb>['db'];
-  saved: Array<Parameters<SaveInboundDocument>[0]>;
-  downloads: string[];
-  sent: MailMessage[];
-  client: ResendInboundClient;
-  saveDocument: SaveInboundDocument;
-  received: Map<string, ResendReceivedEmail>;
-}
-
-async function harness(): Promise<Harness> {
-  const { db } = floQualityMemoryDb();
-  await db.collection('workspaces').doc(WS).set({ id: WS, uid: 'owner-1', currency: 'USD', roles: {}, members: ['owner-1'] });
-  await db.collection('workspaces').doc(OTHER_WS).set({ id: OTHER_WS, uid: 'owner-2', currency: 'USD', roles: {}, members: ['owner-2'] });
-  await setEmailAddress(db, { workspaceId: WS, uid: 'owner-1', localPart: 'billing42' });
-  await setEmailAddress(db, { workspaceId: OTHER_WS, uid: 'owner-2', localPart: 'other99' });
-
-  const saved: Harness['saved'] = [];
-  const downloads: string[] = [];
-  const sent: MailMessage[] = [];
-  const received = new Map<string, ResendReceivedEmail>();
-  const client: ResendInboundClient = {
-    async fetchReceived(emailId) {
-      const found = received.get(emailId);
-      if (!found) throw new Error(`unknown fake email ${emailId}`);
-      return found;
-    },
-    async fetchAttachmentBytes(_emailId, attachment) {
-      downloads.push(attachment.id);
-      if (attachment.filename.endsWith('.png')) return PNG;
-      if (attachment.filename.endsWith('.html')) return Buffer.from('<html><body>not a kept file</body></html>');
-      if (attachment.filename.endsWith('.xlsx')) return Buffer.from('PK\x03\x04fake spreadsheet bytes');
-      return PDF;
-    },
-  };
-  const saveDocument: SaveInboundDocument = async dev => { saved.push(dev); return `doc-${saved.length}`; };
-  setMailTransportForTests(async message => {
-    sent.push(message);
-    return { delivered: true, provider: 'test', messageId: 'provider-sent-1' };
-  });
-  return { db, saved, downloads, sent, client, saveDocument, received };
-}
-
-const notice = (emailId: string, to: string[] = [ADDRESS]) => ({ type: 'email.received', data: { email_id: emailId, to } });
 
 test('ingest stores a conversation, keeps PDF/picture files as documents, refuses the rest with reasons, and sends nothing', async () => {
   const h = await harness();
@@ -525,28 +472,6 @@ test('only this workspace\u2019s one address receives mail: made-up addresses ar
 
 // ------------------------------------------------------------------ review fixes (AI #1 / Codex, 29 Dec)
 
-const seedMessage = (over: Partial<EmailMessageRecord> & { id: string }): EmailMessageRecord => {
-  const row: EmailMessageRecord = {
-    workspaceId: WS, conversationId: '', direction: 'in', status: 'processed',
-    messageIdHeader: '', inReplyTo: '', references: [], from: { address: 'a@x.test', name: '' },
-    to: [ADDRESS], cc: [], subject: 's', textBody: 't', htmlBody: '', receivedAt: '2026-01-01T00:00:00.000Z',
-    auth: { spf: 'pass', dkim: 'pass', dmarc: 'pass' }, warnings: [], links: [], attachments: [],
-    ...over,
-  };
-  // Real writes carry the pagination sort key; seeds do the same so paging walks the real cursors.
-  return { ...row, sortKey: over.sortKey ?? `${row.receivedAt}#${row.id}` };
-};
-
-const seedConversation = (over: Partial<EmailConversationRecord> & { id: string }): EmailConversationRecord => {
-  const row: EmailConversationRecord = {
-    workspaceId: WS, subject: 's', snippet: 't', lastFrom: 'a@x.test',
-    lastMessageAt: '2026-01-01T00:00:00.000Z', createdAt: '2026-01-01T00:00:00.000Z',
-    linkedCustomerId: null, linkedVendorId: null, linkedInvoiceId: null, linkedBillId: null,
-    ...over,
-  };
-  return { ...row, sortKey: over.sortKey ?? `${row.lastMessageAt}#${row.id}` };
-};
-
 test('the provider adapter reads Resend snake_case: forwarded envelope and attachment facts', () => {
   const got = normalizeResendReceivedEmail({
     id: 'e9', from: { address: 'a@x.test', name: 'A' }, to: ['person@x.test'], cc: [], bcc: [],
@@ -699,66 +624,6 @@ test('the conversation list pages to older threads instead of hiding them', asyn
   assert.equal(page2.nextBefore, null);
   const ids = new Set([...page1.conversations, ...page2.conversations].map(c => c.id));
   assert.equal(ids.size, 55, 'every thread reachable exactly once across the pages');
-});
-
-test('a reply whose confirmation was lost replays its send intent instead of sending twice', async () => {
-  const h = await harness();
-  h.received.set('e1', {
-    id: 'e1', from: 'A <a@x.test>', to: [ADDRESS], subject: 'Question', text: 'hi',
-    headers: { 'message-id': '<mq@x.test>' },
-  });
-  const stored = await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument });
-  assert.equal(stored.kind, 'stored');
-  if (stored.kind !== 'stored') return;
-
-  const keys: Array<string | undefined> = [];
-  let calls = 0;
-  setMailTransportForTests(async message => {
-    calls++;
-    keys.push(message.idempotencyKey);
-    if (calls === 1) throw new Error('socket hangup before the answer');
-    return { delivered: true, provider: 'test', messageId: 'provider-1' };
-  });
-  await assert.rejects(
-    replyToConversation(h.db, { workspaceId: WS, uid: 'owner-1', conversationId: stored.conversationId, text: 'An answer.' }),
-    (err: unknown) => err instanceof EmailInboxError && err.code === 'REPLY_SEND_UNKNOWN',
-  );
-  const mid = await getConversation(h.db, WS, stored.conversationId);
-  assert.equal(mid.messages.filter(m => m.direction === 'out').length, 0, 'nothing stored from the unconfirmed attempt');
-
-  await replyToConversation(h.db, { workspaceId: WS, uid: 'owner-1', conversationId: stored.conversationId, text: 'An answer.' });
-  assert.equal(calls, 2);
-  assert.ok(keys[0] && keys[0] === keys[1], 'the retry replayed the same idempotency key');
-  const after = await getConversation(h.db, WS, stored.conversationId);
-  assert.equal(after.messages.filter(m => m.direction === 'out').length, 1, 'exactly one outbound copy stored');
-  const convRow = (await h.db.collection('emailConversations').doc(stored.conversationId).get()).data() as EmailConversationRecord;
-  assert.equal(convRow.replyIntent ?? null, null, 'the intent is cleared after the confirmed send');
-});
-
-test('a definite provider refusal clears the reply intent, so an edited retry starts fresh', async () => {
-  const h = await harness();
-  h.received.set('e1', {
-    id: 'e1', from: 'A <a@x.test>', to: [ADDRESS], subject: 'Question', text: 'hi',
-    headers: { 'message-id': '<mr@x.test>' },
-  });
-  const stored = await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument });
-  assert.equal(stored.kind, 'stored');
-  if (stored.kind !== 'stored') return;
-
-  const keys: Array<string | undefined> = [];
-  let calls = 0;
-  setMailTransportForTests(async message => {
-    calls++;
-    keys.push(message.idempotencyKey);
-    if (calls === 1) throw new MailRejected('Resend', 422, 'invalid address');
-    return { delivered: true, provider: 'test', messageId: 'provider-2' };
-  });
-  await assert.rejects(
-    replyToConversation(h.db, { workspaceId: WS, uid: 'owner-1', conversationId: stored.conversationId, text: 'An answer.' }),
-    (err: unknown) => err instanceof EmailInboxError && err.code === 'REPLY_REFUSED',
-  );
-  await replyToConversation(h.db, { workspaceId: WS, uid: 'owner-1', conversationId: stored.conversationId, text: 'Edited answer.' });
-  assert.ok(keys[0] && keys[1] && keys[0] !== keys[1], 'the edited text went out under a fresh key');
 });
 
 test('two people fetching two files of one message at once keep both results', async () => {
@@ -950,25 +815,76 @@ test('an inline picture kept with the message is reachable in the formatted view
   assert.ok(!on.includes('data-lf-src'), 'restored, not left inert');
 });
 
-test('a returning reply threads to the outbound RFC Message-ID, not the provider id', async () => {
+test('a slower older delivery finishing later does not drag the thread summary backwards', async () => {
   const h = await harness();
-  setMailTransportForTests(async message => {
-    h.sent.push(message);
-    return { delivered: true, provider: 'test', messageId: 'api-uuid-1', rfcMessageId: '<sent-1@inbox.example.test>' };
+  let releaseParent: () => void = () => undefined;
+  const parentGate = new Promise<void>(resolve => { releaseParent = resolve; });
+  let parentFetchBegan: () => void = () => undefined;
+  const parentFetching = new Promise<void>(resolve => { parentFetchBegan = resolve; });
+  const gatedClient: ResendInboundClient = {
+    async fetchReceived(emailId) {
+      if (emailId === 'old-1') { parentFetchBegan(); await parentGate; }
+      return h.received.get(emailId)!;
+    },
+    fetchAttachmentBytes: h.client.fetchAttachmentBytes,
+  };
+  h.received.set('old-1', {
+    id: 'old-1', from: 'A <a@x.test>', to: [ADDRESS], subject: 'Original question', text: 'the oldest words',
+    headers: { 'message-id': '<old-1@x.test>', 'authentication-results': PASS_AUTH },
   });
-  h.received.set('e1', { id: 'e1', from: 'A <a@x.test>', to: [ADDRESS], subject: 'Invoice question', text: 'hi', headers: { 'message-id': '<m1@x.test>' } });
-  const first = await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument });
-  assert.equal(first.kind, 'stored');
-  if (first.kind !== 'stored') return;
-  const outbound = await replyToConversation(h.db, { workspaceId: WS, uid: 'owner-1', conversationId: first.conversationId, text: 'Answering.' });
-  assert.equal(outbound.providerMessageId, 'api-uuid-1');
-  assert.equal(outbound.messageIdHeader, 'sent-1@inbox.example.test');
-  h.received.set('e2', {
-    id: 'e2', from: 'A <a@x.test>', to: [ADDRESS], subject: 'Re: Invoice question', text: 'and thanks',
-    headers: { 'message-id': '<m2@x.test>', 'in-reply-to': '<sent-1@inbox.example.test>' },
+  h.received.set('new-1', {
+    id: 'new-1', from: 'A <a@x.test>', to: [ADDRESS], subject: 'Re: Original question', text: 'the newest words',
+    headers: { 'message-id': '<new-1@x.test>', 'in-reply-to': '<old-1@x.test>', 'authentication-results': PASS_AUTH },
   });
-  const second = await handleResendInboundEvent(h.db, notice('e2'), { client: h.client, saveDocument: h.saveDocument });
-  assert.equal(second.kind, 'stored');
-  if (second.kind !== 'stored') return;
-  assert.equal(second.conversationId, first.conversationId, 'the returning reply joins the same thread');
+  const parentIngest = handleResendInboundEvent(h.db, notice('old-1'), { client: gatedClient, saveDocument: h.saveDocument });
+  await parentFetching; // the parent has claimed (its stamp is the earlier one) and is stuck reading
+  const child = await handleResendInboundEvent(h.db, notice('new-1'), { client: gatedClient, saveDocument: h.saveDocument });
+  assert.equal(child.kind, 'stored');
+  releaseParent();
+  const parent = await parentIngest;
+  assert.equal(parent.kind, 'stored');
+  if (parent.kind !== 'stored' || child.kind !== 'stored') return;
+  assert.equal(parent.conversationId, child.conversationId, 'the older delivery joined the thread its reply opened');
+  const { conversation, messages } = await getConversation(h.db, WS, child.conversationId);
+  assert.equal(messages.length, 2);
+  assert.equal(conversation.snippet, 'the newest words', 'the summary still describes the newest mail');
+  const childRow = messages.find(m => m.id === child.messageId)!;
+  assert.equal(conversation.lastMessageAt, childRow.receivedAt);
 });
+
+test('a reply arriving while its parent still downloads files joins the parent thread', async () => {
+  const h = await harness();
+  let releaseDownload: () => void = () => undefined;
+  const downloadGate = new Promise<void>(resolve => { releaseDownload = resolve; });
+  let downloadBegan: () => void = () => undefined;
+  const downloading = new Promise<void>(resolve => { downloadBegan = resolve; });
+  const slowClient: ResendInboundClient = {
+    fetchReceived: h.client.fetchReceived,
+    async fetchAttachmentBytes() {
+      downloadBegan();
+      await downloadGate;
+      return PDF;
+    },
+  };
+  h.received.set('p-1', {
+    id: 'p-1', from: 'A <a@x.test>', to: [ADDRESS], subject: 'Invoice inside', text: 'see the file',
+    headers: { 'message-id': '<p-1@x.test>', 'authentication-results': PASS_AUTH },
+    attachments: [{ id: 'inv', filename: 'invoice.pdf', contentType: 'application/pdf', size: PDF.length }],
+  });
+  h.received.set('p-2', {
+    id: 'p-2', from: 'A <a@x.test>', to: [ADDRESS], subject: 'Re: Invoice inside', text: 'got it, paying today',
+    headers: { 'message-id': '<p-2@x.test>', 'in-reply-to': '<p-1@x.test>', 'authentication-results': PASS_AUTH },
+  });
+  const parentIngest = handleResendInboundEvent(h.db, notice('p-1'), { client: slowClient, saveDocument: h.saveDocument });
+  await downloading; // the parent's threading identity is already on its claim; the file is still coming
+  const reply = await handleResendInboundEvent(h.db, notice('p-2'), { client: h.client, saveDocument: h.saveDocument });
+  releaseDownload();
+  const parent = await parentIngest;
+  assert.equal(parent.kind, 'stored');
+  assert.equal(reply.kind, 'stored');
+  if (parent.kind !== 'stored' || reply.kind !== 'stored') return;
+  assert.equal(reply.conversationId, parent.conversationId, 'the reply found its parent mid-download');
+  const { messages } = await getConversation(h.db, WS, parent.conversationId);
+  assert.equal(messages.length, 2, 'parent and reply in one thread, never split');
+});
+

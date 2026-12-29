@@ -63,6 +63,7 @@
   "draftBillVendor": "ספק",
   "draftBillAmount": "סכום",
   "draftBillDate": "תאריך",
+  "draftBillCurrency": "מטבע",
   "draftBillDone": "טיוטת חשבונית הספק נוצרה. פתחו אותה ברכש ובדקו אותה לפני שרושמים דבר.",
   "draftBillFailed": "לא ניתן ליצור את טיוטת חשבונית הספק. דבר לא נרשם.",
   "openPurchases": "פתחו את הרכש",

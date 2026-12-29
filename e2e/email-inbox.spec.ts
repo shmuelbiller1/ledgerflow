@@ -38,7 +38,7 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
     screen: '/src/areas/email/ui/EmailInboxView.tsx',
     workspace: { id: 'inbox-browser', name: 'Browser books', currency: 'USD' },
     collections: {
-      vendors: [{ id: 'vendor-1', name: 'North Paper' }],
+      vendors: [{ id: 'vendor-1', name: 'North Paper', currency: 'EUR' }],
       customers: [{ id: 'cust-1', name: 'Fake Customer' }],
       invoices: [{ id: 'inv-1', number: 'INV-1', customerName: 'Fake Customer' }],
       bills: [],
@@ -119,6 +119,12 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
   await expect.poll(() => detailGets()).toBeGreaterThan(getsBefore);
   await expect(page.getByPlaceholder('Write your reply…')).toHaveValue('Draft in progress');
 
+  // A supplier with its own currency starts the draft in that currency — visibly, before any amount
+  // is typed (these books are USD; an EUR amount saved as USD would misstate the bill).
+  const draftForm = page.locator('xpath=//button[contains(normalize-space(.), "Make draft bill")]/ancestor::span[1]');
+  await draftForm.getByLabel(/Vendor/).selectOption('vendor-1');
+  await expect(draftForm.getByLabel(/Currency/)).toHaveValue('EUR');
+
   // A mistyped amount is refused in place: no bill is created behind the error.
   await page.getByLabel(/Amount/).fill('not-a-number');
   await page.getByRole('button', { name: 'Make draft bill' }).click();
@@ -126,13 +132,20 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
   expect((options.requests ?? []).some(req => req.url.includes('/commands/bill.create'))).toBe(false);
 
   await page.getByLabel(/Amount/).fill('42.50');
+  let createdBillCurrency: string | undefined;
+  let operationKeyLength = 0;
   await page.route('**/commands/bill.create**', async route => {
+    createdBillCurrency = (route.request().postData() ?? '').match(/"currency"\s*:\s*"([A-Z]{3})"/)?.[1];
+    operationKeyLength = (route.request().headers()['idempotency-key'] ?? '').length;
     await new Promise(resolve => setTimeout(resolve, 900));
     await route.fulfill({ status: 200, contentType: 'application/json', json: { status: 'success', data: { documentId: 'bill-1' } } });
   });
   await page.getByRole('button', { name: 'Make draft bill' }).click();
   await expect(page.getByLabel(/Amount/)).toBeDisabled();
   await expect(page.getByText(/Draft bill made/)).toBeVisible();
+  expect(createdBillCurrency, 'the draft bill was made in the supplier currency').toBe('EUR');
+  expect(operationKeyLength, 'operation key fits the 128-character cap').toBeGreaterThan(0);
+  expect(operationKeyLength).toBeLessThanOrEqual(128);
 
   await page.getByPlaceholder('Write your reply…').fill('Received, thank you.');
   await page.getByRole('button', { name: 'Send reply' }).click();

@@ -63,6 +63,7 @@
   "draftBillVendor": "Vendor",
   "draftBillAmount": "Amount",
   "draftBillDate": "Date",
+  "draftBillCurrency": "Currency",
   "draftBillDone": "Draft bill made. Open it in Purchases to check it before anything is posted.",
   "draftBillFailed": "The draft bill could not be made. Nothing was posted.",
   "openPurchases": "Open Purchases",

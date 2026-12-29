@@ -48,7 +48,7 @@ function escapeAttribute(value: string): string {
 function unescapeAttribute(value: string): string {
   // Numeric references too, so a scheme hidden as &#58; is seen as the colon it is (&#39; included).
   const numeric = (digits: string, radix: number) => {
-    const code = parseInt(digits, radix);
+    const code = Number.parseInt(digits, radix);
     return Number.isFinite(code) && code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
       ? String.fromCodePoint(code)
       : '\uFFFD';
@@ -223,7 +223,12 @@ function parseTagAt(html: string, lt: number): ParsedTag | null {
   }
 }
 
-export function sanitizeEmailHtml(html: string, options: { allowExternalImages: boolean } = { allowExternalImages: false }): string {
+export interface SanitizeEmailHtmlOptions {
+  allowExternalImages?: boolean;
+}
+
+export function sanitizeEmailHtml(html: string, options?: SanitizeEmailHtmlOptions): string {
+  const allowExternalImages = options?.allowExternalImages ?? false;
   const n = html.length;
   const lower = html.toLowerCase();
   let out = '';
@@ -276,7 +281,7 @@ export function sanitizeEmailHtml(html: string, options: { allowExternalImages: 
       out += escapeTextRun(html.slice(lt, tag.end));
       continue;
     }
-    out += `<${tag.name}${keptAttributes(tag.name, tag.attributes, options.allowExternalImages)}>`;
+    out += `<${tag.name}${keptAttributes(tag.name, tag.attributes, allowExternalImages)}>`;
   }
   return out;
 }
