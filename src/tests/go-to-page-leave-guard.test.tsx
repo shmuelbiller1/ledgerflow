@@ -24,6 +24,14 @@ test('goToPage keeps the form when the person says no, and leaves when they say 
     useUIStore.getState().goToPage({ tab: 'settings', sub: 'developer' });
     assert.equal(useUIStore.getState().activeTab, 'settings');
     assert.equal(useUIStore.getState().activeSettingsTab, 'developer');
+    // inside Settings: back to the list, or another page, asks too
+    window.confirm = () => false;
+    useUIStore.getState().setActiveSettingsTab('');
+    useUIStore.getState().goToPage({ tab: 'settings', sub: 'billing' });
+    assert.equal(useUIStore.getState().activeSettingsTab, 'developer');
+    window.confirm = () => true;
+    useUIStore.getState().setActiveSettingsTab('');
+    assert.equal(useUIStore.getState().activeSettingsTab, '');
   } finally {
     window.confirm = confirm;
     cleanup();

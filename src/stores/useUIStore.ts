@@ -356,7 +356,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   reportPreferencesDeviceError: false,
   goToPage: (page, sort) => {
     // leaving a half-filled form asks first, as switching tabs does
-    if (page.tab !== get().activeTab && !confirmUnsavedLeave()) return;
+    const otherSettingsPage = page.tab === 'settings' && Boolean(get().activeSettingsTab) && (page.sub ?? '') !== get().activeSettingsTab;
+    if ((page.tab !== get().activeTab || otherSettingsPage) && !confirmUnsavedLeave()) return;
     const hash = page.tab === 'settings'
       ? (page.sub ? `settings/${encodeURIComponent(page.sub)}` : 'settings')
       : page.tab;
@@ -469,6 +470,8 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   setActiveIntelChannel: (activeIntelChannel) => set({ activeIntelChannel }),
   setActiveSettingsTab: (activeSettingsTab) => {
+    // another settings page, or back to the list: an unsaved form asks first
+    if (get().activeSettingsTab && activeSettingsTab !== get().activeSettingsTab && !confirmUnsavedLeave()) return;
     set({ activeSettingsTab });
     if (typeof window !== 'undefined' && get().activeTab === 'settings') {
       const next = activeSettingsTab ? `#settings/${encodeURIComponent(activeSettingsTab)}` : '#settings';
