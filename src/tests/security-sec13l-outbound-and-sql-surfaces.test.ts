@@ -51,6 +51,8 @@ import { bootSec13LiveContext, type Sec13LiveContext } from './helpers/sec13Rout
 const ALL_SURFACES = collectAuthzInventory();
 
 const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
+  // K-35: fetching a received email and its attachment bytes from Resend's own API (never from a URL an email supplied)
+  'src/areas/email/server/emailInboxProvider.ts': 3,
   // OPEN-1209: QuickBooks OAuth token exchange/refresh/revoke and Accounting API query/companyInfo, all through safeFetch
   'src/areas/platform/server/quickBooksClient.ts': 5,
   'src/components/admin/AuditLogViewer.tsx': 1,
@@ -95,7 +97,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/services/assistantTurn.ts': 2,
   'src/server/services/assistantTurnHandler.ts': 1,
   'src/server/services/freeFxRates.ts': 2,
-  'src/server/services/mailer.ts': 3,
+  'src/server/services/mailer.ts': 4, // three provider sends + the Resend sent-mail retrieval for its RFC Message-ID (K-35 threading)
   'src/server/services/payoutTransferService.ts': 3,
   'src/server/services/receiptOcr.ts': 1,
   'src/server/services/secondSubscription.ts': 6,
