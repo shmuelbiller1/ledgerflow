@@ -53,7 +53,7 @@ function pageShortcut(text: string): string | undefined {
   return match ? PAGE_SHORTCUTS[match[1].toLowerCase()] : undefined;
 }
 
-export default function Copilot({ preservePage = false, initialQuestion, panelChrome }: { preservePage?: boolean; initialQuestion?: string; panelChrome?: (controls: React.ReactNode) => React.ReactNode }) {
+export default function Copilot({ preservePage = false, initialQuestion, panelChrome, panelVisible = true, panelWidth }: { preservePage?: boolean; initialQuestion?: string; panelChrome?: (controls: React.ReactNode) => React.ReactNode; panelVisible?: boolean; panelWidth?: number }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const user = useAuthStore(s => s.user);
   const guest = useAuthStore(s => s.isGuest);
@@ -62,10 +62,10 @@ export default function Copilot({ preservePage = false, initialQuestion, panelCh
   // A new component instance drops messages and in-flight results on person/workspace changes.
   if (!workspaceId || !user || guest || user.isAnonymous) return <section className="p-6"><h1 className="text-2xl font-bold">{t('Flo · your AI assistant')}</h1><p className="mt-3">{t('Sign in and select a workspace to use the assistant.')}</p></section>;
   const key = `${user.uid}:${workspaceId}:${canOpenDraft}`;
-  return <AssistantChat key={key} sessionKey={key} workspaceId={workspaceId} uid={user.uid} preservePage={preservePage} canOpenDraft={canOpenDraft} initialQuestion={initialQuestion} panelChrome={panelChrome} />;
+  return <AssistantChat key={key} sessionKey={key} workspaceId={workspaceId} uid={user.uid} preservePage={preservePage} canOpenDraft={canOpenDraft} initialQuestion={initialQuestion} panelChrome={panelChrome} panelVisible={panelVisible} panelWidth={panelWidth} />;
 }
 
-function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraft, initialQuestion, panelChrome }: { workspaceId: string; uid: string; sessionKey: string; preservePage: boolean; canOpenDraft: boolean; initialQuestion?: string; panelChrome?: (controls: React.ReactNode) => React.ReactNode }) {
+function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraft, initialQuestion, panelChrome, panelVisible, panelWidth }: { workspaceId: string; uid: string; sessionKey: string; preservePage: boolean; canOpenDraft: boolean; initialQuestion?: string; panelChrome?: (controls: React.ReactNode) => React.ReactNode; panelVisible: boolean; panelWidth?: number }) {
   const words = useArea(intelligenceWords);
   const id = useId();
   const t = useAssistantText();
@@ -101,7 +101,8 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   const [menuOpen, setMenuOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   useEffect(() => {
-    if (!menuOpen) return;
+    // The panel stays mounted behind other dialogs: only take Escape while it is shown and the menu is open.
+    if (!menuOpen || !panelVisible) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
@@ -109,7 +110,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     };
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [menuOpen]);
+  }, [menuOpen, panelVisible]);
   const [memoryStartOpen, setMemoryStartOpen] = useState(false);
   const [chatsError, setChatsError] = useState('');
   const [openingChat, setOpeningChat] = useState(false);
@@ -235,6 +236,8 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     event.preventDefault();
     const text = maskCardNumbers(question.trim());
     if (!text || (session.getSnapshot().busy || session.getSnapshot().draftBusy) || openingChat || !session.active) return;
+    // A question sent from the chats list returns to the conversation where its answer appears.
+    setChatsOpen(false);
     const page = preservePage ? pageShortcut(text) : undefined;
     if (page) {
       const userMessage: Message = { id: session.nextId(), role: 'user', text };
@@ -414,14 +417,18 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   </p>;
   const menuLabel = t('More assistant options');
   const menuItemClass = 'btn-quiet w-full justify-start';
+  const compactHeader = panelWidth !== undefined && panelWidth < 380;
+  const chatsInMenu = panelWidth !== undefined && panelWidth < 340;
   const panelMenu = <>
-    <button type="button" onClick={() => setChatsOpen(open => !open)} aria-expanded={chatsOpen} aria-controls={`${id}-chats-panel`} aria-label={t('Your chats')} title={t('Your chats')} className="btn-quiet min-h-11 shrink-0 px-1.5 text-xs font-semibold">{t('Chats')}</button>
-    <button type="button" onClick={newChat} disabled={busy || draftBusy || openingChat} aria-busy={busy || draftBusy || openingChat} className="btn-quiet min-h-11 shrink-0 px-1.5 text-xs font-semibold">{busy || draftBusy || openingChat ? t('Loading…') : t('New chat')}</button>
-    <div className="relative shrink-0">
+    {!chatsInMenu && <button type="button" onClick={() => setChatsOpen(open => !open)} aria-expanded={chatsOpen} aria-controls={`${id}-chats-panel`} aria-label={t('Your chats')} title={t('Your chats')} className="btn-quiet min-h-11 min-w-11 shrink-0 px-1.5 text-xs font-semibold">{t('Chats')}</button>}
+    {!compactHeader && <button type="button" onClick={newChat} disabled={busy || draftBusy || openingChat} aria-busy={busy || draftBusy || openingChat} className="btn-quiet min-h-11 min-w-11 shrink-0 px-1.5 text-xs font-semibold">{busy || draftBusy || openingChat ? t('Loading…') : t('New chat')}</button>}
+    <div className="shrink-0">
       <button type="button" onClick={() => setMenuOpen(open => !open)} aria-expanded={menuOpen} aria-controls={`${id}-menu`} aria-label={menuLabel} title={menuLabel} className="btn-quiet btn-icon">
         <Ellipsis aria-hidden="true" size={20} />
       </button>
-      {menuOpen && <div id={`${id}-menu`} className="absolute end-0 top-12 z-30 w-64 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1 shadow-lg">
+      {menuOpen && <div id={`${id}-menu`} className="absolute end-1 top-full z-30 w-64 max-w-[calc(100%-0.5rem)] rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1 shadow-lg">
+        {chatsInMenu && <button type="button" onClick={() => { setMenuOpen(false); setChatsOpen(open => !open); }} aria-label={t('Your chats')} title={t('Your chats')} className={menuItemClass}>{t('Chats')}</button>}
+        {compactHeader && <button type="button" onClick={() => { setMenuOpen(false); newChat(); }} disabled={busy || draftBusy || openingChat} aria-busy={busy || draftBusy || openingChat} className={menuItemClass}>{busy || draftBusy || openingChat ? t('Loading…') : t('New chat')}</button>}
         <button type="button" onClick={() => { setMenuOpen(false); setSettingsOpen(open => !open); }} className={menuItemClass}><Settings aria-hidden="true" size={16} />{t('Flo settings')}</button>
         {canOpenDraft && <a href="#sandbox-review" target="_blank" rel="noopener noreferrer" className={menuItemClass}>{t('Assistant drafts')}</a>}
         {canOpenDraft && <button type="button" onClick={() => { setMenuOpen(false); void start(); }} aria-busy={busy || draftBusy} disabled={busy || draftBusy || openingChat || sandboxes === null || sandboxes.length >= 3} className={menuItemClass}>{busy || draftBusy ? t('Loading…') : sandboxes !== null && sandboxes.length ? t('Open another draft') : t('Start assistant')}</button>}

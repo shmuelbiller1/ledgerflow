@@ -97,7 +97,7 @@ export default function FloatingAssistant() {
       aria-expanded={opened} aria-controls="floating-assistant" className="btn-tonal fixed bottom-20 end-4 z-[45] touch-none text-sm font-semibold text-[var(--text)] shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] print:hidden"><span className="inline-flex items-center gap-2"><Sparkles aria-hidden="true" size={18} /> {t('Ask Flo')}</span></button>
     {mounted && <aside {...dialogProps} id="floating-assistant" hidden={!opened || modalOpen} style={{ left: box.x, top: box.y, width: box.width, height: box.height }} className="fixed z-[80] flex flex-col overflow-hidden rounded-none border-0 bg-[var(--surface)] text-[var(--text)] shadow-none md:rounded-xl md:border md:border-[var(--line)] md:shadow-2xl print:hidden">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <Copilot preservePage initialQuestion={prefill?.text} panelChrome={panelChrome} />
+        <Copilot preservePage initialQuestion={prefill?.text} panelVisible={opened && !modalOpen} panelWidth={box.width} panelChrome={panelChrome} />
       </div>
     </aside>}
   </>;

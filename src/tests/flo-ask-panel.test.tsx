@@ -7,6 +7,7 @@ import FloatingAssistant from '../components/intelligence/FloatingAssistant';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useUIStore } from '../stores/useUIStore';
 import { getSupabase } from '../lib/db/client';
+import { useDialog } from '../hooks/useDialog';
 
 const originalWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
 const originalHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
@@ -156,4 +157,71 @@ test('panel head holds Chats, New chat and more options together, and old chats 
   fireEvent.click(within(head).getByRole('button', { name: 'New chat' }));
   assert.equal(chatsButton.getAttribute('aria-expanded'), 'false');
   assert.ok(chatsPanel.className.includes('hidden'), 'New chat closes the chats list');
+});
+
+function OtherDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { dialogProps, titleId } = useDialog(onClose, open);
+  if (!open) return null;
+  return <div {...dialogProps}><h2 id={titleId}>Other dialog</h2><button type="button">Inside other</button></div>;
+}
+
+function DialogHarness() {
+  const [open, setOpen] = React.useState(false);
+  return <><button type="button" onClick={() => setOpen(true)}>Open other dialog</button><FloatingAssistant /><OtherDialog open={open} onClose={() => setOpen(false)} /></>;
+}
+
+test('Escape closes the dialog on top, not the Flo menu hidden behind it', async () => {
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async () => Response.json({ sandboxes: [] })) as typeof fetch;
+  viewport(1280, 850);
+  render(<DialogHarness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Ask Flo' }));
+  const panel = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  fireEvent.click(within(panel).getByRole('button', { name: 'More assistant options' }));
+  assert.ok(within(panel).getByRole('button', { name: 'Flo settings' }), 'the Flo menu is open');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open other dialog' }));
+  await screen.findByRole('dialog', { name: 'Other dialog' });
+  assert.equal(screen.queryByRole('dialog', { name: 'Flo · your AI assistant' }), null, 'Flo is hidden behind the other dialog');
+  fireEvent.keyDown(document.activeElement || document.body, { key: 'Escape' });
+  await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Other dialog' }), null, 'the first Escape closes the dialog on top'));
+
+  const returned = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  assert.ok(within(returned).getByRole('button', { name: 'Flo settings' }), 'the Flo menu stayed open');
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  await waitFor(() => assert.equal(within(returned).queryByRole('button', { name: 'Flo settings' }), null, 'the next Escape closes the Flo menu'));
+});
+
+test('sending a question from the chats list returns to the conversation and shows the answer', async () => {
+  setComponentWorkspace('owner');
+  const chats = [{ id: 'old-chat', title: 'Old chat', createdAt: '2026-12-28T09:00:00.000Z', updatedAt: '2026-12-28T09:00:00.000Z' }];
+  let answerRequested = false;
+  globalThis.fetch = (async (input, init) => {
+    const url = String(input);
+    if (url.endsWith('/chats')) return Response.json({ chats, keepChats: false, retentionDays: 365 });
+    if (url.endsWith('/assistant/turn')) {
+      answerRequested = true;
+      return Response.json({ status: 'success', answer: 'Here is the answer.', path: 'model' });
+    }
+    if (url.endsWith('/sandboxes')) {
+      if ((init?.method || 'GET') === 'POST') return Response.json({ sandbox: { id: 'draft-1' } });
+      return Response.json({ sandboxes: [] });
+    }
+    return Response.json({});
+  }) as typeof fetch;
+  useUIStore.setState({ activeTab: 'dashboard', language: 'en' });
+  render(<FloatingAssistant />);
+  fireEvent.click(screen.getByRole('button', { name: 'Ask Flo' }));
+  const panel = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  const chatsButton = within(panel).getByRole('button', { name: 'Your chats' });
+  fireEvent.click(chatsButton);
+  const chatsPanel = document.getElementById(chatsButton.getAttribute('aria-controls') || '')!;
+  await waitFor(() => assert.ok(within(chatsPanel).getByText('Old chat')));
+
+  fireEvent.change(within(panel).getByLabelText('Your question'), { target: { value: 'What are my sales?' } });
+  fireEvent.click(within(panel).getByRole('button', { name: 'Send question' }));
+  await waitFor(() => assert.ok(within(panel).getByText('Here is the answer.')));
+  assert.equal(answerRequested, true);
+  assert.equal(chatsButton.getAttribute('aria-expanded'), 'false');
+  assert.ok(chatsPanel.className.includes('hidden'), 'the conversation is shown again');
 });

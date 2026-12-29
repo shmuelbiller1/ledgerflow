@@ -12,7 +12,12 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-28 (Flo old-chat keeping, search and Connect your AI questions added).
+Last updated: 2026-12-29 (Flo panel review fixes and menu/CRM safe defaults added).
+
+## 29 Dec — Menu by topic and CRM in the sample books (#2055, guest example #2052)
+
+- [ ] **Topic names and grouping for "Show all tools".** The menu uses nine topics: Every day, Sales, Purchases, Bank, Bookkeeping, Month end, Payroll and loans, Reports, and Settings and help. The same names and groups are used in the menu, the phone's More panel, the page buttons at the top, breadcrumbs and search. **Safe default used now:** keep these nine topics and this grouping as built in #2055. Tell me if you want different names or a tool moved to another topic.
+- [ ] **Sample CRM rows in the "empty" sample book.** The "empty" sample book has no business records, but the three made-up CRM leads and three deals still appear there because sample CRM rows are kept when the sample books change. **Safe default used now:** keep the sample CRM rows in every sample book, including "empty". Tell me if "empty" should show no leads or deals.
 
 ## 28 Dec — Flo old chats: turning keeping off
 
