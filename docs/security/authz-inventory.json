@@ -13297,7 +13297,7 @@
       "kind": "command",
       "operation": "document.remove",
       "source": "src/server/commands/attachments.ts",
-      "fingerprint": "a5aa51b43003e260474f42db527ae235cc73d15983433f00753c691de572b113",
+      "fingerprint": "ea0f4d2754325d77ee01ea070ecd93273dad4db2bd24c8f8a7b4cd84b0f52121",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13325,7 +13325,7 @@
       "kind": "command",
       "operation": "document.save",
       "source": "src/server/commands/attachments.ts",
-      "fingerprint": "a5aa51b43003e260474f42db527ae235cc73d15983433f00753c691de572b113",
+      "fingerprint": "ea0f4d2754325d77ee01ea070ecd93273dad4db2bd24c8f8a7b4cd84b0f52121",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20021,7 +20021,7 @@
       "kind": "express-mount",
       "source": "src/server/http/securityMiddleware.ts",
       "operation": "app.use (pathless middleware)",
-      "fingerprint": "9f3904958ab7cd272f6b627346b3f93d7f05f7ba48cf06d386d893df96b3e73a",
+      "fingerprint": "c65899c9e874303c3c3847dbb4f6a56e315ac0a6ac5b804fbc892eb2d909aa35",
       "policy": "route-unreviewed",
       "details": {
         "method": "USE",
@@ -24523,7 +24523,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "surface.post '/bank-import'",
-      "fingerprint": "16dc79dde21014fd3cf9ee72e468cfec5082053692b1413cfd75e15150175de0",
+      "fingerprint": "f5399807613527d90e1dda82551b3f3c944f9e7ddd042e342215332cd5de0658",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24608,7 +24608,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "surface.post '/files/uploads'",
-      "fingerprint": "aa347b52a2491264c97b62cb4469e4394420da474782eced83dc7defbb93b074",
+      "fingerprint": "0c7e58ee948e36d59ea81fa3062ac09285a05f94caba1ceb5ef18e299e71bbd2",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24625,7 +24625,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "surface.post '/files/uploads/:uploadId/content'",
-      "fingerprint": "aa648d9add606323300917b37b0aeb7d3fb10987741307936b77119a6aba1ed0",
+      "fingerprint": "55dd2ff07690f2de7b2ba085204d11f313ab484e59ca96747fc45ee99d132ca5",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

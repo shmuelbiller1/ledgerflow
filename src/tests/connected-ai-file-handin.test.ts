@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import express from 'express';
 import JSZip from 'jszip';
+import ExcelJS from 'exceljs';
 import type { AddressInfo } from 'node:net';
 import { MemoryDb } from './helpers/commandTestUtils';
 import type { Firestore } from '../server/db/firestore';
@@ -18,7 +19,7 @@ import { parseStatementRows, MAX_STATEMENT_ROWS } from '../areas/banking/domain/
 import { statementLinesFromFile, MAX_XLSX_UNPACKED_BYTES } from '../areas/banking/server/partnerBankImport';
 import { salesByProductReport } from '../areas/reports/server/salesByProductReport';
 import { computeSalesByItem } from '../server/reports/itemReports';
-import { getRegisteredReport } from '../server/services/registeredReportCore';
+import { getPartnerReport } from '../server/services/registeredReportCore';
 import { mcpToolsFor } from '../server/integrations/mcpAdapter';
 import { applyJsonBodyParser } from '../server/http/securityMiddleware';
 import { agentErrorHandler, registerPartnerFileUploadRoutes } from '../server/routes/agentRoutes';
@@ -175,6 +176,28 @@ describe('connected AI file hand-in', () => {
       return true;
     });
     assert.equal(memory.entries('documents').length, 0);
+  });
+
+  test('Excel date cells keep their UTC day with the device time zone east and west of UTC', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Statement');
+    sheet.addRow(['Date', 'Description', 'Amount']);
+    sheet.addRow([new Date(Date.UTC(2026, 11, 1)), 'Coffee', '5.00']);
+    const bytes = Buffer.from(await workbook.xlsx.writeBuffer() as ArrayBuffer);
+    const file = {
+      name: 'statement.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      fileUrl: `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${bytes.toString('base64')}`,
+    };
+    const previous = process.env.TZ;
+    try {
+      for (const zone of ['Pacific/Kiritimati', 'America/Los_Angeles']) {
+        process.env.TZ = zone;
+        const lines = await statementLinesFromFile(file, 'USD');
+        assert.equal(lines[0]?.date, '2026-12-01', `the date cell stays 2026-12-01 in ${zone}`);
+      }
+    } finally {
+      if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous;
+    }
   });
 
   test('real HTTP raw upload skips the JSON parser and accepts bytes up to the 4.4 MB cap', async () => {
@@ -367,7 +390,7 @@ describe('connected AI file hand-in', () => {
     assert.ok(output.totals);
     assert.equal(output.totals.netSalesCents, 30000);
     assert.equal(PARTNER_BOOK_REPORTS.includes('sales-by-product'), true);
-    assert.ok(getRegisteredReport('sales-by-product'));
+    assert.ok(getPartnerReport('sales-by-product'));
   });
 
   test('connected AI tools say how to hand in files, and no AI provider or URL fetch is used', async () => {

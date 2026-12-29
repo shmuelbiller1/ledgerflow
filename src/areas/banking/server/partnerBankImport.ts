@@ -20,6 +20,7 @@ import { commandRegistry } from '../../../server/commands/defaultRegistry';
 import { runRegisteredCommand } from '../../../server/utils/commandExecutor';
 import { syntheticReq } from '../../../server/services/agentRunWorkerSupport';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
+import { formatTzDate } from '../../../lib/calendarDate';
 
 export const partnerBankImportSchema = z.object({
   fileNumber: z.string().trim().min(1).max(200).regex(/^[^/\s]+$/, 'Use a file number from files.upload'),
@@ -46,7 +47,7 @@ function requireWriter(context: AgentGrantContext): void {
 
 function cellText(value: unknown): string {
   if (value === null || value === undefined) return '';
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString().slice(0, 10);
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : formatTzDate(value, 'UTC');
   if (typeof value === 'object') {
     const obj = value as { result?: unknown; richText?: Array<{ text?: unknown }>; text?: unknown; error?: unknown };
     if ('result' in obj) return cellText(obj.result);

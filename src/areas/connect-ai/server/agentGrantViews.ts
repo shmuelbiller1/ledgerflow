@@ -2,8 +2,9 @@ import {
   newOperationsFor, type PartnerGrantPublic,
 } from '../../../lib/agentPartnerContract';
 import type { AgentGrantRecord, AgentGrantUsage } from '../../../server/auth/agentGrant';
+import { formatTzDate } from '../../../lib/calendarDate';
 
-export const emptyUsage = (now: Date): AgentGrantUsage => ({ day: now.toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 });
+export const emptyUsage = (now: Date): AgentGrantUsage => ({ day: formatTzDate(now, 'UTC'), requests: 0, evidence: 0, proposals: 0 });
 
 export function grantEffectiveStatus(grant: AgentGrantRecord, now = Date.now()): 'active' | 'revoked' | 'expired' {
   if (grant.revokedAt || grant.status === 'revoked') return 'revoked';

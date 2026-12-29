@@ -27,8 +27,10 @@ import {
   labelsParam,
   listRegisteredReportsMetadata,
   loadWorkspaceAccountsAndTransactions,
+  registerPartnerReport,
   registerReport,
   reportParameterNames,
+  getPartnerReport,
   reportColsFromRows,
   ReportRegistryError,
   type RegisteredReportDefinition,
@@ -65,8 +67,10 @@ export {
   inventoryValuationReport,
   listRegisteredReportsMetadata,
   paymentLedgerReport,
+  registerPartnerReport,
   registerReport,
   reportParameterNames,
+  getPartnerReport,
   ReportRegistryError,
   salesByCustomerReport,
   salesByProductReport,
@@ -431,7 +435,7 @@ registerReport(arAgingSummaryReport);
 registerReport(apAgingSummaryReport);
 registerReport(generalLedgerReport);
 registerReport(salesByCustomerReport);
-registerReport(salesByProductReport);
+registerPartnerReport(salesByProductReport);
 registerReport(expensesByVendorReport);
 registerReport(budgetVsActualReport);
 registerReport(taxSummaryReport);
@@ -454,8 +458,10 @@ export async function executeRegisteredReport(
   rawParams: Record<string, unknown> = {},
   options: { now?: () => Date } = {},
 ): Promise<ReportOutput> {
-  const def = getRegisteredReport(reportId);
-  if (!def) throw new ReportRegistryError(404, 'REPORT_NOT_FOUND', `Unknown registered report: ${reportId}`);
+  const globalDef = getRegisteredReport(reportId);
+  const partnerDef = globalDef ? undefined : getPartnerReport(reportId);
+  const def = globalDef ?? partnerDef;
+  if (!def || (partnerDef && !(user as { agentGrantId?: string }).agentGrantId)) throw new ReportRegistryError(404, 'REPORT_NOT_FOUND', `Unknown registered report: ${reportId}`);
 
   const { data: wsData } = await readScope.authorize(workspaceId, user);
   const parsed = def.paramsSchema.safeParse(rawParams);
