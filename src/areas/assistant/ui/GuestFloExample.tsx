@@ -41,7 +41,7 @@ export function GuestFloExample({ preservePage = false }: { preservePage?: boole
           className={`inline-flex items-center gap-1.5 rounded-full border border-[var(--brass-line)] bg-[var(--brass-soft)] font-semibold text-[var(--brass-text)] ${compact ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs'}`}>
           <Sparkles aria-hidden="true" size={14} /> {t('Example')}
         </span>
-        <span className={`font-semibold uppercase tracking-wide text-[var(--muted)] ${compact ? 'text-xs' : 'text-xs'}`}>{t('Example with the sample books')}</span>
+        <span className={`font-semibold uppercase tracking-wide text-[var(--muted)] text-xs`}>{t('Example with the sample books')}</span>
       </div>
       <h1 id={`${id}-title`} className={compact ? 'sr-only' : 'mt-2 text-2xl font-bold text-[var(--text)]'}>{t('Flo · your AI assistant')}</h1>
       <p className={`text-[var(--text)] ${compact ? 'mt-1 text-xs leading-snug' : 'mt-2 text-sm'}`}>{t('This is a written example with the sample books. No AI is used, and nothing is sent to a server.')}</p>
@@ -62,7 +62,7 @@ export function GuestFloExample({ preservePage = false }: { preservePage?: boole
         <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-[var(--brass-soft)] font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] ${compact ? 'mt-0.5 h-7 w-7 text-xs' : 'mt-1 h-8 w-8 text-sm'}`}>{ASSISTANT_NAME[0]}</span>
         <div className={`min-w-0 max-w-[90%] rounded-2xl rounded-es-sm border border-[var(--line)] bg-[var(--surface)] shadow-sm ${compact ? 'px-2.5 py-1.5' : 'px-4 py-3'}`}>
           <div className={`flex flex-wrap items-center gap-2 ${compact ? 'mb-0.5' : 'mb-1'}`}>
-            <p className={`font-semibold text-[var(--muted)] ${compact ? 'text-xs' : 'text-xs'}`}>{ASSISTANT_NAME}</p>
+            <p className={`font-semibold text-[var(--muted)] text-xs`}>{ASSISTANT_NAME}</p>
             <span className={`rounded-full border border-[var(--brass-line)] bg-[var(--brass-soft)] font-semibold text-[var(--brass-text)] ${compact ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-0.5 text-xs'}`}>{t('Example')}</span>
           </div>
           <p className={`break-words text-[var(--text)] ${compact ? 'text-xs leading-snug' : 'text-sm leading-relaxed'}`}>
@@ -87,7 +87,7 @@ export function GuestFloExample({ preservePage = false }: { preservePage?: boole
         {DRAFT_LINES.map(line => <li key={line.description} className={`flex items-start justify-between gap-3 ${compact ? 'py-1 text-xs' : 'py-2 text-sm'}`}>
           <span className="min-w-0 text-[var(--text)]">
             <bdi lang="en">{line.description}</bdi>
-            <span className={`block text-[var(--muted)] ${compact ? 'text-xs' : 'text-xs'}`}>{line.quantity} × <Money cents={line.rateCents} /></span>
+            <span className={`block text-[var(--muted)] text-xs`}>{line.quantity} × <Money cents={line.rateCents} /></span>
           </span>
           <span className="shrink-0 font-mono tabular-nums text-[var(--text)]"><Money cents={line.amountCents} /></span>
         </li>)}
