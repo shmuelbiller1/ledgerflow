@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T23:14:53.817Z",
+  "generatedAt": "2026-12-29T04:54:06.603Z",
   "issues": [
     {
       "number": 150,
@@ -3905,6 +3905,11 @@
           "id": "SF-66",
           "checked": false,
           "text": "SF-66 [P3] Cleaned PDFs: a note that was removed from the PDF before, but whose bytes are still in the file (marked free in the cross-reference table), can be seen again in the cleaned copy, because the reader goes by the bytes and not by the table (`readPdfContext` in `storedFilePdfClean.ts`). Read the free entries of tables and cross-reference streams, the newest wins, and treat them as empty. Only for a PDF that is cleaned at all. Found in #2045."
+        },
+        {
+          "id": "SF-67",
+          "checked": false,
+          "text": "SF-67 [P3] `conversationStore.ts` reaches the scoped table helper through a made-up object (`tableSource.tableSource(…)`) so that the sandbox SQL guard sees it. It reads the right table. Pass the data layer (or its `tableSource`) in instead. Found in #2048."
         }
       ]
     },
@@ -4216,6 +4221,13 @@
           "text": "The board is open. (This ticked line keeps the board itself out of the list of open work; do not add other boxes.)"
         }
       ]
+    },
+    {
+      "number": 2053,
+      "title": "Yen, KWD or time-zone tests failed on main",
+      "state": "closed",
+      "owner": "unassigned",
+      "checkboxes": []
     }
   ],
   "refs": {
@@ -4440,6 +4452,22 @@
       "state": "merged"
     },
     "1810": {
+      "type": "pr",
+      "state": "open"
+    },
+    "2048": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "2052": {
+      "type": "pr",
+      "state": "open"
+    },
+    "2053": {
+      "type": "issue",
+      "state": "closed"
+    },
+    "2055": {
       "type": "pr",
       "state": "open"
     }

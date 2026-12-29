@@ -403,9 +403,10 @@ describe('H-4 & H-1: screen-reader names, focusable scroll regions, Hebrew RTL, 
 
     // AccountGroupControls must mirror collapsed chevrons and indent logically for all grouped financial statements.
     const groupControls = fs.readFileSync(path.join(process.cwd(), 'src/components/ledger/AccountGroupControls.tsx'), 'utf8');
+    const disclosureArrow = fs.readFileSync(path.join(process.cwd(), 'src/components/ui/ExpandableSection.tsx'), 'utf8');
     assert.ok(groupControls.includes('paddingInlineStart'), 'AccountGroupRow must use paddingInlineStart');
     assert.ok(groupControls.includes('marginInlineStart'), 'AccountGroupSubtotal must use marginInlineStart');
-    assert.ok(groupControls.includes('rtl:rotate-180'), 'AccountGroupToggle must flip collapsed chevron in RTL');
+    assert.ok(groupControls.includes('DisclosureChevron') && disclosureArrow.includes('rtl:rotate-180'), 'AccountGroupToggle must flip collapsed chevron in RTL');
 
     // Toggle switches on Appearance, P&L, Balance Sheet, and Cash Flow must translate negatively in RTL.
     for (const rel of [

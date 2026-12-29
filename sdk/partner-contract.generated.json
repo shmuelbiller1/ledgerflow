@@ -120,6 +120,22 @@
       "path": "/status",
       "write": false,
       "description": "Read the status of the grant’s own evidence, work requests and proposal links."
+    },
+    {
+      "name": "files.upload",
+      "version": 1,
+      "method": "POST",
+      "path": "/files/uploads",
+      "write": true,
+      "description": "Ask for a one-time place to send a real file (PDF, photo, CSV or Excel, up to 4.4 MB) into the books; the place works once, for a few minutes, for this connection and these books only. The server never fetches a URL."
+    },
+    {
+      "name": "bank.import",
+      "version": 1,
+      "method": "POST",
+      "path": "/bank-import",
+      "write": true,
+      "description": "Import a handed-in bank statement file through the existing bank import and its check for lines already in the books."
     }
   ],
   "defaultOperations": [
@@ -134,7 +150,9 @@
     "drafts.prepare",
     "drafts.record",
     "work.request",
-    "support.report"
+    "support.report",
+    "files.upload",
+    "bank.import"
   ],
   "prohibitedOperations": [
     "accept",
@@ -365,7 +383,9 @@
       "ledgerflow_report_problem",
       "ledgerflow_list_status",
       "ledgerflow_get_status",
-      "ledgerflow_save_progress"
+      "ledgerflow_save_progress",
+      "ledgerflow_file_upload_place",
+      "ledgerflow_import_bank_statement"
     ]
   }
 }
