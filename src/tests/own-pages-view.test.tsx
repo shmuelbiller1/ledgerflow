@@ -5,7 +5,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import OwnPagesView from '../components/reporting/OwnPagesView';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useLedgerStore } from '../stores/useLedgerStore';
 import { ownPageLink } from '../lib/ownPages';
+import { endGuestDatabase, initializeGuestDatabase, startGuestDatabase } from '../lib/db/guestDatabase';
+import { buildGuestSampleBook, loadGuestSampleBook } from '../areas/reports/domain/personalPages/guestSampleBooks';
 import { useUIStore } from '../stores/useUIStore';
 import { registerAreaText, setChosenLanguage } from '../locales/table';
 import heOwnPages from '../locales/he/own-pages.json' with { type: 'json' };
@@ -15,7 +18,8 @@ registerAreaText('he', 'own-pages', heOwnPages);
 registerAreaText('es', 'own-pages', esOwnPages);
 const realFetch = globalThis.fetch;
 const authBefore = useAuthStore.getState();
-afterEach(() => { cleanup(); globalThis.fetch = realFetch; localStorage.clear(); window.history.pushState({}, '', '/'); useAuthStore.setState(authBefore, true); setChosenLanguage('en'); useUIStore.setState({ language: 'en' }); });
+const ledgerBefore = useLedgerStore.getState();
+afterEach(() => { cleanup(); globalThis.fetch = realFetch; localStorage.clear(); endGuestDatabase(); window.history.pushState({}, '', '/'); useAuthStore.setState(authBefore, true); useLedgerStore.setState(ledgerBefore, true); setChosenLanguage('en'); useUIStore.setState({ language: 'en' }); });
 
 const answers: string[] = [];
 function books() {
@@ -103,18 +107,23 @@ test('a page from a newer version is shown for reading only and is kept when ano
 
 for (const [language, rows] of [['he', heOwnPages], ['es', esOwnPages]] as const) {
   test(`the guest sample offer follows the screen language (${language})`, async () => {
-    books();
-    const workspace = useAuthStore.getState().workspaces[0];
-    useAuthStore.setState({ isGuest: true, user: null, workspaces: [{ ...workspace, dimensions: [{ id: 'location', name: 'Location', role: 'informational' }] } as never] });
+    startGuestDatabase();
+    initializeGuestDatabase({ workspaces: { guest: { id: 'guest', name: 'old', currency: 'USD' } }, chartAccounts: {}, transactions: {}, dimensionNodes: {}, payments: {}, paymentAllocations: {} });
+    const book = buildGuestSampleBook('five-shops');
+    useAuthStore.setState({ user: null, isGuest: true, currentWorkspaceId: 'guest', workspaces: [{ id: 'guest', name: book.name, currency: 'USD', dimensions: book.dimensions }] } as never);
+    loadGuestSampleBook('five-shops');
     useUIStore.setState({ language });
     setChosenLanguage(language);
     render(<OwnPagesView />);
+    const offer = await screen.findByTestId('guest-sample-offer', {}, { timeout: 15000 });
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: rows.guestOfferTry })), { timeout: 15000 });
     fireEvent.click(screen.getByRole('button', { name: rows.guestOfferTry }));
     const name = await screen.findByLabelText(rows.offerName) as HTMLInputElement;
     assert.equal(name.value, rows.fiveShopsPageName);
     for (const choice of [rows.fiveShopsShop, rows.fiveShopsWhen, rows.fiveShopsCompare]) {
       assert.ok(screen.getByRole('combobox', { name: `${rows.offerChoice} ${choice}` }), `choice ${choice} follows the language`);
     }
+    assert.ok(offer);
   });
 }
 
