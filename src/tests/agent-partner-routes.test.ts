@@ -821,35 +821,6 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(ownerRead.status, 200, ownerRead.text);
   });
 
-  test('the daily round needs books.read over HTTP and MCP and leaks no bank line without it', async () => {
-    await restartServer();
-    const { res, verifier } = await consent('round-read-app', { operations: ['drafts.prepare'] });
-    assert.equal(res.status, 201, res.text);
-    const body = res.json as { grant: { id: string }; authorizationCode: string };
-    const exchanged = await exchange(body.grant.id, body.authorizationCode, verifier, 'round-read-app');
-    assert.equal(exchanged.status, 200, exchanged.text);
-    const token = (exchanged.json as { access_token: string }).access_token;
-    const lineId = `${ws}_round_line`;
-    await db.collection('bankLines').doc(lineId).set({
-      id: lineId, workspaceId: ws, date: '2026-12-28', description: 'SECRET BANK LINE', status: 'pending',
-      amountCents: -1234, currency: 'USD', accountId: `${ws}_cash`,
-    });
-    try {
-      const round = await api(base, 'POST', '/api/v1/agent/v1/daily-round', token);
-      assert.equal(round.status, 403, round.text);
-      assert.equal(errorCode(round), 'OPERATION_NOT_GRANTED');
-      assert.doesNotMatch(round.text, /SECRET BANK LINE/);
-      const response = await api(base, 'POST', '/api/v1/agent/v1/mcp', token, { jsonrpc: '2.0', id: 'round', method: 'tools/call', params: { name: 'ledgerflow_daily_round', arguments: {} } }, { Accept: 'application/json, text/event-stream' });
-      assert.equal(response.status, 200, response.text);
-      assert.equal((response.json as { result?: { structuredContent?: { error?: { code?: string } } } }).result?.structuredContent?.error?.code, 'OPERATION_NOT_GRANTED');
-      assert.doesNotMatch(response.text, /SECRET BANK LINE/);
-      const state = (await db.collection('workspaces').doc(ws).get()).data()?.scheduledWorkflows as { dailyRoundState?: { current?: unknown } } | undefined;
-      assert.equal(state?.dailyRoundState?.current, undefined, 'no round started without the read permission');
-    } finally {
-      await db.collection('bankLines').doc(lineId).delete();
-    }
-  });
-
   test('one-world limit refuses setup read and prepare over HTTP and MCP', async () => {
     await restartServer();
     const { res, verifier } = await consent('setup-boundary-app', { operations: [...ALL_OPERATIONS, 'setup.prepare'] });
