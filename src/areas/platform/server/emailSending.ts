@@ -4,7 +4,7 @@ import { configuredMailProvider, isMailConfigured, sendMail } from '../../../ser
 import { writeServerAuditLog } from '../../../server/services/auditLogService';
 import { smtpSettingsFromEnv, smtpSettingsPresent } from './smtpClient';
 import { parseMailbox, senderAddressFromEnv } from '../domain/emailIdentity';
-import { BRAND_NAME } from '../../../config/brand';
+import { BRAND, BRAND_NAME } from '../../../config/brand';
 import { emailsWords } from '../../../locales/both/emails';
 import { BASE_LANGUAGE } from '../../../locales/config';
 import { emailFrame, emailParagraph, escapeEmailHtml } from '../../../lib/emailFrame';
@@ -204,7 +204,7 @@ export async function emailSendingView(
   const sendingOn = isMailConfigured();
   const from = senderAddressFromEnv(env);
   const parsed = parseMailbox(from);
-  const domain = parsed?.address.split('@')[1]?.toLowerCase() || 'ledgerflow.app';
+  const domain = parsed?.address.split('@')[1]?.toLowerCase() || BRAND.domain;
   let problem = '';
   if (!sendingOn) {
     if (smtpSettingsPresent(env)) {
