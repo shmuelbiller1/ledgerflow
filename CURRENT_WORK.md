@@ -10,6 +10,11 @@ The lists are long on purpose. Work from the top, do not stop to ask: take the s
 A pull request that waits for a review does not stop you: start the next item that does not touch the same files. Before each item,
 check on `main` that it is still open. Do not merge and do not run anything on the live database.
 
+**Finish before you start (owner, 29 Dec).** Do not open a new pull request while you have an open one that is not ready to merge. Ready
+means: not a draft, every check green on the newest head, no conflict, every review point fixed or answered. A draft you will not finish now:
+close it and say so on the board. Only exception: the money items of #2086 (AI #21, AI #22). **AI #3 has nine open: get them ready one or two
+at a time, oldest first, before any new work, MENU-B included.**
+
 **First, every day, everyone:** your open pull requests. Read the review comments under them (an audit of 29 Dec added new ones),
 fix what is real, answer what is not, bring in `main` only for a conflict.
 
@@ -17,6 +22,7 @@ fix what is real, answer what is not, bring in `main` only for a conflict.
 
 **AI #3, in this order**
 1. Finish what is open: #2068, #2071, then #2074, #2075, #2076, #2077, #2082, one or two at a time. #2075 takes a new migration timestamp (#1965 had `20261229010000` first).
+1b. COPY-REPORTS (`AI-3.md`): bug reports can be copied, one or all.
 2. MENU-B, the side menu ([`AI-3.md`](docs/coordination/AI-3.md), with the drawing). Then its second part: clickable things that look like plain words.
 3. CONNECTED-APPS, then DASHBOARD (`AI-3.md`, with the drawings; approved by the owner). Then FILTERS: the design note first. While it waits for the owner's yes, go on.
 4. The P0 lines OPEN-002 to OPEN-008 of [`docs/OPEN.md`](docs/OPEN.md) (estimates in Sales, buttons, editable fields, feedback picker): check each in today's screens; tick what is done, fix what is not.
@@ -25,6 +31,7 @@ fix what is real, answer what is not, bring in `main` only for a conflict.
 
 **AI #21, in this order**
 1. #2079, the card fee: the two bank-payment points (notes on #2072).
+1b. **#2086, the owner's test-book faults**: TB-1 to TB-3 first, then TB-4 and TB-5.
 2. **The test month** ([`SETUP-FILES-ROUND.md`](docs/prompts/SETUP-FILES-ROUND.md) part 4) with invented books, the owner's main goal: an outside AI does a
    company's set-up and a month of bookkeeping. Count every step that still needs a person and report the list; then fix the largest
    gaps, one pull request each.

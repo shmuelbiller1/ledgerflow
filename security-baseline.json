@@ -30,7 +30,8 @@
   ],
   "viewerWriteRoutes": [],
   "serverErrors": {
-    "GET /api/v1/fx/rates/:base": "viewer: 503 {\"error\":\"Invalid currency code for base\",\"requestId\":\"…\"}"
+    "GET /api/v1/fx/rates/:base": "viewer: 503 {\"error\":\"Invalid currency code for base\",\"requestId\":\"…\"}",
+    "POST /api/webhooks/resend-inbound": "viewer: 503 {\"error\":\"Email receiving is not set up on this server yet; safe to retry\",\"requestId\":\"…\"}"
   },
   "tables": {
     "adminInvitations": {
