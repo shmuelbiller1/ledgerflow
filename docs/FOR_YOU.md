@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Settings by category visual baseline question added).
+Last updated: 2026-12-29 (Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573)
+
+- [ ] **Which exchange rate should a transfer between two currencies use, who pays the fee, and where does the exchange gain or loss go?** Today a transfer that touches two cash accounts in different currencies is refused, with a message in the person's language, and no entry is saved. No rate, fee, gain or loss is guessed. **Safe default used now:** refuse the transfer until you answer.
 
 ## 29 Dec — Settings by category: visual-regression baselines
 
@@ -37,6 +41,8 @@ Last updated: 2026-12-29 (Settings by category visual baseline question added).
 - [ ] **ChatGPT and other assistants.** Claude Code and Claude on the web are the only assistants tested by hand (see E09 above). The new **Settings → Connect your AI** page, setup step and help article name Claude in the per-app steps and give a generic path for another assistant; the question still says Claude, ChatGPT or another assistant. Do you want us to add ChatGPT steps after a live check by hand, and update them whenever the app changes? **Safe default used now:** name only Claude in the written steps, mark Claude as checked by hand, and keep the other assistant generic until someone checks it on the day.
 
 ## 29 Dec — Company setup by an AI (SETUP-FILES-ROUND part 1): what only you can decide
+
+Database update `20261229000000_setup_plan_saves_and_label_details.sql` (#2063) applied and checked on the live database on 29 Dec: the new private table has its guard, no browser access, and label values may keep details.
 
 - [ ] **Invoice prefix and default invoice notes.** The setup plan can carry `invoiceSettings.invoicePrefix` and `defaultNotes`, but there is no server command that keeps those fields on the workspace yet, so the save says they were left out. Should setup save them in a new workspace invoice-settings store, or should they stay with the person on the invoice screen? **Safe default used now:** leave prefix and default notes out of the save and name them in "Still to set up"; the logo always stays with the person.
 - [ ] **Tax rates with a source.** A rate the plan carries with `foundIn` (where the person's file or words showed it) is saved as a tax rate after the person's yes; registrations without a number are kept as a note. Should a rate also require a separate tax-confirmation screen before it can be used on documents? **Safe default used now:** the plan review page shows the rate and its `foundIn`, and the owner's or accountant's yes is the confirmation.
@@ -322,11 +328,13 @@ people import a bank file and upload their receipts.
    paid plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
 4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
    connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
-   `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as
+   `account.application.deauthorized`, `payout.paid`, `payout.failed`, `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`. Put its signing secret in Vercel as
    `STRIPE_CONNECT_WEBHOOK_SECRET`. A business connects its own Stripe account and chooses its bank account in
    Settings → Get paid online (built in #1575). Try it once in Stripe's sandbox before the first real payment. For now it is offered
-   to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. You also still decide who
-   pays the card fee (#1423 CR-D1).
+   to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. Online invoice payments are now
+   direct charges on the business's connected Stripe account, so Stripe takes its card fee from that business, not from
+   LedgerFlow. The books record the real fee from Stripe's charge; no fee is worked out here from a rate.
 5. **Hosting.** Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).
 6. **Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec).** Flo now goes through Arena, which is fine while there
    are only made-up books. The terms of Arena's API allow it to train its own AI on what is sent (16 Dec 2026, section 5.3), and it limits how
@@ -345,6 +353,18 @@ people import a bank file and upload their receipts.
 
 A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this. The same goes for
 Plaid's free sandbox, which has made-up banks.
+
+## Online card fees (#1423 CR-D1): one question for you
+
+Built with the safe default: online invoice payments are direct charges on each business's own Stripe account, and
+Stripe takes its card fee from that business, not from LedgerFlow. The books record the real amount Stripe took from
+the charge; no fee is guessed from a rate. Businesses with an old connected account where Stripe bills its fees to
+LedgerFlow are not allowed to take online payments until they reconnect a new account (there are no live payments yet).
+
+- [ ] **May a business add the card fee as an extra line to its customer's invoice?** Some places forbid or cap card
+  fees, and the US does not allow them on debit cards. **Default until you decide and a lawyer checks: no customer
+  fee line; the business pays Stripe's fee.** Building that choice needs the local rules checked first. The sandbox
+  proof with Stripe test keys also waits for you.
 
 ## Before inviting testers — a few minutes on the live site (needs you)
 
