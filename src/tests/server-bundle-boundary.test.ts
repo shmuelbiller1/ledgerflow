@@ -157,6 +157,8 @@ describe('Server and serverless bundle boundary isolation', () => {
     // wrappers (340 KB); main at 5,416,122 B.
     // Owner-approved growth ceiling: 5.0 MB (10 Dec), 5.5 MB (22 Dec), 6.0 MB (24 Dec: all of it server code),
     // 6.5 MB (27 Dec: main at about 5,984,000 B; what connected apps may do needs 43 KB more, and only some 15 KB could be cut).
+    // K-35 (29 Dec): the email inbox's server files fit under this unchanged ceiling — #2058 brought main
+    // down to about 5.41 MB, leaving room for the inbox without raising the gate.
     console.log(`Server source bundle: ${outputBytes} / 6500000 B`);
     assert.ok(outputBytes > 0 && outputBytes < 6_500_000, `Unexpected server source bundle size: ${outputBytes} B`);
   });

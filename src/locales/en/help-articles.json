@@ -180,5 +180,11 @@
   "helpCenterArticles.crmSummary": "Track leads, move deals on a board, make draft estimates and invoices from a deal, and read expected money by month, stage and currency.",
   "helpCenterArticles.crmKeyTasks1": "Add a lead and make a deal.",
   "helpCenterArticles.crmKeyTasks2": "Move a deal and set follow-up tasks for today.",
-  "helpCenterArticles.crmKeyTasks3": "Make a draft estimate or invoice and read the expected forecast."
+  "helpCenterArticles.crmKeyTasks3": "Make a draft estimate or invoice and read the expected forecast.",
+  "helpCenterArticles.titleEn10": "Email inbox",
+  "helpCenterArticles.summaryEn10": "Mail sent to this business’s own address, read and acted on only by a person.",
+  "helpCenterArticles.keyTasksEn.39": "Create, replace or turn off the business receiving address (owner only).",
+  "helpCenterArticles.keyTasksEn.40": "Read a conversation, check the sender’s SPF, DKIM and DMARC results, and watch for bank-detail warnings. Mail that fails the sender checks stands in Suspicious, with files held until you fetch them yourself.",
+  "helpCenterArticles.keyTasksEn.41": "Link a conversation to a customer, vendor, invoice or bill, and make a draft bill from a kept PDF or picture.",
+  "helpCenterArticles.keyTasksEn.42": "Reply only by pressing Send; nothing is ever sent automatically."
 }

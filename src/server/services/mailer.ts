@@ -23,6 +23,8 @@ export interface MailMessage {
   text?: string;
   replyTo?: string;
   attachments?: MailAttachment[];
+  /** extra mail headers (K-35: In-Reply-To / References threading for inbox replies, set only by a person's Send) */
+  headers?: Record<string, string>;
   /** the same key again within the provider's window is not delivered twice (Resend's Idempotency-Key; AUD-04) */
   idempotencyKey?: string;
 }
@@ -31,6 +33,8 @@ export interface MailResult {
   delivered: true;
   provider: 'resend' | 'postmark' | 'sendgrid' | 'test';
   messageId?: string;
+  /** The RFC Message-ID header the sent mail carries (Resend: retrieved after sending) — what replies reference. */
+  rfcMessageId?: string;
   responseSummary?: string;
 }
 
@@ -83,9 +87,32 @@ export function htmlToText(html: string): string {
 
 const base64 = (content: string | Buffer) => (Buffer.isBuffer(content) ? content.toString('base64') : content);
 
+/** No line breaks ever reach a header: names, values, subject and Reply-To are flattened at this one send boundary. */
+function headerSafe(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim();
+}
+
+function headerSafeRecord(headers: Record<string, string> | undefined): Record<string, string> | undefined {
+  if (!headers) return undefined;
+  const out: Record<string, string> = {};
+  for (const [name, value] of Object.entries(headers)) {
+    const cleanName = headerSafe(name);
+    const cleanValue = headerSafe(value);
+    if (cleanName && cleanValue) out[cleanName] = cleanValue;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export async function sendMail(input: MailMessage): Promise<MailResult> {
   guardEffect({ kind: 'email', action: 'send', target: input.to });
-  const message = { ...input, from: input.from || process.env.EMAIL_FROM || `no-reply@${BRAND.domain}`, text: input.text || htmlToText(input.html) };
+  const message = {
+    ...input,
+    from: input.from || process.env.EMAIL_FROM || `no-reply@${BRAND.domain}`,
+    text: input.text || htmlToText(input.html),
+    subject: headerSafe(input.subject),
+    replyTo: input.replyTo ? headerSafe(input.replyTo) : input.replyTo,
+    headers: headerSafeRecord(input.headers),
+  };
   const attachments = message.attachments || [];
   if (testTransport) return testTransport(message);
 
@@ -97,12 +124,28 @@ export async function sendMail(input: MailMessage): Promise<MailResult> {
       body: JSON.stringify({
         from: message.from, to: [message.to], subject: message.subject, html: message.html, text: message.text,
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
+        ...(message.headers && Object.keys(message.headers).length ? { headers: message.headers } : {}),
         attachments: attachments.length ? attachments.map(a => ({ filename: a.filename, content: base64(a.content) })) : undefined,
       }),
     });
     const body = await res.json().catch(() => ({})) as { id?: string; message?: string; name?: string };
     if (!res.ok) throw new MailRejected('Resend', res.status, body.message || body.name || res.statusText);
-    return { delivered: true, provider: 'resend', messageId: body.id, responseSummary: `Dispatched via Resend [ID: ${body.id}]` };
+    // The provider's id is not the Message-ID header other mail clients thread by; Resend returns that
+    // header on retrieval. A failed lookup must never fail a send that already landed.
+    let rfcMessageId: string | undefined;
+    if (body.id) {
+      try {
+        const got = await safeFetch(`https://api.resend.com/emails/${encodeURIComponent(body.id)}`, {
+          allowedHostnames: ['api.resend.com'],
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+        });
+        if (got.ok) {
+          const fetched = await got.json().catch(() => null) as { message_id?: unknown } | null;
+          if (typeof fetched?.message_id === 'string' && fetched.message_id.trim()) rfcMessageId = fetched.message_id.trim();
+        }
+      } catch { /* threading is best-effort; the send itself already succeeded */ }
+    }
+    return { delivered: true, provider: 'resend', messageId: body.id, rfcMessageId, responseSummary: `Dispatched via Resend [ID: ${body.id}]` };
   }
 
   if (process.env.POSTMARK_SERVER_TOKEN) {
@@ -113,6 +156,7 @@ export async function sendMail(input: MailMessage): Promise<MailResult> {
       body: JSON.stringify({
         From: message.from, To: message.to, Subject: message.subject, HtmlBody: message.html, TextBody: message.text,
         ...(message.replyTo ? { ReplyTo: message.replyTo } : {}),
+        ...(message.headers && Object.keys(message.headers).length ? { Headers: Object.entries(message.headers).map(([Name, Value]) => ({ Name, Value })) } : {}),
         Attachments: attachments.length ? attachments.map(a => ({ Name: a.filename, Content: base64(a.content), ContentType: a.contentType || 'application/pdf' })) : undefined,
       }),
     });
@@ -130,6 +174,7 @@ export async function sendMail(input: MailMessage): Promise<MailResult> {
         personalizations: [{ to: [{ email: message.to }] }],
         from: { email: message.from },
         ...(message.replyTo ? { reply_to: { email: message.replyTo } } : {}),
+        ...(message.headers && Object.keys(message.headers).length ? { headers: message.headers } : {}),
         subject: message.subject,
         content: [{ type: 'text/plain', value: message.text }, { type: 'text/html', value: message.html }],
         attachments: attachments.length ? attachments.map(a => ({ content: base64(a.content), filename: a.filename, type: a.contentType || 'application/pdf', disposition: 'attachment' })) : undefined,
