@@ -87,7 +87,7 @@ export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: s
     setOpenTopics(previous => {
       const next = new Set(previous);
       if (open) next.add(id); else next.delete(id);
-      try { localStorage.setItem(OPEN_TOPICS_KEY, JSON.stringify([...next])); } catch { /* keep the change for this visit */ }
+      try { localStorage.setItem(OPEN_TOPICS_KEY, JSON.stringify([...next])); } catch { /* ignore storage error: keep the change for this visit */ }
       return next;
     });
   };
@@ -129,7 +129,6 @@ export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: s
       <label className="block text-xs px-1">{w('allToolsMenu.findTool')}
         <input type="search" className="input-field mt-1 w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('search.placeholder')} />
       </label>
-      <p className="text-xs text-[var(--muted)] px-1">{w('allToolsMenu.businessTypeProModeDo')}</p>
       <div role="navigation" aria-label={w('allToolsMenu.allTools')} className="space-y-2">
         {query.trim() ? (
           <div className="space-y-1">

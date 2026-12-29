@@ -31680,6 +31680,19 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "outbound-call-candidate:src/lib/commandByName.ts:transport.execute#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/commandByName.ts",
+      "operation": "transport.execute",
+      "fingerprint": "36090b4b8ebde7edcdafaabddd782299d0410cf0ed2dd36edb878700ef1d6430",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "name",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/lib/db/auth.ts",

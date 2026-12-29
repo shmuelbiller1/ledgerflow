@@ -527,7 +527,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
   setSidebarOpen: (isSidebarOpen) => set({ isSidebarOpen }),
   setDesktopSidebarOpen: (isSidebarOpen) => {
-    try { localStorage.setItem(SIDEBAR_OPEN_KEY, String(isSidebarOpen)); } catch { /* keep the choice for this visit */ }
+    try { localStorage.setItem(SIDEBAR_OPEN_KEY, String(isSidebarOpen)); } catch { /* ignore storage error: keep the choice for this visit */ }
     set({ isSidebarOpen });
   },
   toggleQuietMode: () => set((state) => ({ isQuietMode: !state.isQuietMode })),

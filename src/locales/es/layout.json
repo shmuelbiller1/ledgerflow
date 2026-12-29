@@ -4,7 +4,6 @@
   "dataStatusBar.tryAgainWhat": "inténtalo de nuevo ({label})",
   "allToolsMenu.allTools": "Todas las herramientas",
   "allToolsMenu.allTools2": "todas las herramientas",
-  "allToolsMenu.businessTypeProModeDo": "El tipo de negocio y el modo Pro no ocultan herramientas aquí. Los módulos desactivados siguen en Ajustes → Módulos. Arrastra una herramienta para ordenar la lista a tu gusto.",
   "allToolsMenu.findTool": "Buscar una herramienta",
   "allToolsMenu.showAllTools": "Mostrar todas las herramientas",
   "bookmarksGroup.bookmarked": "Marcado",

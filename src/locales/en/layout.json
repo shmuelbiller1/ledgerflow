@@ -4,7 +4,6 @@
   "dataStatusBar.tryAgainWhat": "try again ({label})",
   "allToolsMenu.allTools": "All tools",
   "allToolsMenu.allTools2": "all tools",
-  "allToolsMenu.businessTypeProModeDo": "Business type and Pro mode do not hide tools here. Disabled modules stay in Settings → Modules. Drag a tool to put the list in your own order.",
   "allToolsMenu.findTool": "Find a tool",
   "allToolsMenu.showAllTools": "Show all tools",
   "bookmarksGroup.bookmarked": "Bookmarked",

@@ -64,6 +64,8 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/components/sales/OrderDeliveryDialog.tsx': 1,
   'src/core/auth/twoStepSetup.ts': 1,
   'src/hooks/useEntityOperations.ts': 1,
+  // runs only for the sample company, through the local guest transport; no network I/O
+  'src/lib/commandByName.ts': 1,
   'src/lib/db/auth.ts': 26,
   'src/lib/db/client.ts': 1,
   'src/lib/errorTracker.ts': 1,
@@ -107,6 +109,8 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
 const NON_NETWORK_LOCAL_AST_CANDIDATES = new Set([
   'outbound-call-candidate:src/core/auth/twoStepSetup.ts:decodeJwt#1',
   'outbound-call-candidate:src/hooks/useEntityOperations.ts:transport.execute#1',
+  // transport.execute in commandByName runs only for the sample company, through the local guest transport; no network I/O.
+  'outbound-call-candidate:src/lib/commandByName.ts:transport.execute#1',
   'outbound-call-candidate:src/server/integrations/inboundWebhookGateway.ts:stripe.split#1',
   // #1470 E04: stateless in-process MCP transport methods; handleRequest parses the current req/res and close tears down the local transport, never an outbound request.
   'outbound-call-candidate:src/server/integrations/mcpAdapter.ts:transport.close#1',

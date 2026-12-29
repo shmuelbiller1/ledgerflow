@@ -9,7 +9,7 @@ import { db } from '../firebase';
 import { showBudgetWarnings } from '../lib/budgetWarnings';
 import { reportCreditLimitRefusal } from '../lib/creditLimitPrompt';
 import { collection, doc, getDoc, getDocs, query, where } from '../lib/db/firestore';
-import { assertGuestSession, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
+import { assertGuestSession, guestSession, readGuestTable, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { localDelete, localGet, localSet, localUpdate } from '../lib/db/localStore';
 import { withSamplePosting } from '../lib/guestPosting';
 import { learnedPatternId } from '../lib/learnedPatterns';
@@ -32,11 +32,28 @@ import { deliveryWords, withDelivery, withoutDelivery, type Delivery } from '../
 import { serverAnswer } from '../locales/serverAnswer';
 import { LedgerPostService, type EntityMutation, type LedgerPostContext } from './LedgerPostService';
 import { shellWords } from '../locales/areas/shell-words';
+import { stagesProblem } from '../areas/crm/domain/rules';
+import { crmStagesOf, isClosedStage } from '../areas/crm/model';
 
 type StoredDocumentPath = 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits' | 'customers' | 'vendors';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** A stable guest create id for an operationId, and the first record saved under it for replay. */
+function guestCreateIdentity(
+  table: 'leads' | 'deals',
+  prefix: 'lead' | 'deal',
+  ctx: CommandTransportContext,
+): { id: string; existing?: Record<string, unknown> } {
+  if (!ctx.operationId) return { id: `${prefix}-${crypto.randomUUID()}` };
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(ctx.operationId)) throw new Error(`Invalid ${prefix} save identity.`);
+  const id = `${prefix}_op_${ctx.operationId}`;
+  const session = ctx.sampleSession ?? guestSession();
+  assertGuestSession(session);
+  const existing = readGuestTable(table, session!).find(row => row.id === id)?.data;
+  return existing ? { id, existing } : { id };
 }
 
 export async function readSavedDocumentRecord<T>(path: StoredDocumentPath, id: string): Promise<T | undefined> {
@@ -319,8 +336,9 @@ export const guestCommandTransport = new GuestCommandTransport({
     const lead = isRecord(input.lead) ? input.lead : {};
     const name = String(lead.name || '').trim();
     if (!name) throw new Error('Say the name of the lead.');
+    const { id, existing } = guestCreateIdentity('leads', 'lead', ctx);
+    if (existing) return { lead: existing };
     const now = new Date().toISOString();
-    const id = `lead-${crypto.randomUUID()}`;
     const record = {
       id, uid: ctx.actorUid, workspaceId: ctx.workspaceId, name,
       ...(String(lead.companyName || '').trim() ? { companyName: String(lead.companyName).trim() } : {}),
@@ -368,8 +386,9 @@ export const guestCommandTransport = new GuestCommandTransport({
     const stage = String(deal.stage || 'new');
     const lostReason = String(deal.lostReason || '').trim();
     if (stage === 'lost' && !lostReason) throw new Error('Say why the deal was lost.');
+    const { id, existing } = guestCreateIdentity('deals', 'deal', ctx);
+    if (existing) return { deal: existing };
     const now = new Date().toISOString();
-    const id = `deal-${crypto.randomUUID()}`;
     const closed = stage === 'won' || stage === 'lost';
     const record = {
       id, uid: ctx.actorUid, workspaceId: ctx.workspaceId, title,
@@ -445,9 +464,29 @@ export const guestCommandTransport = new GuestCommandTransport({
   async 'crm.stages'(input, ctx) {
     const current = await localGet('workspaces', ctx.workspaceId);
     if (!current) throw new Error('The sample company is not open.');
-    const stages = Array.isArray(input.stages) ? input.stages : [];
+    const problem = stagesProblem(input.stages);
+    if (problem) throw new Error(problem);
+    const rawStages = input.stages as Array<{ id: string; name?: string }>;
+    const stages = rawStages.map(stage => ({
+      id: stage.id.trim(),
+      ...(stage.name !== undefined ? { name: stage.name.trim() } : {}),
+    }));
+    const previous = crmStagesOf(current);
+    const kept = new Set(stages.map(stage => stage.id));
+    const removed = previous.filter(stage => !kept.has(stage.id));
+    if (removed.length > 0) {
+      const session = ctx.sampleSession ?? guestSession();
+      assertGuestSession(session);
+      const openDeals = readGuestTable('deals', session!)
+        .map(row => row.data)
+        .filter(deal => typeof deal.stage === 'string' && !isClosedStage(deal.stage));
+      for (const stage of removed) {
+        const count = openDeals.filter(deal => deal.stage === stage.id).length;
+        if (count > 0) throw new Error(`The stage "${stage.name || stage.id}" is used by ${count} open deal${count === 1 ? '' : 's'}. Move them first.`);
+      }
+    }
     await localSet('workspaces', ctx.workspaceId, { ...current, crmStages: { stages } });
-    return { stages };
+    return { stages, previousStages: previous };
   },
 
   async 'autorule.learn'(input, ctx) {
