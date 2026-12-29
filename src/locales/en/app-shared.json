@@ -32,6 +32,7 @@
   "bookAlerts.cashAmountMustBePositive": "The cash amount must be a positive amount",
   "bookAlerts.now": "now",
   "bookAlerts.reminderDayMustBeBetween": "The reminder day must be between 1 and 28",
+  "cashForecast13Week.chooseRealAssessmentDay": "Choose a real assessment day.",
   "closingSnapshot.removedAccount": "Removed account ({id})",
   "code128.use1PrintableEnglishLetters": "Use 1 to {code128MaxLength} printable English letters, digits or punctuation for a Code 128 tag.",
   "commandFormSchema.notRegisteredCommand": "\"{command}\" is not a registered command.",

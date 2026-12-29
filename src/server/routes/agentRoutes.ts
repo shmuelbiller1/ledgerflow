@@ -33,6 +33,7 @@ import {
 } from '../services/agentPartner';
 import { agentPermissionsRequest, changeAgentPermissions } from '../services/agentPermissions';
 import { partnerReadBooks } from '../services/agentBooks';
+import { BOOK_TOOL_NAMES, BOOK_TOOLS, runBookTool } from '../../areas/assistant/server/bookToolsService';
 import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft, triesOut } from '../services/agentPrepare';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { savePartnerRun } from '../services/agentRunsOfApps';
@@ -351,6 +352,17 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     const read = String(req.params.read || '') as PartnerBookRead;
     if (!PARTNER_BOOK_READS.includes(read)) throw new AgentGrantRefused('No such read', 404, 'NOT_FOUND', { reads: PARTNER_BOOK_READS });
     const result = await runPartnerOperation(db, context, 'books.read', async () => partnerReadBooks(db, context, read, req.body));
+    res.json({ status: 'success', result, correlationId: correlationFor(req) });
+  });
+
+  // The six explain-the-books tools: the same answers MCP gives, under the same grant and the same envelope.
+  // The path takes either the internal name (explain-figure) or the tool's advertised name (ledgerflow_explain_figure).
+  surface.post('/books/tools/:tool', async (req, res) => {
+    const context = agentGrantContext(req);
+    const given = String(req.params.tool || '');
+    const tool = BOOK_TOOL_NAMES.find(name => name === given || BOOK_TOOLS[name].mcpName === given);
+    if (!tool) throw new AgentGrantRefused('No such tool', 404, 'NOT_FOUND', { tools: BOOK_TOOL_NAMES.map(name => ({ tool: name, mcpName: BOOK_TOOLS[name].mcpName })) });
+    const result = await runPartnerOperation(db, context, 'books.read', async () => runBookTool(db, context, tool, req.body));
     res.json({ status: 'success', result, correlationId: correlationFor(req) });
   });
 
