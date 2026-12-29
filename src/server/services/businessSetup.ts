@@ -1,11 +1,11 @@
 /**
  * AI-assisted setup of new books: one model call that turns what a person tells about the business, and the files they
  * bring, into a plan (src/lib/setupPlan.ts); plain code checks it and the model corrects what does not fit.
- * The instructions come from the one shared place (src/lib/setupInstructions.ts), also used by the setup window, Flo
+ * The instructions come from the one shared place (src/areas/setup/domain/setupInstructions.ts), also used by the setup window, Flo
  * and a connected AI. This service writes nothing.
  */
 import { hidePrivateNames, oldAccounts, type SetupFile } from '../../lib/setupFiles';
-import { SETUP_INSTRUCTIONS } from '../../lib/setupInstructions';
+import { SETUP_INSTRUCTIONS } from '../../areas/setup/domain/setupInstructions';
 import { numberedAccounts, setupPlanProblems, setupPlanSchema, type SetupPlan } from '../../lib/setupPlan';
 import type { ModelClient } from './assistantTurn';
 

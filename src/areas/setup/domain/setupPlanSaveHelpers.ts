@@ -2,8 +2,8 @@
  * Pure conversions from a setup plan to what the ordinary commands save: accounts to send, label axes and values,
  * including the details kept under a value (the same in the browser and on the server).
  */
-import type { DimensionDefinition, DimensionNode, DimensionNodeDetails } from '../types';
-import { ACCOUNT_KINDS, plainWords, type SetupPlan, type SetupValue } from './setupPlan';
+import type { DimensionDefinition, DimensionNode, DimensionNodeDetails } from '../../../types';
+import { ACCOUNT_KINDS, plainWords, type SetupPlan, type SetupValue } from '../../../lib/setupPlan';
 
 export interface SavedAccount { id: string; name: string; code?: string; type: string; category?: string; isSystem?: boolean }
 export interface AppliedSetup { accounts: number; labels: number; values: number; rules: number; notSaved: number }

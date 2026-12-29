@@ -2,7 +2,7 @@ import express from 'express';
 import { trimmedNonempty, z } from '../../lib/validation';
 import { markupFor } from '../../lib/aiCredits';
 import { setupPlanSchema, type OldAccount } from '../../lib/setupPlan';
-import { SETUP_INSTRUCTIONS } from '../../lib/setupInstructions';
+import { SETUP_INSTRUCTIONS } from '../../areas/setup/domain/setupInstructions';
 import { getDb, type Firestore } from '../db/firestore';
 import { requestUser } from '../auth/requestUser';
 import { brainRateLimiter } from '../middleware/rateLimiters';
@@ -11,8 +11,8 @@ import { tracedClient, withBusyRetry, type AiCallTrace } from '../services/aiGat
 import { routedSetupModelClient, setupModel } from '../services/assistantModels';
 import { recordAssistantTurn, turnMetric, type ModelClient } from '../services/assistantTurn';
 import { planBusinessSetup } from '../services/businessSetup';
-import { approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape } from '../services/setupPlanSave';
-import { previewLabelRepairs, type LabelRepair } from '../services/setupLabelRepairs';
+import { approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape } from '../../areas/setup/server/setupPlanSave';
+import { previewLabelRepairs, type LabelRepair } from '../../areas/setup/server/setupLabelRepairs';
 import { reserveSetupCredit, setupCreditsLeft, setupCreditsUsed } from '../services/setupCredit';
 import { errorOutcome, CommandRefusal } from '../utils/commandExecutor';
 

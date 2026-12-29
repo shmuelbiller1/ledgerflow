@@ -14,7 +14,7 @@ import { saveDimensionNodes } from './recordWrites';
 import { plainWords, usableSetupPlan, type SetupPlan } from './setupPlan';
 import { fnv64 } from '../lib/stockInvariants';
 import { saveWorkspaceAxes, saveWorkspaceSettings } from './workspaceSettingsSave';
-import { accountsToSend, axesWithPlan, valuesToSave, type AppliedSetup, type SavedAccount } from './setupPlanSaveHelpers';
+import { accountsToSend, axesWithPlan, valuesToSave, type AppliedSetup, type SavedAccount } from '../areas/setup/domain/setupPlanSaveHelpers';
 
 export { accountsToSend, axesWithPlan, valuesToSave };
 export type { AppliedSetup, SavedAccount };

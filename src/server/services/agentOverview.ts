@@ -22,7 +22,7 @@ import { partnerRecordingLimit, recordedTodayCents, recordingDay, type PartnerRe
 import { unfinishedRuns } from './agentRunsOfApps';
 import { cutLongNumbers } from './partnerRecordView';
 import { recordsIn } from './sandboxTools';
-import { readSetupState } from './setupPlanSave';
+import { readSetupState } from '../../areas/setup/server/setupPlanSave';
 
 /** Values of one label in the answer; the rest are listed with ledgerflow_list_records. */
 const VALUES_SHOWN = 50;

@@ -23,8 +23,8 @@ import { partnerGetStatus, partnerListStatus, createPartnerWorkRequest, workRequ
 import { PARTNER_PERIODS, partnerBookReports, partnerReadBooks, partnerReadSchema } from '../services/agentBooks';
 import { partnerFindAction, partnerFindInput, partnerPrepareDrafts, partnerPrepareInput, partnerRecordDraft, triesOut } from '../services/agentPrepare';
 import { partnerAskInput, partnerAskQuestions } from '../services/agentQuestions';
-import { preparePendingSetupPlan, readSetupState, setupPlanPreviewShape } from '../services/setupPlanSave';
-import { SETUP_INSTRUCTIONS } from '../../lib/setupInstructions';
+import { preparePendingSetupPlan, readSetupState, setupPlanPreviewShape } from '../../areas/setup/server/setupPlanSave';
+import { SETUP_INSTRUCTIONS } from '../../areas/setup/domain/setupInstructions';
 import { setupPlanSchema, type OldAccount } from '../../lib/setupPlan';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { partnerRunInput, savePartnerRun } from '../services/agentRunsOfApps';

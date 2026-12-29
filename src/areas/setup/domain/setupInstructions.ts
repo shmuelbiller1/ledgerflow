@@ -2,7 +2,7 @@
  * The one setup instruction text. The setup window, Flo in the chat and a connected outside AI all read this exact text
  * from here: never copy it into another prompt. Plain data, safe in browser and server code.
  */
-import { BRAND_NAME } from '../config/brand';
+import { BRAND_NAME } from '../../../config/brand';
 
 export const SETUP_INSTRUCTIONS = `You set up the books of a business in ${BRAND_NAME}, and later change one part as the business grows. You get what the person says about the business and, often, files. You answer with one plan as JSON in the shape below. A person (an owner or an accountant) reviews and confirms the plan before anything is saved.
 

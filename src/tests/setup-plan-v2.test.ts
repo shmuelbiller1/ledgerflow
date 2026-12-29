@@ -5,18 +5,18 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { SETUP_INSTRUCTIONS } from '../lib/setupInstructions';
+import { SETUP_INSTRUCTIONS } from '../areas/setup/domain/setupInstructions';
 import { SETUP_PROMPT } from '../server/services/businessSetup';
 import { setupPlanProblems, setupPlanTry, setupReportByLabel, type SetupPlan } from '../lib/setupPlan';
-import { accountsToSend, axesWithPlan, valuesToSave } from '../lib/setupPlanSaveHelpers';
+import { accountsToSend, axesWithPlan, valuesToSave } from '../areas/setup/domain/setupPlanSaveHelpers';
 import { setupText } from '../lib/i18n/setupTranslations';
 import { SerialDb, runnerDependencies } from './helpers/commandTestUtils';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { syntheticReq } from '../server/services/agentRunWorkerSupport';
-import { approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape } from '../server/services/setupPlanSave';
+import { approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape } from '../areas/setup/server/setupPlanSave';
 import type { Firestore } from '../server/db/firestore';
-import { setupPlanCommandInput } from '../server/commands/setupPlan';
+import { setupPlanCommandInput } from '../areas/setup/server/setupPlanCommand';
 import { newOperationsFor, PARTNER_OPERATION_RISK } from '../lib/agentPartnerContract';
 
 const accounts = [

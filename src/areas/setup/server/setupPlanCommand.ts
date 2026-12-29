@@ -3,11 +3,11 @@
  * setup window and a connected AI's approved plan. Nothing is written inside the step's own transaction; the save runs
  * after the person's yes, so it always waits for an owner or an accountant and never records alone.
  */
-import { optionalBool, trimmedNonempty, z } from '../../lib/validation';
-import { setupPlanSchema, type OldAccount } from '../../lib/setupPlan';
-import { saveSetupPlan, setupPlanPreviewShape } from '../services/setupPlanSave';
-import { ACCOUNTANTS } from './types';
-import type { CommandDefinition } from './types';
+import { optionalBool, trimmedNonempty, z } from '../../../lib/validation';
+import { setupPlanSchema, type OldAccount } from '../../../lib/setupPlan';
+import { saveSetupPlan, setupPlanPreviewShape } from './setupPlanSave';
+import { ACCOUNTANTS } from '../../../server/commands/types';
+import type { CommandDefinition } from '../../../server/commands/types';
 
 const oldAccounts = z.array(z.object({
   name: trimmedNonempty.max(300), type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']).optional(), amountCents: z.number().int().optional(),

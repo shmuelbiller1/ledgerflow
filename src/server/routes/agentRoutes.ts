@@ -53,9 +53,9 @@ import { registerConnectAiRoutes } from '../../areas/connect-ai/server/connectAi
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { createMcpHandler } from '../integrations/mcpAdapter';
-import { preparePendingSetupPlan, readSetupState, setupPlanPreviewShape } from '../services/setupPlanSave';
+import { preparePendingSetupPlan, readSetupState, setupPlanPreviewShape } from '../../areas/setup/server/setupPlanSave';
 import { setupPlanSchema, type OldAccount } from '../../lib/setupPlan';
-import { SETUP_INSTRUCTIONS } from '../../lib/setupInstructions';
+import { SETUP_INSTRUCTIONS } from '../../areas/setup/domain/setupInstructions';
 import {
   AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_API_BASE, PARTNER_AUTHORIZATION_SERVER_METADATA_PATH, PARTNER_CONTRACT_VERSION,
   PARTNER_BOOK_READS, PARTNER_OAUTH_CLIENT_INFO_ENDPOINT, PARTNER_OAUTH_REGISTER_ENDPOINT, PARTNER_PROTECTED_RESOURCE_METADATA_PATH,

@@ -5,19 +5,19 @@
  * time waits for the first and gets the same one setup. Nothing is saved before an owner or an accountant says yes.
  */
 import { createHash, randomUUID } from 'node:crypto';
-import type { Firestore } from '../db/firestore';
-import { commandRegistry } from '../commands/defaultRegistry';
-import { runRegisteredCommand } from '../utils/commandExecutor';
-import { CommandRefusal } from '../utils/commandExecutor';
-import { syntheticReq } from './agentRunWorkerSupport';
-import { roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { plainWords, setupPlanProblems, usableSetupPlan, setupPlanTry, setupReportByLabel, type OldAccount, type SetupPlan } from '../../lib/setupPlan';
-import { SETUP_INSTRUCTIONS } from '../../lib/setupInstructions';
-import { accountsToSend, axesWithPlan, nodeDetailsOf, valuesToSave, type SavedAccount } from '../../lib/setupPlanSaveHelpers';
-import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
-import { entityProfilesRevision, type EntityProfile, type EntityProfiles } from '../../lib/entityProfiles';
+import type { Firestore } from '../../../server/db/firestore';
+import { commandRegistry } from '../../../server/commands/defaultRegistry';
+import { runRegisteredCommand } from '../../../server/utils/commandExecutor';
+import { CommandRefusal } from '../../../server/utils/commandExecutor';
+import { syntheticReq } from '../../../server/services/agentRunWorkerSupport';
+import { roleInWorkspace } from '../../../server/middleware/requireLedgerWriter';
+import { plainWords, setupPlanProblems, usableSetupPlan, setupPlanTry, setupReportByLabel, type OldAccount, type SetupPlan } from '../../../lib/setupPlan';
+import { SETUP_INSTRUCTIONS } from '../domain/setupInstructions';
+import { accountsToSend, axesWithPlan, nodeDetailsOf, valuesToSave, type SavedAccount } from '../domain/setupPlanSaveHelpers';
+import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../../lib/dimensionUtils';
+import { entityProfilesRevision, type EntityProfile, type EntityProfiles } from '../../../lib/entityProfiles';
 import { applyLabelRepairs, type LabelRepair } from './setupLabelRepairs';
-import type { DimensionDefinition, DimensionNode } from '../../types';
+import type { DimensionDefinition, DimensionNode } from '../../../types';
 
 const SAVE_COLLECTION = 'setupPlanSaves';
 const LOCK_MS = 120_000;

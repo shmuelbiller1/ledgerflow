@@ -104,7 +104,7 @@ import {
   workspaceStandardCostingCommand,
 } from '../workspaceSettings';
 import { workspaceSettingsCommand } from '../workspaceSettingsPanel';
-import { setupPlanCommand } from '../setupPlan';
+import { setupPlanCommand } from '../../../areas/setup/server/setupPlanCommand';
 
 /** Workspace administration, collaboration, API keys, dimensions, assistant memory, and housekeeping commands. */
 export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = [

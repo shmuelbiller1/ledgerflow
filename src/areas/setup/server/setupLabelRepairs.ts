@@ -3,10 +3,10 @@
  * value. Every entry and its history stay; closed months are never touched. A preview says how many entries change
  * before anything is saved. The shape follows account.merge: owners and accountants only, one audit line.
  */
-import type { Firestore, Transaction } from '../db/firestore';
-import { postingLock, worldValuesOfEntry, workspaceRole } from '../../lib/periodLock';
-import { writeServerAuditLog } from './auditLogService';
-import type { SetupPlan } from '../../lib/setupPlan';
+import type { Firestore, Transaction } from '../../../server/db/firestore';
+import { postingLock, worldValuesOfEntry, workspaceRole } from '../../../lib/periodLock';
+import { writeServerAuditLog } from '../../../server/services/auditLogService';
+import type { SetupPlan } from '../../../lib/setupPlan';
 
 export type LabelRepair = NonNullable<SetupPlan['labelRepairs']>[number];
 
