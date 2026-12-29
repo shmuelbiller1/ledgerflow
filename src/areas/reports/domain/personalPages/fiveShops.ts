@@ -5,7 +5,7 @@
  * contractor bills, and one split electricity entry shared between two shops. The second business uses Project
  * instead of Location. Nothing here touches a real workspace: the tests seed it into the test database only.
  */
-import type { Bill, ChartAccount, DimensionNode, Transaction, Vendor } from '../../../../types';
+import type { Bill, ChartAccount, DimensionNode, Payment, Transaction, Vendor } from '../../../../types';
 import { getLocalDateISO } from '../../../../lib/calendarDate';
 
 export interface FiveShop {
@@ -93,6 +93,7 @@ export interface FiveShopsBooks {
   transactions: Transaction[];
   vendors: Vendor[];
   bills: Bill[];
+  payments: Payment[];
   /** a second business that uses Project, with the same kind of page */
   secondBusiness: {
     workspaceId: string;
@@ -167,6 +168,17 @@ export function fiveShopsBooks(currency: string, workspaceId = 'five-shops', wit
   }
 
   const vendor = { id: 'vendor-contractor', workspaceId, name: 'Oakview Contractors', email: 'billing@oakview.example', phone: '' } as unknown as Vendor;
+  const paymentDate = `${lastYear}-09-20`;
+  const payments = [{
+    id: 'payment-contractor-2', uid: 'owner', workspaceId, number: `PAY-OUT-${lastYear}-001`,
+    direction: 'made', contactId: vendor.id, contactName: vendor.name, vendorId: vendor.id, entityName: vendor.name,
+    method: 'bank_transfer', paymentMethod: 'bank_transfer', reference: `PAY-${lastYear}-001`,
+    date: paymentDate, paymentDate, currency, exchangeRate: 1, amountCents: 25_000,
+    status: 'posted', depositAccountId: 'shop-bank', cashAccountId: 'shop-bank', offsetAccountId: 'shop-ap',
+    allocations: [{ documentId: 'bill-contractor-2', documentType: 'bill', amountCents: 25_000 }],
+    unappliedCents: 0, unappliedBaseCents: 0, billId: 'bill-contractor-2', ledgerTransactionId: 'fh-bill-2-payment',
+    createdAt: paymentDate, updatedAt: paymentDate,
+  }] as unknown as Payment[];
   const bills = [
     {
       id: 'bill-contractor-1', uid: 'owner', workspaceId, vendorId: vendor.id, vendorName: vendor.name, number: `BILL-${lastYear}-001`,
@@ -176,22 +188,22 @@ export function fiveShopsBooks(currency: string, workspaceId = 'five-shops', wit
     {
       id: 'bill-contractor-2', uid: 'owner', workspaceId, vendorId: vendor.id, vendorName: vendor.name, number: `BILL-${lastYear}-002`,
       date: `${lastYear}-09-08`, dueDate: `${lastYear}-10-08`, status: 'partially_paid', currency, exchangeRate: 1,
-      amountCents: 95_000, taxAmountCents: 0, amountPaidCents: 25_000, settledByRecordsCents: 0,
+      amountCents: 95_000, taxAmountCents: 0, amountPaidCents: 25_000, settledByRecordsCents: 25_000,
     },
   ] as unknown as Bill[];
   // The bills are in the ledger too: expense and accounts payable, then the part paid from the bank.
   transactions.push(entry(workspaceId, 'fh-bill-1', `${lastYear}-04-20`, 'Contractor bill', currency, [
     { accountId: 'shop-repairs', amountCents: 148_000, description: 'Contractor bill' },
     { accountId: 'shop-ap', amountCents: -148_000 },
-  ]));
+  ], { type: 'bill-accrual', billId: 'bill-contractor-1', vendorId: vendor.id }));
   transactions.push(entry(workspaceId, 'fh-bill-2', `${lastYear}-09-08`, 'Contractor bill part paid', currency, [
     { accountId: 'shop-repairs', amountCents: 95_000, description: 'Contractor bill' },
     { accountId: 'shop-ap', amountCents: -95_000 },
-  ]));
-  transactions.push(entry(workspaceId, 'fh-bill-2-payment', `${lastYear}-09-20`, 'Contractor bill payment', currency, [
+  ], { type: 'bill-accrual', billId: 'bill-contractor-2', vendorId: vendor.id }));
+  transactions.push(entry(workspaceId, 'fh-bill-2-payment', paymentDate, 'Contractor bill payment', currency, [
     { accountId: 'shop-ap', amountCents: 25_000 },
     { accountId: 'shop-bank', amountCents: -25_000 },
-  ]));
+  ], { type: 'payment-posting', paymentId: 'payment-contractor-2', billId: 'bill-contractor-2', vendorId: vendor.id }));
 
   const secondId = 'second-business';
   const secondTx: Transaction[] = [];
@@ -217,7 +229,7 @@ export function fiveShopsBooks(currency: string, workspaceId = 'five-shops', wit
       ...FIVE_SHOPS.map(shop => ({ id: shop.id, dimensionId: 'location', description: shop.name, status: 'active' as const })),
       ...(withUnits ? ALDER_UNITS.map(unit => ({ id: unit.id, dimensionId: 'location', description: unit.name, status: 'active' as const, parentId: 'alder' })) : []),
     ],
-    transactions, vendors: [vendor], bills,
+    transactions, vendors: [vendor], bills, payments,
     secondBusiness: {
       workspaceId: secondId, currency, accounts: PROJECT_ACCOUNTS,
       dimensionNodes: [

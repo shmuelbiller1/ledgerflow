@@ -4,7 +4,7 @@
  * checks this index against `SCREEN_TABS_REGISTRY` and `moduleOfTab` so it cannot drift.
  */
 export const SCREEN_ACCESS_IDS: readonly string[] = (
-  'dashboard inbox practice copilot transactions credit-notes assets register ledger intercompany recurring query-builder ' +
+  'dashboard inbox email-inbox practice copilot transactions credit-notes assets register ledger intercompany recurring query-builder ' +
   'banking audit-trail client-queries tasks reconciliation month-end-close fiscal-periods sales estimates payments time ' +
   'purchases purchase-orders inventory loans petty-cash payroll reports charts forecaster budgets projects intelligence ' +
   'settings data-health support help glossary vault pricing api-hub system-command-center architecture audit time-machine ' +
