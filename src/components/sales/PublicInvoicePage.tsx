@@ -13,7 +13,7 @@ import { serverAnswer } from '../../locales/serverAnswer';
 /** The invoice as the public link returns it, with what is still due. */
 /** `payOnline`: the business connected its own Stripe account, so this invoice can be paid online (fail closed). */
 /** What the server sends for a pay link; it always names the currency (publicInvoiceRoutes). */
-type PublicInvoice = Invoice & { currency: string; business?: string; remainingBalanceCents?: number; payNowCents?: number; payPartOnline?: boolean; heldBackCents?: number; heldBackDay?: string; payOnline?: boolean; howToPay?: { text: string; link: string } };
+type PublicInvoice = Invoice & { currency: string; business?: string; remainingBalanceCents?: number; payNowCents?: number; payPartOnline?: boolean; heldBackCents?: number; heldBackDay?: string; payOnline?: boolean; bankPayOnline?: boolean; howToPay?: { text: string; link: string } };
 
 export default function PublicInvoicePage() {
   const t = useArea(publicPagesWords);
@@ -136,7 +136,7 @@ export default function PublicInvoicePage() {
               <p role="status" className="max-w-xs text-sm text-[var(--muted)]">{t('publicInvoicePage.onlinePaymentIsntSetUp')}</p>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                {currency.toUpperCase() === 'USD' && (
+                {currency.toUpperCase() === 'USD' && invoice.bankPayOnline === true && (
                   <button
                     type="button"
                     onClick={() => void handlePay('us_bank_account', payAll, 'ach')}

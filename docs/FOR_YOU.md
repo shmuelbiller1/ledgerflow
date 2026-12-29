@@ -12,7 +12,17 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Settings by category visual baseline question added).
+Last updated: 2026-12-29 (Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 29 Dec — database updates for the email inbox (#1965): applied
+
+`20261229010000_email_inbox` and `20261229020000_email_address_aliases` were applied to the live database after the merge and checked:
+four new tables, row security on, no browser access. Nothing existing changed. Receiving email stays off until
+`RESEND_INBOUND_WEBHOOK_SECRET` is set.
+
+## 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573)
+
+- [ ] **Which exchange rate should a transfer between two currencies use, who pays the fee, and where does the exchange gain or loss go?** Today a transfer that touches two cash accounts in different currencies is refused, with a message in the person's language, and no entry is saved. No rate, fee, gain or loss is guessed. **Safe default used now:** refuse the transfer until you answer.
 
 ## 29 Dec — Settings by category: visual-regression baselines
 
@@ -130,6 +140,26 @@ Wording is yours, so nothing changes until you answer.
 - [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
 
 *Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
+
+## 27 Dec — Email inbox (K-35): decisions the owner has not made yet
+
+The inbox is built with these defaults; say the word and any of them changes. Nothing here blocks the work.
+
+- [ ] **How long is received email kept?** *Default chosen: until the workspace is deleted — no automatic purge in this build.*
+  Say a period (for example 13 months, or 7 years to match the books) and a purge job will be added.
+- [ ] **Limits per plan?** *Default chosen: the same for every plan — up to 10 files per email, each up to 5.9 MB, PDFs and
+  pictures only; kept files count toward the plan's normal document storage. HTML and SVG are refused, and a file over the
+  limit is refused with a message the reader can see.* Say if a plan should get more, less, or none.
+- [ ] **Price?** *Default chosen: no separate price. Receiving uses the existing Resend account; sending replies uses the
+  existing mail setup.*
+- [ ] **Flood limit.** *Default chosen: one address may deliver at most 60 emails in an hour (a technical safety limit,
+  counted in the database). Past that, deliveries are recorded with the reason but not read in, so nobody can fill the
+  inbox by knowing the address. Say a different number and it changes in one place.*
+- [ ] **Who may read the inbox besides owner, accountant and bookkeeper?** *Default chosen: nobody. A viewer gets nothing,
+  and the address itself can be changed only by the owner.* Say if a named role should be added.
+- [ ] **Live setup (needs you, when ready):** point the receiving subdomain's mail routing at Resend receiving, then set
+  `RESEND_INBOUND_DOMAIN` and `RESEND_INBOUND_WEBHOOK_SECRET` (the "email received" webhook) in Vercel. Until then the
+  inbox screen stays off and says so. The migration `20261229010000_email_inbox.sql` applies only after its PR merges.
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
@@ -324,11 +354,13 @@ people import a bank file and upload their receipts.
    paid plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
 4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
    connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
-   `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as
+   `account.application.deauthorized`, `payout.paid`, `payout.failed`, `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`. Put its signing secret in Vercel as
    `STRIPE_CONNECT_WEBHOOK_SECRET`. A business connects its own Stripe account and chooses its bank account in
    Settings → Get paid online (built in #1575). Try it once in Stripe's sandbox before the first real payment. For now it is offered
-   to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. You also still decide who
-   pays the card fee (#1423 CR-D1).
+   to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. Online invoice payments are now
+   direct charges on the business's connected Stripe account, so Stripe takes its card fee from that business, not from
+   LedgerFlow. The books record the real fee from Stripe's charge; no fee is worked out here from a rate.
 5. **Hosting.** Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).
 6. **Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec).** Flo now goes through Arena, which is fine while there
    are only made-up books. The terms of Arena's API allow it to train its own AI on what is sent (16 Dec 2026, section 5.3), and it limits how
@@ -347,6 +379,18 @@ people import a bank file and upload their receipts.
 
 A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this. The same goes for
 Plaid's free sandbox, which has made-up banks.
+
+## Online card fees (#1423 CR-D1): one question for you
+
+Built with the safe default: online invoice payments are direct charges on each business's own Stripe account, and
+Stripe takes its card fee from that business, not from LedgerFlow. The books record the real amount Stripe took from
+the charge; no fee is guessed from a rate. Businesses with an old connected account where Stripe bills its fees to
+LedgerFlow are not allowed to take online payments until they reconnect a new account (there are no live payments yet).
+
+- [ ] **May a business add the card fee as an extra line to its customer's invoice?** Some places forbid or cap card
+  fees, and the US does not allow them on debit cards. **Default until you decide and a lawyer checks: no customer
+  fee line; the business pays Stripe's fee.** Building that choice needs the local rules checked first. The sandbox
+  proof with Stripe test keys also waits for you.
 
 ## Before inviting testers — a few minutes on the live site (needs you)
 
