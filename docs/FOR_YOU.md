@@ -14,6 +14,12 @@ removed from this list.
 
 Last updated: 2026-12-29 (Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+## 29 Dec — database updates for the email inbox (#1965): applied
+
+`20261229010000_email_inbox` and `20261229020000_email_address_aliases` were applied to the live database after the merge and checked:
+four new tables, row security on, no browser access. Nothing existing changed. Receiving email stays off until
+`RESEND_INBOUND_WEBHOOK_SECRET` is set.
+
 ## 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573)
 
 - [ ] **Which exchange rate should a transfer between two currencies use, who pays the fee, and where does the exchange gain or loss go?** Today a transfer that touches two cash accounts in different currencies is refused, with a message in the person's language, and no entry is saved. No rate, fee, gain or loss is guessed. **Safe default used now:** refuse the transfer until you answer.
