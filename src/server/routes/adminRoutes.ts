@@ -8,6 +8,7 @@ import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSch
 import { platformGrantCoversWorkspace } from "../../lib/entitlements";
 import { buildWorkspaceTelemetry, workspaceAdminDetail, workspacePage } from "../services/adminTelemetryService";
 import { buildAdminAiCosts } from "../../areas/platform/server/adminAiCosts";
+import { EmailTestError, emailSendingView, sendTestEmail } from "../../areas/platform/server/emailSending";
 import { AuditExportSchema, AuditFilterSchema, auditMetadataCsv, auditQuery, pageLimit, WorkspacePageQuerySchema } from "../services/adminAuditRead";
 import { TruthEngine } from "../../modules/integrity/TruthEngine";
 import { getDb } from "../db/firestore";
@@ -73,6 +74,29 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       await logAdminView(db, req, `AI costs${asked(req)}`);
       res.json({ status: "success", ...report });
     } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // Owner, 29 Dec 2026: is email sending on, from which address, domain checks, test button, last failures.
+  app.get("/api/v1/admin/email-sending", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+    try {
+      const db = getDb();
+      const view = await emailSendingView(db);
+      await logAdminView(db, req, `Email sending${asked(req)}`);
+      res.json({ status: "success", ...view });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post("/api/v1/admin/email-sending/test", authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
+    try {
+      const user = (req as AuthenticatedRequest).user;
+      const result = await sendTestEmail(getDb(), { uid: user.uid, email: user.email });
+      res.json({ status: "success", ...result });
+    } catch (err) {
+      if (err instanceof EmailTestError) return sendError(res, err.message, err.status);
       handleApiError(res, err);
     }
   });

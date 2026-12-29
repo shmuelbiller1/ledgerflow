@@ -47,6 +47,8 @@ export function howToPayFor(branding: WorkspaceBranding | undefined, currency: s
 export interface WorkspaceBranding {
   /** the company's name on documents, emails and customer pages, when it is not the name of the books */
   companyName?: string;
+  /** where replies to invoices and reminders go; empty uses the books' owner sign-in email */
+  replyToEmail?: string;
   logoDataUrl?: string;
   color?: string;
   address?: string;

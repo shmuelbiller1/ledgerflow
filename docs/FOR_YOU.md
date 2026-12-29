@@ -304,7 +304,7 @@ people import a bank file and upload their receipts.
 1. **Name and domain.** Other bookkeeping products already use the name LedgerFlow (checked 24 Dec), so choose a new one, and have
    the trade mark searched before you buy the domain. Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
    Then add the domain in Vercel and Supabase, and set `APP_URL` in Vercel to `https://<your domain>`.
-2. **Email.** `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails.
+2. **Email.** Follow `docs/EMAIL_SETUP.md`: add the domain at the mail service and its DNS lines, set `EMAIL_FROM` and either `RESEND_API_KEY` or the SMTP settings (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_PORT`) in Vercel, and use the same sender in Supabase for sign-up, new password and email change. Check that SPF, DKIM and DMARC pass on the platform owner's **Email sending** page, then press **Send me a test**.
    You decided on 27 Dec that connected apps may prepare emails to customers; each goes out only after you approve it.
    Create the support mailbox that `src/config/brand.ts` names, because people are told to write to it.
 3. **Plans people pay for.** `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to
@@ -364,7 +364,7 @@ Everything works today with the defaults below. Answer with the number and a wor
 
 ## After you buy the domain (waiting, your decision of 16 Dec)
 
-- Email sending: `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails. Until then invoices and reminders cannot be emailed, and Supabase sends only a few sign-up emails an hour.
+- Email sending: follow `docs/EMAIL_SETUP.md` — the mail service, the DNS lines for SPF, DKIM and DMARC, Vercel (`EMAIL_FROM` plus `RESEND_API_KEY` or `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_PORT` on 587 or 465), and the same sender in Supabase for sign-up, new password and email change. Never port 25 and never a mail server of our own. Until then invoices and reminders cannot be emailed, and Supabase sends only a few sign-up emails an hour.
 - Passkeys: turn them on in Supabase → Authentication with that domain.
 - Two-step login on by default: your decision of 21 Dec is to wait until LedgerFlow can send its own email and texts.
 
@@ -483,3 +483,11 @@ These are built with the default shown. Say so if you want one changed. The full
 ## 29 Dec — Explain-the-books tools: findings cap (#1958)
 
 - [ ] **How many findings should `check-the-books` show?** The tool now shows at most 100 findings and says in `findingsNotShown` how many it left out; the summary counts all findings. **Safe default used now:** keep the cap at 100. Tell me if you want a different number or every finding.
+
+## 29 Dec — Email that goes out by itself: what email may be used for, and own mailboxes (needs you)
+
+- [x] **What email may be used for now.** Invoices, reminders, receipts, statements and remittance letters; the platform owner's test message; and security news by email: a new device, a new password, two-step sign-in switched off, and a new app connected. These security emails never contain a link that asks for a password. Supabase sends sign-up, new password and email change messages. Example: a reminder for Alder & Birch Joinery Ltd shows the state **Sent**, **Arrived** or **Bounced** on the invoice for its `$125.00 USD` invoice.
+- [ ] **Sign-in codes by email as a second step.** Not built. **Safe default used now:** the authenticator app stays as the second step; email is not a sign-in code. Whoever can open the mailbox can already reset the password, so an emailed code protects little. Tell me if you want emailed sign-in codes anyway.
+- [ ] **Each business sending from its own mailbox (later step).** Not built. Now every business sends with its own name from the platform's verified address, and replies go to the business (its saved reply-to address, else the owner's sign-in email). **Safe default used now:** one platform sender domain; a business cannot connect its own mailbox or SMTP server yet. **Question:** should a business later connect its own mailbox or mail service to send invoices and reminders from its own address? Tell me if yes, and whether every plan or only paid plans should have it.
+- [ ] **Price, limits and retention (not guessed).** No mail-service price, monthly email allowance or mail-log retention time is set by this work. **Safe default used now:** keep the existing plan email allowance and existing `emailEvents` logging; choose the mail service and its plan yourself, with no paid plan assumed. The platform page shows the last 10 failures, each SMTP step waits up to 20 seconds, and the domain DNS check waits up to 2.5 seconds per lookup. Tell me if you want different numbers or a retention time for email logs and failures.
+- [ ] **Keys and passwords.** Mail service keys, SMTP user and password stay in the server environment only and are never shown on the platform page or in chat. The page shows only whether sending is on, the sender address, the domain check results, the test button and the last failures in plain words.

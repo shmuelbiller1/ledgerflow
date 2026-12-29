@@ -287,6 +287,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/admin/email-sending"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/email-sending/test"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/admin/error-logs"
     },
     {
@@ -10677,7 +10685,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "setNewPassword",
-      "fingerprint": "99e2f8da49dab795fcb2ad27aea359249c4ab7d31ba15ffee1f5c03267f7dde4",
+      "fingerprint": "a4f09e8fed032d7c4ce97e1bc109560bbe6406476be513d85ea0adea3f60d2d8",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -23672,6 +23680,26 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/email-sending\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "operation": "app.get \"/api/v1/admin/email-sending\"",
+      "fingerprint": "b52036ff042ffb76ad5c97a13fda55d4088d51efe1be4395a4297eb48590e029",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/admin/email-sending\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
@@ -23783,6 +23811,27 @@
       "details": {
         "method": "POST",
         "pathExpression": "\"/api/v1/admin/audit-logs/export\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin",
+          "requireAdminStepUp"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/email-sending/test\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "operation": "app.post \"/api/v1/admin/email-sending/test\"",
+      "fingerprint": "8589f35025a3a0688a9ae3c77af2a14aa7428b5fcc5caecc2bb6a8ca6562a98e",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/admin/email-sending/test\"",
         "middleware": [
           "authenticate",
           "requireAdmin",
@@ -26494,7 +26543,7 @@
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
       "operation": "emailWebhookRouter.post '/'",
-      "fingerprint": "03cc42dfb1773eef56adb4889d4f274a68580a8e88a065f94c9e838499c3e88a",
+      "fingerprint": "a193332b5b9dc77297584b73fac273431a94d37bacd4a5e8f44013d75e9c47e2",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -31785,6 +31834,19 @@
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'/api/v1/auth/password-sign-in'",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/lib/db/auth.ts:fetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/db/auth.ts",
+      "operation": "fetch",
+      "fingerprint": "61079ae54c9d20a076dea2b8db06316ea606b583dadb211ee0f1a86cebc268e7",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "'/api/v1/auth/audit'",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"

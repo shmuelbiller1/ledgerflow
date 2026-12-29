@@ -219,7 +219,7 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
 
   const AuditBody = z
     .object({
-      event: z.enum(["login", "logout", "token_refresh", "failed_login"]),
+      event: z.enum(["login", "logout", "token_refresh", "failed_login", "password_reset"]),
       workspaceId: nonempty.max(128).optional(),
       metadata: z
         .record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()]))

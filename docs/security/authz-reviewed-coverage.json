@@ -8930,7 +8930,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:setNewPassword#1",
-      "fingerprint": "99e2f8da49dab795fcb2ad27aea359249c4ab7d31ba15ffee1f5c03267f7dde4",
+      "fingerprint": "a4f09e8fed032d7c4ce97e1bc109560bbe6406476be513d85ea0adea3f60d2d8",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -22990,7 +22990,7 @@
     },
     {
       "id": "express-route:src/server/routes/emailRoutes.ts:emailWebhookRouter.post '/'#1",
-      "fingerprint": "03cc42dfb1773eef56adb4889d4f274a68580a8e88a065f94c9e838499c3e88a",
+      "fingerprint": "a193332b5b9dc77297584b73fac273431a94d37bacd4a5e8f44013d75e9c47e2",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

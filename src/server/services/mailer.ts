@@ -2,9 +2,10 @@ import { BRAND } from '../../config/brand';
 import { guardEffect } from './sandboxEffects';
 import { safeFetch } from '../utils/safeFetch';
 import { trimSpacesBeforeNewlines } from '../../lib/textShape';
+import { sendViaSmtp, smtpConfigured, smtpSettingsFromEnv, SmtpError } from '../../areas/platform/server/smtpClient';
 
 /**
- * The one place that talks to the email provider (Resend, Postmark or SendGrid, whichever key
+ * The one place that talks to the email provider (Resend, Postmark, SendGrid or SMTP, whichever
  * is set). Every email has an HTML and a plain-text part (BL-08), so mail clients that don't
  * show HTML, and spam filters, get readable text. Tests replace the transport.
  */
@@ -29,7 +30,7 @@ export interface MailMessage {
 
 export interface MailResult {
   delivered: true;
-  provider: 'resend' | 'postmark' | 'sendgrid' | 'test';
+  provider: 'resend' | 'postmark' | 'sendgrid' | 'smtp' | 'test';
   messageId?: string;
   responseSummary?: string;
 }
@@ -41,9 +42,13 @@ let testTransport: Transport | null = null;
 /** The provider answered that it did not take the message. A 4xx is a plain no; after a 5xx nobody knows. */
 export class MailRejected extends Error {
   readonly notSent: boolean;
-  constructor(provider: string, status: number, reason: string) {
+  readonly provider: string;
+  readonly status: number;
+  constructor(provider: string, status: number, reason: string, notSent = status >= 400 && status < 500) {
     super(`${provider} delivery rejected (${status}): ${reason}`);
-    this.notSent = status >= 400 && status < 500;
+    this.provider = provider;
+    this.status = status;
+    this.notSent = notSent;
   }
 }
 
@@ -57,16 +62,17 @@ export function configuredMailProvider(): MailResult['provider'] | null {
   if (process.env.RESEND_API_KEY) return 'resend';
   if (process.env.POSTMARK_SERVER_TOKEN) return 'postmark';
   if (process.env.SENDGRID_API_KEY) return 'sendgrid';
+  if (smtpConfigured(process.env)) return 'smtp';
   return null;
 }
 
-/** Only Resend applies the operation key; Postmark, SendGrid and the test transport do not deduplicate retries. */
+/** Only Resend applies the operation key; Postmark, SendGrid, SMTP and the test transport do not deduplicate retries. */
 export function mailProviderHonorsIdempotency(provider: MailResult['provider'] | null = configuredMailProvider()): boolean {
   return provider === 'resend';
 }
 
 export function isMailConfigured(): boolean {
-  return Boolean(testTransport || process.env.RESEND_API_KEY || process.env.POSTMARK_SERVER_TOKEN || process.env.SENDGRID_API_KEY);
+  return configuredMailProvider() !== null;
 }
 
 /** Plain text from simple HTML (the fallback when a caller gives only HTML). */
@@ -142,5 +148,28 @@ export async function sendMail(input: MailMessage): Promise<MailResult> {
     return { delivered: true, provider: 'sendgrid', messageId: res.headers.get('x-message-id') || undefined, responseSummary: 'Dispatched via SendGrid' };
   }
 
+  if (smtpConfigured(process.env)) {
+    try {
+      const result = await sendViaSmtp({
+        from: message.from, to: message.to, subject: message.subject, html: message.html, text: message.text,
+        ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+        ...(attachments.length ? { attachments } : {}),
+      }, smtpSettingsFromEnvForSend());
+      return { delivered: true, provider: 'smtp', messageId: result.messageId, responseSummary: result.responseSummary };
+    } catch (error) {
+      if (error instanceof SmtpError) {
+        throw new MailRejected('SMTP', error.smtpCode || 421, error.message, error.notSent);
+      }
+      throw error;
+    }
+  }
+
   throw new Error('NO_EMAIL_SERVICE_CONFIGURED');
+}
+
+/** The SMTP settings are already checked by `smtpConfigured`; this keeps the value out of logs. */
+function smtpSettingsFromEnvForSend() {
+  const parsed = smtpSettingsFromEnv();
+  if (!parsed.ok) throw new MailRejected('SMTP', 421, parsed.problem, true);
+  return parsed.settings;
 }

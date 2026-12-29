@@ -324,6 +324,17 @@ export async function setNewPassword(auth: Auth, password: string): Promise<void
   const { error } = await getSupabase().auth.updateUser({ password });
   if (error) fail(error, 'password-update-failed');
   auth.setRecovery(false);
+  // Tell the server so it can send the security email. Best effort, and never carries the password.
+  try {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (idToken && typeof fetch === 'function') {
+      await fetch('/api/v1/auth/audit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ event: 'password_reset' }),
+      });
+    }
+  } catch { /* the password is already changed */ }
 }
 
 export async function sendPasswordResetEmail(_auth: Auth, email: string): Promise<void> {
