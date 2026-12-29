@@ -1088,6 +1088,7 @@
   "publicInvoiceRoutes.businessFinishedSettingUpBooksSo": "Este negocio no ha terminado de configurar sus libros, así que aún no se puede pagar en línea. Contacta con él para pagar esta factura",
   "publicInvoiceRoutes.amountPaidOnlineContactBusinessPay": "Este importe no se puede pagar en línea en {invoiceCurrency}. Contacta con el negocio para pagar esta factura",
   "publicInvoiceRoutes.usBankTransferAvailableUsdInvoices": "La transferencia bancaria de EE. UU. solo está disponible para facturas en USD",
+  "publicInvoiceRoutes.businessCannotTakeUsBankTransferPaymentsYet": "Este negocio aún no puede aceptar transferencias bancarias de EE. UU. Paga con tarjeta o contacta con él",
   "publicInvoiceRoutes.paymentAlreadyBeingOpenedWaitMoment": "Ya se está abriendo este pago. Espera un momento e inténtalo de nuevo",
   "publicInvoiceRoutes.failedCreatePaymentSession": "No se pudo crear la sesión de pago",
   "receiptFollowUpRoutes.receiptFollowUpCouldLoaded": "No se pudo cargar el seguimiento de recibos",

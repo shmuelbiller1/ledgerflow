@@ -28774,7 +28774,7 @@
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "operation": "publicInvoiceRouter.get '/:token'",
-      "fingerprint": "557bcd33b367af2f833e80addd21921495062287c0e7c29bd0e23678ee9e1280",
+      "fingerprint": "77e8f6ed117132b488029c069c20f38541ff8919377243c322d7a32c9eeb0448",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -28793,7 +28793,7 @@
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "operation": "publicInvoiceRouter.post '/:token/pay'",
-      "fingerprint": "f844005cea8e6ddd2b825ed3ba70e98006fe54219a345f6096836521024d576e",
+      "fingerprint": "ee5294338a6bb6911737eedfd5978012f9f29854e1d5c335d5bd56ec7415afed",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -32580,10 +32580,10 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
       "operation": "stripe.accounts.create",
-      "fingerprint": "418568b96e493d42e39b2d296c3878c86c0f67990afde0507bba6bac710f31f5",
+      "fingerprint": "ac84722d637b8c40a17e5fc1c3afcbb85cf6c2e1221ba7421bee27886fa62229",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ // CR-D1: direct charges are paid by the business, not the platform (legacy type: express is application_express). controller: { fees: { payer: 'account' }, losses: { payments: 'stripe' }, requirement_collection: 'stripe', stripe_dashboar",
+        "targetExpression": "{ ...baseAccount, capabilities: attempts[i] }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
