@@ -432,7 +432,7 @@ describe('repeat, lost connection and two people saving at once give one setup',
 
     // two tries of the connected-AI plan leave one waiting plan and one setup after the yes
     const aiDb = fresh(builder.currency);
-    const context = await seedPartner(aiDb);
+    await seedPartner(aiDb);
     const prepare = () => preparePendingSetupPlan(aiDb as unknown as Firestore, { workspaceId: WS, uid: OWNER, clientName: 'Outside AI', plan, oldAccounts: oldFile, sampleLines: [builder.first.bank.text] });
     const firstPending = await prepare();
     const secondPending = await prepare();
