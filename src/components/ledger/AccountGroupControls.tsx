@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import { cn } from '../../lib/utils';
 import { ACCOUNT_GROUP_INDENT_PX } from '../../lib/accountGroups';
 import { ledgerWords } from '../../locales/areas/ledger';
@@ -24,7 +24,7 @@ export function AccountGroupToggle({ label, expanded, onToggle, className }: {
   return (
     <button type="button" onClick={onToggle} aria-expanded={expanded} aria-label={text} title={text}
       className={cn('p-1 rounded text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)] transition-colors shrink-0 cursor-pointer self-center', className)}>
-      {expanded ? <ChevronDown aria-hidden="true" size={13} /> : <ChevronRight aria-hidden="true" size={13} className="rtl:rotate-180" />}
+      <DisclosureChevron open={expanded} size={13} />
     </button>
   );
 }

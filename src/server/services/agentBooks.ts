@@ -23,6 +23,7 @@ import { routeContract } from '../reports/reportContracts';
 import { shapeAgentToolResult } from './assistantFieldPolicy';
 import { configuredAssistantWorldScope, executeAgentRead } from './agentOperations';
 import { cutLongNumbers, cutTypedText } from './partnerRecordView';
+import type { PartnerBookExplainRead } from './agentOperations';
 import { reportParameterNames } from './registeredReportsService';
 import type { StatementEntitySummary } from './statementService';
 import { partnerGetInput, partnerListInput, partnerSearchInput, redactLiveReport } from './sandboxTools';
@@ -187,6 +188,44 @@ function withoutPeopleIds(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutPeopleIds);
   if (!value || typeof value !== 'object') return value;
   return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'uid' && key !== 'byUid').map(([key, inner]) => [key, withoutPeopleIds(inner)]));
+}
+
+/** Pay, bank and tax identity never leave through an outside assistant, even when a tool answer carries one. */
+const PRIVATE_KEYS = new Set([
+  'salaryCents', 'hourlyRateCents', 'preTaxDeductionsCents', 'deductions', 'bankRouting', 'bankAccount',
+  'filingStatus', 'allowances', 'localTaxCode', 'bankDetails', 'taxId', 'taxNumber', 'portalToken', 'portalTokenAt',
+]);
+function withoutPrivateFields(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutPrivateFields);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !PRIVATE_KEYS.has(key)).map(([key, inner]) => [key, withoutPrivateFields(inner)]));
+}
+
+/** The view an outside assistant gets of a book tool answer: people ids and private fields gone, long numbers in typed text cut. */
+export function shownBookToolAnswer(answer: Record<string, unknown>): Record<string, unknown> {
+  return cutTypedText(withoutPrivateFields(withoutPeopleIds(answer))) as Record<string, unknown>;
+}
+
+/** Run one explain-the-books read through the same authorization path as the four books reads. */
+export async function partnerReadBookTool(db: Firestore, context: AgentGrantContext, read: PartnerBookExplainRead, raw: unknown, now = Date.now()): Promise<Record<string, unknown>> {
+  requireAgentOperation(context, 'books.read');
+  const currency = typeof context.workspace.currency === 'string' ? context.workspace.currency.trim().toUpperCase() : '';
+  if (!currency) throw new AgentGrantRefused('The workspace currency is not set', 409, 'INVALID_INPUT', { reason: 'WORKSPACE_CURRENCY_MISSING' });
+  const { caller, handle, options } = partnerReader(db, context);
+  let result: Awaited<ReturnType<typeof executeAgentRead>>;
+  try {
+    result = await executeAgentRead(caller, handle, read, (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, options);
+  } catch (error) {
+    if (error instanceof CommandRefusal) throw new AgentGrantRefused(error.message, error.status, error.code || 'FORBIDDEN', error.details);
+    throw error;
+  }
+  if (result.status !== 200) {
+    const body = (result.body ?? {}) as { code?: string; message?: string; details?: unknown };
+    throw new AgentGrantRefused(body.message || 'This could not be read', result.status, result.status === 403 ? 'FORBIDDEN' : body.code || 'INVALID_INPUT', body.details);
+  }
+  // Stopped while it was being read: the answer is not given out.
+  await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+  return { ...shownBookToolAnswer(result.body as Record<string, unknown>), booksCurrency: currency, amountUnit: 'minor units of the record’s own currency, else of booksCurrency' };
 }
 
 type SavedRow = Record<string, unknown> & { id: string };

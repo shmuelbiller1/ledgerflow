@@ -14,7 +14,6 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { useUIStore } from '../../../stores/useUIStore';
 import { crmWords } from '../../../locales/areas/crm';
 import { useArea } from '../../../locales/useArea';
-import { EmptyState } from '../../../components/ui/EmptyState';
 import { LoadingState } from '../../../components/ui/LoadingState';
 import { RowTable } from '../../../components/ui/RowTable';
 import { companyScopeFor, visibleDeals } from '../domain/companyScope';
@@ -44,6 +43,7 @@ export default function CrmView() {
   const workspaceId = String(workspace?.id || '');
   const role = useCurrentRole();
   const canWrite = role !== 'viewer';
+  const guest = useAuthStore(s => s.isGuest && !s.user);
   const deals = useLedgerStore(s => s.deals);
   const leads = useLedgerStore(s => s.leads);
   const customers = useLedgerStore(s => s.customers);
@@ -68,13 +68,13 @@ export default function CrmView() {
   const { dialogProps: lostDialogProps, titleId: lostTitleId } = useDialog(() => { setLostFor(null); setLostReason(''); setLostProblem(''); }, !!lostFor);
 
   useEffect(() => {
-    if (!workspaceId) return undefined;
+    if (!workspaceId || guest) return undefined;
     let active = true;
     void runCommand<{ people?: CrmPerson[] }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/crm/leads`, method: 'GET' })
       .then(data => { if (active) setPeople(data.people || []); })
       .catch(() => undefined);
     return () => { active = false; };
-  }, [workspaceId]);
+  }, [workspaceId, guest, t]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -127,6 +127,7 @@ export default function CrmView() {
   if (panel?.kind === 'newDeal') return <CrmDealForm leadId={panel.lead?.id ?? panel.leadId} lead={panel.lead} onDone={back} canWrite={canWrite} />;
 
   const leadById = new Map(leads.map(lead => [lead.id, lead]));
+  const shownPeople = guest ? [{ uid: 'owner-sample', name: t('owner') }] : people;
 
   const dealTotals = (stageId: string) => {
     const sums = new Map<string, number>();
@@ -141,6 +142,7 @@ export default function CrmView() {
           <div className="space-y-1">
             <h1 className="text-2xl font-bold text-[var(--text)]">{t('title')}</h1>
             <p className="text-sm text-[var(--muted)] max-w-2xl">{t('subtitle')}</p>
+            {guest && <p role="note" className="text-xs text-[var(--muted)] max-w-2xl">{t('sampleCrmNote')}</p>}
           </div>
           {canWrite && (
             <div className="flex flex-wrap gap-2">
@@ -164,7 +166,7 @@ export default function CrmView() {
           <div className="space-y-2">
             <p role="status" aria-live="polite" className="sr-only">{live}</p>
             {dealsCut && <p role="note" className="text-sm text-[var(--muted)]">{t('boardPartial', { count: deals.length })}</p>}
-            {scoped.length === 0 && <EmptyState title={t('emptyDeals')} description={t('subtitle')} />}
+            {scoped.length === 0 && <p role="status" className="text-sm text-[var(--muted)]">{t('emptyDeals')}</p>}
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {stages.map(stage => {
                 const closedColumn = isClosedStage(stage.id);
@@ -209,7 +211,7 @@ export default function CrmView() {
             </div>
           </div>
         )}
-        {tab === 'list' && !loading && <CrmList scoped={scoped} leads={leads} customers={customers} workspace={workspace} stages={stages} invoices={invoices} estimates={estimates} cut={cut} nodes={nodes} people={people} onOpenDeal={openDeal} onOpenLead={openLead} />}
+        {tab === 'list' && !loading && <CrmList scoped={scoped} leads={leads} customers={customers} workspace={workspace} stages={stages} invoices={invoices} estimates={estimates} cut={cut} nodes={nodes} people={shownPeople} onOpenDeal={openDeal} onOpenLead={openLead} />}
         {tab === 'today' && <CrmToday workspaceId={workspaceId} deals={scoped} leads={leads} canWrite={canWrite} onOpenDeal={openDeal} onOpenLead={openLead} />}
         {tab === 'forecast' && <CrmForecastView deals={scoped} stages={stages} workspace={workspace} />}
       </div>
@@ -273,7 +275,7 @@ function CrmList(props: {
         )}
       </div>
       {kind === 'deals' ? (
-        shownDeals.length === 0 ? <EmptyState title={t('emptyDeals')} description={t('subtitle')} /> : (
+        shownDeals.length === 0 ? <p role="status" className="text-sm text-[var(--muted)]">{t('emptyDeals')}</p> : (
           <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
           <RowTable
             rows={shownDeals.map(deal => {
@@ -307,7 +309,7 @@ function CrmList(props: {
           />
         </div>
         )
-      ) : shownLeads.length === 0 ? <EmptyState title={t('emptyLeads')} description={t('subtitle')} /> : (
+      ) : shownLeads.length === 0 ? <p role="status" className="text-sm text-[var(--muted)]">{t('emptyLeads')}</p> : (
         <ul className="rounded-xl border border-[var(--line)] divide-y divide-[var(--line)]">
           {shownLeads.map(lead => (
             <li key={lead.id} className="p-3 text-sm flex flex-wrap gap-3">

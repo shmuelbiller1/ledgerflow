@@ -174,7 +174,11 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
         throw Object.assign(new HttpError('Only an owner or accountant can move or replace another member\'s document.', 403), { code: 'ROLE_REQUIRED' });
       }
     }
-    const metadataPatch = ocrText !== undefined ? { metadata: { ...existingMeta, ocrText } } : {};
+    const fileReplaced = typeof fields.fileUrl === 'string' && fields.fileUrl !== existing.fileUrl;
+    const nextMeta = fileReplaced ? { ...existingMeta } : existingMeta;
+    if (fileReplaced) { delete nextMeta.contentHash; delete nextMeta.partnerUploadMatched; }
+    if (ocrText !== undefined) nextMeta.ocrText = ocrText;
+    const metadataPatch = fileReplaced || ocrText !== undefined ? { metadata: nextMeta } : {};
     // G-17: a rejected vendor file is due for deletion (`deleteAfter`); once someone attaches it to a record it
     // is evidence and is kept (audit of #1304)
     const sentLinks = fields as Record<string, unknown>;
@@ -190,7 +194,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
           : existing?.pdfCleaned === true ? { pdfCleaned: false, pdfCleanedItems: [], pdfCleanedSigned: false } : {}),
       }
       : {};
-    const replacesFile = typeof fields.fileUrl === 'string' && fields.fileUrl !== existing.fileUrl;
+    const replacesFile = fileReplaced;
     const resizesFile = fields.sizeBytes !== undefined && fields.sizeBytes !== existing.sizeBytes;
     let sizePatch: { sizeBytes?: number; storageBytes?: number } = {};
     if (replacesFile || resizesFile) {

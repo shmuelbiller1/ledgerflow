@@ -250,9 +250,10 @@ describe('Server and serverless bundle boundary isolation', () => {
       );
     assert.deepEqual(
       [...new Set(runtimeInstalledExternals)].sort(),
-      ['pdfkit'],
-      `Only pdfkit should remain as an installed external package in build/api.cjs, got: ${runtimeInstalledExternals.join(', ')}`,
+      ['exceljs', 'pdfkit'],
+      `Only exceljs and pdfkit should remain as installed external packages in build/api.cjs, got: ${runtimeInstalledExternals.join(', ')}`,
     );
+    assert.ok(createRequire(import.meta.url)('exceljs').Workbook, 'the deployed runtime must be able to load exceljs');
 
     const bundledBytes = minifiedServerless.outputFiles[0]?.contents.byteLength ?? 0;
     // The guard is a bloat ceiling, not a target. It was 7.8 MB; the production-review fixes in this

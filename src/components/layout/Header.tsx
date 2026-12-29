@@ -1,7 +1,7 @@
 // Keep translations reachable for the structural module guard.
 import { t as _t } from '../../locales/i18n';
 import React from 'react';
-import { Menu, Search, Sun, Moon, Compass, ShieldCheck, HelpCircle, Bell, Users, Headphones } from 'lucide-react';
+import { Menu, Search, Sun, Moon, Compass, ShieldCheck, HelpCircle, Bell, Users, Headphones, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import QuickCreateMenu from './QuickCreateMenu';
 import { PinPageButton } from './PinnedPagesBar';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -32,6 +32,8 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspaces = useAuthStore(state => state.workspaces);
   const setSidebarOpen = useUIStore(s => s.setSidebarOpen);
+  const isSidebarOpen = useUIStore(s => s.isSidebarOpen);
+  const setDesktopSidebarOpen = useUIStore(s => s.setDesktopSidebarOpen);
   const setCommandPaletteOpen = useUIStore(s => s.setCommandPaletteOpen);
   const theme = useUIStore(s => s.theme);
   const setTheme = useUIStore(s => s.setTheme);
@@ -67,6 +69,18 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
   return (
     <header className="h-16 bg-[var(--surface)] border-b border-[var(--line)] flex items-center justify-between px-4 sm:px-6 shrink-0 relative z-30 text-[var(--text)]">
       <div className="flex items-center gap-3 flex-1 min-w-0">
+        <button
+          type="button"
+          aria-label={words(isSidebarOpen ? 'header.closeMenu' : 'header.openMenu')}
+          title={words(isSidebarOpen ? 'header.closeMenu' : 'header.openMenu')}
+          aria-expanded={isSidebarOpen}
+          onClick={() => setDesktopSidebarOpen(!isSidebarOpen)}
+          className="hidden lg:inline-flex btn-quiet btn-icon -ms-2"
+        >
+          {isSidebarOpen
+            ? <PanelLeftClose aria-hidden="true" size={20} className="rtl:rotate-180" />
+            : <PanelLeftOpen aria-hidden="true" size={20} className="rtl:rotate-180" />}
+        </button>
         <button aria-label={words('header.openNavigationMenu')}
           onClick={() => setSidebarOpen(true)}
           className="lg:hidden btn-quiet btn-icon -ms-2"

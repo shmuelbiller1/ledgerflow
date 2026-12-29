@@ -1,7 +1,8 @@
 import { whatEntriesAreFor } from '../../areas/accounting/domain/accountForEntry';
 import { isFull, MAX_LAYOUTS } from '../../lib/compareLayouts';
 import React from 'react';
-import { Table as TableIcon, Search, Download, ChevronDown, ChevronRight, Calculator, Grid3X3, ListCollapse, ExternalLink, Calendar } from 'lucide-react';
+import { Table as TableIcon, Search, Download, Calculator, Grid3X3, ListCollapse, ExternalLink, Calendar } from 'lucide-react';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import { toast } from 'sonner';
 import { cn, formatCurrency, resolveAccountName, getLocalDateISO } from '../../lib/utils';
 import { lineAmount } from '../../lib/txFilters';
@@ -250,7 +251,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                            <button type="button" aria-expanded={expandedGroups.has(groupName)} aria-label={groupLabel(groupName)}
                              onClick={event => { event.stopPropagation(); toggleGroup(groupName); }}
                              className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md text-[var(--muted)] group-hover:text-[var(--text)]">
-                             {expandedGroups.has(groupName) ? <ChevronDown aria-hidden="true" size={14} /> : <ChevronRight aria-hidden="true" size={14} className="rtl:rotate-180" />}
+                             <DisclosureChevron open={expandedGroups.has(groupName)} size={14} />
                            </button>
                         </td>
                         <td className="px-4 py-3.5">

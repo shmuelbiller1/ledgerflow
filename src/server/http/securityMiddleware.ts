@@ -147,6 +147,13 @@ export function isVendorUploadRoute(method: string, pathOnly: string): boolean {
   return method === "POST" && VENDOR_UPLOAD_JSON_ROUTE.test(pathOnly);
 }
 
+/** Connected-app raw bytes parse their own body (up to 4.4 MB) like the vendor upload route. */
+export const AGENT_FILE_UPLOAD_ROUTE = /^\/api\/v1\/agent\/v1\/files\/uploads\/[^/]+\/content\/?$/;
+
+export function isAgentFileUploadRoute(method: string, pathOnly: string): boolean {
+  return method === "POST" && AGENT_FILE_UPLOAD_ROUTE.test(pathOnly);
+}
+
 export function isLargeJsonRoute(method: string, pathOnly: string): boolean {
   if (method !== "POST" && method !== "PUT") return false;
   return LARGE_JSON_ROUTE_PATTERNS.some((pattern) => pattern.test(pathOnly));
@@ -181,7 +188,7 @@ export function applyJsonBodyParser(app: express.Express): void {
   const bulkJson = express.json({ limit: "50mb" });
   app.use((req, res, next) => {
     const pathOnly = (req.originalUrl || req.url || "").split("?")[0];
-    if (isVendorUploadRoute(req.method, pathOnly)) return next();
+    if (isVendorUploadRoute(req.method, pathOnly) || isAgentFileUploadRoute(req.method, pathOnly)) return next();
     const parser = isLargeJsonRoute(req.method, pathOnly)
       ? bulkJson
       : isIngestJsonRoute(req.method, pathOnly)

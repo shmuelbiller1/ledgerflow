@@ -14,3 +14,4 @@ export {
 export { taxCapabilityPdfLine } from '../../lib/tax/capability';
 export { claimableTaxCents, type PurchaseTaxBooks } from '../../lib/tax/purchaseTax';
 export { TAX_CATEGORIES } from './domain/tax/taxCategories';
+export { splitMinorUnits } from './domain/tax/euTradeReports';
