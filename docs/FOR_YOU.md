@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Settings by category visual baseline question added).
+Last updated: 2026-12-29 (Cross-currency transfer question added; Settings by category visual baseline question added; search palette test date question added).
+
+## 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573)
+
+- [ ] **Which exchange rate should a transfer between two currencies use, who pays the fee, and where does the exchange gain or loss go?** Today a transfer that touches two cash accounts in different currencies is refused, with a message in the person's language, and no entry is saved. No rate, fee, gain or loss is guessed. **Safe default used now:** refuse the transfer until you answer.
 
 ## 29 Dec — Settings by category: visual-regression baselines
 
