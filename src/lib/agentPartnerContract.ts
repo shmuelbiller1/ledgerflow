@@ -37,6 +37,7 @@ export const PARTNER_OPERATIONS = [
   { name: 'bills.propose', version: 1, method: 'POST', path: '/proposals/bill', write: true, description: 'Draft one draft bill proposal in the person’s review sandbox. Never accepts or posts it.' },
   { name: 'drafts.prepare', version: 1, method: 'POST', path: '/drafts', write: true, description: 'Find an action and prepare up to 50 of them. A person accepts, changes or drops each one; when the owner turned on recording alone for this connection, work inside the owner’s limits is recorded at once and the rest waits as a draft.' },
   { name: 'drafts.record', version: 1, method: 'POST', path: '/drafts/{draftId}/record', write: true, description: 'Record work this grant prepared, in two steps: prepare, then record that same work by its number. Only when the owner turned on recording what you approve in this app, inside the owner’s limits, and marked through the connection. If anything changed in between it is refused and shown again.' },
+  { name: 'setup.prepare', version: 1, method: 'POST', path: '/setup', write: true, description: 'Read what books are set up and what is missing, get the one setup instruction text, check and try a setup plan, and leave it for an owner or accountant to approve. Never saves by itself: setup always waits for a person’s yes.' },
   { name: 'work.request', version: 1, method: 'POST', path: '/work-requests', write: true, description: 'Ask the consenting person to review evidence or prepare a draft bill; never decides it.' },
   { name: 'support.report', version: 1, method: 'POST', path: '/support-reports', write: true, description: 'Tell support that something is wrong, missing or unclear. Opens a support ticket the person can see; changes nothing in the books.' },
   { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence, work requests and proposal links.' },
@@ -76,7 +77,7 @@ export function withNeededOperations(operations: readonly PartnerOperation[]): P
  */
 export const offeredOperations = (registered: readonly PartnerOperation[] | undefined): PartnerOperation[] =>
   registered?.length ? withNeededOperations([...registered, 'support.report']) : [...PARTNER_OPERATION_NAMES];
-export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'drafts.record', 'work.request', 'support.report', 'files.upload', 'bank.import'];
+export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'drafts.record', 'setup.prepare', 'work.request', 'support.report', 'files.upload', 'bank.import'];
 /**
  * How a new ability reaches an app that is connected already (owner, 25 Dec 2026). `safe` changes nothing in the books and
  * shows nothing new of them: it is added by itself where the owner chose so. Everything else `asks`: it stays off, the owner
@@ -85,7 +86,7 @@ export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.
 export const PARTNER_OPERATION_RISK: Readonly<Record<PartnerOperation, 'safe' | 'asks'>> = {
   'capabilities.read': 'safe', 'status.read': 'safe', 'support.report': 'safe',
   'reports.read': 'asks', 'books.read': 'asks', 'evidence.submit': 'asks', 'bills.propose': 'asks',
-  'drafts.prepare': 'asks', 'drafts.record': 'asks', 'work.request': 'asks',
+  'drafts.prepare': 'asks', 'drafts.record': 'asks', 'setup.prepare': 'asks', 'work.request': 'asks',
   'files.upload': 'asks', 'bank.import': 'asks',
 };
 /** The list every connection was made with before connections remembered what their owner had seen. */
@@ -122,6 +123,7 @@ export const PARTNER_MCP_TOOL_NAMES = [
   'ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report',
   'ledgerflow_explain_figure', 'ledgerflow_compare_periods', 'ledgerflow_trace_document', 'ledgerflow_check_the_books', 'ledgerflow_cash_forecast', 'ledgerflow_bank_line_suggestions',
   'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_record', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_report_problem', 'ledgerflow_list_status', 'ledgerflow_get_status', 'ledgerflow_save_progress',
+  'ledgerflow_setup_read', 'ledgerflow_setup_prepare',
   'ledgerflow_file_upload_place', 'ledgerflow_import_bank_statement',
 ] as const;
 
@@ -541,6 +543,8 @@ export interface PartnerCapabilities {
   unfinished?: PartnerRun[];
   /** with `books.read`: the shape of these books */
   books?: PartnerBooksShape;
+  /** with `setup.prepare`: what is set up, what is missing, and the one setup instruction text */
+  setup?: Record<string, unknown>;
 }
 
 export interface PartnerErrorBody {

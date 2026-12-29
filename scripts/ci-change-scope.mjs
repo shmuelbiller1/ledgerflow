@@ -68,7 +68,7 @@ export function addedLegacySourceFiles(changes) {
  * A fourth output, `tier`, is how much of that a pull request runs now (owner, 9 Dec). A draft pull
  * request runs the `draft` tier: validate, the changed-area unit tests (scripts/ci-affected-tests.mjs:
  * import-reached tests, whole-code guards and tests that name a changed file), the build and the
- * browser specs it changed. The run on yen books, the full four-shard unit suite with its
+ * browser specs it changed. The run on yen books, the full five-shard unit suite with its
  * coverage gate, and the five browser shards wait until the pull request is marked ready for review,
  * when the `full` tier runs everything. GitHub cannot merge a draft, so every merge still passes the
  * full tier; pushes to main and runs by hand are always `full`.
@@ -185,8 +185,8 @@ export function planJobs(scope) {
     { jobs: ['validate'], runs: longRuns,
       because: 'lockfile, TypeScript, ESLint, production env, database rules, npm audit, scripts tests' },
     { jobs: ['unit', 'unit_gate'], runs: longRuns,
-      because: scope.tier === 'draft' ? 'a draft pull request: the changed-area unit tests (1, 2 or 4 shards); the whole suite and coverage gate run when it is ready'
-        : 'the whole unit suite in four shards with the merged coverage gate' },
+      because: scope.tier === 'draft' ? 'a draft pull request: the changed-area unit tests (1, 2 or 5 shards); the whole suite and coverage gate run when it is ready'
+        : 'the whole unit suite in five shards with the merged coverage gate' },
     { jobs: ['currencies'], runs: longRuns && scope.tier === 'full',
       because: scope.tier === 'draft' ? 'a draft pull request: they run once it is marked ready for review'
         : 'the unit tests a change reaches, on yen books (the whole suite on yen and KWD books: books-and-time-zones.yml)' },

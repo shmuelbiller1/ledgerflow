@@ -290,10 +290,10 @@ export function selectDraftUnitTests(ts, changes, files, readText, hasDatabase =
 }
 
 export function draftOutputLines(result) {
-  const shards = result.selection === 'all' ? '[1,2,3,4]'
+  const shards = result.selection === 'all' ? '[1,2,3,4,5]'
     : result.selection !== 'some' ? '[1]'
       : result.tests.length <= ONE_SHARD_MAX ? '[1]'
-        : result.tests.length <= ONE_SHARD_MAX * 2 ? '[1,2]' : '[1,2,3,4]';
+        : result.tests.length <= ONE_SHARD_MAX * 2 ? '[1,2]' : '[1,2,3,4,5]';
   return [
     `draft_unit_selection=${result.selection}`,
     `draft_unit_files=${result.selection === 'some' ? result.tests.join(' ') : ''}`,
