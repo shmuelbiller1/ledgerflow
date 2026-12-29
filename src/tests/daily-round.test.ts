@@ -13,6 +13,7 @@ import type { AnyCommandDefinition } from '../server/commands/types';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 import { startAssistantFixture } from './helpers/assistantTurnHarness';
+import { prepareWorkspaceBills } from '../server/services/scheduledBillPreparation';
 
 const runSwitch = (db: MemoryDb, input: unknown, user: { uid: string } = owner) => runRegisteredCommand(
   fakeRequest(user as typeof owner, input),
@@ -120,6 +121,47 @@ test('a stopped round resumes where it stopped and never repeats a finished step
   assert.equal(state.last?.roundId, 'connected-ai:2026-12-29:resume');
 });
 
+test('a resumed paused round clears its paused marker before running a step', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, {
+    timezone: 'UTC', lockedUntilDate: '9999-12-31', currency: 'USD',
+    scheduledWorkflows: {
+      dailyRoundState: {
+        current: {
+          roundId: 'connected-ai:2026-12-29:resume-lease', slot: '2026-12-29', trigger: 'connected-ai',
+          startedAt: '2026-12-29T08:00:00.000Z', since: '2026-12-28T09:00:00.000Z', actorUid: owner.uid,
+          pausedAt: '2026-12-29T08:01:00.000Z',
+          steps: { fetch: { at: '2026-12-29T08:00:10.000Z', ok: true, data: { sources: 0, fetched: 0, failures: [] } } },
+        },
+      },
+    },
+  });
+  let entered!: () => void;
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => { entered = resolve; });
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const original = db.readRows.bind(db);
+  let pausedOnce = false;
+  db.readRows = async (sql: string, params: unknown[]) => {
+    if (!pausedOnce && sql.includes('from "documents"')) { pausedOnce = true; entered(); await held; }
+    return original(sql, params);
+  };
+  const running = runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T09:00:00Z'),
+  });
+  await waiting;
+  const during = dailyRoundState(workspace(db)).current;
+  assert.equal(during?.pausedAt, undefined, 'the reclaimed round no longer carries pausedAt');
+  assert.ok(during?.leaseUntil, 'the reclaimed round has a fresh lease');
+  const second = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T09:00:01Z'),
+  });
+  assert.equal(second.status, 'skipped');
+  if (second.status === 'skipped') assert.equal(second.reason, 'busy', 'the fresh lease keeps a second caller out');
+  release();
+  assert.equal((await running).status, 'completed');
+});
+
 test('one failing connected source is named and does not stop the rest of the round', async () => {
   const db = new MemoryDb();
   seedWorkspace(db, workspaceId, { timezone: 'UTC', lockedUntilDate: '9999-12-31', currency: 'USD' });
@@ -172,6 +214,91 @@ test('the scheduled timer runs each owner slot once, ends with one notice, and k
   assert.equal(state.last?.roundId, 'schedule:2026-12-29');
   assert.equal(state.last?.trigger, 'schedule');
   assert.equal((state as { scheduledSlot?: string }).scheduledSlot, '2026-12-29');
+});
+
+test('a pending bank line with no open document and no approved rule appears as an unmatched preparation question', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { timezone: 'UTC', currency: 'USD', lockedUntilDate: '9999-12-31' });
+  db.seed(`bankLines/${workspaceId}-unmatched`, {
+    id: `${workspaceId}-unmatched`, workspaceId, date: '2026-12-28', description: 'CARD UNKNOWN SHOP',
+    status: 'pending', amountCents: -1234, currency: 'USD', accountId: `${workspaceId}-cash`,
+  });
+  const outcome = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T09:00:00Z'),
+  });
+  assert.equal(outcome.status, 'completed');
+  if (outcome.status !== 'completed') return;
+  assert.equal(outcome.summary.questions.some(question => question.id === `bank:${workspaceId}-unmatched`), true);
+  assert.match(outcome.summary.questions.find(question => question.id === `bank:${workspaceId}-unmatched`)?.question ?? '', /CARD UNKNOWN SHOP/);
+  assert.match(outcome.summary.message, /Checked 1 waiting bank line: 0 clear, 1 need an answer/);
+});
+
+test('an assistant round with a company scope sees only that company\'s bank lines', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, {
+    timezone: 'UTC', currency: 'USD', lockedUntilDate: '9999-12-31',
+    dimensions: [{ id: 'world', name: 'Company', isWorld: true }], assistantWorldScope: 'north',
+  });
+  for (const [name, world, cents] of [['north', 'north', -1000], ['south', 'south', -2000]] as const) {
+    db.seed(`bankLines/${workspaceId}-${name}`, {
+      id: `${workspaceId}-${name}`, workspaceId, date: '2026-12-28', description: `${name.toUpperCase()} CO PAYMENT`,
+      status: 'pending', amountCents: cents, currency: 'USD', accountId: `${workspaceId}-cash`,
+      suggestion: { dimensions: { world }, tags: [], ruleIds: [] },
+    });
+  }
+  const outcome = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T09:00:00Z'),
+  });
+  assert.equal(outcome.status, 'completed');
+  if (outcome.status !== 'completed') return;
+  const text = JSON.stringify(outcome.summary);
+  assert.match(text, /NORTH CO PAYMENT/);
+  assert.doesNotMatch(text, /SOUTH CO PAYMENT/);
+  assert.equal(outcome.summary.steps.match?.data.waiting, 1);
+  assert.equal(outcome.summary.steps.match?.data.ask, 1);
+});
+
+test('more than fifty eligible files stop at fifty, report more, and do not advance the round watermark', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { timezone: 'UTC', currency: 'USD', lockedUntilDate: '9999-12-31' });
+  const bytes = Buffer.from('%PDF-1.4\nfile\n%%EOF\n').toString('base64');
+  for (let i = 0; i < 51; i++) {
+    const id = `${workspaceId}-file-${String(i).padStart(3, '0')}`;
+    db.seed(`documents/${id}`, {
+      id, workspaceId, uid: owner.uid, name: `${id}.pdf`, fileUrl: `data:application/pdf;base64,${bytes}`, mimeType: 'application/pdf', sizeBytes: 9,
+      tags: ['General'], source: 'vault', createdAt: '2026-12-29T08:00:00.000Z', updatedAt: '2026-12-29T08:00:00.000Z',
+      metadata: { ocrText: `Vendor: Daily Co\nInvoice #${i}\nDate: 2026-12-21\nTotal: $12.00` },
+    });
+  }
+  const pool = { query: async () => ({ rows: [], rowCount: 0 }) };
+  Object.assign(db, { pool });
+  const prepared = await prepareWorkspaceBills(db as never, {
+    workspaceId, byUid: owner.uid, since: '2026-12-28T09:00:00.000Z', now: new Date('2026-12-29T09:00:00Z'),
+  });
+  delete (db as unknown as { pool?: unknown }).pool;
+  assert.equal(prepared.files, 50);
+  assert.equal(prepared.more, true, 'a 51st eligible file is left for the next round');
+
+  const ws = workspace(db);
+  db.seed(`workspaces/${workspaceId}`, {
+    ...ws,
+    scheduledWorkflows: {
+      ...(ws.scheduledWorkflows as Record<string, unknown>),
+      dailyRoundState: {
+        lastCompletedAt: '2026-12-28T09:00:00.000Z',
+        current: {
+          roundId: 'connected-ai:2026-12-29:files', slot: '2026-12-29', trigger: 'connected-ai',
+          startedAt: '2026-12-29T09:00:00.000Z', since: '2026-12-28T09:00:00.000Z', actorUid: owner.uid,
+          steps: { readFiles: { at: '2026-12-29T09:00:01.000Z', ok: true, data: { files: 50, started: 1, prepared: 0, questions: [], more: true, failures: [] } } },
+        },
+      },
+    },
+  });
+  const outcome = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T09:00:00Z'),
+  });
+  assert.equal(outcome.status, 'completed');
+  assert.equal(dailyRoundState(workspace(db)).lastCompletedAt, '2026-12-28T09:00:00.000Z', 'the watermark did not pass the unread file');
 });
 
 test('when there is something to say, the round ends with one notice and questions have proposed answers', async () => {

@@ -414,7 +414,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
         roundId: outcome.summary.roundId, since: outcome.summary.since, message: outcome.summary.message,
         questions: outcome.summary.questions, failures: outcome.summary.failures, steps: outcome.summary.steps,
       };
-    });
+    }, { requires: ['books.read'] });
     res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 

@@ -3351,6 +3351,7 @@
   "bookTools.bank.undone": "La línea se registró sola antes y se deshizo",
   "bookTools.bank.notApproved": "La factura de proveedor espera una aprobación que nadie ha dado",
   "bookTools.bank.tooMany": "Algunas filas no se leyeron; no se puede decir que nada más encaje",
+  "bookTools.bank.unmatched": "El movimiento no encaja con ninguna factura abierta y ninguna regla aprobada lo cubre",
   "partnerBankImport.useFileNumber": "Usa un número de archivo de files.upload",
   "partnerBankImport.roleCannotImport": "El rol de esta persona no puede importar líneas bancarias para esta autorización",
   "partnerBankImport.cellError": "La hoja de cálculo tiene un error de celda: {error}",

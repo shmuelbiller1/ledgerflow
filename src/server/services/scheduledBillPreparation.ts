@@ -45,7 +45,7 @@ export async function startScheduledBillPreparation(db: Firestore, now = new Dat
 export async function prepareWorkspaceBills(
   db: Firestore,
   input: { workspaceId: string; byUid: string; since: string; now: Date },
-): Promise<{ started: number; files: number; runId?: string }> {
+): Promise<{ started: number; files: number; runId?: string; more?: boolean }> {
   const { workspaceId, byUid, since, now } = input;
   const files = await db.readRows<{ id: string }>(
     `select d.id from ${db.tableSource('documents')} d
@@ -57,14 +57,15 @@ export async function prepareWorkspaceBills(
         and not exists (select 1 from ${db.tableSource('agentRuns')} r where r.workspace_id = $1 and r.data->'documentIds' ? d.id)
       order by d.data->>'createdAt', d.id limit $5`, [workspaceId, since, addDays(now.toISOString(), -RUN_KEPT_DAYS), now.toISOString(), MAX_LOOKED_AT]);
   const documentIds: string[] = [];
+  let more = false;
   for (const { id } of files) {
-    if (documentIds.length === MAX_FILES) break;
+    if (documentIds.length === MAX_FILES) { more = true; break; }
     if (await usable(db, workspaceId, id)) documentIds.push(id);
   }
-  if (documentIds.length === 0) return { started: 0, files: 0 };
+  if (documentIds.length === 0) return { started: 0, files: 0, more };
   const key = crypto.createHash('sha256').update(documentIds.join('\n')).digest('hex').slice(0, 32);
   const { run, created } = await startEvidenceIntakeRun(db, { workspaceId, actorUser: { uid: byUid } as RequestUser, documentIds, idempotencyKey: `${NIGHT_KEY}${key}`, now });
-  return created ? { started: 1, files: documentIds.length, runId: run.id } : { started: 0, files: 0, runId: run.id };
+  return created ? { started: 1, files: documentIds.length, runId: run.id, more } : { started: 0, files: 0, runId: run.id, more };
 }
 
 /** The check a run makes of all its files before it starts, for one file: a run with an unusable file never starts. */

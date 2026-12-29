@@ -29,6 +29,7 @@ import { monthEndChecklist, leftToDo } from '../../../server/services/monthEndCh
 import { listIntegrationConnections } from '../../../server/integrations/connectionVault';
 import { runIntegrationConnectionSync } from '../../../server/integrations/syncEngine';
 import { notify } from '../../../server/services/notificationService';
+import { configuredAssistantWorldScope } from '../../../server/services/agentOperations';
 
 const WRITERS = ['owner', 'accountant', 'bookkeeper'];
 const LEASE_MS = 5 * 60 * 1000;
@@ -114,6 +115,8 @@ export async function runRoundForWorkspace(
 
   let current = claimed.current;
   const timezone = booksTimezone(loaded as { timezone?: unknown });
+  // An assistant round follows the same company limit as every other assistant read.
+  const worldScope = trigger === 'connected-ai' || trigger === 'flo' ? configuredAssistantWorldScope(loaded) : undefined;
   for (const step of DAILY_ROUND_STEPS) {
     if (current.steps[step]) continue;
     const latest = await readWorkspace(db, workspaceId);
@@ -125,7 +128,7 @@ export async function runRoundForWorkspace(
     let result: DailyRoundStepResult;
     try {
       const data = await executeStep(db, workspaceId, latest, step, {
-        trigger, actorUid: current.actorUid, since: current.since, now, timezone,
+        trigger, actorUid: current.actorUid, since: current.since, now, timezone, worldScope,
       });
       result = { at: nowIso, ok: data.failures.length === 0, data: { ...data.data, failures: data.failures } };
     } catch (error) {
@@ -140,11 +143,14 @@ export async function runRoundForWorkspace(
     const state = storedState(workspace);
     if (state.current?.roundId !== current.roundId) return null;
     const summary = composeSummary(current, workspace, now);
+    // Keep the old watermark when files were left unread or the file step failed; the next round picks them up.
+    const readFiles = current.steps.readFiles;
+    const watermarkReady = readFiles?.ok === true && readFiles.data.more !== true;
     return {
       ...state,
       current: undefined,
       last: summary,
-      lastCompletedAt: summary.completedAt,
+      ...(watermarkReady ? { lastCompletedAt: summary.completedAt } : {}),
       ...(current.trigger === 'schedule' ? { scheduledSlot: current.slot } : {}),
     } as DailyRoundState;
   });
@@ -195,7 +201,8 @@ async function claimRound(
     if (openCurrent && !allStepsDone(openCurrent)) {
       const running = openCurrent.leaseUntil && !openCurrent.pausedAt && Date.parse(openCurrent.leaseUntil) > now.getTime();
       if (running) return { kind: 'skipped', reason: 'busy', message: 'This round is already running.' };
-      const current: DailyRoundCurrent = { ...openCurrent, leaseUntil: new Date(now.getTime() + LEASE_MS).toISOString() };
+      const { pausedAt: _paused, ...rest } = openCurrent;
+      const current: DailyRoundCurrent = { ...rest, leaseUntil: new Date(now.getTime() + LEASE_MS).toISOString() };
       const next = { ...state, current };
       tx.update(ref, { scheduledWorkflows: withState(workspace, next) });
       return { kind: 'ready', current, resumed: true };
@@ -275,7 +282,7 @@ async function persistStep(
 }
 
 interface StepContext {
-  trigger: DailyRoundTrigger; actorUid: string; since: string; now: Date; timezone: string;
+  trigger: DailyRoundTrigger; actorUid: string; since: string; now: Date; timezone: string; worldScope?: string;
 }
 
 interface StepData { data: Record<string, unknown>; failures: string[] }
@@ -290,9 +297,9 @@ async function executeStep(
   switch (step) {
     case 'fetch': return fetchStep(db, workspaceId, ctx);
     case 'readFiles': return readFilesStep(db, workspaceId, ctx);
-    case 'match': return matchStep(db, workspaceId, workspace);
-    case 'record': return recordStep(db, workspaceId, workspace);
-    case 'prepare': return prepareStep(db, workspaceId, workspace);
+    case 'match': return matchStep(db, workspaceId, workspace, ctx.worldScope);
+    case 'record': return recordStep(db, workspaceId, workspace, ctx.worldScope);
+    case 'prepare': return prepareStep(db, workspaceId, workspace, ctx.worldScope);
     case 'monthEnd': return monthEndStep(db, workspaceId, workspace, ctx);
   }
 }
@@ -361,21 +368,21 @@ async function readFilesStep(db: Firestore, workspaceId: string, ctx: StepContex
       failures.push(`Prepared files could not be checked: ${messageOf(error)}`);
     }
   }
-  return { data: { files: result.files, started: result.started, prepared, questions }, failures };
+  return { data: { files: result.files, started: result.started, prepared, questions, more: result.more === true }, failures };
 }
 
-async function matchStep(db: Firestore, workspaceId: string, workspace: WorkspaceData): Promise<StepData> {
-  const { matches, ruled, waiting, incomplete } = await findBankLineMatches(db, workspaceId, workspace as never);
+async function matchStep(db: Firestore, workspaceId: string, workspace: WorkspaceData, worldScope?: string): Promise<StepData> {
+  const { matches, ruled, unmatched, waiting, incomplete } = await findBankLineMatches(db, workspaceId, workspace as never, worldScope ? { worldScope } : {});
   const clear = matches.filter(match => match.verdict === 'clear').length;
-  const ask = matches.length - clear;
+  const ask = matches.length - clear + unmatched.length;
   return {
     data: { waiting, clear, ask, ruledAsk: ruled.filter(found => found.verdict !== 'clear').length, incomplete: Boolean(incomplete) },
     failures: incomplete ? ['Some bank lines could not be read, so no clear answer was made about them.'] : [],
   };
 }
 
-async function recordStep(db: Firestore, workspaceId: string, workspace: WorkspaceData): Promise<StepData> {
-  const run = await recordClearMatchesForWorkspace(db, workspaceId, workspace as never, { notify: false });
+async function recordStep(db: Firestore, workspaceId: string, workspace: WorkspaceData, worldScope?: string): Promise<StepData> {
+  const run = await recordClearMatchesForWorkspace(db, workspaceId, workspace as never, { notify: false, ...(worldScope ? { worldScope } : {}) });
   const failures = run.errors > 0 ? ['Some clear bank matches could not be recorded and will wait for another round.'] : [];
   return { data: { recorded: run.recorded, asked: run.asked, refused: run.refused, allowed: run.workspaces > 0 }, failures };
 }
@@ -419,13 +426,13 @@ function bankQuestions(matches: BankLineMatch[], ruled: RuledBankLine[]): DailyR
   return questions;
 }
 
-async function prepareStep(db: Firestore, workspaceId: string, workspace: WorkspaceData): Promise<StepData> {
+async function prepareStep(db: Firestore, workspaceId: string, workspace: WorkspaceData, worldScope?: string): Promise<StepData> {
   const failures: string[] = [];
   let matches: BankLineMatch[] = [];
   let ruled: RuledBankLine[] = [];
   try {
-    const found = await findBankLineMatches(db, workspaceId, workspace as never);
-    matches = found.matches;
+    const found = await findBankLineMatches(db, workspaceId, workspace as never, worldScope ? { worldScope } : {});
+    matches = [...found.matches, ...found.unmatched];
     ruled = found.ruled;
   } catch (error) {
     failures.push(`The rest of the work could not be prepared: ${messageOf(error)}`);

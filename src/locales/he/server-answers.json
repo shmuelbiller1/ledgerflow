@@ -3351,6 +3351,7 @@
   "bookTools.bank.undone": "השורה נרשמה לבדה קודם ובוטלה",
   "bookTools.bank.notApproved": "החשבון ממתין לאישור שאיש לא נתן",
   "bookTools.bank.tooMany": "חלק מהשורות לא נקראו; אין לומר שום דבר אחר אינו מתאים",
+  "bookTools.bank.unmatched": "השורה לא מתאימה לחשבונית או לחשבון פתוח ואף כלל מאושר לא מכסה אותה",
   "partnerBankImport.useFileNumber": "יש להשתמש במספר קובץ מ-files.upload",
   "partnerBankImport.roleCannotImport": "התפקיד של האדם הזה אינו מאפשר לייבא שורות בנק עבור ההרשאה הזו",
   "partnerBankImport.cellError": "בגיליון יש שגיאת תא: {error}",

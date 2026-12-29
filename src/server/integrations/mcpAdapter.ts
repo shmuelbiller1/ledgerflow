@@ -368,7 +368,7 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
           message: outcome.summary.message, questions: outcome.summary.questions,
           failures: outcome.summary.failures, steps: outcome.summary.steps,
         };
-      }, { now }), correlationId };
+      }, { now, requires: ['books.read'] }), correlationId };
     case 'ledgerflow_record': {
       const draftId = typeof args.draftId === 'string' ? args.draftId : '';
       const payload = { revision: typeof args.revision === 'string' ? args.revision : '' };
