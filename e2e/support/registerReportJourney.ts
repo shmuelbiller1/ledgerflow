@@ -100,7 +100,7 @@ export async function checkReceiptRegister(page: Page, width: number, theme: 'li
   await setLedgerField(page, 'payments', registerLedger.payments.map((p, i) => i ? p : { ...p, amountCents: 1251 }));
   await expect(table.getByRole('rowheader')).toHaveText([cardLabel, cashLabel]);
   await expect(financial).toBeDisabled();
-  expect((await downloadAt(page, displayed)).rows).toEqual([visible, [cardLabel, '$88.00', '5', '$10.00 / $78.00'], [cashLabel, '$0.00', '0', '$6.00 / -$6.00']]);
+  expect((await downloadAt(page, displayed)).rows).toEqual([visible, [cardLabel, '$88.00', '5', '$10.00 / $78.00'], [cashLabel, '$0.00', '0', he ? '$6.00 / -$6.00\u200E' : '$6.00 / -$6.00']]);
   await setLedgerField(page, 'truncatedCollections', {}); await setLedgerField(page, 'payments', []);
   await expect(page.getByRole('table')).toHaveCount(0); await expect(page.getByRole('button')).toHaveCount(1);
   await pressAt(page, page.getByRole('button', { name: he ? 'פתיחת מכירות' : 'Open Sales' }));
