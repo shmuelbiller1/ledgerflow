@@ -150,7 +150,8 @@
     "20261228060000_search_trigram_indexes.sql",
     "20261228070000_connect_ai_events.sql",
     "20261228080000_flo_old_chats.sql",
-    "20261229000000_setup_plan_saves_and_label_details.sql"
+    "20261229000000_setup_plan_saves_and_label_details.sql",
+    "20261229010000_workspace_invoice_settings.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -302,6 +303,7 @@
     "20261228060000_search_trigram_indexes.sql": "c9f4ccbea6b6f4694cf52ff721a33acab19354a2b0d00d5ccf030670ac9a174e",
     "20261228070000_connect_ai_events.sql": "ec520dd2ae608cca1e0aa3002d556778c91ff97b6814fa5ab2279dd4ee34e026",
     "20261228080000_flo_old_chats.sql": "58fbcd8778ed1d037b455c7eda792517dedb0a45cfdf12245df0cc7c384ce60a",
-    "20261229000000_setup_plan_saves_and_label_details.sql": "ba30a6a70bd0ef3b25193ddf064d2bc44afa67970a2e0e444e1272605806efbf"
+    "20261229000000_setup_plan_saves_and_label_details.sql": "ba30a6a70bd0ef3b25193ddf064d2bc44afa67970a2e0e444e1272605806efbf",
+    "20261229010000_workspace_invoice_settings.sql": "e39b2c3c1cf962ba1176247d92366c2f895c1aa9260ffde2cec6fddbfbefadfc"
   }
 }

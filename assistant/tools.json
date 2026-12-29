@@ -15649,28 +15649,6 @@
               "maximum": 365
             }
           },
-          "invoicePrefix": {
-            "type": "string",
-            "maxLength": 20
-          },
-          "defaultNotes": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "invoiceSettings": {
-            "type": "object",
-            "properties": {
-              "invoicePrefix": {
-                "type": "string",
-                "maxLength": 20
-              },
-              "defaultNotes": {
-                "type": "string",
-                "maxLength": 500
-              }
-            },
-            "additionalProperties": false
-          },
           "customFields": {
             "maxItems": 200,
             "type": "array",
