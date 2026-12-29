@@ -13,6 +13,7 @@ import { DEFAULT_WORKSPACE_DIMENSIONS } from "../../../lib/dimensionUtils";
 import { entityProfilesRevision, type EntityProfile, type EntityProfiles } from "../../../lib/entityProfiles";
 import { applyLabelRepairs, type LabelRepair } from "./setupLabelRepairs";
 import type { DimensionDefinition, DimensionNode } from "../../../types";
+import { getLocalDateISO } from "../../../lib/calendarDate";
 const SAVE_COLLECTION = "setupPlanSaves";
 const LOCK_MS = 120_000;
 export interface SetupSaveResult {
@@ -464,7 +465,7 @@ export async function saveSetupPlan(
       const fresh = await freshState(db, input.workspaceId);
       accountId = accountMap(effectivePlan, fresh.accounts);
       const { axes: savedAxes, nodes: savedNodes } = fresh.labels;
-      const dimensions = axesWithPlan(savedAxes, plan, accountId, fresh.entries, new Date().toISOString().slice(0, 10));
+      const dimensions = axesWithPlan(savedAxes, plan, accountId, fresh.entries, getLocalDateISO(new Date(), workspace.timezone ?? undefined));
       if (plan.labels.length && JSON.stringify(dimensions) !== JSON.stringify(savedAxes)) {
         await callCommand(db, input.actor.uid, input.workspaceId, "workspace.dimensionaxes", { dimensions, opened: savedAxes }, `setup-axes-${hash}`);
       }
