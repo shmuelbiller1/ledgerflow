@@ -47,6 +47,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'notifications',
   'emailEvents',
   'workspaceEmailAddresses', // K-35: the business's receiving address row goes with the workspace
+  'workspaceEmailAliases', // K-35: retired/live address names reserved to their workspace — purged with it
   'emailConversations', // K-35: inbox threads (server-only), go with the workspace
   'emailMessages', // K-35: received/sent mail (server-only, holds sender addresses) — purged, never kept
   'numberingSeries',

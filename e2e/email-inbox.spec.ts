@@ -55,7 +55,7 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
           address: 'billing42@inbox.example.test', localPart: 'billing42', enabled: true,
         };
       }
-      if (url.includes('/email-inbox/conversations/conv-1/links')) return { status: 'success', conversation };
+      if (url.includes('/conversations/conv-1/links')) return { status: 'success', conversation };
       if (url.includes('/email-inbox/conversations/conv-1') && method === 'GET') {
         return { status: 'success', conversation, messages: [message] };
       }
@@ -113,8 +113,10 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
   // Saving unrelated metadata refreshes the thread behind the scenes; the reply being written
   // must still be there afterwards, untouched.
   await page.getByPlaceholder('Write your reply…').fill('Draft in progress');
+  const detailGets = () => (options.requests ?? []).filter(req => req.url.includes('/email-inbox/conversations/conv-1') && req.method === 'GET').length;
+  const getsBefore = detailGets();
   await page.getByRole('button', { name: 'Save links' }).click();
-  await expect(page.getByText(/Links saved/)).toBeVisible();
+  await expect.poll(() => detailGets()).toBeGreaterThan(getsBefore);
   await expect(page.getByPlaceholder('Write your reply…')).toHaveValue('Draft in progress');
 
   // A mistyped amount is refused in place: no bill is created behind the error.
