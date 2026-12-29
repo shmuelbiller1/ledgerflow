@@ -559,13 +559,13 @@ test('SF-49 review 6: 100,000 nested brackets in /EF are refused with the normal
   );
 });
 
-test('SF-62: 100,000 nested dictionaries are refused with the normal time message, not a stack overflow', () => {
+test('SF-62: 100,000 nested dictionaries are refused with the plain depth message, not a stack overflow', () => {
   const deep = '<< /A '.repeat(100_000) + '1' + ' >>'.repeat(100_000);
   const pdf = Buffer.from(`%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R /X ${deep} >> endobj\n`
     + `2 0 obj << /Type /Pages /Kids [] /Count 0 >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`, 'latin1');
   assert.throws(
     () => assertStorableFile(dataUrl(pdf), 'application/pdf', 'deep-dictionaries.pdf'),
-    (err: unknown) => err instanceof StoredFileRefused && /takes too long to check/.test(err.message)
+    (err: unknown) => err instanceof StoredFileRefused && /too many nested dictionaries/.test(err.message)
       && !/call stack/i.test(err.message),
   );
 });

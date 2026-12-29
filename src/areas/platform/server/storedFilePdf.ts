@@ -37,6 +37,7 @@ const PDF_OBJSTM_UNREADABLE_MESSAGE = 'This PDF has an object stream that cannot
 const PDF_ATTACHED_MESSAGE = 'This PDF carries files inside it, so it was refused. A PDF from an e-invoice with only its XML inside is allowed; send other attachments as separate files.';
 const PDF_SCRIPT_MESSAGE = 'This PDF runs a script, starts a program or sends data, so it was refused. Save it as a plain exported PDF instead.';
 const PDF_TOO_SLOW_MESSAGE = 'This PDF takes too long to check, so it was refused. Export it again as a plain PDF and re-attach it.';
+const PDF_TOO_DEEP_MESSAGE = 'This PDF has too many nested dictionaries to check, so it was refused. Export it again as a plain PDF and re-attach it.';
 
 /** The warning kept with a locked PDF (`/Encrypt` in the trailer or cross-reference stream). */
 export const PDF_LOCKED_MESSAGE = 'This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.';
@@ -185,7 +186,7 @@ const PDF_DICTIONARY_DEPTH_LIMIT = 64;
 
 /** Reads keys and values of one PDF dictionary (and nested dictionaries) with decoded names. */
 function parsePdfDictionary(text: string, start: number, end: number, info: PdfStreamInfo, depth = 0): number {
-  if (depth > PDF_DICTIONARY_DEPTH_LIMIT) throw new StoredFileRefused(PDF_TOO_SLOW_MESSAGE, 'pdf-limit');
+  if (depth > PDF_DICTIONARY_DEPTH_LIMIT) throw new StoredFileRefused(PDF_TOO_DEEP_MESSAGE, 'pdf-limit');
   let i = start;
   if (text.charCodeAt(i) !== 0x3c || text.charCodeAt(i + 1) !== 0x3c) return i;
   i += 2;
