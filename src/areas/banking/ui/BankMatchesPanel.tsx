@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import type { BankLineMatch, OpenDocument } from '../domain/bankLineMatches';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import { recordMatchesOn } from '../../../lib/scheduledWork';
-import { useUIStore } from '../../../stores/useUIStore';
+import { openSettingsPage } from '../../../stores/useUIStore';
 import { guestSession } from '../../../lib/db/guestDatabase';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { commandErrorMessage, runCommand, writeWasAccepted } from '../../../lib/runCommand';
@@ -138,7 +138,7 @@ export function BankMatchesPanel({ onChoose, onShow }: { onChoose: (line: BankLi
           {(alone || (role === 'owner' && clear.length > 0)) && <p className="text-xs text-[var(--muted)]">
             {alone ? t('alone.on', { amount: money(alone.askAboveCents, alone.currency) }) : t('alone.offer')}
             {role === 'owner' && <> <button type="button" className="font-semibold text-[var(--brass-text)] underline"
-              onClick={() => { useUIStore.getState().setActiveSettingsTab('schedule'); useUIStore.getState().setActiveTab('settings'); }}>{t('alone.open')}</button></>}
+              onClick={() => { openSettingsPage('schedule'); }}>{t('alone.open')}</button></>}
           </p>}
         </div>
         {canRecord && clear.length > 1 && <button type="button" className="btn-primary" disabled={busy} aria-busy={busy && recording === 'all'} onClick={() => void record(clear)}>{busy && recording === 'all' ? t('recording') : t('recordAll', { count: clear.length })}</button>}

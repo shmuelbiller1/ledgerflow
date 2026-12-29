@@ -7,7 +7,6 @@ test('US address recognition explicitly updates only draft state and ZIP', async
     localStorage.setItem('ledgerflow-cookie-consent', 'accepted');
   });
   await page.goto('/#settings');
-  await expect(page.getByRole('button', { name: 'Tax profiles', exact: true })).toBeVisible();
   // Synthetic owner cache exercises the screen only, never authenticated persistence.
   await page.evaluate(async () => {
     const resource = performance.getEntriesByType('resource').map(entry => entry.name)
@@ -19,6 +18,10 @@ test('US address recognition explicitly updates only draft state and ZIP', async
         taxProfiles: { books: { name: 'ספרים Books', place: {country:'US',state:'NY',postalCode:'10001',city:'עיר City',county:'Review county',district:'Review district'} } } }],
     });
   });
+  const accounting = page.locator('details[data-testid="settings-group-accounting"]');
+  await accounting.locator(':scope > summary').click();
+  await expect(accounting).toHaveAttribute('open', '');
+  await expect(page.getByRole('button', { name: 'Tax profiles', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tax profiles', exact: true }).click();
   await page.getByRole('button', { name: 'Edit this profile', exact: true }).click();
   const summary=page.getByText('Read state and ZIP from a US address',{exact:true});

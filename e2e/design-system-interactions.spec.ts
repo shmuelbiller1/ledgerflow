@@ -1,5 +1,5 @@
 import { words } from './helpers/words';
-import { test, expect, type Locator } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { initGuest } from './helpers/phase9Matrix';
 
 /**
@@ -45,6 +45,13 @@ async function settled(locator: Locator): Promise<void> {
   await locator.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => undefined))));
 }
 
+async function openSettingsSection(page: Page, id: string): Promise<void> {
+  const workspace = page.locator('details[data-testid="settings-group-workspace"]');
+  await expect(workspace).toBeVisible({ timeout: 30_000 });
+  if ((await workspace.getAttribute('open')) === null) await workspace.locator(':scope > summary').click();
+  await workspace.locator(`[data-setting-id="${id}"]`).click();
+}
+
 test.describe.configure({ mode: 'parallel' });
 
 for (const viewport of VIEWPORTS) {
@@ -62,62 +69,87 @@ for (const viewport of VIEWPORTS) {
       }, theme);
       await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /\bdark\b/ : /\blight\b/);
       const sections = page.getByRole('navigation', { name: 'Settings sections' });
-      const appearance = sections.getByRole('button', { name: 'Appearance & Display' });
-      const team = sections.getByRole('button', { name: 'Team & Invites' });
+      const workspace = sections.locator('details[data-testid="settings-group-workspace"]');
+      await workspace.locator(':scope > summary').click();
+      await expect(workspace).toHaveAttribute('open', '');
+      const appearance = workspace.getByRole('button', { name: 'Appearance & Display', exact: true });
+      const team = workspace.getByRole('button', { name: 'Team & Invites', exact: true });
       await expect(appearance).toBeVisible({ timeout: 20_000 });
-      await appearance.click();
-      await expect(appearance).toHaveAttribute('aria-current', 'page');
-      await expect(appearance).toHaveClass(/option-state/);
-      await expect(team).not.toHaveAttribute('aria-current', 'page');
-      await settled(appearance);
+      await expect(team).toBeVisible();
 
-      const selected = await look(appearance);
-      const unselected = await look(team);
-      expect(selected.fontWeight).toBe('600');
-      expect(unselected.fontWeight).not.toBe('600');
-      expect(selected.backgroundColor).not.toBe(unselected.backgroundColor);
-      expect(selected.borderColor).not.toBe(unselected.borderColor);
-      expect(selected.borderWidth).toBe(unselected.borderWidth);
-      expect(selected.textDecoration).toBe('none');
-      expect(selected.boxShadow).toBe('none');
+      let unselected: ControlLook;
+      if (viewport.width < 1024) {
+        // On a phone the group list is the section picker; choosing a page replaces it with the
+        // single page and its Back control. Check the picker controls, then open Appearance.
+        for (const control of [appearance, team]) {
+          const box = (await control.boundingBox())!;
+          expect(box.height).toBeGreaterThanOrEqual(43.5);
+          const style = await look(control);
+          expect(style.textDecoration).toBe('none');
+          expect(style.boxShadow).toBe('none');
+        }
+        unselected = await look(team);
+        await appearance.click();
+        await expect(page).toHaveURL(/#settings\/appearance$/);
+        await expect(page.getByRole('heading', { name: 'Text Sizing & Font Scale', exact: true })).toBeVisible({ timeout: 30_000 });
+        await expect(page.locator('#settings-panel')).toBeFocused();
+        await expect(sections).toHaveCount(0);
+      } else {
+        // On a computer the side groups stand beside the open page; only the page's group is open.
+        await appearance.click();
+        await expect(appearance).toHaveAttribute('aria-current', 'page');
+        await expect(appearance).toHaveClass(/option-state/);
+        await expect(team).not.toHaveAttribute('aria-current', 'page');
+        await settled(appearance);
 
-      // Hovering the selected option keeps selection; hovering an option never looks selected.
-      await appearance.hover();
-      const selectedHover = await look(appearance);
-      expect(selectedHover.backgroundColor).toBe(selected.backgroundColor);
-      expect(selectedHover.borderColor).toBe(selected.borderColor);
-      await team.hover();
-      const unselectedHover = await look(team);
-      expect(unselectedHover.backgroundColor).not.toBe(selected.backgroundColor);
-      expect(unselectedHover.borderColor).not.toBe(selected.borderColor);
-      expect(unselectedHover.fontWeight).not.toBe('600');
+        const selected = await look(appearance);
+        unselected = await look(team);
+        expect(selected.fontWeight).toBe('600');
+        expect(unselected.fontWeight).not.toBe('600');
+        expect(selected.backgroundColor).not.toBe(unselected.backgroundColor);
+        expect(selected.borderColor).not.toBe(unselected.borderColor);
+        expect(selected.borderWidth).toBe(unselected.borderWidth);
+        expect(selected.textDecoration).toBe('none');
+        expect(selected.boxShadow).toBe('none');
 
-      // Keyboard focus is a separate ring from the selected fill.
-      await appearance.focus();
-      await page.keyboard.press('Shift+Tab');
-      await page.keyboard.press('Tab');
-      await expect(appearance).toBeFocused();
-      const focused = await appearance.evaluate(element => {
-        const style = getComputedStyle(element);
-        return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth, outlineColor: style.outlineColor };
-      });
-      expect(focused.outlineStyle).toBe('solid');
-      expect(focused.outlineWidth).toBe('2px');
-      const selectedFocused = await look(appearance);
-      expect(selectedFocused.backgroundColor).toBe(selected.backgroundColor);
-      expect(selectedFocused.borderColor).toBe(selected.borderColor);
-      expect(selectedFocused.fontWeight).toBe('600');
+        // Hovering the selected option keeps selection; hovering an option never looks selected.
+        await appearance.hover();
+        const selectedHover = await look(appearance);
+        expect(selectedHover.backgroundColor).toBe(selected.backgroundColor);
+        expect(selectedHover.borderColor).toBe(selected.borderColor);
+        await team.hover();
+        const unselectedHover = await look(team);
+        expect(unselectedHover.backgroundColor).not.toBe(selected.backgroundColor);
+        expect(unselectedHover.borderColor).not.toBe(selected.borderColor);
+        expect(unselectedHover.fontWeight).not.toBe('600');
 
-      // Switching selection follows aria-current and leaves the other option unselected.
-      await team.click();
-      await expect(team).toHaveAttribute('aria-current', 'page');
-      await expect(appearance).not.toHaveAttribute('aria-current', 'page');
-      await settled(team);
-      await settled(appearance);
-      await expect.poll(async () => (await look(team)).fontWeight).toBe('600');
-      expect((await look(appearance)).fontWeight).not.toBe('600');
-      await appearance.click();
-      await settled(appearance);
+        // Keyboard focus is a separate ring from the selected fill.
+        await appearance.focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        await expect(appearance).toBeFocused();
+        const focused = await appearance.evaluate(element => {
+          const style = getComputedStyle(element);
+          return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth, outlineColor: style.outlineColor };
+        });
+        expect(focused.outlineStyle).toBe('solid');
+        expect(focused.outlineWidth).toBe('2px');
+        const selectedFocused = await look(appearance);
+        expect(selectedFocused.backgroundColor).toBe(selected.backgroundColor);
+        expect(selectedFocused.borderColor).toBe(selected.borderColor);
+        expect(selectedFocused.fontWeight).toBe('600');
+
+        // Switching selection follows aria-current and leaves the other option unselected.
+        await team.click();
+        await expect(team).toHaveAttribute('aria-current', 'page');
+        await expect(appearance).not.toHaveAttribute('aria-current', 'page');
+        await settled(team);
+        await settled(appearance);
+        await expect.poll(async () => (await look(team)).fontWeight).toBe('600');
+        expect((await look(appearance)).fontWeight).not.toBe('600');
+        await appearance.click();
+        await settled(appearance);
+      }
 
       // Team & Invites is signed-in only in the guest sample, so it can show a staying error message.
       // Close it before the pin click, because the toast can cover that control on a phone.
@@ -176,7 +208,9 @@ test('selection keeps its contract in Hebrew RTL', async ({ page }) => {
     useUIStore.getState().setLanguage('he');
   });
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  const sections = page.getByRole('navigation', { name: 'אזורי הגדרות' }).or(page.locator('nav').filter({ has: page.locator('button[aria-current="page"]') }).first());
+  await openSettingsSection(page, 'appearance');
+  await expect(page).toHaveURL(/#settings\/appearance$/);
+  const sections = page.getByRole('navigation', { name: 'אזורי ההגדרות' });
   const current = sections.locator('button[aria-current="page"]').first();
   await expect(current).toBeVisible({ timeout: 15_000 });
   const selected = await look(current);
@@ -204,8 +238,7 @@ test('Text size presets scale the app without horizontal overflow at phone and d
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto('/#settings', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
-  const sections = page.getByRole('navigation', { name: 'Settings sections' });
-  await sections.getByRole('button', { name: 'Appearance & Display' }).click();
+  await openSettingsSection(page, 'appearance');
   const panel = page.locator('[data-settings-section="appearance"]');
   await expect(panel).toBeVisible({ timeout: 30_000 });
   const xlarge = panel.getByRole('button', { name: /Extra Large\s*130%/ });
@@ -230,7 +263,7 @@ test('Text size presets scale the app without horizontal overflow at phone and d
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 
   await page.goto('/#settings', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('navigation', { name: 'Settings sections' })).toBeVisible({ timeout: 30_000 });
+  await openSettingsSection(page, 'appearance');
   const presets = page.locator('[data-settings-section="appearance"]');
   await expect(presets).toBeVisible({ timeout: 30_000 });
   await presets.getByRole('button', { name: /Small\s*90%/ }).click();
@@ -246,7 +279,7 @@ test('High contrast preference applies stronger tokens and a 3px keyboard ring i
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto('/#settings', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Appearance & Display' }).click();
+  await openSettingsSection(page, 'appearance');
   await expect(page.locator('[data-settings-section="appearance"]')).toBeVisible({ timeout: 30_000 });
   const root = page.locator('html');
   const tokens = () => page.evaluate(() => {

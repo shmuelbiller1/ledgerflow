@@ -5,7 +5,7 @@ import React, { useEffect, useId, useState } from 'react';
 import ExpandableSection from '../ui/ExpandableSection';
 import { Check, Ellipsis, Paperclip, Settings, Sparkles } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useUIStore } from '../../stores/useUIStore';
+import { openSettingsPage, useUIStore } from '../../stores/useUIStore';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
 import { sendFloTurn } from '../../lib/floTurn';
 import { screenChat } from '../../lib/floScreenChat';
@@ -130,7 +130,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   const [chatsOpen, setChatsOpen] = useState(false);
   const [chatNotice, setChatNotice] = useState('');
   const noticeKey = `lf_flo_chats_notice_v1:${uid}:${workspaceId}`;
-  const openAiSettings = () => { useUIStore.getState().setActiveSettingsTab('rule'); navigate('settings'); };
+  const openAiSettings = () => { openSettingsPage('rule'); };
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   useEffect(() => useUIStore.subscribe((state, previous) => {
     if (state.activeTab !== previous.activeTab) setPageText(null);

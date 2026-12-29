@@ -305,7 +305,7 @@ export default function BillingSettings() {
 
                   <div>
                     <h3 className="text-base font-bold text-[var(--text)]">{p.name}</h3>
-                    <p className="text-xs text-[var(--muted)] dark:text-[var(--muted)] mt-1 min-h-[32px]">{p.desc}</p>
+                    <p className={`text-xs mt-1 min-h-[32px] ${isCurrent ? 'text-[var(--text)]' : 'text-[var(--muted)]'}`}>{p.desc}</p>
                     <div className="mt-4 mb-6">
                       <span className="text-3xl font-extrabold text-[var(--text)]">{p.price}</span>
                       <span className="text-xs text-[var(--muted)] dark:text-[var(--muted)] font-medium">{p.period}</span>
