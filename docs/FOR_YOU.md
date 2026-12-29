@@ -12,11 +12,15 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Search in Russian, Arabic and Japanese existing-row question added).
+Last updated: 2026-12-29 (Search in Russian, Arabic and Japanese existing-row question added; Cross-currency transfer question added; Settings by category visual baseline question added; search palette test date question added).
 
 ## 29 Dec — Search in Russian, Arabic and Japanese (#1620 SF-57)
 
 - [ ] **Existing records keep their old search text until their next save.** The new fold applies to every new or saved row. The migration does not rewrite all 19 tables because that would lock them; rows saved before it keep the old search text until they are saved again. Should a separate quiet-window update rewrite existing rows once? **Safe default used now:** no bulk rewrite; rows pick up the new fold when they are next saved. Tell me to schedule a one-time rewrite if live books contain non-Latin text.
+
+## 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573)
+
+- [ ] **Which exchange rate should a transfer between two currencies use, who pays the fee, and where does the exchange gain or loss go?** Today a transfer that touches two cash accounts in different currencies is refused, with a message in the person's language, and no entry is saved. No rate, fee, gain or loss is guessed. **Safe default used now:** refuse the transfer until you answer.
 
 ## 29 Dec — Settings by category: visual-regression baselines
 
@@ -41,6 +45,8 @@ Last updated: 2026-12-29 (Search in Russian, Arabic and Japanese existing-row qu
 - [ ] **ChatGPT and other assistants.** Claude Code and Claude on the web are the only assistants tested by hand (see E09 above). The new **Settings → Connect your AI** page, setup step and help article name Claude in the per-app steps and give a generic path for another assistant; the question still says Claude, ChatGPT or another assistant. Do you want us to add ChatGPT steps after a live check by hand, and update them whenever the app changes? **Safe default used now:** name only Claude in the written steps, mark Claude as checked by hand, and keep the other assistant generic until someone checks it on the day.
 
 ## 29 Dec — Company setup by an AI (SETUP-FILES-ROUND part 1): what only you can decide
+
+Database update `20261229000000_setup_plan_saves_and_label_details.sql` (#2063) applied and checked on the live database on 29 Dec: the new private table has its guard, no browser access, and label values may keep details.
 
 - [ ] **Invoice prefix and default invoice notes.** The setup plan can carry `invoiceSettings.invoicePrefix` and `defaultNotes`, but there is no server command that keeps those fields on the workspace yet, so the save says they were left out. Should setup save them in a new workspace invoice-settings store, or should they stay with the person on the invoice screen? **Safe default used now:** leave prefix and default notes out of the save and name them in "Still to set up"; the logo always stays with the person.
 - [ ] **Tax rates with a source.** A rate the plan carries with `foundIn` (where the person's file or words showed it) is saved as a tax rate after the person's yes; registrations without a number are kept as a note. Should a rate also require a separate tax-confirmation screen before it can be used on documents? **Safe default used now:** the plan review page shows the rate and its `foundIn`, and the owner's or accountant's yes is the confirmation.
