@@ -161,7 +161,8 @@ test('a failed sandbox list can be retried and guest sessions cannot make assist
   fireEvent.click(screen.getByRole('button', { name: 'Retry loading assistant' }));
   await screen.findByRole('button', { name: 'Start assistant' });
   act(() => useAuthStore.setState({ isGuest: true }));
-  assert.ok(screen.getByText(/Sign in and select a workspace/));
+  assert.ok(screen.getByTestId('flo-guest-example'));
+  assert.ok(screen.getByText('Example with the sample books'));
   assert.equal(screen.queryByRole('button', { name: 'Start assistant' }), null);
   assert.equal(sandboxCalls, 2);
 });
