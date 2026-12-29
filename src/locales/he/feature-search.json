@@ -168,5 +168,14 @@
   "record.bill": "חשבון ספק",
   "record.customer": "לקוח",
   "record.vendor": "ספק",
-  "bookmark.record": "סימנייה: {name}"
+  "bookmark.record": "סימנייה: {name}",
+  "topic.everyDay": "כל יום",
+  "topic.sales": "מכירות",
+  "topic.purchases": "רכש",
+  "topic.bank": "בנק",
+  "topic.bookkeeping": "הנהלת חשבונות",
+  "topic.monthEnd": "סוף חודש",
+  "topic.payrollLoans": "שכר והלוואות",
+  "topic.reports": "דוחות",
+  "topic.settingsHelp": "הגדרות ועזרה"
 }

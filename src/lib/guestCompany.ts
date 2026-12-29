@@ -7,6 +7,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import type { Workspace, DimensionNode } from '../types';
+import { guestCrmSampleRows } from '../areas/crm/public';
 
 let guestCompanySubscription: { session: object; release: () => void; references: number } | undefined;
 
@@ -45,6 +46,14 @@ export function loadGuestCompany(): void {
     }
     tables.workspaces = { [SAMPLE_WORKSPACE_ID]: { ...sample.workspace, name: 'Sample company' } };
     initializeGuestDatabase(tables);
+  }
+  if (guestReady() && guestRows('leads').length === 0 && guestRows('deals').length === 0) {
+    const id = guestRows('workspaces')[0]?.id || SAMPLE_WORKSPACE_ID;
+    const crm = guestCrmSampleRows(id);
+    writeGuestBatch([
+      ...crm.leads.map(record => ({ op: 'set' as const, table: 'leads', id: record.id, data: { ...record } as unknown as Record<string, unknown> })),
+      ...crm.deals.map(record => ({ op: 'set' as const, table: 'deals', id: record.id, data: { ...record } as unknown as Record<string, unknown> })),
+    ], guestSession()!);
   }
   publishGuestCompany();
 }
