@@ -47,8 +47,35 @@ function grantRecord(overrides: Partial<AgentGrantRecord> = {}): AgentGrantRecor
   };
 }
 
-function setup(grantOverrides: Partial<AgentGrantRecord> = {}) {
-  const db = new MemoryDb();
+class TrackingDocumentsDb extends MemoryDb {
+  queriedDocumentIds: string[] = [];
+  override collection(name: string): ReturnType<MemoryDb['collection']> {
+    const col = super.collection(name);
+    if (name !== 'documents') return col;
+    type QueryLike = { where: (...args: unknown[]) => unknown; get: () => Promise<{ docs: Array<{ id: string }> }> };
+    const trackQuery = (query: unknown): unknown => new Proxy(query as QueryLike, {
+      get: (target, prop) => {
+        if (prop === 'where') return (...args: unknown[]) => trackQuery(target.where(...args));
+        if (prop === 'get') return async () => {
+          const result = await target.get();
+          for (const doc of result.docs) this.queriedDocumentIds.push(doc.id);
+          return result;
+        };
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    return new Proxy(col, {
+      get: (target, prop) => {
+        if (prop === 'where') return (...args: unknown[]) => trackQuery((target as unknown as QueryLike).where(...args));
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    }) as ReturnType<MemoryDb['collection']>;
+  }
+}
+
+function setup(grantOverrides: Partial<AgentGrantRecord> = {}, db = new MemoryDb()) {
   db.seed(`workspaces/${ws}`, { id: ws, uid: personId, currency: 'USD', plan: 'free', members: [personId], ownerUids: [personId], requireTwoStep: false });
   const grant = grantRecord(grantOverrides);
   db.seed(`agentGrants/${grant.id}`, grant as unknown as Record<string, unknown>);
@@ -205,6 +232,28 @@ describe('connected AI file hand-in', () => {
     assert.notEqual(fresh.fileNumber, 'replaced_doc');
   });
 
+  test('an upload does not read unrelated documents of the workspace', async () => {
+    const db = new TrackingDocumentsDb();
+    const { memory, context } = setup({}, db);
+    memory.seed('documents/person_doc', {
+      id: 'person_doc', workspaceId: ws, uid: personId, name: 'person.csv',
+      fileUrl: `data:text/csv;base64,${csv.toString('base64')}`, mimeType: 'text/csv', sizeBytes: csv.length,
+      source: 'vault', metadata: {},
+    });
+    const unrelated = Buffer.from('x'.repeat(500), 'utf8');
+    memory.seed('documents/unrelated_doc', {
+      id: 'unrelated_doc', workspaceId: ws, uid: personId, name: 'other.csv',
+      fileUrl: `data:text/csv;base64,${unrelated.toString('base64')}`, mimeType: 'text/csv', sizeBytes: unrelated.length,
+      source: 'vault', metadata: {},
+    });
+    const place = await requestPartnerFileUpload(memory, context, { name: 'again.csv' }, now);
+    const uploaded = await uploadPartnerFile(memory, context, place.uploadId, csv, { name: 'again.csv', now });
+    assert.equal(uploaded.duplicate, true);
+    assert.equal(uploaded.fileNumber, 'person_doc');
+    assert.ok(db.queriedDocumentIds.includes('person_doc'));
+    assert.equal(db.queriedDocumentIds.includes('unrelated_doc'), false, 'the upload must not read an unrelated document');
+  });
+
   test('bank statements: an Excel file that unpacks too large or has too many rows is refused', async () => {
     const zip = new JSZip();
     zip.file('xl/worksheets/sheet1.xml', ' '.repeat(MAX_XLSX_UNPACKED_BYTES + 1));
@@ -213,6 +262,15 @@ describe('connected AI file hand-in', () => {
     await assert.rejects(statementLinesFromFile({
       name: 'packed.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       fileUrl: `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${packed.toString('base64')}`,
+    }, 'USD'), /expands to too much data/);
+    // A zip may claim a small unpacked size; the actual inflation still stops at the cap.
+    const lying = Buffer.from(packed);
+    const central = lying.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+    assert.ok(central > 0);
+    lying.writeUInt32LE(1, central + 24);
+    await assert.rejects(statementLinesFromFile({
+      name: 'lying.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      fileUrl: `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${lying.toString('base64')}`,
     }, 'USD'), /expands to too much data/);
     const rows = [['Date', 'Description', 'Amount'], ...Array.from({ length: MAX_STATEMENT_ROWS + 1 }, (_, i) => ['2026-12-01', `Row ${i}`, '1.00'])];
     await assert.rejects(async () => parseStatementRows(rows, 'USD'), /too many rows/);

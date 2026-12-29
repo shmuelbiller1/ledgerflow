@@ -1,7 +1,7 @@
 import {
   newOperationsFor, type PartnerGrantPublic,
-} from '../../lib/agentPartnerContract';
-import type { AgentGrantRecord, AgentGrantUsage } from './agentGrant';
+} from '../../../lib/agentPartnerContract';
+import type { AgentGrantRecord, AgentGrantUsage } from '../../../server/auth/agentGrant';
 
 export const emptyUsage = (now: Date): AgentGrantUsage => ({ day: now.toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 });
 

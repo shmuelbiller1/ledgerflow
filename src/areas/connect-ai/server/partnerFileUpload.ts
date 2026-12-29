@@ -261,8 +261,9 @@ export async function uploadPartnerFile(
       .find(doc => storedHashMatches(doc.data));
     let existing = byBytes(hashed.docs);
     if (!existing) {
-      const allDocs = await tx.get(db.collection('documents').where('workspaceId', '==', context.workspaceId));
-      existing = byBytes(allDocs.docs);
+      const sameSize = await tx.get(db.collection('documents')
+        .where('workspaceId', '==', context.workspaceId).where('sizeBytes', '==', sizeBytes));
+      existing = byBytes(sameSize.docs);
     }
     const keptPlaces = (grant.fileUploads ?? []).filter(row => row.id !== id && !row.usedAt && Date.parse(row.expiresAt) > now);
     if (existing) {

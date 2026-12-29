@@ -4,6 +4,7 @@
  * the server never fetches an address.
  */
 import crypto from 'node:crypto';
+import { inflateRawSync } from 'node:zlib';
 import { z } from 'zod';
 import type { Firestore } from '../../../server/db/firestore';
 import { AgentGrantRefused, grantMeetsTwoStep, type AgentGrantContext } from '../../../server/auth/agentGrant';
@@ -59,31 +60,53 @@ function cellText(value: unknown): string {
 
 export const MAX_XLSX_UNPACKED_BYTES = 30 * 1024 * 1024;
 
-/** Sum of every central-directory entry's unpacked size, before ExcelJS inflates anything. */
-function xlsxUnpackedBytes(bytes: Buffer): number {
+/** Check the real inflated size of each entry, stopping at the cap before ExcelJS loads anything. */
+function assertXlsxUnpackedWithinCap(bytes: Buffer): void {
+  const tooLarge = (): never => { throw new Error('The Excel bank statement expands to too much data to open.'); };
   for (let eocd = bytes.length - 22; eocd >= Math.max(0, bytes.length - 65_557); eocd--) {
     if (bytes.readUInt32LE(eocd) !== 0x06054b50) continue;
     const count = bytes.readUInt16LE(eocd + 10);
     let offset = bytes.readUInt32LE(eocd + 16);
     let total = 0;
     for (let i = 0; i < count; i++) {
-      if (offset + 46 > bytes.length || bytes.readUInt32LE(offset) !== 0x02014b50) return Number.POSITIVE_INFINITY;
-      const size = bytes.readUInt32LE(offset + 24);
-      if (size === 0xffffffff) return Number.POSITIVE_INFINITY;
-      total += size;
-      if (total > MAX_XLSX_UNPACKED_BYTES) return total;
+      if (offset + 46 > bytes.length || bytes.readUInt32LE(offset) !== 0x02014b50) tooLarge();
+      const method = bytes.readUInt16LE(offset + 10);
+      const compressedSize = bytes.readUInt32LE(offset + 20);
+      const claimedSize = bytes.readUInt32LE(offset + 24);
+      if (compressedSize === 0xffffffff || claimedSize === 0xffffffff) tooLarge();
+      const remaining = MAX_XLSX_UNPACKED_BYTES - total;
+      if (claimedSize > remaining) tooLarge();
+      const localOffset = bytes.readUInt32LE(offset + 42);
+      if (localOffset === 0xffffffff || localOffset + 30 > bytes.length || bytes.readUInt32LE(localOffset) !== 0x04034b50) tooLarge();
+      const localNameLength = bytes.readUInt16LE(localOffset + 26);
+      const localExtraLength = bytes.readUInt16LE(localOffset + 28);
+      const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+      if (dataStart + compressedSize > bytes.length) tooLarge();
+      if (method === 0) {
+        if (compressedSize > remaining) tooLarge();
+        total += compressedSize;
+      } else if (method === 8) {
+        let inflated: Buffer;
+        try {
+          inflated = inflateRawSync(bytes.subarray(dataStart, dataStart + compressedSize), { maxOutputLength: remaining + 1 });
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException)?.code === 'ERR_BUFFER_TOO_LARGE' || error instanceof RangeError) tooLarge();
+          throw error;
+        }
+        if (inflated.length > remaining) tooLarge();
+        total += inflated.length;
+      } else tooLarge();
       const nameLength = bytes.readUInt16LE(offset + 28);
       const extraLength = bytes.readUInt16LE(offset + 30);
       const commentLength = bytes.readUInt16LE(offset + 32);
       offset += 46 + nameLength + extraLength + commentLength;
     }
-    return total;
+    return;
   }
-  return 0;
 }
 
 async function excelRows(bytes: Buffer): Promise<string[][]> {
-  if (xlsxUnpackedBytes(bytes) > MAX_XLSX_UNPACKED_BYTES) throw new Error('The Excel bank statement expands to too much data to open.');
+  assertXlsxUnpackedWithinCap(bytes);
   const ExcelJS = await import('exceljs') as unknown as {
     Workbook?: new () => { worksheets: Array<{ eachRow: (cb: (row: { values?: unknown[] }) => void) => void }> };
     default?: { Workbook: new () => { worksheets: Array<{ eachRow: (cb: (row: { values?: unknown[] }) => void) => void }> } };

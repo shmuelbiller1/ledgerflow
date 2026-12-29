@@ -34,8 +34,8 @@ import {
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
 import { automationStopped, type RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
-import { agentClientIdFor, emptyUsage, grantEffectiveStatus, publicGrantView } from './agentGrantViews';
-export { agentClientIdFor, emptyUsage, grantEffectiveStatus, publicGrantView } from './agentGrantViews';
+import { agentClientIdFor, emptyUsage, grantEffectiveStatus, publicGrantView } from '../../areas/connect-ai/server/agentGrantViews';
+export { agentClientIdFor, emptyUsage, grantEffectiveStatus, publicGrantView } from '../../areas/connect-ai/server/agentGrantViews';
 import type { RecordingGroup } from '../../lib/recordingRules';
 export const AGENT_CLIENTS_COLLECTION = 'agentClients';
 export const AGENT_EVIDENCE_COLLECTION = 'agentEvidence';
