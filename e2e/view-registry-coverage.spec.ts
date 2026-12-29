@@ -268,6 +268,14 @@ test.describe('View Registry & Navigation Coverage Suite', () => {
     test(`Settings tab mounts: ${tab.label} (${tab.componentName})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.locator('button:has-text("Settings")').first().click();
+      const sections = page.getByRole('navigation', { name: 'Settings sections', exact: true });
+      await expect(sections).toBeVisible({ timeout: 10000 });
+      for (const group of await sections.locator('details[data-testid^="settings-group-"]').all()) {
+        if ((await group.getAttribute('open')) === null) await group.locator(':scope > summary').click();
+      }
+      for (const more of await sections.locator('details[data-testid^="settings-more-"]').all()) {
+        if ((await more.getAttribute('open')) === null) await more.locator(':scope > summary').click();
+      }
       const button = page.locator(`button:has-text("${tab.label}")`).first();
       await expect(button).toBeVisible({ timeout: 10000 });
       await button.click();
