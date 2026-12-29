@@ -40,7 +40,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
         <p className="text-sm text-[var(--text)]">{t('apiHubBilling.pricesWhatEachPlanIncludes')}</p>
         <button
           type="button"
-          onClick={() => { useUIStore.getState().setActiveSettingsTab('billing'); useUIStore.getState().setActiveTab('settings'); }}
+          onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'billing' }); }}
           className="min-h-11 px-4 btn-tonal text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 shrink-0"
         >
           <CreditCard aria-hidden="true" size={16} /> {t('apiHubBilling.openBilling')}

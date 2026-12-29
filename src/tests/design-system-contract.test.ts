@@ -66,8 +66,9 @@ test('selected states use one balanced treatment: no heavy underline, inset bord
 test('expandable sections share one primitive with a visible chevron and native disclosure', () => {
   assert.match(expandable, /<details/);
   assert.match(expandable, /<summary/);
-  assert.match(expandable, /ChevronDown/);
-  assert.match(expandable, /group-open:rotate-180/);
+  assert.match(expandable, /DisclosureChevron/);
+  assert.match(expandable, /ChevronRight/);
+  assert.match(expandable, /rtl:rotate-180/);
   assert.match(expandable, /lf-expandable-summary/);
   assert.match(expandable, /aria-hidden="true"/);
   assert.match(css, /\.lf-expandable-summary\s*\{[^}]*min-h-11/s);

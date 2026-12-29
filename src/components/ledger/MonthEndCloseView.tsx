@@ -447,7 +447,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {item.status !== 'done' && tab && (
-                      <button type="button" onClick={() => { if (item.id === 'rates') useUIStore.getState().setActiveSettingsTab('currencies'); setActiveTab(tab); }} className="text-xs font-semibold text-[var(--brass-text)] link-affordance inline-flex items-center gap-1">
+                      <button type="button" onClick={() => { if (item.id === 'rates') useUIStore.getState().goToPage({ tab: 'settings', sub: 'currencies' }); else setActiveTab(tab); }} className="text-xs font-semibold text-[var(--brass-text)] link-affordance inline-flex items-center gap-1">
                         {t('groupCloseStatus.open')} <ArrowRight className="w-3 h-3" aria-hidden="true" />
                       </button>
                     )}

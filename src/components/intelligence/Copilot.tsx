@@ -130,7 +130,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   const [chatsOpen, setChatsOpen] = useState(false);
   const [chatNotice, setChatNotice] = useState('');
   const noticeKey = `lf_flo_chats_notice_v1:${uid}:${workspaceId}`;
-  const openAiSettings = () => { useUIStore.getState().setActiveSettingsTab('rule'); navigate('settings'); };
+  const openAiSettings = () => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'rule' }); };
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   useEffect(() => useUIStore.subscribe((state, previous) => {
     if (state.activeTab !== previous.activeTab) setPageText(null);

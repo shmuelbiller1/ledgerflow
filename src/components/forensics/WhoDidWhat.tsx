@@ -69,7 +69,7 @@ export default function WhoDidWhat() {
 
 /** The settings page with the switches of Flo (`rule`) or of a connected app. */
 const switchesOf = (who: Who): string | null => (who.kind === 'flo' ? 'rule' : who.kind === 'app' ? 'developer' : null);
-const openSettings = (page: string) => { const ui = useUIStore.getState(); ui.setActiveSettingsTab(page as never); ui.setActiveTab('settings'); };
+const openSettings = (page: string) => { useUIStore.getState().goToPage({ tab: 'settings', sub: page }); };
 
 function History({ workspaceId }: { workspaceId: string }) {
   const t = useArea(whoDidWhatWords);

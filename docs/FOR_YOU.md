@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Search palette test date question added).
+Last updated: 2026-12-29 (Settings by category visual baseline question added).
+
+## 29 Dec — Settings by category: visual-regression baselines
+
+- [ ] **The Settings opening pictures changed on purpose.** `docs/prompts/MENU-CRM.md` asks Settings to open on the five closed groups, so the old `settings-1280-light` and `settings-390-light` baselines now show a different screen. I did not re-baseline them because the task says never re-baseline a test. The new proof pictures are in `docs/verification/images/settings-categories/`. **Safe default used now:** keep the old baselines untouched; `visual settings desktop light` and `visual settings phone light` fail only on those two pictures until you approve new baselines. Tell me to accept new Settings baselines, or to keep old ones and accept that check failing.
 
 ## 29 Dec — Search palette test date in time zones east of UTC (#2053)
 

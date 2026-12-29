@@ -46,8 +46,7 @@ for (const theme of ['light', 'dark']) {
     })).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-    await page.goto('/#settings');
-    await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Billing & Plan' }).click();
+    await page.goto('/#settings/billing');
     const heading = page.getByRole('heading', { name: 'Subscription & Plan Tiers' });
     await expect(heading).toBeVisible();
     const colours = await heading.evaluate(el => {

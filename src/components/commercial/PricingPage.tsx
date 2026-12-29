@@ -75,7 +75,7 @@ export const PricingPage: React.FC = () => {
               </div>
 
               <button
-                type="button" onClick={() => { useUIStore.getState().setActiveSettingsTab('billing'); useUIStore.getState().setActiveTab('settings'); }}
+                type="button" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'billing' }); }}
                 id={`btn-select-tier-${tier.id}`}
                 className={`min-h-11 w-full py-2.5 rounded-xl text-sm font-semibold transition-all ${
                   tier.recommended
