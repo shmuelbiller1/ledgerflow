@@ -3742,5 +3742,11 @@
   "docs/FOR_YOU.md:28 Dec — Connect your AI page: which app steps may be named": "OPEN-3741",
   "docs/FOR_YOU.md:Personal pages part 2b: guest sample books (AI #21)": "OPEN-3742",
   "github:1620:SF-66": "OPEN-3743",
-  "docs/FOR_YOU.md:SF-49 cleaned PDF copies (AI #21)": "OPEN-3744"
+  "docs/FOR_YOU.md:SF-49 cleaned PDF copies (AI #21)": "OPEN-3744",
+  "github:1620:SF-67": "OPEN-3745",
+  "GitHub #2053:Yen, KWD or time-zone tests failed on main": "OPEN-3746",
+  "docs/FOR_YOU.md:29 Dec — Search palette test date in time zones east of UTC (#2053)": "OPEN-3747",
+  "docs/FOR_YOU.md:28 Dec — Flo old chats: turning keeping off": "OPEN-3748",
+  "docs/FOR_YOU.md:28 Dec — Flo chats on legal hold (#2048)": "OPEN-3749",
+  "docs/FOR_YOU.md:29 Dec — Menu by topic and CRM in the sample books (#2055, guest example #2052)": "OPEN-3750"
 }
