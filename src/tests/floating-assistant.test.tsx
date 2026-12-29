@@ -9,6 +9,11 @@ import { getSupabase } from '../lib/db/client';
 
 afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
+async function waitForPanelLoaded(panel: HTMLElement) {
+  await waitFor(() => assert.equal(within(panel).queryByText('Loading assistant…'), null));
+}
+const openMenu = (panel: HTMLElement) => fireEvent.click(within(panel).getByRole('button', { name: 'More assistant options' }));
+
 test('non-modal assistant preserves the underlying form and chat when minimized', async () => {
   setComponentWorkspace('owner');
   globalThis.fetch = (async () => Response.json({ sandboxes: [] })) as typeof fetch;
@@ -16,7 +21,7 @@ test('non-modal assistant preserves the underlying form and chat when minimized'
   fireEvent.change(screen.getByLabelText('Invoice note'), { target: { value: 'Unsaved work' } });
   fireEvent.click(screen.getByRole('button', { name: 'Ask Flo' }));
   const panel = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
-  await within(panel).findByRole('button', { name: 'Start assistant' });
+  await waitForPanelLoaded(panel);
   fireEvent.change(within(panel).getByLabelText('Your question'), { target: { value: 'open sales' } });
   fireEvent.click(within(panel).getByRole('button', { name: 'Send question' }));
   const link = within(panel).getByRole('link', { name: 'Open sales in a new tab' });
@@ -36,7 +41,7 @@ test('size and keyboard movement remain in the viewport and the question remains
   render(<FloatingAssistant />);
   fireEvent.click(screen.getByRole('button', { name: 'Ask Flo' }));
   const panel = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
-  await within(panel).findByRole('button', { name: 'Start assistant' });
+  await waitForPanelLoaded(panel);
   fireEvent.change(within(panel).getByLabelText('Your question'), { target: { value: 'Draft text' } });
   const width = parseInt(panel.style.width, 10);
   fireEvent.click(within(panel).getByRole('button', { name: 'Make assistant smaller' }));
@@ -71,6 +76,7 @@ test('draft list can be refreshed after a draft is closed in the other tab', asy
   render(<FloatingAssistant />);
   fireEvent.click(screen.getByRole('button', { name: 'Ask Flo' }));
   const panel = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  openMenu(panel);
   const add = await within(panel).findByRole('button', { name: 'Open another draft' });
   assert.equal((add as HTMLButtonElement).disabled, true);
   open = [2, 3];
@@ -94,7 +100,7 @@ test('the assistant hides while a modal owns the page and returns with its conve
   render(<Screen />);
   fireEvent.click(screen.getByRole('button', { name: 'Ask Flo' }));
   const assistant = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
-  await within(assistant).findByRole('button', { name: 'Start assistant' });
+  await waitForPanelLoaded(assistant);
   fireEvent.change(within(assistant).getByLabelText('Your question'), { target: { value: 'My question' } });
   const opener = screen.getByRole('button', { name: 'Open invoice modal' });
   opener.focus(); fireEvent.click(opener);
@@ -120,6 +126,8 @@ test('starting a draft keeps a question already typed in the floating assistant'
   render(<FloatingAssistant />);
   fireEvent.click(screen.getByRole('button', { name: 'Ask Flo' }));
   const panel = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  await waitForPanelLoaded(panel);
+  openMenu(panel);
   const start = await within(panel).findByRole('button', { name: 'Start assistant' });
   fireEvent.change(within(panel).getByLabelText('Your question'), { target: { value: 'Draft an invoice for Acme' } });
   fireEvent.click(start);
@@ -151,6 +159,6 @@ test('the Ask Flo button moves out of the way by dragging or with the arrow keys
   assert.equal(launcher().style.marginBottom, '100px', 'it is where the person left it');
   fireEvent.click(launcher());
   const panel = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
-  await within(panel).findByRole('button', { name: 'Start assistant' });
+  await waitForPanelLoaded(panel);
   localStorage.removeItem('lf_flo_launcher_v1');
 });

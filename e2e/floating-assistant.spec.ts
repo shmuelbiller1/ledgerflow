@@ -17,7 +17,9 @@ for (const width of [390, 1280]) test(`floating assistant preserves page work an
   await invoice.fill('A draft that stays here');
   await page.getByRole('button', { name: 'Ask Flo' }).click();
   const panel = page.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  await panel.getByRole('button', { name: 'More assistant options' }).click();
   await expect(panel.getByRole('button', { name: 'Start assistant' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await panel.getByLabel('Your question').fill('open sales');
   await panel.getByRole('button', { name: 'Send question' }).click();
   const link = panel.getByRole('link', { name: 'Open sales in a new tab' });
@@ -88,7 +90,9 @@ test('a viewer can ask about live books without starting a draft', async ({ page
   });
   await page.getByRole('button', { name: 'Ask Flo' }).click();
   const panel = page.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  await panel.getByText('How Flo works').click();
   await expect(panel.getByText(/Employee records are unavailable/)).toBeVisible();
+  await panel.getByRole('button', { name: 'More assistant options' }).click();
   await expect(panel.getByRole('button', { name: 'Start assistant' })).toHaveCount(0);
   await panel.getByLabel('Your question').fill('Find customer Acme');
   await panel.getByRole('button', { name: 'Send question' }).click();
@@ -113,12 +117,15 @@ for (const width of [390, 1280]) test(`question is visible on opening and surviv
   });
   await page.getByRole('button', { name: 'Ask Flo' }).click();
   const panel = page.getByRole('dialog', { name: 'Flo · your AI assistant' });
-  await expect(panel.getByRole('button', { name: 'Start assistant' })).toBeVisible();
+  await panel.getByRole('button', { name: 'More assistant options' }).click();
+  await expect(panel.getByRole('button', { name: 'Start assistant' })).toBeEnabled();
+  await page.keyboard.press('Escape');
   const box = await panel.boundingBox();
   const field = await panel.getByLabel('Your question').boundingBox();
   expect(field!.y).toBeGreaterThanOrEqual(box!.y);
   expect(field!.y + field!.height).toBeLessThanOrEqual(box!.y + box!.height);
   await panel.getByLabel('Your question').fill('Draft an invoice for Acme');
+  await panel.getByRole('button', { name: 'More assistant options' }).click();
   await panel.getByRole('button', { name: 'Start assistant' }).click();
   await expect(panel.getByLabel('Draft workspace')).toBeVisible();
   await expect(panel.getByLabel('Your question')).toHaveValue('Draft an invoice for Acme');
@@ -132,7 +139,8 @@ for (const theme of ['light', 'dark'] as const) test(`floating assistant accessi
   });
   await page.evaluate(theme => { document.documentElement.classList.remove('light', 'dark'); document.documentElement.classList.add(theme); }, theme);
   await page.getByRole('button', { name: 'Ask Flo' }).click();
-  await page.getByRole('button', { name: 'Start assistant' }).waitFor();
+  const panel = page.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  await panel.getByRole('button', { name: 'More assistant options' }).waitFor();
   const result = await new AxeBuilder({ page }).include('#floating-assistant').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(result.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }))).toEqual([]);
 });
