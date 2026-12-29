@@ -465,7 +465,7 @@ export async function saveSetupPlan(
       const fresh = await freshState(db, input.workspaceId);
       accountId = accountMap(effectivePlan, fresh.accounts);
       const { axes: savedAxes, nodes: savedNodes } = fresh.labels;
-      const dimensions = axesWithPlan(savedAxes, plan, accountId, fresh.entries, getLocalDateISO(new Date(), workspace.timezone ?? undefined));
+      const dimensions = axesWithPlan(savedAxes, plan, accountId, fresh.entries, getLocalDateISO(new Date(), typeof workspace.timezone === "string" ? workspace.timezone : undefined));
       if (plan.labels.length && JSON.stringify(dimensions) !== JSON.stringify(savedAxes)) {
         await callCommand(db, input.actor.uid, input.workspaceId, "workspace.dimensionaxes", { dimensions, opened: savedAxes }, `setup-axes-${hash}`);
       }
