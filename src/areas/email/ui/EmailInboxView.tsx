@@ -89,6 +89,8 @@ export default function EmailInboxView() {
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<{ conversation: ConversationView; messages: MessageView[] } | 'failed' | null>(null);
   const [customName, setCustomName] = useState('');
+  // Whose reply just went out, so the confirmation survives the reload that follows a send.
+  const [sentReplyFor, setSentReplyFor] = useState<string | null>(null);
   // Switching workspace closes any open conversation before the new list loads (adjust during render).
   const [previousWorkspaceId, setPreviousWorkspaceId] = useState(workspaceId);
   if (previousWorkspaceId !== workspaceId) {
@@ -298,6 +300,9 @@ export default function EmailInboxView() {
                 key={detail.conversation.id}
                 base={base} workspaceId={workspaceId} currency={currency}
                 initial={detail.conversation} messages={detail.messages}
+                replySent={sentReplyFor === detail.conversation.id}
+                onReplySent={() => setSentReplyFor(detail.conversation.id)}
+                onReplyEdited={() => setSentReplyFor(null)}
                 onChanged={() => { void loadList(); void openConversation(detail.conversation.id); }}
                 onOpenPurchases={() => setActiveTab('purchases')}
               />
@@ -315,12 +320,15 @@ function formatWhen(iso: string): string {
 
 interface PartyOption { id: string; label: string }
 
-function ConversationDetail({ base, workspaceId, currency, initial, messages, onChanged, onOpenPurchases }: {
+function ConversationDetail({ base, workspaceId, currency, initial, messages, replySent, onReplySent, onReplyEdited, onChanged, onOpenPurchases }: {
   base: string;
   workspaceId: string;
   currency: string;
   initial: ConversationView;
   messages: MessageView[];
+  replySent: boolean;
+  onReplySent: () => void;
+  onReplyEdited: () => void;
   onChanged: () => void;
   onOpenPurchases: () => void;
 }) {
@@ -332,7 +340,6 @@ function ConversationDetail({ base, workspaceId, currency, initial, messages, on
   const [conversation, setConversation] = useState(initial);
   const [links, setLinks] = useState({ customerId: initial.linkedCustomerId ?? '', vendorId: initial.linkedVendorId ?? '', invoiceId: initial.linkedInvoiceId ?? '', billId: initial.linkedBillId ?? '' });
   const [replyText, setReplyText] = useState('');
-  const [replySent, setReplySent] = useState(false);
   const [sending, setSending] = useState(false);
   const [savingLinks, setSavingLinks] = useState(false);
   const canReply = messages.some(row => row.direction === 'in' && row.from.address);
@@ -365,7 +372,7 @@ function ConversationDetail({ base, workspaceId, currency, initial, messages, on
     try {
       await runCommand({ path: `${base}/conversations/${enc(conversation.id)}/reply`, method: 'POST', body: { text } });
       setReplyText('');
-      setReplySent(true);
+      onReplySent();
       toast.success(t('sent'));
       onChanged();
     } catch { toast.error(t('sendFailed')); }
@@ -401,7 +408,7 @@ function ConversationDetail({ base, workspaceId, currency, initial, messages, on
         <h3 className="text-sm font-bold text-[var(--text)]">{t('replyHeading')}</h3>
         {!canReply ? <p role="status" className="text-sm text-[var(--muted)]">{t('noReplyTarget')}</p> : null}
         <label className="sr-only" htmlFor="email-inbox-reply">{t('replyPlaceholder')}</label>
-        <textarea id="email-inbox-reply" value={replyText} onChange={e => { setReplyText(e.target.value); setReplySent(false); }} rows={4}
+        <textarea id="email-inbox-reply" value={replyText} onChange={e => { setReplyText(e.target.value); onReplyEdited(); }} rows={4}
           placeholder={t('replyPlaceholder')} disabled={!canReply || sending}
           className="input-field w-full rounded border border-[var(--line)] bg-[var(--surface)] p-2 text-sm text-[var(--text)]" />
         <button type="button" className="btn-quiet" disabled={!canReply || sending || !replyText.trim()} onClick={() => void sendReply()}>

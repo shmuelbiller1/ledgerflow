@@ -12,6 +12,10 @@ and decides.
    bank details.
 3. PDFs and pictures arrive in Documents, waiting for a person. HTML and SVG files are never kept or
    previewed, and files open only as downloads. From a kept file you can make a draft bill.
+   Mail whose sender failed the identity checks — or that claims to be you, your team or a known
+   supplier without passing — stands apart in **Suspicious**: its files are not kept until you fetch
+   one yourself, and no draft bill can be made from it. A file the safety check refuses is shown with
+   its name and reason, and cannot be fetched anyway.
 4. Link the conversation to a customer, vendor, invoice or bill, so the thread sits with the record it
    belongs to.
 5. Reply only by pressing Send. Nothing replies automatically. Pictures in formatted mail stay blocked
@@ -27,6 +31,9 @@ and decides.
    וכשמייל מדבר על פרטי בנק. מייל לעולם אינו יכול לשנות פרטי בנק.
 3. קבצי PDF ותמונות מגיעים למסמכים ומחכים לבן אדם. קבצי HTML ו־SVG אינם נשמרים או נצפים לעולם, וקבצים
    נפתחים רק כהורדות. מקובץ שמור אפשר ליצור טיוטת חשבונית ספק.
+   דואר שהשולח שלו לא עבר את בדיקות הזהות — או שמתיימר להיות אתה, הצוות שלך או ספק מוכר בלי לעבור —
+   עומד בנפרד תחת "חשודים": הקבצים שלו אינם נשמרים עד שתביאו אחד בעצמכם, ולא ניתן ליצור ממנו טיוטת
+   חשבונית ספק. קובץ שהבדיקה מסרבת לו מוצג עם שם וסיבה, ואין דרך להביא אותו בכל זאת.
 4. מקשרים את השיחה ללקוח, לספק, לחשבונית או לחשבונית ספק, כדי שהשרשור יישב עם הרשומה המתאימה.
 5. משיבים רק בלחיצה על שליחה. דבר אינו משיב אוטומטית. תמונות בדואר מעוצב נשארות חסומות עד ללחיצה על
    "הציגו תמונות".
