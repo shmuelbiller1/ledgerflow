@@ -6,7 +6,9 @@
  * exists only as a draft has no posted row, so it keeps its own draft row (its full amount is open).
  */
 import type { DocumentData, Firestore } from '../../../server/db/firestore';
-import { quoteIdent } from '../../../server/db/pg/sql';
+
+/** Quote one table name for the posted-row SQL without pulling the Postgres driver into browser reports. */
+const quoteIdent = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
 type PostedRow = { id: string; data: string };
 type Reader = { readRows?: (sql: string, params: unknown[]) => Promise<PostedRow[]> };
