@@ -5,6 +5,7 @@
 import type { Firestore, Transaction } from "../../../server/db/firestore";
 import { postingLock, worldValuesOfEntry, workspaceRole } from "../../../lib/periodLock";
 import { writeServerAuditLog } from "../../../server/services/auditLogService";
+import { ledgerWrite } from "../../../server/services/ledgerDoor";
 import type { SetupPlan } from "../../../lib/setupPlan";
 import { labelIn } from "../../../lib/canonicalLineDimensions";
 
@@ -129,7 +130,7 @@ async function planAndRun(db: Firestore, input: RepairInput, apply: boolean): Pr
     for (const update of updates)
       await db.runTransaction(async (tx: Transaction) => {
         const ref = db.collection("transactions").doc(update.id);
-        if ((await tx.get(ref)).exists) tx.set(ref, update.next, { merge: false });
+        if ((await tx.get(ref)).exists) await ledgerWrite(tx, ref, update.next, { existing: true });
       });
     await writeServerAuditLog({
       workspaceId: input.workspaceId,

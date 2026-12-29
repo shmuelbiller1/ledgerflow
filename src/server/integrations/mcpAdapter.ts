@@ -142,7 +142,8 @@ function reportToolSchema(reportName: PartnerReportName) {
   return { type: 'object', additionalProperties: false, properties };
 }
 
-export const MCP_TOOL_NAMES = PARTNER_MCP_TOOL_NAMES;
+// Connections that were not given the explicit setup.prepare operation see the original tool set.
+export const MCP_TOOL_NAMES = PARTNER_MCP_TOOL_NAMES.filter(name => name !== 'ledgerflow_setup_read' && name !== 'ledgerflow_setup_prepare');
 
 /** Tools are filtered by the grant's allowed operations so MCP discovery matches HTTP capabilities. */
 export function mcpToolsFor(context: AgentGrantContext): Tool[] {
@@ -342,7 +343,7 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
       return { ok: true, ...view, correlationId };
     }
     default:
-      throw new AgentGrantRefused(`Unknown tool: ${name}`, 404, 'NOT_FOUND', { tools: MCP_TOOL_NAMES });
+      throw new AgentGrantRefused(`Unknown tool: ${name}`, 404, 'NOT_FOUND', { tools: PARTNER_MCP_TOOL_NAMES });
   }
 }
 

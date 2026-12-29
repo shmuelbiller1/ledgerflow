@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import type { Firestore } from "../../../server/db/firestore";
 import { commandRegistry } from "../../../server/commands/defaultRegistry";
 import { runRegisteredCommand } from "../../../server/utils/commandExecutor";
@@ -14,7 +15,6 @@ import { applyLabelRepairs, type LabelRepair } from "./setupLabelRepairs";
 import type { DimensionDefinition, DimensionNode } from "../../../types";
 const SAVE_COLLECTION = "setupPlanSaves";
 const LOCK_MS = 120_000;
-const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 export interface SetupSaveResult {
   accounts: number;
   labels: number;
@@ -418,7 +418,7 @@ export async function saveSetupPlan(
   if (acquired.cached) return { ...acquired.cached, alreadySaved: true };
   if (acquired.busy) {
     for (let i = 0; i < 80 && acquired.busy; i++) {
-      await sleep(100);
+      await delay(100);
       const doc = (await ref.get()).data() as SaveDoc | undefined;
       if (doc?.status === "done" && doc.planHash === hash && doc.result) return { ...doc.result, alreadySaved: true };
       acquired = await acquire();
