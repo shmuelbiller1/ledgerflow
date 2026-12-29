@@ -314,4 +314,25 @@ describe('Banking', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
     } });
     assert.ok(netted.status < 300, JSON.stringify(netted.body));
   });
+
+  test('#1762 review: the same amounts at another rate are a change; unchanged saved money may be edited; a batch cannot make the transfer', async () => {
+    const { crossCurrencyTransferRefusal } = await import('../kernel/validation/TransactionValidator');
+    const accounts = new Map([
+      ['usd', { type: 'asset', category: 'Cash', name: 'USD Bank', currency: 'USD' }],
+      ['eur', { type: 'asset', category: 'Cash', name: 'EUR Bank', currency: 'EUR' }],
+    ]);
+    const saved = { currency: 'EUR', exchangeRate: 1.1, status: 'completed', lines: [{ accountId: 'usd', amountCents: -10000 }, { accountId: 'eur', amountCents: 10000 }] };
+    const ask = (next: Record<string, unknown>) => crossCurrencyTransferRefusal(next as never, accounts, 'USD', saved as never);
+    assert.equal(ask({ ...saved, status: 'reconciled' }), null, 'matching a bank line changes no money');
+    assert.match(String(ask({ ...saved, exchangeRate: 2.2 })), /different currencies/, 'a new rate moves the books');
+
+    const { batchWrites } = await import('../server/services/ledgerBatchUpdate');
+    const eurBank = id('batch_eur_bank'), other = id('batch_usd_bank'), txId = id('batch_transfer');
+    await db.collection('chartAccounts').doc(eurBank).set({ workspaceId: ws, name: 'Batch EUR Bank', type: 'asset', category: 'Cash', code: '1014', currency: 'EUR' });
+    await db.collection('chartAccounts').doc(other).set({ workspaceId: ws, name: 'Batch USD Bank', type: 'asset', category: 'Cash', code: '1015', currency: 'USD' });
+    const lines = [{ accountId: id('bank'), amountCents: -2000 }, { accountId: other, amountCents: 2000 }];
+    await db.collection('transactions').doc(txId).set({ id: txId, workspaceId: ws, uid: 'owner-1', date: '2026-06-21', description: 'Same currency', totalAmountCents: 2000, currency: 'USD', status: 'draft', type: 'actual', lines });
+    await assert.rejects(batchWrites(db as never, { workspaceId: ws, uid: 'owner-1', admin: false }, [{ id: txId, data: { lines: [lines[0], { accountId: eurBank, amountCents: 2000 }] } }] as never), /different currencies/);
+    assert.deepEqual(((await data('transactions', txId)).lines as Array<{ accountId: string }>).map(l => l.accountId), [id('bank'), other]);
+  });
 });

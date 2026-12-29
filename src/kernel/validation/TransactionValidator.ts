@@ -10,7 +10,7 @@ import { holdsMoney } from '../../lib/accountUtils';
 import { UNNAMED_BOOKS_CURRENCY } from '../../lib/currencyMinorUnits';
 import { SecurityService } from '../../services/securityService';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
-import { settleHomeCurrency } from '../../lib/txFilters';
+import { lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
 
@@ -45,9 +45,10 @@ function isServerVerifiedNonTransfer(transaction: Transaction, existingTx?: Tran
 /**
  * #1762 / OPEN-3573: refuse a new transfer that takes money out of one cash account and puts it into
  * another cash account in a different currency. One-sided entries, opening balances and reversals or
- * voids of saved entries are not new transfers.
+ * voids of saved entries are not new transfers, and neither is a change that leaves the money as saved.
+ * Every write that can move an entry's lines between accounts asks this.
  */
-function crossCurrencyTransferRefusal(
+export function crossCurrencyTransferRefusal(
   transaction: Transaction,
   accountsMap: Map<string, ValidationAccount | undefined>,
   homeCurrency: string | undefined,
@@ -57,24 +58,32 @@ function crossCurrencyTransferRefusal(
   if (isServerVerifiedNonTransfer(transaction, existingTx, options)) return null;
   const books = String(homeCurrency || UNNAMED_BOOKS_CURRENCY).trim().toUpperCase() || UNNAMED_BOOKS_CURRENCY;
   const currencyOf = (account: ValidationAccount) => String(account.currency || books).trim().toUpperCase() || books;
-  const moved = cashMovements(transaction, accountsMap);
-  // A correction that leaves every cash account exactly as the saved entry had it moves no money anew.
-  if (options?.sameCashAs && isDeepStrictEqual(moved, cashMovements(options.sameCashAs, accountsMap))) return null;
-  const out = [...moved].filter(([, cents]) => cents < 0).map(([id]) => currencyOf(accountsMap.get(id)!));
-  const into = [...moved].filter(([, cents]) => cents > 0).map(([id]) => currencyOf(accountsMap.get(id)!));
+  const moved = cashMovements(transaction, accountsMap, books);
+  // `saved` is what the server holds (the stored entry, or the original of a correction), never the sender's words.
+  const saved = options?.sameCashAs ?? existingTx;
+  if (saved && isDeepStrictEqual(moved, cashMovements(saved, accountsMap, books))) return null;
+  const out = [...moved].filter(([, m]) => (m.cents || m.books) < 0).map(([id]) => currencyOf(accountsMap.get(id)!));
+  const into = [...moved].filter(([, m]) => (m.cents || m.books) > 0).map(([id]) => currencyOf(accountsMap.get(id)!));
   return out.some(from => into.some(to => from !== to)) ? TRANSFER_CURRENCY_REFUSAL : null;
 }
 
-/** What an entry does to each cash account, net of its own lines; an account that ends where it started is left out. */
-function cashMovements(transaction: Transaction, accountsMap: Map<string, ValidationAccount | undefined>): Map<string, number> {
-  const moved = new Map<string, number>();
-  for (const line of transaction.lines || []) {
+/**
+ * What an entry does to each cash account, net of its own lines, in the entry's currency and in the books'
+ * (worked out from the rate, as saving does); an account that ends where it started is left out.
+ */
+function cashMovements(transaction: Transaction, accountsMap: Map<string, ValidationAccount | undefined>, books: string) {
+  const settled = { ...transaction, lines: (transaction.lines || []).map(line => ({ ...line })) } as Transaction;
+  settleHomeCurrency(settled, books);
+  const currency = String(settled.currency || books).toUpperCase();
+  const moved = new Map<string, { currency: string; cents: number; books: number }>();
+  for (const line of settled.lines || []) {
     const account = accountsMap.get(line.accountId);
     // holdsMoney, not isCashAccount: a "Bank loan" liability must not count as a cash account.
     if (!account || !holdsMoney(account as ChartAccount)) continue;
-    moved.set(line.accountId, (moved.get(line.accountId) || 0) + (Number(line.amountCents) || 0));
+    const at = moved.get(line.accountId) || { currency, cents: 0, books: 0 };
+    moved.set(line.accountId, { currency, cents: at.cents + (Number(line.amountCents) || 0), books: at.books + lineAmount(line, settled, books) });
   }
-  return new Map([...moved].filter(([, cents]) => cents !== 0));
+  return new Map([...moved].filter(([, m]) => m.cents !== 0 || m.books !== 0));
 }
 
 export interface ValidationOptions {
@@ -82,7 +91,7 @@ export interface ValidationOptions {
   exactReversalOf?: Transaction;
   /** Set only by server services that build opening-balance entries; never read from the entry's own metadata. */
   openingBalance?: boolean;
-  /** Server-loaded original of a correction: the replacement is allowed when its cash movements are exactly the original's. */
+  /** Server-loaded original of a correction: the replacement is allowed when its cash movements are exactly the original's, in both currencies. */
   sameCashAs?: Transaction;
 }
 
