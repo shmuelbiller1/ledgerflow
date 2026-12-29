@@ -3,32 +3,18 @@
  * fees are paid by that account, not by LedgerFlow. The business's books book the real fee Stripe took from the
  * charge, never a fee estimated from a rate. The Stripe fee below is made up, like a Stripe test object would give.
  */
-import test, { afterEach, describe } from 'node:test';
+import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { integrationStripeConnectStartCommand } from '../server/commands/integrations';
-import type { Firestore } from '../server/db/firestore';
-import { flushScheduledOutboxDrains } from '../server/events/outboxDispatcher';
 import { createStripeConnectSyncAdapter, setStripeConnectClientForTests, type StripeConnectClientLike } from '../server/integrations/stripeConnectService';
 import { registerIntegrationSyncAdapter, runIntegrationConnectionSync } from '../server/integrations/syncEngine';
 import { clearingAccountId } from '../server/services/onlinePaymentService';
 import { connectedPaymentAccount } from '../server/services/onlinePaymentAccount';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
-import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
+import { fakeRequest, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
+import { live, registerStripeTestCleanup, StripeTestDb, type Row } from './helpers/stripeConnectTestUtils';
 
-class StripeTestDb extends MemoryDb {
-  async tables(): Promise<Set<string>> {
-    return new Set(['integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions', 'integrationInboxEvents', 'outboxEvents', 'stockMoves', 'paymentAllocations']);
-  }
-}
-const live = (db: MemoryDb) => db as unknown as Firestore;
-const savedKey = process.env.STRIPE_SECRET_KEY;
-afterEach(async () => {
-  setStripeConnectClientForTests(null);
-  if (savedKey === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = savedKey;
-  await flushScheduledOutboxDrains();
-});
-
-type Row = { id: string; amount: number; fee: number; net: number; currency: string; created: number; type: string; status: string; description: string; source?: unknown };
+registerStripeTestCleanup();
 
 /** 100.00 invoice payment by direct charge: Stripe took 3.20 (made-up test fee), plus the platform's 1.50 application fee. */
 const directRows: Row[] = [
