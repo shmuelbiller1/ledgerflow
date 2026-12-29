@@ -210,6 +210,51 @@ test('money that came before the invoice counts from the invoice, also when each
 });
 
 
+test('TB-10: the general ledger Opening / Closing Summary keeps opening, period debit, period credit and closing in their own columns', async () => {
+  const fakeDb = (booksTransactions: Transaction[], booksAccounts: ReturnType<typeof account>[]) => {
+    const rows: Record<string, Array<{ id: string; data: Record<string, unknown> }>> = {
+      chartAccounts: booksAccounts.map(a => ({ id: a.id, data: { ...a, workspaceId: 'w' } })),
+      transactions: booksTransactions.map(t => ({ id: t.id, data: { ...t, workspaceId: 'w' } })),
+      workspaces: [{ id: 'w', data: { currency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1 } }],
+      payments: [], paymentAllocations: [],
+    };
+    const collection = (name: string) => {
+      const filters: Array<[string, string, string]> = [];
+      const query = {
+        where: (field: string, op: string, value: string) => { filters.push([field, op, value]); return query; },
+        get: async () => ({ docs: (rows[name] ?? []).filter(row => filters.every(([field, op, value]) => {
+          const actual = String(row.data[field] ?? row.id);
+          return op === '==' ? actual === value : op === '>=' ? actual >= value : actual < value;
+        })).map(row => ({ id: row.id, data: () => row.data })) }),
+        doc: (id: string) => ({ get: async () => {
+          const found = (rows[name] ?? []).find(row => row.id === id);
+          return { exists: !!found, id, data: () => found?.data };
+        } }),
+      };
+      return query;
+    };
+    return { collection } as unknown as Firestore;
+  };
+  const books = [
+    entry('before', '2026-01-15', [['bank', 100], ['sales', -100]]),
+    entry('inside', '2026-02-10', [['bank', 50], ['sales', -50]]),
+  ];
+  const ctx = { db: fakeDb(books, accounts), scope: { workspaceId: 'w', baseCurrency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1, basis: 'accrual' } } as never;
+  assert.deepEqual(
+    generalLedgerReport.columns.map(column => column.id).filter(id => ['openingBalanceCents', 'debitCents', 'creditCents', 'runningBalanceCents'].includes(id)),
+    ['openingBalanceCents', 'debitCents', 'creditCents', 'runningBalanceCents'],
+    'each summary figure has a column of its own',
+  );
+  const gl = await generalLedgerReport.compute(ctx, { basis: 'accrual', startDate: '2026-02-01', endDate: '2026-02-28' });
+  const bank = gl.rows.find(row => row.id === 'gl:account:bank')!;
+  assert.equal(bank.cells.description, 'Opening / Closing Summary');
+  assert.deepEqual(
+    [bank.cells.openingBalanceCents, bank.cells.debitCents, bank.cells.creditCents, bank.cells.runningBalanceCents],
+    [100, 50, 0, 150],
+    'opening, period debits, period credits and closing balance stay apart',
+  );
+});
+
 test('general ledger on cash basis keeps the entries before the period for opening and running balances', async () => {
   const fakeDb = (booksTransactions: Transaction[], booksAccounts: ReturnType<typeof account>[]) => {
     const rows: Record<string, Array<{ id: string; data: Record<string, unknown> }>> = {

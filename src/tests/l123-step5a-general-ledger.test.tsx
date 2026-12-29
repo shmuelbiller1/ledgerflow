@@ -14,7 +14,7 @@ import './helpers/dom';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { Y, chart, entries, loadedOf, balanceRouteHarness } from './helpers/l123RangeLedger';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import GeneralLedgerView from '../components/ledger/GeneralLedgerView';
@@ -22,6 +22,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { formatCurrency } from '../lib/utils';
 import { computeGeneralLedger } from '../server/reports/computeReports';
+import type { Transaction } from '../types';
 
 const from = `${Y}-02-01`, to = `${Y}-03-31`;
 type Ledger = ReturnType<typeof computeGeneralLedger>;
@@ -37,6 +38,23 @@ describe('L-123 step 5a: general ledger (no database)', () => {
   test('every entry gives the hand-worked ledger; the loaded four do not', () => {
     assert.deepEqual(brief(computeGeneralLedger(accounts, all, from, to, undefined, undefined, 'USD'), 'Cash', 'Rent'), TRUTH);
     assert.deepEqual(brief(computeGeneralLedger(accounts, loaded, from, to, undefined, undefined, 'USD'), 'Cash', 'Rent'), ['Cash 0 800/900 -100 3', 'Rent 0 700/0 700 1']);
+  });
+
+  test('TB-10: a journal entry saved with a reference shows it in the Reference column', () => {
+    const journal = {
+      id: `${ws}_journal_ref`, workspaceId: ws, uid: 'owner-1', date: `${Y}-02-15`, description: 'Owner adjustment',
+      reference: 'JRN-42', status: 'completed', type: 'journal', currency: 'USD', totalAmountCents: 100,
+      lines: [{ accountId: `${ws}_cash`, amountCents: 100 }, { accountId: `${ws}_sales`, amountCents: -100 }],
+    } as Transaction;
+    const ledger = computeGeneralLedger(accounts, [...all, journal], from, to, undefined, undefined, 'USD');
+    const cash = ledger.accounts.find(a => a.accountName === 'Cash')!;
+    assert.equal(cash.entries.find(e => e.transactionId === journal.id)?.reference, 'JRN-42');
+
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({ accounts, transactions: [...all, journal], truncatedCollections: {} } as never);
+    render(<GeneralLedgerView startDate={from} endDate={to} />);
+    const cashTable = screen.getByRole('region', { name: 'General Ledger: Cash' });
+    assert.ok(within(cashTable).getByText('JRN-42'), 'the Reference column shows JRN-42');
   });
 
   test('screen: capped entries give the server\'s ledger with a note; not capped, nothing is asked', async () => {
