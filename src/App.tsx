@@ -448,7 +448,7 @@ const shortcutMap = useMemo(() => {
       setIsGuest(false);
       toast.success(t('app.successfullyLoggedGoogle'));
     } catch (e) {
-      console.error("Google Sign-In failed:", e);
+      console.error("Google Sign-In failed:", (e as { code?: string })?.code || 'unknown');
       toast.error(t('app.googleSignFailedWasCancelled'));
     }
   };
@@ -464,7 +464,7 @@ const shortcutMap = useMemo(() => {
       setIsGuest(false);
       toast.success(t('app.accountCreatedPleaseCheckYour'));
     } catch (e) {
-      console.error("Signup failed:", e);
+      console.error("Signup failed:", (e as { code?: string })?.code || 'unknown');
       toast.error(errorMessage(e) || t('app.signupFailed'));
       throw e;
     }
@@ -490,7 +490,7 @@ const shortcutMap = useMemo(() => {
       if (cred.secondFactorRequired) toast.info(t('app.passkeyAcceptedEnterCodeFrom'));
       else toast.success(t('app.successfullyLogged'));
     } catch (e) {
-      console.error('Passkey sign-in failed:', e);
+      console.error('Passkey sign-in failed:', (e as { code?: string })?.code || 'unknown');
       toast.error(passkeysOff(e) ? t('app.passkeySignNotTurnedYet') : t('app.passkeySignFailedWasCancelled'));
     }
   };
@@ -509,7 +509,7 @@ const shortcutMap = useMemo(() => {
         toast.success(t('app.successfullyLogged'));
       }
     } catch (e) {
-      console.error("Login failed:", e);
+      console.error("Login failed:", (e as { code?: string })?.code || 'unknown');
       toast.error(t('app.loginFailed', { errorMessage: errorMessage(e) }));
       throw e;
     }

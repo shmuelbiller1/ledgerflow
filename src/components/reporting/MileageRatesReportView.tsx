@@ -1,7 +1,7 @@
 import { StaleTaxTablesNotice } from '../common/StaleTaxTablesNotice';
-import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
+import { staleTaxTable } from '../../areas/tax/domain/tax/taxTableLastDays';
 import React, { useState } from 'react';
-import { US_MILEAGE_RATES, mileageRateOn } from '../../lib/tax/usMileageRates';
+import { US_MILEAGE_RATES, mileageRateOn } from '../../areas/tax/domain/tax/usMileageRates';
 import { downloadCsv } from '../../lib/csvExport';
 import { getLocalDateISO, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
@@ -43,7 +43,7 @@ export default function MileageRatesReportView() {
           {reportText('r.in-force-on', 'In force on')} {formatDate(date)}: <b>{active ? centsPerMile(active.rateCentsPerMile) : reportText('r.no-row-covers-that-date', 'No row covers that date')}</b>
           {active?.note ? ` — ${active.note}` : ''}
         </p>
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('us-mileage-rates', CSV_HEADERS, rowsToCsv(US_MILEAGE_RATES))}>{reportText('r.export-csv', 'Export CSV')}</button>
+        <button type="button" className="btn-tonal" onClick={() => downloadCsv('us-mileage-rates', CSV_HEADERS, rowsToCsv(US_MILEAGE_RATES))}>{reportText('r.export-csv', 'Export CSV')}</button>
       </div>
 
       <StaleTaxTablesNotice family="us-mileage" date={date} />

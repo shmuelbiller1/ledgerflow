@@ -19,7 +19,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { makeChartAccount } from './fixtures';
 import { formatCurrency } from '../lib/utils';
 import type { Workspace } from '../model/workspace';
-import type { IlVatReturn } from '../lib/tax/ilVatReturn';
+import type { IlVatReturn } from '../areas/tax/domain/tax/ilVatReturn';
 
 const TA_REG = 'vat:IL:514000001';
 const EILAT_REG = 'vat:IL:514000002';

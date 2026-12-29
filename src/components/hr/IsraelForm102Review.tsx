@@ -7,8 +7,8 @@
 import { monthTitle } from '../../lib/monthTitle';
 import { useMemo, useState } from 'react';
 import type { PayRun } from '../../types';
-import { getLocalDateISO, formatCurrency, formatDate } from '../../lib/utils';
-import { exactIlsCents, israel102Review, type Israel102ReviewRun } from '../../lib/tax/israel102Review';
+import { getLocalDateISO, formatCurrency, formatDate, formatDecimal } from '../../lib/utils';
+import { exactIlsCents, israel102Review, type Israel102ReviewRun } from '../../areas/tax/domain/tax/israel102Review';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
@@ -67,7 +67,7 @@ export function IsraelForm102Review({
         </div>
         <button type="button" aria-expanded={expanded} aria-controls="il102-review-body"
           onClick={() => setExpanded(value => !value)}
-          className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold">
+          className="btn-tonal min-h-11 px-3 text-xs font-semibold">
           {expanded ? t('israelForm102Review.closeReview') : t('israelForm102Review.reviewMonthlyTotals')}
         </button>
       </div>
@@ -103,7 +103,7 @@ export function IsraelForm102Review({
                     <input type="text" inputMode="decimal"
                       aria-label={t('israelForm102Review.payRun', { label: field.label, date: formatDate(run.date) })}
                       value={drafts[run.id]?.[field.key] || ''}
-                      placeholder="0.00"
+                      placeholder={formatDecimal(0, 'ILS')}
                       onChange={event => update(run.id, field.key, event.target.value)}
                       className="input-field block w-full min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-mono" />
                   </label>

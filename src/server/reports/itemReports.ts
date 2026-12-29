@@ -6,7 +6,7 @@ import { toBaseCents } from './partyReports';
 import { isOpeningBalanceDocument } from '../../lib/partyOpeningBalance';
 import { validStandardCost } from '../../lib/standardCostSettings';
 import { calculateDocumentNet } from '../../lib/documentMath';
-import { splitMinorUnits } from '../../lib/tax/euTradeReports';
+import { splitMinorUnits } from '../../areas/tax/domain/tax/euTradeReports';
 import { shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
 import { REPOST_COGS_TYPE, stockWorthCents } from '../../lib/averageCost';

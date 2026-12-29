@@ -1,8 +1,8 @@
 /** #1659 Bank: lines of a file that named no account. A transfer has two of them, one for each account: money out, money in. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { entriesToAgree, statementBefore, waitsForBankLine } from '../lib/bankAgreement';
-import { bankClearance } from '../lib/bankClearance';
+import { entriesToAgree, statementBefore, waitsForBankLine } from '../areas/banking/domain/bankAgreement';
+import { bankClearance } from '../areas/banking/domain/bankClearance';
 import type { BankStatementLine, Transaction } from '../types';
 
 const move = { id: 'move', date: '2026-05-03', description: 'To savings', status: 'reconciled', type: 'actual', lines: [{ accountId: 'savings', amountCents: 30_000 }, { accountId: 'checking', amountCents: -30_000 }] } as unknown as Transaction;

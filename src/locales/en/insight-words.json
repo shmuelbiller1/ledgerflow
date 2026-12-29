@@ -713,6 +713,7 @@
   "cashRunway.infiniteProfitable": "Infinite (Profitable)",
   "numberExplainer.minusExpenses": "minus {amount} in expenses",
   "numberExplainer.topDriver": "(top driver: {payee}, {amount})",
+  "numberExplainer.largestExpense": "(largest: {payee}, {amount}).",
   "allocationPreview.totalCostMinorUnits": "Total cost (minor units)",
   "customerCohorts.monthsAfterFirstInvoiceToShow": "Months after first invoice to show",
   "depreciationConventions.assetCostMinorUnits": "Asset cost (minor units)",

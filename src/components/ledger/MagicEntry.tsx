@@ -12,7 +12,7 @@ import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits, formatDecim
 import { DOLLAR_BOOKS, SIGN_CURRENCIES, typedAmountText } from '../../lib/currencySign';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
-import { useBankRules } from '../../hooks/useBankRules';
+import { useBankRules } from '../../areas/banking/ui/useBankRules';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { getIsoCurrency } from '../../lib/isoCurrencyReference';
 import VoiceInputButton from '../intelligence/VoiceInputButton';
@@ -446,7 +446,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
               <p className="text-[var(--muted)]">{words('magicEntry.justTypeWhatHappenedNo')}</p>
             </div>
             {onClose && (
-              <button aria-label={words('journalEntryModal.close')} onClick={requestClose} className="p-2 hover:bg-[var(--surface)] rounded-full text-[var(--muted)]"><X aria-hidden="true" className="w-5 h-5" /></button>
+              <button aria-label={words('journalEntryModal.close')} onClick={requestClose} className="dialog-close p-2 hover:bg-[var(--surface)] rounded-full text-[var(--muted)]"><X aria-hidden="true" className="w-5 h-5" /></button>
             )}
           </div>
           {content}

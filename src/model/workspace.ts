@@ -104,8 +104,8 @@ export interface Workspace {
   payrollPosting?: boolean;
   /** P-05: nobody approves what they prepared (src/lib/twoPersonRule.ts; set by owners, through the server). */
   twoPersonRule?: boolean;
-  /** PLAN §6: tax profiles of the books and of label values (src/lib/tax/profile.ts; set through the server, coming). */
-  taxProfiles?: import('../lib/tax/profile').TaxProfiles;
+  /** PLAN §6: tax profiles of the books and of label values (src/areas/tax/domain/tax/profile.ts; set through the server, coming). */
+  taxProfiles?: import('../areas/tax/domain/tax/profile').TaxProfiles;
   /** C-56 / PLAN §10: facts of the books and of label values, declared or verified (set through the server: `savedlist.facts` stamps who verified and when). */
   factSources?: import('../lib/rules/facts').FactSources;
   /** C-99 / PLAN §10: an entity's profile — legal name, tax ids, registered address, logo (set through the server: `savedlist.entityprofiles`). */

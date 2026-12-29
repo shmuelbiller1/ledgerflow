@@ -17,7 +17,7 @@ import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
-const CSV_HEADERS = ['Claim date', 'Person', 'State', 'Account', 'Line', 'Amount', 'Finding', 'Rule', 'What it asks'];
+const CSV_HEADERS = ['Claim date', 'Person', 'State', 'Account', 'Line', 'Amount', 'Currency', 'Finding', 'Rule', 'What it asks'];
 
 const findingLabel = (kind: ExpenseBreach['kind'] | ExpenseNotice['kind'] | 'within-policy'): string =>
   kind === 'over-max' ? reportingWords.t('expensePolicyReportView.overMaximum')
@@ -62,6 +62,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
     line: number;
     account: string;
     amountCents: number;
+    currency: string;
     finding: ExpenseBreach['kind'] | ExpenseNotice['kind'] | 'within-policy';
     rule: string;
     ask: string;
@@ -69,14 +70,16 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
   const rows = useMemo<PolicyRow[]>(() => scoped.flatMap((bill): PolicyRow[] => {
     const claim = claimOf(bill as never);
     const lines = claimLines(bill).map(line => ({ line }));
-    const check = checkExpenseClaim(policy, { date: bill.date || to, lines, currency: (bill as { currency?: string }).currency || currency });
+    const billCurrency = (bill as { currency?: string }).currency || currency;
+    const check = checkExpenseClaim(policy, { date: bill.date || to, lines, currency: billCurrency });
     const findings: Array<ExpenseBreach | ExpenseNotice> = [...check.breaches, ...check.notices];
-    if (!findings.length) return [{ bill, claim, line: 0, account: '', amountCents: bill.amountCents || 0, finding: 'within-policy' as const, rule: '', ask: '' }];
+    if (!findings.length) return [{ bill, claim, line: 0, account: '', amountCents: bill.amountCents || 0, currency: billCurrency, finding: 'within-policy' as const, rule: '', ask: '' }];
     return findings.map(finding => {
       const line = claimLines(bill)[finding.line - 1];
       return {
         bill, claim, line: finding.line, account: line?.accountId || '',
         amountCents: 'amountCents' in finding ? finding.amountCents : line?.amountCents || 0,
+        currency: billCurrency,
         finding: finding.kind,
         rule: finding.ruleId, ask: finding.message,
       };
@@ -84,7 +87,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
   }), [scoped, policy, to, currency]);
 
   const partial = truncated.bills || failed.bills;
-  const money = (cents: number) => formatCurrency(cents, currency);
+  const money = (cents: number, rowCurrency: string) => formatCurrency(cents, rowCurrency);
 
   return <section aria-label={reportText('r.expense-policy-check', 'Expense policy check')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.expense-policy-check', 'Expense policy check')}</h2>
@@ -100,7 +103,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
       </label>
       <button type="button" className="btn-tonal min-h-11 px-3" disabled={!rows.length} onClick={() => downloadCsv(
         `expense-policy-${from}-${to}.csv`, CSV_HEADERS,
-        rows.map(row => [row.bill.date || '', row.claim?.submittedByName || row.bill.vendorName || '', row.claim?.state || '', row.account, row.bill.number || row.bill.id, csvMoneyForBook(currency)(row.amountCents), findingLabel(row.finding), row.rule, row.ask]),
+        rows.map(row => [row.bill.date || '', row.claim?.submittedByName || row.bill.vendorName || '', row.claim?.state || '', row.account, row.bill.number || row.bill.id, csvMoneyForBook(row.currency)(row.amountCents), row.currency, findingLabel(row.finding), row.rule, row.ask]),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
@@ -123,7 +126,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
         { header: reportText('r.claim', 'Claim'), className: "text-left", headClassName: "", cell: (row) => (<><bdi>{formatDate(row.bill.date)} · {row.bill.number || row.bill.id}</bdi><div className="text-xs text-[var(--muted)]"><bdi>{row.claim?.submittedByName || row.bill.vendorName}</bdi></div></>) },
         { header: reportText('r.state', 'State'), headClassName: "", cell: (row) => row.claim?.state || '' },
         { header: reportText('r.account', 'Account'), headClassName: "", cell: (row) => <code>{row.account || '—'}</code> },
-        { header: reportText('r.amount', 'Amount'), className: "text-right tabular-nums", headClassName: "", cell: (row) => money(row.amountCents) },
+        { header: reportText('r.amount', 'Amount'), className: "text-right tabular-nums", headClassName: "", cell: (row) => <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{money(row.amountCents, row.currency)}</bdi> },
         { header: reportText('r.finding', 'Finding'), headClassName: "", cell: (row) => findingLabel(row.finding) },
         { header: reportText('r.what-the-policy-asks', 'What the policy asks'), headClassName: "", cell: (row) => row.ask || (policy.rows.length ? t('expensePolicyReportView.policyRowsForceMatchNothing') : '') },
       ]}

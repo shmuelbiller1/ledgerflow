@@ -3,7 +3,7 @@ import test,{afterEach,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
-import {vendorTaxRecords,maskRecordedTaxId} from '../lib/vendorTaxRecords';
+import {vendorTaxRecords,maskRecordedTaxId} from '../areas/tax/domain/vendorTaxRecords';
 import VendorTaxRecordsView from '../components/reporting/VendorTaxRecordsView';
 import {setComponentWorkspace,markComponentCollectionsLoaded} from './helpers/componentFixtures';
 import {useAuthStore} from '../stores/useAuthStore';

@@ -1,3 +1,4 @@
+import { categoryLine, whatEntriesAreFor } from '../../areas/accounting/domain/accountForEntry';
 import { recategorizeLines } from '../../lib/accountChoices';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { commandErrorMessage, runCommand, runWrite, writeWasAccepted, ServerCommandError } from '../../lib/runCommand';
@@ -181,7 +182,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
       }
       // learn categorising rules only from an entry the server saved, in the books it was saved in
       if (optimisticTx.description && optimisticTx.lines && optimisticTx.lines.length > 0) {
-        optimisticTx.lines.forEach((line) => {
+        whatEntriesAreFor(useLedgerStore.getState().accounts).lines(optimisticTx).forEach((line) => {
           if (line.accountName && line.accountName !== 'Uncategorized' && line.accountName !== 'Manual Review') {
             const searchDesc = line.description || (optimisticTx.lines.length === 1 ? optimisticTx.description : undefined);
             if (searchDesc) {
@@ -631,12 +632,13 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
       // --- Persistent Rule Learning ---
       // If user manually updated the category, check if we should suggest a permanent rule
       if (updates.lines && Array.isArray(updates.lines) && updates.lines.length > 0) {
-        const { autoRules } = useLedgerStore.getState();
-        const mainLine = updates.lines[0];
+        const { autoRules, accounts: chart } = useLedgerStore.getState();
+        // the account the entry was for; one that was for several, or a transfer, makes no rule
+        const mainLine = categoryLine({ lines: updates.lines }, chart);
         const description = tx.description;
         
         // Push to autonomous cache for immediate "soft" learning across all lines
-        updates.lines.forEach((line) => {
+        whatEntriesAreFor(chart).lines({ lines: updates.lines }).forEach((line) => {
           if (line.accountName && line.accountName !== 'Uncategorized' && line.accountName !== 'Manual Review') {
             const searchDesc = line.description || (updates.lines?.length === 1 ? description : undefined);
             if (searchDesc && line.accountId) {
@@ -650,7 +652,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
           r.condition.vendor?.toLowerCase() === (description || '').toLowerCase()
         ) : null;
 
-        if (!existingRule && mainLine.accountName && mainLine.accountName !== 'Uncategorized') {
+        if (!existingRule && mainLine?.accountName && mainLine.accountName !== 'Uncategorized') {
           toast(actionsWords.t('entryActions.patternDetected'), {
             description: actionsWords.t('entryActions.shouldIAlwaysCategorizeAs', { description, accountName: mainLine.accountName }),
             action: {

@@ -13,10 +13,10 @@ import {
 } from '../lib/rules/packs/index';
 import { evaluateRules } from '../lib/rules/rules';
 import { composeFacts, type Fact } from '../lib/rules/facts';
-import { US_STATE_SALES_TAX_DATED } from '../lib/tax/usStateSalesTax';
-import { IL_VAT_STANDARD } from '../lib/tax/ilVatRates';
-import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY } from '../lib/tax/usProductTaxability';
-import { US_NEXUS_THRESHOLDS } from '../lib/tax/usNexus';
+import { US_STATE_SALES_TAX_DATED } from '../areas/tax/domain/tax/usStateSalesTax';
+import { IL_VAT_STANDARD } from '../areas/tax/domain/tax/ilVatRates';
+import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY } from '../areas/tax/domain/tax/usProductTaxability';
+import { US_NEXUS_THRESHOLDS } from '../areas/tax/domain/tax/usNexus';
 
 const DATE = '2026-10-11';
 

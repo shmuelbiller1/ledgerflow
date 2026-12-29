@@ -145,6 +145,7 @@ export const PurchaseOrdersView: React.FC = () => {
     setPoItems(lines => lines.map(l => (l.key === key ? { ...l, [field]: value } : l)));
 
   const handleSavePO = async () => {
+    if (saving) return;
     const vendor = vendors.find(v => v.id === poVendorId);
     // MU-01 (review on #1070): each price is read once, in the order currency's minor units; text that is not
     // a plain amount (such as "1e3") or has more decimals than the currency is refused, never saved as 0
@@ -158,15 +159,18 @@ export const PurchaseOrdersView: React.FC = () => {
       return { id: line.key, description: line.desc.trim(), quantity, unitPriceCents, totalCents: Math.round(quantity * unitPriceCents), receivedQuantity: 0, ...(line.itemId ? { itemId: line.itemId } : {}) };
     });
     setSaving(true);
-    const poNumber = nextPoNumber(purchaseOrders, today.slice(0, 4));
-    const saved = await addEntity('purchaseOrders', {
-      poNumber, vendorId: vendor.id, vendorName: vendor.name, issueDate: today, expectedDeliveryDate: poExpectedDate,
-      status: asRequest ? 'pending_approval' : 'approved', ...(asRequest ? { approvalStatus: 'pending' } : {}),
-      items, totalAmountCents: items.reduce((sum, i) => sum + i.totalCents, 0),
-      currency: workspace?.currency || openBooksCurrency(), receipts: [],
-    }, asRequest ? t('purchaseOrdersView.purchaseOrderSentApproval', { poNumber }) : t('purchaseOrdersView.purchaseOrderSaved', { poNumber }));
-    setSaving(false);
-    if (saved) { poDraft.clear(); resetNewPo(); }
+    try {
+      const poNumber = nextPoNumber(purchaseOrders, today.slice(0, 4));
+      const saved = await addEntity('purchaseOrders', {
+        poNumber, vendorId: vendor.id, vendorName: vendor.name, issueDate: today, expectedDeliveryDate: poExpectedDate,
+        status: asRequest ? 'pending_approval' : 'approved', ...(asRequest ? { approvalStatus: 'pending' } : {}),
+        items, totalAmountCents: items.reduce((sum, i) => sum + i.totalCents, 0),
+        currency: workspace?.currency || openBooksCurrency(), receipts: [],
+      }, asRequest ? t('purchaseOrdersView.purchaseOrderSentApproval', { poNumber }) : t('purchaseOrdersView.purchaseOrderSaved', { poNumber }));
+      if (saved) { poDraft.clear(); resetNewPo(); }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const openReceive = (po: PurchaseOrder) => {
@@ -192,7 +196,7 @@ export const PurchaseOrdersView: React.FC = () => {
 
   const handleSaveGoodsReceipt = async () => {
     const po = receivingPO;
-    if (!po) return;
+    if (!po || goods.saving) return;
     if (po.items.some(item => item.itemId && receivedLineProblem(item.id))) return;
     const lines = po.items.filter(item => (receivedQuantities[item.id] ?? 0) > 0).map(item => {
       const serials = item.itemId ? parseSerialList(receivedSerials[item.id] || '') : [];
@@ -266,7 +270,8 @@ export const PurchaseOrdersView: React.FC = () => {
     valid: (v: unknown): v is typeof poDraftValue => keptWith(v, ['vendorId', 'expectedDate'], 'items') && v.currency === poCurrency,
   });
   useNewRecord('purchaseOrder', canEdit, () => { setActiveTab('pos'); setPoBaseDate(today); setPoExpectedDate(today); setIsCreatingPO(true); });
-  const closeNewPo = useGuardedClose(poDirty, t('purchaseOrdersView.purchaseOrder'), () => { poDraft.clear(); resetNewPo(); }, isCreatingPO);
+  const guardedCloseNewPo = useGuardedClose(poDirty, t('purchaseOrdersView.purchaseOrder'), () => { poDraft.clear(); resetNewPo(); }, isCreatingPO);
+  const closeNewPo = () => { if (saving) return; guardedCloseNewPo(); };
   const { dialogProps: newPoDialogProps } = useDialog(closeNewPo, isCreatingPO);
   const receiveDirty = Boolean(
     receivingPO && (
@@ -277,7 +282,8 @@ export const PurchaseOrdersView: React.FC = () => {
       Object.values(receivedExpiry).some(v => v.trim() !== '')
     ),
   );
-  const closeReceive = useGuardedClose(receiveDirty, t('purchaseOrdersView.goodsReceipt'), () => setReceiving(null), Boolean(receivingPO));
+  const guardedCloseReceive = useGuardedClose(receiveDirty, t('purchaseOrdersView.goodsReceipt'), () => setReceiving(null), Boolean(receivingPO));
+  const closeReceive = () => { if (saving || goods.saving) return; guardedCloseReceive(); };
   const { dialogProps: receiveDialogProps } = useDialog(closeReceive, !!receivingPO);
 
   return (
@@ -312,7 +318,7 @@ export const PurchaseOrdersView: React.FC = () => {
                       <p className="font-semibold text-[var(--text)]">{t('purchaseOrdersView.couldntLoadPurchaseOrders')}</p>
                       <p className="mt-1 text-xs text-[var(--muted)]">{ordersError.message} {t('purchaseOrdersView.ordersAlreadyExistNotShown')}</p>
                     </div>
-                    <button type="button" onClick={() => refetchOrders()} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[var(--line)] px-4 text-xs font-bold text-[var(--text)] hover:bg-[var(--panel)]">
+                    <button type="button" onClick={() => refetchOrders()} className="btn-tonal inline-flex shrink-0 items-center gap-2 text-xs font-bold text-[var(--text)]">
                       <RotateCw size={14} aria-hidden="true" /> {t('billRecordPage.tryAgain')}
                     </button>
                   </div>)}
@@ -609,9 +615,9 @@ export const PurchaseOrdersView: React.FC = () => {
                   const order = purchaseOrders.find(po => po.id === gr.poId);
                   if (!order || order.billId || order.status === 'billed') return null;
                   return (
-                    <button type="button" className="btn-quiet" disabled={goods.saving} aria-label={t('purchaseOrdersView.takeBackDelivery', { receiptNumber: gr.receiptNumber })}
+                    <button type="button" className="btn-quiet" disabled={goods.saving} aria-busy={goods.saving || undefined} aria-label={t('purchaseOrdersView.takeBackDelivery', { receiptNumber: gr.receiptNumber })}
                       onClick={() => { if (window.confirm(t('purchaseOrdersView.takeBackAsk', { receiptNumber: gr.receiptNumber }))) inBackground(goods.takeBack(gr)); }}>
-                      {t('purchaseOrdersView.takeBack')}
+                      {goods.saving ? t('purchaseOrdersView.takingBack') : t('purchaseOrdersView.takeBack')}
                     </button>
                   );
                 },
@@ -623,10 +629,10 @@ export const PurchaseOrdersView: React.FC = () => {
 
       {isCreatingPO && (
         <div {...newPoDialogProps} aria-labelledby={`${ids}-new`} className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-xl w-full border border-[var(--line)]">
+          <div role="region" aria-labelledby={`${ids}-new`} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between">
               <h2 id={`${ids}-new`} className="text-sm font-bold">{t('purchaseOrdersView.newPurchaseOrder')}</h2>
-              <button type="button" onClick={closeNewPo} className="p-1.5 text-[var(--muted)]" aria-label={t('billModal.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
+              <button type="button" onClick={closeNewPo} className="dialog-close p-1.5 text-[var(--muted)]" aria-label={t('billModal.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
             </div>
             {poDraft.banner}
             <div className="p-5 space-y-4 text-xs">
@@ -648,7 +654,7 @@ export const PurchaseOrdersView: React.FC = () => {
                 <legend className="font-semibold">{t('purchaseOrdersView.items')}</legend>
                 {lastOrder && linesEmpty && (
                   <button type="button" onClick={() => setPoItems(lastOrder.lines.map(l => ({ ...l, key: crypto.randomUUID() })))}
-                    className="flex items-center gap-1 font-semibold text-[var(--text)] underline-offset-2 hover:underline">
+                    className="flex items-center gap-1 font-semibold text-[var(--text)] underline-offset-2 link-affordance">
                     <Copy className="w-3.5 h-3.5" aria-hidden="true" /> {lastOrder.lines.length === 1 ? t('purchaseOrdersView.sameAsLastOrder1', { poNumber: lastOrder.poNumber }) : t('purchaseOrdersView.sameAsLastOrderLines', { poNumber: lastOrder.poNumber, count: lastOrder.lines.length })}
                   </button>
                 )}
@@ -679,8 +685,8 @@ export const PurchaseOrdersView: React.FC = () => {
               <button type="button" onClick={() => setPoItems(lines => [...lines, newLine()])} className="font-semibold flex items-center gap-1"><Plus className="w-3.5 h-3.5" aria-hidden="true" /> {t('purchaseOrdersView.addItem')}</button>
               <div className="pt-3 flex items-center justify-end gap-2">
                 <button type="button" onClick={closeNewPo} className="px-4 py-2 font-semibold border border-[var(--line)] rounded-lg">{t('billApproval.cancel')}</button>
-                <button type="button" disabled={saving} onClick={handleSavePO} className="px-4 py-2 font-semibold bg-[var(--brass)] text-[var(--ink)] rounded-lg flex items-center gap-1.5 disabled:opacity-50">
-                  <Check className="w-3.5 h-3.5" aria-hidden="true" /> {asRequest ? t('purchaseOrdersView.sendApproval') : t('purchaseOrdersView.savePurchaseOrder')}
+                <button type="button" disabled={saving} aria-busy={saving || undefined} onClick={handleSavePO} className="px-4 py-2 font-semibold bg-[var(--brass)] text-[var(--ink)] rounded-lg flex items-center gap-1.5 disabled:opacity-50">
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" /> {saving ? t('purchaseOrdersView.saving') : asRequest ? t('purchaseOrdersView.sendApproval') : t('purchaseOrdersView.savePurchaseOrder')}
                 </button>
               </div>
             </div>
@@ -690,10 +696,10 @@ export const PurchaseOrdersView: React.FC = () => {
 
       {receivingPO && (
         <div {...receiveDialogProps} aria-labelledby={`${ids}-receive`} className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
+          <div role="region" aria-labelledby={`${ids}-receive`} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between">
               <h2 id={`${ids}-receive`} className="text-sm font-bold">{t('purchaseOrdersView.goodsReceived', { poNumber: receivingPO.poNumber })}</h2>
-              <button type="button" onClick={closeReceive} className="p-1.5 text-[var(--muted)]" aria-label={t('billModal.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
+              <button type="button" onClick={closeReceive} className="dialog-close p-1.5 text-[var(--muted)]" aria-label={t('billModal.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
             </div>
             <div className="p-5 space-y-4 text-xs">
               <div>
@@ -752,8 +758,8 @@ export const PurchaseOrdersView: React.FC = () => {
               </fieldset>
               <div className="pt-3 flex items-center justify-end gap-2">
                 <button type="button" onClick={closeReceive} className="px-4 py-2 font-semibold border border-[var(--line)] rounded-lg">{t('billApproval.cancel')}</button>
-                <button type="button" disabled={goods.saving || !receivedDate || !receivingPO.items.some(item => (receivedQuantities[item.id] ?? 0) > 0) || receivingPO.items.some(item => item.itemId && receivedLineProblem(item.id))} onClick={handleSaveGoodsReceipt} className="px-4 py-2 font-semibold bg-[var(--brass)] text-[var(--ink)] rounded-lg flex items-center gap-1.5 disabled:opacity-50">
-                  <Check className="w-3.5 h-3.5" aria-hidden="true" /> {t('purchaseOrdersView.save')}
+                <button type="button" aria-busy={goods.saving || undefined} disabled={goods.saving || !receivedDate || !receivingPO.items.some(item => (receivedQuantities[item.id] ?? 0) > 0) || receivingPO.items.some(item => item.itemId && receivedLineProblem(item.id))} onClick={handleSaveGoodsReceipt} className="px-4 py-2 font-semibold bg-[var(--brass)] text-[var(--ink)] rounded-lg flex items-center gap-1.5 disabled:opacity-50">
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" /> {goods.saving ? t('purchaseOrdersView.saving') : t('purchaseOrdersView.save')}
                 </button>
               </div>
             </div>

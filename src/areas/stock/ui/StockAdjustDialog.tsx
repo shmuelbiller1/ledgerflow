@@ -70,8 +70,9 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
     || offsetAccountId !== initialOffsetId
     || date !== initialDate
     || Boolean(note.trim() || locationId.trim());
-  const guardedClose = useGuardedClose(dirty && !saving, t('stockAdjustDialog.stockAdjustment'), onClose);
-  const { dialogProps, titleId } = useDialog(guardedClose, true);
+  const guardedClose = useGuardedClose(dirty, t('stockAdjustDialog.stockAdjustment'), onClose);
+  const requestClose = () => { if (saving) return; guardedClose(); };
+  const { dialogProps, titleId } = useDialog(requestClose, true);
 
   const changeKind = (next: AdjustKind) => {
     setKind(next);
@@ -93,6 +94,8 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
     : '';
 
   const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (saving) return;
     e.preventDefault();
     if (problem) return;
     setSaving(true);
@@ -118,9 +121,9 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <div>
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('inventoryItemDialog.adjustStock')}</h2>
-            <p className="text-xs text-[var(--muted)]">{t('stockAdjustDialog.hand', { name: item.name, value: item.sku ? ` (${item.sku})` : '', quantityAtHand: item.quantityAtHand })}</p>
+            <p className="text-xs text-[var(--muted)]">{t('stockAdjustDialog.hand', { name: item.name, value: item.sku ? ` (${item.sku})` : '', quantityAtHand: `${item.quantityAtHand}${item.measurementUnit ? ` ${item.measurementUnit}` : ''}` })}</p>
           </div>
-          <button type="button" onClick={guardedClose} aria-label={t('stockAdjustDialog.closeAdjustStock')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} aria-label={t('stockAdjustDialog.closeAdjustStock')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -147,11 +150,13 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
             )}
             <div>
               <label htmlFor="stock-adjust-qty" className={stockLabelClass}>{t('consignmentStockPanel.quantity')}</label>
+              {item.measurementUnit && <span className="ms-1 text-xs text-[var(--muted)]">({item.measurementUnit})</span>}
               <input id="stock-adjust-qty" type="number" min="0" step="any" required value={quantity} onChange={e => setQuantity(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
             </div>
             {kind === 'purchase' && (
               <div>
                 <label htmlFor="stock-adjust-cost" className={stockLabelClass}>{t('stockAdjustDialog.costPerUnit')}</label>
+                <span className="ms-1 text-xs text-[var(--muted)]">({currency || openBooksCurrency()})</span>
                 <input id="stock-adjust-cost" type="number" min="0" step={amountStep(currency || openBooksCurrency())} required value={unitCost} onChange={e => setUnitCost(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
               </div>
             )}
@@ -168,13 +173,13 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
             <datalist id="stock-adjust-locations">{locations.map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
           </div>
           <div className="p-3 rounded-lg bg-[var(--ink)] border border-[var(--line)] text-sm flex justify-between" aria-live="polite">
-            <span className="text-[var(--muted)]">{t('stockAdjustDialog.stock2', { quantityAtHand: item.quantityAtHand, after: quantityChange ? after : item.quantityAtHand })}</span>
+            <span className="text-[var(--muted)]">{t('stockAdjustDialog.stock2', { quantityAtHand: `${item.quantityAtHand}${item.measurementUnit ? ` ${item.measurementUnit}` : ''}`, after: `${quantityChange ? after : item.quantityAtHand}${item.measurementUnit ? ` ${item.measurementUnit}` : ''}` })}</span>
             <span className="font-mono tabular-nums text-[var(--text)]" data-testid="stock-adjust-value">{formatCurrency(valueCents, currency)}</span>
           </div>
           {problem && (quantity !== '' || !inventoryAccountId) && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('stockAdjustDialog.cancel')}</button>
-            <button type="submit" disabled={saving || !!problem} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
+            <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('stockAdjustDialog.cancel')}</button>
+            <button type="submit" disabled={saving || !!problem} aria-busy={saving} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('itemImagePanel.saving') : t('stockAdjustDialog.saveAdjustment')}
             </button>
           </div>

@@ -1,11 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
-import { PER_DIEM_ROWS } from '../../lib/tax/expenseRateTables';
+import { PER_DIEM_ROWS } from '../../areas/tax/domain/tax/expenseRateTables';
 import {
   GSA_LOCALITIES_CSV_HEADERS, GSA_PER_DIEM_FILES_URL, gsaLocalitiesCsvRows,
   gsaLocalityLabel, readGsaPerDiemCsv, type GsaPerDiemImport,
-} from '../../lib/tax/gsaPerDiemImport';
+} from '../../areas/tax/domain/tax/gsaPerDiemImport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -85,7 +85,7 @@ export default function GsaPerDiemReportView() {
         <input aria-label={reportText('r.search-localities', 'Search localities')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           placeholder={CODE_NAMES.c0} value={search} onChange={e => setSearch(e.target.value)} />
       </label>}
-      {read && <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
+      {read && <button type="button" className="btn-tonal" disabled={!rows.length}
         onClick={() => downloadCsv(`gsa-per-diem-fy${read.fiscalYear}`, [...GSA_LOCALITIES_CSV_HEADERS], gsaLocalitiesCsvRows(rows, today))}>{reportText('r.export-csv', 'Export CSV')}</button>}
     </div>
 

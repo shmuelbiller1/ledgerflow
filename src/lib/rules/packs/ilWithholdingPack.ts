@@ -1,5 +1,5 @@
 /**
- * A-43: Israel's default withholding-at-source rates (A-43's table in `src/lib/tax/ilWithholdingDefaults.ts`)
+ * A-43: Israel's default withholding-at-source rates (A-43's table in `src/areas/tax/domain/tax/ilWithholdingDefaults.ts`)
  * as rules. A row that answers a payment a business makes to a vendor becomes a rule over the facts
  * a payment carries (the country, the payment type and where the payee resides); the payments this
  * table documents but does not answer for a vendor — a shareholder dividend, a wage, a resident
@@ -9,7 +9,7 @@
  * invent) always replaces the default — that is why a row says so in its note and the screens read
  * `suggestedWithholdingRate`, which prefers the approval.
  */
-import { IL_WITHHOLDING_DEFAULTS, type IlWithholdingDefaultRow } from '../../tax/ilWithholdingDefaults';
+import { IL_WITHHOLDING_DEFAULTS, type IlWithholdingDefaultRow } from '../../../areas/tax/domain/tax/ilWithholdingDefaults';
 import { rateRule, where, type TaxRulePack, type UnmappedRow } from './shared';
 import { taxWords } from '../../../locales/areas/tax-words';
 

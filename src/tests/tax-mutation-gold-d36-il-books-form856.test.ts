@@ -6,7 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 import {
   FORM_856_CSV_HEADERS,
   form856Notes,
@@ -14,14 +14,14 @@ import {
   form856Year,
   isForm856Payment,
   type Form856Payment,
-} from '../lib/tax/form856';
+} from '../areas/tax/domain/tax/form856';
 import {
   FORM_856_RECORD_60_FIELDS,
   form856AuthorityCsv,
   form856AuthorityPayees,
   ilWithholdingFileNo,
   type Form856AuthorityPayee,
-} from '../lib/tax/form856AuthorityCsv';
+} from '../areas/tax/domain/tax/form856AuthorityCsv';
 
 const PAYER = { withholdingFileNo: '912345678', taxYear: '2025' };
 const NOTICES = [

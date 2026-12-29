@@ -5,8 +5,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IL_VAT_SPECIAL_AREAS, ilVatAreaRow, isIlZeroArea, ilVatRateTable, ilStandardVatRow } from '../lib/tax/ilVat';
-import { rateOn, IL_VAT_STANDARD } from '../lib/tax/ilVatRates';
+import { IL_VAT_SPECIAL_AREAS, ilVatAreaRow, isIlZeroArea, ilVatRateTable, ilStandardVatRow } from '../areas/tax/domain/tax/ilVat';
+import { rateOn, IL_VAT_STANDARD } from '../areas/tax/domain/tax/ilVatRates';
 
 const DATE = '2026-10-11';
 
@@ -56,7 +56,7 @@ test('the IL rate table answers 0 in Eilat and the standard rate elsewhere', () 
 });
 
 test('resolveLineTax treats Eilat as a zero area, not an unstubbed place', async () => {
-  const { resolveLineTax } = await import('../lib/tax/resolveLineTax');
+  const { resolveLineTax } = await import('../areas/tax/domain/tax/resolveLineTax');
   const seller = { from: ['books'], place: { country: 'IL' }, registrations: [{ kind: 'vat' as const, number: 'IL-1', place: { country: 'IL' } }] };
   const answer = resolveLineTax({ seller, buyer: { country: 'IL', city: 'Eilat', district: 'eilat' }, date: DATE, tables: { IL: ilVatRateTable() } });
   assert.equal(answer.reason, 'zero-area');

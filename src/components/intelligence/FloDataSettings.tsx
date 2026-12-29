@@ -38,13 +38,15 @@ export function FloDataSettings({ workspaceId }: { workspaceId: string }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
 
   // The load failure is a flag, not a message: the wording is chosen at render, in the reader's language,
   // so this callback depends on the workspace alone (the text function is rebuilt on every render).
   const load = useCallback(() => runCommand<Options>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/flo/feedback/options` })
     .then(data => { setOptions(data); setError(''); setLoadFailed(false); })
-    .catch(() => setLoadFailed(true)), [workspaceId]);
+    .catch(() => setLoadFailed(true))
+    .finally(() => setLoading(false)), [workspaceId]);
 
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
@@ -74,10 +76,11 @@ export function FloDataSettings({ workspaceId }: { workspaceId: string }) {
   // The one shared disclosure primitive (docs/DESIGN_SYSTEM.md): a hand-rolled disclosure is retired.
   return <ExpandableSection title={t('Flo data settings')}>
     <div className="space-y-3 text-sm text-[var(--muted)]">
-      {(error || loadFailed) && <p role="status" className="text-[var(--neg)]">{error || t('The data settings could not be loaded.')}</p>}
+      {(error || loadFailed) && <p role="alert" className="text-[var(--neg)]">{error || t('The data settings could not be loaded.')} <button type="button" className="underline" disabled={loading || busy} aria-busy={loading || busy} onClick={() => { setLoading(true); setError(''); setLoadFailed(false); void load(); }}>{loading ? t('Loading…') : t('Try again')}</button></p>}
+      {loading && !options && !error && !loadFailed && <p role="status">{t('Loading…')}</p>}
       {notice && <p role="status" className="text-[var(--pos)]">{notice}</p>}
       <label htmlFor={`${id}-diagnostics`} className="block font-semibold text-[var(--text)]">{t('Answers kept for quality')}
-        <select id={`${id}-diagnostics`} value={options?.diagnosticsPreference ?? 'default'} disabled={!options || busy}
+        <select id={`${id}-diagnostics`} value={options?.diagnosticsPreference ?? 'default'} disabled={!options || busy} aria-busy={!options || busy}
           onChange={event => void savePreference(event.target.value as Preference)}
           className="input-field mt-1 w-full">
           <option value="default">{t('Default for my plan')}</option>
@@ -88,7 +91,7 @@ export function FloDataSettings({ workspaceId }: { workspaceId: string }) {
       <p>{t('On the free plan, each answer is stored cleaned (names, dates and amounts replaced) for 30 days. On a paid plan only metadata is kept unless you choose On or report a specific answer. Reporting an answer always shares that answer’s cleaned diagnostics.')}</p>
 
       <label htmlFor={`${id}-policy`} className="block font-semibold text-[var(--text)]">{t('Who may share book content with support')}
-        <select id={`${id}-policy`} value={options?.policy ?? 'members'} disabled={!options || busy || !canSetPolicy}
+        <select id={`${id}-policy`} value={options?.policy ?? 'members'} disabled={!options || busy || !canSetPolicy} aria-busy={!options || busy}
           onChange={event => void savePolicy(event.target.value as Policy)}
           className="input-field mt-1 w-full">
           <option value="members">{t('Anyone with a writing role')}</option>

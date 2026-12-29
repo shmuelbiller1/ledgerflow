@@ -60,6 +60,7 @@ export default function PayRunApprovals() {
   const posting = workspace.payrollPosting === true;
   // PY-01: pay runs are estimates; an owner decides whether they may be posted at all
   const togglePosting = async (next: boolean) => {
+    if (busy) return;
     if (next && !safeConfirm(t('payRunApprovals.payRunsHereEstimatesFederal'))) return;
     setBusy('setting');
     try {
@@ -70,6 +71,7 @@ export default function PayRunApprovals() {
   };
 
   const toggle = async (next: boolean) => {
+    if (busy) return;
     setBusy('setting');
     try {
       await call(workspace.id, '/approval', 'PUT', { required: next });
@@ -79,6 +81,7 @@ export default function PayRunApprovals() {
   };
 
   const approve = async (run: PayRun, again = false): Promise<void> => {
+    if (busy === run.id) return;
     setBusy(run.id);
     try {
       const data = await call(workspace.id, `/${encodeURIComponent(run.id)}/approve`, 'POST', again ? { again } : {});
@@ -95,6 +98,7 @@ export default function PayRunApprovals() {
   };
 
   const sendBack = async (run: PayRun) => {
+    if (busy === run.id) return;
     setBusy(run.id);
     try {
       await call(workspace.id, `/${encodeURIComponent(run.id)}/reject`, 'POST', note.trim() ? { note: note.trim() } : {});
@@ -106,6 +110,7 @@ export default function PayRunApprovals() {
   };
 
   const withdraw = async (run: PayRun) => {
+    if (busy === run.id) return;
     if (!safeConfirm(t('payRunApprovals.withdrawPayRunNothingWas', { date: formatDate(run.date) }))) return;
     setBusy(run.id);
     try {
@@ -160,18 +165,18 @@ export default function PayRunApprovals() {
                   {canDecide && (
                     <>
                       {mayApprove(twoPerson, uid, run.uid) ? (
-                        <button type="button" disabled={busy === run.id} onClick={() => void approve(run)} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">
-                          {t('payRunApprovals.approvePost')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
+                        <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} onClick={() => void approve(run)} className="min-h-11 btn-primary px-3 text-xs font-semibold disabled:opacity-50">
+                          {busy === run.id ? t('payroll.working') : t('payRunApprovals.approvePost')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                         </button>
                       ) : <span className="self-center text-[var(--muted)]">{t('payRunApprovals.someoneElseApprovesTwoPerson')}</span>}
-                      <button type="button" disabled={busy === run.id} aria-expanded={sendingBack === run.id} onClick={() => { setSendingBack(sendingBack === run.id ? '' : run.id); setNote(''); }} className="min-h-9 px-3 rounded-lg border border-[var(--line)] font-semibold disabled:opacity-50">
-                        {t('payRunApprovals.sendBack')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
+                      <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} aria-expanded={sendingBack === run.id} onClick={() => { setSendingBack(sendingBack === run.id ? '' : run.id); setNote(''); }} className="min-h-11 btn-tonal px-3 text-xs font-semibold disabled:opacity-50">
+                        {busy === run.id ? t('payroll.working') : t('payRunApprovals.sendBack')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                       </button>
                     </>
                   )}
                   {(mine || isOwner) && (
-                    <button type="button" disabled={busy === run.id} onClick={() => void withdraw(run)} className="min-h-9 px-3 rounded-lg text-[var(--muted)] hover:underline disabled:opacity-50">
-                      {t('payRunApprovals.withdraw')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
+                    <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} onClick={() => void withdraw(run)} className="min-h-11 btn-quiet px-3 text-xs font-semibold disabled:opacity-50">
+                      {busy === run.id ? t('payroll.working') : t('payRunApprovals.withdraw')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                     </button>
                   )}
                 </div>
@@ -179,8 +184,8 @@ export default function PayRunApprovals() {
                   <div className="space-y-2">
                     <label className="block text-[var(--text)]" htmlFor={`${id}-note-${run.id}`}>{t('payRunApprovals.whyWhoeverPreparedTold')}</label>
                     <textarea id={`${id}-note-${run.id}`} maxLength={500} value={note} onChange={e => setNote(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] p-2" rows={2} />
-                    <button type="button" disabled={busy === run.id} onClick={() => void sendBack(run)} className="min-h-9 px-3 rounded-lg border border-[var(--neg)]/30 text-[var(--neg)] font-semibold disabled:opacity-50">
-                      {t('payRunApprovals.sendBack2')}
+                    <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} onClick={() => void sendBack(run)} className="btn-danger min-h-11 px-3 text-xs font-semibold disabled:opacity-50">
+                      {busy === run.id ? t('payroll.working') : t('payRunApprovals.sendBack2')}
                     </button>
                   </div>
                 )}

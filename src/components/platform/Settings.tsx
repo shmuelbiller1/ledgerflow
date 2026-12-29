@@ -10,9 +10,10 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { SETTINGS_TEXT } from '../../lib/i18n/screens/settingsText';
 import { settingsWords } from '../../locales/areas/settings';
+import { menuRows } from '../../locales/both/menu';
 
 const SETTINGS_GROUPS = [
-  { get name() { return settingsWords.t('settings.workspace'); }, ids: ['appearance', 'team', 'security', 'billing', 'modules', 'groups', 'shortcuts'] },
+  { get name() { return settingsWords.t('settings.workspace'); }, ids: ['appearance', 'team', 'security', 'connect-ai', 'billing', 'modules', 'groups', 'shortcuts'] },
   { get name() { return settingsWords.t('settings.accounting'); }, ids: ['defaults', 'tax-profiles', 'facts', 'entity-profiles', 'currencies', 'dimensions', 'tags', 'split-rules'] },
   { get name() { return settingsWords.t('settings.documentsSales'); }, ids: ['online-payments', 'templates', 'branding', 'branding-profiles', 'numbering', 'price-lists', 'price-list-import', 'custom-fields', 'sales-reps', 'stages'] },
   { get name() { return settingsWords.t('settings.automation'); }, ids: ['rules', 'rule', 'emails', 'schedule', 'incoming-events', 'scheduled-reports', 'alerts'] },
@@ -61,7 +62,11 @@ export default function Settings() {
   }, [revealRequest]);
 
   const term = search.trim().toLocaleLowerCase();
-  const groups = SETTINGS_GROUPS.map(group => ({ ...group, title: groupTitles[group.name] ?? group.name, tabs: SETTINGS_TABS_REGISTRY.filter(tab => group.ids.includes(tab.id) && (!term || `${group.name} ${groupTitles[group.name] ?? ''} ${tab.label.en} ${(tab.label as Record<string, string>)[language]} ${tab.id}`.toLocaleLowerCase().includes(term))) }));
+  const menuSearchWords = (tab: { id: string }) => {
+    const row = (menuRows as unknown as Record<string, Record<string, string> | undefined>)[`registry.${tab.id}.searchWords`];
+    return row ? `${row.en || ''} ${row[language] || ''}` : '';
+  };
+  const groups = SETTINGS_GROUPS.map(group => ({ ...group, title: groupTitles[group.name] ?? group.name, tabs: SETTINGS_TABS_REGISTRY.filter(tab => group.ids.includes(tab.id) && (!term || `${group.name} ${groupTitles[group.name] ?? ''} ${tab.label.en} ${(tab.label as Record<string, string>)[language]} ${tab.id} ${menuSearchWords(tab)}`.toLocaleLowerCase().includes(term))) }));
   const matchCount = groups.reduce((count, group) => count + group.tabs.length, 0);
 
   return (

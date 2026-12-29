@@ -74,7 +74,9 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
   labelsIo?: Pick<import('../../lib/importLineLabels').ImportLabelsOptions, 'readSaved' | 'writes'>;
 }) {
   const words = useArea(migrationWords);
-  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
+  const processingRef = useRef(false);
+  const closeWizard = () => { if (processingRef.current) return; onClose(); };
+  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(closeWizard, isOpen);
   const [step, setStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -305,6 +307,8 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
     }
 
     if (step === 3) {
+      if (processingRef.current) return;
+      processingRef.current = true;
       setIsProcessing(true);
       try {
         // #904 (src/lib/migrationImport.ts), loaded when an import runs: the app's first chunk has a size budget
@@ -455,8 +459,10 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
         setIsProcessing(false);
         onClose();
       } catch (err) {
-        console.error('Migration commit error:', err);
+        console.error('Migration commit error:', (err as Error)?.message || 'unknown');
         toast.error(words('qBOMigrationWizard.failedCommitMigration', { message: (err as Error).message || words('qBOMigrationWizard.unknownError2') }));
+      } finally {
+        processingRef.current = false;
         setIsProcessing(false);
       }
     }
@@ -464,7 +470,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
 
   if (!isOpen) return null;
 
-  return { readFile, chooseDateOrder, bookCurrency, onClose, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext };
+  return { readFile, chooseDateOrder, bookCurrency, onClose: closeWizard, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext };
 }
 
 export type QBOMigrationWizardModel = NonNullable<ReturnType<typeof useQBOMigrationWizardModel>>;

@@ -3,7 +3,7 @@ import { parseLocalDate, formatCurrency } from '../../lib/utils';
 import { Transaction } from '../../types';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount, baseAbsoluteTotal } from '../txFilters';
-import { reversalPairIds } from '../../areas/reports/domain/reversalPairs';
+import { takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
 import { normalizeSearchText } from '../textNormalization';
 import { insightWords } from '../../locales/areas/insight-words';
 
@@ -140,7 +140,7 @@ export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
     const zScoreThreshold = inputs['zScoreThreshold'] ?? 3.5;
 
     // posted, and not taken back: a duplicate that was reversed is no longer in the books twice
-    const takenBack = reversalPairIds(transactions);
+    const takenBack = takenBackEntries(transactions);
     const validTxs = transactions.filter(t => isPostable(t) && !takenBack.has(t.id));
 
     const duplicates = findDuplicates(validTxs, ctx.reportingCurrency, windowDays);

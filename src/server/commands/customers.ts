@@ -32,6 +32,7 @@ const customerFields = {
   name: trimmedId200,
   email: z.string().max(320).optional(),
   phone: optionalText100,
+  taxNumber: optionalText100,
   status: trimmedNonempty.max(40).optional(),
   pipelineStage: z.enum(['lead', 'qualified', 'proposal', 'won', 'lost', 'delinquent', 'inactive']).optional(),
   customerSegment: z.enum(['high-value', 'repeat', 'service-tier', 'standard']).optional(),

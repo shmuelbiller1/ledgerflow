@@ -1,14 +1,14 @@
 /**
  * Turns invoices, bills, credit notes and vendor credits into the tax return's inputs
- * (src/lib/taxCodes.ts computeTaxReturn), using the one money rule for net and tax
+ * (src/areas/tax/domain/taxCodes.ts computeTaxReturn), using the one money rule for net and tax
  * (documentMath.ts). Used by the Tax return screen and by the server when a return is filed.
  */
 import { calculateDocumentNet, calculateDocumentTax } from './documentMath';
 import type { DocumentTaxInput } from './documentMath';
 import { minorUnitRate, roundConverted } from './currencyMinorUnits';
-import { computeTaxReturn, COUNTED_PURCHASES, COUNTED_SALES } from './taxCodes';
-import type { TaxReturn, TaxReturnDocument, TaxTreatment } from './taxCodes';
-import { creditsOfSellers } from './tax/profile';
+import { computeTaxReturn, COUNTED_PURCHASES, COUNTED_SALES } from '../areas/tax/domain/taxCodes';
+import type { TaxReturn, TaxReturnDocument, TaxTreatment } from '../areas/tax/domain/taxCodes';
+import { creditsOfSellers } from '../areas/tax/domain/tax/profile';
 
 export interface TaxableDocument extends DocumentTaxInput {
   id: string;
@@ -118,13 +118,15 @@ export function taxByRate(input: {
   vendorCredits?: TaxableDocument[];
   startDate: string;
   endDate: string;
-  baseCurrency?: string;
+  baseCurrency: string;
   claimable: TaxClaimable;
 }): TaxRateRow[] {
+  const baseCurrency = String(input.baseCurrency || '').trim();
+  if (!baseCurrency) throw new Error('taxByRate needs the books\' base currency');
   const rows = new Map<string, TaxRateRow>();
   const toBase = (cents: number, rate?: number, currency?: string) => {
     const r = rate && rate > 0 ? rate : 1;
-    return roundConverted(cents * (currency && input.baseCurrency ? minorUnitRate(r, currency, input.baseCurrency) : r));
+    return roundConverted(cents * (currency ? minorUnitRate(r, currency, baseCurrency) : r));
   };
   const credited = { sales: new Map(input.invoices.map(d => [d.id, d])), purchases: new Map(input.bills.map(d => [d.id, d])) };
   const add = (docs: TaxableDocument[] | undefined, counted: Set<string>, sign: 1 | -1, side: 'sales' | 'purchases') => {

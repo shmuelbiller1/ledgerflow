@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useKeptState } from '../../hooks/useKeptState';
 import ExpandableSection from '../ui/ExpandableSection';
-import { build1099Preview, threshold1099Cents, us1099ReviewCsvRows } from '../../lib/tax/us1099Preview';
+import { build1099Preview, threshold1099Cents, us1099ReviewCsvRows } from '../../areas/tax/domain/tax/us1099Preview';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -17,7 +17,7 @@ import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
-const CODE_NAMES = { c0: 'filingReady false', c1: 'IRS 1099 filing guide', c2: 'i1099mec', c3: 'src/lib/tax/us1099Preview.ts', c4: '1099-NEC', c5: '1099-MISC', c6: '1a', c7: 'USD', c8: '1096' } as const;
+const CODE_NAMES = { c0: 'filingReady false', c1: 'IRS 1099 filing guide', c2: 'i1099mec', c3: 'src/areas/tax/domain/tax/us1099Preview.ts', c4: '1099-NEC', c5: '1099-MISC', c6: '1a', c7: 'USD', c8: '1096' } as const;
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const CSV_HEADERS = ['Tax year', 'Form', 'Box', 'Vendor', 'Name', 'TIN (masked/missing)', 'Amount', 'Note'] as const;
@@ -79,7 +79,8 @@ export default function Us1099PreviewReportView() {
     for (const [id, total] of map) {
       const v = vendors.find(x => x.id === id) as unknown as { taxId?: string; taxNumber?: string; ein?: string; metadata?: { taxId?: string; taxNumber?: string; ein?: string } } | undefined;
       const raw = v?.taxId || v?.taxNumber || v?.ein || v?.metadata?.taxId || v?.metadata?.taxNumber || v?.metadata?.ein;
-      if (typeof raw === 'string' && /^\d{9}$/.test(raw.replaceAll('-', ''))) total.tinLastFour = raw.replaceAll('-', '').slice(-4);
+      // a view-only member's copy holds only the last four already
+      if (typeof raw === 'string' && /^(?:\d{5}|••••)\d{4}$/.test(raw.replaceAll('-', ''))) total.tinLastFour = raw.replaceAll('-', '').slice(-4);
     }
     return [...map.values()];
   }, [payments, vendors, home, usdBook, workspaceId, taxYear, form, box, usePosted]);
@@ -145,8 +146,8 @@ export default function Us1099PreviewReportView() {
         <input type="checkbox" checked={usePosted} onChange={e => { setUsePosted(e.target.checked); setManualEdits(null); }} />
         {reportText('r.only-posted-outgoing-payments', 'Only posted outgoing payments')}
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!preview || !preview.forms.length} onClick={() => preview && downloadCsv(`us-1099-preview-${taxYear}`, [...CSV_HEADERS, 'Capability'], us1099ReviewCsvRows(preview).map(row => [...row, taxCapabilityCsvValue('us-1099-preview')]))}>{reportText('r.export-review-csv', 'Export review CSV')}</button>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => setManualEdits(null)}>{reportText('r.reset-to-workspace-payments', 'Reset to workspace payments')}</button>
+      <button type="button" className="btn-tonal" disabled={!preview || !preview.forms.length} onClick={() => preview && downloadCsv(`us-1099-preview-${taxYear}`, [...CSV_HEADERS, 'Capability'], us1099ReviewCsvRows(preview).map(row => [...row, taxCapabilityCsvValue('us-1099-preview')]))}>{reportText('r.export-review-csv', 'Export review CSV')}</button>
+      <button type="button" className="btn-tonal" onClick={() => setManualEdits(null)}>{reportText('r.reset-to-workspace-payments', 'Reset to workspace payments')}</button>
     </div>
 
     {loading && <p role="status">{reportText('r.loading-vendors-and-payments', 'Loading vendors and payments…')}</p>}
@@ -196,7 +197,7 @@ export default function Us1099PreviewReportView() {
             }} placeholder="####" maxLength={4} /></label>
             <button type="button" className="min-h-11 px-3 rounded border border-[var(--line)]" onClick={() => { const next = totals.filter((_, i) => i !== idx); setManualEdits(next); }}>{reportText('r.remove', 'Remove')}</button>
           </div>)}
-          <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => setManualEdits([...totals, { vendorId: `manual-${totals.length}`, vendorName: 'New vendor', form, box, paidCents: 0 }])}>{reportText('r.add-vendor-total', 'Add vendor total')}</button>
+          <button type="button" className="btn-tonal" onClick={() => setManualEdits([...totals, { vendorId: `manual-${totals.length}`, vendorName: 'New vendor', form, box, paidCents: 0 }])}>{reportText('r.add-vendor-total', 'Add vendor total')}</button>
         </div>
       </ExpandableSection>}
     </>}

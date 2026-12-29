@@ -53,6 +53,7 @@
   "documentLineEditor.actions": "Actions",
   "documentLineEditor.addItem": "Add Item",
   "documentLineEditor.addLine": "Add Line",
+  "documentLineEditor.enterValidAmount": "Enter a valid amount",
   "documentLineEditor.addSplit": "Add Split",
   "documentLineEditor.addSplitExpense": "Add Split Expense",
   "documentLineEditor.amount": "Amount ({currency})",
@@ -162,5 +163,19 @@
   "labelFilterTexts.add": "Add another label",
   "labelFilterTexts.remove": "Remove label {n}",
   "recordPage.copy": "Copy {value}",
-  "recordPage.copied": "Copied"
+  "recordPage.copied": "Copied",
+  "attachmentsPanel.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.",
+  "pdfCleaned.warning": "For your security we took a program out of this PDF. A program hidden in a file can harm your computer or steal data. The pages look the same.",
+  "pdfCleaned.takenOut": "We took out: {items}.",
+  "pdfCleaned.script": "a script",
+  "pdfCleaned.programStart": "a program start",
+  "pdfCleaned.formSend": "a form that sends data",
+  "pdfCleaned.startAction": "a start action",
+  "pdfCleaned.hiddenFile": "a hidden file",
+  "pdfCleaned.xfaForm": "a form built from scripts",
+  "pdfCleaned.something": "something that could run",
+  "pdfCleaned.listSeparator": ", ",
+  "pdfCleaned.signature": "This PDF was signed before cleaning. The signature no longer counts.",
+  "pdfCleaned.beforeSave": "If a PDF runs a program, we keep a cleaned copy and do not keep the original.",
+  "loading": "Loading…"
 }

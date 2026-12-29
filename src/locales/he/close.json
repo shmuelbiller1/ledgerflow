@@ -291,5 +291,12 @@
   "timeMachine.secondDay": "היום השני",
   "monthEndCloseView.couldntCompareAccounts": "לא הצלחנו להשוות את המסמכים הפתוחים ואת המלאי לחשבונות שלהם. אפשר לסגור את החודש גם בלי זה.",
   "monthEndCloseView.compareAgain": "להשוות שוב",
-  "monthEndCloseView.comparingAccounts": "משווים את המסמכים הפתוחים ואת המלאי לחשבונות שלהם…"
+  "monthEndCloseView.comparingAccounts": "משווים את המסמכים הפתוחים ואת המלאי לחשבונות שלהם…",
+  "monthEndCloseView.exporting": "מייצאים…",
+  "monthEndCloseView.signing": "חותמים…",
+  "monthEndCloseView.reposting": "רושמים מחדש…",
+  "monthEndCloseView.closing": "סוגרים…",
+  "monthEndCloseView.recording": "רושמים…",
+  "monthEndCloseView.reopening": "פותחים מחדש…",
+  "monthEndCloseView.unlocking": "פותחים נעילה…"
 }

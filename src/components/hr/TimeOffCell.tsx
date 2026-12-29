@@ -54,7 +54,8 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
     Boolean(note.trim()) ||
     (Boolean(baseDay) && day !== baseDay)
   );
-  const closeDialog = useGuardedClose(timeOffDirty, words('timeOffCell.timeOff'), () => setOpen(false), open);
+  const guardedClose = useGuardedClose(timeOffDirty, words('timeOffCell.timeOff'), () => setOpen(false), open);
+  const closeDialog = () => { if (!busy) guardedClose(); };
   const { dialogProps, titleId } = useDialog(closeDialog, open);
 
   if (employee.workerType === 'contractor') return <span className="text-[var(--muted)]">{words('timeOffCell.noneContractor')}</span>;
@@ -74,6 +75,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
   };
 
   const run = async (work: () => Promise<void>, done: string) => {
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
@@ -111,15 +113,15 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
     <>
       <div className="font-mono text-[var(--text)]">{hasPto ? `${pto.balanceHours} h` : <span className="text-[var(--muted)]">{words('timeOffCell.notSet')}</span>}</div>
       {hasPto && <div className="text-xs text-[var(--muted)]">{words('timeOffCell.worth', { amount: formatCurrency(pto.valueCents, bookCurrency) })}</div>}
-      <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
+      <button type="button" onClick={start} className="btn-quiet mt-1 min-h-0 min-w-0 px-0 py-0 text-xs font-semibold text-[var(--text)] link-affordance">
         {words('timeOffCell.timeOff2')}<span className="sr-only"> {words('deductionsCell.of', { name: employee.name })}</span>
       </button>
       {open && (
         <div {...dialogProps} className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-          <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left">
+          <div role="region" aria-label={words('timeOffCell.timeOff')} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left">
             <div className="flex items-start justify-between gap-3">
               <h2 id={titleId} className="text-base font-bold text-[var(--text)]">{words('timeOffCell.timeOff3', { name: employee.name })}</h2>
-              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">{words('deductionsCell.close')}</button>
+              <button type="button" onClick={closeDialog} className="btn-quiet text-xs font-semibold">{words('deductionsCell.close')}</button>
             </div>
             <p role="status" className="text-sm text-[var(--text)]">
               {words(pto.runs === 1 ? 'timeOffCell.hoursAvailableWorthBroughtEarned' : 'timeOffCell.hoursAvailableWorthBroughtEarned2', { balanceHours: pto.balanceHours, amount: formatCurrency(pto.valueCents, bookCurrency), ptoOpeningHours: employee.ptoOpeningHours || 0, earnedHours: pto.earnedHours, runs: pto.runs, takenHours: pto.takenHours })}
@@ -137,7 +139,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
                 </label>
               </div>
               <p className="text-[var(--muted)]">{words('timeOffCell.spreadOverPayRunsYear', { value: String(periodsPerYear(employee.payFrequency)), payFrequency: payFrequencyWord(employee.payFrequency) })}</p>
-              <button type="button" disabled={!canWrite || busy} onClick={saveAllowance} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{words('timeOffCell.saveAllowance')}</button>
+              <button type="button" disabled={!canWrite || busy} aria-busy={busy} onClick={saveAllowance} className="btn-primary px-3 font-semibold disabled:opacity-50">{busy ? words('payroll.saving') : words('timeOffCell.saveAllowance')}</button>
             </fieldset>
 
             <fieldset disabled={!canWrite || busy} className="space-y-2">
@@ -153,7 +155,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
                   <input type="text" maxLength={200} value={note} onChange={e => setNote(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
               </div>
-              <button type="button" disabled={!canWrite || busy} onClick={record} className="min-h-9 px-3 rounded-lg border border-[var(--line)] font-semibold disabled:opacity-50">{words('timeOffCell.record')}</button>
+              <button type="button" disabled={!canWrite || busy} aria-busy={busy} onClick={record} className="btn-tonal px-3 font-semibold disabled:opacity-50">{busy ? words('payroll.saving') : words('timeOffCell.record')}</button>
             </fieldset>
 
             {(employee.ptoTaken || []).length > 0 && (
@@ -162,8 +164,8 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
                   <li key={key} className="flex items-center justify-between py-1.5">
                     <span>{formatDate(t.date)}: {t.hours} h{t.note ? ` · ${t.note}` : ''}</span>
                     {canWrite && (
-                      <button type="button" disabled={busy} onClick={() => remove(i)} className="text-[var(--muted)] hover:underline disabled:opacity-50">
-                        {words('deductionsCell.remove')}<span className="sr-only"> {words('timeOffCell.timeOff4', { date: formatDate(t.date) })}</span>
+                      <button type="button" disabled={busy} aria-busy={busy} onClick={() => remove(i)} className="btn-danger px-2 text-xs font-semibold disabled:opacity-50">
+                        {busy ? words('payroll.saving') : words('deductionsCell.remove')}<span className="sr-only"> {words('timeOffCell.timeOff4', { date: formatDate(t.date) })}</span>
                       </button>
                     )}
                   </li>

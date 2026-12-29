@@ -42,6 +42,7 @@
   "setup.skip": "Skip setup",
   "setup.next": "Next",
   "setup.saving": "Saving…",
+  "setup.loading": "Loading…",
   "setup.chart.heading": "Chart of accounts",
   "setup.chart.existing": "This workspace has {count} accounts. Keep them, or pick ready-made lists to replace them (only possible before the first entry).",
   "setup.chart.legend": "Ready-made lists of accounts. Tick more than one and they become one list, without doubles.",
@@ -94,5 +95,16 @@
   "setup.ai.startOver": "Start over",
   "setup.ai.replaces": "This replaces the accounts these books have now. That is only possible before the first entry.",
   "setup.ai.saved": "Saved: {accounts} accounts, {labels} labels with {values} values, {rules} rules.",
-  "setup.ai.notSaved": "{count} parts could not be saved. Check them in Settings."
+  "setup.ai.notSaved": "{count} parts could not be saved. Check them in Settings.",
+  "setup.step.connectAi": "Your AI",
+  "setup.connectAi.heading": "Connect your own AI",
+  "setup.connectAi.question": "Do you already use Claude, ChatGPT or another assistant?",
+  "setup.connectAi.yes": "Yes, show me",
+  "setup.connectAi.notNow": "Not now",
+  "setup.connectAi.step1": "Press Copy address below.",
+  "setup.connectAi.step2": "In your assistant, open where it connects other apps or tools and paste the address.",
+  "setup.connectAi.step3": "Sign in, choose what it may see and press Allow.",
+  "setup.connectAi.onTheDay": "Menus change. Check these steps in the app on the day.",
+  "setup.connectAi.ownerOnly": "Only an owner of these books can connect an AI. Ask an owner if you want to use one.",
+  "setup.connectAi.continue": "Continue"
 }

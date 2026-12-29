@@ -42,6 +42,7 @@
   "setup.skip": "דילוג על ההגדרה",
   "setup.next": "הבא",
   "setup.saving": "שומר…",
+  "setup.loading": "טוען…",
   "setup.chart.heading": "תרשים החשבונות",
   "setup.chart.existing": "בסביבת העבודה הזו יש {count} חשבונות. אפשר להשאיר אותם, או לבחור רשימות מוכנות שיחליפו אותם (רק לפני התנועה הראשונה).",
   "setup.chart.legend": "רשימות חשבונות מוכנות. סמנו יותר מאחת והן יהפכו לרשימה אחת, בלי כפילויות.",
@@ -94,5 +95,16 @@
   "setup.ai.startOver": "התחלה מחדש",
   "setup.ai.replaces": "התוכנית מחליפה את החשבונות שיש עכשיו בספרים. זה אפשרי רק לפני הרישום הראשון.",
   "setup.ai.saved": "נשמרו: {accounts} חשבונות, {labels} תוויות עם {values} ערכים, {rules} כללים.",
-  "setup.ai.notSaved": "{count} חלקים לא נשמרו. בדקו אותם בהגדרות."
+  "setup.ai.notSaved": "{count} חלקים לא נשמרו. בדקו אותם בהגדרות.",
+  "setup.step.connectAi": "ה-AI שלכם",
+  "setup.connectAi.heading": "חברו את ה-AI שלכם",
+  "setup.connectAi.question": "אתם כבר משתמשים ב-Claude, ב-ChatGPT או בעוזר אחר?",
+  "setup.connectAi.yes": "כן, הציגו לי",
+  "setup.connectAi.notNow": "לא עכשיו",
+  "setup.connectAi.step1": "לחצו על העתקת הכתובת שלמטה.",
+  "setup.connectAi.step2": "בעוזר, פתחו את המקום שבו הוא מתחבר לאפליקציות או לכלים אחרים והדביקו את הכתובת.",
+  "setup.connectAi.step3": "התחברו, בחרו מה הוא רשאי לראות ולחצו על אישור.",
+  "setup.connectAi.onTheDay": "התפריטים משתנים. בדקו את הצעדים באפליקציה ביום השימוש.",
+  "setup.connectAi.ownerOnly": "רק בעל הספרים יכול לחבר עוזר AI. בקשו מבעל הספרים אם תרצו להשתמש בו.",
+  "setup.connectAi.continue": "המשך"
 }

@@ -6,7 +6,7 @@ import {
   BANK_CALENDARS, BANK_CALENDAR_IDS, BANK_HOLIDAYS_CSV_HEADERS,
   bankHolidays, bankHolidaysCsvRows, isBankWorkingDay, moveDueDate,
   type BankCalendarId,
-} from '../../lib/bankHolidays';
+} from '../../areas/banking/domain/bankHolidays';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -21,7 +21,7 @@ const banksText = (kind: 'closed' | 'short-day' | 'note') =>
 
 /**
  * A-137: bank holiday calendars and the due-date move. The lists are generated from each
- * authority's own rules (see src/lib/bankHolidays.ts for the sources and the limits) and a due
+ * authority's own rules (see src/areas/banking/domain/bankHolidays.ts for the sources and the limits) and a due
  * date can be checked against the chosen calendar here: it is kept when banks work that day and
  * moved to the next day they do. Reference only — no document's date is changed from this screen.
  */
@@ -61,7 +61,7 @@ export default function BankHolidaysReportView() {
         <input type="date" aria-label={reportText('r.due-date-to-check', 'Due date to check')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={dueDate} onChange={e => setDueDate(e.target.value)} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
+      <button type="button" className="btn-tonal" disabled={!rows.length}
         onClick={() => downloadCsv('bank-holidays', [...BANK_HOLIDAYS_CSV_HEADERS], bankHolidaysCsvRows(calendar, rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

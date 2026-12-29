@@ -74,8 +74,8 @@ const SERVER_ONLY_TABLES = ['autoRules'];
 // discount, "tax inclusive" and a bill's currency were silently lost). Every model field must be
 // in the schema, except those only the server writes.
 const SCHEMA_MODELS: Array<[string, () => Promise<Record<string, unknown>>, string[]]> = [
-  ['Invoice', async () => (await import('../schemas')).InvoiceSchema.shape, ['writtenOffCents', 'writeOffTransactionId', 'writeOffReason', 'writtenOffAt', 'writeOffReversalTransactionId', 'revenueSchedule', 'createdAt', 'updatedAt', 'viewedAt', 'lastViewedAt', 'viewCount']],
-  ['Bill', async () => (await import('../schemas')).BillSchema.shape, ['prepaidSchedule', 'createdAt', 'updatedAt']],
+  ['Invoice', async () => (await import('../schemas')).InvoiceSchema.shape, ['writtenOffCents', 'writeOffTransactionId', 'writeOffReason', 'writtenOffAt', 'writeOffReversalTransactionId', 'revenueSchedule', 'createdAt', 'updatedAt', 'viewedAt', 'lastViewedAt', 'viewCount', 'settledByRecordsBaseCents']],
+  ['Bill', async () => (await import('../schemas')).BillSchema.shape, ['prepaidSchedule', 'createdAt', 'updatedAt', 'settledByRecordsBaseCents']],
   ['CreditNote', async () => (await import('../schemas')).CreditNoteSchema.shape, ['createdAt', 'updatedAt', 'refundedCents']],
   ['VendorCredit', async () => (await import('../schemas')).VendorCreditSchema.shape, ['createdAt', 'updatedAt', 'refundedCents']],
 ];

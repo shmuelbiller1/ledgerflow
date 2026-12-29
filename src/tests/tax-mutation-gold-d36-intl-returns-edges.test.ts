@@ -26,10 +26,10 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { IlVatDocument } from '../lib/tax/ilVatReturn';
-import type { TaxProfiles, TaxRegistration } from '../lib/tax/profile';
-import { buildReturnsByRegistration, prepareUsSalesTaxReturn, type BuildRegistrationReturnsInput } from '../lib/tax/returnsByRegistration';
-import type { UsSalesDocument } from '../lib/tax/usSalesTaxReturn';
+import type { IlVatDocument } from '../areas/tax/domain/tax/ilVatReturn';
+import type { TaxProfiles, TaxRegistration } from '../areas/tax/domain/tax/profile';
+import { buildReturnsByRegistration, prepareUsSalesTaxReturn, type BuildRegistrationReturnsInput } from '../areas/tax/domain/tax/returnsByRegistration';
+import type { UsSalesDocument } from '../areas/tax/domain/tax/usSalesTaxReturn';
 
 const TX = 'sales_tax:US-TX:3200';
 const profiles: TaxProfiles = {

@@ -1,4 +1,8 @@
 import RepeatEntryForm, { type EntryRepeat } from '../../areas/accounting/ui/RepeatEntryForm';
+import { commonWords } from '../../locales/areas/common';
+
+import { useEntrySearch } from '../../areas/reports/ui/useEntrySearch';
+import { normalizeSearchText } from '../../lib/textNormalization';
 import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { RowTable } from '../ui/RowTable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -78,19 +82,21 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
   const [open, setOpen] = useState<string | null>(null);
   const [filesOpenId, setFilesOpenId] = useState<string | null>(null);
   const [reversing, setReversing] = useState<string | null>(null);
+  const [reversingBusy, setReversingBusy] = useState(false);
   const [reverseOn, setReverseOn] = useState(getLocalDateISO());
   const [reason, setReason] = useState('');
   const [repeating, setRepeating] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE);
 
+  const found = useEntrySearch(search);
   const entries = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = normalizeSearchText(search.trim());
     return journalEntries
       .filter(e => !manualOnly || e.kind === 'journal' || e.deposit || e.refund) // a deposit or a refund is the person's own action, and undone here
       .filter(e => !adjustingOnly || e.adjusting)
-      .filter(e => !q || [e.description, e.reference, ...e.lines.map(l => l.accountName)].some(t => String(t || '').toLowerCase().includes(q)))
+      .filter(e => !q || found?.has(e.id) || [e.description, e.reference, ...e.lines.map(l => l.accountName)].some(t => normalizeSearchText(t).includes(q)))
       .sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  }, [journalEntries, manualOnly, adjustingOnly, search]);
+  }, [journalEntries, manualOnly, adjustingOnly, search, found]);
   const debits = (e: JournalListEntry) => e.lines.reduce((sum, l) => sum + (l.debit || 0), 0);
   const total = entries.reduce((sum, e) => sum + debits(e), 0);
 
@@ -223,9 +229,9 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     <label className="flex items-center gap-1">{words('journalView.why')}
                       <input value={reason} onChange={ev => setReason(ev.target.value)} placeholder={words('journalView.enteredTwice')} className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)]" />
                     </label>
-                    <button type="button" disabled={!reason.trim() || reverseOn < String(e.date).slice(0, 10)}
-                      onClick={async () => { await onReverse?.(e, reverseOn, reason.trim()); setReversing(null); }}
-                      className="btn-danger">{words('journalView.reverse3')}</button>
+                    <button type="button" disabled={!reason.trim() || reverseOn < String(e.date).slice(0, 10) || reversingBusy} aria-busy={reversingBusy}
+                      onClick={async () => { if (reversingBusy) return; setReversingBusy(true); try { await onReverse?.(e, reverseOn, reason.trim()); setReversing(null); } finally { setReversingBusy(false); } }}
+                      className="btn-danger" title={reversingBusy ? commonWords.t('loading') : undefined}>{reversingBusy ? words('journalView.reversing') : words('journalView.reverse3')}</button>
                     <button type="button" onClick={() => setReversing(null)} className="btn-quiet">{words('journalEntryModal.cancel')}</button>
                   </div>
                 )}

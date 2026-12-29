@@ -2,20 +2,22 @@
  * A-23 (PLAN IL-5): the yearly report of tax withheld at source from vendor payments — Israel's
  * Form 856. Per vendor for one tax year: what was paid, the base the rate applied to, what was
  * withheld and the certificate numbers relied on, plus what is still missing. Read-only: nothing
- * here files the form, posts or pays anything (src/lib/tax/form856.ts does the arithmetic).
+ * here files the form, posts or pays anything (src/areas/tax/domain/tax/form856.ts does the arithmetic).
  */
 import { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { isViewOnlyMember } from '../../lib/guestActor';
+import { maskRecordedTaxId } from '../../areas/tax/domain/vendorTaxRecords';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { form856Notes, form856Rows, form856Summary, form856Year } from '../../lib/tax/form856';
-import { form856Dataset, form856ReviewExport, type Form856ReviewPayment } from '../../lib/tax/form856ReviewExport';
-import { form856AuthorityCsv, form856AuthorityPayees, ilWithholdingFileNo } from '../../lib/tax/form856AuthorityCsv';
+import { form856Notes, form856Rows, form856Summary, form856Year } from '../../areas/tax/domain/tax/form856';
+import { form856Dataset, form856ReviewExport, type Form856ReviewPayment } from '../../areas/tax/domain/tax/form856ReviewExport';
+import { form856AuthorityCsv, form856AuthorityPayees, ilWithholdingFileNo } from '../../areas/tax/domain/tax/form856AuthorityCsv';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -33,6 +35,7 @@ export default function Form856ReportView() {
   const baseCurrency = useLedgerStore(s => s.baseCurrency) || 'ILS';
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
+  const viewOnly = useAuthStore(isViewOnlyMember);
   const paymentsLoaded = useDataNeedsStore(s => s.loaded.payments);
   const loadedWorkspaceId = useDataNeedsStore(s => s.loadedWorkspaceId);
   const paymentLoadError = useDataNeedsStore(s => s.failed.payments);
@@ -77,6 +80,7 @@ export default function Form856ReportView() {
   const scopeKey = `${currentWorkspaceId ?? 'none'}:${year}`;
   const sourceBlockers = [
     ...(isGuest ? [t('form856ReportView.demoDataCannotBeExported')] : []),
+    ...(viewOnly ? [t('form856ReportView.fullTaxNumbersNeedEditor')] : []),
     ...(!currentWorkspaceId ? [t('form856ReportView.chooseWorkspaceBeforeDownloading')] : []),
     ...(loading || !paymentsLoaded || loadedWorkspaceId !== currentWorkspaceId ? [t('form856ReportView.paymentListHasNotFinished')] : []),
     ...(paymentLoadError ? [t('form856ReportView.paymentsReadFailedRetryCollection')] : []),
@@ -134,7 +138,7 @@ export default function Form856ReportView() {
             if (!canDownloadWorksheet) return;
             downloadCsv(`form-856-review-${year}.csv`, [...worksheet.headers, 'Capability'], worksheet.rows.map(row => [...row, taxCapabilityCsvValue('form-856')]));
           }}
-          className="min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold disabled:opacity-40">
+          className="btn-tonal">
           {reportText('r.download-review-worksheet-csv', 'Download review worksheet CSV')}
         </button>
 
@@ -158,7 +162,7 @@ export default function Form856ReportView() {
                 if (!canDownloadAuthority) return;
                 downloadCsv(`form-856-authority-${year}.csv`, [...authority.headers, 'Capability'], authority.rows.map(row => [...row, taxCapabilityCsvValue('form-856')]));
               }}
-              className="min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold disabled:opacity-40">
+              className="btn-tonal">
               {reportText('r.download-authority-order-csv-draft', 'Download authority-order CSV (draft)')}
             </button>
           </div>
@@ -215,7 +219,7 @@ export default function Form856ReportView() {
               bodyClassName=""
               columns={[
                 { header: reportText('r.vendor', 'Vendor'), className: "text-left font-normal py-1 px-2", headClassName: `text-left ${th}`, cell: (row) => <bdi>{row.name}</bdi> },
-                { header: reportText('r.tax-id-2', 'Tax id'), className: "py-1 px-2 font-mono", headClassName: `text-left ${th}`, cell: (row) => row.taxId || '—' },
+                { header: reportText('r.tax-id-2', 'Tax id'), className: "py-1 px-2 font-mono", headClassName: `text-left ${th}`, cell: (row) => (viewOnly ? maskRecordedTaxId(row.taxId) : row.taxId) || '—' },
                 { header: reportText('r.payments', 'Payments'), align: 'right', className: "font-mono py-1 px-2", headClassName: `text-right ${th}`, cell: (row) => row.payments },
                 { header: reportText('r.paid', 'Paid'), align: 'right', className: "font-mono py-1 px-2", headClassName: `text-right ${th}`, cell: (row) => money(row.paidCents) },
                 { header: reportText('r.base', 'Base'), align: 'right', className: "font-mono py-1 px-2", headClassName: `text-right ${th}`, cell: (row) => money(row.baseCents) },

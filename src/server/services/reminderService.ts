@@ -16,6 +16,7 @@ import { emailInvoice, emailStatements } from './documentEmailService';
 import { isMailConfigured } from './mailer';
 import { logger } from '../utils/logger';
 import { getTrustedAppUrl } from '../utils/urlHelper';
+import { tellStuckEmails } from '../../areas/sales/server/approvedEmails';
 import { normalizeReminderSettings, remindersDue, separatePaperReminders, statementMonthDue } from '../../lib/reminders';
 import type { ReminderInvoice } from '../../lib/reminders';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
@@ -163,6 +164,7 @@ export async function runDunningReminders(db: Firestore, now = new Date(), baseU
 export async function runDailyReminders() {
   const { getDb } = await import('../db/firestore');
   const db = getDb();
+  await tellStuckEmails(db).catch(err => logger.warn('stuck emails not looked for', { error: err instanceof Error ? err.message : String(err) }));
   const reminders = await runReminders(db);
   const dunning = await runDunningReminders(db);
   return { sent: reminders.sent + dunning.sent, failed: reminders.failed + dunning.failed };

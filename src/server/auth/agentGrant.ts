@@ -19,8 +19,11 @@ import { z } from 'zod';
 import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { writeServerAuditLog } from '../services/auditLogService';
-import type { RequestUser } from './requestUser';
+import { meetsTwoStep, type RequestUser } from './requestUser';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
+import { AGENT_GRANTS_COLLECTION, recordAgentGrantError, recordRevokedConnectionKey } from '../../areas/platform/server/agentGrantRefusals';
+import { recordConnectAiEvent } from '../../areas/connect-ai/server/funnel';
+export { AGENT_GRANTS_COLLECTION, recordAgentGrantError } from '../../areas/platform/server/agentGrantRefusals';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
@@ -32,11 +35,8 @@ import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
 import { automationStopped, type RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
 import type { RecordingGroup } from '../../lib/recordingRules';
-
-export const AGENT_GRANTS_COLLECTION = 'agentGrants';
 export const AGENT_CLIENTS_COLLECTION = 'agentClients';
 export const AGENT_EVIDENCE_COLLECTION = 'agentEvidence';
-
 export class AgentGrantRefused extends Error {
   readonly status: number;
   readonly code: string;
@@ -53,7 +53,6 @@ export class AgentGrantRefused extends Error {
     this.retryAfter = options.retryAfter;
   }
 }
-
 export interface AgentClientRecord {
   id: string;
   workspaceId: string;
@@ -67,9 +66,7 @@ export interface AgentClientRecord {
   createdAt: string;
   updatedAt: string;
 }
-
 export interface AgentGrantUsage { day: string; requests: number; evidence: number; proposals: number }
-
 /** E12: one call that prepared drafts. The steps themselves live in the person's review sandbox and carry this id. */
 export interface AgentPreparedDraft {
   id: string; requestHash: string; sandboxId: string; createdAt: string;
@@ -86,6 +83,8 @@ export interface AgentGrantRecord extends PartnerAbilityChoices {
   redirectUri?: string;
   personId: string;
   personEmail?: string;
+  /** the owner had signed in with two steps when they connected it */
+  twoStep?: boolean;
   operations: PartnerOperation[];
   /** E12: the kinds of work it may prepare; missing = all */
   work?: PartnerWorkKind[];
@@ -98,6 +97,8 @@ export interface AgentGrantRecord extends PartnerAbilityChoices {
   oauthFlow: 'authorization_code_pkce' | 'authorization_code' | 'connection_key';
   /** the fingerprint of a connection key; the key itself is shown once and never kept */
   keyHash?: string | null;
+  /** after Revoke: the old key's fingerprint, kept only so a refused use of that exact key can be logged for the owner */
+  revokedKeyHash?: string | null;
   expiresAt: string;
   createdAt: string;
   updatedAt: string;
@@ -333,7 +334,7 @@ export async function requireWorkspaceOwner(db: Firestore, workspaceId: string, 
 export async function consentAgentGrant(
   db: Firestore,
   workspaceId: string,
-  actor: { uid: string; email?: string },
+  actor: { uid: string; email?: string; aal?: unknown },
   input: AgentConsentInput,
   now = Date.now(),
 ): Promise<{ grant: PartnerGrantPublic; authorizationCode: string; codeExpiresAt: string; codeChallengeRequired: boolean; tokenEndpoint: string; mcpEndpoint: string }> {
@@ -377,7 +378,7 @@ export async function consentAgentGrant(
       id: grantId, workspaceId, clientId: input.clientId, clientName: input.clientName,
       ...(input.clientVersion ? { clientVersion: input.clientVersion } : {}),
       ...(input.redirectUri ? { redirectUri: input.redirectUri } : {}),
-      personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}),
+      personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}), twoStep: actor.aal === 'aal2',
       operations, ...(input.work && operations.includes('drafts.prepare') ? { work: PARTNER_WORK_KINDS.filter(kind => input.work!.includes(kind)) } : {}),
       seenOperations: [...PARTNER_OPERATION_NAMES], ...(input.addSafe ? { addSafe: true } : {}),
       fields: [...new Set(input.fields ?? PARTNER_DEFAULT_FIELDS)], sources: [...new Set(input.sources ?? PARTNER_SOURCES_DEFAULT)],
@@ -414,6 +415,7 @@ export async function consentAgentGrant(
       },
     }, { db, tx });
   });
+  await recordConnectAiEvent(db, workspaceId, actor.uid, 'finished');
   return {
     grant: publicGrantView(grant!, now), authorizationCode: code, codeExpiresAt,
     codeChallengeRequired: Boolean(input.codeChallenge), tokenEndpoint: '/api/v1/agent/v1/oauth/token',
@@ -457,7 +459,7 @@ export async function revokeAgentGrant(
       ...grant, status: 'revoked', revokedAt: at, revokedBy: actor.uid, updatedAt: at,
       tokenVersion: grant.tokenVersion + 1, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
       codeExpiresAt: null, codeUsedAt: grant.codeUsedAt ?? null, refreshHash: null, refreshExpiresAt: null,
-      ...(grant.keyHash ? { keyHash: null } : {}),
+      ...(grant.keyHash ? { keyHash: null, revokedKeyHash: grant.keyHash } : {}),
       ...(grant.recordAlone ? { recordAlone: { ...grant.recordAlone, enabled: false } } : {}),
       ...(grant.throughApp ? { throughApp: { ...grant.throughApp, enabled: false } } : {}),
       schedules: (grant.schedules ?? []).map(schedule => ({ ...schedule, enabled: false, updatedAt: at })),
@@ -649,7 +651,7 @@ export async function resolveAgentGrantContext(db: Firestore, claims: AgentAcces
   const grantOperations = grant.operations.filter(isPartnerOperationDeclared);
   const tokenScope = claims.scope.filter(isPartnerOperationDeclared);
   const operations = derivePartnerAllowedOperations({
-    workspace, plan: plan.plan, role, grantOperations, tokenScope, policy: 'partner',
+    workspace, plan: plan.plan, role, grantOperations, tokenScope, policy: 'partner', sandboxAdmitted: grantMeetsTwoStep({ workspace, grant }),
   });
   return {
     grant, client, workspace, workspaceId: grant.workspaceId, personId: grant.personId, role, plan: plan.plan,
@@ -662,7 +664,7 @@ export async function resolveAgentGrantContext(db: Firestore, claims: AgentAcces
 export function agentRequestUser(context: AgentGrantContext): RequestUser {
   return {
     uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}),
-    admin: false, agentGrantId: context.grant.id, agentGrantVersion: context.grant.tokenVersion,
+    admin: false, agentGrantId: context.grant.id, agentGrantVersion: context.grant.tokenVersion, agentTwoStep: context.grant.twoStep === true,
   };
 }
 
@@ -686,8 +688,8 @@ export function requireAgentOperation(context: AgentGrantContext, operation: Par
       throw new AgentGrantRefused('This person’s current role cannot perform this operation for the grant', 403, 'ROLE_REQUIRED', { required: operation });
     }
     refuseWhileStopped(context.workspace);
-    if (context.workspace.requireTwoStep === true) {
-      throw new AgentGrantRefused('This workspace requires fresh two-step sign-in for drafts; a partner cannot provide it', 403, 'TWO_STEP_REQUIRED');
+    if (!grantMeetsTwoStep(context)) {
+      throw new AgentGrantRefused('This workspace requires two-step sign-in. Ask an owner to sign in with two steps and connect this app again', 403, 'TWO_STEP_REQUIRED');
     }
     throw new AgentGrantRefused(`This grant’s plan does not include ${operation}`, 403, 'PLAN_OPERATION_NOT_AVAILABLE', { required: operation, plan: context.plan });
   }
@@ -710,13 +712,16 @@ export async function consumeAgentGrantBudget(
     if (status === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
     const current = !grant.usage || grant.usage.day !== day ? { day, requests: 0, evidence: 0, proposals: 0 } : { ...grant.usage };
     if (current.requests + 1 > grant.budget.requestsPerDay) {
-      throw new AgentGrantRefused('This grant reached its daily request budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.requestsPerDay, kind: 'requestsPerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+      const remaining = Math.max(0, grant.budget.requestsPerDay - current.requests);
+      throw new AgentGrantRefused(`This grant reached its daily request budget: ${remaining} of ${grant.budget.requestsPerDay} requests left today`, 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.requestsPerDay, kind: 'requestsPerDay', used: current.requests, remaining }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
     }
     if (input.kind === 'evidence' && current.evidence + 1 > grant.budget.evidencePerDay) {
-      throw new AgentGrantRefused('This grant reached its daily evidence budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.evidencePerDay, kind: 'evidencePerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+      const remaining = Math.max(0, grant.budget.evidencePerDay - current.evidence);
+      throw new AgentGrantRefused(`This grant reached its daily evidence budget: ${remaining} of ${grant.budget.evidencePerDay} evidence submissions left today`, 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.evidencePerDay, kind: 'evidencePerDay', used: current.evidence, remaining }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
     }
     if (input.kind === 'proposal' && current.proposals + 1 > grant.budget.proposalsPerDay) {
-      throw new AgentGrantRefused('This grant reached its daily proposal budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.proposalsPerDay, kind: 'proposalsPerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+      const remaining = Math.max(0, grant.budget.proposalsPerDay - current.proposals);
+      throw new AgentGrantRefused(`This grant reached its daily proposal budget: ${remaining} of ${grant.budget.proposalsPerDay} bill proposals left today`, 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.proposalsPerDay, kind: 'proposalsPerDay', used: current.proposals, remaining }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
     }
     current.requests += 1;
     if (input.kind === 'evidence') current.evidence += 1;
@@ -732,20 +737,8 @@ function secondsUntilUtcMidnight(now: number): number {
   const next = (Math.floor(now / 86_400_000) + 1) * 86_400_000;
   return Math.max(1, Math.ceil((next - now) / 1000));
 }
-
-export async function recordAgentGrantError(db: Firestore, grantId: string, workspaceId: string, code: string, message: string, now = Date.now()): Promise<void> {
-  try {
-    const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
-    const grant = (await ref.get()).data() as AgentGrantRecord | undefined;
-    if (!grant || grant.workspaceId !== workspaceId) return;
-    await ref.update({ lastError: { code, message: message.slice(0, 200), at: new Date(now).toISOString() } });
-  } catch { /* error reporting must never hide the original refusal */ }
-}
-
-export function canDraftProposal(context: AgentGrantContext): boolean {
-  return LEDGER_WRITER_ROLES.includes(context.role) && context.workspace.requireTwoStep !== true;
-}
-
+export const canDraftProposal = (context: AgentGrantContext): boolean => LEDGER_WRITER_ROLES.includes(context.role) && context.workspace.requireTwoStep !== true;
+export const grantMeetsTwoStep = ({ workspace, grant }: Pick<AgentGrantContext, 'workspace' | 'grant'>): boolean => meetsTwoStep(workspace, { agentTwoStep: grant.twoStep });
 // ── Middleware and request attachment ────────────────────────────────────────────────────────
 
 export type AgentRequest = express.Request & { agentGrant?: AgentGrantContext; correlationId?: string; user: RequestUser };
@@ -787,8 +780,17 @@ export function createAgentAuthenticate(getDb: () => Firestore): express.Request
         throw new AgentGrantRefused('This address takes an agent grant token (lfp_)', 401, 'AGENT_CREDENTIAL_REQUIRED');
       }
       const claims = token!.startsWith(PARTNER_KEY_PREFIX) ? await connectionKeyClaims(getDb(), token!) : verifyAgentAccessToken(token!);
-      if (!claims) throw new AgentGrantRefused('The agent grant token is invalid or has expired', 401, 'AGENT_TOKEN_INVALID');
-      const context = await resolveAgentGrantContext(getDb(), claims);
+      if (!claims) {
+        if (token!.startsWith(PARTNER_KEY_PREFIX)) await recordRevokedConnectionKey(getDb(), token!);
+        throw new AgentGrantRefused('The agent grant token is invalid or has expired', 401, 'AGENT_TOKEN_INVALID');
+      }
+      let context: AgentGrantContext;
+      try { context = await resolveAgentGrantContext(getDb(), claims); } catch (error) {
+        // Revoked, expired or disabled credentials are refused here, before a route sees them: keep the owner's log.
+        await recordAgentGrantError(getDb(), claims.grantId, claims.workspaceId,
+          error instanceof AgentGrantRefused ? error.code : 'INTERNAL_ERROR', error instanceof Error ? error.message : String(error));
+        throw error;
+      }
       (req as AgentRequest).agentGrant = context;
       (req as AgentRequest).user = agentRequestUser(context);
       next();

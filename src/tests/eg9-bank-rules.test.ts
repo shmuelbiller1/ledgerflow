@@ -1,6 +1,6 @@
 /**
  * EG-9: the bank rules run on the server, from one pure function shared with the browser
- * (src/lib/bankRules.ts). Imported lines get the rules' suggestion (account, contact, labels) and stay
+ * (src/areas/banking/domain/bankRules.ts). Imported lines get the rules' suggestion (account, contact, labels) and stay
  * pending; re-importing or re-running never applies or counts a rule twice; the re-run route is for
  * owners and accountants.
  *
@@ -27,7 +27,7 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { suggestFromRules, sameSuggestion, reconcileCreateDefaults } from '../lib/bankRules';
+import { suggestFromRules, sameSuggestion, reconcileCreateDefaults } from '../areas/banking/domain/bankRules';
 import type { AutoRule, ChartAccount } from '../types';
 import { commitAsServer } from './helpers/serverCommit';
 import pg from 'pg';

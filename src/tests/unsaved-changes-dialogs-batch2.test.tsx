@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { confirmUnsavedLeave } from '../hooks/useDialog';
 import WriteOffModal from '../components/sales/WriteOffModal';
 import CreditActionDialog from '../components/finance/CreditActionDialog';
-import BankLineActionDialog from '../components/ledger/BankLineActionDialog';
+import BankLineActionDialog from '../areas/banking/ui/BankLineActionDialog';
 import SpreadDialog from '../components/common/SpreadDialog';
 import StockAdjustDialog from '../areas/stock/ui/StockAdjustDialog';
 import StockCountDialog from '../areas/stock/ui/StockCountDialog';
@@ -180,7 +180,7 @@ describe('F-9 batch 2: unsaved-changes guards on remaining write dialogs', () =>
     useAuthStore.setState({
       user: { uid: 'u1' } as never,
       currentWorkspaceId: 'w1',
-      workspaces: [{ id: 'w1', name: 'Books', currency: EUR } as Workspace],
+      workspaces: [{ id: 'w1', uid: 'u1', name: 'Books', currency: EUR } as Workspace],
     });
     useLedgerStore.setState({
       accounts,

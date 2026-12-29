@@ -40,9 +40,17 @@ export const TASK_RECORD_TYPES: Array<{ value: RecordType; label: string }> = [
   { value: 'transaction', get label() { return recordShared.t('labelRoles.entry'); } },
   { value: 'account', get label() { return recordShared.t('tasks.account'); } },
   { value: 'item', get label() { return recordShared.t('tasks.item'); } },
+  { value: 'lead', get label() { return recordShared.t('tasks.lead'); } },
+  { value: 'deal', get label() { return recordShared.t('tasks.deal'); } },
 ];
 
 export interface TaskInput { title?: unknown; note?: unknown; assignee?: unknown; due?: unknown; record?: unknown }
+
+/** A date written YYYY-MM-DD that is on the calendar: "2026-02-31" would otherwise be read as 3 March. */
+const isDay = (text: string) => {
+  const [, year, month, day] = (/^(\d{4})-(\d{2})-(\d{2})$/.exec(text) || []).map(Number);
+  return month >= 1 && month <= 12 && day >= 1 && day <= new Date(year, month, 0).getDate(); // day 0 of the next month is this month's last
+};
 
 /** What a new task needs; null when it is fine. Who may be given it is checked by the server. */
 export function taskProblem(input: TaskInput): string | null {
@@ -50,7 +58,7 @@ export function taskProblem(input: TaskInput): string | null {
   if (title.length < 3 || title.length > MAX_TASK_TITLE) return recordShared.t('tasks.sayWhatBeDone3', { maxTaskTitle: MAX_TASK_TITLE });
   if (input.note !== undefined && (typeof input.note !== 'string' || input.note.length > MAX_TASK_NOTE)) return recordShared.t('tasks.keepNoteUnderCharacters', { maxTaskNote: MAX_TASK_NOTE });
   if (typeof input.assignee !== 'string' || !input.assignee) return recordShared.t('tasks.chooseWhoDoes');
-  if (input.due !== undefined && input.due !== '' && (typeof input.due !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.due))) return recordShared.t('tasks.chooseDueDateNone');
+  if (input.due !== undefined && input.due !== '' && (typeof input.due !== 'string' || !isDay(input.due))) return recordShared.t('tasks.chooseDueDateNone');
   if (input.record !== undefined && input.record !== null) {
     const r = input.record as Partial<RecordRef & { label: string }>;
     if (!TASK_RECORD_TYPES.some(t => t.value === r.type) || typeof r.id !== 'string' || !r.id || r.id.length > 200 || typeof r.label !== 'string' || r.label.length > 200) return recordShared.t('tasks.chooseRecordTaskAboutNone');

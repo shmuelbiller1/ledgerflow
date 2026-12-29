@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { lookupUsSalesTax, resetUsTaxState, usTaxCacheKey, paidBudget, type UsTaxDeps, type UsTaxAnswerOk } from '../server/services/usTaxService';
+import { lookupUsSalesTax, resetUsTaxState, usTaxCacheKey, paidBudget, type UsTaxDeps, type UsTaxAnswerOk } from '../areas/tax/server/usTaxService';
 
 const Q = { state: 'TX', address: '301 W 2nd St, Austin, TX 78701' };
 const OK = { state: 'TX', rate: 0.0825, match: 'exact', jurisdictions: 'certain', source: 'tx-2026q4', locationCode: '2227',

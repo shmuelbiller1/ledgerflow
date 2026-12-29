@@ -3,6 +3,24 @@
 One page. Read it, then your own list, then start. Look up the rest when your task touches it (section 5).
 The goal and the launch steps: [issue #1514](https://github.com/shmuelbiller1/ledgerflow/issues/1514).
 
+## Now (owner, 28 Dec 2026): this order wins over every older order
+
+**Goal:** an AI does 99% of the bookkeeping; the person sees it, understands it and decides the rest.
+
+**What comes first, everywhere:** (1) wrong money, security or lost data; (2) your open pull request; (3) company setup by an AI, labels first;
+(4) the screens calm and easy; (5) handing in files, then the daily round; (6) everything else.
+Connections follow [`docs/PLAN.md`](docs/PLAN.md) §24: nothing connects real customer data before the owner has chosen the provider.
+
+| Who | Now, in this order |
+|---|---|
+| **AI #3** | #2048 old Flo chats → #2050 Flo panel → #2052 guest example → [`MENU-CRM.md`](docs/prompts/MENU-CRM.md) → [`SETUP-FILES-ROUND.md`](docs/prompts/SETUP-FILES-ROUND.md) part 2 → #1958 explain tools → sending email ([`SEARCH-CONNECT-EMAIL.md`](docs/prompts/SEARCH-CONNECT-EMAIL.md)) |
+| **AI #21** | #2047 first page → `SETUP-FILES-ROUND.md` part 1 (company setup) → #1965 email inbox |
+| **AI #4** (when started) | Check every P0 and P1 line of [`docs/OPEN.md`](docs/OPEN.md) against today's code: fixed means tick it at its source with the proof; still wrong means repair it, money first (LB-01, LB-02, LB-19, BUG-13, UF3, BUG-25). Then the P2 lines. |
+| **AI #1** | Reviews and merges; database updates after a merge, when the owner says so. |
+
+**Not assigned, do not start:** #1762 (transfers between currencies) and #1952 (Hebrew wording): both have conflicts and open faults.
+**Waits for the owner:** name and domain (real banks and email), and the questions in [`docs/FOR_YOU.md`](docs/FOR_YOU.md).
+
 ## 1. Who you are
 
 | # | Lane | Branch | Your list |

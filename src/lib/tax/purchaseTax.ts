@@ -5,7 +5,7 @@
  * Pure. The place comes from the tax profile of the document's company or branch, then the books'.
  */
 import { calculateDocumentTax, type DocumentTaxInput } from '../documentMath';
-import { documentEntityLabels, registrationsOn, resolveSellerProfile, type TaxProfile, type TaxProfiles } from './profile';
+import { documentEntityLabels, registrationsOn, resolveSellerProfile, type TaxProfile, type TaxProfiles } from '../../areas/tax/domain/tax/profile';
 
 export interface PurchaseTaxBooks {
   taxProfiles?: unknown;

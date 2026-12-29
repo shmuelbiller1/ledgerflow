@@ -10,7 +10,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import WorkspaceSwitcher from '../components/layout/WorkspaceSwitcher';
 import QuickCreateMenu from '../components/layout/QuickCreateMenu';
 import ListSavedFiltersMenu from '../components/ui/ListSavedFiltersMenu';
+import CategoryWhyPopover from '../components/common/CategoryWhyPopover';
 import { TransactionGridToolbar } from '../components/ledger/TransactionGridToolbar';
+import { TransactionGridBody } from '../components/ledger/TransactionGridBody';
 import type { TransactionGridModel } from '../components/ledger/TransactionGrid';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
@@ -37,6 +39,26 @@ afterEach(() => {
   localStorage.clear();
   globalThis.fetch = realFetch;
 });
+
+function GridBodyHarness() {
+  const [activeFilterColumn, setActiveFilterColumn] = useState<string | null>(null);
+  const concrete: Record<string, unknown> = {
+    naturalColumnOrder: [], columnOrder: [], columnLayout: { order: [], widths: {}, own: [] },
+    stats: { inflowCents: 0, outflowCents: 0, count: 0 }, formId: 'p12-grid',
+    filterCriteria: {}, onFilterApplied: () => {}, searchTerm: '', setSearchTerm: () => {},
+    viewMode: 'grid', selectedIds: new Set<string>(), setSelectedIds: () => {}, sortConfig: null, handleSort: () => {},
+    transactionsWithBalance: [], totalBalancedSum: 0, selectedMetricsResult: { sum: 0, mean: 0 },
+    activeFilterColumn, setActiveFilterColumn, columnSearchTerms: {}, setColumnSearchTerms: () => {},
+    show: () => true, columnFilterValues: { category: [], project: [], class: [], location: [] },
+    toggleColumnFilter: () => {}, pivotData: [], isMobileGrid: false, isTabletGrid: false, rowHeight: 48,
+    gridCols: '1fr', itemData: {}, itemKey: () => 'empty', navigationFields: [], gridAnnouncement: '',
+    onGridFocusChange: () => {}, onGridEdit: () => {}, focusedCell: null, editingCell: null,
+  };
+  const model = new Proxy(concrete, {
+    get: (target, key) => (key in target ? target[key as string] : () => {}),
+  }) as unknown as TransactionGridModel;
+  return <TransactionGridBody model={model} />;
+}
 
 function ToolbarHarness() {
   const [activeFilterColumn, setActiveFilterColumn] = useState<string | null>(null);
@@ -108,6 +130,7 @@ describe('P1.2 dropdown and menu variants', () => {
     assert.ok(items[0].className.includes('text-start'));
     assert.equal(items[0].className.includes('text-left'), false);
     assert.ok(items[0].className.includes('rounded-lg'));
+    assert.ok(items[0].className.includes('min-h-11'), 'menu items keep a 44px target');
     assert.equal(items[0].className.includes('rounded-md'), false);
 
     fireEvent.keyDown(items[0], { key: 'ArrowDown' });
@@ -117,7 +140,13 @@ describe('P1.2 dropdown and menu variants', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Home' });
     assert.equal(document.activeElement, items[0]);
 
-    fireEvent.keyDown(items[0], { key: 'Escape' });
+    const compact = screen.getByRole('menuitemcheckbox', { name: 'Compact rows' });
+    compact.focus();
+    fireEvent.click(compact);
+    assert.ok(screen.getByRole('menu', { name: 'More actions' }), 'a checked toggle stays open');
+    assert.equal(compact.getAttribute('aria-checked'), 'true');
+
+    fireEvent.keyDown(compact, { key: 'Escape' });
     assert.equal(screen.queryByRole('menu'), null);
     assert.equal(trigger.getAttribute('aria-expanded'), 'false');
     assert.equal(document.activeElement, trigger);
@@ -202,6 +231,68 @@ describe('P1.2 dropdown and menu variants', () => {
     assert.equal(document.activeElement, trigger);
   });
 
+  test('column filter dialogs: all 8 open as shared dialogs, use logical edges, focus in and return on Escape', () => {
+    const filters = [
+      ['date', 'Filter by date', 'Date Selection'],
+      ['description', 'Filter by description', 'Text Filters'],
+      ['category', 'Filter by category', 'Filter Category'],
+      ['project', 'Filter by project', 'Filter Projects'],
+      ['class', 'Filter by class', 'Filter by Class'],
+      ['location', 'Filter by location', 'Filter by Location'],
+      ['amount', 'Filter by amount', 'Amount Range Logic'],
+      ['status', 'Filter by status', 'Filter Type'],
+    ] as const;
+    for (const [key, label, title] of filters) {
+      render(<GridBodyHarness />);
+      const trigger = screen.getByRole('button', { name: label });
+      assert.equal(trigger.getAttribute('aria-haspopup'), 'dialog', key);
+      assert.equal(trigger.getAttribute('aria-expanded'), 'false', key);
+      assert.equal(trigger.getAttribute('aria-controls'), `p12-grid-filter-${key}`, key);
+      trigger.focus();
+      fireEvent.click(trigger);
+      assert.equal(trigger.getAttribute('aria-expanded'), 'true', key);
+      const dialog = screen.getByRole('dialog', { name: title });
+      assert.equal(dialog.id, `p12-grid-filter-${key}`, key);
+      assert.ok(dialog.className.includes('rounded-xl'), key);
+      const edge = key === 'amount' || key === 'status' ? 'end-0' : 'start-0';
+      const otherEdge = edge === 'end-0' ? 'start-0' : 'end-0';
+      assert.ok(dialog.className.includes(edge), key);
+      assert.equal(dialog.className.includes(otherEdge), false, key);
+      assert.equal(dialog.className.includes('left-0'), false, key);
+      assert.equal(dialog.className.includes('right-0'), false, key);
+      assert.ok(document.activeElement && dialog.contains(document.activeElement), `${key}: focus enters the dialog`);
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      assert.equal(screen.queryByRole('dialog'), null, key);
+      assert.equal(trigger.getAttribute('aria-expanded'), 'false', key);
+      assert.equal(document.activeElement, trigger, `${key}: focus returns to the trigger`);
+      cleanup();
+    }
+  });
+
+  test('info popover: Why? is a shared dialog trigger with focus entry, Escape and return', () => {
+    render(<CategoryWhyPopover description="Coffee shop" />);
+    const trigger = screen.getByRole('button', { name: 'Why?' });
+    assert.equal(trigger.getAttribute('aria-haspopup'), 'dialog');
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+    const panelId = trigger.getAttribute('aria-controls');
+    assert.ok(panelId);
+    assert.ok(trigger.className.includes('min-h-11'));
+    assert.ok(trigger.className.includes('rounded-lg'));
+    trigger.focus();
+    fireEvent.click(trigger);
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+    const dialog = screen.getByRole('dialog', { name: 'Resolution Audit Trail' });
+    assert.equal(dialog.id, panelId);
+    assert.ok(dialog.className.includes('rounded-xl'));
+    assert.ok(dialog.className.includes('start-0'));
+    assert.equal(dialog.className.includes('left-0'), false);
+    assert.ok(document.activeElement && dialog.contains(document.activeElement));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    assert.equal(screen.queryByRole('dialog'), null);
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(document.activeElement, trigger);
+  });
+
   test('saved-filters menu: control radii, input field and RTL-safe row text', () => {
     render(<ListSavedFiltersMenu listId="invoices" current={{ search: 'acme' }} onApply={() => {}} />);
     const trigger = screen.getByRole('button', { name: /^Saved filters/ });
@@ -210,6 +301,7 @@ describe('P1.2 dropdown and menu variants', () => {
 
     fireEvent.click(trigger);
     const dialog = screen.getByRole('dialog', { name: 'Saved filters' });
+    assert.equal(dialog.id, trigger.getAttribute('aria-controls'), 'the trigger names its panel');
     assert.ok(dialog.className.includes('rounded-xl'));
     const input = screen.getByLabelText('Name these filters');
     assert.ok(input.classList.contains('input-field'));

@@ -16,7 +16,7 @@ import {
   type IlAllocationCustomerDoc,
   type IlAllocationInvoiceDoc,
   type IlAllocationReportRow,
-} from '../../lib/tax/ilAllocationReport';
+} from '../../areas/tax/domain/tax/ilAllocationReport';
 import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
 import { LoadingState } from '../ui/LoadingState';
 import ReportEmptyState from './ReportEmptyState';
@@ -239,7 +239,7 @@ export default function IlAllocationNumbersReportView({
                   <button
                     type="button"
                     onClick={() => openRecord({ type: 'invoice', id: r.invoiceId })}
-                    className="font-semibold text-[var(--brass-text)] underline-offset-2 hover:underline"
+                    className="font-semibold text-[var(--brass-text)] underline-offset-2 link-affordance"
                   >
                     {r.invoiceNumber}
                   </button>

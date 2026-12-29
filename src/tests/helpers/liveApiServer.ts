@@ -1,16 +1,15 @@
 /** Shared setup for suites that start the real app against LF_TEST_DATABASE_URL and call it over HTTP. */
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './testSignIn';
 
-const SERVER_ENV = ['DATABASE_URL', 'SUPABASE_JWT_SECRET', 'SUPABASE_URL', 'SESSION_SECRET', 'SYSTEM_SALT', 'INVITE_SECRET'] as const;
+const SERVER_ENV = ['DATABASE_URL', 'SUPABASE_URL', 'SESSION_SECRET', 'SYSTEM_SALT', 'INVITE_SECRET'] as const;
 
 /** Points the app at the test database and fills any missing secret with a per-suite value; returns what to restore. */
 export function liveApiEnv(label: string, extra: Record<string, string> = {}): Record<string, string | undefined> {
   const prev: Record<string, string | undefined> = {};
   for (const key of [...SERVER_ENV, ...Object.keys(extra)]) prev[key] = process.env[key];
   process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
-  process.env.SUPABASE_JWT_SECRET ||= `test-${label}-jwt-secret-at-least-32-chars-long!!`;
   process.env.SUPABASE_URL ||= `https://${label}.supabase.test`;
   process.env.SESSION_SECRET ||= `test-${label}-session-secret-000000000000001`;
   process.env.SYSTEM_SALT ||= `test-${label}-system-salt-000000000000000001`;
@@ -41,9 +40,8 @@ export interface TestJwtClaims {
   sessionId?: string;
 }
 
-/** A Supabase-shaped access token signed with the suite's SUPABASE_JWT_SECRET. */
+/** A Supabase-shaped access token signed with the shared test key (testSignIn.ts). */
 export function signTestJwt(claims: TestJwtClaims): Promise<string> {
-  const secret = new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!);
   const payload: Record<string, unknown> = { email: claims.email, email_verified: true, aal: claims.aal || 'aal1', role: 'authenticated' };
   if (claims.authTimeOffsetSec !== undefined) {
     const at = Math.floor(Date.now() / 1000) + claims.authTimeOffsetSec;
@@ -54,14 +52,13 @@ export function signTestJwt(claims: TestJwtClaims): Promise<string> {
   if (claims.appMetadata) payload.app_metadata = claims.appMetadata;
   if (claims.userMetadata) payload.user_metadata = claims.userMetadata;
   if (claims.sessionId) payload.session_id = claims.sessionId;
-  return new SignJWT(payload)
-    .setProtectedHeader({ alg: 'HS256' })
+  return new TestSignIn(payload)
     .setSubject(claims.uid)
     .setAudience('authenticated')
     .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
     .setIssuedAt()
     .setExpirationTime('1h')
-    .sign(secret);
+    .sign();
 }
 
 export async function listenOnRandomPort(app: { listen: (port: number, host: string, cb: () => void) => Server }): Promise<{ server: Server; base: string }> {

@@ -45,6 +45,7 @@
   "customerQuotesReportView.customerQuotesCsvCouldNot": "The customer-quotes CSV could not be exported.",
   "customerQuotesReportView.estimateWillRepeat": "Estimate {number} will repeat {frequency}",
   "customerQuotesReportView.next": "{dueDate} → next {nextOccurrence}",
+  "customerQuotesReportView.repeating": "Repeating…",
   "customerTaxCertificatesView.couldNotLoadCompleteCustomer": "Could not load the complete customer list. Your preview is retained; retry before exporting.",
   "cycleCountReportView.ledgerPutsNothingPlaceTick": "The ledger puts nothing at this place — tick “every item” for a full count.",
   "cycleCountReportView.moreThanOneItemUses": "More than one item uses barcode “{code}” ({items}) — enter the count on its row.",
@@ -217,6 +218,7 @@
   "pickPackShipPanel.youDoNotHavePermission": "You do not have permission to record shipment tracking.",
   "purchasePriceVarianceReportView.noPeerBaseline": "No peer baseline",
   "quoteVersionsReportView.nothingChanged": "nothing changed",
+  "quoteVersionsReportView.recordingVersion": "Recording…",
   "quoteVersionsReportView.versionRecorded": "Version {count} of {number} recorded",
   "rangeReportSourceNote.everyEntry": "every entry",
   "rangeReportSourceNote.theseTotals": "these totals",
@@ -414,6 +416,7 @@
   "financialRatiosReportView.undefined": "Undefined",
   "form856ReportView.chooseWorkspaceBeforeDownloading": "Choose a workspace before downloading.",
   "form856ReportView.demoDataCannotBeExported": "Demo data cannot be exported as a verified yearly record.",
+  "form856ReportView.fullTaxNumbersNeedEditor": "This file needs suppliers’ full tax numbers. Ask someone who can edit these books to download it.",
   "form856ReportView.paymentCacheContainsRecordsFrom": "The payment cache contains records from a different workspace.",
   "form856ReportView.paymentListHasNotFinished": "The payment list has not finished loading for this workspace.",
   "form856ReportView.paymentsListHitItsLimit": "The payments list hit its limit; older payments may be missing.",
@@ -557,5 +560,8 @@
   "groupSummaryExport.salesDifference": "Difference between those two (kept in net income)",
   "groupSummaryExport.eliminatedInvestment": "Taken out: the parent's investment in the companies",
   "groupSummaryExport.goodwill": "Goodwill kept in the total (a book-value estimate)",
-  "groupSummaryExport.belowBookValue": "Paid below the share of book value (left in equity)"
+  "groupSummaryExport.belowBookValue": "Paid below the share of book value (left in equity)",
+  "emailMeMondays.saving": "Saving…",
+  "recordNotesReportView.leads": "Leads",
+  "recordNotesReportView.deals": "Deals"
 }

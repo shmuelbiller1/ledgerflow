@@ -5,7 +5,7 @@
  */
 import ChartFrame, { type ChartSeries } from '../charts/ChartFrame';
 import FinancialSeriesPlot from '../charts/FinancialSeriesPlot';
-import type { TaxChartRow } from '../../lib/taxCharts';
+import type { TaxChartRow } from '../../areas/tax/domain/taxCharts';
 import { chartColors } from '../../lib/chartPalette';
 
 interface TaxChartProps {

@@ -280,7 +280,7 @@
   "journalView.reverse3": "Anularlo",
   "journalView.reversed": "anulado",
   "journalView.reverses": "se anula el {autoReverseOn}",
-  "journalView.searchDescriptionReferenceAccount": "Buscar descripción, referencia, cuenta",
+  "journalView.searchDescriptionReferenceAccount": "Buscar palabras, cliente, cuenta, etiqueta, importe",
   "journalView.searchJournal": "Buscar en el diario",
   "journalView.showLines": "Mostrar las líneas de {description} del {date}",
   "journalView.showMore": "Mostrar {min} más de {count}",
@@ -638,5 +638,7 @@
   "accountKind.customer_deposits": "Anticipos de clientes",
   "accountKind.other_liability": "Otra deuda",
   "accountKind.cost_of_goods": "Coste de lo vendido",
-  "accountKind.operating_expense": "Gasto corriente"
+  "accountKind.operating_expense": "Gasto corriente",
+  "journalEntryModal.savingTemplate": "Guardando…",
+  "journalView.reversing": "Reversando…"
 }

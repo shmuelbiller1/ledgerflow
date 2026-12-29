@@ -10,7 +10,7 @@ export function OlderEntriesNote({ read, className = '' }: { read: Pick<OlderEnt
     <p role="status" className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text)] ${className}`}>
       {t(read.state === 'waiting' ? 'olderEntriesNote.waiting' : 'olderEntriesNote.missing')}
       {read.state === 'partial' && (
-        <button type="button" onClick={read.reload} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold hover:bg-[var(--panel)]">{t('olderEntriesNote.tryAgain')}</button>
+        <button type="button" onClick={read.reload} className="btn-tonal text-xs font-bold">{t('olderEntriesNote.tryAgain')}</button>
       )}
     </p>
   );

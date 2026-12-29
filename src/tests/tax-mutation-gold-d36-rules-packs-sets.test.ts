@@ -14,7 +14,7 @@ import { percentInWords, rateRule, slug, where, type TaxRulePack } from '../lib/
 import { canadaVatPack } from '../lib/rules/packs/canadaVatPack';
 import type { Rule } from '../lib/rules/rules';
 import type { TaxEffect } from '../lib/rules/packs/shared';
-import type { StateLocalRateRow } from '../lib/tax/stateLocalRateImporters';
+import type { StateLocalRateRow } from '../areas/tax/domain/tax/stateLocalRateImporters';
 
 const SOURCE = { authority: 'Test authority', url: 'https://example.gov/a' };
 /** A rate rule the linter accepts: 5% of the same tax on the US, from 1 January 2026. */

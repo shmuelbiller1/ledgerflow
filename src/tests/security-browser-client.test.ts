@@ -28,8 +28,10 @@ const SCAN_ROOTS = ['src'];
 const ALLOWED_STORAGE_FILES = new Set([
   'src/components/layout/SnapReceiptDialog.tsx', // Scoped replay IDs and attempt timing only; no receipt contents.
   'src/components/intelligence/FloatingAssistant.tsx', // how far the Ask Flo button was moved up, in px
+  'src/components/intelligence/Copilot.tsx', // per-person "chats notice seen" UI flag only; no chat text, secrets or identifiers beyond key scope
   'src/components/Dashboard.tsx', // dashboard widget/layout preference keys
   'src/areas/work/ui/TimeTimer.tsx', // timer state
+  'src/areas/connect-ai/ui/connectAi.ts', // dismissal flag for the Connect your AI reminder (UI preference only)
   'src/components/collaboration/TimeView.tsx', // pending-invoice draft state
   'src/components/common/DocumentMoreOptions.tsx', // per-person menu option visibility
   'src/components/dashboard/DashboardWidgets.tsx', // dashboard layout per person+workspace
@@ -46,6 +48,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/hooks/useChartKind.ts', // chart-kind preference
   'src/lib/formDrafts.ts', // unsaved financial drafts (cleared on sign-out — handleLogout)
   'src/hooks/useOwnPages.ts', // a person's own report pages (report ids, periods, label ids) per person+workspace; never figures
+  'src/tests/helpers/ownPagesScreen.ts', // test set-up only: writes one made-up report page and clears the storage again
   'src/hooks/useListSavedFilters.ts', // saved list filters (names + filter values) per person+workspace+list
   'src/hooks/useLedgerData.ts', // per-session login marker in sessionStorage
   'src/hooks/useReportPreferencesSync.ts', // local report preferences per person
@@ -59,6 +62,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/lib/recoveryCodesReminder.ts', // a per-account "codes shown, not confirmed" flag; never the codes
   'src/lib/feedbackTriage.ts', // per-workspace feedback tag state
   'src/lib/firstMonthChecklist.ts', // per-person checklist state
+  'src/areas/reports/ui/firstPageTrial.ts', // per-tab flag that the trial first page is open; UI state only, no figures
   'src/lib/firstWeekChecklist.ts', // per-person checklist state
   'src/lib/layoutSync.ts', // sync helper over the layoutPreferences registry keys
   'src/lib/ledgerBackupHealth.ts', // last-backup timestamp per workspace

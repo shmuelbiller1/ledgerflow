@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { followedByTheGraph, guardTests, isTestFile, looser, naming, refreshes, WHAT_TO_DO, whatToDo, withoutUnmerged } from './ready.mjs';
 import readyReporter from './ready-reporter.mjs';
@@ -70,4 +72,25 @@ test('tests are found by the name of a file that is gone', () => {
 test('a changed package or compiler setting reaches every test, not only the ones that name the file', () => {
   for (const file of ['package.json', 'package-lock.json', 'tsconfig.json', 'src/lib/a.ts', 'server.ts']) assert.ok(followedByTheGraph(file), file);
   for (const file of ['docs/package.json', 'quality-baseline.json', 'supabase/migrations/1.sql']) assert.ok(!followedByTheGraph(file), file);
+});
+
+test('the command runs the import-graph selection without a circular import', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ready-import-graph-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+    git('init', '-q');
+    git('config', 'user.email', 'test@example.com');
+    git('config', 'user.name', 'Test');
+    writeFileSync(join(dir, 'base.txt'), 'base\n');
+    for (const folder of ['scripts', 'src/areas', 'src/lib', 'src/tests', 'src/server/utils']) mkdirSync(join(dir, folder), { recursive: true });
+    git('add', 'base.txt');
+    git('commit', '-q', '-m', 'base');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    writeFileSync(join(dir, 'src', 'areas', 'probe.ts'), 'export const probe = 1;\n');
+    const result = spawnSync(process.execPath, [resolve('scripts/ready.mjs'), '--', '--files'], { cwd: dir, encoding: 'utf8', timeout: 30000 });
+    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+    assert.match(result.stdout, /1 changed files/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

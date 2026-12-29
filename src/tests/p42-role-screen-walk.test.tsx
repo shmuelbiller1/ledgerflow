@@ -12,6 +12,7 @@ import PayrollView from '../components/hr/PayrollView';
 import AISettings from '../components/platform/settings/AISettings';
 import AppearanceSettings from '../components/platform/settings/AppearanceSettings';
 import CustomerPortalLink from '../components/sales/CustomerPortalLink';
+import { RelatedRecordEditButton } from '../components/common/RelatedRecordEditButton';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
@@ -85,6 +86,16 @@ describe('P4.2 role screen walk', () => {
     render(<CustomerPortalLink customer={{ id: 'c1', name: 'Cust' } as Customer} />);
     assert.equal(screen.queryByRole('button', { name: /portal link/i }), null);
     assert.ok(screen.getByText('Only owners, accountants and bookkeepers can share a portal link.'));
+  });
+
+  test('shared related-record edit button is hidden from viewers and shown to owners', () => {
+    setComponentWorkspace('viewer');
+    render(<RelatedRecordEditButton target={{ kind: 'vendors', id: 'v1' }} />);
+    assert.equal(screen.queryByRole('button', { name: 'Edit details' }), null);
+    cleanup();
+    setComponentWorkspace('owner');
+    render(<RelatedRecordEditButton target={{ kind: 'vendors', id: 'v1' }} />);
+    assert.ok(screen.getByRole('button', { name: 'Edit details' }));
   });
 
   test('server refuses the hidden writes with 403 and writes nothing', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, async () => {

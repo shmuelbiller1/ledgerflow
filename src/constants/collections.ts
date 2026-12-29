@@ -32,7 +32,9 @@ export const WORKSPACE_SCOPED_COLLECTIONS = [
   'workspaceShards',
   'billingLedgerTraces',
   'supportTickets',
-  'supportMessages'
+  'supportMessages',
+  'leads',
+  'deals'
 ] as const;
 
 export type WorkspaceScopedCollection = typeof WORKSPACE_SCOPED_COLLECTIONS[number];
@@ -87,6 +89,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'agentGrants', // Section E private external-assistant grants: go with the workspace they consent to
   'agentEvidence', // Section E private partner-submitted evidence and review links: go with the workspace
   'reviewManifests', // Section F frozen review manifests and receipts: server-only, go with the workspace
+  'connectAiEvents', // Connect your AI funnel counts: a coded person hash per stage, no book data
 ] as const;
 
 export const WORKSPACE_PURGE_ORDER: readonly string[] = [...WORKSPACE_SCOPED_COLLECTIONS, ...WORKSPACE_PURGE_EXTRA];

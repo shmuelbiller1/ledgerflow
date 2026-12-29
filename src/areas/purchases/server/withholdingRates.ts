@@ -3,9 +3,9 @@ import type { Firestore, Transaction } from '../../../server/db/firestore';
 import { inTransaction } from '../../../server/db/inTransaction';
 import { writeServerAuditLog } from '../../../server/services/auditLogService';
 import { mergeSavedList, wholeEntry } from '../../../server/services/savedListMerge';
-import { TaxProfileError } from '../../../server/services/taxProfileService';
+import { TaxProfileError } from '../../tax/server';
 import { workspaceRole } from '../../../lib/periodLock';
-import type { TaxProfiles } from '../../../lib/tax/profile';
+import type { TaxProfiles } from '../../tax/public';
 import { withholdingRatesOf, withholdingRatesProblem, type WithholdingRate } from '../domain/withholdingRates';
 
 /** CA-18: owners and accountants keep the named withholding rates. Only the list changes, never the profiles it stands with; nothing is posted. */

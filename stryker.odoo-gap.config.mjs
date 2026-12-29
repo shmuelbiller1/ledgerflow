@@ -10,7 +10,7 @@ const base = JSON.parse(readFileSync(new URL('./stryker.config.json', import.met
 export default {
   ...base,
   mutate: [
-    'src/lib/taxCodes.ts:78-140',
+    'src/areas/tax/domain/taxCodes.ts:78-140',
     'src/lib/Allocation.ts',
     'src/server/services/allocationLedger.ts:64-73',
     'src/server/services/allocationLedger.ts:140-180',

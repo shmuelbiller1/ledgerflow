@@ -12,6 +12,8 @@ const PREPARED = /\b(record|create|make|add|draft|prepare|tasks?|to-?do|entr(y|i
 const ASKED = '(?:^|\\b(?:to|and|then|please|you|i|we) )';
 const RULES: ReadonlyArray<readonly [RegExp, PersonOnly]> = [
   [/\b(wire|send|pay out) (the |some )?money\b/i, { what: 'Moving real money', page: 'purchases', instead: 'You can prepare the record of a payment that was made: ask again with "record payment".' }],
+  [new RegExp(`${ASKED}(e-?mail(?! address)|send|resend)\\b.*\\b(invoices?|reminders?)\\b|${ASKED}(remind(?! me)|chase) .*\\b(customers?|clients?|late|overdue)\\b|\\b(payment|invoice|overdue|dunning) reminders?\\b`, 'i'),
+    { what: 'Sending an email to a customer', page: 'sales', instead: 'You can write the email, about an invoice or as a reminder that it is late: ask again with "draft invoice email". It goes out when a person approves it.' }],
   [new RegExp(`${ASKED}(e-?mail(?! address)|send|resend)\\b.*\\b${PAPER}\\b|${ASKED}(e-?mail(?! address)|remind(?! me)|chase) .*\\b(customers?|clients?|suppliers?|vendors?|overdue|late)\\b|\\b(payment|invoice|overdue|dunning) reminders?\\b`, 'i'),
     { what: 'Sending an email to a customer or a supplier', page: 'sales', instead: 'You can prepare the document itself: ask again with "create invoice" or "create quote".' }],
   [/\b(run|start|submit|approve|do|post) (the )?payroll$|\bpay (the |my |our )?(employees?|staff|salar(y|ies)|wages)$/i, { what: 'Running payroll', page: 'payroll' }],
@@ -27,7 +29,6 @@ const RECORD_PAYMENT = 'You can prepare the record of a payment that was made: a
 const NEVER_PREPARED: typeof RULES = [
   [/\bpay(ment)? links?\b/i, { what: 'Making a payment link', page: 'sales', instead: 'Once online payments are on in Settings, a customer pays from the link of the invoice itself, which a person sends. You can prepare the invoice: ask again with "create invoice".' }],
   [/^(please )?(pay|send|schedule|execute)\b.*\b(by|via|with|through|an?) (ach|wire|bank transfer|direct deposit)\b/i, { what: 'Moving real money', page: 'purchases', instead: RECORD_PAYMENT }],
-  [/\b(sales )?(leads?|opportunit(y|ies)|pipeline)\b(?! time)/i, { what: 'Sales leads and opportunities', page: 'sales', instead: 'The nearest are a customer, a quote and a task: ask again with "create customer", "create quote" or "create task".', notHere: true }],
 ];
 
 export const personOnlyFor = (words: string): PersonOnly | undefined =>

@@ -7,6 +7,7 @@ import { z, trimmedNonempty } from '../../lib/validation';
 import { allocations } from '../../accounting';
 import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '../../types';
 import { computeGeneralLedger } from '../reports/computeReports';
+import { cashBasisEntries } from '../reports/cashBasis';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/partyReports';
 import type { ReportRow } from '../reports/registry';
 import { openingBefore } from '../reports/reportOpening';
@@ -23,6 +24,7 @@ import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression } from '../../lib/lab
 import { documentLabelShares, type LabelledDocuments } from '../../areas/reports/server/documentLabelShares';
 import { openByDocument } from '../../areas/reports/server/openByDocument';
 import { effectiveDocDate, documentLabelsOrRefusal, labelsOrRefusal } from '../../areas/reports/server/reportLabels';
+import { loadCashBasisPayments } from '../../areas/reports/server/cashBasisPayments';
 import { activityNote, chartWithoutOpenings, historyNote, type LabelScopeNote } from '../reports/labelledReports';
 
 const { agingBucket } = allocations;
@@ -144,6 +146,7 @@ export const generalLedgerReport = defineReport({
       startDate: dayParam.optional(),
       endDate: dayParam.optional(),
       accountId: trimmedNonempty.max(160).optional(),
+      basis: z.enum(['accrual', 'cash']).default('accrual'),
       labels: labelsParam.optional(),
     })
     .strict()
@@ -152,9 +155,9 @@ export const generalLedgerReport = defineReport({
       path: ['endDate'],
     }),
   contract: {
-    dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'activity-and-balance', openingBalances: 'included',
+    dates: 'period', basis: ['accrual', 'cash'], currency: 'workspace-base', figures: 'activity-and-balance', openingBalances: 'included',
     labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'excluded-unattributable' },
-    notes: 'Opening and running balances: with a label filter they are built from labelled entries since the beginning, without the accounts\' own opening balances (they carry no label).',
+    notes: 'Opening and running balances: with a label filter they are built from labelled entries since the beginning, without the accounts\' own opening balances (they carry no label). On cash basis the entries are the cash-basis settlement entries of the profit and loss.',
   },
   columns: [
     reportCol('date', registeredReportsRows['registeredOperationalReports.date'].en, registeredReportsRows['registeredOperationalReports.date'].he, 'date', undefined, registeredReportsRows['registeredOperationalReports.date'].es),
@@ -166,12 +169,27 @@ export const generalLedgerReport = defineReport({
     reportCol('runningBalanceCents', registeredReportsRows['registeredOperationalReports.runningBalance'].en, registeredReportsRows['registeredOperationalReports.runningBalance'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.runningBalance'].es),
   ],
   emptyMessage: 'No posted general ledger entries in the selected period.',
-  async compute(ctx, { startDate, endDate, accountId, labels: labelText }) {
+  async compute(ctx, { startDate, endDate, accountId, basis, labels: labelText }) {
     const { workspaceId, baseCurrency } = ctx.scope;
     let gl: ReturnType<typeof computeGeneralLedger> | undefined;
     const labels = await labelsOrRefusal(ctx, labelText);
     let labelFilter: LabelScopeNote | undefined;
-    if (labels) {
+    if (basis === 'cash') {
+      const [{ accounts, transactions }, payments] = await Promise.all([
+        loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, endDate),
+        loadCashBasisPayments(ctx.db, workspaceId),
+      ]);
+      const conv = cashBasisEntries(accounts, transactions, payments, baseCurrency, endDate);
+      // computeGeneralLedger needs the entries before the period for opening and running balances; it picks the days itself
+      const cashEntries = conv.entries;
+      if (labels) {
+        const chart = chartWithoutOpenings(accounts, a => !accountId || a.id === accountId);
+        gl = computeGeneralLedger(chart.accounts, scopeTransactionsToExpression(cashEntries, labels), startDate, endDate, accountId, undefined, baseCurrency);
+        labelFilter = historyNote(labels, chart.excluded);
+      } else {
+        gl = computeGeneralLedger(accounts, cashEntries, startDate, endDate, accountId, undefined, baseCurrency);
+      }
+    } else if (labels) {
       // every labelled line since the beginning: the opening line is the labelled entries before the period
       const full = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, endDate);
       const chart = chartWithoutOpenings(full.accounts, a => !accountId || a.id === accountId);
@@ -245,7 +263,7 @@ export const generalLedgerReport = defineReport({
         runningBalanceCents: null,
       },
       metadata: { accountCount, totalDebitsCents, totalCreditsCents },
-      scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
+      scope: { ...(basis === 'cash' ? { basis: 'cash' as const } : {}), period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
     };
   },
 });

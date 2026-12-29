@@ -25,7 +25,8 @@ export default function CategoryManagerDialog({ items, onClose }: CategoryManage
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const dirty = categories.some(({ name }) => drafts[name] !== undefined && drafts[name] !== name);
-  const requestClose = useGuardedClose(dirty, t('categoryManagerDialog.categoryChanges'), onClose, true);
+  const guardedClose = useGuardedClose(dirty, t('categoryManagerDialog.categoryChanges'), onClose, true);
+  const requestClose = () => { if (saving !== null) return; guardedClose(); };
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
 
@@ -55,11 +56,11 @@ export default function CategoryManagerDialog({ items, onClose }: CategoryManage
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('categoryManagerDialog.itemCategories')}</h2>
             <p className="text-xs text-[var(--muted)]">{t('categoryManagerDialog.renameCategoryAllItsItems')}</p>
           </div>
-          <button type="button" onClick={requestClose} aria-label={t('categoryManagerDialog.closeItemCategories')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} aria-label={t('categoryManagerDialog.closeItemCategories')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
-        <ul className="p-5 space-y-3 overflow-y-auto">
+        <ul role="region" aria-label={t('categoryManagerDialog.categoryChanges')} tabIndex={0} className="p-5 space-y-3 overflow-y-auto">
           {categories.length === 0 && <li className="text-sm text-[var(--muted)]">{t('categoryManagerDialog.noCategoriesYetAddOne')}</li>}
           {categories.map(({ name, count }) => {
             const draft = drafts[name] ?? name;
@@ -68,7 +69,7 @@ export default function CategoryManagerDialog({ items, onClose }: CategoryManage
               <li key={name} className="flex flex-wrap items-center gap-2">
                 <input aria-label={t('categoryManagerDialog.newName', { name })} value={draft} onChange={e => setDrafts(d => ({ ...d, [name]: e.target.value }))} className={`input-field ${stockFieldClass} flex-1 min-w-[10rem]`} />
                 <span className="text-xs text-[var(--muted)] tabular-nums w-16">{count === 1 ? t('categoryManagerDialog.1Item') : t('categoryManagerDialog.items', { count })}</span>
-                <button type="button" disabled={saving !== null || plan.ids.length === 0} onClick={() => apply(name, draft)}
+                <button type="button" disabled={saving !== null || plan.ids.length === 0} aria-busy={saving !== null} onClick={() => apply(name, draft)}
                   className="px-3 py-2 text-xs font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
                   {!plan.to ? t('categoryManagerDialog.remove') : plan.merges ? t('categoryManagerDialog.mergeInto', { to: plan.to }) : t('categoryManagerDialog.rename')}
                 </button>

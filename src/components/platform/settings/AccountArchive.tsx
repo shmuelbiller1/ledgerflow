@@ -25,16 +25,17 @@ export default function AccountArchive() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const signedIn = useAuthStore(s => Boolean(s.user?.uid) && !s.isGuest);
   const owner = useCurrentRole() === 'owner';
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'download' | 'import' | null>(null);
   const [loaded, setLoaded] = useState<{ archive: unknown; parsed: ArchiveFile } | null>(null);
   const [from, setFrom] = useState('');
   const [error, setError] = useState('');
   // each file choice gets a number; an older read that finishes later is dropped (CodeRabbit #1072)
   const readGeneration = useRef(0);
+  const importPending = useRef(false);
   if (!signedIn) return null;
 
   const download = async () => {
-    setBusy(true); setError('');
+    setBusy('download'); setError('');
     try {
       // the person who asked; if someone else is signed in by the time it arrives, nothing is saved (Codex #1072)
       const askedBy = useAuthStore.getState().user?.uid;
@@ -45,7 +46,7 @@ export default function AccountArchive() {
       toast.success(t('accountArchive.yourFullArchiveWasDownloaded'));
     } catch (err) {
       setError(t('accountArchive.archiveCouldNotBeMade', { commandErrorMessage: commandErrorMessage(err) }));
-    } finally { setBusy(false); }
+    } finally { setBusy(null); }
   };
 
   const choose = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -71,6 +72,7 @@ export default function AccountArchive() {
 
   const importNow = async (): Promise<ActionResult> => {
     if (!loaded || !workspaceId) return failed(t('accountArchive.chooseArchiveFirst'));
+    if (busy || importPending.current) return failed(t('accountArchive.importAlreadyRunning'));
     // an archive with no workspaces of its own (only personal templates) restores the templates alone (Codex #1072)
     const templatesOnly = !(loaded.parsed.workspaces?.length);
     if (!templatesOnly && !from) return failed(t('accountArchive.chooseArchivedWorkspaceFirst'));
@@ -88,7 +90,8 @@ export default function AccountArchive() {
     const name = loaded.parsed.workspaces?.find(w => w.id === from)?.name ?? from;
     if (!window.confirm(templatesOnly ? t('accountArchive.restoreYourPersonalTemplatesFrom')
       : t('accountArchive.replaceRecordsWorkspaceOpenNow', { name }))) return failed(t('accountArchive.importCancelled'));
-    setBusy(true); setError('');
+    importPending.current = true;
+    setBusy('import'); setError('');
     let sent = false;
     try {
       sent = true;
@@ -105,7 +108,7 @@ export default function AccountArchive() {
         ? t('accountArchive.couldNotConfirmWhetherImport')
         : t('accountArchive.archiveCouldNotBeImported', { commandErrorMessage: commandErrorMessage(err) }));
       return failed(err);
-    } finally { setBusy(false); }
+    } finally { importPending.current = false; setBusy(null); }
   };
 
   return <section className="rounded-xl border border-[var(--line)] p-4 space-y-3" aria-labelledby="account-archive-title">
@@ -113,11 +116,11 @@ export default function AccountArchive() {
     <p className="text-sm text-[var(--muted)]">{t('accountArchive.oneFileEveryWorkspaceYou', { name: BRAND.name })}</p>
     {error && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
     <div className="flex flex-wrap gap-2">
-      <button type="button" onClick={download} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">
-        <Download aria-hidden="true" size={16} /> {t('accountArchive.downloadFullArchive')}</button>
+      <button type="button" onClick={download} disabled={busy !== null} aria-busy={busy === 'download' || undefined} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">
+        <Download aria-hidden="true" size={16} /> {busy === 'download' ? t('accountArchive.downloadingFullArchive') : t('accountArchive.downloadFullArchive')}</button>
       {owner && <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">
         <Upload aria-hidden="true" size={16} /> {t('accountArchive.importIntoWorkspace')}
-        <input type="file" accept="application/json,.json" className="sr-only" onChange={choose} disabled={busy} /></label>}
+        <input type="file" accept="application/json,.json" className="sr-only" onChange={choose} disabled={busy !== null} /></label>}
     </div>
     {loaded && <div className="space-y-2 text-sm">
       <label className="flex flex-wrap items-center gap-2">{t('accountArchive.archivedWorkspace')}
@@ -127,7 +130,7 @@ export default function AccountArchive() {
       {loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport && <p role="alert" className="text-[var(--neg)] dark:text-[var(--neg)]">
         {t('accountArchive.workspaceLargerThanOneUpload')}</p>}
       {!loaded.parsed.workspaces?.length && <p>{t('accountArchive.archiveHoldsNoWorkspacesYou')}</p>}
-      <button type="button" onClick={importNow} disabled={busy || (Boolean(loaded.parsed.workspaces?.length) && !from) || Boolean(loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport)} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('accountArchive.import')}</button>
+      <button type="button" onClick={importNow} disabled={busy !== null || (Boolean(loaded.parsed.workspaces?.length) && !from) || Boolean(loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport)} aria-busy={busy === 'import' || undefined} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 font-semibold text-[var(--on-brass)] disabled:opacity-50">{busy === 'import' ? t('accountArchive.importing') : t('accountArchive.import')}</button>
     </div>}
   </section>;
 }

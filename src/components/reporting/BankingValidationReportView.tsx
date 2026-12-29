@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { IBAN_COUNTRY_SPECS, ibanLengthFor, ibanProblem, ibanValidCountry } from '../../lib/banking/ibanCountrySpecs';
+import { IBAN_COUNTRY_SPECS, ibanLengthFor, ibanProblem, ibanValidCountry } from '../../areas/banking/domain/ibanCountrySpecs';
 import { validRouting } from '../../lib/nacha';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
@@ -71,7 +71,7 @@ export default function BankingValidationReportView() {
       </div>
 
       <div className="flex gap-3">
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('iban-country-lengths', IBAN_CSV, ibanRows)}>{reportText('r.export-iban-lengths-csv', 'Export IBAN lengths CSV')}</button>
+        <button type="button" className="btn-tonal" onClick={() => downloadCsv('iban-country-lengths', IBAN_CSV, ibanRows)}>{reportText('r.export-iban-lengths-csv', 'Export IBAN lengths CSV')}</button>
       </div>
 
       <ReportTableScroll>

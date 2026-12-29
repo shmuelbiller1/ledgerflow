@@ -75,6 +75,11 @@ export const userPreferencesInput = z.object({
     on: z.boolean(),
     language: z.enum(LANGUAGES),
   }).strict().optional(),
+  /** The Connect your AI reminder hidden by this person for one set of books, so it stays hidden on every device. */
+  connectAiDismissed: z.object({
+    workspaceId: text(200).min(1),
+    dismissed: z.boolean(),
+  }).strict().optional(),
 }).strict();
 type UserPreferencesInput = z.output<typeof userPreferencesInput>;
 
@@ -88,7 +93,8 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
   peopleOnly: true,
   async handler(ctx, tx, input: UserPreferencesInput) {
     if (input.notificationPrefs === undefined && input.reportPreferences === undefined
-      && input.layoutPreferences === undefined && input.firstMonthProgress === undefined && input.setupEmails === undefined) {
+      && input.layoutPreferences === undefined && input.firstMonthProgress === undefined && input.setupEmails === undefined
+      && input.connectAiDismissed === undefined) {
       throw Object.assign(new Error(
         'Nothing was sent to save: name the notices you want, or one report’s layout.',
       ), { code: 'INVALID_INPUT' });
@@ -153,6 +159,20 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
       }
     }
 
+    if (input.connectAiDismissed !== undefined) {
+      const { workspaceId, dismissed } = input.connectAiDismissed;
+      const existing = (current.connectAiDismissed || {}) as Record<string, unknown>;
+      if (dismissed) {
+        if (existing[workspaceId] !== true) {
+          patch.connectAiDismissed = { ...existing, [workspaceId]: true };
+          changed.push(`connectAiDismissed.${workspaceId}`);
+        }
+      } else if (workspaceId in existing) {
+        patch.connectAiDismissed = Object.fromEntries(Object.entries(existing).filter(([id]) => id !== workspaceId));
+        changed.push(`connectAiDismissed.${workspaceId}`);
+      }
+    }
+
     // Nothing to write: a repeat of a mark already stored (a double-tap, or two devices marking the
     // same step) leaves the row and its timestamp alone.
     if (changed.length === 0) return { changed };
@@ -175,6 +195,7 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
         : `first-month progress in this book: unmark ${Object.keys(input.firstMonthProgress.steps).join(', ')}`);
     }
     if (input.setupEmails) lines.push(input.setupEmails.on ? `setup emails for this book: on, in ${input.setupEmails.language}` : 'setup emails for this book: off');
+    if (input.connectAiDismissed) lines.push(input.connectAiDismissed.dismissed ? 'hide the Connect your AI reminder for this book' : 'show the Connect your AI reminder again for this book');
     const snapshot = await ctx.db.collection('users').doc(ctx.actor).get();
     return {
       title: 'Change your own profile settings',

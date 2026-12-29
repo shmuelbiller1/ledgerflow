@@ -7,6 +7,8 @@
  * record with invoiceId null and chargeStatus 'not_charged'.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { toast } from 'sonner';
 import { Receipt, Users, RefreshCw } from 'lucide-react';
 import { runCommand } from '../../lib/runCommand';
@@ -14,6 +16,7 @@ import { BRAND } from '../../config/brand';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { readAmountCents } from '../../lib/moneyFormat';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 import type { WorkspaceGroup } from '../../lib/workspaceGroups';
 import { RowTable } from '../ui/RowTable';
 import { adminWords } from '../../locales/areas/admin';
@@ -43,10 +46,13 @@ export default function SellerBillingPanel() {
   const t = useArea(adminWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const role = useCurrentRole();
+  const canManage = role === 'owner';
+  const canRead = canManage || role === 'accountant';
   const [clients, setClients] = useState<SellerClient[]>([]);
   const [runs, setRuns] = useState<SellerRun[]>([]);
   const [groups, setGroups] = useState<WorkspaceGroup[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
   const [currency, setCurrency] = useState(workspace?.currency ?? '');
@@ -64,8 +70,8 @@ export default function SellerBillingPanel() {
   const today = getLocalDateISO();
 
   const load = useCallback(async () => {
-    if (!workspaceId) return;
-    setBusy(true); setError('');
+    if (!workspaceId || !canRead) return;
+    setBusy('load'); setError('');
     try {
       const q = encodeURIComponent(workspaceId);
       const [c, r, g] = await Promise.all([
@@ -76,8 +82,8 @@ export default function SellerBillingPanel() {
       setClients(c.clients || []); setRuns(r.runs || []); setGroups(g.groups || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally { setBusy(false); }
-  }, [workspaceId]);
+    } finally { setBusy(''); }
+  }, [workspaceId, canRead]);
   useEffect(() => {
     let live = true;
     void Promise.resolve().then(() => { if (live) void load(); });
@@ -123,22 +129,22 @@ export default function SellerBillingPanel() {
   const doPreview = async () => {
     const input = inputBase();
     if (!input) { setError(('problem' in parsedPlan && parsedPlan.problem) || t('sellerBillingPanel.checkPlan')); return; }
-    setBusy(true); setError('');
+    setBusy('preview'); setError('');
     try {
       const data = await runCommand<{ data?: Preview }>({ path: '/api/v1/commands/seller.meteringpreview', method: 'POST', body: { workspaceId, input } });
       setPreview(data.data || null);
-    } catch (err) { setPreview(null); setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
+    } catch (err) { setPreview(null); setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(''); }
   };
 
   const savePlan = async (): Promise<boolean> => {
     const input = inputBase();
     if (!input) { setError(('problem' in parsedPlan && parsedPlan.problem) || t('sellerBillingPanel.checkPlan')); return false; }
-    setBusy(true); setError('');
+    setBusy('save-plan'); setError('');
     try {
       await runCommand({ path: '/api/v1/commands/seller.saveplan', method: 'POST', body: { workspaceId, input: { plan: input.plan, autoRun, ...(groupId ? { groupId } : {}), ...(customerId.trim() ? { customerId: customerId.trim() } : {}), ...(customerName.trim() ? { customerName: customerName.trim() } : {}) } } });
       toast.success(t('sellerBillingPanel.yourRatePlanWasSaved'));
       return true;
-    } catch (err) { setError(err instanceof Error ? err.message : String(err)); return false; } finally { setBusy(false); }
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)); return false; } finally { setBusy(''); }
   };
 
   const saveSnapshot = async (): Promise<boolean> => {
@@ -146,7 +152,7 @@ export default function SellerBillingPanel() {
     if (!input) { setError(('problem' in parsedPlan && parsedPlan.problem) || t('sellerBillingPanel.checkPlan')); return false; }
     if (!/^\d{4}-\d{2}$/.test(period)) { setError(t('sellerBillingPanel.periodMustBeYyyyMm')); return false; }
     if (!customerId.trim()) { setError(t('sellerBillingPanel.enterCustomerIdDraftPrepared')); return false; }
-    setBusy(true); setError('');
+    setBusy('snapshot'); setError('');
     try {
       await runCommand({
         path: '/api/v1/commands/seller.meteringrun', method: 'POST',
@@ -156,14 +162,14 @@ export default function SellerBillingPanel() {
       toast.success(t('sellerBillingPanel.meteringSnapshotSavedDraftRecord'));
       await load();
       return true;
-    } catch (err) { setError(err instanceof Error ? err.message : String(err)); return false; } finally { setBusy(false); }
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)); return false; } finally { setBusy(''); }
   };
 
   const provisionClient = async () => {
     const name = newName.trim();
     if (name.length < 2) { setError(t('sellerBillingPanel.clientBookNameNeedsLeast')); return; }
     if (!/^[A-Za-z]{3}$/.test(newCurrency.trim())) { setError(t('sellerBillingPanel.currencyMustBeThreeLetters')); return; }
-    setBusy(true); setError('');
+    setBusy('provision'); setError('');
     try {
       await runCommand({
         path: '/api/v1/commands/seller.provisionclient', method: 'POST',
@@ -173,8 +179,10 @@ export default function SellerBillingPanel() {
       setNewName('');
       toast.success(t('sellerBillingPanel.clientBookCreatedNoPlan'));
       await load();
-    } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(''); }
   };
+
+  if (!canRead) return null;
 
   return (
     <section aria-labelledby="seller-billing-title" className="space-y-4">
@@ -187,8 +195,8 @@ export default function SellerBillingPanel() {
             {t('sellerBillingPanel.meterYourOwnClientBooks', { name: BRAND.name })}
           </p>
         </div>
-        <button type="button" onClick={() => void load()} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50">
-          <RefreshCw aria-hidden="true" size={15} /> {t('adminOperationsPanel.refresh')}
+        <button type="button" onClick={() => void load()} disabled={busy !== ''} aria-busy={busy !== '' || undefined} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50">
+          <RefreshCw aria-hidden="true" size={15} /> {busy === 'load' ? t('adminOperationsPanel.loading') : t('adminOperationsPanel.refresh')}
         </button>
       </header>
 
@@ -199,20 +207,21 @@ export default function SellerBillingPanel() {
         {clients.length === 0
           ? <p className="text-sm text-[var(--muted)]">{t('sellerBillingPanel.noProvisionedClientBooksYet')}</p>
           : <ul className="text-sm divide-y divide-[var(--line)]">{clients.map(c => <li key={c.id} className="py-1 flex justify-between gap-2"><span>{c.name}</span><span className="font-mono text-[var(--muted)]">{c.currency} · {c.id}</span></li>)}</ul>}
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-3" hidden={!canManage}>
           <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.newClientBook')}</span><input aria-label={t('sellerBillingPanel.newClientBookName')} value={newName} onChange={e => setNewName(e.target.value)} className={`input-field ${field}`} /></label>
           <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.currency')}</span><input aria-label={t('sellerBillingPanel.newClientCurrency')} value={newCurrency} maxLength={3} onChange={e => setNewCurrency(e.target.value.toUpperCase())} className={`input-field ${field}`} /></label>
-          <div className="flex items-end"><button type="button" onClick={() => void provisionClient()} disabled={busy} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{t('sellerBillingPanel.provisionClientBook')}</button></div>
+          <div className="flex items-end"><button type="button" onClick={() => void provisionClient()} disabled={busy !== ''} aria-busy={busy === 'provision' || undefined} className="btn-tonal rounded-xl px-4 text-sm font-semibold disabled:opacity-50" title={busy === 'provision' ? commonWords.t('loading') : undefined}>{busy === 'provision' ? t('sellerBillingPanel.provisioningClientBook') : t('sellerBillingPanel.provisionClientBook')}</button></div>
         </div>
-        <p className="text-xs text-[var(--muted)]">{t('sellerBillingPanel.youRemainOwnerNoPlan')}</p>
+        <p className="text-xs text-[var(--muted)]" hidden={!canManage}>{t('sellerBillingPanel.youRemainOwnerNoPlan')}</p>
       </div>
 
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
+      {!canManage && <p role="note" className="text-sm text-[var(--muted)]">{t('sellerBillingPanel.onlyOwnerCanChangeSettings')}</p>}
+      <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" hidden={!canManage}>
         <h4 className="font-semibold text-[var(--text)]">{t('sellerBillingPanel.yourRatePlanCallerSupplied', { name: BRAND.name })}</h4>
         <div className="grid gap-3 sm:grid-cols-4">
           <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.currency')}</span><input aria-label={t('sellerBillingPanel.sellerPlanCurrency')} value={currency} maxLength={3} onChange={e => setCurrency(e.target.value.toUpperCase())} className={`input-field ${field}`} /></label>
-          <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.perBook')}</span><input aria-label={t('sellerBillingPanel.perBookFee')} inputMode="decimal" value={perBook} onChange={e => setPerBook(e.target.value)} placeholder="0.00" className={`input-field ${field}`} /></label>
-          <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.perSeat')}</span><input aria-label={t('sellerBillingPanel.perSeatFee')} inputMode="decimal" value={perSeat} onChange={e => setPerSeat(e.target.value)} placeholder="0.00" className={`input-field ${field}`} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.perBook')}</span><input aria-label={t('sellerBillingPanel.perBookFee')} inputMode="decimal" value={perBook} onChange={e => setPerBook(e.target.value)} className={`input-field ${field}`} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.perSeat')}</span><input aria-label={t('sellerBillingPanel.perSeatFee')} inputMode="decimal" value={perSeat} onChange={e => setPerSeat(e.target.value)} className={`input-field ${field}`} /></label>
           <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.includedSeatsPerBook')}</span><input aria-label={t('sellerBillingPanel.includedSeatsPerBook')} inputMode="numeric" value={includedSeats} onChange={e => setIncludedSeats(e.target.value)} className={`input-field ${field}`} /></label>
           <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.tax')}</span><input aria-label={t('sellerBillingPanel.sellerTaxPercent')} inputMode="decimal" value={taxPercent} onChange={e => setTaxPercent(e.target.value)} className={`input-field ${field}`} /></label>
           <label className="text-sm space-y-1"><span className="block font-medium">{t('sellerBillingPanel.groupScopeOptional')}</span>
@@ -228,9 +237,9 @@ export default function SellerBillingPanel() {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={autoRun} onChange={e => setAutoRun(e.target.checked)} /> {t('sellerBillingPanel.dailyJobSavesMeteringSnapshot')}</label>
         {'problem' in parsedPlan && <p className="text-xs text-[var(--muted)]">{parsedPlan.problem}</p>}
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void doPreview()} disabled={busy || !('plan' in parsedPlan)} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{t('sellerBillingPanel.previewUsageDraft')}</button>
-          <button type="button" onClick={() => void savePlan()} disabled={busy || !('plan' in parsedPlan)} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{t('sellerBillingPanel.saveMyRatePlan')}</button>
-          <button type="button" onClick={() => void saveSnapshot()} disabled={busy || !('plan' in parsedPlan)} className="min-h-11 rounded-xl bg-[var(--text)] px-4 text-sm font-semibold text-[var(--surface)] disabled:opacity-50">{t('sellerBillingPanel.saveMeteringSnapshot')}</button>
+          <button type="button" onClick={() => void doPreview()} disabled={busy !== '' || !('plan' in parsedPlan)} aria-busy={busy === 'preview' || undefined} className="btn-tonal text-sm font-semibold disabled:opacity-50" title={busy === 'preview' ? commonWords.t('loading') : undefined}>{busy === 'preview' ? t('sellerBillingPanel.previewingUsage') : t('sellerBillingPanel.previewUsageDraft')}</button>
+          <button type="button" onClick={() => void savePlan()} disabled={busy !== '' || !('plan' in parsedPlan)} aria-busy={busy === 'save-plan' || undefined} className="btn-tonal text-sm font-semibold disabled:opacity-50">{busy === 'save-plan' ? t('sellerBillingPanel.savingRatePlan') : t('sellerBillingPanel.saveMyRatePlan')}</button>
+          <button type="button" onClick={() => void saveSnapshot()} disabled={busy !== '' || !('plan' in parsedPlan)} aria-busy={busy === 'snapshot' || undefined} className="min-h-11 rounded-xl bg-[var(--text)] px-4 text-sm font-semibold text-[var(--surface)] disabled:opacity-50">{busy === 'snapshot' ? t('sellerBillingPanel.savingSnapshot') : t('sellerBillingPanel.saveMeteringSnapshot')}</button>
         </div>
       </div>
 

@@ -4,7 +4,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { AssetInlineDetails } from '../components/assets/AssetInlineDetails';
+import { AssetInlineDetails } from '../areas/assets/ui/AssetInlineDetails';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { FixedAsset } from '../types';

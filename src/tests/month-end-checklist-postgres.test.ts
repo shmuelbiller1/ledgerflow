@@ -73,6 +73,9 @@ describe('the month-end checklist as a report', { skip: !process.env.LF_TEST_DAT
 
   test('every step says what is left and names the records, as the screen counts them', async () => {
     const report = await person('&asOfDate=2026-11-15');
+    // the draft invoice names what it is, so the row can open the invoice and not the document store
+    const draftRow = (report.rows as Array<{ id: string; drilldown?: unknown }>).find(row => row.id === `drafts:invoices:draft_${tag}`);
+    assert.deepEqual(draftRow?.drilldown, { kind: 'document', targetId: `draft_${tag}`, recordType: 'invoice' });
     assert.deepEqual(steps(report), {
       drafts: 'blocks closing 1', categorize: 'done 0', reconcile: 'needs attention 1', 'trial-balance': 'done 0', anomalies: 'needs attention 1',
       aging: 'done 0', depreciation: 'done 0', postings: 'done 0', 'step:cs_oven01': 'needs attention 0',

@@ -10,6 +10,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
+import { formatCurrency } from '../lib/utils';
 
 const originalAuth = useAuthStore.getState();
 const originalLedger = useLedgerStore.getState();
@@ -48,6 +49,15 @@ test('E-22 categories can filter bill list and expose original document amounts 
   assert.ok(screen.getByText('Matching bills (1)'));
   assert.ok(screen.getByText('UNC-3'));
   assert.equal(screen.queryByText('ABC-1'), null);
+});
+
+test('the document amounts view shows a foreign-currency bill in its own currency', () => {
+  const foreign = makeBill({ id: 'b-eur', workspaceId: 'component-workspace', number: 'EUR-1', vendorName: 'Euro Supplier', date: '2026-04-06',
+    currency: 'EUR', amountCents: 12_500, splits: [{ accountId: 'a1', amountCents: 12_500 }] });
+  render(<ExpenseBillCategories accounts={accounts} bills={[foreign]} workspaceId="component-workspace"
+    currency="USD" startDate="2026-01-01" endDate="2026-12-31" loading={false} incomplete={false} />);
+  assert.ok(screen.getByText(formatCurrency(12_500, 'EUR')));
+  assert.equal(screen.queryByText(formatCurrency(12_500, 'USD')), null);
 });
 
 test('E-22 category panel states when browser history is incomplete', () => {

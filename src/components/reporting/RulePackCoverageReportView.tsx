@@ -5,7 +5,7 @@ import {
   ruleCoverage, ruleCoverageCsvRows, RULE_COVERAGE_CSV_HEADERS, COVERAGE_KINDS, CORE_COVERAGE_KINDS,
   type CoverageKind,
 } from '../../lib/rules/coverage';
-import { IL_VAT_SPECIAL_AREAS, ilVatAreaKeyFor, ilVatAreaNames } from '../../lib/tax/ilVat';
+import { IL_VAT_SPECIAL_AREAS, ilVatAreaKeyFor, ilVatAreaNames } from '../../areas/tax/domain/tax/ilVat';
 import { formatDate, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
@@ -74,7 +74,7 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
           {COVERAGE_KINDS.map(k => <option key={k} value={k}>{kindName[k]}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
+      <button type="button" className="btn-tonal" disabled={!rows.length}
         onClick={() => downloadCsv(`rule-coverage-${asOf || 'all-dates'}`, [...RULE_COVERAGE_CSV_HEADERS, 'Capability'], ruleCoverageCsvRows(shown).map(row => [...row, taxCapabilityCsvValue('rule-pack-coverage')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

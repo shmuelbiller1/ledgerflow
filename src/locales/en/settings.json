@@ -628,6 +628,7 @@
   "importIifClasses.readingLabelsBooks": "Reading the labels in the books…",
   "importIifClasses.add1MissingClassValue": "Add 1 missing class value",
   "importIifClasses.addMissingClassValues": "Add {missing} missing class values",
+  "importIifClasses.adding": "Adding classes...",
   "importIifClasses.classesCannotAddedNow": "The classes cannot be added now",
   "importIifClasses.everyClassFileAlreadyBooks2": "Every class in the file is already in the books",
   "importIifClasses.classLabelsAddedBooksOnce": "Class labels are added to the books once; the file’s transactions are posted by the section below, which never reads the Class section.",
@@ -647,5 +648,8 @@
   "withholdingRates.remove": "Remove {name}",
   "withholdingRates.removed": "{name} removed. Vendors that used it have no rate now.",
   "withholdingRates.saved": "{name} saved.",
-  "withholdingRates.notSaved": "The rates were not saved. Try again."
+  "withholdingRates.notSaved": "The rates were not saved. Try again.",
+  "emailSettings.saving": "Saving…",
+  "withholdingRates.adding": "Adding…",
+  "withholdingRates.removing": "Removing {name}…"
 }

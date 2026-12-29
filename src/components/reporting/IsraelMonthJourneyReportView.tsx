@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { isViewOnlyMember } from '../../lib/guestActor';
 import { useUIStore } from '../../stores/useUIStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -17,7 +18,7 @@ import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
 import { JourneyNotices, JourneySteps } from './JourneySteps';
 import { stepStatusLabel } from './journeyStatus';
-import { PCN874_DRAFT_CLOSING_WIDTH, PCN874_DRAFT_HEADER_WIDTH, PCN874_DRAFT_TRANSACTION_WIDTH } from '../../lib/tax/pcn874Draft';
+import { PCN874_DRAFT_CLOSING_WIDTH, PCN874_DRAFT_HEADER_WIDTH, PCN874_DRAFT_TRANSACTION_WIDTH } from '../../areas/tax/domain/tax/pcn874Draft';
 import { useReportText, fill } from './useReportText';
 import { FilledChangesCell } from './filedChangesCell';
 import { reportingWords } from '../../locales/areas/reporting';
@@ -334,6 +335,7 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
   const t = useArea(reportingWords);
   const reportText = useReportText();
   const goToPage = useUIStore(state => state.goToPage);
+  const viewOnly = useAuthStore(isViewOnlyMember);
   const problem = israelMonthProblem(monthText, getLocalDateISO());
 
   return <section aria-label={reportText('r.israel-month-journey', 'Israel month journey')} className="p-4 space-y-4 min-w-0">
@@ -350,11 +352,12 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
         <input aria-label={reportText('r.dealer-number-9-digits', 'Dealer number (9 digits)')} inputMode="numeric" maxLength={9} className={['input-field', field].filter(Boolean).join(' ')} value={dealerId}
           onChange={event => onDealerIdChange(event.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="514000000" />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!journey || loading}
-        onClick={() => journey && downloadCsv(`israel-month-journey-${journey.month}`, [...IL_MONTH_JOURNEY_CSV_HEADERS, 'Capability'], ilMonthJourneyCsvRows(journey).map(row => [...row, taxCapabilityCsvValue('il-month-journey')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!preview?.draft}
+      <button type="button" className="btn-tonal" disabled={!journey || loading} aria-busy={loading}
+        onClick={() => journey && downloadCsv(`israel-month-journey-${journey.month}`, [...IL_MONTH_JOURNEY_CSV_HEADERS, 'Capability'], ilMonthJourneyCsvRows(journey).map(row => [...row, taxCapabilityCsvValue('il-month-journey')]))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={!preview?.draft || viewOnly}
         onClick={() => preview?.draft && downloadText(`pcn874-${preview.startMonth === preview.endMonth ? preview.startMonth : `${preview.startMonth}-to-${preview.endMonth}`}-draft.txt`, preview.draft.text)}>{reportText('r.download-pcn874-draft', 'Download PCN874 draft')}</button>
     </div>
+    {viewOnly && <p className="text-sm text-[var(--muted)]">{t('form856ReportView.fullTaxNumbersNeedEditor')}</p>}
 
     <JourneyNotices problem={problem} loading={loading} partial={partial} problems={journey?.problems}
       loadingText={t('israelMonthJourneyReportView.loadingMonthsDocumentsReturnsRecorded')} />
@@ -373,7 +376,7 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
       </>}
       openScreen={step => step.id === 'pcn874'
         ? <PCN874ValidationView preview={preview} />
-        : <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] text-sm"
+        : <button type="button" className="btn-tonal"
           onClick={() => goToPage({ tab: step.tab, sub: step.screen })}>{reportText('r.open', 'Open')} {step.screenLabel}</button>} />}
 
     {preview && <section aria-labelledby="pcn874-preview" className="rounded border border-[var(--line)] p-3 space-y-2">
@@ -463,7 +466,7 @@ function VatReturnTable({ returns, currency, onRecordFiled }: { returns: IsraelM
         { header: reportText('r.to-pay-reclaim', 'To pay / reclaim'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => (<>{formatCurrency(Math.abs(r.toPayCents), currency)}{r.toPayCents < 0 ? ` ${reportText('r.reclaim', '(reclaim)')}` : ''}</>) },
         { header: reportText('r.due-date-2', 'Due date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatDate(r.dueDate) || (r.filing ? t('israelMonthJourneyReportView.report', { filing: r.filing }) : t('israelMonthJourneyReportView.notStated')) },
         { header: reportText('r.recorded-as-filed', 'Recorded as filed'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => r.filed ? t('israelMonthJourneyReportView.yes') : onRecordFiled && !r.pending
-            ? <button type="button" className="min-h-11 px-3 rounded border border-[var(--line)]" disabled={saving === r.registration}
+            ? <button type="button" className="min-h-11 px-3 rounded border border-[var(--line)]" disabled={saving === r.registration} aria-busy={saving === r.registration}
               onClick={() => { void record(r); }}>{saving === r.registration ? reportText('r.recording', 'Recording…') : fill(reportText('r.record-reg-as-filed', 'Record {registration} as filed'), { registration: r.registration.split(':').pop() ?? '' })}</button>
             : t('israelMonthJourneyReportView.notRecordedHere') },
         // T-08: the box-by-box differences against the filed copy, or the fact that nothing changed

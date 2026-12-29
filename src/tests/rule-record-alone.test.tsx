@@ -5,7 +5,7 @@ import test, { afterEach } from 'node:test';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RuleRecordAlone } from '../components/platform/settings/RuleRecordAlone';
-import { ruleTerms } from '../lib/bankLineRules';
+import { ruleTerms } from '../areas/banking/domain/bankLineRules';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { AutoRule } from '../types';

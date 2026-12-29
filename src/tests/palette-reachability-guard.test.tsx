@@ -31,6 +31,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import CommandPalette from '../components/layout/CommandPalette';
 import { useUIStore } from '../stores/useUIStore';
+import { setComponentWorkspace } from './helpers/componentFixtures';
 
 /** The names in the palette's result list, as drawn. */
 function resultNames(): string[] {
@@ -181,7 +182,9 @@ describe('every action the search box offers can be run', () => {
     // The earlier version of this test re-implemented the palette's filter and searched the English
     // label only. That is a test of a copy: it passes even if the palette stops listing commands
     // altogether, and it never looks at Hebrew, where the palette shows the Hebrew label. This renders
-    // the palette and types, which is what a person does.
+    // the palette and types, which is what a person does. An owner can use every command; a viewer
+    // is not offered the quick-entry write command (checked by the walk 10 guard).
+    setComponentWorkspace('owner');
     const missed: string[] = [];
     for (const language of ['en', 'he'] as const) {
       useUIStore.setState({ language });

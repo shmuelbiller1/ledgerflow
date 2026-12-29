@@ -263,6 +263,7 @@
   "payRunApprovals.whoPaid": "Who is paid",
   "payRunApprovals.whyWhoeverPreparedTold": "Why (whoever prepared it is told)",
   "payRunApprovals.withdraw": "Withdraw",
+  "payRunApprovals.saving": "Saving…",
   "payRunApprovals.withdrawPayRunNothingWas": "Withdraw the pay run of {date}? Nothing was posted.",
   "payRunHistory.directDepositFile": "Direct deposit file",
   "payRunHistory.payRun": "of the pay run of {date}",
@@ -341,5 +342,15 @@
   "usW2Review.payRunCollectionCouldNot": "The pay-run collection could not be loaded; retry before exporting.",
   "usW2Review.payRunsHaveNotFinished": "Pay runs have not finished loading for this workspace.",
   "usW2Review.selectWorkspaceBeforeReviewingPayroll": "Select a workspace before reviewing payroll.",
-  "usW2Review.worksheetRequiresUsdWorkspaceVerified": "This worksheet requires a USD workspace and verified US payroll details."
+  "usW2Review.worksheetRequiresUsdWorkspaceVerified": "This worksheet requires a USD workspace and verified US payroll details.",
+  "payroll.saving": "Saving…",
+  "payroll.posting": "Posting…",
+  "payroll.undoing": "Undoing…",
+  "payroll.makingPayslip": "Making payslip…",
+  "payroll.working": "Working…",
+  "payroll.importing": "Importing…",
+  "payrollView.loadingPayroll": "Loading payroll…",
+  "payrollView.couldNotLoadApprovedTime": "Could not load approved time. Pay run posting waits until it loads.",
+  "payrollView.tryAgain": "Try again",
+  "payrollView.couldNotLoadPayroll": "Could not load payroll data."
 }

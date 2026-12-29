@@ -20,7 +20,7 @@ import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { getDb } from '../db/firestore';
 import {
   AgentGrantRefused, agentConsentSchema, agentGrantContext, consentAgentGrant, createAgentAuthenticate,
-  exchangeAgentGrantCode, listAgentGrants, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
+  exchangeAgentGrantCode, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
   type AgentRequest,
 } from '../auth/agentGrant';
 import { connectionKeyRequest, createConnectionKey } from '../auth/connectionKey';
@@ -49,6 +49,7 @@ import {
   revokeHandoffsForGrant,
 } from '../services/agentHandoff';
 import { handoffDesk } from '../services/agentHandoffDesk';
+import { registerConnectAiRoutes } from '../../areas/connect-ai/server/connectAiRoutes';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { createMcpHandler } from '../integrations/mcpAdapter';
@@ -86,11 +87,6 @@ function signInChallenge(req: express.Request): string | undefined {
   } catch { return undefined; }
 }
 
-/** The address a person gives an assistant: the one the sign-in page names, which the assistant compares letter by letter. */
-function assistantAddress(req: express.Request): string | undefined {
-  try { return oauthProtectedResourceMetadata(getTrustedAppUrl(req)).resource; } catch { return undefined; }
-}
-
 function sendAgentError(req: express.Request, res: express.Response, error: ReturnType<typeof normalizeAgentError>): void {
   const correlationId = correlationFor(req);
   const challenge = error.status === 401 ? signInChallenge(req) : undefined;
@@ -119,9 +115,7 @@ export async function agentErrorHandler(error: unknown, req: express.Request, re
   if (res.headersSent) { next(error); return; }
   const normalized = normalizeAgentError(error);
   const grant = (req as AgentRequest).agentGrant;
-  if (grant && !['AGENT_GRANT_REVOKED', 'AGENT_GRANT_EXPIRED', 'AGENT_GRANT_NOT_FOUND'].includes(normalized.code)) {
-    await recordAgentGrantError(getDb(), grant.grant.id, grant.workspaceId, normalized.code, normalized.message);
-  }
+  if (grant) await recordAgentGrantError(getDb(), grant.grant.id, grant.workspaceId, normalized.code, normalized.message);
   if (normalized.status >= 500) console.error('[agent] request failed', correlationFor(req), error instanceof Error ? error.message : error);
   sendAgentError(req, res, normalized);
 }
@@ -218,7 +212,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.setHeader('Cache-Control', 'no-store');
     try {
       const user = requestUser(req);
-      const result = await authorizeOAuthClient(db, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, req.body);
+      const result = await authorizeOAuthClient(db, { uid: user.uid, aal: user.aal, ...(user.email ? { email: user.email } : {}) }, req.body);
       res.json({ status: 'success', ...result });
     } catch (error) { sendSettingsError(res, error); }
   });
@@ -424,21 +418,18 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     }
     const parsed = connectionKeyRequest.safeParse(req.body);
     if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Give the key a name and choose what it may do', 400, 'INVALID_INPUT', parsed.error.issues));
-    const made = await createConnectionKey(db, String(req.params.workspaceId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data.connectionKey);
+    const made = await createConnectionKey(db, String(req.params.workspaceId), { uid: user.uid, aal: user.aal, ...(user.email ? { email: user.email } : {}) }, parsed.data.connectionKey);
     res.status(201).json({ status: 'success', ...made });
   };
 
-  // ── Owner consent and revocation inside existing settings ────────────────────────────────────
-  app.get('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
-    res.setHeader('Cache-Control', 'private, no-store');
-    try {
-      const grants = await listAgentGrants(db, String(req.params.workspaceId));
-      res.json({ status: 'success', grants, contractVersion: PARTNER_CONTRACT_VERSION, assistantAddress: assistantAddress(req) });
-    } catch (error) {
-      const normalized = normalizeAgentError(error);
-      res.status(normalized.status).json({ status: 'error', code: normalized.code, message: normalized.message });
-    }
+  // ── Connect your AI funnel counts and connected-apps list (shared with the browser test server) ──
+  registerConnectAiRoutes(app, db, {
+    authenticate,
+    requireEventRole: requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']),
+    requireOwner: requireWorkspaceRole(['owner']),
   });
+
+  // ── Owner consent and revocation inside existing settings ────────────────────────────────────
 
   app.post('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
@@ -451,7 +442,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
         return;
       }
       const user = requestUser(req);
-      const result = await consentAgentGrant(db, String(req.params.workspaceId), { uid: user.uid, email: user.email }, parsed.data);
+      const result = await consentAgentGrant(db, String(req.params.workspaceId), { uid: user.uid, email: user.email, aal: user.aal }, parsed.data);
       res.status(201).json({ status: 'success', ...result });
     } catch (error) {
       const normalized = normalizeAgentError(error);

@@ -7,7 +7,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { BANK_LINE_DETAILS_HEADERS, bankLineDetailsRows } from '../lib/bankLineDetailsCsv';
+import { BANK_LINE_DETAILS_HEADERS, bankLineDetailsRows } from '../areas/banking/domain/bankLineDetailsCsv';
 import { toCsv } from '../lib/csvExport';
 import { parseCsv } from '../lib/csv';
 import type { BankStatementLine, ChartAccount } from '../types';
@@ -138,7 +138,7 @@ async function exportOnly() {
   const { useLedgerStore } = await import('../stores/useLedgerStore');
   const { useDataNeedsStore } = await import('../stores/useDataNeedsStore');
   const { useAuthStore } = await import('../stores/useAuthStore');
-  const { default: BankLineDetailsExport } = await import('../components/banking/BankLineDetailsExport');
+  const { default: BankLineDetailsExport } = await import('../areas/banking/ui/BankLineDetailsExport');
   setComponentWorkspace('owner', 'USD');
   markComponentCollectionsLoaded('bankLines', 'accounts');
   useLedgerStore.setState({ accounts: [], bankLines: inComponentBooks(lines), truncatedCollections: {} } as never);

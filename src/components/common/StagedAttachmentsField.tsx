@@ -173,6 +173,7 @@ export default function StagedAttachmentsField({
           />
           {fieldError}
         </label>
+        <p className="text-xs text-[var(--muted)]">{t('pdfCleaned.beforeSave')}</p>
 
         {files.length > 0 && (
           <ul className="space-y-1.5 mt-2" aria-label={t('stagedAttachmentsField.filesKeep', { recordNoun })}>
@@ -231,7 +232,7 @@ export default function StagedAttachmentsField({
                 type="button"
                 aria-label={t('stagedAttachmentsField.closePreview')}
                 onClick={closePreview}
-                className="p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
+                className="dialog-close p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

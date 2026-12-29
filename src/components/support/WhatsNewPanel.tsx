@@ -55,7 +55,7 @@ export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
           <p className="text-xs text-[var(--muted)]"><time dateTime={release.date}>{formatDate(release.date)}</time></p>
         </div>
         <button type="button" onClick={dismiss} aria-label={copy.close}
-          className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)]">
+          className="btn-quiet btn-icon">
           <X aria-hidden="true" size={16} />
         </button>
       </div>
@@ -65,11 +65,11 @@ export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
       </ul>
       <div className="flex flex-wrap gap-2 pt-1">
         <button type="button" onClick={dismiss}
-          className="min-h-11 px-4 py-2 rounded-xl bg-[var(--text)] text-[var(--surface)] text-sm font-semibold">
+          className="btn-primary">
           {copy.dismiss}
         </button>
         <button type="button" onClick={() => { dismiss(); requestWhatsNewHistory(); setActiveTab('help'); }}
-          className="min-h-11 px-4 py-2 rounded-xl border border-[var(--line)] text-sm font-semibold hover:bg-[var(--elevated)]">
+          className="btn-tonal">
           {copy.all}
         </button>
       </div>

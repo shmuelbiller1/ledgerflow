@@ -137,6 +137,18 @@ interface UIState {
   groupSummaryRequest: { startDate: string; endDate: string } | null;
   openGroupSummary: (period: { startDate: string; endDate: string }) => void;
   takeGroupSummaryRequest: () => { startDate: string; endDate: string } | null;
+  /** A search figure question opens one report for its own period; the report fetches the figure. */
+  reportPeriodRequest: { sub: string; startDate: string; endDate: string } | null;
+  openReportPeriod: (sub: string, startDate: string, endDate: string) => void;
+  clearReportPeriodRequest: () => void;
+  /** A help result opens the help page on its article. */
+  helpFocus: { articleId?: string; query: string; at: number } | null;
+  openHelpFocus: (focus: { articleId?: string; query: string }) => void;
+  clearHelpFocus: () => void;
+  /** "Nothing found" offers Flo with the same words. */
+  floDraft: { text: string; at: number } | null;
+  askFlo: (text: string) => void;
+  clearFloDraft: () => void;
   navigateTool: (id: string) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (val: boolean) => void;
@@ -182,13 +194,17 @@ interface UIState {
   recordRecentReport: (reportId: string) => void;
   reportPreferencesStatus: ReportPreferencesSyncStatus;
   reportPreferencesDeviceError: boolean;
-  goToPage: (page: PinnedPage) => void;
+  /** A normal list opened with a chosen order, and optionally only late documents. */
+  listSortRequest: { tab: 'sales' | 'purchases'; columnId: string; direction: 'asc' | 'desc'; lateOnly?: boolean; at: number } | null;
+  goToPage: (page: PinnedPage, sort?: { columnId: string; direction: 'asc' | 'desc'; lateOnly?: boolean }) => void;
+  clearListSortRequest: () => void;
 }
 
 export const useUIStore = create<UIState>((set, get) => ({
   activeTab: (initialHash.tab || 'dashboard') as AppTab,
   focusRecord: initialHash.record || null,
   shownRecord: null,
+  listSortRequest: null,
   newRecord: initialHash.create || null,
   openNewRecord: (type) => {
     // pushState avoids a delayed hashchange re-delivering a consumed creation request.
@@ -283,6 +299,9 @@ export const useUIStore = create<UIState>((set, get) => ({
     : (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stripe') ? 'online-payments' : 'billing'),
   activeReportTab: initialHash.tab === 'reports' && initialHashSub ? initialHashSub : 'pnl',
   groupSummaryRequest: null,
+  reportPeriodRequest: null,
+  helpFocus: null,
+  floDraft: null,
   lexiconOverrides: (() => {
     try {
       const saved = typeof window !== 'undefined' ? localStorage.getItem('lf_lexicon_overrides') : null;
@@ -321,16 +340,19 @@ export const useUIStore = create<UIState>((set, get) => ({
   }),
   reportPreferencesStatus: 'device',
   reportPreferencesDeviceError: false,
-  goToPage: (page) => {
+  goToPage: (page, sort) => {
     if (typeof window !== 'undefined' && window.location.hash !== `#${page.tab}`) window.location.hash = page.tab;
+    const sortTab = page.tab === 'sales' || page.tab === 'purchases' ? page.tab : null;
     set({
       activeTab: page.tab as AppTab,
       focusRecord: null,
       newRecord: null,
+      listSortRequest: sort && sortTab ? { tab: sortTab, columnId: sort.columnId, direction: sort.direction, ...(sort.lateOnly ? { lateOnly: true } : {}), at: Date.now() } : null,
       ...(page.tab === 'reports' && page.sub ? { activeReportTab: page.sub } : {}),
       ...(page.tab === 'settings' && page.sub ? { activeSettingsTab: page.sub } : {}),
     });
   },
+  clearListSortRequest: () => set({ listSortRequest: null }),
   speedDials: (() => {
     try {
       const saved = typeof window !== 'undefined' ? localStorage.getItem('lf_speed_dials') : null;
@@ -431,6 +453,26 @@ export const useUIStore = create<UIState>((set, get) => ({
   setActiveReportTab: (activeReportTab) => set({ activeReportTab }),
   openGroupSummary: (period) => set({ groupSummaryRequest: period, activeReportTab: 'group-summary', activeTab: 'reports' }),
   takeGroupSummaryRequest: () => { const request = get().groupSummaryRequest; if (request) set({ groupSummaryRequest: null }); return request; },
+  openReportPeriod: (sub, startDate, endDate) => {
+    if (typeof window !== 'undefined') {
+      if (window.location.hash !== '#reports') window.location.hash = 'reports';
+      // A search result opens its own report, never the older report named in a shared link's ?report=.
+      const url = new URL(window.location.href);
+      url.searchParams.set('report', sub);
+      for (const key of ['y', 't', 'q', 'm', 'cmp', 'start', 'end', 'focus']) url.searchParams.delete(key);
+      const next = `${url.pathname}?${url.searchParams.toString()}${url.hash}`;
+      window.history.replaceState(window.history.state, '', next);
+    }
+    set({ reportPeriodRequest: { sub, startDate, endDate }, activeReportTab: sub, activeTab: 'reports', focusRecord: null });
+  },
+  clearReportPeriodRequest: () => set({ reportPeriodRequest: null }),
+  openHelpFocus: (focus) => {
+    if (typeof window !== 'undefined' && window.location.hash !== '#help') window.location.hash = 'help';
+    set({ helpFocus: { ...focus, at: Date.now() }, activeTab: 'help', focusRecord: null });
+  },
+  clearHelpFocus: () => set({ helpFocus: null }),
+  askFlo: (text) => set({ floDraft: { text, at: Date.now() } }),
+  clearFloDraft: () => set({ floDraft: null }),
   navigateTool: (id: string) => set((state) => {
     // Basic heuristics:
     const s = { ...state, newRecord: null };
@@ -466,7 +508,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     if (typeof window !== 'undefined' && window.location.hash !== `#${activeTab}`) {
       window.location.hash = activeTab;
     }
-    set({ activeTab, focusRecord: null, newRecord: null });
+    set({ activeTab, focusRecord: null, newRecord: null, listSortRequest: null });
   },
   toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
   setSidebarOpen: (isSidebarOpen) => set({ isSidebarOpen }),
@@ -585,7 +627,7 @@ if (typeof window !== 'undefined') {
     const parts = hash.replace(/^#/, '').split('/');
     const sub = (tab === 'reports' || tab === 'settings') && parts.length === 2 && parts[0] === tab && !parts[1].includes('=') ? (() => { try { return decodeURIComponent(parts[1]); } catch { return ''; } })() : '';
     const subState = sub ? (tab === 'reports' ? { activeReportTab: sub } : { activeSettingsTab: sub }) : {};
-    if (tab && (state.activeTab !== tab || record || create || state.newRecord || sub)) {
+    if (tab && (state.activeTab !== tab || record || create || state.newRecord || state.focusRecord || sub)) {
       useUIStore.setState({ activeTab: tab as AppTab, focusRecord: record || null, newRecord: create || null, ...subState });
     }
   });

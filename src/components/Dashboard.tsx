@@ -18,6 +18,7 @@ import { ScreenDataNotice } from './ui/ScreenDataNotice';
 import SavedViewsBar from './ui/SavedViewsBar';
 import DashboardWidgets from './dashboard/DashboardWidgets';
 import FirstWeekChecklist from './dashboard/FirstWeekChecklist';
+import { ConnectAiCard } from '../areas/connect-ai/ui/ConnectAiPrompt';
 import ExpandableSection from './ui/ExpandableSection';
 
 import { useShallow } from 'zustand/react/shallow';
@@ -25,6 +26,9 @@ import SinceLastVisitCard from './SinceLastVisitCard';
 import WhatsNewPanel from './support/WhatsNewPanel';
 import { useScreenText } from '../lib/i18n/screenText';
 import { DASHBOARD_TEXT } from '../lib/i18n/screens/dashboardText';
+import { useCurrentRole } from '../hooks/useCurrentRole';
+import { pageAccessWords } from '../locales/areas/page-access';
+import { useArea } from '../locales/useArea';
 
 const DASHBOARD_COLLECTIONS = ['accounts', 'transactions', 'invoices', 'bills', 'bankLines'] as const;
 
@@ -38,6 +42,9 @@ export default function Dashboard() {
   })));
   const setQuickEntryOpen = useUIStore(s => s.setQuickEntryOpen);
   const dashText = useScreenText(DASHBOARD_TEXT);
+  const role = useCurrentRole();
+  const accessWords = useArea(pageAccessWords);
+  const addEntryRefusal = role === 'viewer' ? accessWords('pageAccess.editRefused') : '';
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspaces = useAuthStore(s => s.workspaces);
 
@@ -61,6 +68,7 @@ export default function Dashboard() {
   // Setup activity belongs to one workspace. Switching books must not reuse another draft.
   const [setupStartedFor, setSetupStartedFor] = useState<string | null>(null);
   const [setupClosedFor, setSetupClosedFor] = useState<string | null>(null);
+  const [checklistVisible, setChecklistVisible] = useState(true);
   const setupStarted = Boolean(currentWorkspaceId && setupStartedFor === currentWorkspaceId);
   const setupClosed = Boolean(currentWorkspaceId && setupClosedFor === currentWorkspaceId);
 
@@ -98,7 +106,10 @@ export default function Dashboard() {
           <button
             type="button"
             onClick={() => setQuickEntryOpen(true)}
-            className="btn-tonal min-h-11"
+            disabled={role === 'viewer'}
+            title={addEntryRefusal || undefined}
+            aria-label={addEntryRefusal ? `${dashText('dashboard.addEntry', 'Add Entry')}: ${addEntryRefusal}` : undefined}
+            className="btn-tonal min-h-11 disabled:opacity-50"
           >
             <Plus size={15} aria-hidden="true" />
             {dashText('dashboard.addEntry', 'Add Entry')}
@@ -118,7 +129,8 @@ export default function Dashboard() {
       {/* EASY-4: one setup list. A guest looks at sample books, so there the guide only shows the way around. */}
       {isGuest
         ? <ExpandableSection title={dashText('dashboard.guide.title', 'First-hour bookkeeping guide')}><FirstHourGuide /></ExpandableSection>
-        : <FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} />}
+        : <FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} onVisibilityChange={setChecklistVisible} />}
+      {!isGuest && !checklistVisible && <ConnectAiCard />}
       <DashboardWidgets viewsBar={<SavedViewsBar />}>
         <SinceLastVisitCard />
         <NeedsAttentionCard />

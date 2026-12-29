@@ -4,7 +4,7 @@ import { ATTACHMENT_COLLECTIONS, mayRemoveAttachment } from '../../lib/attachmen
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
-import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
+import { assertStorableUpload, storedFileMarks, StoredFileRefused, type StoredFileCheckResult } from '../services/storedFileCheck';
 import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache } from '../services/planLimitEnforcement';
 
 /**
@@ -60,23 +60,54 @@ export type DocumentSaved = { id: string; created: boolean };
 const EVIDENCE_LINK_FIELDS = ['linkedTransactionId', 'linkedCollection', 'linkedId'] as const;
 const EVIDENCE_FILE_FIELDS = ['fileUrl', 'storagePath', 'mimeType', 'sizeBytes'] as const;
 
+/**
+ * The file as it will be kept: what is sent now together with what the document already holds, so a text file cannot
+ * become a `.pdf` by a rename. A file kept before a rule existed can still be renamed: only a change for the worse is refused.
+ */
+function checkKeptFile(fields: Pick<SaveInput, 'fileUrl' | 'mimeType' | 'name'>, existing: Record<string, unknown> | undefined): StoredFileCheckResult {
+  const kept = (key: 'fileUrl' | 'mimeType' | 'name') => typeof existing?.[key] === 'string' ? existing[key] as string : undefined;
+  const none = 'https://placeholder.invalid/';
+  if (fields.fileUrl !== undefined) return assertStorableUpload({ name: fields.name ?? kept('name'), fileUrl: fields.fileUrl, mimeType: fields.mimeType });
+  const sent = assertStorableUpload({ name: fields.name, fileUrl: none, mimeType: fields.mimeType });
+  const before = { name: kept('name'), fileUrl: kept('fileUrl') ?? none, mimeType: kept('mimeType') };
+  const after = { ...before, name: fields.name ?? before.name, mimeType: fields.mimeType ?? before.mimeType };
+  if (after.name === before.name && after.mimeType === before.mimeType) return sent;
+  try {
+    return assertStorableUpload(after);
+  } catch (err) {
+    if (!(err instanceof StoredFileRefused)) throw err;
+    try { assertStorableUpload(before); } catch { return sent; }
+    throw err;
+  }
+}
+
 export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, DocumentSaved> = {
   name: 'document.save', apiKeyScope: 'write:transactions',
   input: documentSaveInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
     const now = new Date().toISOString();
-    const { id, ocrText, ...fields } = input;
-    // SEC-9(b) / DEF-079: the real bytes are checked before they are kept — no page, script or program
+    const { id, ocrText, pdfLocked: _clientPdfLocked, pdfCleaned: _clientPdfCleaned, pdfCleanedItems: _clientPdfCleanedItems, pdfCleanedSigned: _clientPdfCleanedSigned, ...fields } = input as SaveInput & { pdfLocked?: unknown; pdfCleaned?: unknown; pdfCleanedItems?: unknown; pdfCleanedSigned?: unknown };
+    let fileCheck: StoredFileCheckResult | null = null;
+    const docRef = id ? ctx.db.collection('documents').doc(id) : null;
+    const existingSnapshot = docRef ? await tx.get(docRef) : null;
+    const existingDoc = existingSnapshot?.data() as Record<string, unknown> | undefined;
+    if (docRef && (!existingSnapshot?.exists || existingDoc?.workspaceId !== ctx.workspaceId)) {
+      throw Object.assign(new HttpError('This document is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
+    }
+    // SEC-9(b) / DEF-079 / SF-47: the one shared check of the name and the real bytes before a file is kept.
     if (fields.fileUrl !== undefined || fields.mimeType !== undefined || fields.name !== undefined) {
       try {
-        if (fields.name !== undefined) assertStorableName(fields.name);
-        if (fields.fileUrl !== undefined) assertStorableFile(fields.fileUrl, fields.mimeType);
-        else if (fields.mimeType !== undefined) assertStorableFile('https://placeholder.invalid/', fields.mimeType);
+        fileCheck = checkKeptFile(fields, existingDoc);
       } catch (err) {
         if (err instanceof StoredFileRefused) throw new CommandRefusal(err.message, 400, 'INVALID_INPUT');
         throw err;
       }
+    }
+    // SF-49: when the server kept a cleaned copy of a PDF, the row points at that copy, never the original.
+    if (fileCheck?.cleanedFileUrl && fileCheck.cleanedSizeBytes !== undefined) {
+      fields.fileUrl = fileCheck.cleanedFileUrl;
+      fields.sizeBytes = fileCheck.cleanedSizeBytes;
     }
     // #912: evidence can only point at a real entry of these books
     const linkTarget = typeof fields.linkedTransactionId === 'string' ? fields.linkedTransactionId.trim() : '';
@@ -108,6 +139,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       const rowId = (ref as unknown as { id: string }).id;
       tx.set(ref, {
         ...fields,
+        ...storedFileMarks(fileCheck),
         storageBytes: measuredBytes,
         ...(ocrText !== undefined ? { metadata: { ocrText } } : {}),
         id: rowId,
@@ -119,12 +151,8 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       writeStorageBytesCache(tx, ctx.db, storageCache);
       return { id: rowId, created: true };
     }
-    const ref = ctx.db.collection('documents').doc(id);
-    const snapshot = await tx.get(ref);
-    const existing = snapshot.data() as Record<string, unknown> | undefined;
-    if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
-      throw Object.assign(new HttpError('This document is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
-    }
+    const ref = docRef!;
+    const existing = existingDoc!;
     const existingMeta =
       existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata)
         ? (existing.metadata as Record<string, unknown>)
@@ -152,6 +180,16 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     const sentLinks = fields as Record<string, unknown>;
     const linksIt = EVIDENCE_LINK_FIELDS.some(key => typeof sentLinks[key] === 'string' && sentLinks[key] !== '');
     const keepPatch = linksIt && existing.deleteAfter != null ? { deleteAfter: null } : {};
+    // the same file sent again keeps its marks: it is still the cleaned copy, and its signature still does not count
+    const sameFile = fields.fileUrl === existing.fileUrl;
+    const markPatch = fields.fileUrl !== undefined && !(sameFile && !fileCheck?.pdfCleaned && !fileCheck?.pdfLocked)
+      ? {
+        ...(fileCheck?.pdfLocked ? { pdfLocked: true } : existing?.pdfLocked === true ? { pdfLocked: false } : {}),
+        ...(fileCheck?.pdfCleaned
+          ? storedFileMarks(fileCheck)
+          : existing?.pdfCleaned === true ? { pdfCleaned: false, pdfCleanedItems: [], pdfCleanedSigned: false } : {}),
+      }
+      : {};
     const replacesFile = typeof fields.fileUrl === 'string' && fields.fileUrl !== existing.fileUrl;
     const resizesFile = fields.sizeBytes !== undefined && fields.sizeBytes !== existing.sizeBytes;
     let sizePatch: { sizeBytes?: number; storageBytes?: number } = {};
@@ -165,11 +203,11 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
       const storageCache = await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, nextBytes, storedFileBytes(existing));
       sizePatch = { sizeBytes: nextBytes, storageBytes: nextBytes };
-      tx.update(ref, { ...fields, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
+      tx.update(ref, { ...fields, ...markPatch, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
       writeStorageBytesCache(tx, ctx.db, storageCache.filter(update => update.id !== id));
       return { id, created: false };
     }
-    tx.update(ref, { ...fields, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
+    tx.update(ref, { ...fields, ...markPatch, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
     return { id, created: false };
   },
   async preview(ctx: CommandContext, input: SaveInput) {

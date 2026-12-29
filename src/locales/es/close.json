@@ -291,5 +291,12 @@
   "timeMachine.secondDay": "Segundo día",
   "monthEndCloseView.couldntCompareAccounts": "No se pudieron comparar los documentos abiertos ni las existencias con sus cuentas. El mes se puede cerrar sin ello.",
   "monthEndCloseView.compareAgain": "Comparar de nuevo",
-  "monthEndCloseView.comparingAccounts": "Comparando los documentos abiertos y las existencias con sus cuentas…"
+  "monthEndCloseView.comparingAccounts": "Comparando los documentos abiertos y las existencias con sus cuentas…",
+  "monthEndCloseView.exporting": "Exportando…",
+  "monthEndCloseView.signing": "Firmando…",
+  "monthEndCloseView.reposting": "Recontabilizando…",
+  "monthEndCloseView.closing": "Cerrando…",
+  "monthEndCloseView.recording": "Registrando…",
+  "monthEndCloseView.reopening": "Reabriendo…",
+  "monthEndCloseView.unlocking": "Desbloqueando…"
 }

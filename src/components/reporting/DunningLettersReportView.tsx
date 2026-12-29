@@ -272,8 +272,9 @@ export default function DunningLettersReportView() {
           </label>
           <button
             type="button"
-            className="min-h-11 px-4 rounded border border-[var(--line)] font-semibold disabled:opacity-40"
+            className="btn-tonal"
             disabled={!schedule.schedule || !scheduleChanged || savingSchedule}
+            aria-busy={savingSchedule}
             onClick={() => { void handleSaveSchedule(); }}
           >
             {savingSchedule
@@ -295,10 +296,10 @@ export default function DunningLettersReportView() {
           {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: reportText('r.english', 'English'), he: reportText('r.x-12', 'עברית'), es: languageEndonym('es') }, code)}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!shown.length || loading || partial}
+      <button type="button" className="btn-tonal" disabled={!shown.length || loading || partial} aria-busy={loading}
         onClick={() => downloadCsv('dunning-letters', CSV_HEADERS, shown.map(r =>
           [r.invoice.number || r.invoice.id, r.customerName, r.invoice.dueDate, r.daysOverdue, r.outstandingCents, r.currency, r.stepDue || '']))}>
-        {reportText('r.export-csv', 'Export CSV')}</button>
+        {loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {schedule.problem && <p role="alert" className="text-sm">{schedule.problem}</p>}

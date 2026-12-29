@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { claimableTaxCents, purchaseTaxClaimable, type PurchaseTaxBooks } from '../lib/tax/purchaseTax';
 import { buildTaxReturn, taxByRate, type TaxableDocument } from '../lib/taxReturnDocs';
 import { mapReceiptToCoordinates, type ParsedReceiptData } from '../lib/receiptIngestion';
-import { assetCandidates } from '../lib/assetFromBill';
+import { assetCandidates } from '../areas/assets/domain/assetFromBill';
 import type { Bill, ChartAccount } from '../types';
 
 const us = { place: { country: 'US', state: 'OH' } };

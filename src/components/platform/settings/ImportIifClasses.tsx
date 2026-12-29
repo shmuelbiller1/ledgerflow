@@ -6,7 +6,7 @@
  * guessed or written when the plan refuses: a class with a problem is a problem of the whole add,
  * and the books are never handed a class the plan cannot use.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentRole, hasRoleAtLeast } from '../../../hooks/useCurrentRole';
@@ -42,6 +42,7 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
   const role = useCurrentRole();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   const [done, setDone] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -77,7 +78,8 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
   const shown = classes.slice(0, 20);
 
   const addClasses = async (): Promise<boolean> => {
-    if (busy || !preview || preview.problems.length > 0) return false;
+    if (busy || pending.current || !preview || preview.problems.length > 0) return false;
+    pending.current = true;
     setBusy(true);
     setDone(null);
     try {
@@ -95,6 +97,7 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
       setDone(message);
       return false;
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   };
@@ -158,11 +161,13 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
       <button
         type="button"
         disabled={busy || !addable}
+        aria-busy={busy || undefined}
         onClick={() => { void addClasses(); }}
         className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-[var(--on-brass)] disabled:opacity-50 inline-flex items-center gap-2"
       >
         {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-        {!preview ? t('importIifClasses.readingLabelsBooks')
+        {busy ? t('importIifClasses.adding')
+          : !preview ? t('importIifClasses.readingLabelsBooks')
           : preview.missing > 0 ? (preview.missing === 1 ? t('importIifClasses.add1MissingClassValue') : t('importIifClasses.addMissingClassValues', { missing: preview.missing }))
             : preview.missing < 0 ? t('importIifClasses.classesCannotAddedNow') : t('importIifClasses.everyClassFileAlreadyBooks2')}
       </button>

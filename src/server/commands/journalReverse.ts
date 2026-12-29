@@ -1,4 +1,4 @@
-import { freeBankLinesOf } from '../services/freedBankLines';
+import { freeBankLinesOf } from '../../areas/banking/server/freedBankLines';
 import { WRITERS } from './types';
 import { id200, optionalText, optionalDict, z } from '../../lib/validation';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
@@ -20,7 +20,7 @@ import { TransactionTemplates } from '../../kernel/templates/TransactionTemplate
 import type { Transaction } from '../../types';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { getAbsoluteTotal, isPostable } from '../../lib/txFilters';
-import { depreciationToUndo } from '../services/depreciationUndo';
+import { depreciationToUndo } from '../../areas/assets/server';
 import { LedgerPostingError, prepareStockMoves } from '../services/cogsStockService';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { HttpError } from '../auth/requestUser';
@@ -47,6 +47,13 @@ type ReverseResult = { originalId: string; reversal: Transaction; replacement: T
 async function depositedPayments(db: Firestore, t: DbTransaction, entryId: string, entry: Transaction): Promise<Array<{ ref: DocumentReference; returned: boolean }>> {
   const found = await t.get(db.collection('payments').where('workspaceId', '==', entry.workspaceId).where('depositTransactionId', '==', entryId));
   return found.docs.map(d => ({ ref: d.ref, returned: Boolean(d.data().returnedByBank) }));
+}
+
+/** Whether this is the one opening entry these books stand on: a hand-made entry of that kind beside it does not say when they opened. */
+async function isTheOpeningEntry(db: Firestore, t: DbTransaction, workspaceId: string, entry: Transaction): Promise<boolean> {
+  if (entry.metadata?.type !== OPENING_BALANCE_TYPE) return false;
+  const found = await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.type', '==', OPENING_BALANCE_TYPE));
+  return found.docs.every(d => d.id === entry.id || d.data().reversalEventId || d.data().status === 'void');
 }
 
 /** Reverse and optionally correct a journal entry in the runner's own transaction. */
@@ -142,7 +149,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       if (replacement) throw new HttpError('A refund of a credit is corrected by reversing it and paying the credit back again, not by rewriting it', 409);
       if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('A refund cannot be reversed before the day it was made', 400);
     }
-    const freed = !replacement && revDate === String(origData.date).slice(0, 10) ? await freeBankLinesOf(db, t, targetWsId, [{ ...origData, id }]) : null;
+    const freed = !replacement && revDate === String(origData.date).slice(0, 10) ? await freeBankLinesOf(db, t, targetWsId, [{ ...origData, id }], { workspace: wsData || {}, uid: user.uid }) : null;
 
     // Validate replacement date against period lock (must land in an open period)
     if (replacement) {
@@ -152,6 +159,8 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
         throw new HttpError(`${lockMessage(replDate, replLock)} Choose a replacement date in an open period.`, 400);
       }
     }
+
+    const opens = await isTheOpeningEntry(db, t, targetWsId, { ...origData, id });
 
     // Pre-read all chart accounts for both reversal and replacement
     const accountIds = new Set<string>();
@@ -295,6 +304,9 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       reversalEventId: reversalId,
       updatedAt: FieldValue.serverTimestamp()
     });
+
+    // the books' opening date follows their opening entry: with that entry taken back, no opening balances are recorded
+    if (opens) t.update(wsDoc.ref, { openingBalanceDate: validatedReplacement ? validatedReplacement.date : FieldValue.delete(), updatedAt: new Date().toISOString() });
 
     // C: Create replacement transaction if supplied
     if (validatedReplacement) {

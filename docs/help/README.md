@@ -20,6 +20,7 @@ Each guide explains one main screen area in plain **English** and **Hebrew (`ע�
 - [Inventory & Fixed Assets · מלאי ורכוש קבוע](inventory-and-assets.md)
 - [Tax Manager & Sales Tax Liability · ניהול מס וחבות מס מכירות](taxes.md)
 - [Payments, Credits, Loans & Petty Cash · תשלומים, זיכויים, הלוואות וקופה קטנה](cash-and-credit.md)
+- [CRM: Leads and Deals · CRM: לידים ועסקאות](crm.md)
 - [Copilot, Insights, Documents & System Screens · עוזר AI, תובנות, מסמכים ומסכי מערכת](system-and-data.md)
 - [Email inbox · תיבת דואר](email-inbox.md)
 

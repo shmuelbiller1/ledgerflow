@@ -8,7 +8,7 @@ import { createRuleActions } from './transactionActions/ruleActions';
 import { createEntryActions } from './transactionActions/entryActions';
 import { createImportActions } from './transactionActions/importActions';
 import { createWorkspaceActions } from './transactionActions/workspaceActions';
-import { createReconcileActions } from './transactionActions/reconcileActions';
+import { createReconcileActions } from '../areas/banking/ui/reconcileActions';
 import { useEntityOperations } from './useEntityOperations';
 
 /** How long "Undo" stays on screen after adding or voiding a transaction (I-09). */

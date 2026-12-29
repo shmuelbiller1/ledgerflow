@@ -19,8 +19,8 @@ other AI (Codex, Arena, a new one) can take the lead role by following this file
    `git fetch origin <that branch>`, **open the images and look at them**, then merge the branch.
    Images made on another machine differ by ~1% and fail CI, so only use the workflow's images.
 5. **Tick what is done.** `git log origin/main --grep=<ID>` is a discovery aid, not proof. Check original acceptance criteria and merged verification evidence; verified → `[x]` with commit and evidence; built but unintegrated or unverified → `[~]` with remaining gaps.
-6. **Refill queues.** Each helper AI keeps at least two weeks of tasks (the daily
-   `docs/LINE_COUNT.md` row shows the counts). Take new tasks from List 2 (`docs/TODO_2.md`) and
+6. **Refill queues.** Each helper AI keeps at least two weeks of tasks (`docs/OPEN.md`
+   shows them by owner). Take new tasks from List 2 (`docs/TODO_2.md`) and
    from triaged issues (below).
 7. **Owner questions** go in `docs/FOR_YOU.md` with the default used for ordinary reversible choices. Material policy questions block the affected work until decided; keep moving on independent work.
 8. **Plan** (`docs/PLAN.md`) is brought up to date when a batch of work lands, and **`docs/RELEASE_GATE.md`**

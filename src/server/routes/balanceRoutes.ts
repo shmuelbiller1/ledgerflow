@@ -10,7 +10,7 @@ import { activityOver, balancesAsOf, freshSnapshot, customerGrossProfitOver, ite
 import { olderEntriesOf } from '../services/olderEntries';
 import { OLDER_ENTRY_KINDS, olderEntriesNeedId, type OlderEntriesAsk } from '../../lib/olderEntries';
 import { ENTRY_QUERY_TEXT_MAX } from '../../lib/entryQuery';
-import { assetRegisterAsOf, depreciationLedgerOver } from '../services/assetRegisterService';
+import { assetRegisterAsOf, depreciationLedgerOver } from '../../areas/assets/server';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { PROFITABILITY_BY, type ProfitabilityBy } from '../../lib/profitabilityLines';
 import { logSafe, logSafeDetail } from '../utils/logSafe';
@@ -104,8 +104,12 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
           if (spec.newestFirstBy) read = read.orderBy(spec.newestFirstBy, 'desc');
           read = read.limit(spec.cap);
           const snap = await tx.get(read);
-          // #1029: a view-only member may ask too and may not read bank account numbers; no widget shows them
-          values[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data(), ...(key === 'vendors' && { bankDetails: undefined, metadata: undefined }) }));
+          values[key] = snap.docs.map(doc => {
+            const data = doc.data();
+            // #1029: a view-only member may ask too and may not read a supplier's bank or tax numbers, whatever the
+            // field is called: only what the widgets use goes out, so a new field stays in until someone adds it here
+            return key === 'vendors' ? { id: doc.id, workspaceId: data.workspaceId, name: data.name, balanceCents: data.balanceCents } : { id: doc.id, ...data };
+          });
           if (snap.docs.length >= spec.cap) truncated.push(key);
         }
         return { values, truncated };

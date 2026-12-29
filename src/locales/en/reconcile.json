@@ -173,6 +173,8 @@
   "reconciliationWizard.difference": "Difference",
   "reconciliationWizard.differenceMustBeZeroFinalize": "Difference must be zero to finalize reconciliation.",
   "reconciliationWizard.enterEndingDateBalanceExactly": "Enter the ending date and balance exactly as shown on the bank statement. They determine which transactions should be cleared.",
+  "reconciliationWizard.finalizeFailed": "Could not finish the reconciliation. Nothing was saved. Try again.",
+  "reconciliationWizard.finalizing": "Finalizing…",
   "reconciliationWizard.finishReconciliation": "Finish reconciliation",
   "reconciliationWizard.noTransactionsClearStatementDate": "No transactions to clear for this statement date.",
   "reconciliationWizard.reconcileAccount": "Reconcile account",

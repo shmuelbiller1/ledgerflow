@@ -263,6 +263,7 @@
   "payRunApprovals.whoPaid": "מי מקבלים שכר",
   "payRunApprovals.whyWhoeverPreparedTold": "למה (מי שהכין אותה יקבל הודעה)",
   "payRunApprovals.withdraw": "משיכה בחזרה",
+  "payRunApprovals.saving": "שומר…",
   "payRunApprovals.withdrawPayRunNothingWas": "למשוך בחזרה את ריצת השכר של {date}? דבר לא נרשם.",
   "payRunHistory.directDepositFile": "קובץ הפקדה ישירה",
   "payRunHistory.payRun": "של ריצת השכר של {date}",
@@ -341,5 +342,15 @@
   "usW2Review.payRunCollectionCouldNot": "לא ניתן היה לטעון את ריצות השכר; נסו שוב לפני הייצוא.",
   "usW2Review.payRunsHaveNotFinished": "ריצות השכר של סביבת העבודה הזו עדיין נטענות.",
   "usW2Review.selectWorkspaceBeforeReviewingPayroll": "בחרו סביבת עבודה לפני בדיקת השכר.",
-  "usW2Review.worksheetRequiresUsdWorkspaceVerified": "גיליון העבודה הזה דורש סביבת עבודה בדולרים ופרטי שכר אמריקאיים מאומתים."
+  "usW2Review.worksheetRequiresUsdWorkspaceVerified": "גיליון העבודה הזה דורש סביבת עבודה בדולרים ופרטי שכר אמריקאיים מאומתים.",
+  "payroll.saving": "שומרים…",
+  "payroll.posting": "רושמים…",
+  "payroll.undoing": "מבטלים…",
+  "payroll.makingPayslip": "מכינים תלוש…",
+  "payroll.working": "עובדים…",
+  "payroll.importing": "מייבאים…",
+  "payrollView.loadingPayroll": "טוענים שכר…",
+  "payrollView.couldNotLoadApprovedTime": "לא ניתן לטעון שעות מאושרות. רישום משכורת ממתין עד שהן ייטענו.",
+  "payrollView.tryAgain": "נסו שוב",
+  "payrollView.couldNotLoadPayroll": "לא ניתן לטעון נתוני שכר."
 }

@@ -14,7 +14,14 @@ export interface VendorUploadRow {
   invoiceNumber?: string | null;
   amountText?: string | null;
   note?: string | null;
+  /** Written by the server with the upload row: the stored PDF is locked and needs the warning. */
+  pdfLocked?: boolean;
+  /** Written by the server: the stored PDF was cleaned, with what was taken out and the signature mark. */
+  pdfCleaned?: boolean;
+  pdfCleanedItems?: string[];
+  pdfCleanedSigned?: boolean;
 }
+
 
 /** Oldest first, the way they arrived; rows the server did not finish writing are left out. */
 export function pendingVendorUploads(rows: ReadonlyArray<Record<string, unknown>>): VendorUploadRow[] {
@@ -30,6 +37,10 @@ export function pendingVendorUploads(rows: ReadonlyArray<Record<string, unknown>
       invoiceNumber: typeof row.invoiceNumber === 'string' ? row.invoiceNumber : null,
       amountText: typeof row.amountText === 'string' ? row.amountText : null,
       note: typeof row.note === 'string' ? row.note : null,
+      pdfLocked: row.pdfLocked === true,
+      pdfCleaned: row.pdfCleaned === true,
+      pdfCleanedItems: Array.isArray(row.pdfCleanedItems) ? row.pdfCleanedItems.filter((item): item is string => typeof item === 'string') : [],
+      pdfCleanedSigned: row.pdfCleanedSigned === true,
     }))
     .sort((a, b) => (a.receivedAt < b.receivedAt ? -1 : a.receivedAt > b.receivedAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }

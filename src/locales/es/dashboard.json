@@ -116,6 +116,7 @@
   "dashboardWidgets.reviewNeeded": "Revisión necesaria",
   "dashboardWidgets.savedOwnersWhoHaveNot": "Guardado: los propietarios que aún no han configurado su propia vista inicial a partir de este diseño.",
   "dashboardWidgets.savedSWhoHaveNot": "Guardado: los perfiles {forRole} que aún no han configurado su propia vista inicial a partir de este diseño.",
+  "dashboardWidgets.savingLayout": "Guardando diseño…",
   "dashboardWidgets.scenarioPreview": "Vista previa del escenario",
   "dashboardWidgets.selectedPeriodActivityVsPrevious": "Actividad del periodo seleccionado · Frente al periodo anterior: {amount} ({reportPercent})",
   "dashboardWidgets.startingDashboard": "Panel inicial para",

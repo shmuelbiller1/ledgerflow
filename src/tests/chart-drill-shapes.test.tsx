@@ -83,7 +83,7 @@ test('keyboard sliders notify the report range while legacy table and legend con
   setComponentWorkspace();
   const ranges: [number,number][]=[];
   render(<ChartFrame title="Period chart" time rows={[{id:'a',label:'2024-01',cents:100},{id:'b',label:'2024-02',cents:-200}]} series={[{key:'cents',name:'Value'}]} onRangeChange={range=>ranges.push(range)}>{({rows})=><p>{rows.length} plotted</p>}</ChartFrame>);
-  assert.ok(screen.getByRole('group',{name:'Period chart drag brush'}));
+  assert.ok(screen.getByRole('region',{name:'Period chart drag brush'}));
   fireEvent.change(screen.getByLabelText('Period chart brush start'),{target:{value:1}});
   assert.deepEqual(ranges,[[1,1]]);
   fireEvent.click(screen.getByRole('button',{name:'Table'}));

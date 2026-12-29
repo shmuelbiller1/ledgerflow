@@ -3,9 +3,9 @@ import { refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile
 import { HttpError } from '../auth/requestUser';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { getLocalDateISO } from '../../lib/calendarDate';
 import { convertEstimateToInvoice } from '../../lib/estimateConverter';
-import { orderProgress, partCents as centsOfPart, remainingOrderQuantityProblem } from '../../lib/salesOrders';
+import { todayIn } from '../services/postingContextLoader';
+import { isOrder, nonStockPartLinesProblem, orderProgress, partCents as centsOfPart, remainingOrderQuantityProblem } from '../../lib/salesOrders';
 import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
@@ -309,9 +309,25 @@ function conversionDocumentFieldProblem(invoice: InvoiceDocumentInput): string |
   return carried.length > 0 ? `it carries fields a quote's conversion does not allow (${carried.join(', ')})` : undefined;
 }
 
+/** Compare conversion values by content: object keys are sorted so label maps match in any order. */
+function canonicalConversionValue(value: unknown): string {
+  return JSON.stringify(value, (_key, child: unknown) => {
+    if (!child || typeof child !== 'object' || Array.isArray(child)) return child;
+    return Object.fromEntries(Object.entries(child as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)));
+  });
+}
+function sameConversionValue(want: unknown, got: unknown): boolean {
+  if (typeof want === 'number') return Number(got) === want;
+  if (typeof want === 'string') return String(got ?? '') === want;
+  return canonicalConversionValue(want) === canonicalConversionValue(got);
+}
+
 function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): void {
-  if (String(est.status || 'draft') === 'declined') {
-    commandError('A declined quote is not converted into an invoice; write a new quote the customer accepts.', 409, 'CONFLICT');
+  const status = String(est.status || 'draft');
+  if (status === 'declined' || (status === 'expired' && !isOrder(est as unknown as Estimate))) {
+    commandError(status === 'declined'
+      ? 'A declined quote is not converted into an invoice; write a new quote the customer accepts.'
+      : 'An expired quote is closed and not converted into an invoice; issue a new quote to continue.', 409, 'CONFLICT');
   }
   const problems = quoteInvoiceProblems(ctx, est, invoice);
   if (Number(invoice.amountCents) !== Number(est.amountCents)) problems.push('its total is not the quote\'s');
@@ -331,9 +347,7 @@ function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'work
       const sameKeys = Object.keys(want).length === Object.keys(got).length
         && Object.keys(want).every(key => Object.hasOwn(got, key));
       const same = sameKeys
-        && Object.keys(want).every(key => typeof want[key] === 'number'
-          ? Number(got[key]) === want[key]
-          : String(got[key] ?? '') === String(want[key] ?? ''));
+        && Object.keys(want).every(key => sameConversionValue(want[key], got[key]));
       if (!same) { problems.push(`line ${i + 1} is not the quote's own line`); break; }
     }
   }
@@ -425,6 +439,8 @@ function assertPartBillable(
   const problems = quoteInvoiceProblems(ctx, est, invoice);
   const fieldProblem = conversionDocumentFieldProblem(invoice);
   if (fieldProblem) problems.push(fieldProblem);
+  const lineProblem = nonStockPartLinesProblem(est as unknown as Estimate, invoice.items, progress, partCents);
+  if (lineProblem) problems.push(lineProblem);
   if (Number(invoice.amountCents) !== Number(partCents)) problems.push('its total is not the part named');
   // a new draft owes its whole total: no payment exists yet, so nothing may arrive marked paid
   if (Number(invoice.amountPaidCents ?? 0) !== 0) problems.push('it is already paid');
@@ -727,7 +743,7 @@ export const estimateDropshipCommand: CommandDefinition<typeof estimateDropshipI
     const rows = ((await tx.get(ctx.db.collection('purchaseOrders').where('workspaceId', '==', ctx.workspaceId)) as unknown as { docs: Array<{ data(): Record<string, unknown> | undefined }> }).docs
       .map(d => d.data() || {}));
     if (rows.some(po => (po.metadata as Record<string, unknown> | undefined)?.estimateId === input.id)) commandError('A drop-ship order for this order already exists.', 409, 'CONFLICT');
-    const issueDate = getLocalDateISO();
+    const issueDate = todayIn(typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : undefined);
     const items = dropLines.map((line, i) => {
       const quantity = Number(line.quantity);
       const unitPriceCents = Math.round(Number(line.unitPriceCents) || 0);

@@ -87,7 +87,10 @@ const Reports = React.memo(() => {
   usePerformanceTrace("Reports");
   const activeTab = useUIStore(state => state.activeReportTab || 'pnl');
   const setActiveTab = useUIStore(state => state.setActiveReportTab);
+  const reportPeriodRequest = useUIStore(state => state.reportPeriodRequest);
+  const clearReportPeriodRequest = useUIStore(state => state.clearReportPeriodRequest);
   const fiscalYearStartMonth = useAuthStore(s => s.getCurrentWorkspace()?.fiscalYearStartMonth) || 1;
+  const workspaceName = useAuthStore(s => s.getCurrentWorkspace()?.name || '');
   // C-55/C-60: the capability badge also warns when tax-profile facts back the figures on screen.
   const taxProfiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   /** An applied saved view becomes the new explicit link state, so auto-defaults cannot replace it. */
@@ -188,6 +191,13 @@ const Reports = React.memo(() => {
     ...(customPeriod || {}),
   }), [activeTab, selectedYear, timeframe, selectedQuarter, selectedMonth, compareMode, customPeriod]);
 
+  // A search figure question hands over the report and its dates. The report itself fetches the figure.
+  useEffect(() => {
+    if (!reportPeriodRequest || reportPeriodRequest.sub !== activeTab) return;
+    setCustomPeriod({ startDate: reportPeriodRequest.startDate, endDate: reportPeriodRequest.endDate });
+    clearReportPeriodRequest();
+  }, [reportPeriodRequest, activeTab, clearReportPeriodRequest]);
+
   // The dates every report uses (fiscal-year aware) and the comparison period
   const period = useMemo(
     () => customPeriod || getReportPeriod(timeframe, selectedYear, selectedQuarter, selectedMonth, fiscalYearStartMonth),
@@ -200,8 +210,10 @@ const Reports = React.memo(() => {
   useEffect(() => {
     if (linkOpened.current) return;
     linkOpened.current = true;
+    // A figure question just opened this report; an older shared-link ?report= must not replace it.
+    if (reportPeriodRequest && reportPeriodRequest.sub === activeTab) return;
     if (linked.report !== activeTab && REPORT_TABS_REGISTRY.some(t => t.id === linked.report)) setActiveTab(linked.report);
-  }, [linked.report, activeTab, setActiveTab]);
+  }, [linked.report, activeTab, setActiveTab, reportPeriodRequest]);
   useEffect(() => {
     const syncFromUrl = () => {
       const next = reportStateFromParams(linkedReportParams(), {
@@ -330,6 +342,7 @@ const Reports = React.memo(() => {
       {/* Printed / PDF heading: the report and its period */}
       <div className={cn('hidden', activeTab !== 'my-pages' && 'print:block')}>
         <h1 className="text-xl font-bold">{(REPORT_TABS_REGISTRY.find(t => t.id === activeTab)?.label as Record<string, string> | undefined)?.[useUIStore.getState().language] || reportText('r.report', 'Report')}</h1>
+        {workspaceName && <p className="text-sm font-semibold"><bdi>{workspaceName}</bdi></p>}
         <p className="text-sm">{customPeriod ? reportText('r.custom-range', 'Custom range') : periodLabel}</p>
         {/* A-220: the printed period in the reader's own date format, with the comparison when there is one */}
         <ReportPeriodHeading
@@ -348,7 +361,9 @@ const Reports = React.memo(() => {
           {/* A-220: the period in the workspace's own date style, on the line the page already had
               (a second line would grow the heading past the 120 px the UI guide allows) */}
           <p className={cn('text-sm text-[var(--muted)]', activeTab === 'my-pages' && 'hidden')}>
-            {periodLabel}{' · '}
+            {/* which company, where there is room; the period stays one text of its own */}
+            {workspaceName && <span className="hidden sm:inline"><bdi>{workspaceName}</bdi>{' · '}</span>}
+            <span>{periodLabel}{' · '}
             <ReportPeriodHeading
               as="span"
               className="tabular-nums"
@@ -356,7 +371,7 @@ const Reports = React.memo(() => {
               endDate={period.endDate}
               compareStartDate={comparePeriod?.startDate}
               compareEndDate={comparePeriod?.endDate}
-            />
+            /></span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -396,11 +411,11 @@ const Reports = React.memo(() => {
                 <button
                   key={t}
                   type="button"
-                  aria-pressed={timeframe === t}
+                  aria-pressed={!customPeriod && timeframe === t}
                   onClick={() => { setCustomPeriod(undefined); setTimeframe(t); }}
                   className={cn(
                     "option-state btn-quiet min-h-11 px-3 py-1 rounded-md border-0 text-sm font-medium transition-all cursor-pointer",
-                    timeframe === t
+                    !customPeriod && timeframe === t
                       ? "shadow-xs font-bold"
                       : "text-[var(--muted)] hover:text-[var(--text)]"
                   )}

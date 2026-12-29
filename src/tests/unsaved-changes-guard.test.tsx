@@ -11,7 +11,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React, { useState } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import JournalEntryModal from '../components/ledger/JournalEntryModal';
 import OrderInvoiceDialog from '../components/sales/OrderInvoiceDialog';
@@ -20,9 +20,9 @@ import EstimatesView from '../components/sales/EstimatesView';
 import ExpenseClaims from '../components/purchases/ExpenseClaims';
 import PurchaseOrdersView from '../components/purchases/PurchaseOrdersView';
 import TransactionEditModal from '../components/transactions/TransactionEditModal';
-import { TransferModal } from '../components/banking/TransferModal';
-import CashMovementDialog from '../components/banking/CashMovementDialog';
-import MakeDepositDialog from '../components/banking/MakeDepositDialog';
+import { TransferModal } from '../areas/banking/ui/TransferModal';
+import CashMovementDialog from '../areas/banking/ui/CashMovementDialog';
+import MakeDepositDialog from '../areas/banking/ui/MakeDepositDialog';
 import OpeningDocumentsDialog from '../components/common/OpeningDocumentsDialog';
 import { orderProgress } from '../lib/salesOrders';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -529,17 +529,16 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
 
     try {
       fireEvent.click(screen.getByRole('button', { name: 'Record money out' }));
-      await new Promise(resolve => setTimeout(resolve, 25));
+      await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Record money out' }) as HTMLButtonElement).disabled, false, 'failed save releases the button for retry'));
       assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).value, '120', 'failed save keeps typed amount');
       assert.equal(leaveAttempt(), true, 'form stays dirty after failed save');
 
       shouldFail = false;
       fireEvent.click(screen.getByRole('button', { name: 'Record money out' }));
-      await new Promise(resolve => setTimeout(resolve, 25));
+      await waitFor(() => assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).disabled, true, 'inputs disabled during posted confirmation'));
       assert.equal(idempotencyKeys.length, 2);
       assert.ok(idempotencyKeys[0].length > 0);
       assert.equal(idempotencyKeys[1], idempotencyKeys[0], 'retrying retained draft reuses exact Idempotency-Key');
-      assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).disabled, true, 'inputs disabled during posted confirmation');
     } finally {
       globalThis.fetch = origFetch;
     }

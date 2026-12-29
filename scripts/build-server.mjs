@@ -51,7 +51,7 @@ const SERVER_ANSWER_AREAS = [
 /** Other word tables the server reads, in the languages it reads them in; compressed with the rest (26 Dec: 100 KB). */
 const IN_ALL = ['en', 'he', 'es'];
 const ALSO_READ = {
-  notices: ['he'], modules: ['en'], 'report-shared': ['en'], emails: IN_ALL, documents: IN_ALL, extensions: IN_ALL,
+  notices: ['he'], modules: ['en'], 'report-shared': ['en'], 'tax-words': ['en'], emails: IN_ALL, documents: IN_ALL, extensions: IN_ALL,
   'registered-reports': IN_ALL, 'tax-both': IN_ALL, 'flo-quality-shared': IN_ALL, 'setup-files': IN_ALL,
 };
 const COLUMNS = Object.fromEntries([...new Set([...SERVER_ANSWER_AREAS, ...Object.keys(ALSO_READ)])]
@@ -111,6 +111,16 @@ function serverAnswerColumnsPlugin() {
           loader: 'js',
         };
       });
+      // Hebrew notices are server-only (email text). Ship them compressed like the answer columns.
+      build.onLoad({ filter: /[\\/]src[\\/]locales[\\/]he[\\/]notices\.json$/ }, args => {
+        const compressed = zlib.brotliCompressSync(fs.readFileSync(args.path), {
+          params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },
+        }).toString('base64');
+        return {
+          contents: `import { brotliDecompressSync } from 'node:zlib';\nexport default JSON.parse(brotliDecompressSync(Buffer.from(${JSON.stringify(compressed)}, 'base64')).toString('utf8'));`,
+          loader: 'js',
+        };
+      });
     },
   };
 }
@@ -124,6 +134,8 @@ export function serverBuild({ serverless = false } = {}) {
     target: 'node24',
     format: 'cjs',
     external: ['pdfkit', 'pg-native'],
+    // fetch-blob brings 121 KB of web streams for a Node without them; Node 24 has them, so its own are named there
+    alias: { 'web-streams-polyfill/dist/ponyfill.es2018.js': 'node:stream/web' },
     charset: 'utf8', // a Hebrew letter travels as itself (2 bytes), not as a \u escape (6)
     minifySyntax: true,
     minifyWhitespace: true,

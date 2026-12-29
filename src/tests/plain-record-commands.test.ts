@@ -5,7 +5,7 @@ import { executeCommand } from '../server/utils/commandExecutor';
 import { recordDeleteCommand, recordDeleteInput, recordSaveCommand, recordSaveInput } from '../server/commands/plainRecords';
 import { createDefaultCommandRegistry } from '../server/commands/defaultRegistry';
 import { PLAIN_RECORD_COLLECTIONS } from '../lib/plainRecords';
-import { runDepreciation } from '../server/services/depreciationService';
+import { runDepreciation } from '../areas/assets/server/depreciationService';
 import {
   captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, type TestCounters, workspaceId,
 } from './helpers/commandTestUtils';

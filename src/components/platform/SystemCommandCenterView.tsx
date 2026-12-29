@@ -19,6 +19,7 @@ import { StressTestPanel } from './StressTestPanel';
 import { WorkspaceDetailPanel } from './WorkspaceDetailPanel';
 import { GlobalDefaultsPanel } from './GlobalDefaultsPanel';
 import { FloQualityPanel } from './FloQualityPanel';
+import { AdminAiCostsPanel } from '../../areas/platform/ui/AdminAiCostsPanel';
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
@@ -52,51 +53,46 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
         <div className="space-y-8">
           <div className="flex flex-wrap gap-4 border-b border-[var(--line)] pb-4">
             <button
+              type="button"
+              aria-pressed={activeMainTab === 'workspaces'}
               onClick={() => setActiveMainTab('workspaces')}
-              className={cn(
-                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer",
-                activeMainTab === 'workspaces' ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] hover:bg-[var(--ink)] hover:text-[var(--text)]"
-              )}
+              className="option-state btn-tonal px-5 text-xs uppercase tracking-widest"
             >
               <Building aria-hidden="true" className="inline-block w-3.5 h-3.5 mr-2 -mt-0.5" />
               {t('systemCommandCenterView.workspacesTenants')}
             </button>
             <button
+              type="button"
+              aria-pressed={activeMainTab === 'users'}
               onClick={() => setActiveMainTab('users')}
-              className={cn(
-                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer",
-                activeMainTab === 'users' ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] hover:bg-[var(--ink)] hover:text-[var(--text)]"
-              )}
+              className="option-state btn-tonal px-5 text-xs uppercase tracking-widest"
             >
               <Users aria-hidden="true" className="inline-block w-3.5 h-3.5 mr-2 -mt-0.5" />
               {t('systemCommandCenterView.deepUserMatrix')}
             </button>
             <button
+              type="button"
+              aria-pressed={activeMainTab === 'lexicon'}
               onClick={() => setActiveMainTab('lexicon')}
-              className={cn(
-                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer",
-                activeMainTab === 'lexicon' ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] hover:bg-[var(--ink)] hover:text-[var(--text)]"
-              )}
+              className="option-state btn-tonal px-5 text-xs uppercase tracking-widest"
             >
               <BookA aria-hidden="true" className="inline-block w-3.5 h-3.5 mr-2 -mt-0.5" />
               {t('systemCommandCenterView.siteLexiconControl')}
             </button>
             <button
+              type="button"
+              aria-pressed={activeMainTab === 'audit'}
               onClick={() => setActiveMainTab('audit')}
-              className={cn(
-                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer",
-                activeMainTab === 'audit' ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] hover:bg-[var(--ink)] hover:text-[var(--text)]"
-              )}
+              className="option-state btn-tonal px-5 text-xs uppercase tracking-widest"
             >
               <History aria-hidden="true" className="inline-block w-3.5 h-3.5 mr-2 -mt-0.5" />
               {t('auditLogViewer.institutionalAuditTrail')}
             </button>
             <button
+              type="button"
+              aria-pressed={activeMainTab === 'flo'}
               onClick={() => setActiveMainTab('flo')}
-              className={cn(
-                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer",
-                activeMainTab === 'flo' ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] hover:bg-[var(--ink)] hover:text-[var(--text)]"
-              )}
+              className="option-state btn-tonal px-5 text-xs uppercase tracking-widest"
             >
               <Gauge aria-hidden="true" className="inline-block w-3.5 h-3.5 mr-2 -mt-0.5" />
               {t('systemCommandCenterView.floQuality')}
@@ -174,6 +170,8 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
           <StressTestPanel model={model} />
         </div>
 
+        <AdminAiCostsPanel />
+
         {/* #1335 B5: workspace detail and global defaults in the same navigation */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
           <WorkspaceDetailPanel tenants={telemetry?.tenants ?? []} selectedId={model.openWorkspaceId} onSelect={model.setOpenWorkspaceId} />
@@ -203,7 +201,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
               <button
                 type="button"
                 onClick={() => setShowBulkSuccess(false)}
-                className="w-full mt-6 h-11 bg-[var(--surface)] hover:bg-[var(--brass)] text-[var(--on-brass)] rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md cursor-pointer"
+                className="btn-primary mt-6 w-full uppercase tracking-widest shadow-md"
               >
                 {t('systemCommandCenterView.acknowledgeAlignment')}
               </button>

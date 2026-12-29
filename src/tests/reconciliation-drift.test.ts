@@ -5,7 +5,7 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { latestReconciliations, reconciliationDrift } from '../lib/reconciliationDrift';
+import { latestReconciliations, reconciliationDrift } from '../areas/banking/domain/reconciliationDrift';
 import { makeChartAccount, makeTransaction } from './fixtures';
 
 const bank = makeChartAccount({ id: 'bank', name: 'Checking', type: 'asset', openingBalanceCents: 100_000 });

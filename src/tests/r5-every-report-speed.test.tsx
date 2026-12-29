@@ -31,7 +31,6 @@ const NEEDS_OWN_PROPS: Record<string, string> = {
   'ledger/ChartOfAccountsView.tsx': 'the chart editor needs its account handlers',
   'ledger/PivotSheetView.tsx#PivotSheetView': 'a widget given its rows by the pivot screen',
   '../areas/work/ui/ProjectProfitabilityView.tsx': 'draws a chart that needs ResizeObserver, absent from jsdom',
-  'ledger/ReconciliationView.tsx#ReconciliationView': 'the reconcile panel is given its bank lines by Reconciliation',
   'ledger/TransactionGridView.tsx#TransactionGridView': 'a grid given its rows by the transactions screen',
   'reporting/ownPages/OwnPagePartView.tsx#OwnPagePartView': 'one part of a page a person put together, given what to show by that page',
 };

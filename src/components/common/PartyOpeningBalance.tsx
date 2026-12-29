@@ -1,4 +1,6 @@
 import { useId, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -12,6 +14,7 @@ import { isOpeningBalanceEquity } from '../../lib/openingBalances';
 import { isOpeningBalanceDocument, openingBalanceDocument } from '../../lib/partyOpeningBalance';
 import { parseInlineValue } from '../../lib/inlineEdit';
 import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
+import { formatDecimal } from '../../lib/moneyFormat';
 import type { PartySide } from './PartyModal';
 import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
@@ -56,6 +59,7 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
   if (accountsCapped || !accountsHealth.ready || (isGuest && !accountsLoaded)) return <span className="text-[var(--muted)]">{t('partyOpeningBalance.cannotAddOpeningBalanceWhile')}</span>;
 
   const add = async () => {
+    if (busy) return;
     const cents = parseInlineValue('money', amount, currency); // MU-01: the books' minor units
     if (typeof cents !== 'number' || cents <= 0) { toast.error(t('partyOpeningBalance.enterAmountAbove0')); return; }
     setBusy(true);
@@ -83,11 +87,12 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <label htmlFor={`${id}-amount`} className="sr-only">{t('partyOpeningBalance.openingBalance', { name: party.name })}</label>
-      <input id={`${id}-amount`} inputMode="decimal" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter') void add(); }} className={`input-field ${field} w-24 text-right`} />
+      <input id={`${id}-amount`} inputMode="decimal" disabled={busy} placeholder={formatDecimal(0, currency)} value={amount} onChange={e => setAmount(e.target.value)}
+        aria-describedby={`${id}-currency`} onKeyDown={e => { if (e.key === 'Enter') void add(); }} className={`input-field ${field} w-24 text-right`} />
+      <span id={`${id}-currency`} className="text-xs text-[var(--muted)]">{currency}</span>
       <label htmlFor={`${id}-date`} className="sr-only">{t('partyOpeningBalance.openingBalanceDate')}</label>
       <input id={`${id}-date`} type="date" value={date} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
-      <button type="button" disabled={busy || !amount.trim()} onClick={add} className="px-2 py-1 rounded-md border border-[var(--line)] font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] disabled:opacity-50">
+      <button type="button" disabled={busy || !amount.trim()} aria-busy={busy} onClick={add} className="px-2 py-1 rounded-md border border-[var(--line)] font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] disabled:opacity-50" title={busy ? commonWords.t('loading') : undefined}>
         {busy ? t('openingDocumentsDialog.adding') : t('partyOpeningBalance.add')}
       </button>
     </span>

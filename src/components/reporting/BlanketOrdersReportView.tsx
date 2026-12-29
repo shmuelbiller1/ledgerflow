@@ -111,9 +111,9 @@ export function BlanketOrdersPanel({
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <p className="text-sm">{reportText('r.as-of-2', 'As of')} <b>{formatDate(asOf)}</b></p>
-      <button type="button" className="btn-tonal min-h-11 px-3" disabled={loading || Boolean(partial) || !review.rows.length} onClick={() => downloadCsv(
+      <button type="button" className="btn-tonal min-h-11 px-3" disabled={loading || Boolean(partial) || !review.rows.length} aria-busy={loading} onClick={() => downloadCsv(
         `blanket-purchase-orders-${asOf}.csv`, BLANKET_CSV_HEADERS, blanketCsvRows(review),
-      )}>{reportText('r.export-csv', 'Export CSV')}</button>
+      )}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {loading && <p role="status">{reportText('r.loading-purchase-orders-and-bills', 'Loading purchase orders and bills…')}</p>}

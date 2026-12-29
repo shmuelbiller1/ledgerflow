@@ -6,6 +6,7 @@
   "tryAgain": "Try again",
   "loading": "Loading…",
   "ownersOnly": "An owner or accountant can set this up.",
+  "ownerConnects": "Only the owner can connect the Stripe account. After that you can choose here where the money is recorded.",
   "sample": "The sample company cannot take real payments. Open your own company to set this up.",
   "country": "Country of the business",
   "bank": "Bank account Stripe pays into",
@@ -28,5 +29,7 @@
   "checked": "Status updated.",
   "feeNote": "The platform fee is taken out of each online payment and recorded in the fee account.",
   "statusClosed": "Your Stripe account is ready, but online payments are not open yet.",
-  "statusBlocked": "Your Stripe account is ready, but customers cannot pay yet: this company has more than one Stripe account. Write to support."
+  "statusBlocked": "Your Stripe account is ready, but customers cannot pay yet: this company has more than one Stripe account. Write to support.",
+  "working": "Working…",
+  "checking": "Checking…"
 }

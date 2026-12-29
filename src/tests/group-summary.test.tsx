@@ -593,4 +593,21 @@ describe('On screen', () => {
     assert.equal(screen.queryByRole('columnheader', { name: 'Group total' }), null);
     assert.match(screen.getByRole('alert').textContent || '', /balance sheet of Euro Co does not balance/);
   });
+
+  test('changing a date keeps the members\' currencies and their rate fields', async () => {
+    setComponentWorkspace('owner');
+    const members = [
+      { workspaceId: 'ws-a', name: 'Holding', currency: 'USD', isBalanced: true, ...figures(1000) },
+      { workspaceId: 'ws-b', name: 'Euro Co', currency: 'EUR', isBalanced: true, ...figures(2000) },
+    ];
+    const asked = answer(members, null);
+    render(<GroupSummaryReportView />);
+    await waitFor(() => assert.ok(screen.getByLabelText('In one currency')));
+    fireEvent.change(screen.getByLabelText('In one currency'), { target: { value: 'USD' } });
+    await waitFor(() => assert.ok(screen.getByText('1 EUR in USD')));
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2025-02-01' } });
+    await waitFor(() => assert.ok(asked.some(u => u.includes('startDate=2025-02-01'))));
+    assert.ok(screen.getByText('1 EUR in USD'), 'the EUR rate fields stay after a new date');
+    assert.match(screen.getByRole('status').textContent || '', /Enter the closing, average and historical rates for EUR/);
+  });
 });

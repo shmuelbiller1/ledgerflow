@@ -133,7 +133,7 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
                {keysError ? (
                   <div role="alert" className="text-sm text-[var(--text)] p-6 border border-[var(--line)] rounded-xl text-center space-y-3">
                     <p>{t('apiHubKeys.apiKeysCouldNotBe', { keysError })}</p>
-                    <button type="button" onClick={() => inBackground(loadWorkspaceKeys())} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">{t('apiHubKeys.tryAgain')}</button>
+                    <button type="button" onClick={() => inBackground(loadWorkspaceKeys())} className="btn-tonal font-bold text-xs">{t('apiHubKeys.tryAgain')}</button>
                   </div>
                ) : publicKeys.length === 0 ? (
                   <div className="text-sm text-[var(--muted)] italic p-6 border border-[var(--line)] bg-[var(--ink)]/50 rounded-xl text-center">
@@ -229,7 +229,7 @@ columns={[
                   <button
                     onClick={closeCreateModal}
                     aria-label={t('apiHubKeys.closeCredentialForm')}
-                    className="p-1 px-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--ink)]"
+                    className="dialog-close p-1 px-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--ink)]"
                   >
                     <X aria-hidden="true" size={18} />
                   </button>

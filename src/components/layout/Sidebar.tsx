@@ -206,7 +206,7 @@ const Sidebar = React.memo(({
       </div>
 
       {/* Navigation Groups */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-4 mt-1">
+      <div role="region" aria-label={words('sidebar.mainNavigation')} tabIndex={0} className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-4 mt-1">
          <BookmarksGroup expanded={uiStore.isSidebarOpen} />
          <LazyOverlayBoundary quiet label="Most used"><MostUsedGroup expanded={uiStore.isSidebarOpen} /></LazyOverlayBoundary>
          <nav aria-label={words('sidebar.dailyTools')} className="space-y-1">

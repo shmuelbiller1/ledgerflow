@@ -227,7 +227,7 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
           {reportText('r.list-accounts-with-no-balance-and-no-movement', 'List accounts with no balance and no movement')}
         </label>
         <button type="button" onClick={prepare} disabled={!canPrepare}
-          className="min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold disabled:opacity-40">
+          className="btn-tonal">
           {preparing ? reportText('r.preparing', 'Preparing…') : pack ? reportText('r.prepare-again', 'Prepare again') : reportText('r.prepare-pack', 'Prepare pack')}
         </button>
       </div>
@@ -250,11 +250,11 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
         <>
           <div className="flex flex-wrap gap-3" data-print-hide>
             <button type="button" onClick={() => downloadBlob(accountantPackFileName(pack), accountantPackZip(pack))}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--ink)]">
+              className="btn-primary">
               <Download aria-hidden="true" className="h-4 w-4" /> {reportText('r.download-csv-pack-zip', 'Download CSV pack (ZIP)')}
             </button>
             <button type="button" onClick={() => window.print()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold">
+              className="btn-tonal">
               <Printer aria-hidden="true" className="h-4 w-4" /> {reportText('r.print-save-as-pdf', 'Print / Save as PDF')}
             </button>
             <p className="basis-full text-xs text-[var(--muted)]">

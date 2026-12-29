@@ -6,8 +6,8 @@
 import type { Firestore } from '../db/firestore';
 import { getDb } from '../db/firestore';
 import { safeFetch } from '../utils/safeFetch';
-import { OPENTAXRATE_HOST } from './openTaxRate';
-import { lookupUsSalesTax, paidBudget, PAID_LOOKUP_COST_USD, usTaxCacheKey, type UsTaxAnswer, type UsTaxDeps, type UsTaxQuery } from './usTaxService';
+import { OPENTAXRATE_HOST } from '../../areas/tax/server/openTaxRate';
+import { lookupUsSalesTax, paidBudget, PAID_LOOKUP_COST_USD, usTaxCacheKey, type UsTaxAnswer, type UsTaxDeps, type UsTaxQuery } from '../../areas/tax/server/usTaxService';
 import crypto from 'crypto';
 
 const urlKey = (s: string) => crypto.createHash('sha256').update(s).digest('hex');

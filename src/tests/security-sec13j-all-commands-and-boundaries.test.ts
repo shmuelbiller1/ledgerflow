@@ -19,7 +19,6 @@ import type { AddressInfo } from 'node:net';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 process.env.SUPABASE_URL ||= 'https://sec13j-test.supabase.co';
-process.env.SUPABASE_JWT_SECRET ||= 'sec13j-test-jwt-secret-at-least-32-chars!!';
 process.env.SESSION_SECRET ||= 'sec13j-test-session-secret-32-characters!!';
 process.env.CRON_SECRET ||= 'sec13j-cron-secret-32-characters-minimum!!';
 
@@ -41,7 +40,7 @@ import { draftableCommands } from '../server/services/assistantCatalog';
 import {
   ASSISTANT_READ_TOOL_NAMES, accountMergePreviewInput, commandToolSpec, findCommandInput, geminiReadTools,
   listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, reportSchedulePreviewInput, previewProposalInput,
-  proposedToolName, rememberedChoicesInput,
+  proposedToolName, rememberedChoicesInput, offerPageInput,
 } from '../server/services/assistantToolDefinitions';
 import {
   askBooksInput, calculateInput, explainNumberInput, getRecordInput,
@@ -338,9 +337,9 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (47 entries + the as
     assert.equal(acceptsPasswordOnlySession('POST', '/api/v1/commands/apikey.provision'), false);
   });
 
-  test('verifies all 15 assistant-read-tool input schemas and declaration/admission/high-risk gates across all assistant-proposal-tools', () => {
-    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 15);
-    assert.equal(geminiReadTools.length, 15);
+  test('verifies all 16 assistant-read-tool input schemas and declaration/admission/high-risk gates across all assistant-proposal-tools', () => {
+    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 16);
+    assert.equal(geminiReadTools.length, 16);
 
     const readToolSchemaCases: ReadonlyArray<{
       name: (typeof ASSISTANT_READ_TOOL_NAMES)[number];
@@ -363,6 +362,7 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (47 entries + the as
       { name: 'plan_my_day', schema: planMyDayInput, valid: {}, invalid: { today: '2026-01-01' } },
       { name: 'account_mergepreview', schema: accountMergePreviewInput, valid: { fromId: 'acc_from', intoId: 'acc_into' }, invalid: { fromId: 'acc_from' } },
       { name: 'reportschedule_preview', schema: reportSchedulePreviewInput, valid: { report: 'profit-and-loss', frequency: 'monthly' }, invalid: { report: 'nope', frequency: 'monthly' } },
+      { name: 'offer_page', schema: offerPageInput, valid: { name: 'My houses', bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year' }] }, invalid: { name: 'x', bricks: [{ id: 'b1', report: 'profit-and-loss' }], html: '<script>' } },
     ];
     assert.deepEqual(readToolSchemaCases.map((c) => c.name).sort(), [...ASSISTANT_READ_TOOL_NAMES].sort());
     for (const tc of readToolSchemaCases) {
@@ -602,7 +602,7 @@ describe(
       }
     });
 
-    test('enforces live sandbox proposal admission, assistant non-commit (401/403), unchanged live books until person accept, and all 15 assistant-read-tools', async () => {
+    test('enforces live sandbox proposal admission, assistant non-commit (401/403), unchanged live books until person accept, and all 16 assistant-read-tools', async () => {
       const sbxCall = async (method: string, path: string, bearer: string, body?: unknown) => {
         const res = await fetch(`${sbxBaseUrl}${path}`, {
           method,
@@ -679,6 +679,7 @@ describe(
         plan_my_day: {},
         account_mergepreview: { fromId: 'acc_from', intoId: 'acc_into' },
         reportschedule_preview: { report: 'profit-and-loss', frequency: 'monthly' },
+        offer_page: { name: 'My houses', bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year' }] },
       };
 
       for (const tool of ASSISTANT_READ_TOOL_NAMES) {

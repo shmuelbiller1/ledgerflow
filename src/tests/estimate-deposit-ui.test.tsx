@@ -9,7 +9,7 @@ import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EstimateDepositDialog from '../components/sales/EstimateDepositDialog';
 import EstimatesView from '../components/sales/EstimatesView';
 import Sales from '../components/sales/Sales';
@@ -50,6 +50,37 @@ describe('The deposit dialog', () => {
     const body = sent[0].body as Record<string, unknown>;
     assert.deepEqual([body.customerId, body.estimateId, body.amountCents, body.cashAccountId, body.allocations], ['c1', 'e1', 30000, 'bank', []]);
     assert.equal(closed, 1);
+  });
+
+  test('a deposit being recorded says it is busy and the dialog cannot close until the payment answers', async () => {
+    setComponentWorkspace('bookkeeper', 'USD');
+    useLedgerStore.setState({ accounts });
+    let release!: () => void;
+    let closed = 0;
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === '/api/v1/payments') {
+        await new Promise<void>(resolve => { release = resolve; });
+        return new Response(JSON.stringify({ status: 'success', data: { paymentId: 'p' } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    try {
+      render(<EstimateDepositDialog estimate={estimate} onClose={() => closed++} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Record $500.00 deposit' }));
+      await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Recording…' })));
+      const busy = screen.getByRole('button', { name: 'Recording…' });
+      assert.equal(busy.getAttribute('aria-busy'), 'true');
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      assert.equal(closed, 0, 'Escape cannot close while saving');
+      assert.ok(screen.getByRole('dialog'), 'the dialog stays open while saving');
+      await act(async () => { release(); });
+      await waitFor(() => assert.equal(closed, 1));
+    } finally {
+      globalThis.fetch = realFetch;
+      cleanup();
+    }
   });
 });
 

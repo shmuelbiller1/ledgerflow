@@ -82,8 +82,8 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
       <label className="flex flex-col gap-1 text-sm">{reportText('r.item-or-sku', 'Item or SKU')}
         <input aria-label={reportText('r.variance-item', 'Variance item')} className={['input-field', field].filter(Boolean).join(' ')} value={itemSearch} onChange={event => setItemSearch(event.target.value)} placeholder={reportText('r.search-items', 'Search items')} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!visible.length || loading || partial || !validPeriod}
-        onClick={() => downloadCsv('purchase-price-variance', PURCHASE_PRICE_VARIANCE_CSV_HEADERS, purchasePriceVarianceCsvRows(visible))}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={!visible.length || loading || partial || !validPeriod} aria-busy={loading}
+        onClick={() => downloadCsv('purchase-price-variance', PURCHASE_PRICE_VARIANCE_CSV_HEADERS, purchasePriceVarianceCsvRows(visible))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {!validPeriod && <p role="alert">{reportText('r.choose-a-valid-report-period', 'Choose a valid report period.')}</p>}
