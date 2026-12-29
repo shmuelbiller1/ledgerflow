@@ -677,6 +677,7 @@
   "stripeConnectService.stripeWebhookLivemodeMismatchExpectedLivemode": "Stripe webhook livemode mismatch: expected livemode={expectedLivemode}, received {livemode}",
   "stripeConnectService.stripeWebhookAccountDoesMatchWorkspace": "Stripe webhook account does not match the workspace connected account",
   "stripeConnectService.stripeAccountUpdatedObjectIdDoes": "Stripe account.updated object id does not match the workspace connected account",
+  "stripeConnectService.stripeCheckoutInvoiceAnotherWorkspace": "Stripe checkout invoice does not belong to the workspace of the connected account",
   "stripeConnectService.alreadyBookedEarlierAsEntryCorrect": "{refusal} It was already booked earlier, as entry {internalId}: correct that entry instead of recording it again, then mark this item resolved",
   "stripeConnectService.stripePayoutReceivedBeforeCashaccountidPayoutbankaccountid": "Stripe payout received before cashAccountId and payoutBankAccountId were mapped on the connection",
   "stripeInvoicePayments.stripeDidSayWhereMoneyCame": "{what}: Stripe did not say where this money came from, so it is not booked as a sale. Check it in Stripe, record it by hand if it is missing from the books, then dismiss this item",

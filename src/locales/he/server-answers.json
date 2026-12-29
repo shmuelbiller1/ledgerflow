@@ -677,6 +677,7 @@
   "stripeConnectService.stripeWebhookLivemodeMismatchExpectedLivemode": "מצב ה-Webhook של Stripe אינו תואם: צפוי livemode={expectedLivemode}, התקבל {livemode}",
   "stripeConnectService.stripeWebhookAccountDoesMatchWorkspace": "חשבון ה-Webhook של Stripe אינו תואם לחשבון המחובר של סביבת העבודה",
   "stripeConnectService.stripeAccountUpdatedObjectIdDoes": "מזהה החשבון בהודעת Stripe אינו תואם לחשבון המחובר של סביבת העבודה",
+  "stripeConnectService.stripeCheckoutInvoiceAnotherWorkspace": "החשבונית בתשלום Stripe אינה שייכת למרחב העבודה של החשבון המחובר",
   "stripeConnectService.alreadyBookedEarlierAsEntryCorrect": "{refusal} הוא כבר נרשם קודם, בפקודה {internalId}: יש לתקן את הפקודה הזו במקום לרשום שוב, ואז לסמן את הפריט כמטופל",
   "stripeConnectService.stripePayoutReceivedBeforeCashaccountidPayoutbankaccountid": "התקבלה העברה מ-Stripe לפני שנקבעו בחיבור חשבון מזומן וחשבון בנק להעברות",
   "stripeInvoicePayments.stripeDidSayWhereMoneyCame": "{what}: ‏Stripe לא מסר מהיכן הכסף הגיע, ולכן הוא לא נרשם כמכירה. יש לבדוק ב-Stripe, לרשום ידנית אם הוא חסר בספרים, ואז לסגור את הפריט",

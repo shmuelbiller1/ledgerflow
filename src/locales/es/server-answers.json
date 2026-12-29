@@ -677,6 +677,7 @@
   "stripeConnectService.stripeWebhookLivemodeMismatchExpectedLivemode": "Desajuste de livemode en el webhook de Stripe: se esperaba livemode={expectedLivemode}, se recibió {livemode}",
   "stripeConnectService.stripeWebhookAccountDoesMatchWorkspace": "La cuenta del webhook de Stripe no coincide con la cuenta conectada del espacio de trabajo",
   "stripeConnectService.stripeAccountUpdatedObjectIdDoes": "El id del objeto account.updated de Stripe no coincide con la cuenta conectada del espacio de trabajo",
+  "stripeConnectService.stripeCheckoutInvoiceAnotherWorkspace": "La factura del pago de Stripe no pertenece al espacio de trabajo de la cuenta conectada",
   "stripeConnectService.alreadyBookedEarlierAsEntryCorrect": "{refusal} Ya se había contabilizado antes, como asiento {internalId}: corrige ese asiento en vez de registrarlo otra vez y luego marca este elemento como resuelto",
   "stripeConnectService.stripePayoutReceivedBeforeCashaccountidPayoutbankaccountid": "Se recibió un pago de Stripe antes de configurar cashAccountId y payoutBankAccountId en la conexión",
   "stripeInvoicePayments.stripeDidSayWhereMoneyCame": "{what}: Stripe no indicó de dónde vino este dinero, así que no se contabiliza como venta. Compruébalo en Stripe, regístralo a mano si falta en los libros y luego descarta este elemento",

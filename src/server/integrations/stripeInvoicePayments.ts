@@ -38,54 +38,64 @@ export interface PlatformTransfer {
 
 const idOf = (value: unknown): string => (typeof value === 'string' ? value : typeof (value as { id?: unknown } | null)?.id === 'string' ? (value as { id: string }).id : '');
 
-/** Types whose rows can stand for money the platform passed on. A plain `charge` is checked separately for CR-D1. */
-const TRANSFERRED = new Set(['payment', 'payment_refund']);
+/** Balance-row types this module can classify: card charges, bank payments, and their refunds. */
+const BALANCE_ROW_TYPES = new Set(['charge', 'payment', 'payment_refund', 'refund']);
+const REFUND_TYPES = new Set(['payment_refund', 'refund']);
+const hasDirectIdentity = (charge: StripeChargeLike): boolean => Boolean(idOf(charge.payment_intent) || (typeof charge.metadata?.invoiceId === 'string' && charge.metadata.invoiceId.trim()));
 
 /** Stripe answered that there is no such record, or none we may read. Asking again gives the same answer. */
 const refusedByStripe = (err: unknown): boolean => [400, 403, 404].includes(Number((err as { statusCode?: unknown } | null)?.statusCode));
 
 /**
- * Asks Stripe where a `payment` or `payment_refund` row came from: null for the business's own sale. A record Stripe
- * does not have or show makes the row one for a person, so it does not hold up the rest. Any other failed question stops
- * the sync, which asks again next time: a guess would either count an invoice twice or lose a sale.
+ * Asks Stripe where a `charge`, `payment`, `payment_refund` or `refund` row came from: null for the business's own sale.
+ * A record Stripe does not have or show makes the row one for a person, so it does not hold up the rest and is never
+ * booked as an ordinary sale. Any other failed question stops the sync, which asks again next time: a guess would
+ * either count an invoice twice or lose a sale.
  */
 export async function platformTransferOf(stripe: StripeInvoicePaymentClient, row: { type: string; source?: unknown }, connectedAccountId: string): Promise<PlatformTransfer | null> {
   try {
     return await askStripe(stripe, row, connectedAccountId);
   } catch (err) {
-    if (refusedByStripe(err)) return row.type === 'charge' ? null : { transferId: '', paymentIntentId: null, refund: row.type === 'payment_refund' };
+    if (refusedByStripe(err)) return { transferId: '', paymentIntentId: null, refund: REFUND_TYPES.has(row.type) };
     throw err;
   }
 }
 
 async function askStripe(stripe: StripeInvoicePaymentClient, row: { type: string; source?: unknown }, connectedAccountId: string): Promise<PlatformTransfer | null> {
-  const direct = row.type === 'charge';
-  if (!direct && !TRANSFERRED.has(row.type)) return null;
-  const refund = row.type === 'payment_refund';
+  if (!BALANCE_ROW_TYPES.has(row.type)) return null;
+  const directRow = row.type === 'charge';
+  const refund = REFUND_TYPES.has(row.type);
   const source = row.source as (StripeChargeLike & { charge?: unknown; source_transfer?: unknown }) | string | null | undefined;
   const sourceObj = source && typeof source === 'object' ? source : null;
   let charge: StripeChargeLike | null;
   let chargeId: string;
-  if (direct) {
+  if (directRow) {
     charge = sourceObj;
-    if (charge && !idOf(charge.payment_intent) && !(typeof charge.metadata?.invoiceId === 'string' && charge.metadata.invoiceId.trim())) charge = null;
+    if (charge && !hasDirectIdentity(charge)) charge = null;
     chargeId = idOf(sourceObj) || idOf(source);
+  } else if (refund) {
+    const original = sourceObj?.charge;
+    charge = original && typeof original === 'object' ? original as StripeChargeLike : null;
+    chargeId = idOf(original);
   } else {
-    charge = !refund && sourceObj && 'source_transfer' in sourceObj ? sourceObj : null;
-    chargeId = refund ? idOf(sourceObj?.charge) : idOf(sourceObj) || idOf(source);
+    // A legacy platform transfer names a source_transfer; a direct bank payment has none and carries its own payment identity.
+    charge = sourceObj && ('source_transfer' in sourceObj || hasDirectIdentity(sourceObj)) ? sourceObj : null;
+    chargeId = idOf(sourceObj) || idOf(source);
   }
   if (!charge) {
-    if (!chargeId || !stripe.charges) return direct ? null : { transferId: '', paymentIntentId: null, refund };
+    // Without a charge ID to ask about, a charge or refund row is the business's own; legacy payment rows stay unresolved.
+    if (!chargeId || !stripe.charges) return directRow || refund ? null : { transferId: '', paymentIntentId: null, refund };
     charge = await stripe.charges.retrieve(chargeId, undefined, { stripeAccount: connectedAccountId });
   }
+  const transferId = idOf(charge.source_transfer);
+  const direct = directRow || (row.type === 'payment' && !transferId) || (row.type === 'refund' && !transferId);
   if (direct) {
     const paymentIntentId = idOf(charge.payment_intent) || null;
     const invoiceCharge = typeof charge.metadata?.invoiceId === 'string' && Boolean(charge.metadata.invoiceId.trim());
     if (!paymentIntentId && !invoiceCharge) return null;
-    const id = idOf(charge) || chargeId;
-    return id ? { transferId: id, paymentIntentId, refund: false, directCharge: true, invoiceCharge } : null;
+    const id = idOf(charge) || chargeId || idOf(sourceObj?.charge);
+    return id ? { transferId: id, paymentIntentId, refund, directCharge: true, invoiceCharge } : null;
   }
-  const transferId = idOf(charge.source_transfer);
   if (!transferId) return null;
   if (!stripe.transfers) return { transferId, paymentIntentId: null, refund };
   const transfer = await stripe.transfers.retrieve(transferId, { expand: ['source_transaction'] });

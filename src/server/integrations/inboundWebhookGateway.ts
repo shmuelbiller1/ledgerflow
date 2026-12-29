@@ -12,6 +12,16 @@ import {
 export const INBOUND_WEBHOOK_TOLERANCE_SECONDS = 300;
 const INBOX_LEASE_MS = 5 * 60 * 1000;
 const INVALID_CONN = { httpStatus: 401 as const, body: { error: 'Invalid webhook signature or connection' } };
+const STRIPE_SETTLEMENT_EVENTS = new Set(['checkout.session.completed', 'checkout.session.async_payment_succeeded']);
+
+/** A late signed checkout success for an existing invoice session may still settle after its Stripe account was disconnected. */
+function isDisconnectedStripeSettlement(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') return false;
+  const event = payload as { type?: unknown; data?: { object?: { metadata?: { invoiceId?: unknown } } } };
+  if (typeof event.type !== 'string' || !STRIPE_SETTLEMENT_EVENTS.has(event.type)) return false;
+  const invoiceId = event.data?.object?.metadata?.invoiceId;
+  return typeof invoiceId === 'string' && Boolean(invoiceId.trim());
+}
 
 export type IntegrationInboxStatus = 'processing' | 'processed' | 'failed';
 
@@ -295,13 +305,21 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
     if (matches.docs.length !== 1) return INVALID_CONN;
     const doc = matches.docs[0];
     const rawConn = doc.data() as IntegrationConnectionRecord;
-    if (rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) return INVALID_CONN;
-    try {
-      const dec = await getIntegrationCredentials(input.db, rawConn.workspaceId, doc.id);
-      connection = dec.connection;
-      if (connection.provider !== 'stripe' || connection.externalAccountId !== account || connection.status === 'disconnected') return INVALID_CONN;
-    } catch {
-      return INVALID_CONN;
+    const withoutCredentials = rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted;
+    if (withoutCredentials) {
+      // Narrow path: only a signed checkout success for an existing invoice session, never a sync or account event.
+      if (!isDisconnectedStripeSettlement(decoded)) return INVALID_CONN;
+      const { credentialsEncrypted: _credentialsEncrypted, ...settlementConnection } = rawConn;
+      void _credentialsEncrypted;
+      connection = settlementConnection;
+    } else {
+      try {
+        const dec = await getIntegrationCredentials(input.db, rawConn.workspaceId, doc.id);
+        connection = dec.connection;
+        if (connection.provider !== 'stripe' || connection.externalAccountId !== account || connection.status === 'disconnected') return INVALID_CONN;
+      } catch {
+        return INVALID_CONN;
+      }
     }
   } else {
     const rawConn = (await input.db.collection('integrationConnections').doc(connectionId).get()).data() as IntegrationConnectionRecord | undefined;

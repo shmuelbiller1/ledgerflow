@@ -6,7 +6,8 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { integrationStripeConnectStartCommand } from '../server/commands/integrations';
-import { createStripeConnectSyncAdapter, createStripeConnectWebhookProcessor, setStripeConnectClientForTests, type StripeConnectClientLike } from '../server/integrations/stripeConnectService';
+import { createStripeConnectSyncAdapter, createStripeConnectWebhookProcessor, registerStripeConnectWebhookProcessor, setStripeConnectClientForTests, type StripeConnectClientLike } from '../server/integrations/stripeConnectService';
+import { handleInboundProviderWebhook, signInboundWebhookPayload } from '../server/integrations/inboundWebhookGateway';
 import { registerIntegrationSyncAdapter, runIntegrationConnectionSync } from '../server/integrations/syncEngine';
 import { clearingAccountId } from '../server/services/onlinePaymentService';
 import { connectedPaymentAccount } from '../server/services/onlinePaymentAccount';
@@ -15,6 +16,37 @@ import { fakeRequest, owner, runnerDependencies, seedWorkspace, workspaceId } fr
 import { live, registerStripeTestCleanup, StripeTestDb, type Row } from './helpers/stripeConnectTestUtils';
 
 registerStripeTestCleanup();
+
+/** MemoryDb stages a set() then update() on the same payment as only the update; act like Firestore for that merge. */
+class SettlingTestDb extends StripeTestDb {
+  override runTransaction<T>(handler: (tx: never) => Promise<T>): Promise<T> {
+    return super.runTransaction(async tx => {
+      const staged = new Map<string, Record<string, unknown>>();
+      const wrapped = new Proxy(tx as unknown as Record<PropertyKey, unknown>, {
+        get(target, prop) {
+          if (prop === 'set') return (ref: { path?: string }, data: Record<string, unknown>, options?: { merge?: boolean }) => {
+            const path = String(ref?.path || '');
+            staged.set(path, { ...(staged.get(path) || {}), ...(data || {}) });
+            return tx.set(ref, data, options);
+          };
+          if (prop === 'update') return (ref: { path?: string }, data: Record<string, unknown>) => {
+            const path = String(ref?.path || '');
+            const prior = staged.get(path);
+            if (prior) {
+              const merged = { ...prior, ...(data || {}) };
+              staged.set(path, merged);
+              return tx.set(ref, merged);
+            }
+            return tx.update(ref, data);
+          };
+          const value = target[prop];
+          return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(tx) : value;
+        },
+      });
+      return handler(wrapped as never);
+    });
+  }
+}
 
 /** 100.00 invoice payment by direct charge: Stripe took 3.20 (made-up test fee), plus the platform's 1.50 application fee. */
 const directRows: Row[] = [
@@ -102,5 +134,124 @@ describe('CR-D1: invoice payments use direct charges and book Stripe\'s real fee
     assert.equal((await db.collection('stripeProcessedEvents').doc('evt_other').get()).exists, false);
     await notice('checkout.session.async_payment_failed', 'evt_failed', 'inv_own');
     assert.equal((await db.collection('stripeProcessedEvents').doc('evt_failed').get()).data()?.outcome, 'payment_failed');
+  });
+
+  test('a direct bank payment row (type payment) is handled as the invoice payment, not a second sale', async () => {
+    const db = new StripeTestDb();
+    const bankRows: Row[] = [{
+      id: 'txn_bank', amount: 10_000, fee: 320, net: 9_680, currency: 'usd', created: 1764400000, type: 'payment', status: 'available', description: 'Invoice INV-B',
+      source: { id: 'ch_bank', payment_intent: 'pi_bank', metadata: { invoiceId: 'inv_bank', workspaceId }, source_transfer: null },
+    }];
+    const connection = await connect(db, bankRows);
+    const cashAccountId = await clearingAccountId(live(db), workspaceId);
+    await db.collection('payments').doc('pay_bank').set({ workspaceId, referenceNumber: 'pi_bank', amountCents: 10_000, status: 'posted', cashAccountId, metadata: { stripeSessionId: 'cs_bank' } });
+    await db.collection('transactions').doc('entry_bank').set({ workspaceId, date: '2026-12-01', status: 'completed', type: 'actual', currency: 'USD', exchangeRate: 1, metadata: { paymentId: 'pay_bank', type: 'payment-posting' },
+      lines: [{ accountId: cashAccountId, amountCents: 10_000 }, { accountId: 'ar', amountCents: -10_000 }] });
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
+    try {
+      const result = await runIntegrationConnectionSync(live(db), { workspaceId, connectionId: connection.id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      assert.equal(result.kind, 'completed', JSON.stringify(result));
+    } finally { unregister(); }
+    const booked = (await db.collection('transactions').where('workspaceId', '==', workspaceId).get()).docs
+      .filter(d => ((d.data() as { metadata?: unknown }).metadata as { type?: string } | undefined)?.type !== 'payment-posting')
+      .map(d => Object.fromEntries((d.data() as { lines: Array<{ accountId: string; amountCents: number }> }).lines.map(l => [l.accountId, l.amountCents])));
+    assert.deepEqual(booked, [{ fees: 320, [cashAccountId]: -320 }], 'only the fee is booked; the sale was already recorded by checkout');
+    const waiting = (await db.collection('syncExceptions').where('workspaceId', '==', workspaceId).get()).docs.map(d => d.data() as { status: string });
+    assert.deepEqual(waiting.filter(e => e.status === 'open'), []);
+  });
+
+  test('a refund of a direct card charge uses invoice-refund handling, so the books take no second cash outflow', async () => {
+    const db = new StripeTestDb();
+    const refundRows: Row[] = [{
+      id: 'txn_refund', amount: -10_000, fee: 0, net: -10_000, currency: 'usd', created: 1764400001, type: 'refund', status: 'available', description: 'Refund INV-D1',
+      source: { id: 're_direct', charge: 'ch_direct' },
+    }];
+    const connection = await connect(db, refundRows);
+    await paid(db);
+    setStripeConnectClientForTests({ ...fakeStripe(refundRows), charges: { async retrieve(id, _params, options) {
+      assert.equal(options?.stripeAccount, 'acct_direct');
+      return id === 'ch_direct' ? { id, payment_intent: 'pi_direct', metadata: { invoiceId: 'inv_direct', workspaceId }, source_transfer: null } : { id, source_transfer: null };
+    } } });
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
+    try {
+      const result = await runIntegrationConnectionSync(live(db), { workspaceId, connectionId: connection.id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      assert.equal(result.kind, 'completed', JSON.stringify(result));
+    } finally { unregister(); }
+    const booked = (await db.collection('transactions').where('workspaceId', '==', workspaceId).get()).docs
+      .filter(d => ((d.data() as { metadata?: unknown }).metadata as { type?: string } | undefined)?.type !== 'payment-posting');
+    assert.deepEqual(booked, [], 'the refund is not booked as an ordinary revenue reduction');
+    const waiting = (await db.collection('syncExceptions').where('workspaceId', '==', workspaceId).get()).docs.map(d => d.data() as { status: string; message: string; sanitizedPayload?: Record<string, unknown> });
+    const open = waiting.filter(e => e.status === 'open');
+    assert.equal(open.length, 1, JSON.stringify(open));
+    assert.match(open[0].message, /gives back money from an invoice that was paid online/);
+    assert.equal(open[0].sanitizedPayload?.transferRefund, true);
+  });
+
+  test('when Stripe refuses to return a charge (400, 403, 404), the row waits for a person and is not booked as a sale', async () => {
+    const db = new StripeTestDb();
+    const hiddenRows: Row[] = [400, 403, 404].map(code => ({
+      id: `txn_hidden_${code}`, amount: 10_000, fee: 0, net: 10_000, currency: 'usd', created: 1764400000, type: 'charge', status: 'available', description: `Hidden ${code}`, source: `ch_hidden_${code}`,
+    }));
+    const connection = await connect(db, hiddenRows);
+    setStripeConnectClientForTests({ ...fakeStripe(hiddenRows), charges: { async retrieve(id) {
+      const code = Number(String(id).split('_').pop());
+      throw Object.assign(new Error('Stripe will not return this charge'), { statusCode: code });
+    } } });
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
+    try {
+      const result = await runIntegrationConnectionSync(live(db), { workspaceId, connectionId: connection.id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      assert.equal(result.kind, 'completed', JSON.stringify(result));
+    } finally { unregister(); }
+    const booked = (await db.collection('transactions').where('workspaceId', '==', workspaceId).get()).docs
+      .filter(d => ((d.data() as { metadata?: unknown }).metadata as { type?: string } | undefined)?.type !== 'payment-posting');
+    assert.deepEqual(booked, [], 'a failed lookup is never proof of an ordinary sale');
+    const open = (await db.collection('syncExceptions').where('workspaceId', '==', workspaceId).get()).docs
+      .map(d => d.data() as { status: string; message: string }).filter(e => e.status === 'open');
+    assert.equal(open.length, 3);
+    for (const item of open) assert.match(item.message, /Stripe did not say where this money came from/);
+  });
+
+  test('after deauthorization, a signed late checkout success still settles the invoice; other events stay refused', async () => {
+    const db = new SettlingTestDb();
+    const connection = await connect(db, []);
+    const ref = db.collection('integrationConnections').doc(connection.id);
+    const saved = (await ref.get()).data()!;
+    await ref.set({ ...saved, metadata: { ...(saved.metadata as Record<string, unknown>), livemode: false } });
+    const invoiceId = 'inv_late';
+    await db.collection('invoices').doc(invoiceId).set({ workspaceId, customerId: 'c1', customerName: 'Tenant', number: 'L-1', amountCents: 10_000, currency: 'USD', status: 'sent', date: '2026-12-01', dueDate: '2026-12-31' });
+    const secret = 'whsec_late_settlement_test_123';
+    const previous = process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+    process.env.STRIPE_CONNECT_WEBHOOK_SECRET = secret;
+    const unregister = registerStripeConnectWebhookProcessor();
+    const now = new Date('2026-12-29T16:00:00.000Z');
+    const nowSec = Math.floor(now.getTime() / 1000);
+    const dispatch = async (event: Record<string, unknown>, wrongSignature = false) => {
+      const enriched = { livemode: false, account: 'acct_direct', ...event };
+      const rawBody = Buffer.from(JSON.stringify(enriched), 'utf8');
+      const sig = signInboundWebhookPayload(wrongSignature ? `${secret}_wrong` : secret, rawBody, nowSec);
+      return handleInboundProviderWebhook({ db: live(db), provider: 'stripe', connectionId: '', rawBody,
+        headers: { 'stripe-signature': `t=${nowSec},v1=${sig.replace(/^sha256=/, '')}` }, now: () => now });
+    };
+    try {
+      const deauth = await dispatch({ id: 'evt_deauth_late', type: 'account.application.deauthorized', data: { object: { id: 'acct_direct' } } });
+      assert.equal(deauth.httpStatus, 200, JSON.stringify(deauth));
+      const disconnected = (await ref.get()).data()!;
+      assert.equal(disconnected.status, 'disconnected');
+      assert.equal(disconnected.credentialsEncrypted, null);
+      const session = { id: 'cs_late', payment_status: 'paid', amount_total: 10_000, currency: 'usd', payment_intent: 'pi_late',
+        metadata: { invoiceId, workspaceId, railSelectionVersion: '1', rail: 'card', platformFeeCents: '0' } };
+      assert.equal((await dispatch({ id: 'evt_late_bad_sig', type: 'checkout.session.completed', data: { object: session } }, true)).httpStatus, 401);
+      assert.equal((await dispatch({ id: 'evt_late_payout', type: 'payout.paid', data: { object: { id: 'po_late', amount: 10_000, currency: 'usd' } } })).httpStatus, 401);
+      const settled = await dispatch({ id: 'evt_late_ok', type: 'checkout.session.completed', data: { object: session } });
+      if (settled.httpStatus !== 200) {
+        const inbox = (await db.collection('integrationInboxEvents').where('workspaceId', '==', workspaceId).get()).docs.map(d => d.data());
+        assert.fail(JSON.stringify({ settled, inbox }));
+      }
+      assert.equal((await db.collection('stripeProcessedEvents').doc('evt_late_ok').get()).data()?.outcome, 'recorded');
+      assert.equal((await db.collection('invoices').doc(invoiceId).get()).data()?.status, 'paid');
+    } finally {
+      unregister();
+      if (previous === undefined) delete process.env.STRIPE_CONNECT_WEBHOOK_SECRET; else process.env.STRIPE_CONNECT_WEBHOOK_SECRET = previous;
+    }
   });
 });
