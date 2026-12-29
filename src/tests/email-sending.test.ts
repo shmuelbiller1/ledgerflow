@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import net from 'node:net';
 import { buildSmtpMessage, sendViaSmtp, smtpSettingsFromEnv, smtpSettingsPresent, SmtpError } from '../areas/platform/server/smtpClient';
 import { businessMailIdentity, parseMailbox, replyToFromWorkspace } from '../areas/platform/domain/emailIdentity';
-import { checkEmailDns, deliveryFailureKind, plainDeliveryFailure } from '../areas/platform/server/emailSending';
+import { checkEmailDns, deliveryFailureKind, lastEmailFailures, plainDeliveryFailure } from '../areas/platform/server/emailSending';
 import { securityEmailBody } from '../areas/platform/server/securityEmail';
+import { MemoryDb } from './helpers/commandTestUtils';
 
 test('email sending: SMTP settings accept only port 587 or 465 and require host, user and password', () => {
   assert.equal(smtpSettingsFromEnv({}).ok, false);
@@ -133,4 +134,19 @@ test('email sending: failures become plain words without a key', () => {
   assert.equal(deliveryFailureKind('failed', new Error('connect ETIMEDOUT')), 'unreachable');
   const hidden = plainDeliveryFailure('failed', new Error('provider said no for re_abcdefgh12345678'), 'Resend');
   assert.doesNotMatch(hidden, /re_abcdefgh12345678/);
+});
+
+test('email sending: the latest failures are selected before the 100-row database limit', async () => {
+  const db = new MemoryDb();
+  for (let i = 0; i < 120; i++) {
+    const timestamp = new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString();
+    db.seed(`emailEvents/failure-${i}`, {
+      event: i % 10 === 0 ? 'bounced' : 'failed', timestamp, recipient: 'owner@example.com', subject: `Message ${i}`,
+      error: '550 refused', provider: 'smtp',
+    });
+  }
+  const failures = await lastEmailFailures(db as never, 10);
+  assert.equal(failures.length, 10);
+  assert.equal(failures[0].at, '2026-01-01T01:59:00.000Z');
+  assert.equal(failures[9].at, '2026-01-01T01:50:00.000Z');
 });

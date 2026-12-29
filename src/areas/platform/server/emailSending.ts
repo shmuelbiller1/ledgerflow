@@ -175,11 +175,12 @@ export async function lastEmailFailures(db: Firestore, limit = 10): Promise<Emai
   try {
     const snap = await db.collection('emailEvents')
       .where('event', 'in', ['failed', 'ambiguous', 'bounced', 'complaint'])
+      .orderBy('timestamp', 'desc')
+      .orderBy('__name__', 'desc')
       .limit(100)
       .get();
     return snap.docs
       .map(doc => doc.data() as Record<string, unknown>)
-      .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
       .slice(0, limit)
       .map(row => ({
         at: String(row.timestamp || ''),
