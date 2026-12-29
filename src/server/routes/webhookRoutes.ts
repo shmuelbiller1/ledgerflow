@@ -8,6 +8,7 @@ import { registerEmailInboxWebhookRoutes } from "../../areas/email/server/emailI
 export function registerWebhookRoutes(app: express.Express, ctx: Parameters<typeof registerStripeWebhookRoutes>[1]): void {
   registerStripeWebhookRoutes(app, ctx);
   registerPlaidWebhookRoutes(app);
+  // K-35 first: the gateway's /api/webhooks/:provider catch-all would otherwise claim "resend-inbound".
+  registerEmailInboxWebhookRoutes(app); // Resend "email received" notices, Svix-signed over the raw body
   registerInboundWebhookGatewayRoutes(app);
-  registerEmailInboxWebhookRoutes(app); // K-35: Resend "email received" notices, Svix-signed over the raw body
 }

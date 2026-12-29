@@ -116,3 +116,82 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
 
   expect(errors.filter(error => !error.includes('favicon'))).toEqual([]);
 });
+
+test('email inbox: suspicious mail stands apart, names the pretence plainly, and its file is fetched only when asked', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  let fetched = false;
+  const conversation = {
+    id: 'conv-9', subject: 'Urgent: change our bank account', snippet: 'Please pay to the new account.',
+    lastFrom: 'Boss <boss@lookalike.example.test>', lastMessageAt: '2026-12-20T10:00:00.000Z', suspicious: true,
+    linkedCustomerId: null, linkedVendorId: null, linkedInvoiceId: null, linkedBillId: null,
+  };
+  const heldAttachment = {
+    id: 'att-9', filename: 'invoice.pdf', mimeType: 'application/pdf', sizeBytes: 4096,
+    status: 'not_fetched', refusal: 'not_fetched',
+  };
+  const message = {
+    id: 'msg-9', direction: 'in',
+    from: { address: 'boss@lookalike.example.test', name: 'Boss' },
+    to: ['billing42@inbox.example.test'],
+    subject: 'Urgent: change our bank account',
+    textBody: 'Please pay to the new account. Invoice attached.',
+    htmlBody: '<p>Please pay to the new account.</p>',
+    receivedAt: '2026-12-20T10:00:00.000Z',
+    auth: { spf: 'fail', dkim: 'fail', dmarc: 'fail' },
+    warnings: ['sender_impostor', 'sender_auth_failed'],
+    attachments: [heldAttachment],
+  };
+
+  const options: MountOptions = {
+    title: 'Email inbox',
+    screen: '/src/areas/email/ui/EmailInboxView.tsx',
+    workspace: { id: 'inbox-browser', name: 'Browser books', currency: 'USD' },
+    collections: { vendors: [{ id: 'vendor-1', name: 'North Paper' }], customers: [], invoices: [], bills: [] },
+    loaded: {},
+    requests: [],
+    api: ({ url, method }) => {
+      if (url.includes('/email-inbox/address')) {
+        return {
+          status: 'success',
+          configuration: { domain: true, webhookSecret: true, sending: true },
+          address: 'billing42@inbox.example.test', localPart: 'billing42', enabled: true,
+        };
+      }
+      if (url.includes('/email-inbox/conversations/conv-9') && method === 'GET') {
+        return {
+          status: 'success', conversation,
+          messages: [{ ...message, attachments: [fetched ? { ...heldAttachment, status: 'saved', documentId: 'doc-9' } : heldAttachment] }],
+        };
+      }
+      if (url.includes('/email-inbox/messages/msg-9/attachments/att-9/refetch')) {
+        fetched = true;
+        return { status: 'success', attachment: { ...heldAttachment, status: 'saved', documentId: 'doc-9' } };
+      }
+      if (url.includes('/email-inbox/conversations')) return { status: 'success', conversations: [conversation] };
+      return { status: 'success' };
+    },
+  };
+
+  const errors = await openFixture(page, 'fixture-email-inbox', options.title);
+  await stubApi(page, options);
+  await seedAndRender(page, options, { uid: 'inbox-owner', email: 'owner@example.test', displayName: 'Owner' });
+
+  await expect(page.getByText('Suspicious')).toBeVisible();
+  await page.getByRole('button', { name: /Urgent: change our bank account/ }).first().click();
+
+  await expect(page.getByText('This says it is from you, but it is not.')).toBeVisible();
+  await expect(page.getByText('invoice.pdf')).toBeVisible();
+  await expect(page.getByText(/Kept in Documents/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Make draft bill' })).toHaveCount(0, { timeout: 2_000 });
+
+  await page.getByRole('button', { name: 'Fetch this file' }).click();
+  await expect(page.getByText(/Kept in Documents/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Make draft bill' })).toHaveCount(0, { timeout: 2_000 });
+  const refetchCall = (options.requests ?? []).find(req => req.url.includes('/attachments/att-9/refetch'));
+  expect(refetchCall?.method).toBe('POST');
+
+  expect(errors.filter(error => !error.includes('favicon'))).toEqual([]);
+});

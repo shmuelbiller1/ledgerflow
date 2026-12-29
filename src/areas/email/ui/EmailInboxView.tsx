@@ -21,7 +21,7 @@ interface AttachmentView {
   filename: string;
   mimeType: string;
   sizeBytes: number;
-  status: 'saved' | 'refused' | 'with_message';
+  status: 'saved' | 'refused' | 'with_message' | 'not_fetched';
   documentId?: string;
   refusal?: string;
   refusalMessage?: string;
@@ -48,6 +48,7 @@ interface ConversationView {
   snippet: string;
   lastFrom: string;
   lastMessageAt: string;
+  suspicious?: boolean;
   linkedCustomerId: string | null;
   linkedVendorId: string | null;
   linkedInvoiceId: string | null;
@@ -81,13 +82,20 @@ export default function EmailInboxView() {
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors');
   // A slow answer must never land in a different workspace than the one it was asked for.
   const workspaceIdRef = useRef(workspaceId);
-  workspaceIdRef.current = workspaceId;
+  useEffect(() => { workspaceIdRef.current = workspaceId; }, [workspaceId]);
 
   const [address, setAddress] = useState<AddressView | 'failed' | null>(null);
   const [conversations, setConversations] = useState<ConversationView[] | 'failed' | null>(null);
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<{ conversation: ConversationView; messages: MessageView[] } | 'failed' | null>(null);
   const [customName, setCustomName] = useState('');
+  // Switching workspace closes any open conversation before the new list loads (adjust during render).
+  const [previousWorkspaceId, setPreviousWorkspaceId] = useState(workspaceId);
+  if (previousWorkspaceId !== workspaceId) {
+    setPreviousWorkspaceId(workspaceId);
+    setOpenedId(null);
+    setDetail(null);
+  }
   const [busy, setBusy] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -115,10 +123,15 @@ export default function EmailInboxView() {
     }
   }, [base]);
 
+  // The loaders set state only after their answers land (inside these callbacks, never synchronously
+  // in the effect body — react-hooks/set-state-in-effect), and each re-checks the workspace it asked for.
   useEffect(() => {
     if (!workspaceId) return;
-    setOpenedId(null); setDetail(null);
-    void loadAddress(); void loadList();
+    let active = true;
+    void Promise.resolve()
+      .then(async () => { if (active) await loadAddress(); })
+      .then(async () => { if (active) await loadList(); });
+    return () => { active = false; };
   }, [workspaceId, loadAddress, loadList]);
 
   const openConversation = useCallback(async (id: string) => {
@@ -178,6 +191,19 @@ export default function EmailInboxView() {
   };
 
   const configured = address !== 'failed' && address !== null ? address.configuration.domain && address.configuration.webhookSecret : false;
+
+  const conversationRows = conversations && conversations !== 'failed' ? conversations : [];
+  const inboxConversations = conversationRows.filter(row => !row.suspicious);
+  const suspiciousConversations = conversationRows.filter(row => row.suspicious);
+  const conversationButton = (row: ConversationView) => (
+    <button key={row.id} type="button" data-email-conversation aria-current={openedId === row.id ? 'true' : undefined}
+      onClick={() => void openConversation(row.id)}
+      className={`w-full rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 text-start space-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--text)] ${openedId === row.id ? 'option-state' : ''}`}>
+      <span className="block font-semibold text-[var(--text)]">{row.subject || t('noSubject')}</span>
+      <span className="block text-xs text-[var(--muted)]">{row.lastFrom} · {formatWhen(row.lastMessageAt)}</span>
+      <span className="block truncate text-sm text-[var(--muted)]">{row.snippet}</span>
+    </button>
+  );
 
   return (
     <main className="mx-auto w-full max-w-6xl p-3 sm:p-4 space-y-3" aria-label={t('title')}>
@@ -240,17 +266,26 @@ export default function EmailInboxView() {
             : conversations === 'failed' ? null
             : conversations.length === 0 ? <p className="text-sm text-[var(--muted)]">{t('noConversations')}</p>
             : (
-              <div ref={listRef} onKeyDown={onListKeyDown} className="space-y-2">
-                {conversations.map(row => (
-                  <button key={row.id} type="button" data-email-conversation aria-current={openedId === row.id ? 'true' : undefined}
-                    onClick={() => void openConversation(row.id)}
-                    className={`w-full rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 text-start space-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--text)] ${openedId === row.id ? 'option-state' : ''}`}>
-                    <span className="block font-semibold text-[var(--text)]">{row.subject || t('noSubject')}</span>
-                    <span className="block text-xs text-[var(--muted)]">{row.lastFrom} · {formatWhen(row.lastMessageAt)}</span>
-                    <span className="block truncate text-sm text-[var(--muted)]">{row.snippet}</span>
-                  </button>
-                ))}
+              <>
+              {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- arrow keys move between the native buttons inside */}
+              <div ref={listRef} onKeyDown={onListKeyDown} className="space-y-3">
+                {inboxConversations.length || !suspiciousConversations.length ? (
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-bold text-[var(--text)]">{t('inboxHeading')}</h3>
+                    {inboxConversations.map(conversationButton)}
+                  </div>
+                ) : null}
+                {suspiciousConversations.length ? (
+                  <div className="space-y-2">
+                    <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--neg)]">
+                      <ShieldAlert className="w-4 h-4" aria-hidden="true" /> {t('suspiciousHeading')}
+                    </h3>
+                    <p className="text-xs text-[var(--muted)]">{t('suspiciousNote')}</p>
+                    {suspiciousConversations.map(conversationButton)}
+                  </div>
+                ) : null}
               </div>
+              </>
             )}
         </section>
 
@@ -297,6 +332,7 @@ function ConversationDetail({ base, workspaceId, currency, initial, messages, on
   const [conversation, setConversation] = useState(initial);
   const [links, setLinks] = useState({ customerId: initial.linkedCustomerId ?? '', vendorId: initial.linkedVendorId ?? '', invoiceId: initial.linkedInvoiceId ?? '', billId: initial.linkedBillId ?? '' });
   const [replyText, setReplyText] = useState('');
+  const [replySent, setReplySent] = useState(false);
   const [sending, setSending] = useState(false);
   const [savingLinks, setSavingLinks] = useState(false);
   const canReply = messages.some(row => row.direction === 'in' && row.from.address);
@@ -329,6 +365,7 @@ function ConversationDetail({ base, workspaceId, currency, initial, messages, on
     try {
       await runCommand({ path: `${base}/conversations/${enc(conversation.id)}/reply`, method: 'POST', body: { text } });
       setReplyText('');
+      setReplySent(true);
       toast.success(t('sent'));
       onChanged();
     } catch { toast.error(t('sendFailed')); }
@@ -364,12 +401,13 @@ function ConversationDetail({ base, workspaceId, currency, initial, messages, on
         <h3 className="text-sm font-bold text-[var(--text)]">{t('replyHeading')}</h3>
         {!canReply ? <p role="status" className="text-sm text-[var(--muted)]">{t('noReplyTarget')}</p> : null}
         <label className="sr-only" htmlFor="email-inbox-reply">{t('replyPlaceholder')}</label>
-        <textarea id="email-inbox-reply" value={replyText} onChange={e => setReplyText(e.target.value)} rows={4}
+        <textarea id="email-inbox-reply" value={replyText} onChange={e => { setReplyText(e.target.value); setReplySent(false); }} rows={4}
           placeholder={t('replyPlaceholder')} disabled={!canReply || sending}
           className="input-field w-full rounded border border-[var(--line)] bg-[var(--surface)] p-2 text-sm text-[var(--text)]" />
         <button type="button" className="btn-quiet" disabled={!canReply || sending || !replyText.trim()} onClick={() => void sendReply()}>
           <Send className="w-4 h-4" aria-hidden="true" /> {sending ? t('sending') : t('sendReply')}
         </button>
+        {replySent ? <p role="status" className="text-sm text-[var(--muted)]">{t('sent')}</p> : null}
       </section>
     </div>
   );
@@ -430,6 +468,8 @@ function MessageCard({ base, workspaceId, currency, message, conversation, onOpe
   };
 
   const [refetchingId, setRefetchingId] = useState<string | null>(null);
+  // Suspicious mail never offers a draft bill, even after a person fetches a held file.
+  const messageSuspicious = message.warnings.includes('sender_auth_failed') || message.warnings.includes('sender_impostor');
   const refetch = async (attachment: AttachmentView) => {
     if (refetchingId) return;
     setRefetchingId(attachment.id);
@@ -527,14 +567,23 @@ function MessageCard({ base, workspaceId, currency, message, conversation, onOpe
                     <button type="button" className="btn-quiet" onClick={() => void download(attachment)}>
                       <Download className="w-4 h-4" aria-hidden="true" /> {t('downloadFile')}
                     </button>
-                    <DraftBillForm workspaceId={workspaceId} currency={currency} attachment={attachment} message={message}
-                      conversation={conversation} onOpenPurchases={onOpenPurchases} />
+                    {!messageSuspicious ? (
+                      <DraftBillForm workspaceId={workspaceId} currency={currency} attachment={attachment} message={message}
+                        conversation={conversation} onOpenPurchases={onOpenPurchases} />
+                    ) : null}
                   </>
                 ) : attachment.status === 'with_message' ? (
                   <span className="text-[var(--muted)]"> — {t('fileKeptWithMessage')}</span>
+                ) : attachment.status === 'not_fetched' ? (
+                  <>
+                    <span role="status" className="text-[var(--neg)]"> — {t('fileRefusal.not_fetched')}</span>{' '}
+                    <button type="button" className="btn-quiet" disabled={refetchingId === attachment.id} onClick={() => void refetch(attachment)}>
+                      <Download className="w-4 h-4" aria-hidden="true" /> {t('fetchFile')}
+                    </button>
+                  </>
                 ) : (
                   <>
-                    <span role="status" className="text-[var(--neg)]"> — {attachment.refusal ? refusalText(t, attachment.refusal) : (attachment.refusalMessage || '')}</span>
+                    <span role="status" className="text-[var(--neg)]"> — {attachment.refusal === 'refused_by_storage_check' && attachment.refusalMessage ? attachment.refusalMessage : (attachment.refusal ? refusalText(t, attachment.refusal) : (attachment.refusalMessage || ''))}</span>
                     {attachment.refusal === 'download_failed' || attachment.refusal === 'storage_full' ? (
                       <>
                         {' '}
@@ -635,16 +684,17 @@ function DraftBillForm({ workspaceId, currency, attachment, message, conversatio
   );
 }
 
-type RefusalCode = 'too_many_files' | 'too_large' | 'html_or_svg_never_kept' | 'type_not_kept' | 'refused_by_storage_check' | 'download_failed' | 'storage_full' | 'no_longer_available';
+type RefusalCode = 'too_many_files' | 'too_large' | 'html_or_svg_never_kept' | 'type_not_kept' | 'refused_by_storage_check' | 'download_failed' | 'storage_full' | 'no_longer_available' | 'not_fetched';
 
-function warningText(t: (key: 'warnings.sender_unverified' | 'warnings.sender_auth_failed' | 'warnings.bank_details_mentioned' | 'warnings.unverified_joined_conversation') => string, code: string): string {
+function warningText(t: (key: 'warnings.sender_unverified' | 'warnings.sender_auth_failed' | 'warnings.bank_details_mentioned' | 'warnings.unverified_joined_conversation' | 'warnings.sender_impostor') => string, code: string): string {
+  if (code === 'sender_impostor') return t('warnings.sender_impostor');
   if (code === 'sender_auth_failed') return t('warnings.sender_auth_failed');
   if (code === 'bank_details_mentioned') return t('warnings.bank_details_mentioned');
   if (code === 'unverified_joined_conversation') return t('warnings.unverified_joined_conversation');
   return t('warnings.sender_unverified');
 }
 
-function refusalText(t: (key: 'fileRefusal.too_many_files' | 'fileRefusal.too_large' | 'fileRefusal.html_or_svg_never_kept' | 'fileRefusal.type_not_kept' | 'fileRefusal.refused_by_storage_check' | 'fileRefusal.download_failed' | 'fileRefusal.storage_full' | 'fileRefusal.no_longer_available') => string, code: string | undefined): string {
+function refusalText(t: (key: 'fileRefusal.too_many_files' | 'fileRefusal.too_large' | 'fileRefusal.html_or_svg_never_kept' | 'fileRefusal.type_not_kept' | 'fileRefusal.refused_by_storage_check' | 'fileRefusal.download_failed' | 'fileRefusal.storage_full' | 'fileRefusal.no_longer_available' | 'fileRefusal.not_fetched') => string, code: string | undefined): string {
   switch (code as RefusalCode) {
     case 'too_many_files': return t('fileRefusal.too_many_files');
     case 'too_large': return t('fileRefusal.too_large');
@@ -653,6 +703,7 @@ function refusalText(t: (key: 'fileRefusal.too_many_files' | 'fileRefusal.too_la
     case 'download_failed': return t('fileRefusal.download_failed');
     case 'storage_full': return t('fileRefusal.storage_full');
     case 'no_longer_available': return t('fileRefusal.no_longer_available');
+    case 'not_fetched': return t('fileRefusal.not_fetched');
     default: return t('fileRefusal.type_not_kept');
   }
 }

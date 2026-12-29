@@ -14,7 +14,8 @@ export function normalizeMessageId(raw: unknown): string {
   const trimmed = raw.trim().replace(/^</, '').replace(/>$/, '').trim();
   // A header value can carry comments or a display form; the id itself never contains spaces or controls.
   const first = trimmed.split(/[\s<>()[\]{};]/)[0] ?? '';
-  return first.length <= 254 && !/[\u0000-\u001f\u007f]/.test(first) ? first : '';
+  const hasControl = [...first].some(ch => { const code = ch.charCodeAt(0); return code <= 0x1f || code === 0x7f; });
+  return first.length <= 254 && !hasControl ? first : '';
 }
 
 /** The References header as a list of normalized ids, oldest first, capped like GentleMail's resolver. */
@@ -110,6 +111,52 @@ export function authWarningsOf(auth: SenderAuthResults): AuthWarning[] {
   if (values.every(value => value === 'pass')) return [];
   if (values.some(value => ['fail', 'softfail', 'temperror', 'permerror'].includes(value))) return ['sender_auth_failed'];
   return ['sender_unverified'];
+}
+
+/** Names and addresses a workspace knows as its own: the business itself, its people, its suppliers. */
+export interface KnownIdentityClaims {
+  names: string[];
+  addresses: string[];
+}
+
+/** How a claimed name is compared: lower-case, punctuation away, single spaces ("Acme Ltd." is "acme ltd"). */
+export function normalizeIdentityName(raw: unknown): string {
+  return typeof raw === 'string'
+    ? raw.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ')
+    : '';
+}
+
+// Public mailbox domains prove nothing about who is behind an address, so a shared freemail domain
+// alone never makes a sender an impostor — a claimed name still can.
+const FREEMAIL_DOMAINS = new Set([
+  'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com',
+  'yahoo.com', 'icloud.com', 'aol.com', 'proton.me', 'protonmail.com', 'gmx.com', 'mail.com',
+]);
+
+/**
+ * True when the mail says it is from the business, one of its people or a known supplier — the display
+ * name is one of theirs, or the address sits on one of their domains — while the sender checks did not
+ * pass. A clear pass is proof enough to never call it pretending, and mail really from a known address
+ * is wear and tear (a failed check), not pretending. The screen says plainly: "This says it is from
+ * you, but it is not."
+ */
+export function claimsKnownIdentity(input: {
+  fromName: string;
+  fromAddress: string;
+  auth: SenderAuthResults;
+  known: KnownIdentityClaims;
+}): boolean {
+  if ([input.auth.spf, input.auth.dkim, input.auth.dmarc].every(value => value === 'pass')) return false;
+  const address = input.fromAddress.trim().toLowerCase();
+  const knownAddresses = input.known.addresses.map(value => value.trim().toLowerCase()).filter(Boolean);
+  if (address && knownAddresses.includes(address)) return false;
+  const claimedName = normalizeIdentityName(input.fromName);
+  if (claimedName && input.known.names.some(name => normalizeIdentityName(name) === claimedName)) return true;
+  const domain = address.includes('@') ? address.slice(address.lastIndexOf('@') + 1) : '';
+  if (domain && !FREEMAIL_DOMAINS.has(domain)) {
+    return knownAddresses.some(known => known.includes('@') && known.slice(known.lastIndexOf('@') + 1) === domain);
+  }
+  return false;
 }
 
 /**

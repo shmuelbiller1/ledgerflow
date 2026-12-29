@@ -7,9 +7,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ancestorIdsOf, authFromResend, decideAttachment, decideAttachmentBytes, hasProviderAuth, mentionsBankDetails,
+  ancestorIdsOf, authFromResend, claimsKnownIdentity, decideAttachment, decideAttachmentBytes, hasProviderAuth, mentionsBankDetails,
   normalizeMessageId, parseAuthResults, parseReferences, replySubjectOf, sniffAttachmentMime,
   authWarningsOf, MAX_ATTACHMENTS_PER_MESSAGE, MAX_ATTACHMENT_BYTES,
+  type SenderAuthResults,
 } from '../areas/email/domain/emailThreading';
 import { emailHtmlDocument, extractEmailLinks, restoreExternalImages, sanitizeEmailHtml } from '../areas/email/domain/emailHtml';
 import { signSvixPayload, verifySvixSignature } from '../areas/email/domain/resendInboundSignature';
@@ -188,4 +189,26 @@ test('the served document carries its own strict CSP and only restores pictures 
   const shown = emailHtmlDocument(cleaned, { allowExternalImages: true });
   assert.ok(shown.includes('src="https://x.test/a.png"'), shown);
   assert.ok(shown.includes('img-src https:'), shown);
+});
+
+test('impostor claims: a known name or domain without a pass is pretending; a pass or the real address is not', () => {
+  const known = {
+    names: ['Northwind Studio', 'Olivia Owner', 'North Paper'],
+    addresses: ['olivia@northwind.example', 'ap@northpaper.example.test', 'someone@gmail.com'],
+  };
+  const failed: SenderAuthResults = { spf: 'fail', dkim: 'fail', dmarc: 'fail' };
+  const unverified: SenderAuthResults = { spf: 'neutral', dkim: 'neutral', dmarc: 'neutral' };
+  const passed: SenderAuthResults = { spf: 'pass', dkim: 'pass', dmarc: 'pass' };
+  const claim = (fromName: string, fromAddress: string, auth: SenderAuthResults) => claimsKnownIdentity({ fromName, fromAddress, auth, known });
+
+  assert.equal(claim('Northwind Studio', 'ceo@evil.example.test', failed), true, 'the business\u2019s name from a stranger\u2019s address');
+  assert.equal(claim('northwind studio.', 'ceo@evil.example.test', unverified), true, 'punctuation and case do not hide the claim');
+  assert.equal(claim('Anyone', 'other@northwind.example', unverified), true, 'a stranger on the business\u2019s own domain');
+  assert.equal(claim('North Paper', 'payments@northpaper.example.test', failed), true, 'a known supplier\u2019s domain, another address');
+  assert.equal(claim('Northwind Studio', 'ceo@evil.example.test', passed), false, 'a clear pass proves the claim');
+  assert.equal(claim('Olivia Owner', 'olivia@northwind.example', failed), false, 'really that address: a failed check, not pretending');
+  assert.equal(claim('Random Person', 'random@elsewhere.example.test', failed), false, 'nobody claimed, nothing pretended');
+  assert.equal(claim('Random Person', 'random@gmail.com', failed), false, 'a shared freemail domain alone proves nothing');
+  assert.equal(claim('Someone', 'someone@gmail.com', failed), false, 'the known freemail address itself');
+  assert.equal(claim('', 'random@northpaper.example.test', unverified), true, 'the supplier domain alone, no name needed');
 });

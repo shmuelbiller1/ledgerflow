@@ -36,8 +36,8 @@ describe('email inbox (real database)', { skip: !process.env.LF_TEST_DATABASE_UR
   const previousEnv: Record<string, string | undefined> = {};
 
   const inboxPath = (suffix = '') => `/api/v1/workspaces/${workspaceId}/email-inbox${suffix}`;
-  const deliver = async (emailId: string, signWith: string = SECRET, svixId = `svix-${emailId}`) => {
-    const raw = JSON.stringify({ type: 'email.received', data: { email_id: emailId, to: [address] } });
+  const deliver = async (emailId: string, signWith: string = SECRET, svixId = `svix-${emailId}`, to: string[] = [address]) => {
+    const raw = JSON.stringify({ type: 'email.received', data: { email_id: emailId, to } });
     const ts = Math.floor(Date.now() / 1000);
     const res = await fetch(`${context.base}/api/webhooks/resend-inbound`, {
       method: 'POST',
@@ -149,6 +149,17 @@ describe('email inbox (real database)', { skip: !process.env.LF_TEST_DATABASE_UR
 
     const unsigned = await deliver('fake-email-1', `whsec_${Buffer.from('wrong-key-wrong-key-wrong-key-00').toString('base64')}`, 'svix-bad');
     assert.equal(unsigned.status, 401);
+  });
+
+  test('mail to a made-up address on the inbox domain is dropped, never caught by a catch-all', async () => {
+    const madeUp = await deliver('fake-madeup-1', SECRET, 'svix-madeup', ['ceo@inbox.example.test']);
+    assert.equal(madeUp.status, 200, JSON.stringify(madeUp));
+    assert.equal(madeUp.json.kind, 'ignored');
+    assert.equal(madeUp.json.reason, 'unknown_recipient');
+    const messages = await db.pool.query<{ n: string }>(
+      `select count(*)::text as n from public."emailMessages" where workspace_id = $1`, [workspaceId],
+    );
+    assert.equal(messages.rows[0].n, '0', 'nothing was stored for the made-up address');
   });
 
   test('a fake email with a PDF arrives once, files the PDF as a waiting document, and reads back clean', async () => {

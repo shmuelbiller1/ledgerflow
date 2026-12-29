@@ -79,5 +79,11 @@
   "linksHeading": "Enlaces en este correo",
   "copyLink": "Copiar",
   "openLink": "Abrir",
-  "openLinkConfirm": "¿Abrir este enlace en una pestaña nueva? Va a la dirección mostrada."
+  "openLinkConfirm": "¿Abrir este enlace en una pestaña nueva? Va a la dirección mostrada.",
+  "warnings.sender_impostor": "Dice que viene de ti, pero no es de ti.",
+  "fileRefusal.not_fetched": "Aún no guardado: el remitente no superó las comprobaciones de identidad, así que este archivo nunca se descargó. Tráelo solo si lo esperas.",
+  "fetchFile": "Traer este archivo",
+  "inboxHeading": "Bandeja de entrada",
+  "suspiciousHeading": "Sospechosos",
+  "suspiciousNote": "Correo cuyo remitente no superó las comprobaciones de identidad, o que dice venir de ti, de tu equipo o de un proveedor conocido sin superarlas. Los archivos no se guardan hasta que los traes tú."
 }

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { Firestore } from '../../../server/db/firestore';
-import { assertStorableFile, StoredFileRefused } from '../../../server/services/storedFileCheck';
+import { assertStorableUpload, StoredFileRefused } from '../../../server/services/storedFileCheck';
 import { isMailConfigured, sendMail } from '../../../server/services/mailer';
 import { logEmailEvent } from '../../../server/services/documentEmailService';
 import {
@@ -13,10 +13,10 @@ import type {
 export { EmailInboxError, setResendInboundClientForTests } from './emailInboxProvider';
 export type { ResendAttachmentRef, ResendInboundClient, ResendReceivedEmail, SaveInboundDocument } from './emailInboxProvider';
 import {
-  ancestorIdsOf, attachmentMimeType, authFromResend, authWarningsOf, decideAttachmentBytes, hasProviderAuth,
+  ancestorIdsOf, authFromResend, authWarningsOf, claimsKnownIdentity, decideAttachment, hasProviderAuth,
   mentionsBankDetails, normalizeMessageId, parseAuthResults, parseReferences, replySubjectOf,
-  sniffAttachmentMime, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_MESSAGE,
-  type SenderAuthResults,
+  sniffAttachmentMime, MAX_ATTACHMENT_BYTES,
+  type KnownIdentityClaims, type SenderAuthResults,
 } from '../domain/emailThreading';
 import { emailHtmlDocument, extractEmailLinks, sanitizeEmailHtml } from '../domain/emailHtml';
 
@@ -83,8 +83,12 @@ export interface EmailAttachmentRecord {
   filename: string;
   mimeType: string;
   sizeBytes: number;
-  /** `with_message`: a small inline picture (a signature logo) kept on the message itself, never a document. */
-  status: 'saved' | 'refused' | 'with_message';
+  /**
+   * `with_message`: a small inline picture (a signature logo) kept on the message itself, never a document.
+   * `not_fetched`: the sender did not pass the identity checks, so the bytes were never downloaded; only a
+   * person pressing Fetch goes and gets them (then the same storage check decides, and a refusal is final).
+   */
+  status: 'saved' | 'refused' | 'with_message' | 'not_fetched';
   documentId?: string;
   /** Inline pictures only, bounded by MAX_INLINE_ATTACHMENT_BYTES — stored on the record, never served as a page. */
   dataUri?: string;
@@ -128,6 +132,8 @@ export interface EmailConversationRecord {
   lastFrom: string;
   lastMessageAt: string;
   createdAt: string;
+  /** True while the newest inbound mail failed the sender checks (or pretends to be known): the thread stands in Suspicious. */
+  suspicious?: boolean;
   /** The CRM-ready party link (K-35): a customer id in this workspace, or null. */
   linkedCustomerId: string | null;
   linkedVendorId: string | null;
@@ -144,6 +150,7 @@ const REFUSAL_MESSAGES: Record<string, string> = {
   download_failed: 'This file could not be downloaded from the mail provider and was not kept.',
   storage_full: 'This file could not be kept because the workspace storage is full. The email itself is saved; free space, then fetch the file again from here.',
   no_longer_available: 'The mail provider no longer has this file, so it cannot be fetched again.',
+  not_fetched: 'Not kept yet: the sender did not pass the identity checks, so this file was never downloaded. Fetch it only if you expect it.',
 };
 
 /**
@@ -311,13 +318,59 @@ async function findConversationForAncestors(db: Firestore, workspaceId: string, 
   return null;
 }
 
+type AttachmentAssessment =
+  | { keep: true; mimeType: string }
+  | { keep: false; refusal: string; refusalMessage: string; mimeType: string };
+
+/**
+ * The bytes decision — the one shared stored-file check (SF-47), never a first-bytes guess of our own:
+ * it reads the whole file (the end of a PDF or picture with another file behind it, scripts and hidden
+ * files inside a PDF, programs, disk images and archives by their real contents, whatever the name or
+ * declared type claims). A PDF the check had to clean — a script, a program start or a hidden file was
+ * taken out — is refused here rather than kept cleaned: these bytes came from a stranger's email, not
+ * from the person's own hands. The sniffed type only labels a file the check has passed, and the
+ * pdf/pictures-only housekeeping rule of the inbox is applied to that label.
+ */
+function assessAttachmentBytes(input: { bytes: Buffer; filename: string; declaredMimeType: string }): AttachmentAssessment {
+  const sniffed = sniffAttachmentMime(input.bytes);
+  const mimeType = sniffed || input.declaredMimeType;
+  if (input.bytes.length === 0) {
+    return { keep: false, refusal: 'refused_by_storage_check', refusalMessage: 'This file is empty, so it was not kept.', mimeType };
+  }
+  if (input.bytes.length > MAX_ATTACHMENT_BYTES) {
+    return { keep: false, refusal: 'too_large', refusalMessage: REFUSAL_MESSAGES.too_large, mimeType };
+  }
+  const declared = input.declaredMimeType;
+  const fileUrl = `data:${declared || sniffed || 'application/octet-stream'};base64,${input.bytes.toString('base64')}`;
+  let check;
+  try {
+    check = assertStorableUpload({ name: input.filename, fileUrl, mimeType: declared || null });
+  } catch (err) {
+    if (err instanceof StoredFileRefused) {
+      return { keep: false, refusal: 'refused_by_storage_check', refusalMessage: err.message, mimeType };
+    }
+    throw err;
+  }
+  if (check.pdfCleaned) {
+    return {
+      keep: false, refusal: 'refused_by_storage_check', mimeType: 'application/pdf',
+      refusalMessage: 'This PDF ran a script or carried a hidden file inside it, so no copy was kept. Ask the sender to send a plain PDF instead.',
+    };
+  }
+  if (!sniffed) {
+    return { keep: false, refusal: 'type_not_kept', refusalMessage: REFUSAL_MESSAGES.type_not_kept, mimeType: declared };
+  }
+  return { keep: true, mimeType: sniffed };
+}
+
 /**
  * Keeps one attachment of an incoming mail — or records exactly why it was refused. Bytes come only
- * from the Resend client (never from a URL an email supplied), and the file's type is read from its
- * first bytes, not its name or declared type. A kept file goes through the same storage check and
- * `document.save` command a person uploading by hand would use, and then waits in Documents for a
- * person. Small inline pictures (signature logos) stay with the message. A refusal here never fails
- * the message itself: the words are saved and the reason is recorded where a person can fetch again.
+ * from the Resend client (never from a URL an email supplied), and the shared stored-file check in
+ * `assessAttachmentBytes` decides on the real contents. A kept file goes through `document.save` like
+ * a file a person uploads by hand, and then waits in Documents for a person. Small inline pictures
+ * (signature logos) stay with the message. Mail whose sender failed the identity checks (or pretends
+ * to be known) never downloads a byte on its own: the file is recorded by name as `not_fetched`, and
+ * only a person's Fetch runs the same assessment later. A refusal here never fails the message.
  */
 async function keepInboundAttachment(input: {
   client: ResendInboundClient;
@@ -327,57 +380,98 @@ async function keepInboundAttachment(input: {
   emailId: string;
   ref: ResendAttachmentRef;
   index: number;
+  suspicious: boolean;
 }): Promise<EmailAttachmentRecord> {
   const { client, saveDocument, workspaceId, ownerUid, emailId, ref, index } = input;
   const filename = (ref.filename || `attachment-${index + 1}`).slice(0, 200);
-  const declaredMime = attachmentMimeType(ref.contentType, filename);
   const declaredSize = typeof ref.size === 'number' && Number.isFinite(ref.size) ? ref.size : undefined;
-  const base: EmailAttachmentRecord = { id: ref.id || newId('ematt'), filename, mimeType: declaredMime, sizeBytes: declaredSize ?? 0, status: 'refused' };
-  if (index >= MAX_ATTACHMENTS_PER_MESSAGE) {
-    return { ...base, refusal: 'too_many_files', refusalMessage: REFUSAL_MESSAGES.too_many_files };
+  const base: EmailAttachmentRecord = { id: ref.id || newId('ematt'), filename, mimeType: '', sizeBytes: declaredSize ?? 0, status: 'refused' };
+  // Housekeeping on the declared facts alone (how many files, how big, plainly-not-kept types) —
+  // the bytes themselves are decided only by the shared check below.
+  const meta = decideAttachment({ filename, declaredType: ref.contentType, sizeBytes: declaredSize, index });
+  if (!meta.keep) {
+    return { ...base, mimeType: meta.mimeType, refusal: meta.refusal, refusalMessage: REFUSAL_MESSAGES[meta.refusal ?? 'type_not_kept'] };
   }
-  if (declaredSize !== undefined && declaredSize > MAX_ATTACHMENT_BYTES) {
-    return { ...base, refusal: 'too_large', refusalMessage: REFUSAL_MESSAGES.too_large };
+  if (input.suspicious) {
+    return { ...base, mimeType: meta.mimeType, status: 'not_fetched', refusal: 'not_fetched', refusalMessage: REFUSAL_MESSAGES.not_fetched };
   }
   let bytes: Buffer;
   try {
     bytes = await client.fetchAttachmentBytes(emailId, ref);
   } catch (err) {
     if (isProviderGone(err)) {
-      return { ...base, refusal: 'no_longer_available', refusalMessage: REFUSAL_MESSAGES.no_longer_available };
+      return { ...base, mimeType: meta.mimeType, refusal: 'no_longer_available', refusalMessage: REFUSAL_MESSAGES.no_longer_available };
     }
-    return { ...base, refusal: 'download_failed', refusalMessage: REFUSAL_MESSAGES.download_failed };
+    return { ...base, mimeType: meta.mimeType, refusal: 'download_failed', refusalMessage: REFUSAL_MESSAGES.download_failed };
   }
-  const decision = decideAttachmentBytes({ sniffedMimeType: sniffAttachmentMime(bytes), actualBytes: bytes.length, declaredMimeType: declaredMime });
-  if (!decision.keep) {
-    return { ...base, mimeType: decision.mimeType || base.mimeType, sizeBytes: bytes.length, refusal: decision.refusal, refusalMessage: REFUSAL_MESSAGES[decision.refusal ?? 'type_not_kept'] };
+  const assessed = assessAttachmentBytes({ bytes, filename, declaredMimeType: meta.mimeType });
+  if (!assessed.keep) {
+    return { ...base, mimeType: assessed.mimeType, sizeBytes: bytes.length, refusal: assessed.refusal, refusalMessage: assessed.refusalMessage };
   }
   const inline = ref.contentDisposition?.trim().toLowerCase() === 'inline' || Boolean(ref.contentId?.trim());
-  if (inline && decision.mimeType.startsWith('image/') && bytes.length <= MAX_INLINE_ATTACHMENT_BYTES) {
-    return { ...base, mimeType: decision.mimeType, sizeBytes: bytes.length, status: 'with_message', dataUri: `data:${decision.mimeType};base64,${bytes.toString('base64')}` };
+  if (inline && assessed.mimeType.startsWith('image/') && bytes.length <= MAX_INLINE_ATTACHMENT_BYTES) {
+    return { ...base, mimeType: assessed.mimeType, sizeBytes: bytes.length, status: 'with_message', dataUri: `data:${assessed.mimeType};base64,${bytes.toString('base64')}` };
   }
   try {
     if (!ownerUid) throw new Error('The workspace has no owner to file documents under');
-    const fileUrl = `data:${decision.mimeType};base64,${bytes.toString('base64')}`;
-    try {
-      assertStorableFile(fileUrl, decision.mimeType);
-    } catch (err) {
-      if (err instanceof StoredFileRefused) {
-        return { ...base, mimeType: decision.mimeType, sizeBytes: bytes.length, refusal: 'refused_by_storage_check', refusalMessage: REFUSAL_MESSAGES.refused_by_storage_check };
-      }
-      throw err;
-    }
+    const fileUrl = `data:${assessed.mimeType};base64,${bytes.toString('base64')}`;
     const documentId = await saveDocument({
-      workspaceId, ownerUid, name: filename, fileUrl, mimeType: decision.mimeType, sizeBytes: bytes.length,
+      workspaceId, ownerUid, name: filename, fileUrl, mimeType: assessed.mimeType, sizeBytes: bytes.length,
       operationId: `eml_${sha256(`${workspaceId}\u001f${emailId}\u001f${ref.id}`).slice(0, 40)}`,
     });
-    return { ...base, mimeType: decision.mimeType, sizeBytes: bytes.length, status: 'saved', documentId };
+    return { ...base, mimeType: assessed.mimeType, sizeBytes: bytes.length, status: 'saved', documentId };
   } catch (err) {
     if (isStorageFull(err)) {
-      return { ...base, mimeType: decision.mimeType, sizeBytes: bytes.length, refusal: 'storage_full', refusalMessage: REFUSAL_MESSAGES.storage_full };
+      return { ...base, mimeType: assessed.mimeType, sizeBytes: bytes.length, refusal: 'storage_full', refusalMessage: REFUSAL_MESSAGES.storage_full };
     }
-    return { ...base, mimeType: decision.mimeType, sizeBytes: bytes.length, refusal: 'download_failed', refusalMessage: REFUSAL_MESSAGES.download_failed };
+    return { ...base, mimeType: assessed.mimeType, sizeBytes: bytes.length, refusal: 'download_failed', refusalMessage: REFUSAL_MESSAGES.download_failed };
   }
+}
+
+/**
+ * Who this workspace knows as its own, for the impostor check: the business's name, its people's
+ * addresses (and names where a profile carries them), and its suppliers' names, addresses and contact
+ * people. Best-effort by design — a missing list only loses the plain impostor warning, never the mail.
+ */
+async function knownIdentityClaims(
+  db: Firestore,
+  workspaceId: string,
+  workspace: { uid?: unknown; name?: unknown; members?: unknown } | undefined,
+): Promise<KnownIdentityClaims> {
+  const names: string[] = [];
+  const addresses: string[] = [];
+  const addName = (value: unknown) => { if (typeof value === 'string' && value.trim()) names.push(value.trim()); };
+  const addAddress = (value: unknown) => { if (typeof value === 'string' && value.trim()) addresses.push(value.trim().toLowerCase()); };
+  addName(workspace?.name);
+  const memberIds = new Set<string>();
+  if (typeof workspace?.uid === 'string' && workspace.uid) memberIds.add(workspace.uid);
+  if (Array.isArray(workspace?.members)) {
+    for (const member of workspace.members) if (typeof member === 'string' && member) memberIds.add(member);
+  }
+  for (const uid of [...memberIds].slice(0, 100)) {
+    try {
+      const person = (await db.collection('users').doc(uid).get()).data() as Record<string, unknown> | undefined;
+      addAddress(person?.email);
+      addName(person?.displayName);
+      addName(person?.name);
+    } catch { /* best-effort list */ }
+  }
+  try {
+    const vendors = await db.collection('vendors').where('workspaceId', '==', workspaceId).limit(500).get();
+    for (const doc of vendors.docs) {
+      const vendor = doc.data() as Record<string, unknown>;
+      addName(vendor.name);
+      addAddress(vendor.email);
+      if (Array.isArray(vendor.contacts)) {
+        for (const contact of vendor.contacts.slice(0, 20)) {
+          const person = contact as Record<string, unknown>;
+          addAddress(person.email);
+          addName(person.name);
+        }
+      }
+    }
+  } catch { /* best-effort list */ }
+  return { names, addresses };
 }
 
 export async function handleResendInboundEvent(
@@ -406,6 +500,7 @@ export async function handleResendInboundEvent(
   const claim = await claimMessage(db, { id: messageId, workspaceId, resendEmailId: emailId, receivedAt: nowFn().toISOString() }, nowFn());
   if (claim.kind === 'already_processed') return { kind: 'deduplicated', messageId };
   if (claim.kind === 'in_flight') return { kind: 'in_flight', messageId };
+  const leaseToken = claim.leaseToken;
 
   const client = activeResendInboundClient(deps.client);
   const saveDocument = deps.saveDocument ?? saveInboundDocument;
@@ -419,7 +514,7 @@ export async function handleResendInboundEvent(
         messageIdHeader: '', inReplyTo: '', references: [], from: { address: '', name: '' }, to: [], cc: [],
         subject: '', textBody: '', htmlBody: '', receivedAt: nowFn().toISOString(),
         auth: { spf: 'unknown', dkim: 'unknown', dmarc: 'unknown' }, warnings: ['recipient_mismatch'], links: [], attachments: [],
-      }, claim.leaseToken, true).catch(() => undefined);
+      }, leaseToken, true).catch(() => undefined);
       return { kind: 'ignored', reason: 'recipient_mismatch' };
     }
 
@@ -436,7 +531,7 @@ export async function handleResendInboundEvent(
           messageIdHeader: '', inReplyTo: '', references: [], from: { address: '', name: '' }, to: [], cc: [],
           subject: '', textBody: '', htmlBody: '', receivedAt: nowFn().toISOString(),
           auth: { spf: 'unknown', dkim: 'unknown', dmarc: 'unknown' }, warnings: ['flood_limited'], links: [], attachments: [],
-        }, claim.leaseToken, true).catch(() => undefined);
+        }, leaseToken, true).catch(() => undefined);
         return { kind: 'ignored', reason: 'flood_limited' };
       }
     }
@@ -459,19 +554,26 @@ export async function handleResendInboundEvent(
     const auth = hasProviderAuth(fetched.authentication)
       ? authFromResend(fetched.authentication)
       : parseAuthResults(headerOf(headers, 'authentication-results'));
-    const warnings = [...authWarningsOf(auth)];
+    const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as { uid?: string; name?: string; members?: unknown } | undefined;
+    const ownerUid = String(workspace?.uid ?? '');
+    const warnings: string[] = [...authWarningsOf(auth)];
+    // A sender who fails the checks is suspicious on its own; one who also claims to be this business,
+    // one of its people or a known supplier is called out first and plainly, and his files are held.
+    const impostor = claimsKnownIdentity({
+      fromName: from.name, fromAddress: from.address, auth,
+      known: await knownIdentityClaims(db, workspaceId, workspace),
+    });
+    if (impostor) warnings.unshift('sender_impostor');
+    const suspicious = impostor || warnings.includes('sender_auth_failed');
     const senderUnverified = warnings.length > 0;
     const htmlText = htmlBody.replace(/<[^>]+>/g, ' ');
     if (mentionsBankDetails(`${subject}\n${textBody}\n${htmlText}`)) warnings.push('bank_details_mentioned');
     if (existingConversationId && senderUnverified) warnings.push('unverified_joined_conversation');
     const links = extractEmailLinks(htmlBody);
-
-    const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as { uid?: string } | undefined;
-    const ownerUid = String(workspace?.uid ?? '');
     const attachments: EmailAttachmentRecord[] = [];
     const refs = fetched.attachments ?? [];
     for (const [index, ref] of refs.entries()) {
-      attachments.push(await keepInboundAttachment({ client, saveDocument, workspaceId, ownerUid, emailId, ref, index }));
+      attachments.push(await keepInboundAttachment({ client, saveDocument, workspaceId, ownerUid, emailId, ref, index, suspicious }));
     }
 
     const receivedAt = nowFn().toISOString();
@@ -481,12 +583,12 @@ export async function handleResendInboundEvent(
       from, to: addressesOf(fetched.to), cc: addressesOf(fetched.cc),
       subject, textBody, htmlBody, receivedAt, auth, warnings, links, attachments,
     };
-    const finalized = await finalizeMessage(db, message, claim.leaseToken, true);
+    const finalized = await finalizeMessage(db, message, leaseToken, true);
     if (!finalized) return { kind: 'in_flight', messageId };
 
     const snippetSource = textBody.replace(/\s+/g, ' ').trim();
     const baseConversation: EmailConversationRecord = {
-      id: conversationId, workspaceId, subject,
+      id: conversationId, workspaceId, subject, suspicious,
       snippet: snippetSource.slice(0, 160),
       lastFrom: from.address || from.name,
       lastMessageAt: receivedAt,
@@ -501,7 +603,7 @@ export async function handleResendInboundEvent(
       } else if (current.workspaceId !== workspaceId) {
         throw new Error('Conversation belongs to another workspace');
       } else {
-        tx.set(ref, { ...current, snippet: baseConversation.snippet, lastFrom: baseConversation.lastFrom, lastMessageAt: receivedAt });
+        tx.set(ref, { ...current, snippet: baseConversation.snippet, lastFrom: baseConversation.lastFrom, lastMessageAt: receivedAt, suspicious });
       }
     });
     return { kind: 'stored', messageId, conversationId };
@@ -510,7 +612,7 @@ export async function handleResendInboundEvent(
     await db.runTransaction(async tx => {
       const ref = db.collection(MESSAGES).doc(messageId);
       const current = (await tx.get(ref)).data() as EmailMessageRecord | undefined;
-      if (current?.status === 'processing' && current.leaseToken === claim.leaseToken) {
+      if (current?.status === 'processing' && current.leaseToken === leaseToken) {
         tx.set(ref, { ...current, status: 'failed', leaseToken: null, processingStartedAt: null });
       }
     }).catch(() => undefined);
@@ -648,9 +750,12 @@ export async function replyToConversation(
 }
 
 /**
- * A person fetches a refused file again (AI #1, point 2): the email and its words are already saved,
- * so when storage frees up — or a download hiccup passes — the file can still be kept. Only a refusal
- * that can change is retryable; if the provider no longer has the file, the record says so plainly.
+ * A person fetches a file again (AI #1): the email and its words are already saved. Two kinds may be
+ * fetched, both only on a person's press: a file held back because the sender failed the identity
+ * checks (`not_fetched` — nothing was downloaded until now), and a file whose download hiccuped or
+ * whose keeping ran out of storage (`download_failed`, `storage_full`). Either way the bytes go
+ * through the same shared check as a new arrival; a content refusal is final — it comes back refused
+ * with its reason and does not stay fetchable, and no path here offers a "get it anyway" override.
  */
 export async function refetchAttachment(
   db: Firestore,
@@ -665,7 +770,9 @@ export async function refetchAttachment(
   }
   const attachment = row.attachments.find(candidate => candidate.id === attachmentId);
   if (!attachment) throw new EmailInboxError(404, 'That file is not on this email.', 'ATTACHMENT_NOT_FOUND');
-  if (attachment.status !== 'refused' || !['download_failed', 'storage_full'].includes(attachment.refusal ?? '')) {
+  const fetchable = attachment.status === 'not_fetched'
+    || (attachment.status === 'refused' && ['download_failed', 'storage_full'].includes(attachment.refusal ?? ''));
+  if (!fetchable) {
     throw new EmailInboxError(409, 'This file does not need fetching again.', 'NOT_REFETCHABLE');
   }
   const emailId = row.resendEmailId ?? '';
@@ -684,39 +791,27 @@ export async function refetchAttachment(
     bytes = await client.fetchAttachmentBytes(emailId, { id: attachment.id, filename: attachment.filename, contentType: attachment.mimeType });
   } catch (err) {
     if (isProviderGone(err)) {
-      return persist({ ...attachment, refusal: 'no_longer_available', refusalMessage: REFUSAL_MESSAGES.no_longer_available });
+      return persist({ ...attachment, status: 'refused', refusal: 'no_longer_available', refusalMessage: REFUSAL_MESSAGES.no_longer_available });
     }
     throw new EmailInboxError(502, 'The file could not be fetched from the mail provider just now; try again later.', 'REFETCH_FAILED');
   }
-  const decision = decideAttachmentBytes({ sniffedMimeType: sniffAttachmentMime(bytes), actualBytes: bytes.length, declaredMimeType: attachment.mimeType });
-  if (!decision.keep) {
-    return persist({ ...attachment, mimeType: decision.mimeType || attachment.mimeType, sizeBytes: bytes.length, refusal: decision.refusal, refusalMessage: REFUSAL_MESSAGES[decision.refusal ?? 'type_not_kept'] });
+  const assessed = assessAttachmentBytes({ bytes, filename: attachment.filename, declaredMimeType: attachment.mimeType });
+  if (!assessed.keep) {
+    return persist({ ...attachment, status: 'refused', mimeType: assessed.mimeType, sizeBytes: bytes.length, refusal: assessed.refusal, refusalMessage: assessed.refusalMessage });
   }
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as { uid?: string } | undefined;
   const ownerUid = String(workspace?.uid ?? '');
   try {
     if (!ownerUid) throw new Error('The workspace has no owner to file documents under');
-    const fileUrl = `data:${decision.mimeType};base64,${bytes.toString('base64')}`;
-    try {
-      assertStorableFile(fileUrl, decision.mimeType);
-    } catch (err) {
-      if (err instanceof StoredFileRefused) {
-        return persist({ ...attachment, mimeType: decision.mimeType, sizeBytes: bytes.length, refusal: 'refused_by_storage_check', refusalMessage: REFUSAL_MESSAGES.refused_by_storage_check });
-      }
-      throw err;
-    }
+    const fileUrl = `data:${assessed.mimeType};base64,${bytes.toString('base64')}`;
     const documentId = await saveDocument({
-      workspaceId, ownerUid, name: attachment.filename, fileUrl, mimeType: decision.mimeType, sizeBytes: bytes.length,
+      workspaceId, ownerUid, name: attachment.filename, fileUrl, mimeType: assessed.mimeType, sizeBytes: bytes.length,
       operationId: `eml_${sha256(`${workspaceId}\u001f${emailId}\u001f${attachment.id}`).slice(0, 40)}`,
     });
-    const kept: EmailAttachmentRecord = {
-      id: attachment.id, filename: attachment.filename, mimeType: attachment.mimeType,
-      sizeBytes: attachment.sizeBytes, status: attachment.status,
-    };
-    return persist({ ...kept, mimeType: decision.mimeType, sizeBytes: bytes.length, status: 'saved', documentId });
+    return persist({ ...attachment, status: 'saved', mimeType: assessed.mimeType, sizeBytes: bytes.length, documentId, refusal: undefined, refusalMessage: undefined });
   } catch (err) {
     if (isStorageFull(err)) {
-      return persist({ ...attachment, mimeType: decision.mimeType, sizeBytes: bytes.length, refusal: 'storage_full', refusalMessage: REFUSAL_MESSAGES.storage_full });
+      return persist({ ...attachment, status: 'refused', mimeType: assessed.mimeType, sizeBytes: bytes.length, refusal: 'storage_full', refusalMessage: REFUSAL_MESSAGES.storage_full });
     }
     throw new EmailInboxError(502, 'The file could not be kept just now; try again later.', 'REFETCH_FAILED');
   }

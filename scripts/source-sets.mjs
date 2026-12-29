@@ -13,7 +13,7 @@ export { LEGACY_ROOTS, isGeneratedFile };
 
 export const AREA_NAMES = [
   'accounting', 'sales', 'crm', 'purchases', 'banking', 'stock', 'assets',
-  'payroll', 'work', 'tax', 'reports', 'assistant', 'platform', 'search', 'connect-ai',
+  'payroll', 'work', 'tax', 'reports', 'assistant', 'platform', 'search', 'connect-ai', 'email',
 ];
 
 const OLD_SERVER_ROOT = 'src/server';

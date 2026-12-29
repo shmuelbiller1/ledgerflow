@@ -30,14 +30,19 @@ function unescapeAttribute(value: string): string {
     .replace(/&amp;/g, '&');
 }
 
+/** The address with every space and control letter taken out — how a browser reads it before running it. */
+function compactUrl(value: string): string {
+  return [...value].filter(ch => { const code = ch.charCodeAt(0); return code > 0x20 && code !== 0x7f; }).join('').toLowerCase();
+}
+
 /** A URL a browser would run or a page it would navigate to, versus a picture address that is merely remote. */
 function isActiveUrl(value: string): boolean {
-  const compact = value.replace(/[\u0000-\u0020\u007f]/g, '').toLowerCase();
+  const compact = compactUrl(value);
   return compact.startsWith('javascript:') || compact.startsWith('vbscript:') || compact.startsWith('data:text/html') || compact.startsWith('file:');
 }
 
 function isPictureUrl(value: string): boolean {
-  const compact = value.replace(/[\u0000-\u0020\u007f]/g, '').toLowerCase();
+  const compact = compactUrl(value);
   return compact.startsWith('https:') || compact.startsWith('http:') || compact.startsWith('data:image/');
 }
 

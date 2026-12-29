@@ -79,5 +79,11 @@
   "linksHeading": "Links in this email",
   "copyLink": "Copy",
   "openLink": "Open",
-  "openLinkConfirm": "Open this link in a new tab? It goes to the address shown."
+  "openLinkConfirm": "Open this link in a new tab? It goes to the address shown.",
+  "warnings.sender_impostor": "This says it is from you, but it is not.",
+  "fileRefusal.not_fetched": "Not kept yet: the sender did not pass the identity checks, so this file was never downloaded. Fetch it only if you expect it.",
+  "fetchFile": "Fetch this file",
+  "inboxHeading": "Inbox",
+  "suspiciousHeading": "Suspicious",
+  "suspiciousNote": "Mail whose sender failed the identity checks, or that claims to be from you, your team or a known supplier without passing. Files are not kept until you fetch them yourself."
 }

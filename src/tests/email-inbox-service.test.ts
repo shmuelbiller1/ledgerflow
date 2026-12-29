@@ -7,7 +7,7 @@
  * linked invoice's email log. Role checks (viewer, non-member) live at the routes and are proven over
  * HTTP in the postgres suite. All mail is fake.
  */
-import test, { describe, after } from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { floQualityMemoryDb } from './helpers/floQualityMemoryDb';
 import { setMailTransportForTests, type MailMessage } from '../server/services/mailer';
@@ -21,7 +21,8 @@ import { MAX_ATTACHMENT_BYTES } from '../areas/email/domain/emailThreading';
 process.env.RESEND_INBOUND_DOMAIN = 'inbox.example.test';
 
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<<>>\n%%EOF\n');
-const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
+// A real 1x1 PNG: the shared check reads a picture to its end, so magic bytes alone no longer pass.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
 
 const WS = 'ws-inbox-a';
 const OTHER_WS = 'ws-inbox-b';
@@ -67,7 +68,7 @@ async function harness(): Promise<Harness> {
       return PDF;
     },
   };
-  const saveDocument: SaveInboundDocument = asyncDev => { saved.push(asyncDev); return `doc-${saved.length}`; };
+  const saveDocument: SaveInboundDocument = async dev => { saved.push(dev); return `doc-${saved.length}`; };
   setMailTransportForTests(async message => {
     sent.push(message);
     return { delivered: true, provider: 'test', messageId: 'provider-sent-1' };
@@ -234,17 +235,22 @@ test('links validate inside the workspace; a reply sends once with thread header
   assert.equal(messages.length, 2, 'the outbound reply joins the same conversation');
 });
 
-test('the first bytes decide: a PDF named .html is kept as a PDF, text bytes in a .pdf are refused', async () => {
+test('the shared stored-file check decides on the real contents, whatever the name claims', async () => {
   const h = await harness();
   const lyingClient: ResendInboundClient = {
     async fetchReceived(emailId) { return h.received.get(emailId) as ResendReceivedEmail; },
-    async fetchAttachmentBytes(_emailId, attachment) { return attachment.filename.endsWith('.png') ? PNG : PDF; },
+    async fetchAttachmentBytes(_emailId, attachment) {
+      if (attachment.filename.endsWith('.png')) return PNG;
+      if (attachment.filename.endsWith('.pdf')) return Buffer.from('just some words, not a pdf');
+      return PDF;
+    },
   };
   h.received.set('e1', {
-    id: 'e1', from: 'ap@supplier.example.test', to: [ADDRESS], subject: 'Lying names', text: 'see attached',
-    headers: { 'message-id': '<m1@supplier.example.test>' },
+    id: 'e1', from: 'ap@supplier.example.test', to: [ADDRESS], subject: 'Names lie', text: 'see attached',
+    headers: { 'message-id': '<m1@supplier.example.test>', 'authentication-results': 'mx.test; spf=pass; dkim=pass; dmarc=pass' },
     attachments: [
       { id: 'lying', filename: 'invoice.html', contentType: 'text/html', size: PDF.length },
+      { id: 'words', filename: 'words.pdf', contentType: 'application/pdf', size: 28 },
       { id: 'sig', filename: 'signature.png', contentType: 'image/png', size: PNG.length, contentDisposition: 'inline', contentId: 'sig-1' },
     ],
   });
@@ -253,11 +259,13 @@ test('the first bytes decide: a PDF named .html is kept as a PDF, text bytes in 
   if (outcome.kind !== 'stored') return;
   const { messages } = await getConversation(h.db, WS, outcome.conversationId);
   const byId = new Map(messages[0].attachments.map(row => [row.id, row]));
-  assert.equal(byId.get('lying')?.status, 'saved', 'PDF bytes under an html name are kept by their bytes');
-  assert.equal(byId.get('lying')?.mimeType, 'application/pdf');
+  assert.equal(byId.get('lying')?.status, 'refused', 'PDF bytes under a declared HTML type are still refused: HTML is never kept');
+  assert.equal(byId.get('lying')?.refusal, 'html_or_svg_never_kept');
+  assert.equal(byId.get('words')?.status, 'refused', 'words named .pdf are not a PDF');
+  assert.equal(byId.get('words')?.refusal, 'refused_by_storage_check');
   assert.equal(byId.get('sig')?.status, 'with_message', 'a small inline signature picture stays with the message');
   assert.ok(byId.get('sig')?.dataUri?.startsWith('data:image/png;base64,'), 'signature bytes ride on the message record');
-  assert.equal(h.saved.length, 1, 'the signature picture never became a document');
+  assert.equal(h.saved.length, 0, 'nothing refused became a document');
 });
 
 test("the provider's own authentication verdicts are used, not the message headers", async () => {
@@ -381,4 +389,132 @@ test('address names are unique per domain and validated', async () => {
   const replaced = await setEmailAddress(h.db, { workspaceId: WS, uid: 'owner-1' });
   assert.match(replaced.localPart, /^bbg-/);
   assert.equal(replaced.enabled, true);
+});
+
+test('disguised files are refused by the shared check: zip, program and disk-image bytes named .pdf, a file behind a PDF, a PDF with a script', async () => {
+  const h = await harness();
+  // Synthetic bytes only — folder-shaped fakes that carry each disguise's signature, never real malware.
+  const SCRIPT_PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >>\nendobj\ntrailer\n<<>>\n%%EOF\n');
+  const bytesById: Record<string, Buffer> = {
+    zip: Buffer.from('PK\x03\x04fake zip payload'),
+    program: Buffer.concat([Buffer.from('MZ'), Buffer.alloc(200)]),
+    disk: Buffer.concat([Buffer.from('vhdxfile'), Buffer.alloc(200)]),
+    polyglot: Buffer.concat([PDF, Buffer.from('PK\x03\x04appended payload')]),
+    script: SCRIPT_PDF,
+  };
+  const disguisedClient: ResendInboundClient = {
+    async fetchReceived(emailId) { return h.received.get(emailId) as ResendReceivedEmail; },
+    async fetchAttachmentBytes(_emailId, attachment) { return bytesById[attachment.id] ?? PDF; },
+  };
+  h.received.set('e1', {
+    id: 'e1', from: 'ap@supplier.example.test', to: [ADDRESS], subject: 'Attached bills', text: 'five bills attached',
+    headers: { 'message-id': '<m1@supplier.example.test>', 'authentication-results': 'mx.test; spf=pass; dkim=pass; dmarc=pass' },
+    attachments: Object.keys(bytesById).map(id => ({ id, filename: `${id}.pdf`, contentType: 'application/pdf', size: 120 })),
+  });
+  const outcome = await handleResendInboundEvent(h.db, notice('e1'), { client: disguisedClient, saveDocument: h.saveDocument });
+  assert.equal(outcome.kind, 'stored');
+  if (outcome.kind !== 'stored') return;
+  const { messages } = await getConversation(h.db, WS, outcome.conversationId);
+  assert.equal(messages[0].attachments.length, 5);
+  for (const attachment of messages[0].attachments) {
+    assert.equal(attachment.status, 'refused', `${attachment.filename} must be refused`);
+    assert.equal(attachment.refusal, 'refused_by_storage_check', `${attachment.filename}: ${attachment.refusal}`);
+    assert.ok(attachment.refusalMessage && attachment.refusalMessage.length > 10, `${attachment.filename} carries its reason`);
+    assert.equal(attachment.documentId, undefined, `${attachment.filename} never became a document`);
+  }
+  assert.equal(h.saved.length, 0);
+  // A refused file shows its name and reason and can never be fetched anyway.
+  await assert.rejects(
+    refetchAttachment(h.db, WS, messages[0].id, 'zip', { client: disguisedClient, saveDocument: h.saveDocument }),
+    (err: unknown) => err instanceof EmailInboxError && err.code === 'NOT_REFETCHABLE',
+  );
+});
+
+test('a sender who fails the identity checks stands in Suspicious: files are held by name until a person fetches one', async () => {
+  const h = await harness();
+  h.received.set('e1', {
+    id: 'e1', from: 'Stranger <stranger@elsewhere.example.test>', to: [ADDRESS], subject: 'Bill?', text: 'attached',
+    authentication: { spf: 'fail', dkim: 'fail', dmarc: 'fail' },
+    headers: { 'message-id': '<m1@elsewhere.example.test>' },
+    attachments: [{ id: 'bill', filename: 'bill.pdf', contentType: 'application/pdf', size: PDF.length }],
+  });
+  const outcome = await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument });
+  assert.equal(outcome.kind, 'stored');
+  if (outcome.kind !== 'stored') return;
+  const { conversation, messages } = await getConversation(h.db, WS, outcome.conversationId);
+  assert.equal(conversation.suspicious, true, 'the thread stands separately in Suspicious');
+  assert.ok(messages[0].warnings.includes('sender_auth_failed'), JSON.stringify(messages[0].warnings));
+  const [held] = messages[0].attachments;
+  assert.equal(held.filename, 'bill.pdf', 'the file is shown by name');
+  assert.equal(held.status, 'not_fetched', 'nothing was downloaded or kept on its own');
+  assert.equal(held.refusal, 'not_fetched');
+  assert.match(held.refusalMessage ?? '', /did not pass/);
+  assert.deepEqual(h.downloads, [], 'the bytes were never fetched');
+  assert.equal(h.saved.length, 0, 'no document waits in Documents from this mail');
+
+  // A person asks for the file: the same shared check then decides, and a kept file is saved.
+  const fetched = await refetchAttachment(h.db, WS, messages[0].id, 'bill', { client: h.client, saveDocument: h.saveDocument });
+  assert.equal(fetched.status, 'saved');
+  assert.equal(fetched.documentId, 'doc-1');
+  assert.deepEqual(h.downloads, ['bill']);
+  await assert.rejects(
+    refetchAttachment(h.db, WS, messages[0].id, 'bill', { client: h.client, saveDocument: h.saveDocument }),
+    (err: unknown) => err instanceof EmailInboxError && err.code === 'NOT_REFETCHABLE',
+    'a kept file does not need fetching again',
+  );
+});
+
+test('mail pretending to be the business, a team member or a known supplier is named first, plainly', async () => {
+  const h = await harness();
+  await h.db.collection('workspaces').doc(WS).set({ id: WS, uid: 'owner-1', name: 'Northwind Studio', currency: 'USD', roles: {}, members: ['owner-1'] });
+  await h.db.collection('users').doc('owner-1').set({ uid: 'owner-1', email: 'olivia@northwind.example', displayName: 'Olivia Owner' });
+  await h.db.collection('vendors').doc('v1').set({ id: 'v1', workspaceId: WS, name: 'North Paper', email: 'ap@northpaper.example.test' });
+
+  const deliver = async (id: string, from: string, authentication: { spf: string; dkim: string; dmarc: string }) => {
+    h.received.set(id, {
+      id, from, to: [ADDRESS], subject: `Mail ${id}`, text: 'hello',
+      authentication, headers: { 'message-id': `<${id}@x.test>` },
+      attachments: [{ id: 'att', filename: 'bill.pdf', contentType: 'application/pdf', size: PDF.length }],
+    });
+    const outcome = await handleResendInboundEvent(h.db, notice(id), { client: h.client, saveDocument: h.saveDocument });
+    assert.equal(outcome.kind, 'stored', id);
+    if (outcome.kind !== 'stored') throw new Error('not stored');
+    const { messages } = await getConversation(h.db, WS, outcome.conversationId);
+    return messages[0];
+  };
+
+  const asBusiness = await deliver('e1', 'Northwind Studio <ceo@evil.example.test>', { spf: 'fail', dkim: 'neutral', dmarc: 'fail' });
+  assert.equal(asBusiness.warnings[0], 'sender_impostor', JSON.stringify(asBusiness.warnings));
+  assert.equal(asBusiness.attachments[0].status, 'not_fetched', 'an impostor\u2019s files are held like any failing sender\u2019s');
+
+  const asMemberDomain = await deliver('e2', 'Someone Else <other@northwind.example>', { spf: 'neutral', dkim: 'neutral', dmarc: 'neutral' });
+  assert.equal(asMemberDomain.warnings[0], 'sender_impostor', JSON.stringify(asMemberDomain.warnings));
+
+  const asSupplier = await deliver('e3', 'North Paper <payments@northpaper.example.test>', { spf: 'fail', dkim: 'fail', dmarc: 'fail' });
+  assert.equal(asSupplier.warnings[0], 'sender_impostor', JSON.stringify(asSupplier.warnings));
+
+  const proved = await deliver('e4', 'Northwind Studio <ceo@evil.example.test>', { spf: 'pass', dkim: 'pass', dmarc: 'pass' });
+  assert.ok(!proved.warnings.includes('sender_impostor'), 'a clear pass is never called pretending');
+  assert.equal(proved.attachments[0].status, 'saved', 'a proved sender\u2019s file is kept normally');
+
+  const realAddress = await deliver('e5', 'olivia@northwind.example', { spf: 'fail', dkim: 'fail', dmarc: 'fail' });
+  assert.ok(!realAddress.warnings.includes('sender_impostor'), 'mail really from a known address is a failed check, not pretending');
+  assert.ok(realAddress.warnings.includes('sender_auth_failed'));
+});
+
+test('only this workspace\u2019s one address receives mail: made-up addresses are dropped, never a catch-all', async () => {
+  const h = await harness();
+  h.received.set('e1', { id: 'e1', from: 'a@b.test', to: [ADDRESS], subject: 'For us', text: 'hello', headers: { 'message-id': '<m1@b.test>' } });
+  assert.equal((await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument })).kind, 'stored');
+
+  // No fake mail exists for e2/e3: if the handler tried to fetch them, the fake client would throw.
+  const madeUp = await handleResendInboundEvent(h.db, notice('e2', ['ceo@inbox.example.test']), { client: h.client, saveDocument: h.saveDocument });
+  assert.deepEqual(madeUp, { kind: 'ignored', reason: 'unknown_recipient' });
+  const offDomain = await handleResendInboundEvent(h.db, notice('e3', ['billing42@elsewhere.example.test']), { client: h.client, saveDocument: h.saveDocument });
+  assert.deepEqual(offDomain, { kind: 'ignored', reason: 'unknown_recipient' });
+  const tagged = await handleResendInboundEvent(h.db, notice('e4', ['billing42+invoice@inbox.example.test']), { client: h.client, saveDocument: h.saveDocument });
+  assert.deepEqual(tagged, { kind: 'ignored', reason: 'unknown_recipient' }, 'only the one exact address receives');
+
+  assert.equal((await listConversations(h.db, WS)).length, 1, 'nothing landed in a catch-all or the other workspace');
+  assert.equal((await listConversations(h.db, OTHER_WS)).length, 0);
 });
