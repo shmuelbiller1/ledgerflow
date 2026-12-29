@@ -13,6 +13,7 @@ import { profitByLabel } from '../../../server/reports/byLabel';
 import { isPostable, isTransactionInDateRange, lineAmount, isExpenseAccount, isRevenueAccount } from '../../../lib/txFilters';
 import { isCostOfGoods } from '../../../lib/costOfGoods';
 import { loadLabelCatalog } from '../../../server/reports/labelledReports';
+import { AgentGrantRefused } from '../../../server/auth/agentGrant';
 import { partiesOfEntries } from './customersOfEntries';
 import { payeeOfEntries, type Papers } from '../domain/partyOfEntry';
 import type { BooksToolsContext } from './booksTools';
@@ -90,7 +91,7 @@ function accountFigures(accounts: ChartAccount[], transactions: Transaction[], s
 
 export async function runComparePeriods(db: Firestore, ctx: BooksToolsContext, input: ComparePeriodsInput): Promise<ComparePeriodsAnswer> {
   if (input.startDate > input.endDate || input.previousStartDate > input.previousEndDate) {
-    throw new Error('Give the period and the period it is compared with, with the start on or before the end of each');
+    throw new AgentGrantRefused('Give the period and the period it is compared with, with the start on or before the end of each', 400, 'INVALID_INPUT');
   }
   const home = ctx.currency;
   const accounts = await loadAccounts(db, ctx.workspaceId);
@@ -148,7 +149,7 @@ export async function runComparePeriods(db: Firestore, ctx: BooksToolsContext, i
     const catalog = await loadLabelCatalog(db, ctx.workspaceId, ctx.workspace);
     const dimension = (catalog.dimensions as Array<{ id: string }>).find(d => d.id === input.labelDimension);
     if (!dimension) {
-      throw new Error(`No such label: ${input.labelDimension}. Give a label of these books.`);
+      throw new AgentGrantRefused(`No such label: ${input.labelDimension}. Give a label of these books.`, 400, 'INVALID_INPUT');
     }
     labelDimension = input.labelDimension;
     const nodes = catalog.nodes.filter(node => node.dimensionId === input.labelDimension);
@@ -182,10 +183,6 @@ export async function runComparePeriods(db: Firestore, ctx: BooksToolsContext, i
     byParty: byPartySorted,
     byLabel,
     ...(labelDimension ? { labelDimension } : {}),
-    note: textFor({
-      en: 'The per-account, per-party and per-label reasons add up to the net income delta. The totals are the same reading as the Profit and Loss report.',
-      he: 'הסיבות לפי חשבון, לפי צד ולפי ערך תווית מצטברות להשינוי ברווח הנקי. הסכומים הם קריאה זהה לדוח רווח והפסד.',
-      es: 'Las razones por cuenta, por parte y por valor de etiqueta suman la diferencia en el beneficio neto. Los totales son la misma lectura que el informe de P&L.',
-    }, input.locale ?? 'en'),
+    note: textFor('The per-account, per-party and per-label reasons add up to the net income delta. The totals are the same reading as the Profit and Loss report.', input.locale ?? 'en'),
   };
 }

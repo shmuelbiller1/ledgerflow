@@ -77,6 +77,27 @@ export class MemoryDb {
 
   collection(name: string): MemoryCollection { return new MemoryCollection(this, name); }
 
+  /** The quoted table name a raw query may use. */
+  tableSource(name: string): string { return `"${name}"`; }
+
+  /** Enough of the raw row reader for the focused tests that use it: one table, rows of one workspace. */
+  async readRows<R>(sql: string, params: unknown[]): Promise<R[]> {
+    const match = /\bfrom\s+"?([A-Za-z0-9_]+)"?/i.exec(sql);
+    if (!match) return [];
+    const ws = params[0];
+    let rows = this.entries(match[1]).filter(({ data }) => ws === undefined || data.workspaceId === ws);
+    if (/coalesce\(data->>'status','pending'\)\s*=\s*'pending'/.test(sql)) {
+      rows = rows.filter(({ data }) => String(data.status ?? 'pending') === 'pending');
+    }
+    if (/data->>'amountCents'\s*=\s*\$3/.test(sql) && params[2] !== undefined) {
+      rows = rows.filter(({ data }) => String(data.amountCents) === String(params[2]));
+    }
+    const limit = /\blimit\s+\$(\d+)/i.exec(sql);
+    const max = limit ? Number(params[Number(limit[1]) - 1]) : undefined;
+    if (Number.isFinite(max)) rows = rows.slice(0, max);
+    return rows.map(({ id, data }) => ({ id, data })) as R[];
+  }
+
   /** There are no SQL tables here, so a search that runs over them finds none to look in. */
   async tables(): Promise<Set<string>> { return new Set(); }
 

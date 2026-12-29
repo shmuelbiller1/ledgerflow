@@ -10,7 +10,8 @@ import type { Firestore } from '../../../server/db/firestore';
 import { explainFigure, type Explanation } from '../../../server/reports/explain';
 import { FULL_LABEL_SUPPORT, type ResolvedLabelExpression } from '../../../lib/labelExpression';
 import { LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels } from '../../../server/reports/labelledReports';
-import type { BooksToolsContext, LocalizedText } from './booksTools';
+import { AgentGrantRefused } from '../../../server/auth/agentGrant';
+import type { BooksToolsContext } from './booksTools';
 import { appUrl, loadTransactions, recordLink, textFor } from './booksTools';
 
 /** The answer holds at most this many lines; the rest is asked for with a narrower period. */
@@ -44,7 +45,7 @@ async function attachmentCounts(db: Firestore, workspaceId: string, documentIds:
     );
     for (const row of rows) counts.set(row.id, row.n);
   } catch {
-    // attachments are a courtesy; a missing documents table must not stop the answer
+    // Attachments are optional: a database without a documents table must not stop the answer.
   }
   return counts;
 }
@@ -80,22 +81,10 @@ export interface ExplainFigureAnswer {
   unknownAccountIds: string[];
 }
 
-const NOTES: Record<Explanation['completeness'], LocalizedText> = {
-  activity: {
-    en: 'Movements in the period.',
-    he: 'תנועות בתוך התקופה.',
-    es: 'Movimientos en el período.',
-  },
-  balance: {
-    en: 'Everything to the date, including the accounts’ own opening balances.',
-    he: 'כל מה עד התאריך, כולל היתרות ההתחלתיות של החשבונות.',
-    es: 'Todo hasta la fecha, incluidos los saldos iniciales de las cuentas.',
-  },
-  'labelled-balance': {
-    en: 'Every labelled entry to the date, without the accounts’ own opening balances, which carry no label.',
-    he: 'כל רישום עם תווית עד התאריך, בלי היתרות ההתחלתיות של החשבונות, שאין בהם תווית.',
-    es: 'Todos los asientos con etiquetas hasta la fecha, sin los saldos iniciales de las cuentas, que no llevan etiquetas.',
-  },
+const NOTES: Record<Explanation['completeness'], string> = {
+  activity: 'Movements in the period.',
+  balance: 'Everything to the date, including the accounts’ own opening balances.',
+  'labelled-balance': 'Every labelled entry to the date, without the accounts’ own opening balances, which carry no label.',
 };
 
 /**
@@ -104,15 +93,15 @@ const NOTES: Record<Explanation['completeness'], LocalizedText> = {
  */
 export async function runExplainFigure(db: Firestore, ctx: BooksToolsContext, input: ExplainFigureInput): Promise<ExplainFigureAnswer> {
   if (input.startDate && input.endDate && input.startDate > input.endDate) {
-    throw new LabelFilterRefusal('INVALID_INPUT', 'startDate must be on or before endDate');
+    throw new AgentGrantRefused('startDate must be on or before endDate', 400, 'INVALID_INPUT');
   }
   let labels: ResolvedLabelExpression | null;
   try {
     const expr = labelExpressionFromParams({ labels: input.labels, labelDimension: input.labelDimension, labelValue: input.labelValue });
     labels = await resolveRequestLabels(db, ctx.workspaceId, ctx.workspace, expr, FULL_LABEL_SUPPORT);
   } catch (error) {
-    if (error instanceof LabelFilterRefusal) throw error;
-    throw new LabelFilterRefusal('INVALID_INPUT', error instanceof Error ? error.message : 'Could not read the label filter');
+    if (error instanceof LabelFilterRefusal) throw new AgentGrantRefused(error.message, 400, error.code || 'INVALID_INPUT', error.details);
+    throw new AgentGrantRefused(error instanceof Error ? error.message : 'Could not read the label filter', 400, 'INVALID_INPUT');
   }
   const wanted = new Set(input.accountIds);
   const snap = await db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get();

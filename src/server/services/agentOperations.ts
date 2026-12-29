@@ -13,7 +13,12 @@ import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { findActions } from './actionSearch';
 import { formatTzDate } from '../utils/formatTzDate';
 import { nonempty, id200, unknownDict, trimmedNonempty, trimmedText, integer, z } from '../../lib/validation';
-import { requireBookCurrency } from '../../lib/bookCurrency';
+import { bookCurrencyFrom, requireBookCurrency } from '../../lib/bookCurrency';
+import {
+  bankLineSuggestionsInput, cashForecastInput, checkBooksInput, comparePeriodsInput, explainFigureInput,
+  runBankLineSuggestions, runCashForecast, runCheckBooks, runComparePeriods, runExplainFigure, runTraceDocument,
+  traceDocumentInput,
+} from '../../areas/reports/server';
 import { toGeminiDeclaration, type AssistantToolSpec } from '../../../assistant/gemini';
 import { meetsTwoStep, type RequestUser } from '../auth/requestUser';
 import { AgentGrantRefused, assertAgentGrantUsable } from '../auth/agentGrant';
@@ -320,6 +325,11 @@ const PARTNER_REPORT_PARAMS_BY_REPORT = new Map<string, ReadonlySet<string>>(
 
 /** With `books.read`: records, and the registered reports whose own contract checks every parameter. */
 const PARTNER_BOOK_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records']);
+/** The six explain-the-books tools, readable only by a partner grant with `books.read`. */
+export const PARTNER_EXPLAIN_TOOLS: ReadonlySet<string> = new Set([
+  'explain_figure', 'compare_periods', 'trace_document', 'check_the_books', 'cash_forecast', 'bank_line_suggestions',
+]);
+export type PartnerBookExplainRead = 'explain_figure' | 'compare_periods' | 'trace_document' | 'check_the_books' | 'cash_forecast' | 'bank_line_suggestions';
 const PARTNER_BOOK_REPORT_PATHS: ReadonlySet<string> = new Set(PARTNER_BOOK_REPORTS.map(partnerBookReportPath));
 
 export interface AgentCaller {
@@ -386,7 +396,8 @@ export function liveReadAllowed(name: string, args: Record<string, unknown>): bo
 
 /** The one permission check for a read operation. Returns the refusal, or undefined when allowed. */
 export function readOperationRefusal(caller: AgentCaller, tool: string, args: Record<string, unknown>): CommandRefusal | undefined {
-  if (!(ASSISTANT_READ_TOOL_NAMES as readonly string[]).includes(tool)) {
+  const explain = PARTNER_EXPLAIN_TOOLS.has(tool);
+  if (!explain && !(ASSISTANT_READ_TOOL_NAMES as readonly string[]).includes(tool)) {
     return new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND', { tools: ASSISTANT_READ_TOOL_NAMES });
   }
   const worldScope = configuredAssistantWorldScope(caller.workspace);
@@ -394,6 +405,7 @@ export function readOperationRefusal(caller: AgentCaller, tool: string, args: Re
     return new CommandRefusal('This assistant is limited to one world; this read tool cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
   if (caller.policy === 'partner') {
+    if (caller.readsBooks && explain) return undefined;
     if (caller.readsBooks && PARTNER_BOOK_TOOLS.has(tool)) return undefined; // collections and fields: sandboxTools.ts `partner`
     if (caller.readsBooks && tool === 'run_report' && (args.source ?? 'reports') === 'reports' && PARTNER_BOOK_REPORT_PATHS.has(String(args.report))) return undefined;
     if (tool !== 'run_report') return new CommandRefusal('This read is not available to an external assistant', 403, 'PARTNER_READ_UNAVAILABLE');
@@ -420,6 +432,7 @@ export function readOperationRefusal(caller: AgentCaller, tool: string, args: Re
     }
     return undefined;
   }
+  if (explain) return new CommandRefusal('This read is not available to an assistant', 403, 'ASSISTANT_READ_UNAVAILABLE');
   if (caller.plan && !(ASSISTANT_PLAN_READ_TOOLS[planFor(caller.plan).id] || []).includes(tool)) {
     return new CommandRefusal('This plan does not include this read tool', 403, 'PLAN_OPERATION_NOT_AVAILABLE', { plan: caller.plan });
   }
@@ -546,8 +559,19 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   // is used instead: it is the one that checks the boundary on every line.
   const recordReadPolicy = caller.policy === 'partner' && worldScope ? 'live-assistant' : caller.policy;
   const reader = { uid: user.uid, role: roleInWorkspace(currentWorkspace, user.uid) };
+  const booksToolCtx = () => {
+    const currency = bookCurrencyFrom(currentWorkspace);
+    if (!currency) throw new CommandRefusal('The workspace currency is not set', 409, 'INVALID_INPUT', { reason: 'WORKSPACE_CURRENCY_MISSING' });
+    return { workspaceId, workspace: currentWorkspace, currency };
+  };
   const compute = async (): Promise<{ status: number; body: unknown }> => {
     switch (tool) {
+      case 'explain_figure': return ok(await runExplainFigure(books, booksToolCtx(), parse(explainFigureInput, input)));
+      case 'compare_periods': return ok(await runComparePeriods(books, booksToolCtx(), parse(comparePeriodsInput, input)));
+      case 'trace_document': return ok(await runTraceDocument(books, booksToolCtx(), parse(traceDocumentInput, input)));
+      case 'check_the_books': return ok(await runCheckBooks(books, booksToolCtx(), parse(checkBooksInput, input)));
+      case 'cash_forecast': return ok(await runCashForecast(books, booksToolCtx(), parse(cashForecastInput, input)));
+      case 'bank_line_suggestions': return ok(await runBankLineSuggestions(books, booksToolCtx(), parse(bankLineSuggestionsInput, input)));
       case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope, reader));
       case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope, reader));
       case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope, reader));

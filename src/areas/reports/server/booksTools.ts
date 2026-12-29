@@ -3,15 +3,16 @@
  *
  * Each tool builds on the books’ own calculations so no figure in an answer can differ from the
  * report that owns it. This file only loads the rows the calculations read, builds the links the
- * answers hand back, and holds the one small helper the six answers use for text: a sentence in a
- * three-language triple, so a connected app can show it in the language the person chose. No figure
- * computed here is ever re-derived elsewhere.
+ * answers hand back, and holds the one small helper the six answers use for text: the English
+ * sentence the server knows, translated by the server-answer table in the language asked for. No
+ * figure computed here is ever re-derived elsewhere.
  */
 import type { Firestore } from '../../../server/db/firestore';
 import type { ChartAccount, Transaction } from '../../../types';
 import { recordHash, type RecordType } from '../../../lib/recordLinks';
 import { getTrustedAppUrl } from '../../../server/utils/urlHelper';
 import { addDaysYMD } from '../../../lib/calendarDate';
+import { serverAnswerIn } from '../../../server/services/serverAnswers';
 
 /** Everything the six tools need from the workspace the caller asked about. */
 export interface BooksToolsContext {
@@ -21,18 +22,11 @@ export interface BooksToolsContext {
   currency: string;
 }
 
-/** Text in a connected-app answer: what an app shows the person, in each of the languages the app supports. */
-export interface LocalizedText {
-  en: string;
-  he: string;
-  es: string;
-}
-
 export type ToolLocale = 'en' | 'he' | 'es';
 
-/** The text in the language asked for, or English. */
-export function textFor(text: LocalizedText, locale: ToolLocale = 'en'): string {
-  return text[locale] ?? text.en;
+/** The text in the language asked for, or English. The English sentence has a row in server-answers. */
+export function textFor(english: string, locale: ToolLocale = 'en'): string {
+  return serverAnswerIn(english, locale);
 }
 
 /** The address an answer hands back: a person must be able to open the record from the link alone. */

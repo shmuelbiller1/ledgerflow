@@ -465,3 +465,7 @@ These are built with the default shown. Say so if you want one changed. The full
 
 - [ ] **Topic names and grouping for "Show all tools".** The menu uses nine topics: Every day, Sales, Purchases, Bank, Bookkeeping, Month end, Payroll and loans, Reports, and Settings and help. The same names and groups are used in the menu, the phone's More panel, the page buttons at the top, breadcrumbs and search. **Safe default used now:** keep these nine topics and this grouping as built in #2055. Tell me if you want different names or a tool moved to another topic.
 - [ ] **Sample CRM rows in the "empty" sample book.** The "empty" sample book has no business records, but the three made-up CRM leads and three deals still appear there because sample CRM rows are kept when the sample books change. **Safe default used now:** keep the sample CRM rows in every sample book, including "empty". Tell me if "empty" should show no leads or deals.
+
+## 29 Dec — Explain-the-books tools: findings cap (#1958)
+
+- [ ] **How many findings should `check-the-books` show?** The tool now shows at most 100 findings and says in `findingsNotShown` how many it left out; the summary counts all findings. **Safe default used now:** keep the cap at 100. Tell me if you want a different number or every finding.

@@ -6,6 +6,8 @@
 import { z } from 'zod';
 import { AgentGrantRefused, type AgentGrantContext } from '../../../server/auth/agentGrant';
 import type { Firestore } from '../../../server/db/firestore';
+import { partnerReadBookTool } from '../../../server/services/agentBooks';
+import type { PartnerBookExplainRead } from '../../../server/services/agentOperations';
 import {
   explainFigureInput, runExplainFigure,
   comparePeriodsInput, runComparePeriods,
@@ -67,7 +69,16 @@ export const BOOK_TOOLS: Record<BookToolName, BookToolDefinition> = {
   },
 };
 
-export const BOOK_TOOLS_LIST = BOOK_TOOL_NAMES.map(name => ({ tool: name, mcpName: BOOK_TOOLS[name].mcpName, ...BOOK_TOOLS[name] }));
+export const BOOK_TOOLS_LIST = BOOK_TOOL_NAMES.map(name => ({ tool: name, ...BOOK_TOOLS[name] }));
+
+const BOOK_TOOL_READS: Record<BookToolName, PartnerBookExplainRead> = {
+  'explain-figure': 'explain_figure',
+  'compare-periods': 'compare_periods',
+  'trace-document': 'trace_document',
+  'check-the-books': 'check_the_books',
+  'cash-forecast': 'cash_forecast',
+  'bank-line-suggestions': 'bank_line_suggestions',
+};
 
 /** The books the caller asked about, and the context the tools read. */
 export function booksToolsContext(context: AgentGrantContext): BooksToolsContext {
@@ -82,9 +93,8 @@ export async function runBookTool(db: Firestore, context: AgentGrantContext, too
   if (!entry) throw new AgentGrantRefused('No such tool', 404, 'NOT_FOUND', { tools: [...BOOK_TOOL_NAMES] });
   const parsed = entry.schema.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Invalid input for this tool', 400, 'INVALID_INPUT', parsed.error.issues);
-  const ctx = booksToolsContext(context);
-  const answer = await entry.run(db, ctx, parsed.data as never);
-  return { ...answer, booksCurrency: ctx.currency, amountUnit: 'minor units of the books’ currency' };
+  booksToolsContext(context);
+  return partnerReadBookTool(db, context, BOOK_TOOL_READS[toolName as BookToolName], parsed.data as Record<string, unknown>);
 }
 
 export function bookToolEntry(name: string) {

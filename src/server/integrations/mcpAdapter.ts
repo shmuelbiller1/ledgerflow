@@ -255,7 +255,7 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
     case 'ledgerflow_check_the_books':
     case 'ledgerflow_cash_forecast':
     case 'ledgerflow_bank_line_suggestions': {
-      const tool = BOOK_TOOL_NAMES.find(name => BOOK_TOOLS[name].mcpName === name);
+      const tool = BOOK_TOOL_NAMES.find(candidate => BOOK_TOOLS[candidate].mcpName === name);
       if (!tool) throw new AgentGrantRefused(`Unknown tool: ${name}`, 404, 'NOT_FOUND', { tools: MCP_TOOL_NAMES });
       const result = await runPartnerOperation(db, context, 'books.read', () => runBookTool(db, context, tool, args), { now });
       return { status: 'success', result, correlationId };

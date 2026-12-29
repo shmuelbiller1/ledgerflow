@@ -9,7 +9,8 @@ import type { Firestore } from '../../../server/db/firestore';
 import { cashForecast13Week, owedByDay, recurringDirection, DEFAULT_FORECAST_WEEKS, type ForecastDocument, type ForecastRecurringRule } from '../../../lib/cashForecast13Week';
 import { holdsMoney, openingDebitCents } from '../../../lib/accountUtils';
 import { isPostable, lineAmount, transactionDate } from '../../../lib/txFilters';
-import { LedgerEngine } from '../../../kernel/ledger/LedgerEngine';
+import { formatTzDate } from '../../../server/utils/formatTzDate';
+import { AgentGrantRefused } from '../../../server/auth/agentGrant';
 import type { BooksToolsContext } from './booksTools';
 import { textFor } from './booksTools';
 
@@ -46,29 +47,35 @@ export interface CashForecastToolAnswer {
   note: string;
 }
 
-/** The cash on hand at the day, read exactly as the report reads it: every entry through the day through LedgerEngine. */
+/** The cash on hand at the day, read as the report reads it: opening balances and every posted entry through the day. */
 function booksCashCents(accounts: ChartAccount[], transactions: Transaction[], asOf: string, home: string): number {
-  const through = transactions.filter(tx => transactionDate(tx) <= asOf);
   try {
-    const balances = LedgerEngine.computeDimensionalBalances(accounts, through, undefined, home);
-    return accounts.filter(holdsMoney).reduce((sum, account) => sum + (balances.get(account.id)?.total ?? 0), 0);
-  } catch {
-    // a ledger reading that cannot be trusted (e.g. a foreign-currency rounding account is not set up): read the same
-    // books the old way — opening of each account plus the settled lines through the day
-    const balances = new Map(accounts.map(account => [account.id, openingDebitCents(account)]));
-    for (const tx of through) {
-      if (!isPostable(tx)) continue;
-      for (const line of tx.lines || []) {
-        if (!balances.has(line.accountId)) continue;
-        balances.set(line.accountId, (balances.get(line.accountId) ?? 0) + lineAmount(line, tx, home));
+    const byId = new Map(accounts.map(account => [account.id, account]));
+    let total = 0;
+    for (const account of accounts) if (holdsMoney(account)) total += openingDebitCents(account);
+    for (const tx of transactions) {
+      if (!tx || typeof tx !== 'object' || !isPostable(tx) || transactionDate(tx) > asOf || !Array.isArray(tx.lines)) continue;
+      for (const line of tx.lines) {
+        if (!line || typeof line !== 'object') continue;
+        const account = byId.get(line.accountId);
+        if (!account || !holdsMoney(account)) continue;
+        const amount = lineAmount(line, tx, home);
+        if (!Number.isSafeInteger(amount)) {
+          throw new Error(`Monetary overflow: Converted FX amount ${amount} exceeds safe integer bounds for transaction ${tx.id || 'unknown'}.`);
+        }
+        total += amount;
       }
     }
-    return accounts.filter(holdsMoney).reduce((sum, account) => sum + (balances.get(account.id) ?? 0), 0);
+    return total;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new AgentGrantRefused(`The cash balance cannot be read from the ledger: ${reason}`, 409, 'INVALID_INPUT', { reason: 'LEDGER_BALANCE_UNAVAILABLE', detail: reason });
   }
 }
 
 export async function runCashForecast(db: Firestore, ctx: BooksToolsContext, input: CashForecastInput): Promise<CashForecastToolAnswer> {
-  const asOf = input.asOfDate ?? new Date().toISOString().slice(0, 10);
+  const timeZone = typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : 'UTC';
+  const asOf = input.asOfDate ?? formatTzDate(new Date(), timeZone);
   const home = ctx.currency;
   const accounts = (await db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ id: doc.id, ...doc.data() }) as ChartAccount);
@@ -134,10 +141,6 @@ export async function runCashForecast(db: Firestore, ctx: BooksToolsContext, inp
       netCents: week.netCents,
       closingCents: week.closingCents,
     })),
-    note: textFor({
-      en: 'Every open invoice and bill is expected on its own due date, and every recurring rule on its next occurrences; nothing is posted.',
-      he: 'כל חשבונית וחשבון פתוח מתוכנן למועד פירעונו, וכל חוזר מתוכנן להופעתו הבאה; אף דבר לא נרשם.',
-      es: 'Cada factura y cada factura de proveedor abiertas se esperan el día de su vencimiento, y cada regla recurrente en sus próximas ocurrencias; nada se registra.',
-    }, input.locale ?? 'en'),
+    note: textFor('Every open invoice and bill is expected on its own due date, and every recurring rule on its next occurrences; nothing is posted.', input.locale ?? 'en'),
   };
 }
