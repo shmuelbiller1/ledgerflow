@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 import { setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
-import { usableSetupPlan, type SetupLabel, type SetupPlan } from '../../lib/setupPlan';
+import { setupPlanTry, setupReportByLabel, usableSetupPlan, type SetupLabel, type SetupPlan } from '../../lib/setupPlan';
 import ExpandableSection from '../ui/ExpandableSection';
 
 const TYPES = ['asset', 'liability', 'equity', 'revenue', 'expense'] as const;
@@ -30,6 +30,8 @@ export default function SetupPlanView({ plan: proposed, language, answers, onAns
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
   const count = (key: Parameters<typeof setupText>[0], n: number) => setupTextWith(key, language, { count: n });
   const { plan, left } = usableSetupPlan(proposed);
+  const tryLines = setupPlanTry(plan);
+  const report = setupReportByLabel(plan);
   const accountName = (code: string) => plan.accounts.find(a => a.code === code)?.name ?? code;
   const place = (row: { account: string; labels?: Record<string, string> | null }) => [accountName(row.account), ...Object.entries(row.labels ?? {}).map(([label, value]) => {
     const found = plan.labels.find(l => l.id === label);
@@ -72,7 +74,31 @@ export default function SetupPlanView({ plan: proposed, language, answers, onAns
           );
         })}
       </ExpandableSection>
-      {plan.whatGoesWhere.length > 0 && <ExpandableSection title={t('setup.ai.where')}>{rows(plan.whatGoesWhere.map(g => ({ key: `${g.when} ${g.account}`, from: g.when, to: place(g), note: g.note })))}</ExpandableSection>}
+      {plan.whatGoesWhere.length > 0 && <ExpandableSection title={t('setup.ai.where')}>{rows(plan.whatGoesWhere.slice(0, 3).map(g => ({ key: `${g.when} ${g.account}`, from: g.when, to: place(g), note: g.note })))}</ExpandableSection>}
+
+      <ExpandableSection title={count('setup.ai.try', tryLines.length)}>
+        <dl className="space-y-2 text-sm">
+          {tryLines.map((line) => (
+            <div key={`${line.line}|${line.account?.code ?? ''}|${line.labels.map(l => `${l.label}/${l.value}`).join(',')}`}><dt dir="auto">{line.line}</dt><dd dir="auto" className="ps-4 text-[var(--muted)]">
+              {line.account ? line.account.name : '—'}{line.labels.length ? ` · ${line.labels.map(l => `${l.labelName}: ${l.valueName}`).join(' · ')}` : ''}
+            </dd></div>
+          ))}
+        </dl>
+        {report.byLabel.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm">
+            {report.byLabel.map(row => (
+              <li key={`${row.label}/${row.value}`} dir="auto">{row.labelName}: {row.valueName} — {row.netCents / 100}</li>
+            ))}
+          </ul>
+        )}
+      </ExpandableSection>
+
+      {(plan.stillToSetUp?.length ?? 0) > 0 && (
+        <section className="space-y-1">
+          <h4 className="micro-label">{t('setup.ai.still')}</h4>
+          <ul className="list-disc ps-5 text-sm">{plan.stillToSetUp!.map(item => <li key={item} dir="auto">{item}</li>)}</ul>
+        </section>
+      )}
       {plan.oldAccounts.length > 0 && <ExpandableSection title={count('setup.ai.old', plan.oldAccounts.length)}>{rows(plan.oldAccounts.map(o => ({ key: o.from, from: o.from, to: place(o) })))}</ExpandableSection>}
       {plan.rules.length > 0 && <ExpandableSection title={count('setup.ai.rules', plan.rules.length)}>{rows(plan.rules.map(r => ({ key: `${r.contains} ${r.account}`, from: r.contains, to: place(r) })))}</ExpandableSection>}
       {plan.owners.length > 0 && (
@@ -85,7 +111,7 @@ export default function SetupPlanView({ plan: proposed, language, answers, onAns
       {plan.questions.length > 0 && (
         <section className="space-y-3" aria-labelledby={`${id}-questions`}>
           <h4 id={`${id}-questions`} className="micro-label">{t('setup.ai.questions')}</h4>
-          {plan.questions.map((q, i) => (
+          {plan.questions.slice(0, 5).map((q, i) => (
             <div key={q.ask} className="space-y-1">
               <label htmlFor={`${id}-q${i}`} dir="auto" className="block text-sm">{q.ask}</label>
               {q.assumed && <p dir="auto" className="text-xs text-[var(--muted)]">{setupTextWith('setup.ai.assumed', language, { answer: q.assumed })}</p>}

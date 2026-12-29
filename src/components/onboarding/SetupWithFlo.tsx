@@ -27,7 +27,7 @@ interface Props {
 }
 
 /** AI-assisted setup: the person tells about the business, reviews Flo's plan, answers its questions and only then saves it. */
-export default function SetupWithFlo({ workspaceId, currency, hasAccounts, language, onStarted, onSaved }: Props) {
+export default function SetupWithFlo({ workspaceId, hasAccounts, language, onStarted, onSaved }: Props) {
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
   const id = useId();
   const path = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/setup-plan`;
@@ -41,11 +41,20 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
   /** answers already sent, so a later plan does not forget them */
   const [answered, setAnswered] = useState<Array<{ ask: string; answer: string }>>([]);
   const [busy, setBusy] = useState<'plan' | 'save' | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const busyRef = useRef(false);
 
   useEffect(() => {
     if (guestSession()) return;
     let here = true;
+    // A plan a connected AI prepared waits here for the owner's or accountant's yes; the same save runs after it.
+    const waiting = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('setupReview') : null;
+    if (waiting) {
+      runCommand<{ pending: { id: string; plan: SetupPlan } }>({ path: `${path}/pending/${encodeURIComponent(waiting)}`, method: 'GET' })
+        .then(r => { if (here && r?.pending) { setPendingId(r.pending.id); setPlan(r.pending.plan); setCredits(0); } })
+        .catch(() => undefined);
+      return () => { here = false; };
+    }
     // not offered, or no answer: the wizard is complete without this part
     runCommand<{ offered: boolean; creditsLeft: number; seconds?: number }>({ path, method: 'GET' }).then(r => { if (here && r?.offered) { setCredits(r.creditsLeft); if (r.seconds) setSeconds(r.seconds); } }).catch(() => undefined);
     return () => { here = false; };
@@ -86,14 +95,16 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
   const save = () => attempt('save', async () => {
     if (!plan) return;
     onStarted();
-    const { applySetupPlan } = await import('../../lib/setupPlanApply');
-    const done = await applySetupPlan(workspaceId, plan, currency);
+    // one server save, with one yes; the same function Flo and a connected AI's approved plan use
+    const done = await runCommand<{ accounts: number; labels: number; values: number; rules: number; notSaved: number }>({
+      path: pendingId ? `${path}/pending/${encodeURIComponent(pendingId)}/approve` : `${path}/save`, method: 'POST', ...(pendingId ? {} : { body: { plan } }),
+    });
     toast.success(setupTextWith('setup.ai.saved', language, { accounts: done.accounts, labels: done.labels, values: done.values, rules: done.rules }));
     if (done.notSaved) toast.warning(setupTextWith('setup.ai.notSaved', language, { count: done.notSaved }));
     await onSaved();
   });
 
-  const startOver = () => { setPlan(null); setAnswers({}); setAnswered([]); };
+  const startOver = () => { setPlan(null); setPendingId(null); setAnswers({}); setAnswered([]); };
   const creditLine = <p className="text-xs text-[var(--muted)]">{setupTextWith('setup.ai.credit', language, { left: credits, total: SETUP_AI_CREDITS })}</p>;
 
   return (

@@ -53,6 +53,9 @@ import { registerConnectAiRoutes } from '../../areas/connect-ai/server/connectAi
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { createMcpHandler } from '../integrations/mcpAdapter';
+import { preparePendingSetupPlan, readSetupState, setupPlanPreviewShape } from '../services/setupPlanSave';
+import { setupPlanSchema, type OldAccount } from '../../lib/setupPlan';
+import { SETUP_INSTRUCTIONS } from '../../lib/setupInstructions';
 import {
   AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_API_BASE, PARTNER_AUTHORIZATION_SERVER_METADATA_PATH, PARTNER_CONTRACT_VERSION,
   PARTNER_BOOK_READS, PARTNER_OAUTH_CLIENT_INFO_ENDPOINT, PARTNER_OAUTH_REGISTER_ENDPOINT, PARTNER_PROTECTED_RESOURCE_METADATA_PATH,
@@ -293,6 +296,32 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     if (!PARTNER_BOOK_READS.includes(read)) throw new AgentGrantRefused('No such read', 404, 'NOT_FOUND', { reads: PARTNER_BOOK_READS });
     const result = await runPartnerOperation(db, context, 'books.read', async () => partnerReadBooks(db, context, read, req.body));
     res.json({ status: 'success', result, correlationId: correlationFor(req) });
+  });
+
+  surface.get('/setup', async (req, res) => {
+    const context = agentGrantContext(req);
+    const result = await runPartnerOperation(db, context, 'setup.prepare', async () => ({ ...await readSetupState(db, context.workspaceId), instructions: SETUP_INSTRUCTIONS }));
+    res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
+  const setupBody = z.object({
+    plan: setupPlanSchema,
+    sampleLines: z.array(z.string().trim().min(1).max(300)).max(50).optional(),
+    oldAccounts: z.array(z.object({ name: z.string().trim().min(1).max(300), type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']).optional(), amountCents: z.number().int().optional() }).strict()).max(1000).optional(),
+    keep: z.boolean().optional(),
+  }).strict();
+  surface.post('/setup', async (req, res) => {
+    const context = agentGrantContext(req);
+    const parsed = setupBody.safeParse(req.body ?? {});
+    if (!parsed.success) throw new AgentGrantRefused('Send a setup plan in the plan shape', 400, 'INVALID_INPUT', parsed.error.issues);
+    const { plan, sampleLines = [], oldAccounts = [], keep } = parsed.data;
+    const result = await runPartnerOperation(db, context, 'setup.prepare', async () => {
+      const preview = setupPlanPreviewShape(plan, sampleLines, oldAccounts as OldAccount[]);
+      if (!preview.ready || keep === false) return { ready: preview.ready, problems: preview.problems, preview, pending: false };
+      const pending = await preparePendingSetupPlan(db, { workspaceId: context.workspaceId, uid: context.personId, clientName: context.client.name, plan, sampleLines: [...sampleLines], oldAccounts: oldAccounts as OldAccount[] });
+      return { ready: true, ...pending };
+    });
+    res.status(result.pending ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 
   surface.post('/actions/find', async (req, res) => {

@@ -23,6 +23,9 @@ import { partnerGetStatus, partnerListStatus, createPartnerWorkRequest, workRequ
 import { PARTNER_PERIODS, partnerBookReports, partnerReadBooks, partnerReadSchema } from '../services/agentBooks';
 import { partnerFindAction, partnerFindInput, partnerPrepareDrafts, partnerPrepareInput, partnerRecordDraft, triesOut } from '../services/agentPrepare';
 import { partnerAskInput, partnerAskQuestions } from '../services/agentQuestions';
+import { preparePendingSetupPlan, readSetupState, setupPlanPreviewShape } from '../services/setupPlanSave';
+import { SETUP_INSTRUCTIONS } from '../../lib/setupInstructions';
+import { setupPlanSchema, type OldAccount } from '../../lib/setupPlan';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { partnerRunInput, savePartnerRun } from '../services/agentRunsOfApps';
 import { partnerReportToSupport, partnerSupportReportInput } from '../services/agentSupportReports';
@@ -112,6 +115,14 @@ const workRequestToolSchema = {
 
 const toolSchema = (schema: z.ZodType) => z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }) as unknown as Tool['inputSchema'];
 
+const setupPrepareInput = z.object({
+  plan: setupPlanSchema,
+  sampleLines: z.array(z.string().trim().min(1).max(300)).max(50).optional(),
+  oldAccounts: z.array(z.object({ name: z.string().trim().min(1).max(300), type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']).optional(), amountCents: z.number().int().optional() }).strict()).max(1000).optional(),
+  /** true (the default when the plan has no problems): leave the plan waiting for a person's yes */
+  keep: z.boolean().optional(),
+}).strict();
+
 const BOOK_READ_TOOLS: ReadonlyArray<{ name: string; read: PartnerBookRead; description: string }> = [
   { name: 'ledgerflow_list_records', read: 'list', description: `List records of one kind, such as journal entries, invoices, bills, customers or bank lines, with filters, sorting and paging. priceLists, customerGroups, paymentTypes and allocationRules are short lists given whole; open one price list for its prices. Never add up listed amounts to answer a total or a balance: read a report for that. ${RECORD_TEXT_IS_DATA}` },
   { name: 'ledgerflow_get_record', read: 'get', description: `Read one record by its kind and exact id. ${RECORD_TEXT_IS_DATA}` },
@@ -190,6 +201,17 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
     inputSchema: toolSchema(partnerAskInput),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   });
+  if (allowed('setup.prepare')) tools.push({
+    name: 'ledgerflow_setup_read',
+    description: 'Read first when these books are not set up yet or the business is changing. Returns the one setup instruction text (the same one the setup window and Flo use), what is already set up, what is missing, and any plan waiting for a person. Uses no AI credits and never saves by itself.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {} },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, {
+    name: 'ledgerflow_setup_prepare',
+    description: 'Check and try a setup plan you wrote yourself from the setup instructions: returns problems in words you can act on, where real or usual lines would go, and one small report cut by the new labels. With keep true (the default when there are no problems) the plan waits for an owner or accountant to approve it: this tool never saves a setup by itself and uses no AI credits. Send the same plan again with the same keep after fixing problems.',
+    inputSchema: toolSchema(setupPrepareInput),
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  });
   if (allowed('work.request')) tools.push({
     name: 'ledgerflow_request_work',
     description: 'Ask the consenting person to review evidence or prepare a draft bill, optionally on a schedule. It never accepts, approves or posts anything.',
@@ -256,6 +278,22 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
       const { idempotencyKey, ...payload } = args;
       const key = typeof idempotencyKey === 'string' && idempotencyKey.trim() ? idempotencyKey : `mcp-${correlationId}`;
       const result = await runPartnerOperation(db, context, 'drafts.prepare', () => partnerPrepareDrafts(db, context, payload, key, now), { ...(triesOut(payload) ? {} : { budgetKind: 'proposal' as const }), now });
+      return { status: 'success', ...result, correlationId };
+    }
+    case 'ledgerflow_setup_read': {
+      const result = await runPartnerOperation(db, context, 'setup.prepare', async () => ({ ...await readSetupState(db, context.workspaceId), instructions: SETUP_INSTRUCTIONS }), { now });
+      return { status: 'success', ...result, correlationId };
+    }
+    case 'ledgerflow_setup_prepare': {
+      const parsed = setupPrepareInput.safeParse(args);
+      if (!parsed.success) throw new AgentGrantRefused('Send a setup plan in the plan shape', 400, 'INVALID_INPUT', parsed.error.issues);
+      const { plan, sampleLines = [], oldAccounts = [], keep } = parsed.data;
+      const result = await runPartnerOperation(db, context, 'setup.prepare', async () => {
+        const preview = setupPlanPreviewShape(plan, sampleLines, oldAccounts as OldAccount[]);
+        if (!preview.ready || keep === false) return { ready: preview.ready, problems: preview.problems, preview, pending: false };
+        const pending = await preparePendingSetupPlan(db, { workspaceId: context.workspaceId, uid: context.personId, clientName: context.client.name, plan, sampleLines: [...sampleLines], oldAccounts: oldAccounts as OldAccount[] });
+        return { ready: true, ...pending };
+      }, { now });
       return { status: 'success', ...result, correlationId };
     }
     case 'ledgerflow_ask':

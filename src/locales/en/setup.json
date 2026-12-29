@@ -83,6 +83,8 @@
   "setup.ai.type.revenue": "What you earn",
   "setup.ai.type.expense": "What you spend",
   "setup.ai.where": "What goes where",
+  "setup.ai.try": "Try it ({count})",
+  "setup.ai.still": "Still to set up",
   "setup.ai.old": "Your old accounts ({count})",
   "setup.ai.rules": "Rules for bank lines ({count})",
   "setup.ai.owners": "Owners",

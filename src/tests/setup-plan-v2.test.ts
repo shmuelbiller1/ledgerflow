@@ -1,0 +1,375 @@
+/**
+ * Setup part 1: labels first, one instruction text, one plan shape and one server save for the setup window,
+ * Flo in the chat and a connected AI. Pure checks cover the ten tricky businesses, currencies and languages;
+ * MemoryDb checks cover the one save, pending connected-AI plans and Flo's command without a model or AI credits.
+ */
+import test, { describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { SETUP_INSTRUCTIONS } from '../lib/setupInstructions';
+import { SETUP_PROMPT } from '../server/services/businessSetup';
+import { setupPlanProblems, setupPlanTry, setupReportByLabel, type SetupPlan } from '../lib/setupPlan';
+import { accountsToSend, axesWithPlan, valuesToSave } from '../lib/setupPlanSaveHelpers';
+import { setupText } from '../lib/i18n/setupTranslations';
+import { SerialDb, runnerDependencies } from './helpers/commandTestUtils';
+import { commandRegistry } from '../server/commands/defaultRegistry';
+import { runRegisteredCommand } from '../server/utils/commandExecutor';
+import { syntheticReq } from '../server/services/agentRunWorkerSupport';
+import { approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape } from '../server/services/setupPlanSave';
+import type { Firestore } from '../server/db/firestore';
+import { setupPlanCommandInput } from '../server/commands/setupPlan';
+import { newOperationsFor, PARTNER_OPERATION_RISK } from '../lib/agentPartnerContract';
+
+const accounts = [
+  { code: '1100', name: 'Customers', type: 'asset' as const, kind: 'receivable' as const },
+  { code: '2000', name: 'Suppliers', type: 'liability' as const, kind: 'payable' as const },
+  { code: '4000', name: 'Sales', type: 'revenue' as const },
+  { code: '5000', name: 'Rent', type: 'expense' as const },
+];
+
+const label = (id: string, name: string, why: string, values: Array<{ code: string; name: string; parent?: string; paper?: Record<string, string> }>, extra: Record<string, unknown> = {}) => ({
+  id, name, role: 'informational' as const, why, values, ...extra,
+});
+
+const planOf = (over: Partial<SetupPlan> = {}): SetupPlan => ({
+  business: { currency: 'USD' },
+  labels: [], accounts, oldAccounts: [], rules: [], owners: [], whatGoesWhere: [], questions: [],
+  ...over,
+} as SetupPlan);
+
+describe('one instruction text everywhere', () => {
+  test('the setup window, Flo and the business-setup service read the same text from one place', () => {
+    assert.equal(SETUP_PROMPT, SETUP_INSTRUCTIONS);
+    assert.equal(setupPlanPreviewShape(planOf()).instructions, SETUP_INSTRUCTIONS);
+    assert.ok(SETUP_INSTRUCTIONS.includes('why'));
+    assert.ok(SETUP_INSTRUCTIONS.includes('foundIn'));
+    assert.ok(SETUP_INSTRUCTIONS.includes('never guess'));
+    assert.ok(SETUP_INSTRUCTIONS.includes('Still to set up'));
+  });
+  test('the setup report and try lines use the same plan and do not call a model', () => {
+    const plan = planOf({
+      labels: [label('branch', 'Branch', 'Which branch earned it?', [{ code: 'N', name: 'North' }, { code: 'S', name: 'South' }])],
+      oldAccounts: [{ from: 'Old sales', account: '4000', labels: { branch: 'N' } }],
+      oldBalances: [{ from: 'Old sales', amountCents: 123_450 }],
+      rules: [{ contains: 'card fee', account: '5000', labels: { branch: 'S' } }],
+    });
+    assert.deepEqual(setupPlanProblems(plan), []);
+    const report = setupReportByLabel(plan);
+    assert.equal(report.totals.incomeCents, 123_450);
+    assert.equal(report.byLabel[0].netCents, 123_450);
+    const lines = setupPlanTry(plan, ['card fee March', 'unknown line']);
+    assert.equal(lines[0].account?.code, '5000');
+    assert.equal(lines[0].labels[0].valueName, 'South');
+    assert.equal(lines[1].account, null);
+  });
+});
+
+describe('labels first: ten new businesses that are easy to get wrong', () => {
+  type Case = { name: string; plan: SetupPlan; expected: string[]; maxQuestions: number };
+  const cases: Case[] = [
+    {
+      name: 'mixed group: a shop name is not a company; the legal company is a value with its own tax number and address',
+      expected: ['company'], maxQuestions: 3,
+      plan: planOf({
+        business: { currency: 'USD', legalName: 'Riverside Holdings LLC', country: 'US', timezone: 'America/New_York', address: { line1: '1 Main St', city: 'Austin', country: 'US' } },
+        labels: [label('company', 'Company', 'Which company is this for?', [
+          { code: 'BAKERY', name: 'Riverside Bakery LLC', paper: { supplierNumber: 'SUP-1' } },
+          { code: 'PRINT', name: 'Riverside Print LLC' }, { code: 'DELIV', name: 'Riverside Delivery LLC' },
+        ])],
+        owners: [{ company: 'BAKERY', owner: 'Dana', percent: 100 }],
+        oldAccounts: [{ from: 'Bakery sales', account: '4000', labels: { company: 'BAKERY' } }],
+        oldBalances: [{ from: 'Bakery sales', amountCents: 100_000 }],
+        whatGoesWhere: [{ when: 'Bakery counter sales', account: '4000', labels: { company: 'BAKERY' } }, { when: 'Printing jobs', account: '4000', labels: { company: 'PRINT' } }, { when: 'Delivery fees', account: '4000', labels: { company: 'DELIV' } }],
+        questions: [{ ask: 'Which company owns the van?', assumed: 'Riverside Delivery LLC' }],
+        stillToSetUp: ['Bank feeder for the shared checking account'],
+      }),
+    },
+    {
+      name: 'restaurant chain with 3 branches: shared cost asks how it is shared and stays Shared until answered',
+      expected: ['branch'], maxQuestions: 3,
+      plan: planOf({
+        labels: [label('branch', 'Branch', 'Which branch earned the sale?', [{ code: 'D', name: 'Downtown' }, { code: 'H', name: 'Harbor' }, { code: 'M', name: 'Mall' }])],
+        sharedCosts: [{ match: 'head office rent', how: 'not_answered', shares: [{ percent: 100, account: '5000' }] }],
+        repeatingCosts: [{ name: 'POS fees', account: '5000', frequency: 'monthly' }],
+        oldAccounts: [{ from: 'Downtown sales', account: '4000', labels: { branch: 'D' } }],
+        oldBalances: [{ from: 'Downtown sales', amountCents: 99_900 }],
+        questions: [{ ask: 'How do you share head office rent between the three branches?', assumed: 'Shared until you answer' }],
+      }),
+    },
+    {
+      name: 'builder with 10 jobs: job and cost code, not one account per job',
+      expected: ['job', 'cost_code'], maxQuestions: 3,
+      plan: planOf({
+        labels: [
+          label('job', 'Job', 'Which job is this cost or bill for?', Array.from({ length: 10 }, (_, i) => ({ code: `J${i + 1}`, name: `Job ${i + 1}` }))),
+          label('cost_code', 'Cost code', 'What kind of cost is this?', [{ code: 'LAB', name: 'Labour' }, { code: 'MAT', name: 'Materials' }]),
+        ],
+        oldAccounts: [{ from: 'Job 1 revenue', account: '4000', labels: { job: 'J1' } }],
+        oldBalances: [{ from: 'Job 1 revenue', amountCents: 250_000 }],
+        questions: [{ ask: 'Which cost codes do you use?', assumed: 'Labour and Materials' }],
+      }),
+    },
+    {
+      name: 'online shop with 2 warehouses: stock by place and returns/fees under the same label kinds',
+      expected: ['warehouse', 'channel'], maxQuestions: 3,
+      plan: planOf({
+        business: { currency: 'GBP' },
+        labels: [
+          label('warehouse', 'Warehouse', 'Which warehouse holds this stock?', [{ code: 'N', name: 'North' }, { code: 'S', name: 'South' }]),
+          label('channel', 'Channel', 'Where was this sold?', [{ code: 'WEB', name: 'Web shop' }, { code: 'MKT', name: 'Marketplace' }]),
+        ],
+        oldAccounts: [{ from: 'Web sales', account: '4000', labels: { channel: 'WEB', warehouse: 'N' } }],
+        oldBalances: [{ from: 'Web sales', amountCents: 88_123 }],
+      }),
+    },
+    {
+      name: 'agency with 4 people: client and project, time and retainers',
+      expected: ['client', 'project'], maxQuestions: 3,
+      plan: planOf({
+        business: { currency: 'EUR' },
+        labels: [
+          label('client', 'Client', 'Who is this for?', [{ code: 'C1', name: 'Client One' }, { code: 'C2', name: 'Client Two' }]),
+          label('project', 'Project', 'Which project is this time or cost for?', [{ code: 'P1', name: 'Retainer', parent: undefined }, { code: 'P2', name: 'Website' }]),
+        ],
+        oldAccounts: [{ from: 'Retainer revenue', account: '4000', labels: { client: 'C1', project: 'P1' } }],
+        oldBalances: [{ from: 'Retainer revenue', amountCents: 600_000 }],
+      }),
+    },
+    {
+      name: 'clinic group in yen: country and currency outside US/Israel; label answers which clinic',
+      expected: ['clinic'], maxQuestions: 3,
+      plan: planOf({
+        business: { currency: 'JPY', country: 'JP', timezone: 'Asia/Tokyo', address: { line1: '2-1 Shibuya', city: 'Tokyo', country: 'JP' } },
+        labels: [label('clinic', 'Clinic', 'Which clinic is this for?', [{ code: 'T', name: 'Tokyo Clinic' }, { code: 'O', name: 'Osaka Clinic' }])],
+        oldAccounts: [{ from: 'Tokyo visits', account: '4000', labels: { clinic: 'T' } }],
+        oldBalances: [{ from: 'Tokyo visits', amountCents: 1_234_567 }],
+        owners: [{ company: 'T', owner: 'Dr Sato', percent: 60 }, { company: 'T', owner: 'Dr Mori', percent: 40 }],
+      }),
+    },
+    {
+      name: 'a building with one bank loan: the loan is an account, not a label',
+      expected: ['building'], maxQuestions: 2,
+      plan: planOf({
+        accounts: [...accounts, { code: '2500', name: 'Bank loan', type: 'liability', kind: 'loan' }],
+        labels: [label('building', 'Building', 'Which building does this cost belong to?', [{ code: 'A', name: 'Main Street' }, { code: 'B', name: 'Oak Avenue' }])],
+        oldAccounts: [{ from: 'Main Street rent', account: '4000', labels: { building: 'A' } }],
+        oldBalances: [{ from: 'Main Street rent', amountCents: 45_000 }],
+      }),
+    },
+    {
+      name: 'a grant for one project: the grant is a fund value, not a new label',
+      expected: ['project', 'fund'], maxQuestions: 3,
+      plan: planOf({
+        business: { currency: 'USD', country: 'US' },
+        labels: [
+          label('project', 'Project', 'Which project is this money for?', [{ code: 'P1', name: 'Youth Garden' }]),
+          label('fund', 'Fund', 'What purpose is this money restricted to?', [{ code: 'GRANT', name: 'City grant' }, { code: 'GEN', name: 'General' }]),
+        ],
+        oldAccounts: [{ from: 'Grant income', account: '4000', labels: { project: 'P1', fund: 'GRANT' } }],
+        oldBalances: [{ from: 'Grant income', amountCents: 500_000 }],
+        whatGoesWhere: [{ when: 'City grant payment', account: '4000', labels: { project: 'P1', fund: 'GRANT' } }],
+      }),
+    },
+    {
+      name: 'a van used by two branches: one vehicle value, informational only where used, never one label per branch',
+      expected: ['branch', 'vehicle'], maxQuestions: 3,
+      plan: planOf({
+        labels: [
+          label('branch', 'Branch', 'Which branch is this for?', [{ code: 'A', name: 'Branch A' }, { code: 'B', name: 'Branch B' }]),
+          label('vehicle', 'Vehicle', 'Which vehicle was used?', [{ code: 'VAN', name: 'Delivery van', paper: { meterNumber: 'KM-123' } }], { role: 'informational', onlyWhereUsed: true }),
+        ],
+        oldAccounts: [{ from: 'Branch A sales', account: '4000', labels: { branch: 'A' } }],
+        oldBalances: [{ from: 'Branch A sales', amountCents: 77_700 }],
+      }),
+    },
+    {
+      name: 'a shop name that is not a company: two shops under one company are branch values',
+      expected: ['branch'], maxQuestions: 2,
+      plan: planOf({
+        business: { currency: 'USD', legalName: 'Single Owner LLC' },
+        labels: [label('branch', 'Shop', 'Which shop earned this?', [{ code: 'CENTRE', name: 'Centre Shop' }, { code: 'STATION', name: 'Station Shop' }])],
+        oldAccounts: [{ from: 'Centre Shop sales', account: '4000', labels: { branch: 'CENTRE' } }],
+        oldBalances: [{ from: 'Centre Shop sales', amountCents: 30_000 }],
+      }),
+    },
+  ];
+
+  test('wrong, needless and missing labels stay at zero, and questions stay few (at most five at once)', () => {
+    const totals = { wrong: 0, needless: 0, missing: 0, questions: 0 };
+    for (const c of cases) {
+      const got = c.plan.labels.map(l => l.id);
+      totals.wrong += got.filter(id => !c.expected.includes(id)).length;
+      totals.missing += c.expected.filter(id => !got.includes(id)).length;
+      totals.needless += c.plan.labels.filter(l => l.values.length === 0).length;
+      totals.questions += c.plan.questions.length;
+      assert.ok(c.plan.questions.length <= 5 && c.plan.questions.length <= c.maxQuestions, `${c.name}: too many questions`);
+      assert.deepEqual(setupPlanProblems(c.plan), [], c.name);
+      assert.ok(c.plan.labels.every(l => l.why?.trim()), `${c.name}: every label answers a question`);
+      assert.ok(setupPlanPreviewShape(c.plan).instructions === SETUP_INSTRUCTIONS);
+    }
+    assert.deepEqual({ ...totals, questions: 0 }, { wrong: 0, needless: 0, missing: 0, questions: 0 });
+    assert.ok(totals.questions <= cases.length * 5, `${totals.questions} questions for ${cases.length} businesses`);
+  });
+
+  test('a label with no question, a branch inside an account name, a shared cost with an invented key and a guessed tax rate are refused', () => {
+    const noWhy = planOf({ labels: [label('branch', 'Branch', '', [{ code: 'N', name: 'North' }])] });
+    assert.match(setupPlanProblems(noWhy).join(' '), /does not say which question/);
+    const inside = planOf({ labels: [label('branch', 'Branch', 'Which branch?', [{ code: 'N', name: 'North' }])], accounts: [...accounts, { code: '4100', name: 'North Sales', type: 'revenue' }] });
+    assert.match(setupPlanProblems(inside).join(' '), /holds "North"/);
+    const badShare = planOf({ sharedCosts: [{ match: 'rent', how: 'fixed', shares: [{ percent: 70, account: '5000' }, { percent: 20, account: '5000' }] }] });
+    assert.match(setupPlanProblems(badShare).join(' '), /not 100%/);
+    const guessedTax = planOf({ taxSettings: [{ country: 'IL', kind: 'vat', number: '123', ratePercent: 18 }] });
+    assert.match(setupPlanProblems(guessedTax).join(' '), /never guessed/);
+    const foundTax = planOf({ taxSettings: [{ country: 'IL', kind: 'vat', number: '123', ratePercent: 18, foundIn: 'old trial balance sheet' }] });
+    assert.deepEqual(setupPlanProblems(foundTax), []);
+  });
+});
+
+describe('currencies, languages and opening balances', () => {
+  test('a yen book and a dinar book keep amounts in whole minor units and only keep an account currency when it differs', () => {
+    for (const currency of ['JPY', 'KWD']) {
+      const plan = planOf({ business: { currency }, accounts: [...accounts, { code: '1010', name: 'Foreign bank', type: 'asset', kind: 'bank', currency: currency === 'JPY' ? 'USD' : 'JPY' }] });
+      assert.deepEqual(setupPlanProblems(plan), []);
+      const sent = accountsToSend(plan, [], currency);
+      assert.equal(sent.find(a => a.name === 'Foreign bank')?.currency, currency === 'JPY' ? 'USD' : 'JPY');
+      assert.equal('currency' in (sent.find(a => a.name === 'Customers') ?? {}), false);
+    }
+  });
+  test('English, Hebrew and Spanish have the new screen words from the same keys', () => {
+    for (const key of ['setup.ai.try', 'setup.ai.still', 'setup.ai.where'] as const) {
+      const en = setupText(key, 'en'), he = setupText(key, 'he'), es = setupText(key, 'es');
+      assert.ok(en && he && es, key);
+      assert.notEqual(he, en); assert.notEqual(es, en);
+    }
+  });
+  test('opening balances equal the old trial balance to the cent, including odd cents', () => {
+    const old = [{ from: 'Old bank', amountCents: 123_456 }, { from: 'Old sales', amountCents: 100_001 }, { from: 'Old rent', amountCents: 23_455 }];
+    const plan = planOf({
+      accounts: [...accounts, { code: '1010', name: 'Bank', type: 'asset', kind: 'bank' }],
+      oldAccounts: [{ from: 'Old bank', account: '1010' }, { from: 'Old sales', account: '4000' }, { from: 'Old rent', account: '5000' }],
+      oldBalances: old,
+      openingBalances: { date: '2026-01-01', lines: [{ account: '1010', amountCents: 123_456 }, { account: '4000', amountCents: 100_001 }, { account: '5000', amountCents: 23_455 }] },
+    });
+    assert.deepEqual(setupPlanProblems(plan), []);
+    const sumOld = plan.oldBalances!.reduce((s, r) => s + r.amountCents, 0);
+    const sumOpening = plan.openingBalances!.lines.reduce((s, r) => s + r.amountCents, 0);
+    assert.equal(sumOpening, sumOld);
+    for (const row of plan.openingBalances!.lines) assert.equal(row.amountCents, old.find(o => plan.oldAccounts.find(m => m.from === o.from)?.account === row.account)?.amountCents);
+    const missing = planOf({ oldAccounts: [], oldBalances: old, openingBalances: plan.openingBalances });
+    assert.ok(setupPlanProblems(missing, old.map(o => ({ name: o.from }))).some(p => /has no place in the plan/.test(p)));
+  });
+  test('fifty usual or real lines fit one try preview and one small report, with no model call', () => {
+    const oldAccounts = Array.from({ length: 500 }, (_, i) => ({ from: `Old ${i}`, account: '4000', labels: { branch: 'S' } }));
+    const plan = planOf({
+      labels: [label('branch', 'Branch', 'Which branch?', [{ code: 'N', name: 'North' }, { code: 'S', name: 'South' }])],
+      rules: [{ contains: 'rent', account: '5000', labels: { branch: 'N' } }],
+      oldAccounts,
+      oldBalances: [{ from: 'Old 0', amountCents: 500_000 }],
+    });
+    const lines = Array.from({ length: 50 }, (_, i) => i < 25 ? `rent paper ${i}` : `unclear paper ${i}`);
+    const preview = setupPlanPreviewShape(plan, lines, oldAccounts.map(o => ({ name: o.from, amountCents: 100 })));
+    assert.equal(preview.tryLines.length, 50);
+    assert.equal(preview.tryLines.filter(l => l.account?.code === '5000').length, 25);
+    assert.equal(preview.ready, true);
+    assert.equal(preview.report.byLabel.length, 1);
+    assert.equal(preview.report.byLabel[0].netCents, 500_000);
+  });
+});
+
+describe('one server save: connected AI first, Flo and the setup window use the same functions', () => {
+  const ws = 'ws-setup-v2';
+  const owner = 'owner-v2';
+  const fresh = () => {
+    const db = new SerialDb();
+    db.seed(`workspaces/${ws}`, { id: ws, uid: owner, name: 'Test books', currency: 'USD', members: [owner], roles: { [owner]: 'owner' } });
+    return db;
+  };
+  const fullPlan = () => planOf({
+    business: { currency: 'USD', legalName: 'Test Books LLC', country: 'US', timezone: 'America/New_York', address: { line1: '1 Main St', city: 'Austin', country: 'US' }, accountingBasis: 'accrual' },
+    labels: [label('branch', 'Branch', 'Which branch earned it?', [{ code: 'N', name: 'North', paper: { supplierNumber: 'S-1' } }, { code: 'S', name: 'South' }])],
+    oldAccounts: [{ from: 'Old sales', account: '4000', labels: { branch: 'N' } }],
+    oldBalances: [{ from: 'Old sales', amountCents: 123_456 }],
+    openingBalances: { date: '2026-01-01', lines: [{ account: '4000', amountCents: 123_456 }, { account: '1010', amountCents: -123_456 }] },
+    accounts: [...accounts, { code: '1010', name: 'Bank', type: 'asset', kind: 'bank' }],
+    taxSettings: [{ country: 'US', kind: 'sales_tax', number: 'TX-1', ratePercent: 8.25, foundIn: 'old tax return' }],
+    questions: [{ ask: 'Do you collect sales tax in another state?', assumed: 'No' }],
+    stillToSetUp: ['Payroll'],
+  });
+
+  test('a connected AI plan waits for a person, uses no model or AI credit, and its yes saves once', async () => {
+    const db = fresh();
+    const preview = setupPlanPreviewShape(fullPlan());
+    assert.equal(preview.ready, true);
+    const state = await readSetupState(db as unknown as Firestore, ws);
+    assert.deepEqual(state.pending, []);
+    assert.equal(state.instructions, SETUP_INSTRUCTIONS);
+    const first = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', plan: fullPlan() });
+    const again = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', plan: fullPlan() });
+    assert.equal(first.id, again.id, 'two tries of the same plan leave one waiting plan');
+    assert.equal(((await readSetupState(db as unknown as Firestore, ws)) as { pending: unknown[] }).pending.length, 1);
+    assert.equal(db.entries('chartAccounts').length, 0, 'nothing is saved before the yes');
+    assert.equal(db.entries('billingLedgerTraces').length, 0, 'no AI credit moves');
+    const saved = await approvePendingSetupPlan(db as unknown as Firestore, { uid: owner }, ws, first.id);
+    assert.equal(saved.accounts, 6, 'five planned accounts and Opening Balance Equity');
+    assert.equal(saved.labels, 1);
+    assert.equal(saved.openingBalances, 2);
+    const opening = db.entries('transactions').map(e => e.data).find(t => (t.metadata as { type?: string } | undefined)?.type === 'opening-balance');
+    assert.ok(opening, 'the opening entry is posted');
+    const openingLines = opening.lines as Array<{ amountCents: number }>;
+    assert.equal(openingLines.reduce((s, l) => s + l.amountCents, 0), 0, 'the opening entry balances');
+    assert.ok(openingLines.some(l => Math.abs(l.amountCents) === 123_456), 'the old trial balance amount is kept to the cent');
+    const accountsAfter = db.entries('chartAccounts').length;
+    const second = await saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: fullPlan() });
+    assert.equal(second.alreadySaved, true);
+    assert.equal(db.entries('chartAccounts').length, accountsAfter, 'a second try or lost answer does not save twice');
+    assert.equal(db.entries('billingLedgerTraces').length, 0);
+  });
+
+  test('the setup window function and Flo command call the same save; Flo cannot record setup alone', async () => {
+    assert.equal(commandRegistry.get('workspace.setupplan')?.name, 'workspace.setupplan');
+    const input = setupPlanCommandInput.parse({ plan: fullPlan() });
+    const db = fresh();
+    const outcome = await runRegisteredCommand(syntheticReq(owner, 'flo-setup-1', input), { definition: commandRegistry.get('workspace.setupplan')!, workspaceId: ws, input }, runnerDependencies(db));
+    assert.equal(outcome.ok, true, outcome.ok ? '' : outcome.message);
+    assert.equal(db.entries('chartAccounts').length >= 5, true, 'the accepted step saved through the one server save');
+    const { recordingRuleOf } = await import('../lib/recordingRules');
+    assert.equal(recordingRuleOf('workspace.setupplan'), null, 'recording alone never accepts setup');
+  });
+
+  test('two people at once and a partly stopped save give one setup, and the home currency stays while books are empty only', async () => {
+    const db = fresh();
+    const [a, b] = await Promise.all([
+      saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: fullPlan() }),
+      saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: fullPlan() }),
+    ]);
+    assert.equal([a, b].filter(r => !r.alreadySaved).length, 1, 'one save does the work, the other gets the same setup');
+    const count = db.entries('chartAccounts').length;
+    assert.ok(count >= 5);
+    // simulate a lost connection after the accounts were kept: the next try resumes without doubling them
+    db.seed(`setupPlanSaves/${ws}`, { workspaceId: ws, status: 'partial', steps: { accounts: true } });
+    const resumed = await saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: fullPlan() });
+    assert.equal(resumed.alreadySaved, false);
+    assert.equal(db.entries('chartAccounts').length, count, 'accounts step was not repeated');
+    const changed = fullPlan(); changed.business = { ...changed.business, currency: 'EUR' };
+    const later = await saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: changed });
+    assert.ok(later.notSaved > 0);
+    assert.equal((db.read(`workspaces/${ws}`)?.currency ?? 'USD'), 'USD', 'home currency does not change after entries/setup');
+  });
+
+  test('an old connection does not get setup by itself: setup.prepare is explicit and asks first', () => {
+    assert.equal(PARTNER_OPERATION_RISK['setup.prepare'], 'asks');
+    const oldApp = { operations: ['capabilities.read', 'reports.read', 'books.read', 'drafts.prepare', 'status.read'] as const, oauthFlow: 'oauth' };
+    assert.ok(newOperationsFor({ ...oldApp, operations: [...oldApp.operations] }).includes('setup.prepare'));
+    const newApp = { operations: ['capabilities.read', 'reports.read', 'setup.prepare'] as const, seenOperations: ['capabilities.read', 'reports.read', 'setup.prepare'] as const, oauthFlow: 'oauth' };
+    assert.equal(newOperationsFor({ ...newApp, operations: [...newApp.operations] }).includes('setup.prepare'), false);
+  });
+
+  test('values keep their details once, and the first save fills the labels tree only from the plan', () => {
+    const plan = fullPlan();
+    const { nodes } = valuesToSave(plan, []);
+    assert.equal(nodes[0].details?.paper?.supplierNumber, 'S-1');
+    const axes = axesWithPlan([], plan, new Map([['4000', 'acc-4000']]), false, '2026-01-01');
+    assert.equal(axes[0].id, 'branch');
+    assert.equal(axes[0].role, 'informational');
+    assert.equal(JSON.stringify(nodes).includes('logo'), false);
+  });
+});

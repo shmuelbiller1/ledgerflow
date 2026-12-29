@@ -83,6 +83,8 @@
   "setup.ai.type.revenue": "Lo que ganas",
   "setup.ai.type.expense": "Lo que gastas",
   "setup.ai.where": "Qué va a cada sitio",
+  "setup.ai.try": "Pruébalo ({count})",
+  "setup.ai.still": "Aún por configurar",
   "setup.ai.old": "Tus cuentas antiguas ({count})",
   "setup.ai.rules": "Reglas para movimientos bancarios ({count})",
   "setup.ai.owners": "Dueños",

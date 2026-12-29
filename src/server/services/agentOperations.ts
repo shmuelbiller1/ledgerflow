@@ -55,7 +55,7 @@ const STEP_AREAS: ReadonlySet<string> = new Set([
   'vendorcredit', 'warranty', 'watches',
 ]);
 const EXTRA_STEPS: ReadonlySet<string> = new Set([
-  'query.ask', 'query.close', 'query.reply', 'stages.define', 'stages.move', 'workspace.branding', 'workspace.brandingprofiles', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.openingbalances', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete', 'workspace.standardcosting',
+  'query.ask', 'query.close', 'query.reply', 'stages.define', 'stages.move', 'workspace.branding', 'workspace.brandingprofiles', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.openingbalances', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete', 'workspace.setupplan', 'workspace.standardcosting',
 ]);
 const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
   'period.balancesrebuild', 'period.close', 'period.depreciation', 'period.fxrevaluation', 'period.fxrevaluationundo',

@@ -1,12 +1,13 @@
 /**
- * AI-assisted setup: the plan Flo proposes for new books, and the checks plain code makes on it.
+ * AI-assisted setup: the plan an AI proposes for new books, or for a change as the business grows, and the checks plain
+ * code makes on it. The same schema and checks serve the setup window, Flo in the chat and a connected outside AI.
  *
  * An account says WHAT the money is (rent, sales, a bank). A label says which part of the business it belongs to (the
- * branch, the truck, the fund). The plan holds both, the values of every label, where each account of an old system goes, and
- * rules for bank lines. Nothing here writes: a person reviews the plan and only then is it saved.
+ * branch, the truck, the fund). Each label says which question it answers; no answer, no label.
  *
- * `setupPlanProblems` finds what a model gets wrong without noticing: a value that does not exist, a circle of parents, an old
- * account that was forgotten, a branch hidden inside an account's name. The words go back to the model, never to the screen.
+ * `setupPlanProblems` finds what a model gets wrong without noticing: a value that does not exist, a circle of parents, an
+ * old account that was forgotten, a branch hidden inside an account's name, a label with no question, a guessed tax rate.
+ * The words go back to the model or the connected AI, never to the screen.
  */
 import { z } from './validation';
 
@@ -33,45 +34,151 @@ const words = (max: number) => z.string().trim().min(1).max(max);
 const why = z.string().trim().max(400).nullish();
 /** label id → value code */
 const labelValues = z.record(z.string().max(60), z.string().max(60)).nullish();
+const iso2 = z.string().trim().regex(/^[A-Z]{2}$/, 'Use a two-letter ISO country code such as IL or US');
+const isoDay = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date as YYYY-MM-DD');
+const currencyCode = z.string().trim().regex(/^[A-Z]{3}$/, 'Use a three-letter currency code');
+
+const setupAddress = z.object({
+  line1: z.string().trim().max(200).nullish(),
+  line2: z.string().trim().max(200).nullish(),
+  city: z.string().trim().max(100).nullish(),
+  region: z.string().trim().max(100).nullish(),
+  postalCode: z.string().trim().max(40).nullish(),
+  country: z.string().trim().max(100).nullish(),
+}).nullish();
+
+const setupPaper = z.object({
+  supplierNumber: words(120).nullish(),
+  customerNumber: words(120).nullish(),
+  meterNumber: words(120).nullish(),
+  deliveryAddress: words(300).nullish(),
+  bankAccount: words(120).nullish(),
+  card: words(80).nullish(),
+}).nullish();
+
+const setupOwnerShare = z.object({ name: words(200), percent: z.number().min(0).max(100) });
+const setupTaxId = z.object({ country: iso2, kind: z.enum(['vat', 'company', 'tax', 'other']), value: words(64) });
+
+const setupValue = z.object({
+  code, name: words(200), parent: code.nullish(), aliases: z.array(words(200)).max(20).nullish(),
+  /** currency new documents for this value start in (DimensionNode.defaultCurrency) */
+  currency: currencyCode.nullish(),
+  legalName: words(200).nullish(),
+  address: setupAddress,
+  taxIds: z.array(setupTaxId).max(10).nullish(),
+  personInCharge: words(200).nullish(),
+  startDate: isoDay.nullish(), endDate: isoDay.nullish(),
+  /** the entity this value belongs to, e.g. { label: 'world', value: 'FERN' } */
+  belongsTo: z.object({ label: code, value: code }).nullish(),
+  customer: words(200).nullish(),
+  owners: z.array(setupOwnerShare).max(50).nullish(),
+  paper: setupPaper,
+});
+
+const setupLabel = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'must be a short lower-case id such as branch or cost_code'),
+  name: words(80),
+  role: z.enum(['informational', 'attributed', 'self-balancing']),
+  /** the role asks nothing of an entry in which no line carries this label */
+  onlyWhereUsed: z.boolean().nullish(),
+  /** account codes whose lines should always carry this label */
+  requiredOn: z.array(code).max(200).nullish(),
+  /** the question this label answers: "Which branch earns money?" */
+  why,
+  values: z.array(setupValue).max(400),
+});
+
+const setupAccount = z.object({
+  code: z.string().trim().min(1).max(40), name: words(200),
+  type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']),
+  kind: z.enum(Object.keys(ACCOUNT_KINDS) as [AccountKind, ...AccountKind[]]).nullish(),
+  /** only when it is held in another currency than the books */
+  currency: currencyCode.nullish(),
+});
+
+const setupBusiness = z.object({
+  name: z.string().trim().max(120).nullish(),
+  legalName: z.string().trim().max(200).nullish(),
+  currency: currencyCode.nullish(),
+  country: iso2.nullish(),
+  timezone: z.string().trim().max(80).nullish(),
+  businessType: z.string().trim().max(40).nullish(),
+  businessTypes: z.array(words(40)).max(30).nullish(),
+  accountingBasis: z.enum(['cash', 'accrual']).nullish(),
+  paymentTermDays: z.array(z.number().int().min(1).max(365)).max(100).nullish(),
+  fiscalYearStartMonth: z.number().int().min(1).max(12).nullish(),
+  invoiceSettings: z.object({
+    paymentTermDays: z.array(z.number().int().min(1).max(365)).max(100).nullish(),
+    invoicePrefix: z.string().trim().max(20).nullish(),
+    defaultNotes: z.string().trim().max(500).nullish(),
+  }).nullish(),
+  address: setupAddress,
+  summary: z.string().trim().max(600).nullish(),
+});
+
+const setupSharedCost = z.object({
+  match: words(80),
+  how: z.enum(['equal', 'fixed', 'not_answered']).nullish(),
+  shares: z.array(z.object({
+    percent: z.number().min(0).max(100),
+    account: z.string().trim().max(40).nullish(),
+    labels: labelValues,
+  })).max(50).nullish(),
+});
+
+const setupRepeatingCost = z.object({
+  name: words(200),
+  account: z.string().trim().max(40),
+  amountCents: z.number().int().nullish(),
+  frequency: z.enum(['weekly', 'monthly', 'quarterly', 'yearly']).nullish(),
+  labels: labelValues,
+});
+
+const setupTax = z.object({
+  country: iso2,
+  kind: z.enum(['vat', 'sales_tax', 'employer', 'income_tax', 'withholding', 'company', 'tax', 'other']),
+  number: words(64).nullish(),
+  ratePercent: z.number().min(0).max(100).nullish(),
+  /** where the registration or rate was found (a paper, a file, the person's words); never guessed */
+  foundIn: z.string().trim().max(300).nullish(),
+});
+
+const setupRepair = z.object({
+  label: code,
+  action: z.enum(['merge', 'move', 'close']),
+  from: code,
+  into: code.nullish(),
+  parent: code.nullish(),
+  reason: why,
+});
 
 export const setupPlanSchema = z.object({
-  business: z.object({
-    name: z.string().trim().max(120).nullish(),
-    currency: z.string().regex(/^[A-Z]{3}$/).nullish(),
-    fiscalYearStartMonth: z.number().int().min(1).max(12).nullish(),
-    summary: z.string().trim().max(600).nullish(),
-  }),
-  labels: z.array(z.object({
-    id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'must be a short lower-case id such as branch or cost_code'),
-    name: words(80),
-    role: z.enum(['informational', 'attributed', 'self-balancing']),
-    /** the role asks nothing of an entry in which no line carries this label */
-    onlyWhereUsed: z.boolean().nullish(),
-    /** account codes whose lines should always carry this label */
-    requiredOn: z.array(code).max(200).nullish(),
-    why,
-    values: z.array(z.object({
-      code, name: words(200), parent: code.nullish(), aliases: z.array(words(200)).max(20).nullish(),
-    })).max(400),
-  })).max(12),
-  accounts: z.array(z.object({
-    code: z.string().trim().min(1).max(40), name: words(200),
-    type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']),
-    kind: z.enum(Object.keys(ACCOUNT_KINDS) as [AccountKind, ...AccountKind[]]).nullish(),
-    /** only when it is held in another currency than the books */
-    currency: z.string().regex(/^[A-Z]{3}$/).nullish(),
-  })).max(300),
+  business: setupBusiness,
+  labels: z.array(setupLabel).max(12),
+  accounts: z.array(setupAccount).max(300),
   oldAccounts: z.array(z.object({ from: words(300), account: z.string().trim().max(40), labels: labelValues })).max(1000),
+  oldBalances: z.array(z.object({ from: words(300), amountCents: z.number().int() })).max(1000).nullish(),
   rules: z.array(z.object({ contains: words(120), account: z.string().trim().max(40), labels: labelValues })).max(200),
   owners: z.array(z.object({ company: words(200), owner: words(200), percent: z.number().min(0).max(100) })).max(100),
   whatGoesWhere: z.array(z.object({ when: words(300), account: z.string().trim().max(40), labels: labelValues, note: why })).max(40),
+  openingBalances: z.object({
+    date: isoDay,
+    lines: z.array(z.object({ account: z.string().trim().max(40), amountCents: z.number().int() })).max(300),
+  }).nullish(),
+  sharedCosts: z.array(setupSharedCost).max(50).nullish(),
+  repeatingCosts: z.array(setupRepeatingCost).max(100).nullish(),
+  modules: z.array(words(60)).max(50).nullish(),
+  taxSettings: z.array(setupTax).max(50).nullish(),
+  labelRepairs: z.array(setupRepair).max(100).nullish(),
   questions: z.array(z.object({ ask: words(400), assumed: z.string().trim().max(400).nullish() })).max(12),
+  stillToSetUp: z.array(words(300)).max(100).nullish(),
 });
 export type SetupPlan = z.output<typeof setupPlanSchema>;
 export type SetupLabel = SetupPlan['labels'][number];
+export type SetupValue = SetupLabel['values'][number];
 
 /** One account of the system the person comes from: a line of the trial balance or chart they sent. */
-export interface OldAccount { name: string; type?: 'asset' | 'liability' | 'equity' | 'revenue' | 'expense' }
+export interface OldAccount { name: string; type?: 'asset' | 'liability' | 'equity' | 'revenue' | 'expense'; amountCents?: number }
 
 export const plainWords = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const twice = (items: readonly string[]) => [...new Set(items.filter((item, i) => items.indexOf(item) !== i))];
@@ -101,10 +208,22 @@ export function setupPlanProblems(plan: SetupPlan, oldAccounts: readonly OldAcco
   if (labels.has('category')) problems.push('The label id "category" belongs to the system. Choose another id.');
 
   for (const label of plan.labels) {
+    if (!label.why?.trim()) problems.push(`Label "${label.id}" does not say which question it answers ("why"). No answer, no label: remove it, or write the question it answers.`);
     const values = new Set(label.values.map(v => v.code));
     for (const c of twice(label.values.map(v => v.code))) problems.push(`Label "${label.id}" has the value code "${c}" twice.`);
     for (const n of twice(label.values.map(v => plainWords(v.name)))) problems.push(`Label "${label.id}" has two values called "${n}".`);
-    for (const v of label.values) if (v.parent && !values.has(v.parent)) problems.push(`In label "${label.id}" the value "${v.code}" has the parent "${v.parent}", which is not one of its values.`);
+    for (const v of label.values) {
+      if (v.parent && !values.has(v.parent)) problems.push(`In label "${label.id}" the value "${v.code}" has the parent "${v.parent}", which is not one of its values.`);
+      if (v.startDate && v.endDate && v.startDate > v.endDate) problems.push(`In label "${label.id}" the value "${v.code}" ends before it starts.`);
+      if (v.belongsTo) {
+        const target = labels.get(v.belongsTo.label);
+        if (!target) problems.push(`In label "${label.id}" the value "${v.code}" belongs to label "${v.belongsTo.label}", which is not in the plan.`);
+        else if (!target.values.some(x => x.code === v.belongsTo!.value)) problems.push(`In label "${label.id}" the value "${v.code}" belongs to "${v.belongsTo.label}:${v.belongsTo.value}", which is not a value in the plan.`);
+      }
+      const shares = new Map<string, number>();
+      for (const o of v.owners ?? []) shares.set(o.name, (shares.get(o.name) ?? 0) + o.percent);
+      for (const [name, total] of shares) if (total > 100.01) problems.push(`In label "${label.id}" the owners of "${v.code}" called "${name}" add up to ${total}%, more than 100%.`);
+    }
     const loop = circle(label.values);
     if (loop) problems.push(`In label "${label.id}" the value "${loop}" is inside itself through its parents.`);
     for (const c of label.requiredOn ?? []) if (!accounts.has(c)) problems.push(`Label "${label.id}" is required on account ${c}, which is not in the plan.`);
@@ -155,6 +274,39 @@ export function setupPlanProblems(plan: SetupPlan, oldAccounts: readonly OldAcco
   }
   const known = new Set(oldAccounts.map(o => plainWords(o.name)));
   if (oldAccounts.length) for (const row of plan.oldAccounts) if (!known.has(plainWords(row.from))) problems.push(`"${row.from}" is not an account in the person's file.`);
+  for (const row of plan.oldBalances ?? []) {
+    if (oldAccounts.length && !known.has(plainWords(row.from))) problems.push(`The old balance "${row.from}" is not an account in the person's file.`);
+    if (!mapped.has(plainWords(row.from)) && plan.oldAccounts.length) problems.push(`The old balance "${row.from}" has no place in "oldAccounts".`);
+  }
+
+  const opening = plan.openingBalances;
+  if (opening) {
+    for (const line of opening.lines) if (!accounts.has(line.account)) problems.push(`An opening balance goes to account ${line.account}, which is not in the plan.`);
+    for (const c of twice(opening.lines.map(l => l.account))) problems.push(`Account ${c} has two opening balances. Put one amount for each account.`);
+  }
+  for (const cost of plan.sharedCosts ?? []) {
+    if (cost.how === 'not_answered' || cost.how == null) continue;
+    let sum = 0;
+    for (const s of cost.shares ?? []) {
+      sum += s.percent;
+      if (s.account) place(`A share of shared cost "${cost.match}"`, s.account, s.labels);
+    }
+    if (Math.abs(sum - 100) > 0.01) problems.push(`The shared cost "${cost.match}" splits into ${sum}%, not 100%. Ask how the business shares it; never invent a key.`);
+  }
+  for (const cost of plan.repeatingCosts ?? []) place(`The repeating cost "${cost.name}"`, cost.account, cost.labels);
+  for (const tax of plan.taxSettings ?? []) {
+    if (tax.ratePercent != null && !tax.foundIn?.trim()) problems.push(`The tax rate of ${tax.country} ${tax.kind} has no "foundIn": a tax rate is never guessed. Leave it out or say where it was found.`);
+    if (tax.ratePercent == null && !tax.number && !tax.foundIn) problems.push(`The tax setting of ${tax.country} ${tax.kind} has no number or rate.`);
+  }
+  const sourceLabels = new Map(plan.labels.map(l => [l.id, new Set(l.values.map(v => v.code))]));
+  for (const r of plan.labelRepairs ?? []) {
+    const values = sourceLabels.get(r.label);
+    if (!values) { problems.push(`A label repair names label "${r.label}", which is not in the plan.`); continue; }
+    if (!values.has(r.from)) problems.push(`The repair of label "${r.label}" starts from "${r.from}", which is not a value in the plan.`);
+    if (r.action === 'merge' && (!r.into || !values.has(r.into))) problems.push(`The repair of label "${r.label}" merges "${r.from}" into "${r.into ?? '(none)'}", which is not a value in the plan.`);
+    if (r.action === 'merge' && r.into === r.from) problems.push(`The repair of label "${r.label}" merges "${r.from}" into itself.`);
+    if (r.action === 'move' && (!r.parent || !values.has(r.parent))) problems.push(`The repair of label "${r.label}" moves "${r.from}" under "${r.parent ?? '(none)'}", which is not a value in the plan.`);
+  }
 
   const share = new Map<string, number>();
   for (const o of plan.owners) share.set(o.company, (share.get(o.company) ?? 0) + o.percent);
@@ -177,7 +329,19 @@ export function usableSetupPlan(plan: SetupPlan): { plan: SetupPlan; left: numbe
   const valueOf = new Map(labels.map(l => [l.id, new Set(l.values.map(v => v.code))]));
   const placed = <T extends { account: string; labels?: Record<string, string> | null }>(rows: readonly T[]) => rows.filter(r => codes.has(r.account) || (left++, false))
     .map(r => ({ ...r, labels: Object.fromEntries(Object.entries(r.labels ?? {}).filter(([id, v]) => valueOf.get(id)?.has(v) || (left++, false))) }));
-  return { plan: { ...plan, accounts, labels, rules: placed(plan.rules), oldAccounts: placed(plan.oldAccounts), whatGoesWhere: placed(plan.whatGoesWhere) }, left };
+  const openingBalances = plan.openingBalances ? {
+    ...plan.openingBalances,
+    lines: plan.openingBalances.lines.filter(l => codes.has(l.account) || (left++, false)),
+  } : plan.openingBalances;
+  return {
+    plan: {
+      ...plan, accounts, labels, rules: placed(plan.rules), oldAccounts: placed(plan.oldAccounts),
+      whatGoesWhere: placed(plan.whatGoesWhere), openingBalances,
+      repeatingCosts: plan.repeatingCosts?.filter(c => codes.has(c.account) || (left++, false)),
+      sharedCosts: plan.sharedCosts?.map(c => ({ ...c, shares: c.shares?.map(s => ({ ...s, account: s.account && codes.has(s.account) ? s.account : null })) })),
+    },
+    left,
+  };
 }
 
 /** Accounts whose code is a word get a number of their type, in every place the plan names them. A code with a digit is someone's own and stays. */
@@ -193,12 +357,81 @@ export function numberedAccounts(plan: SetupPlan): SetupPlan {
   if (!codeOf.size) return plan;
   const now = (c: string) => codeOf.get(c) ?? c;
   const placed = <T extends { account: string }>(rows: readonly T[]) => rows.map(r => ({ ...r, account: now(r.account) }));
-  return { ...plan, accounts: plan.accounts.map(a => ({ ...a, code: now(a.code) })), labels: plan.labels.map(l => ({ ...l, ...(l.requiredOn ? { requiredOn: l.requiredOn.map(now) } : {}) })),
-    rules: placed(plan.rules), oldAccounts: placed(plan.oldAccounts), whatGoesWhere: placed(plan.whatGoesWhere) };
+  return {
+    ...plan, accounts: plan.accounts.map(a => ({ ...a, code: now(a.code) })),
+    labels: plan.labels.map(l => ({ ...l, ...(l.requiredOn ? { requiredOn: l.requiredOn.map(now) } : {}) })),
+    rules: placed(plan.rules), oldAccounts: placed(plan.oldAccounts), whatGoesWhere: placed(plan.whatGoesWhere),
+    openingBalances: plan.openingBalances ? { ...plan.openingBalances, lines: plan.openingBalances.lines.map(l => ({ ...l, account: now(l.account) })) } : plan.openingBalances,
+    repeatingCosts: plan.repeatingCosts?.map(c => ({ ...c, account: now(c.account) })),
+    sharedCosts: plan.sharedCosts?.map(c => ({ ...c, shares: c.shares?.map(s => ({ ...s, account: s.account ? now(s.account) : s.account })) })),
+  };
 }
 
 /** The first rule whose words are in the bank line; a longer text wins, as the more exact one. */
 export function ruleFor(plan: Pick<SetupPlan, 'rules'>, bankLine: string) {
   const line = ` ${plainWords(bankLine)} `;
   return [...plan.rules].sort((a, b) => b.contains.length - a.contains.length).find(r => line.includes(plainWords(r.contains)));
+}
+
+/** Five usual lines shown when the person brought no lines to try. */
+export const USUAL_SETUP_LINES = [
+  'Electricity bill, north branch',
+  'Monthly bank fee',
+  'Customer payment received',
+  'Office rent transfer',
+  'Fuel card settlement',
+];
+
+/** Where a line would go under this plan: first a rule, then an example in the person's words; nothing is saved. */
+export function setupPlanTry(plan: SetupPlan, sampleLines: readonly string[] = []) {
+  const usable = usableSetupPlan(plan).plan;
+  const accountOf = new Map(usable.accounts.map(a => [a.code, a]));
+  const lines = (sampleLines.length ? sampleLines : USUAL_SETUP_LINES).slice(0, 50).map(text => {
+    const rule = ruleFor(usable, text);
+    const example = !rule ? usable.whatGoesWhere.find(g => {
+      const words = plainWords(g.when).split(' ').filter(w => w.length > 2);
+      const line = ` ${plainWords(text)} `;
+      return words.length > 0 && words.some(w => line.includes(` ${w} `));
+    }) : undefined;
+    const hit = rule ?? example;
+    const account = hit ? accountOf.get(hit.account) : undefined;
+    return {
+      line: text,
+      account: account ? { code: account.code, name: account.name, type: account.type } : null,
+      labels: Object.entries(hit?.labels ?? {}).flatMap(([labelId, valueCode]) => {
+        const label = usable.labels.find(l => l.id === labelId);
+        const value = label?.values.find(v => v.code === valueCode);
+        return label && value ? [{ label: label.id, labelName: label.name, value: value.code, valueName: value.name }] : [];
+      }),
+    };
+  });
+  return lines;
+}
+
+/** One small report cut by the plan's labels, from the old trial balance and where each old account goes. Nothing is saved. */
+export function setupReportByLabel(plan: SetupPlan) {
+  const usable = usableSetupPlan(plan).plan;
+  const accountOf = new Map(usable.accounts.map(a => [a.code, a]));
+  const rowOf = new Map(usable.oldAccounts.map(r => [plainWords(r.from), r]));
+  const totals = new Map<string, { label: string; labelName: string; value: string; valueName: string; incomeCents: number; expenseCents: number }>();
+  let incomeCents = 0, expenseCents = 0;
+  for (const balance of usable.oldBalances ?? []) {
+    const row = rowOf.get(plainWords(balance.from));
+    const account = row ? accountOf.get(row.account) : undefined;
+    if (!row || !account || (account.type !== 'revenue' && account.type !== 'expense')) continue;
+    if (account.type === 'revenue') incomeCents += balance.amountCents; else expenseCents += balance.amountCents;
+    for (const [labelId, valueCode] of Object.entries(row.labels ?? {})) {
+      const label = usable.labels.find(l => l.id === labelId);
+      const value = label?.values.find(v => v.code === valueCode);
+      if (!label || !value) continue;
+      const key = `${labelId}/${valueCode}`;
+      const found = totals.get(key) ?? { label: label.id, labelName: label.name, value: value.code, valueName: value.name, incomeCents: 0, expenseCents: 0 };
+      if (account.type === 'revenue') found.incomeCents += balance.amountCents; else found.expenseCents += balance.amountCents;
+      totals.set(key, found);
+    }
+  }
+  return {
+    totals: { incomeCents, expenseCents, netCents: incomeCents - expenseCents },
+    byLabel: [...totals.values()].map(v => ({ ...v, netCents: v.incomeCents - v.expenseCents })).sort((a, b) => a.label.localeCompare(b.label) || a.value.localeCompare(b.value)),
+  };
 }

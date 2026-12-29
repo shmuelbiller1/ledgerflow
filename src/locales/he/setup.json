@@ -83,6 +83,8 @@
   "setup.ai.type.revenue": "הכנסות",
   "setup.ai.type.expense": "הוצאות",
   "setup.ai.where": "מה הולך לאן",
+  "setup.ai.try": "ניסיון ({count})",
+  "setup.ai.still": "עוד להגדרה",
   "setup.ai.old": "החשבונות הישנים שלך ({count})",
   "setup.ai.rules": "כללים לתנועות בנק ({count})",
   "setup.ai.owners": "בעלים",

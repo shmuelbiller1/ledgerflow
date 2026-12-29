@@ -22,6 +22,7 @@ import { partnerRecordingLimit, recordedTodayCents, recordingDay, type PartnerRe
 import { unfinishedRuns } from './agentRunsOfApps';
 import { cutLongNumbers } from './partnerRecordView';
 import { recordsIn } from './sandboxTools';
+import { readSetupState } from './setupPlanSave';
 
 /** Values of one label in the answer; the rest are listed with ledgerflow_list_records. */
 const VALUES_SHOWN = 50;
@@ -127,6 +128,7 @@ export async function partnerOverview(db: Firestore, context: AgentGrantContext,
   // read again: this request itself was just counted
   const live = (await db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id).get()).data() as AgentGrantRecord | undefined;
   const books = context.operations.includes('books.read') ? await booksShape(db, context, now) : undefined;
+  const setup = context.operations.includes('setup.prepare') ? await readSetupState(db, context.workspaceId) : undefined;
   return {
     // first: some assistants read only the beginning of a long answer
     model: partnerModel(context, books),
@@ -134,6 +136,7 @@ export async function partnerOverview(db: Firestore, context: AgentGrantContext,
     left: leftToday(live ?? context.grant, context.workspace, now),
     unfinished: unfinishedRuns(live ?? context.grant),
     ...(books ? { books } : {}),
+    ...(setup ? { setup } : {}),
   };
 }
 

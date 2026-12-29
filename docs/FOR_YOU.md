@@ -12,7 +12,13 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-28 (Flo old-chat keeping, search and Connect your AI questions added).
+Last updated: 2026-12-29 (company setup part 1 questions added).
+
+## 29 Dec — Company setup by an AI (SETUP-FILES-ROUND part 1): what only you can decide
+
+- [ ] **Invoice prefix and default invoice notes.** The setup plan can carry `invoiceSettings.invoicePrefix` and `defaultNotes`, but there is no server command that keeps those fields on the workspace yet, so the save says they were left out. Should setup save them in a new workspace invoice-settings store, or should they stay with the person on the invoice screen? **Safe default used now:** leave prefix and default notes out of the save and name them in "Still to set up"; the logo always stays with the person.
+- [ ] **Tax rates with a source.** A rate the plan carries with `foundIn` (where the person's file or words showed it) is saved as a tax rate after the person's yes; registrations without a number are kept as a note. Should a rate also require a separate tax-confirmation screen before it can be used on documents? **Safe default used now:** the plan review page shows the rate and its `foundIn`, and the owner's or accountant's yes is the confirmation.
+- [ ] **Connected-AI setup review link.** A connected AI prepares a plan and gets a review link (`/?setupReview=<id>`). The workspace still has to be open for the setup window to show that waiting plan. Should the link also open the right workspace after sign-in, or is a link the person opens inside the workspace enough? **Safe default used now:** the link opens the setup window inside the current workspace; no extra sign-in redirect is built.
 
 ## 28 Dec — Flo old chats: turning keeping off
 
