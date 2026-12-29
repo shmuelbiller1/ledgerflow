@@ -39,7 +39,6 @@ const PDF_SCRIPT_MESSAGE = 'This PDF runs a script, starts a program or sends da
 const PDF_TOO_SLOW_MESSAGE = 'This PDF takes too long to check, so it was refused. Export it again as a plain PDF and re-attach it.';
 const PDF_TOO_DEEP_MESSAGE = 'This PDF has too many nested dictionaries to check, so it was refused. Export it again as a plain PDF and re-attach it.'; const PDF_DICTIONARY_DEPTH_LIMIT = 64;
 
-
 /** The warning kept with a locked PDF (`/Encrypt` in the trailer or cross-reference stream). */
 export const PDF_LOCKED_MESSAGE = 'This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.';
 
@@ -126,7 +125,6 @@ function emptyPdfStreamInfo(): PdfStreamInfo {
 
 function parsePdfArrayNames(
   text: string, start: number, end: number, info: PdfStreamInfo, depth: number,
-
 ): { next: number; names: string[]; unsupported: boolean } {
   let i = start + 1;
   const names: string[] = [];
@@ -196,7 +194,6 @@ function isPdfIndirectRefTail(text: string, start: number, end: number): boolean
   const second = readPdfTokenAt(text, secondAt, end);
   return second.next !== secondAt && second.token === 'R';
 }
-
 
 /** Reads keys and values of one PDF dictionary (and nested dictionaries) with decoded names. */
 function parsePdfDictionary(text: string, start: number, end: number, info: PdfStreamInfo, depth = 0): number {
