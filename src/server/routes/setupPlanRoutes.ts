@@ -1,7 +1,7 @@
 import express from 'express';
 import { trimmedNonempty, z } from '../../lib/validation';
 import { markupFor } from '../../lib/aiCredits';
-import { setupPlanSchema, type OldAccount } from '../../lib/setupPlan';
+import { setupOldAccountsSchema, setupPlanSchema, setupSampleLinesSchema, type OldAccount } from '../../lib/setupPlan';
 import { SETUP_INSTRUCTIONS } from '../../areas/setup/domain/setupInstructions';
 import { getDb, type Firestore } from '../db/firestore';
 import { requestUser } from '../auth/requestUser';
@@ -30,21 +30,18 @@ const setupBody = z.object({
   previous: setupPlanSchema.optional(),
 }).strict();
 
-const oldAccountsBody = z.array(z.object({
-  name: trimmedNonempty.max(300), type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']).optional(), amountCents: z.number().int().optional(),
-}).strict()).max(1000).optional();
 const checkBody = z.object({
   plan: setupPlanSchema,
-  sampleLines: z.array(trimmedNonempty.max(300)).max(50).optional(),
-  oldAccounts: oldAccountsBody,
+  sampleLines: setupSampleLinesSchema,
+  oldAccounts: setupOldAccountsSchema,
 }).strict();
 const saveBody = z.object({
   plan: setupPlanSchema,
-  sampleLines: z.array(trimmedNonempty.max(300)).max(50).optional(),
-  oldAccounts: oldAccountsBody,
+  sampleLines: setupSampleLinesSchema,
+  oldAccounts: setupOldAccountsSchema,
   idempotencyKey: trimmedNonempty.max(120).optional(),
 }).strict();
-const pendingBody = z.object({ plan: setupPlanSchema, sampleLines: z.array(trimmedNonempty.max(300)).max(50).optional(), oldAccounts: oldAccountsBody }).strict();
+const pendingBody = z.object({ plan: setupPlanSchema, sampleLines: setupSampleLinesSchema, oldAccounts: setupOldAccountsSchema }).strict();
 
 async function setupPerson(live: Firestore, req: express.Request) {
   const user = requestUser(req), workspaceId = String((req.params as Record<string, string>).workspaceId ?? '');

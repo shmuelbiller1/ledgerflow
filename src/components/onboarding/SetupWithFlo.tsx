@@ -10,7 +10,7 @@ import { setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
 import { runCommand } from '../../lib/runCommand';
 import type { SetupFile } from '../../lib/setupFiles';
-import type { SetupPlan } from '../../lib/setupPlan';
+import type { SetupPlan } from '../../lib/setupPlanApply';
 import FileField from '../ui/FileField';
 import SetupPlanView from './SetupPlanView';
 

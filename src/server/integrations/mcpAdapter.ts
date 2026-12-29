@@ -25,7 +25,7 @@ import { partnerFindAction, partnerFindInput, partnerPrepareDrafts, partnerPrepa
 import { partnerAskInput, partnerAskQuestions } from '../services/agentQuestions';
 import { preparePendingSetupPlan, readSetupState, setupPlanPreviewShape } from '../../areas/setup/server/setupPlanSave';
 import { SETUP_INSTRUCTIONS } from '../../areas/setup/domain/setupInstructions';
-import { setupPlanSchema, type OldAccount } from '../../lib/setupPlan';
+import { setupOldAccountsSchema, setupPlanSchema, setupSampleLinesSchema, type OldAccount } from '../../lib/setupPlan';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { partnerRunInput, savePartnerRun } from '../services/agentRunsOfApps';
 import { partnerReportToSupport, partnerSupportReportInput } from '../services/agentSupportReports';
@@ -117,9 +117,8 @@ const toolSchema = (schema: z.ZodType) => z.toJSONSchema(schema, { io: 'input', 
 
 const setupPrepareInput = z.object({
   plan: setupPlanSchema,
-  sampleLines: z.array(z.string().trim().min(1).max(300)).max(50).optional(),
-  oldAccounts: z.array(z.object({ name: z.string().trim().min(1).max(300), type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']).optional(), amountCents: z.number().int().optional() }).strict()).max(1000).optional(),
-  /** true (the default when the plan has no problems): leave the plan waiting for a person's yes */
+  sampleLines: setupSampleLinesSchema,
+  oldAccounts: setupOldAccountsSchema,
   keep: z.boolean().optional(),
 }).strict();
 

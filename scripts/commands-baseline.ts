@@ -91,7 +91,11 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
     'freezeReviewManifest', 'approveManifestGroup', 'freezeNamedWorkspaceManifests', 'approveNamedWorkspaceManifests',
     'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome',
     'recordConnectAiEvent',
-    'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused', 'materializeStagedRun']);
+    'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused', 'materializeStagedRun',
+    // Setup part 1: the one server save and its pending-plan door. They run every book change through the ordinary
+    // commands under the caller's own role, remember finished steps and write only the private setupPlanSaves row;
+    // the route itself chooses no account, rule or entry. See src/areas/setup/server/setupPlanSave.ts.
+    'saveSetupPlan', 'preparePendingSetupPlan', 'approvePendingSetupPlan']);
   const visit = (child: ts.Node) => {
     if (ts.isCallExpression(child) && commandRunners.has(callName(child) || '')) found = true;
     if (!found) ts.forEachChild(child, visit);
@@ -117,6 +121,10 @@ export interface PostRouteException {
 }
 
 export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
+  {
+    file: 'src/server/routes/setupPlanRoutes.ts', route: '/check',
+    why: 'Checks and tries a setup plan and previews label repairs in memory: problems, where real lines would go and one report cut by the labels. It saves nothing; the one server save runs only after the person says yes on /save or /pending/:pendingId/approve.',
+  },
   {
     file: 'src/server/routes/setupPlanRoutes.ts',
     route: '/',

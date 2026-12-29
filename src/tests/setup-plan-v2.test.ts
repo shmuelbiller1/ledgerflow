@@ -358,7 +358,7 @@ describe('one server save: connected AI first, Flo and the setup window use the 
   test('an old connection does not get setup by itself: setup.prepare is explicit and asks first', () => {
     assert.equal(PARTNER_OPERATION_RISK['setup.prepare'], 'asks');
     const oldApp = { operations: ['capabilities.read', 'reports.read', 'books.read', 'drafts.prepare', 'status.read'] as const, oauthFlow: 'oauth' };
-    assert.ok(newOperationsFor({ ...oldApp, operations: [...oldApp.operations] }).includes('setup.prepare'));
+    assert.ok(!newOperationsFor({ ...oldApp, operations: [...oldApp.operations] }).includes('setup.prepare'), 'old connections do not get setup by themselves');
     const newApp = { operations: ['capabilities.read', 'reports.read', 'setup.prepare'] as const, seenOperations: ['capabilities.read', 'reports.read', 'setup.prepare'] as const, oauthFlow: 'oauth' };
     assert.equal(newOperationsFor({ ...newApp, operations: [...newApp.operations] }).includes('setup.prepare'), false);
   });

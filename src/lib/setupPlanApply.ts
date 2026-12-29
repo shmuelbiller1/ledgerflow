@@ -4,7 +4,6 @@
  *
  * It can be run again after a failure: accounts and values that are already there are found, and a rule keeps its operation id.
  */
-import type { DimensionDefinition, DimensionNode } from '../types';
 import { db } from '../firebase';
 import { useAuthStore } from '../stores/useAuthStore';
 import { runNamedCommand } from './commandByName';
@@ -12,6 +11,7 @@ import { collection, getDocs, limit, query, where } from './db/firestore';
 import { readSavedLabels } from './labelImportApply';
 import { saveDimensionNodes } from './recordWrites';
 import { plainWords, usableSetupPlan, type SetupPlan } from './setupPlan';
+export type { SetupPlan };
 import { fnv64 } from '../lib/stockInvariants';
 import { saveWorkspaceAxes, saveWorkspaceSettings } from './workspaceSettingsSave';
 import { accountsToSend, axesWithPlan, valuesToSave, type AppliedSetup, type SavedAccount } from '../areas/setup/domain/setupPlanSaveHelpers';

@@ -30,64 +30,48 @@ export const ACCOUNT_KINDS = {
 type AccountKind = keyof typeof ACCOUNT_KINDS;
 
 const code = z.string().trim().min(1).max(60).regex(/^[^/]+$/, 'cannot contain a slash');
-const words = (max: number) => z.string().trim().min(1).max(max);
-const why = z.string().trim().max(400).nullish();
-/** label id → value code */
+const words = (max: number, min = 1) => z.string().trim().min(min).max(max);
+const str = (max: number) => z.string().trim().max(max).nullish();
+const arr = <T extends z.ZodType>(item: T, max: number) => z.array(item).max(max).nullish();
+const why = str(400);
+/** label id -> value code */
 const labelValues = z.record(z.string().max(60), z.string().max(60)).nullish();
 const iso2 = z.string().trim().regex(/^[A-Z]{2}$/, 'Use a two-letter ISO country code such as IL or US');
 const isoDay = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date as YYYY-MM-DD');
 const currencyCode = z.string().trim().regex(/^[A-Z]{3}$/, 'Use a three-letter currency code');
+const pct = z.number().min(0).max(100);
+const cents = z.number().int().nullish();
+const days = arr(z.number().int().min(1).max(365), 100);
+const moneyText = words(300);
 
 const setupAddress = z.object({
-  line1: z.string().trim().max(200).nullish(),
-  line2: z.string().trim().max(200).nullish(),
-  city: z.string().trim().max(100).nullish(),
-  region: z.string().trim().max(100).nullish(),
-  postalCode: z.string().trim().max(40).nullish(),
-  country: z.string().trim().max(100).nullish(),
+  line1: str(200), line2: str(200), city: str(100), region: str(100), postalCode: str(40), country: str(100),
 }).nullish();
-
 const setupPaper = z.object({
-  supplierNumber: words(120).nullish(),
-  customerNumber: words(120).nullish(),
-  meterNumber: words(120).nullish(),
-  deliveryAddress: words(300).nullish(),
-  bankAccount: words(120).nullish(),
-  card: words(80).nullish(),
+  supplierNumber: words(120).nullish(), customerNumber: words(120).nullish(), meterNumber: words(120).nullish(),
+  deliveryAddress: words(300).nullish(), bankAccount: words(120).nullish(), card: words(80).nullish(),
 }).nullish();
-
-const setupOwnerShare = z.object({ name: words(200), percent: z.number().min(0).max(100) });
+const setupOwnerShare = z.object({ name: words(200), percent: pct });
 const setupTaxId = z.object({ country: iso2, kind: z.enum(['vat', 'company', 'tax', 'other']), value: words(64) });
-
 const setupValue = z.object({
-  code, name: words(200), parent: code.nullish(), aliases: z.array(words(200)).max(20).nullish(),
+  code, name: words(200), parent: code.nullish(), aliases: arr(words(200), 20),
   /** currency new documents for this value start in (DimensionNode.defaultCurrency) */
-  currency: currencyCode.nullish(),
-  legalName: words(200).nullish(),
-  address: setupAddress,
-  taxIds: z.array(setupTaxId).max(10).nullish(),
-  personInCharge: words(200).nullish(),
-  startDate: isoDay.nullish(), endDate: isoDay.nullish(),
+  currency: currencyCode.nullish(), legalName: words(200).nullish(), address: setupAddress, taxIds: arr(setupTaxId, 10),
+  personInCharge: words(200).nullish(), startDate: isoDay.nullish(), endDate: isoDay.nullish(),
   /** the entity this value belongs to, e.g. { label: 'world', value: 'FERN' } */
-  belongsTo: z.object({ label: code, value: code }).nullish(),
-  customer: words(200).nullish(),
-  owners: z.array(setupOwnerShare).max(50).nullish(),
-  paper: setupPaper,
+  belongsTo: z.object({ label: code, value: code }).nullish(), customer: words(200).nullish(),
+  owners: arr(setupOwnerShare, 50), paper: setupPaper,
 });
-
 const setupLabel = z.object({
   id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'must be a short lower-case id such as branch or cost_code'),
-  name: words(80),
-  role: z.enum(['informational', 'attributed', 'self-balancing']),
+  name: words(80), role: z.enum(['informational', 'attributed', 'self-balancing']),
   /** the role asks nothing of an entry in which no line carries this label */
   onlyWhereUsed: z.boolean().nullish(),
   /** account codes whose lines should always carry this label */
-  requiredOn: z.array(code).max(200).nullish(),
+  requiredOn: arr(code, 200),
   /** the question this label answers: "Which branch earns money?" */
-  why,
-  values: z.array(setupValue).max(400),
+  why, values: z.array(setupValue).max(400),
 });
-
 const setupAccount = z.object({
   code: z.string().trim().min(1).max(40), name: words(200),
   type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']),
@@ -95,83 +79,52 @@ const setupAccount = z.object({
   /** only when it is held in another currency than the books */
   currency: currencyCode.nullish(),
 });
-
 const setupBusiness = z.object({
-  name: z.string().trim().max(120).nullish(),
-  legalName: z.string().trim().max(200).nullish(),
-  currency: currencyCode.nullish(),
-  country: iso2.nullish(),
-  timezone: z.string().trim().max(80).nullish(),
-  businessType: z.string().trim().max(40).nullish(),
-  businessTypes: z.array(words(40)).max(30).nullish(),
-  accountingBasis: z.enum(['cash', 'accrual']).nullish(),
-  paymentTermDays: z.array(z.number().int().min(1).max(365)).max(100).nullish(),
-  fiscalYearStartMonth: z.number().int().min(1).max(12).nullish(),
-  invoiceSettings: z.object({
-    paymentTermDays: z.array(z.number().int().min(1).max(365)).max(100).nullish(),
-    invoicePrefix: z.string().trim().max(20).nullish(),
-    defaultNotes: z.string().trim().max(500).nullish(),
-  }).nullish(),
-  address: setupAddress,
-  summary: z.string().trim().max(600).nullish(),
+  name: str(120), legalName: str(200), currency: currencyCode.nullish(), country: iso2.nullish(), timezone: str(80),
+  businessType: str(40), businessTypes: arr(words(40), 30), accountingBasis: z.enum(['cash', 'accrual']).nullish(),
+  paymentTermDays: days, fiscalYearStartMonth: z.number().int().min(1).max(12).nullish(),
+  invoiceSettings: z.object({ paymentTermDays: days, invoicePrefix: str(20), defaultNotes: str(500) }).nullish(),
+  address: setupAddress, summary: str(600),
 });
-
 const setupSharedCost = z.object({
-  match: words(80),
-  how: z.enum(['equal', 'fixed', 'not_answered']).nullish(),
-  shares: z.array(z.object({
-    percent: z.number().min(0).max(100),
-    account: z.string().trim().max(40).nullish(),
-    labels: labelValues,
-  })).max(50).nullish(),
+  match: words(80), how: z.enum(['equal', 'fixed', 'not_answered']).nullish(),
+  shares: arr(z.object({ percent: pct, account: z.string().trim().max(40).nullish(), labels: labelValues }), 50),
 });
-
 const setupRepeatingCost = z.object({
-  name: words(200),
-  account: z.string().trim().max(40),
-  amountCents: z.number().int().nullish(),
-  frequency: z.enum(['weekly', 'monthly', 'quarterly', 'yearly']).nullish(),
-  labels: labelValues,
+  name: words(200), account: z.string().trim().max(40), amountCents: cents,
+  frequency: z.enum(['weekly', 'monthly', 'quarterly', 'yearly']).nullish(), labels: labelValues,
 });
-
 const setupTax = z.object({
-  country: iso2,
-  kind: z.enum(['vat', 'sales_tax', 'employer', 'income_tax', 'withholding', 'company', 'tax', 'other']),
-  number: words(64).nullish(),
-  ratePercent: z.number().min(0).max(100).nullish(),
+  country: iso2, kind: z.enum(['vat', 'sales_tax', 'employer', 'income_tax', 'withholding', 'company', 'tax', 'other']),
+  number: words(64).nullish(), ratePercent: pct.nullish(),
   /** where the registration or rate was found (a paper, a file, the person's words); never guessed */
-  foundIn: z.string().trim().max(300).nullish(),
+  foundIn: str(300),
 });
-
 const setupRepair = z.object({
-  label: code,
-  action: z.enum(['merge', 'move', 'close']),
-  from: code,
-  into: code.nullish(),
-  parent: code.nullish(),
-  reason: why,
+  label: code, action: z.enum(['merge', 'move', 'close']), from: code, into: code.nullish(), parent: code.nullish(), reason: why,
 });
+export const setupSampleLinesSchema = z.array(moneyText).max(50).optional();
+export const setupOldAccountsSchema = z.array(z.object({
+  name: words(300), type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']).optional(), amountCents: z.number().int().optional(),
+}).strict()).max(1000).optional();
 
 export const setupPlanSchema = z.object({
   business: setupBusiness,
   labels: z.array(setupLabel).max(12),
   accounts: z.array(setupAccount).max(300),
-  oldAccounts: z.array(z.object({ from: words(300), account: z.string().trim().max(40), labels: labelValues })).max(1000),
-  oldBalances: z.array(z.object({ from: words(300), amountCents: z.number().int() })).max(1000).nullish(),
+  oldAccounts: z.array(z.object({ from: moneyText, account: z.string().trim().max(40), labels: labelValues })).max(1000),
+  oldBalances: arr(z.object({ from: moneyText, amountCents: z.number().int() }), 1000),
   rules: z.array(z.object({ contains: words(120), account: z.string().trim().max(40), labels: labelValues })).max(200),
-  owners: z.array(z.object({ company: words(200), owner: words(200), percent: z.number().min(0).max(100) })).max(100),
-  whatGoesWhere: z.array(z.object({ when: words(300), account: z.string().trim().max(40), labels: labelValues, note: why })).max(40),
-  openingBalances: z.object({
-    date: isoDay,
-    lines: z.array(z.object({ account: z.string().trim().max(40), amountCents: z.number().int() })).max(300),
-  }).nullish(),
-  sharedCosts: z.array(setupSharedCost).max(50).nullish(),
-  repeatingCosts: z.array(setupRepeatingCost).max(100).nullish(),
-  modules: z.array(words(60)).max(50).nullish(),
-  taxSettings: z.array(setupTax).max(50).nullish(),
-  labelRepairs: z.array(setupRepair).max(100).nullish(),
-  questions: z.array(z.object({ ask: words(400), assumed: z.string().trim().max(400).nullish() })).max(12),
-  stillToSetUp: z.array(words(300)).max(100).nullish(),
+  owners: z.array(z.object({ company: words(200), owner: words(200), percent: pct })).max(100),
+  whatGoesWhere: z.array(z.object({ when: moneyText, account: z.string().trim().max(40), labels: labelValues, note: why })).max(40),
+  openingBalances: z.object({ date: isoDay, lines: z.array(z.object({ account: z.string().trim().max(40), amountCents: z.number().int() })).max(300) }).nullish(),
+  sharedCosts: arr(setupSharedCost, 50),
+  repeatingCosts: arr(setupRepeatingCost, 100),
+  modules: arr(words(60), 50),
+  taxSettings: arr(setupTax, 50),
+  labelRepairs: arr(setupRepair, 100),
+  questions: z.array(z.object({ ask: words(400), assumed: str(400) })).max(12),
+  stillToSetUp: arr(moneyText, 100),
 });
 export type SetupPlan = z.output<typeof setupPlanSchema>;
 export type SetupLabel = SetupPlan['labels'][number];

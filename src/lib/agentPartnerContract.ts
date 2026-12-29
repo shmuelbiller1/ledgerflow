@@ -88,7 +88,7 @@ export const PARTNER_OPERATION_RISK: Readonly<Record<PartnerOperation, 'safe' | 
 };
 /** The list every connection was made with before connections remembered what their owner had seen. */
 const SEEN_BEFORE: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'books.read', 'evidence.submit', 'bills.propose',
-  'drafts.prepare', 'drafts.record', 'work.request', 'status.read'];
+  'drafts.prepare', 'drafts.record', 'setup.prepare', 'work.request', 'status.read'];
 /** What came after the owner last chose for this app, and it does not have. A key never gets what a key may not have. */
 export function newOperationsFor(app: { operations: readonly PartnerOperation[]; seenOperations?: readonly PartnerOperation[]; oauthFlow: string }): PartnerOperation[] {
   const seen = app.seenOperations ?? SEEN_BEFORE;

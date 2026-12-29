@@ -3301,5 +3301,11 @@
   "crm.notesMetadataList": "מטא-דאטה של הערות חייבת להיות רשימה",
   "crm.customerMaybeMatch": "לקוח {why}: {name} ({id}). יש לבחור את הלקוח הזה או ליצור לקוח חדש",
   "crm.reasonNeedsStage": "שולחים את השלב \"lost\" יחד עם הסיבה",
-  "connectAi.invalidStage": "שלב אירוע לא תקין"
+  "connectAi.invalidStage": "שלב אירוע לא תקין",
+  "setup.sendPlanShape": "שלחו תוכנית הקמה בצורת התוכנית",
+  "setup.sendPlanCheck": "שלחו תוכנית הקמה לבדיקה",
+  "setup.sendPlanSave": "שלחו תוכנית הקמה לשמירה",
+  "setup.noPendingSetup": "אין תוכנית הקמה כזו שממתינה לאישור",
+  "setup.alreadyApproved": "תוכנית ההקמה הזו כבר אושרה",
+  "setup.sendPlanPrepare": "שלחו תוכנית הקמה להכנה"
 }

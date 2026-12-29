@@ -54,7 +54,7 @@ import { getTrustedAppUrl } from '../utils/urlHelper';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { createMcpHandler } from '../integrations/mcpAdapter';
 import { preparePendingSetupPlan, readSetupState, setupPlanPreviewShape } from '../../areas/setup/server/setupPlanSave';
-import { setupPlanSchema, type OldAccount } from '../../lib/setupPlan';
+import { setupOldAccountsSchema, setupPlanSchema, setupSampleLinesSchema, type OldAccount } from '../../lib/setupPlan';
 import { SETUP_INSTRUCTIONS } from '../../areas/setup/domain/setupInstructions';
 import {
   AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_API_BASE, PARTNER_AUTHORIZATION_SERVER_METADATA_PATH, PARTNER_CONTRACT_VERSION,
@@ -306,8 +306,8 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
 
   const setupBody = z.object({
     plan: setupPlanSchema,
-    sampleLines: z.array(z.string().trim().min(1).max(300)).max(50).optional(),
-    oldAccounts: z.array(z.object({ name: z.string().trim().min(1).max(300), type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']).optional(), amountCents: z.number().int().optional() }).strict()).max(1000).optional(),
+    sampleLines: setupSampleLinesSchema,
+    oldAccounts: setupOldAccountsSchema,
     keep: z.boolean().optional(),
   }).strict();
   surface.post('/setup', async (req, res) => {

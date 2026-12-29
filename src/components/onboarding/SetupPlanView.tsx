@@ -3,6 +3,7 @@ import { setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
 import { setupPlanTry, setupReportByLabel, usableSetupPlan, type SetupLabel, type SetupPlan } from '../../lib/setupPlan';
 import ExpandableSection from '../ui/ExpandableSection';
+import { formatMoney } from '../../lib/moneyFormat';
 
 const TYPES = ['asset', 'liability', 'equity', 'revenue', 'expense'] as const;
 
@@ -87,7 +88,7 @@ export default function SetupPlanView({ plan: proposed, language, answers, onAns
         {report.byLabel.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm">
             {report.byLabel.map(row => (
-              <li key={`${row.label}/${row.value}`} dir="auto">{row.labelName}: {row.valueName} — {row.netCents / 100}</li>
+              <li key={`${row.label}/${row.value}`} dir="auto">{row.labelName}: {row.valueName} — {formatMoney(row.netCents, plan.business.currency)}</li>
             ))}
           </ul>
         )}
