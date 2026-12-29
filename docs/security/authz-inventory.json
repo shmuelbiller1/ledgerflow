@@ -35613,6 +35613,71 @@
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229070000_vendor_directory_deep_masking.sql:private.lf_is_bank_detail_field#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229070000_vendor_directory_deep_masking.sql",
+      "operation": "private.lf_is_bank_detail_field",
+      "fingerprint": "6a3b1ede5000a89ec826c09c77474f74f11f1485ada7eb333f643a75f3c1a191",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229070000_vendor_directory_deep_masking.sql:private.lf_is_tax_number_field#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229070000_vendor_directory_deep_masking.sql",
+      "operation": "private.lf_is_tax_number_field",
+      "fingerprint": "50647b4cee606e8d081282fb773c2d57b40e5d220f8ca306073d38dfbd7f398e",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229070000_vendor_directory_deep_masking.sql:private.lf_mask_vendor_json#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229070000_vendor_directory_deep_masking.sql",
+      "operation": "private.lf_mask_vendor_json",
+      "fingerprint": "418efd39a732c8fe26bce76a74cb4cd182a1a4758aaf81d1c0d04e22826dee63",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229070000_vendor_directory_deep_masking.sql:private.lf_normalize_field_name#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229070000_vendor_directory_deep_masking.sql",
+      "operation": "private.lf_normalize_field_name",
+      "fingerprint": "04b05c62cc9e7f3e1f4bba56fb9df60937a098e04a56767c259e8e30e31d0bac",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229070000_vendor_directory_deep_masking.sql:private.lf_vendor_directory_data#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229070000_vendor_directory_deep_masking.sql",
+      "operation": "private.lf_vendor_directory_data",
+      "fingerprint": "590292b505b7e7354b8ec7faf566eea30306f12ceffbf9513a5e13b07574c72e",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
     }
   ]
 }

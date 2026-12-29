@@ -173,3 +173,73 @@ test('a changed role reads vendors again', () => {
   assert.match(source, /active\.current\.delete\('vendors'\);\s*\}, \[viewOnly\]\)/);
   assert.match(source, /\[userUid, currentWorkspaceId, asked, failed, viewOnly\]/);
 });
+
+test('the latest vendorDirectory masking migration recurses into nested objects and arrays and catches alternate bank/tax field names', () => {
+  const files = fs.readdirSync('supabase/migrations').filter(f => f.endsWith('.sql')).sort();
+  const latestFn = (name: string): string => {
+    let body = '';
+    const re = new RegExp(`create or replace function ${name.replace('.', '\\.')}[\\s\\S]*?\\$\\$;`, 'gi');
+    for (const file of files) {
+      const sql = fs.readFileSync(`supabase/migrations/${file}`, 'utf8');
+      for (const m of sql.matchAll(re)) body = m[0];
+    }
+    return body;
+  };
+
+  const dirFn = latestFn('private.lf_vendor_directory_data');
+  const walkFn = latestFn('private.lf_mask_vendor_json');
+  const bankFn = latestFn('private.lf_is_bank_detail_field');
+  const taxFn = latestFn('private.lf_is_tax_number_field');
+
+  assert.match(dirFn, /private\.lf_mask_vendor_json/, 'lf_vendor_directory_data must delegate to recursive masking');
+  assert.match(walkFn, /jsonb_array_elements/, 'recursive masking must traverse arrays');
+  assert.match(walkFn, /jsonb_each/, 'recursive masking must traverse nested objects');
+  assert.match(walkFn, /p_depth\s*>\s*32/, 'recursive masking must guard depth fail-closed');
+  assert.ok(bankFn, 'private.lf_is_bank_detail_field must be defined');
+  assert.ok(taxFn, 'private.lf_is_tax_number_field must be defined');
+
+  const extractRegexes = (fnSql: string) =>
+    [...fnSql.matchAll(/~\*\s*'((?:[^']|'')+)'/g)].map(m => new RegExp(m[1].replace(/''/g, "'"), 'i'));
+
+  const normalize = (name: string) =>
+    name
+      .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .toLowerCase();
+
+  const bankRes = extractRegexes(bankFn);
+  const taxRes = extractRegexes(taxFn);
+  assert.ok(bankRes.length > 0 && taxRes.length > 0);
+  const isBank = (k: string) => bankRes.some(r => r.test(normalize(k)));
+  const isTax = (k: string) => taxRes.some(r => r.test(normalize(k)));
+
+  for (const field of [
+    'bankAccount', 'IBAN', 'account_number', 'accountNo2', 'acctNum', 'primaryAcctNumber',
+    'routingNumber', 'sortCode', 'swiftCode', 'bic', 'aba', 'bsb', 'ifsc', 'clabe', 'transitNumber',
+    'branchCode', 'wireDetails', 'achRouting', 'directDeposit', 'checkingAccount', 'savingsNumber',
+    'payoutAccount', 'clearingCode', 'institutionNo', 'stripeConnectAccountId', 'paymentAccount',
+    'account_no', 'settlement_acct_num',
+  ]) {
+    assert.equal(isBank(field), true, `bank field should match: ${field} (${normalize(field)})`);
+  }
+
+  for (const field of [
+    'taxId', 'taxNumber', 'vatNumber', 'ein', 'Tax ID', 'vat_reg_no', 'federalTaxId', 'us_ein',
+    'w9Tin', 'osekMorshe', 'hetPe', 'taxRef', 'vatReference', 'fiscalCode', 'ustIdNr', 'partita_iva',
+    'codiceFiscale', 'steuernummer', 'cnpj', 'rfc', 'companyRegNo', 'socialSecurityNumber',
+    'tax_id', 'tax_details_number', 'vat_no',
+  ]) {
+    assert.equal(isTax(field), true, `tax field should match: ${field} (${normalize(field)})`);
+  }
+
+  for (const safe of [
+    'terms', 'paymentTerms', 'taxPlace', 'tax_place_country', 'nested', 'ok', 'country',
+    'defaultExpenseAccountId', 'accountName', 'name', 'email', 'is1099', 'taxExempt',
+    'taxRate', 'taxCategory', 'workspaceId', 'vendorId', 'importBatchId', 'label',
+  ]) {
+    assert.equal(isBank(safe), false, `safe field must not match bank: ${safe} (${normalize(safe)})`);
+    assert.equal(isTax(safe), false, `safe field must not match tax: ${safe} (${normalize(safe)})`);
+  }
+});
