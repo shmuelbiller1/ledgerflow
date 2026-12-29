@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
+import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { runNamedCommand } from '../../../lib/commandByName';
 import { db } from '../../../firebase';
 import { doc, getDoc } from '../../../lib/db/firestore';
@@ -27,6 +28,7 @@ export function EmailDraftBillForm({ workspaceId, currency, attachment, message,
   onOpenPurchases: () => void;
 }) {
   const t = useArea(emailInbox);
+  useLedgerCollections('vendors');
   const vendors = useLedgerStore(s => s.vendors);
   const [vendorId, setVendorId] = useState(conversation.linkedVendorId ?? '');
   const [amountText, setAmountText] = useState('');

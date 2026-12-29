@@ -298,7 +298,9 @@ test("the provider's own authentication verdicts are used, not the message heade
   if (second.kind !== 'stored') return;
   assert.equal(second.conversationId, outcome.conversationId);
   const joined = await getConversation(h.db, WS, second.conversationId);
-  assert.ok(joined.messages[1].warnings.includes('unverified_joined_conversation'), JSON.stringify(joined.messages[1].warnings));
+  // Both deliveries can share a millisecond, so pick the joiner by its own header id, not by position.
+  const joiner = joined.messages.find(row => row.messageIdHeader === 'm2@supplier.example.test');
+  assert.ok(joiner?.warnings.includes('unverified_joined_conversation'), JSON.stringify(joiner?.warnings));
 });
 
 test('past the hourly flood limit a delivery is recorded with the reason and answered as ignored', async () => {

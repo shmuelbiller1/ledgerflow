@@ -107,7 +107,7 @@ export default function EmailInboxView() {
     const requestedWorkspaceId = workspaceId;
     try {
       const data = await runCommand<AddressView>({ path: `${base}/address`, method: 'GET' });
-      if (workspaceIdRef.current !== requestedWorkspaceId) return;
+      if (requestedWorkspaceId !== workspaceIdRef.current) return;
       setAddress(data);
     } catch {
       if (workspaceIdRef.current === requestedWorkspaceId) setAddress('failed');
@@ -118,7 +118,7 @@ export default function EmailInboxView() {
     const requestedWorkspaceId = workspaceId;
     try {
       const data = await runCommand<{ conversations: ConversationView[]; nextBefore?: string | null }>({ path: `${base}/conversations`, method: 'GET' });
-      if (workspaceIdRef.current !== requestedWorkspaceId) return;
+      if (requestedWorkspaceId !== workspaceIdRef.current) return;
       setConversations(data.conversations);
       setListNextBefore(data.nextBefore ?? null);
     } catch {
@@ -140,11 +140,11 @@ export default function EmailInboxView() {
   const openConversation = useCallback(async (id: string) => {
     const requestedWorkspaceId = workspaceId;
     // A stale callback (an old workspace's send finishing late) must not even change the selection.
-    if (workspaceIdRef.current !== requestedWorkspaceId) return;
+    if (requestedWorkspaceId !== workspaceIdRef.current) return;
     setOpenedId(id); setDetail(null);
     try {
       const data = await runCommand<{ conversation: ConversationView; messages: MessageView[]; nextBefore?: string | null; canReplyAddress?: string | null }>({ path: `${base}/conversations/${enc(id)}`, method: 'GET' });
-      if (workspaceIdRef.current !== requestedWorkspaceId) return;
+      if (requestedWorkspaceId !== workspaceIdRef.current) return;
       setDetail({
         conversation: data.conversation,
         messages: data.messages,
@@ -163,7 +163,7 @@ export default function EmailInboxView() {
     setLoadingMore(true);
     try {
       const data = await runCommand<{ conversations: ConversationView[]; nextBefore?: string | null }>({ path: `${base}/conversations?before=${enc(before)}`, method: 'GET' });
-      if (workspaceIdRef.current !== requestedWorkspaceId) return;
+      if (requestedWorkspaceId !== workspaceIdRef.current) return;
       setConversations(prev => {
         if (!prev || prev === 'failed') return data.conversations;
         const seen = new Set(prev.map(r => r.id));
@@ -183,7 +183,7 @@ export default function EmailInboxView() {
     setLoadingOlder(true);
     try {
       const data = await runCommand<{ messages: MessageView[]; nextBefore?: string | null }>({ path: `${base}/conversations/${enc(conversationId)}?before=${enc(current.nextBefore)}`, method: 'GET' });
-      if (workspaceIdRef.current !== requestedWorkspaceId) return;
+      if (requestedWorkspaceId !== workspaceIdRef.current) return;
       setDetail(prev => {
         if (!prev || prev === 'failed' || prev.conversation.id !== conversationId) return prev;
         const seen = new Set(prev.messages.map(m => m.id));
@@ -200,7 +200,7 @@ export default function EmailInboxView() {
     try {
       await runCommand({ path: `${base}/address`, method: 'POST', body: localPart ? { localPart } : {} });
       await loadAddress();
-      if (workspaceIdRef.current !== requestedWorkspaceId) return;
+      if (requestedWorkspaceId !== workspaceIdRef.current) return;
       toast.success(t('addressSaved'));
       setCustomName('');
     } catch {
@@ -215,7 +215,7 @@ export default function EmailInboxView() {
     try {
       await runCommand({ path: `${base}/address`, method: 'PATCH', body: { enabled } });
       await loadAddress();
-      if (workspaceIdRef.current !== requestedWorkspaceId) return;
+      if (requestedWorkspaceId !== workspaceIdRef.current) return;
     } catch {
       if (workspaceIdRef.current === requestedWorkspaceId) toast.error(t('addressFailed'));
     }
