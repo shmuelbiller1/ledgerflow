@@ -37,6 +37,7 @@ const PDF_OBJSTM_UNREADABLE_MESSAGE = 'This PDF has an object stream that cannot
 const PDF_ATTACHED_MESSAGE = 'This PDF carries files inside it, so it was refused. A PDF from an e-invoice with only its XML inside is allowed; send other attachments as separate files.';
 const PDF_SCRIPT_MESSAGE = 'This PDF runs a script, starts a program or sends data, so it was refused. Save it as a plain exported PDF instead.';
 const PDF_TOO_SLOW_MESSAGE = 'This PDF takes too long to check, so it was refused. Export it again as a plain PDF and re-attach it.';
+const PDF_TOO_DEEP_MESSAGE = 'This PDF has too many nested dictionaries to check, so it was refused. Export it again as a plain PDF and re-attach it.'; const PDF_DICTIONARY_DEPTH_LIMIT = 64;
 
 /** The warning kept with a locked PDF (`/Encrypt` in the trailer or cross-reference stream). */
 export const PDF_LOCKED_MESSAGE = 'This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.';
@@ -111,18 +112,19 @@ interface PdfStreamInfo {
   predictorUnsupported: boolean;
   encryptKey: boolean;
   xref: boolean;
+  length: number | null;
 }
 
 function emptyPdfStreamInfo(): PdfStreamInfo {
   return {
     appliesFilters: false, filters: [], filterUnsupported: false,
     objStm: false, embeddedFile: false, subtypes: [], predictors: [], predictorUnsupported: false,
-    encryptKey: false, xref: false,
+    encryptKey: false, xref: false, length: null,
   };
 }
 
 function parsePdfArrayNames(
-  text: string, start: number, end: number, info: PdfStreamInfo,
+  text: string, start: number, end: number, info: PdfStreamInfo, depth: number,
 ): { next: number; names: string[]; unsupported: boolean } {
   let i = start + 1;
   const names: string[] = [];
@@ -135,7 +137,7 @@ function parsePdfArrayNames(
     const read = readPdfNameAt(text, i, end);
     if (read) { names.push(read.name); i = read.next; continue; }
     if (code === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
-      i = parsePdfDictionary(text, i, end, info, 1);
+      i = parsePdfDictionary(text, i, end, info, depth + 1);
       unsupported = true;
       continue;
     }
@@ -181,8 +183,21 @@ function isPdfLockValue(text: string, at: number): boolean {
   return /^(?:<<|\d{1,10}[\s\0]+\d{1,5}[\s\0]+R(?![A-Za-z0-9]))/.test(text.slice(at, at + 64));
 }
 
+/** True when the value after a token is the rest of an indirect reference (`num gen R`), not a direct number. */
+function isPdfIndirectRefTail(text: string, start: number, end: number): boolean {
+  const firstAt = skipPdfSpaceAndComments(text, start, end);
+  if (firstAt >= end) return false;
+  const first = readPdfTokenAt(text, firstAt, end);
+  if (first.next === firstAt || !/^\d+$/.test(first.token)) return false;
+  const secondAt = skipPdfSpaceAndComments(text, first.next, end);
+  if (secondAt >= end) return false;
+  const second = readPdfTokenAt(text, secondAt, end);
+  return second.next !== secondAt && second.token === 'R';
+}
+
 /** Reads keys and values of one PDF dictionary (and nested dictionaries) with decoded names. */
 function parsePdfDictionary(text: string, start: number, end: number, info: PdfStreamInfo, depth = 0): number {
+  if (depth > PDF_DICTIONARY_DEPTH_LIMIT) throw new StoredFileRefused(PDF_TOO_DEEP_MESSAGE, 'pdf-limit');
   let i = start;
   if (text.charCodeAt(i) !== 0x3c || text.charCodeAt(i + 1) !== 0x3c) return i;
   i += 2;
@@ -200,7 +215,7 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
       markUnsupportedStreamValue(info, keyName);
       i = parsePdfDictionary(text, i, end, info, depth + 1);
     } else if (code === 0x5b) {
-      const arr = parsePdfArrayNames(text, i, end, info);
+      const arr = parsePdfArrayNames(text, i, end, info, depth);
       i = arr.next;
       if (keyName === 'Filter') {
         setPdfFilterNames(info, arr.names);
@@ -232,7 +247,12 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
         continue;
       }
       i = read.next;
-      if (keyName === 'Predictor') applyPdfPredictorToken(info, read.token);
+      if (keyName === 'Length') {
+        if (/^\d+$/.test(read.token) && !isPdfIndirectRefTail(text, read.next, end)) {
+          const length = Number(read.token);
+          if (Number.isSafeInteger(length)) info.length = length;
+        }
+      } else if (keyName === 'Predictor') applyPdfPredictorToken(info, read.token);
       else if (keyName === 'Filter') markUnsupportedStreamValue(info, keyName);
     }
   }
@@ -322,6 +342,20 @@ function pdfTrailerIsEncrypted(chunk: string): boolean {
     if (info.encryptKey) return true;
   }
   return false;
+}
+
+/** The place of `endstream` named by a direct `/Length` when it lands right, else -1. */
+function pdfStreamEndAt(b: Buffer, rawText: string, start: number, length: number | null): number {
+  if (length === null || length < 0) return -1;
+  const dataEnd = start + length;
+  if (dataEnd > b.length) return -1;
+  let at = dataEnd;
+  if (rawText.charCodeAt(at) === 0x0d && rawText.charCodeAt(at + 1) === 0x0a) at += 2;
+  else if (rawText.charCodeAt(at) === 0x0a || rawText.charCodeAt(at) === 0x0d) at += 1;
+  while (at < b.length && isPdfSpace(rawText.charCodeAt(at))) at++;
+  if (rawText.slice(at, at + 9) !== 'endstream') return -1;
+  if (at + 9 < rawText.length && isPdfWord(rawText.charCodeAt(at + 9))) return -1;
+  return at;
 }
 
 /** Finds `n n obj <<` hidden in bytes a stream skipped; picture bytes do not spell that by chance. */
@@ -602,16 +636,21 @@ export function assertPdfSafe(b: Buffer, options?: { maxMs?: number }): { pdfLoc
       const windowStart = Math.max(0, at - 4096);
       const start = lastClose < windowStart ? -1 : pdfStreamChunkStart(rawText, at, lastClose, windowStart);
       if (start < 0 && !missed) continue;
-      while (nextEnd >= 0 && nextEnd < contentStart) nextEnd = find('endstream', contentStart);
-      if (nextEnd < 0) break;
       // behind a dictionary too long to read it can hold anything
       if (start < 0) { deferredObjStm = true; break; }
-      const raw = b.subarray(contentStart, nextEnd);
       const info = readPdfObjectInfo(rawText, start, at);
+      const lengthEnd = pdfStreamEndAt(b, rawText, contentStart, info.length);
+      let streamEnd = lengthEnd;
+      if (streamEnd < 0) {
+        while (nextEnd >= 0 && nextEnd < contentStart) nextEnd = find('endstream', contentStart);
+        if (nextEnd < 0) break;
+        streamEnd = nextEnd;
+      }
+      const raw = b.subarray(contentStart, streamEnd);
       const chunk = rawText.slice(start, at);
       const refKey = pdfObjectRefKeyAt(rawText, start);
       if (refKey && !streamByRef.has(refKey)) {
-        streamByRef.set(refKey, { rawStart: contentStart, rawEnd: nextEnd, info, checked: false });
+        streamByRef.set(refKey, { rawStart: contentStart, rawEnd: streamEnd, info, checked: false });
       }
       if (pdfHasName(chunk, 'ObjStm') || (pdfHasName(chunk, 'N') && pdfHasName(chunk, 'First'))) inspectObjStm(raw, info);
       else if (missed && isZlibHeader(raw)) {
@@ -700,7 +739,10 @@ export function assertPdfSafe(b: Buffer, options?: { maxMs?: number }): { pdfLoc
     else { dictReady = false; continue; }
     const at = tokenStart;
     seenStreams.add(at);
-    const end = b.indexOf('endstream', start, 'latin1');
+    const objAt = lastObjAt;
+    const info = objAt >= 0 && objAt < at ? readPdfObjectInfo(rawText, objAt, at) : null;
+    const lengthEnd = info ? pdfStreamEndAt(b, rawText, start, info.length) : -1;
+    const end = lengthEnd >= 0 ? lengthEnd : b.indexOf('endstream', start, 'latin1');
     if (end < 0) {
       reportText(textPos, b.length);
       textPos = b.length;
@@ -710,10 +752,8 @@ export function assertPdfSafe(b: Buffer, options?: { maxMs?: number }): { pdfLoc
     const raw = b.subarray(start, end);
     const hiddenAt = hiddenPdfObjectStart(rawText, start, end);
     if (hiddenAt >= 0) checkChunk(rawText.slice(hiddenAt, end));
-    const objAt = lastObjAt;
-    if (objAt >= 0 && objAt < at) {
+    if (objAt >= 0 && objAt < at && info) {
       const dictText = rawText.slice(objAt, at);
-      const info = readPdfObjectInfo(rawText, objAt, at);
       if (info.xref && info.encryptKey) encrypted = true;
       const refKey = pdfObjectRefKeyAt(rawText, objAt);
       const isEmbedded = info.embeddedFile || pdfHasName(dictText, 'EmbeddedFile') || (refKey !== null && efRefKeys.has(refKey));
