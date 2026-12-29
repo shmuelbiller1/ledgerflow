@@ -26,7 +26,7 @@ import { trimmedNonempty, z } from '../../lib/validation';
 import { ASSISTANT_SYSTEM_PROMPT } from '../../../assistant/systemPrompt.generated';
 import type { reviewSandbox } from '../commands/sandboxReview';
 import type { Firestore } from '../db/firestore';
-import { markupFor } from '../../lib/aiCredits';
+import { markupFor, RESERVED_TURN_CREDITS } from '../../lib/aiCredits';
 import { assistantLimitRefusal, assistantUsage, publicAssistantUsage, reserveAssistantModelTurn, type AssistantUsage } from '../middleware/planCapacity';
 import { assistantToolsFor, draftableCommands, findAssistantCommands } from './assistantCatalog';
 import { findCommandInput, geminiReadTools } from './assistantToolDefinitions';
@@ -255,6 +255,13 @@ function sendClaim(res: express.Response, claim: Exclude<Claim, { kind: 'claimed
 }
 
 const PROPOSE = /^propose_([a-z][a-z0-9]*)_([a-z][a-z0-9]*)$/;
+const DAILY_ROUND_QUESTION = /\bdaily\s+round\b|\bdaily\s+job\b|\bround\s+now\b|\bnext\s+round\b/i;
+/** Shown only when the person asks to run the daily round right now; the card says the price before the round runs. */
+const offerDailyRoundTool: FunctionDeclaration = {
+  name: 'offer_daily_round',
+  description: `Offer the person the daily round now, without running it. Use this when the person asks to run the daily round right now. It shows a card that says a round run by Flo uses up to ${RESERVED_TURN_CREDITS} AI credits and has a button the person presses to run it. Never say the round ran or is running yet. Tell the person the cost shown on the card and that they must press the button to run it.`,
+  parametersJsonSchema: { type: 'object', properties: {}, additionalProperties: false },
+};
 
 /**
  * FLO-Q Phase 1: a proposal that would change where money is sent (bank details, card numbers, payees)
@@ -430,17 +437,24 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return reply({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' }, 503);
     }
     const models = assistantModels();
-    const tools = (helpers.readOnly
+    const baseTools = (helpers.readOnly
       ? geminiReadTools.filter(tool => LIVE_READ_TOOLS.has(String(tool.name))).map(tool => liveToolDeclaration(tool, true))
       : assistantToolsFor(commands, question)[0].functionDeclarations
         .filter(tool => !['list_proposals', 'preview_proposal', 'remembered_choices'].includes(String(tool.name)))
         .map(tool => LIVE_READ_TOOLS.has(String(tool.name)) ? liveToolDeclaration(tool, false) : tool))
       .filter(tool => !worldScope || !LIVE_READ_TOOLS.has(String(tool.name)) || WORLD_SCOPED_READ_TOOLS.has(String(tool.name))) as FunctionDeclaration[];
+    const isWriter = ['owner', 'accountant', 'bookkeeper'].includes(roleInWorkspace(workspace, user.uid));
+    const offeredDailyRound = !worldScope && isWriter
+      && DAILY_ROUND_QUESTION.test(`${question}\n${(recent ?? []).map(message => message.text).join('\n')}`);
+    const tools = offeredDailyRound
+      ? [...baseTools.slice(0, 24), offerDailyRoundTool]
+      : baseTools;
 
     // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
     // the last valid page Flo offers this turn; never saved here, the person presses Keep in the browser
     let offeredPage: import('../../areas/reports/domain/personalPages/recipe').PageRecipe | null = null;
+    let offeredRound = false;
     // C04: what the figures this turn read cover (saved books or the draft, dates, basis), from the tools
     const figures: FigureScope[] = [];
     // FLO-Q: the cleaner uses this turn's own books (names, document numbers, amounts) to remove them from
@@ -509,6 +523,14 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       const refusal = LIVE_READ_TOOLS.has(name) ? readOperationRefusal(readCaller, name, args) : undefined;
       if (refusal) return { error: refusal.code === 'ASSISTANT_WORLD_SCOPE' ? 'This read is unavailable under the assistant world boundary.'
         : helpers.readOnly ? 'This is a read-only assistant; this tool is not available.' : 'This tool is not available to the assistant.' };
+      if (name === 'offer_daily_round') {
+        if (worldScope || !isWriter) return { error: 'The daily round can only be offered to a person who can change these books.' };
+        offeredRound = true;
+        return {
+          offered: true, costCredits: RESERVED_TURN_CREDITS, ran: false,
+          note: `A round run by Flo uses up to ${RESERVED_TURN_CREDITS} AI credits. Nothing has run yet. Tell the person the cost shown on the card and that they must press the Run now button to run it.`,
+        };
+      }
       if (helpers.readOnly && !LIVE_READ_TOOLS.has(name)) return { error: 'This is a read-only assistant; this tool is not available.' };
       if (name === 'find_command' && !helpers.readOnly) {
         const parsed = findCommandInput.safeParse(args);
@@ -752,6 +774,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       executionId,
       ...(recording ? { recording } : {}),
       ...(metric.ok && offeredPage ? { ownPage: offeredPage } : {}),
+      ...(metric.ok && offeredRound ? { dailyRoundOffer: { costCredits: RESERVED_TURN_CREDITS } } : {}),
       ...(askMemory ? { memoryOffer: { settings: { ...memory, enabled: true }, maxTokens: memoryCostRange(memory).maxTokens, retentionDays: MEMORY_RETENTION_DAYS } } : {}),
     });
     };

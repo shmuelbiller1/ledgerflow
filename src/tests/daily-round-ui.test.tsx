@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DailyRoundSetting from '../areas/assistant/ui/DailyRoundSetting';
+import { FloDailyRoundOffer } from '../components/intelligence/FloDailyRoundOffer';
 import { useAuthStore } from '../stores/useAuthStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { DAILY_ROUND, scheduledWorkOn } from '../lib/scheduledWork';
@@ -57,4 +58,21 @@ test('the screen runs the same round function now, and others cannot change the 
   render(<DailyRoundSetting />);
   assert.equal((screen.getByTestId('daily-round-toggle') as HTMLInputElement).disabled, true);
   assert.ok(screen.getByText('Only owners change this.'));
+});
+
+test('Flo chat shows the cost before it offers to run the round, then calls trigger flo', async () => {
+  const calls: Array<{ url: string; body: unknown }> = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ url: String(input), body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    return answer({ status: 'success', message: 'Checked 2 waiting bank lines.', completedAt: '2026-12-29T09:00:00.000Z' });
+  }) as typeof fetch;
+  render(<FloDailyRoundOffer offer={{ costCredits: 15 }} workspaceId="component-workspace" />);
+  assert.match(screen.getByTestId('flo-daily-round-cost').textContent ?? '', /Flo.*15 AI credits/);
+  assert.equal(calls.length, 0, 'nothing runs before the person presses the button');
+  await act(async () => { fireEvent.click(screen.getByTestId('flo-daily-round-run')); });
+  await waitFor(() => assert.ok(screen.getByTestId('flo-daily-round-done')));
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /\/api\/v1\/workspaces\/component-workspace\/daily-round\/run$/);
+  assert.deepEqual(calls[0].body, { trigger: 'flo' });
+  assert.match(screen.getByTestId('flo-daily-round-done').textContent ?? '', /Checked 2 waiting bank lines/);
 });

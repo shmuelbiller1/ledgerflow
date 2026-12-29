@@ -630,8 +630,9 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.setHeader('Cache-Control', 'private, no-store');
     try {
       const user = requestUser(req);
+      const requestedTrigger = req.body && typeof req.body === 'object' ? (req.body as { trigger?: unknown }).trigger : undefined;
       const outcome = await runRoundForWorkspace(db, String(req.params.workspaceId), {
-        trigger: 'screen', actorUid: user.uid, now: new Date(),
+        trigger: requestedTrigger === 'flo' ? 'flo' : 'screen', actorUid: user.uid, now: new Date(),
       });
       if (outcome.status === 'skipped') {
         res.status(outcome.reason === 'stopped' ? 409 : 400).json({ status: 'error', code: outcome.reason === 'stopped' ? 'AUTOMATION_STOPPED' : 'INVALID_INPUT', message: outcome.message });

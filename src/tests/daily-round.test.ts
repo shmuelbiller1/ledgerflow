@@ -1,6 +1,8 @@
 /** The daily round (SETUP-FILES-ROUND part 3): owner schedule, one order, resume, failure isolation, stop and no credits. */
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import crypto from 'node:crypto';
+import test, { after, before, describe } from 'node:test';
+import { Firestore } from '../server/db/firestore';
 import { runRoundForWorkspace, runDueDailyRounds } from '../areas/assistant/server/dailyRound';
 import {
   DAILY_ROUND_DEFAULT_DAYS, booksTimezone, dailyRoundSchedule, dailyRoundState, mostRecentDailyRoundSlot, nextDailyRoundAt,
@@ -10,6 +12,7 @@ import { workspaceScheduledWorkCommand } from '../server/commands/scheduledWork'
 import type { AnyCommandDefinition } from '../server/commands/types';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
+import { startAssistantFixture } from './helpers/assistantTurnHarness';
 
 const runSwitch = (db: MemoryDb, input: unknown, user: { uid: string } = owner) => runRegisteredCommand(
   fakeRequest(user as typeof owner, input),
@@ -206,4 +209,78 @@ test('when there is something to say, the round ends with one notice and questio
   assert.equal(notices.length, 1, 'one message at the end');
   assert.equal(notices[0].data.kind, 'workflow.ready');
   assert.equal(notices[0].data.eventKey, `dailyRound:${outcome.summary.roundId}`);
+});
+
+describe('The daily round on PostgreSQL', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
+  const tag = crypto.randomBytes(4).toString('hex');
+  const floWs = `ws_dr_flo_${tag}`;
+  const schedWs = `ws_dr_sched_${tag}`;
+  const floOwner = `owner_dr_flo_${tag}`;
+  const schedOwner = `owner_dr_sched_${tag}`;
+  let db: Firestore;
+
+  before(async () => {
+    db = new Firestore({ connectionString: process.env.LF_TEST_DATABASE_URL, max: 4 });
+    await db.doc(`workspaces/${floWs}`).create({
+      uid: floOwner, name: 'Daily round Flo test', members: [floOwner], currency: 'USD', timezone: 'UTC', lockedUntilDate: '9999-12-31',
+    });
+    await db.doc(`workspaces/${schedWs}`).create({
+      uid: schedOwner, name: 'Daily round timer test', members: [schedOwner], currency: 'USD', timezone: 'UTC', lockedUntilDate: '9999-12-31',
+      scheduledWorkflows: {
+        dailyRound: { enabled: true, byUid: schedOwner, at: '2026-12-28T00:00:00Z', time: '09:00', days: [2], timezone: 'UTC' },
+      },
+    });
+  });
+  after(async () => { await db.terminate(); });
+
+  test('a Flo round runs the same ordered service on PostgreSQL and records trigger flo', async () => {
+    const outcome = await runRoundForWorkspace(db, floWs, {
+      trigger: 'flo', actorUid: floOwner, now: new Date('2026-12-29T09:00:00Z'),
+    });
+    assert.equal(outcome.status, 'completed');
+    if (outcome.status !== 'completed') return;
+    assert.equal(outcome.summary.trigger, 'flo');
+    assert.ok(outcome.summary.roundId.startsWith('flo:2026-12-29:'));
+    assert.deepEqual(Object.keys(outcome.summary.steps).sort(), ['fetch', 'match', 'monthEnd', 'prepare', 'readFiles', 'record']);
+    const stored = dailyRoundState((await db.doc(`workspaces/${floWs}`).get()).data()!);
+    assert.equal(stored.current, undefined);
+    assert.equal(stored.last?.trigger, 'flo');
+    assert.equal(stored.lastCompletedAt, outcome.summary.completedAt);
+  });
+
+  test('the scheduled timer runs each owner slot once on PostgreSQL', async () => {
+    const now = new Date('2026-12-29T09:30:00Z');
+    await runDueDailyRounds(db, { now });
+    const state = dailyRoundState((await db.doc(`workspaces/${schedWs}`).get()).data()!);
+    assert.equal(state.last?.roundId, 'schedule:2026-12-29');
+    assert.equal(state.last?.trigger, 'schedule');
+    assert.equal((state as { scheduledSlot?: string }).scheduledSlot, '2026-12-29');
+    await runDueDailyRounds(db, { now });
+    const after = dailyRoundState((await db.doc(`workspaces/${schedWs}`).get()).data()!);
+    assert.equal(after.last?.completedAt, state.last?.completedAt, 'the same slot is not done twice');
+  });
+
+  test('Flo offers the round with its cost and runs nothing until the person confirms', { timeout: 60_000 }, async t => {
+    let calls = 0;
+    const requests: Array<Record<string, unknown>> = [];
+    const f = await startAssistantFixture(t, {
+      modelClient: () => ({ models: { generateContent: async request => {
+        requests.push(request as Record<string, unknown>);
+        calls++;
+        return calls === 1
+          ? { functionCalls: [{ name: 'offer_daily_round', args: {} }] }
+          : { text: 'A round run by Flo uses up to 15 AI credits. Press Run now to start it.' };
+      } } }),
+    });
+    const reply = await f.liveTurn('Run the daily round now');
+    assert.equal(reply.status, 200, JSON.stringify(reply.json));
+    assert.deepEqual(reply.json.dailyRoundOffer, { costCredits: 15 });
+    assert.equal((reply.json.answer as string).includes('15 AI credits'), true);
+    const config = requests[0].config as { tools: Array<{ functionDeclarations: Array<{ name: string }> }> };
+    assert.ok(config.tools[0].functionDeclarations.some(tool => tool.name === 'offer_daily_round'), 'Flo is offered the daily round tool');
+    assert.match(JSON.stringify(requests[1].contents), /15 AI credits.*Nothing has run yet/i);
+    const state = dailyRoundState((await f.live.doc(`workspaces/${f.workspaceId}`).get()).data()!);
+    assert.equal(state.current, undefined, 'the offer does not start the round');
+    assert.equal(state.last, undefined, 'the offer does not finish a round');
+  });
 });
