@@ -305,6 +305,8 @@ describe('CR-D1: invoice payments use direct charges and book Stripe\'s real fee
       const session = { id: 'cs_late', payment_status: 'paid', amount_total: 10_000, currency: 'usd', payment_intent: 'pi_late',
         metadata: { invoiceId, workspaceId, railSelectionVersion: '1', rail: 'card', platformFeeCents: '0' } };
       assert.equal((await dispatch({ id: 'evt_late_bad_sig', type: 'checkout.session.completed', data: { object: session } }, true)).httpStatus, 401);
+      assert.equal((await dispatch({ id: 'evt_late_failed', type: 'checkout.session.async_payment_failed', data: { object: { ...session, id: 'cs_late_failed' } } })).httpStatus, 200);
+      assert.equal((await db.collection('stripeProcessedEvents').doc('evt_late_failed').get()).data()?.outcome, 'payment_failed');
       assert.equal((await dispatch({ id: 'evt_late_payout', type: 'payout.paid', data: { object: { id: 'po_late', amount: 10_000, currency: 'usd' } } })).httpStatus, 401);
       const settled = await dispatch({ id: 'evt_late_ok', type: 'checkout.session.completed', data: { object: session } });
       if (settled.httpStatus !== 200) {

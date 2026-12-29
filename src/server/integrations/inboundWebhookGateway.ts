@@ -12,9 +12,9 @@ import {
 export const INBOUND_WEBHOOK_TOLERANCE_SECONDS = 300;
 const INBOX_LEASE_MS = 5 * 60 * 1000;
 const INVALID_CONN = { httpStatus: 401 as const, body: { error: 'Invalid webhook signature or connection' } };
-const STRIPE_SETTLEMENT_EVENTS = new Set(['checkout.session.completed', 'checkout.session.async_payment_succeeded']);
+const STRIPE_SETTLEMENT_EVENTS = new Set(['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed']);
 
-/** A late signed checkout success for an existing invoice session may still settle after its Stripe account was disconnected. */
+/** A late signed checkout result (paid, or a bank payment that failed) for an invoice session still counts after its Stripe account was disconnected. */
 function isDisconnectedStripeSettlement(payload: unknown): boolean {
   if (!payload || typeof payload !== 'object') return false;
   const event = payload as { type?: unknown; data?: { object?: { metadata?: { invoiceId?: unknown } } } };
