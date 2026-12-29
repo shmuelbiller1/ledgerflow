@@ -18,6 +18,10 @@ Last updated: 2026-12-29 (Search in Russian, Arabic and Japanese existing-row qu
 
 The migration `20261229030000_search_fold_unicode_and_crm_grants.sql` rebuilds the stored search text of existing rows in bounded batches, and any index on the fold function. Rows written before it are found after it. No decision is needed.
 
+## 30 Dec — search folding and sales leads/deals (#2075): applied
+
+`20261229030000_search_fold_unicode_and_crm_grants` was applied to the live database after the merge and checked: signed-in browsers can no longer write leads or deals, stored search text is rebuilt, and accented and Cyrillic words fold as expected. Nothing for you to do.
+
 ## 29 Dec — database updates for the email inbox (#1965): applied
 
 `20261229010000_email_inbox` and `20261229020000_email_address_aliases` were applied to the live database after the merge and checked:
