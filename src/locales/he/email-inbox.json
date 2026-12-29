@@ -89,5 +89,13 @@
   "saving": "שומר…",
   "fetchingFile": "מביא…",
   "copyLoading": "מעתיק…",
-  "draftBillCreating": "יוצר טיוטת חשבונית ספק…"
+  "draftBillCreating": "יוצר טיוטת חשבונית ספק…",
+  "backToList": "חזרה לרשימת השיחות",
+  "loadMoreConversations": "הצגת שיחות ישנות יותר",
+  "loadingMoreConversations": "טוען שיחות ישנות יותר…",
+  "showOlderMessages": "הצגת הודעות ישנות יותר",
+  "loadingOlderMessages": "טוען הודעות ישנות יותר…",
+  "draftBillAmountInvalid": "הזינו סכום תקין, או השאירו את השדה ריק",
+  "sendUnconfirmed": "אי אפשר היה לאשר אם התשובה נשלחה. לחיצה נוספת על ״שליחה״ לא תשלח אותה פעמיים.",
+  "sendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב."
 }

@@ -92,6 +92,11 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
   await expect(page.getByText('billing42@inbox.example.test')).toBeVisible();
   await page.getByRole('button', { name: /Bill for services/ }).first().click();
 
+  // On a phone the open thread covers the list; one tap must bring the list back.
+  await page.getByRole('button', { name: 'Back to conversations' }).click();
+  await expect(page.getByRole('button', { name: /Bill for services/ }).first()).toBeVisible();
+  await page.getByRole('button', { name: /Bill for services/ }).first().click();
+
   await expect(page.getByText(/bank details/i).first()).toBeVisible();
   await expect(page.getByText('bill.pdf')).toBeVisible();
   await expect(page.getByText(/Kept in Documents/)).toBeVisible();
@@ -103,6 +108,12 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
   await expect(frame).toBeVisible();
   await expect(frame).toHaveAttribute('sandbox', '');
   await expect(page.getByText(/Pictures are blocked/)).toBeVisible();
+
+  // A mistyped amount is refused in place: no bill is created behind the error.
+  await page.getByLabel(/Amount/).fill('not-a-number');
+  await page.getByRole('button', { name: 'Make draft bill' }).click();
+  await expect(page.getByText(/valid amount/i)).toBeVisible();
+  expect((options.requests ?? []).some(req => req.url.includes('/commands/bill.create'))).toBe(false);
 
   await page.getByLabel(/Amount/).fill('42.50');
   await page.getByRole('button', { name: 'Make draft bill' }).click();

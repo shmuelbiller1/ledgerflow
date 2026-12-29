@@ -1,22 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, Download, Mail, Paperclip, Send, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Copy, Download, Mail, Paperclip, Send, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useUIStore } from '../../../stores/useUIStore';
 import { runCommand } from '../../../lib/runCommand';
-import { runNamedCommand } from '../../../lib/commandByName';
+import { EmailDraftBillForm } from './EmailDraftBillForm';
 import { db } from '../../../firebase';
 import { doc, getDoc } from '../../../lib/db/firestore';
 import { safeDownloadDocumentUrl } from '../../../lib/documentUrl';
-import { buildEmailStagedDraftBill } from '../../../lib/receiptEmailParser';
-import { parseReceiptAmount } from '../../../lib/snapReceipt';
-import { getLocalDateISO } from '../../../lib/utils';
 import { emailInbox } from '../../../locales/areas/email-inbox';
 import { useArea } from '../../../locales/useArea';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 
-interface AttachmentView {
+export interface AttachmentView {
   id: string;
   filename: string;
   mimeType: string;
@@ -27,7 +24,7 @@ interface AttachmentView {
   refusalMessage?: string;
 }
 
-interface MessageView {
+export interface MessageView {
   id: string;
   direction: 'in' | 'out';
   from: { address: string; name: string };
@@ -42,7 +39,7 @@ interface MessageView {
   attachments: AttachmentView[];
 }
 
-interface ConversationView {
+export interface ConversationView {
   id: string;
   subject: string;
   snippet: string;
@@ -87,7 +84,10 @@ export default function EmailInboxView() {
   const [address, setAddress] = useState<AddressView | 'failed' | null>(null);
   const [conversations, setConversations] = useState<ConversationView[] | 'failed' | null>(null);
   const [openedId, setOpenedId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<{ conversation: ConversationView; messages: MessageView[] } | 'failed' | null>(null);
+  const [detail, setDetail] = useState<{ conversation: ConversationView; messages: MessageView[]; nextBefore: string | null; canReplyAddress: string | null } | 'failed' | null>(null);
+  const [listNextBefore, setListNextBefore] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [customName, setCustomName] = useState('');
   // Whose reply just went out, so the confirmation survives the reload that follows a send.
   const [sentReplyFor, setSentReplyFor] = useState<string | null>(null);
@@ -97,32 +97,34 @@ export default function EmailInboxView() {
     setPreviousWorkspaceId(workspaceId);
     setOpenedId(null);
     setDetail(null);
+    setListNextBefore(null);
   }
   const [busy, setBusy] = useState(false);
 
   const base = `/api/v1/workspaces/${enc(workspaceId)}/email-inbox`;
 
   const loadAddress = useCallback(async () => {
-    const stillSameWorkspace = workspaceIdRef.current;
+    const requestedWorkspaceId = workspaceId;
     try {
       const data = await runCommand<AddressView>({ path: `${base}/address`, method: 'GET' });
-      if (workspaceIdRef.current !== stillSameWorkspace) return;
+      if (workspaceIdRef.current !== requestedWorkspaceId) return;
       setAddress(data);
     } catch {
-      if (workspaceIdRef.current === stillSameWorkspace) setAddress('failed');
+      if (workspaceIdRef.current === requestedWorkspaceId) setAddress('failed');
     }
-  }, [base]);
+  }, [base, workspaceId]);
 
   const loadList = useCallback(async () => {
-    const stillSameWorkspace = workspaceIdRef.current;
+    const requestedWorkspaceId = workspaceId;
     try {
-      const data = await runCommand<{ conversations: ConversationView[] }>({ path: `${base}/conversations`, method: 'GET' });
-      if (workspaceIdRef.current !== stillSameWorkspace) return;
+      const data = await runCommand<{ conversations: ConversationView[]; nextBefore?: string | null }>({ path: `${base}/conversations`, method: 'GET' });
+      if (workspaceIdRef.current !== requestedWorkspaceId) return;
       setConversations(data.conversations);
+      setListNextBefore(data.nextBefore ?? null);
     } catch {
-      if (workspaceIdRef.current === stillSameWorkspace) setConversations('failed');
+      if (workspaceIdRef.current === requestedWorkspaceId) setConversations('failed');
     }
-  }, [base]);
+  }, [base, workspaceId]);
 
   // The loaders set state only after their answers land (inside these callbacks, never synchronously
   // in the effect body — react-hooks/set-state-in-effect), and each re-checks the workspace it asked for.
@@ -136,41 +138,86 @@ export default function EmailInboxView() {
   }, [workspaceId, loadAddress, loadList]);
 
   const openConversation = useCallback(async (id: string) => {
-    const stillSameWorkspace = workspaceIdRef.current;
+    const requestedWorkspaceId = workspaceId;
+    // A stale callback (an old workspace's send finishing late) must not even change the selection.
+    if (workspaceIdRef.current !== requestedWorkspaceId) return;
     setOpenedId(id); setDetail(null);
     try {
-      const data = await runCommand<{ conversation: ConversationView; messages: MessageView[] }>({ path: `${base}/conversations/${enc(id)}`, method: 'GET' });
-      if (workspaceIdRef.current !== stillSameWorkspace) return;
-      setDetail(data);
+      const data = await runCommand<{ conversation: ConversationView; messages: MessageView[]; nextBefore?: string | null; canReplyAddress?: string | null }>({ path: `${base}/conversations/${enc(id)}`, method: 'GET' });
+      if (workspaceIdRef.current !== requestedWorkspaceId) return;
+      setDetail({
+        conversation: data.conversation,
+        messages: data.messages,
+        nextBefore: data.nextBefore ?? null,
+        canReplyAddress: data.canReplyAddress ?? null,
+      });
     } catch {
-      if (workspaceIdRef.current === stillSameWorkspace) setDetail('failed');
+      if (workspaceIdRef.current === requestedWorkspaceId) setDetail('failed');
     }
-  }, [base]);
+  }, [base, workspaceId]);
+
+  const loadMoreConversations = async () => {
+    const requestedWorkspaceId = workspaceId;
+    const before = listNextBefore;
+    if (!before || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const data = await runCommand<{ conversations: ConversationView[]; nextBefore?: string | null }>({ path: `${base}/conversations?before=${enc(before)}`, method: 'GET' });
+      if (workspaceIdRef.current !== requestedWorkspaceId) return;
+      setConversations(prev => {
+        if (!prev || prev === 'failed') return data.conversations;
+        const seen = new Set(prev.map(r => r.id));
+        return [...prev, ...data.conversations.filter(r => !seen.has(r.id))];
+      });
+      setListNextBefore(data.nextBefore ?? null);
+    } catch {
+      if (workspaceIdRef.current === requestedWorkspaceId) toast.error(t('loadFailed'));
+    } finally { setLoadingMore(false); }
+  };
+
+  const loadOlderMessages = async () => {
+    const current = detail;
+    if (!current || current === 'failed' || !current.nextBefore || loadingOlder) return;
+    const requestedWorkspaceId = workspaceId;
+    const conversationId = current.conversation.id;
+    setLoadingOlder(true);
+    try {
+      const data = await runCommand<{ messages: MessageView[]; nextBefore?: string | null }>({ path: `${base}/conversations/${enc(conversationId)}?before=${enc(current.nextBefore)}`, method: 'GET' });
+      if (workspaceIdRef.current !== requestedWorkspaceId) return;
+      setDetail(prev => {
+        if (!prev || prev === 'failed' || prev.conversation.id !== conversationId) return prev;
+        const seen = new Set(prev.messages.map(m => m.id));
+        return { ...prev, messages: [...data.messages.filter(m => !seen.has(m.id)), ...prev.messages], nextBefore: data.nextBefore ?? null };
+      });
+    } catch {
+      if (workspaceIdRef.current === requestedWorkspaceId) toast.error(t('loadFailed'));
+    } finally { setLoadingOlder(false); }
+  };
 
   const changeAddress = async (localPart?: string) => {
-    const stillSameWorkspace = workspaceIdRef.current;
+    const requestedWorkspaceId = workspaceId;
     setBusy(true);
     try {
       await runCommand({ path: `${base}/address`, method: 'POST', body: localPart ? { localPart } : {} });
       await loadAddress();
-      if (workspaceIdRef.current !== stillSameWorkspace) return;
+      if (workspaceIdRef.current !== requestedWorkspaceId) return;
       toast.success(t('addressSaved'));
       setCustomName('');
     } catch {
-      if (workspaceIdRef.current === stillSameWorkspace) toast.error(t('addressFailed'));
+      if (workspaceIdRef.current === requestedWorkspaceId) toast.error(t('addressFailed'));
     }
     finally { setBusy(false); }
   };
 
   const setEnabled = async (enabled: boolean) => {
-    const stillSameWorkspace = workspaceIdRef.current;
+    const requestedWorkspaceId = workspaceId;
     setBusy(true);
     try {
       await runCommand({ path: `${base}/address`, method: 'PATCH', body: { enabled } });
       await loadAddress();
-      if (workspaceIdRef.current !== stillSameWorkspace) return;
+      if (workspaceIdRef.current !== requestedWorkspaceId) return;
     } catch {
-      if (workspaceIdRef.current === stillSameWorkspace) toast.error(t('addressFailed'));
+      if (workspaceIdRef.current === requestedWorkspaceId) toast.error(t('addressFailed'));
     }
     finally { setBusy(false); }
   };
@@ -257,6 +304,7 @@ export default function EmailInboxView() {
             : conversations === 'failed' ? null
             : conversations.length === 0 ? <p className="text-sm text-[var(--muted)]">{t('noConversations')}</p>
             : (
+              <>
               <div className="space-y-3">
                 {inboxConversations.length || !suspiciousConversations.length ? (
                   <div className="space-y-2">
@@ -274,10 +322,21 @@ export default function EmailInboxView() {
                   </div>
                 ) : null}
               </div>
+              {listNextBefore ? (
+                <button type="button" className="btn-quiet mt-3" disabled={loadingMore} onClick={() => void loadMoreConversations()}>
+                  {loadingMore ? t('loadingMoreConversations') : t('loadMoreConversations')}
+                </button>
+              ) : null}
+              </>
             )}
         </section>
 
         <section aria-label={t('conversations')} className={openedId ? 'block' : 'hidden md:block'}>
+          {openedId ? (
+            <button type="button" className="btn-quiet md:hidden mb-3" onClick={() => { setOpenedId(null); setDetail(null); }}>
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" /> {t('backToList')}
+            </button>
+          ) : null}
           {!openedId ? <p className="text-sm text-[var(--muted)]">{t('noConversations')}</p>
             : detail === null ? <p role="status" className="text-sm text-[var(--muted)]">{t('loading')}</p>
             : detail === 'failed' ? <p role="alert" className="text-sm text-[var(--neg)]">{t('loadFailed')}</p>
@@ -286,6 +345,8 @@ export default function EmailInboxView() {
                 key={detail.conversation.id}
                 base={base} workspaceId={workspaceId} currency={currency}
                 initial={detail.conversation} messages={detail.messages}
+                olderBefore={detail.nextBefore} loadingOlder={loadingOlder} canReplyAddress={detail.canReplyAddress}
+                onLoadOlder={() => void loadOlderMessages()}
                 replySent={sentReplyFor === detail.conversation.id}
                 onReplySent={() => setSentReplyFor(detail.conversation.id)}
                 onReplyEdited={() => setSentReplyFor(null)}
@@ -306,12 +367,16 @@ function formatWhen(iso: string): string {
 
 interface PartyOption { id: string; label: string }
 
-function ConversationDetail({ base, workspaceId, currency, initial, messages, replySent, onReplySent, onReplyEdited, onChanged, onOpenPurchases }: {
+function ConversationDetail({ base, workspaceId, currency, initial, messages, olderBefore, loadingOlder, onLoadOlder, canReplyAddress, replySent, onReplySent, onReplyEdited, onChanged, onOpenPurchases }: {
   base: string;
   workspaceId: string;
   currency: string;
   initial: ConversationView;
   messages: MessageView[];
+  olderBefore: string | null;
+  loadingOlder: boolean;
+  onLoadOlder: () => void;
+  canReplyAddress: string | null;
   replySent: boolean;
   onReplySent: () => void;
   onReplyEdited: () => void;
@@ -328,7 +393,7 @@ function ConversationDetail({ base, workspaceId, currency, initial, messages, re
   const [replyText, setReplyText] = useState('');
   const [sending, setSending] = useState(false);
   const [savingLinks, setSavingLinks] = useState(false);
-  const canReply = messages.some(row => row.direction === 'in' && row.from.address);
+  const canReply = canReplyAddress ? true : messages.some(row => row.direction === 'in' && row.from.address);
 
   const saveLinks = async (): Promise<boolean> => {
     setSavingLinks(true);
@@ -361,7 +426,10 @@ function ConversationDetail({ base, workspaceId, currency, initial, messages, re
       onReplySent();
       toast.success(t('sent'));
       onChanged();
-    } catch { toast.error(t('sendFailed')); }
+    } catch (err) {
+      const code = (err as { body?: { code?: string } })?.body?.code ?? (err as { code?: string })?.code;
+      toast.error(code === 'REPLY_SEND_UNKNOWN' ? t('sendUnconfirmed') : code === 'REPLY_REFUSED' ? t('sendRefused') : t('sendFailed'));
+    }
     finally { setSending(false); }
   };
 
@@ -373,6 +441,12 @@ function ConversationDetail({ base, workspaceId, currency, initial, messages, re
   return (
     <div className="space-y-3">
       <h2 className="text-base font-bold text-[var(--text)]">{conversation.subject || t('noSubject')}</h2>
+
+      {olderBefore ? (
+        <button type="button" className="btn-quiet" disabled={loadingOlder} onClick={onLoadOlder}>
+          {loadingOlder ? t('loadingOlderMessages') : t('showOlderMessages')}
+        </button>
+      ) : null}
 
       <section aria-label={t('linkHeading')} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
         <h3 className="text-sm font-bold text-[var(--text)]">{t('linkHeading')}</h3>
@@ -561,7 +635,7 @@ function MessageCard({ base, workspaceId, currency, message, conversation, onOpe
                       <Download className="w-4 h-4" aria-hidden="true" /> {t('downloadFile')}
                     </button>
                     {!messageSuspicious ? (
-                      <DraftBillForm workspaceId={workspaceId} currency={currency} attachment={attachment} message={message}
+                      <EmailDraftBillForm workspaceId={workspaceId} currency={currency} attachment={attachment} message={message}
                         conversation={conversation} onOpenPurchases={onOpenPurchases} />
                     ) : null}
                   </>
@@ -593,87 +667,6 @@ function MessageCard({ base, workspaceId, currency, message, conversation, onOpe
         </section>
       ) : null}
     </article>
-  );
-}
-
-function DraftBillForm({ workspaceId, currency, attachment, message, conversation, onOpenPurchases }: {
-  workspaceId: string;
-  currency: string;
-  attachment: AttachmentView;
-  message: MessageView;
-  conversation: ConversationView;
-  onOpenPurchases: () => void;
-}) {
-  const t = useArea(emailInbox);
-  const vendors = useLedgerStore(s => s.vendors);
-  const [vendorId, setVendorId] = useState(conversation.linkedVendorId ?? '');
-  const [amountText, setAmountText] = useState('');
-  const [date, setDate] = useState(getLocalDateISO());
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
-
-  const makeDraft = async () => {
-    if (!attachment.documentId || busy) return;
-    setBusy(true);
-    try {
-      const file = (await getDoc(doc(db, 'documents', attachment.documentId)).catch(() => null))?.data() as { workspaceId?: string; fileUrl?: string } | undefined;
-      if (!file || file.workspaceId !== workspaceId || !file.fileUrl) throw new Error('missing file');
-      const amountCents = parseReceiptAmount(amountText, currency) ?? 0;
-      const vendor = vendors.find(v => v.id === vendorId);
-      const draftBill = buildEmailStagedDraftBill({
-        vendorId,
-        vendorName: vendor?.name || message.from.name || message.from.address || 'Email sender',
-        amountCents,
-        taxAmountCents: 0,
-        currency,
-        date,
-        receiptDocId: '',
-        emailFrom: message.from.address,
-        emailSubject: message.subject,
-        emailMessageId: message.id,
-      });
-      const created = await runNamedCommand<{ documentId?: string }>('bill.create', { bill: draftBill }, { workspaceId });
-      const billId = created?.documentId;
-      if (!billId) throw new Error('no bill id');
-      await runNamedCommand('document.save', { id: attachment.documentId, linkedCollection: 'bills', linkedId: billId }, { workspaceId });
-      setDone(true);
-      toast.success(t('draftBillDone'));
-    } catch { toast.error(t('draftBillFailed')); }
-    finally { setBusy(false); }
-  };
-
-  if (done) {
-    return (
-      <p role="status" className="mt-1 text-sm text-[var(--muted)]">
-        {t('draftBillDone')}{' '}
-        <button type="button" className="btn-quiet" onClick={onOpenPurchases}>{t('openPurchases')}</button>
-      </p>
-    );
-  }
-  return (
-    <span className="mt-1 flex flex-wrap items-end gap-2">
-      <span className="text-xs font-bold text-[var(--text)]">{t('draftBillHeading')}</span>
-      <label className="text-xs text-[var(--muted)]">
-        {t('draftBillVendor')}{' '}
-        <select value={vendorId} onChange={e => setVendorId(e.target.value)} className="input-field rounded border border-[var(--line)] bg-[var(--surface)] px-1 py-1 text-sm text-[var(--text)]">
-          <option value="">—</option>
-          {vendors.map(v => <option key={v.id} value={v.id}>{v.name || v.id}</option>)}
-        </select>
-      </label>
-      <label className="text-xs text-[var(--muted)]">
-        {t('draftBillAmount')}{' '}
-        <input value={amountText} onChange={e => setAmountText(e.target.value)} inputMode="decimal" dir="ltr"
-          className="input-field w-24 rounded border border-[var(--line)] bg-[var(--surface)] px-1 py-1 text-sm text-[var(--text)]" />
-      </label>
-      <label className="text-xs text-[var(--muted)]">
-        {t('draftBillDate')}{' '}
-        <input type="date" value={date} onChange={e => setDate(e.target.value)} dir="ltr"
-          className="input-field rounded border border-[var(--line)] bg-[var(--surface)] px-1 py-1 text-sm text-[var(--text)]" />
-      </label>
-      <button type="button" className="btn-quiet" disabled={busy || !currency} onClick={() => void makeDraft()}>
-        {busy ? t('draftBillCreating') : t('draftBillButton')}
-      </button>
-    </span>
   );
 }
 

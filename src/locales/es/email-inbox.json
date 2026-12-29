@@ -89,5 +89,13 @@
   "saving": "Guardando…",
   "fetchingFile": "Trayendo…",
   "copyLoading": "Copiando…",
-  "draftBillCreating": "Creando borrador de factura de proveedor…"
+  "draftBillCreating": "Creando borrador de factura de proveedor…",
+  "backToList": "Volver a la lista de conversaciones",
+  "loadMoreConversations": "Mostrar conversaciones anteriores",
+  "loadingMoreConversations": "Cargando conversaciones anteriores…",
+  "showOlderMessages": "Mostrar mensajes anteriores",
+  "loadingOlderMessages": "Cargando mensajes anteriores…",
+  "draftBillAmountInvalid": "Escribe un importe válido o déjalo en blanco",
+  "sendUnconfirmed": "No se pudo confirmar si aquella respuesta se envió. Pulsar Enviar de nuevo no la enviará dos veces.",
+  "sendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo."
 }

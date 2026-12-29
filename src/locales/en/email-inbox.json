@@ -89,5 +89,13 @@
   "saving": "Saving…",
   "fetchingFile": "Fetching…",
   "copyLoading": "Copying…",
-  "draftBillCreating": "Making draft bill…"
+  "draftBillCreating": "Making draft bill…",
+  "backToList": "Back to conversations",
+  "loadMoreConversations": "Show older conversations",
+  "loadingMoreConversations": "Loading older conversations…",
+  "showOlderMessages": "Show older messages",
+  "loadingOlderMessages": "Loading older messages…",
+  "draftBillAmountInvalid": "Enter a valid amount, or leave it blank",
+  "sendUnconfirmed": "We could not confirm whether that reply was sent. Pressing Send again will not send it twice.",
+  "sendRefused": "The mail provider refused to send that reply. Edit it and try again."
 }
