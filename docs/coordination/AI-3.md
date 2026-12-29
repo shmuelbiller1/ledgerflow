@@ -6,6 +6,7 @@ file at once. Tick your items here (`[x]` with the PR number, `[~]` with what is
 
 ## Active queue — AI #3 — wording, ease of use, screens and reports (branch `ai3/…`)
 Never how money is calculated: report that under Messages for AI #4.
+- [ ] **COPY-REPORTS — bug reports can be copied (owner, 29 Dec). A small PR of its own, before MENU-B.** On every screen where the owner reads problem or bug reports (Support, the admin panel, reports sent by connected apps): the text can be selected and copied, each report has **Copy**, and there is **Copy all** for the reports shown, as plain text ready to give to an agent (number, date, status, title, text, page). Copy only what that reader may already see; no secrets, tokens or attachments' contents.
 - [ ] **MENU-B — the side menu, style B (owner, 29 Dec). Do this next, before new #1620 batches.** Picture: [`../design/side-menu-ideas.png`](../design/side-menu-ideas.png), the **right** side. One PR, with screenshots (open, closed, phone) for the owner.
   - One menu in categories. No second list of the same tools ("Show all tools" and the Pro mode "More tools for this business" list go into it).
   - Every tool has an icon and reads as clickable; the open category is one white card with thin lines between its tools; no other boxes. Closed categories show ›, the open one ⌄.

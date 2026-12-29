@@ -42,7 +42,7 @@ describe('public invoice page', () => {
     open('/i/slow');
     render(<PublicInvoicePage />);
     assert.match(screen.getByRole('status').textContent || '', /Loading the invoice/);
-    releaseInvoice(new Response(JSON.stringify({ invoice: { ...makeInvoice({ currency: 'USD', number: 'INV-SLOW', amountCents: 10000, status: 'sent', paymentToken: 'slow' }), payOnline: true } }), { status: 200, headers: { 'content-type': 'application/json' } }));
+    releaseInvoice(new Response(JSON.stringify({ invoice: { ...makeInvoice({ currency: 'USD', number: 'INV-SLOW', amountCents: 10000, status: 'sent', paymentToken: 'slow' }), payOnline: true, bankPayOnline: true } }), { status: 200, headers: { 'content-type': 'application/json' } }));
     const ach = await screen.findByRole('button', { name: 'Bank transfer (ACH)' }) as HTMLButtonElement;
     fireEvent.click(ach);
     await waitFor(() => assert.equal(ach.textContent, 'Processing...'));
@@ -65,13 +65,31 @@ describe('public invoice page', () => {
   });
 
   test('bank transfer explicitly requests ACH', async () => {
-    const calls = stubFetchWithBodies(200, { invoice: { ...makeInvoice({ number: 'INV-ACH', amountCents: 10000, currency: 'USD', status: 'sent', paymentToken: 'ach' }), payOnline: true } });
+    const calls = stubFetchWithBodies(200, { invoice: { ...makeInvoice({ number: 'INV-ACH', amountCents: 10000, currency: 'USD', status: 'sent', paymentToken: 'ach' }), payOnline: true, bankPayOnline: true } });
     open('/i/ach');
     render(<PublicInvoicePage />);
     const pay = await waitFor(() => screen.getByRole('button', { name: 'Bank transfer (ACH)' }));
     await act(async () => { fireEvent.click(pay); });
     await waitFor(() => assert.ok(calls.some(c => c.method === 'POST')));
     assert.deepEqual(calls.find(c => c.method === 'POST')!.body, { paymentMethod: 'us_bank_account' });
+  });
+
+  test('the bank transfer button is hidden until the connected account can take ACH; card stays available', async () => {
+    stubFetchWithBodies(200, { invoice: { ...makeInvoice({ number: 'INV-NOACH', amountCents: 10000, currency: 'USD', status: 'sent', paymentToken: 'noach' }), payOnline: true, bankPayOnline: false } });
+    open('/i/noach');
+    render(<PublicInvoicePage />);
+    await waitFor(() => screen.getByRole('heading', { name: 'Invoice INV-NOACH' }));
+    assert.equal(screen.queryByRole('button', { name: /Bank transfer/ }), null);
+    assert.ok(screen.getByRole('button', { name: /^Pay / }));
+  });
+
+  test('an answer without bankPayOnline (an older server) hides bank transfer and keeps card', async () => {
+    stubFetchWithBodies(200, { invoice: { ...makeInvoice({ number: 'INV-OLD', amountCents: 10000, currency: 'USD', status: 'sent', paymentToken: 'old' }), payOnline: true } });
+    open('/i/old');
+    render(<PublicInvoicePage />);
+    await waitFor(() => screen.getByRole('heading', { name: 'Invoice INV-OLD' }));
+    assert.equal(screen.queryByRole('button', { name: /Bank transfer/ }), null);
+    assert.ok(screen.getByRole('button', { name: /^Pay / }));
   });
 
   test('a paid invoice has no Pay button', async () => {
