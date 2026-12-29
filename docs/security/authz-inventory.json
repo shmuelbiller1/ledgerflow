@@ -28666,7 +28666,7 @@
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "operation": "publicInvoiceRouter.post '/:token/pay'",
-      "fingerprint": "903cae5eaf02a03b492b049d3a1c3203d11aa4df23aa49e7c0999e2c03b40d08",
+      "fingerprint": "f844005cea8e6ddd2b825ed3ba70e98006fe54219a345f6096836521024d576e",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -32301,10 +32301,10 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
       "operation": "stripe.accounts.create",
-      "fingerprint": "19fd703342cb1d506c2421d7924a56d7fde659278e13bf66ed61f1960f0f0c0f",
+      "fingerprint": "418568b96e493d42e39b2d296c3878c86c0f67990afde0507bba6bac710f31f5",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ type: 'express', country, ...(input.businessEmail ? { email: input.businessEmail } : {}), capabilities: { card_payments: { requested: true }, transfers: { requested: true } }, metadata: { workspaceId: input.workspaceId }, }",
+        "targetExpression": "{ // CR-D1: direct charges are paid by the business, not the platform (legacy type: express is application_express). controller: { fees: { payer: 'account' }, losses: { payments: 'stripe' }, requirement_collection: 'stripe', stripe_dashboar",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
@@ -32561,7 +32561,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "operation": "stripe.checkout.sessions.create",
-      "fingerprint": "54b097e0430061d87ebde7c73ed7ea2bc4428651874f58dafc55963f7f376474",
+      "fingerprint": "8cf04a6aca00b9aeb6ba9e64c48b5fb221ec3153b7b6a9aaa3cb5ed8f1b02140",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "params",

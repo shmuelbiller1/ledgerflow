@@ -30,6 +30,8 @@ import {
 } from './syncEngine';
 import { quarantineSyncException, resolveSyncException, syncExceptionDocId } from './syncQuarantine';
 import { bookedInvoicePayment, invoicePaymentItem, platformTransferOf, type StripeInvoicePaymentClient } from './stripeInvoicePayments';
+import { recordStripeInvoicePayment, type StripeInvoiceSession } from '../services/onlinePaymentService';
+import { summarizeStripeAccount } from '../services/onlinePaymentAccount';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { BRAND_NAME } from '../../config/brand';
 import {
@@ -55,6 +57,7 @@ export interface StripeConnectClientLike extends StripeInvoicePaymentClient {
       details_submitted?: boolean;
       default_currency?: string | null;
       business_profile?: { name?: string | null } | null;
+      controller?: { fees?: { payer?: string | null } | null } | null;
     }>;
     retrieve(accountId: string): Promise<{
       id: string;
@@ -64,6 +67,7 @@ export interface StripeConnectClientLike extends StripeInvoicePaymentClient {
       default_currency?: string | null;
       requirements?: { disabled_reason?: string | null } | null;
       business_profile?: { name?: string | null } | null;
+      controller?: { fees?: { payer?: string | null } | null } | null;
     }>;
   };
   accountLinks: {
@@ -122,22 +126,6 @@ function assertSafeRedirectUrl(rawUrl: string, fieldName: string): string {
     throw httpErr(`${fieldName} must use HTTPS`, 400, 'INVALID_INPUT');
   }
   return parsed.toString();
-}
-
-function summarizeAccount(acct: {
-  charges_enabled?: boolean;
-  payouts_enabled?: boolean;
-  details_submitted?: boolean;
-  default_currency?: string | null;
-  business_profile?: { name?: string | null } | null;
-}) {
-  return {
-    chargesEnabled: Boolean(acct.charges_enabled),
-    payoutsEnabled: Boolean(acct.payouts_enabled),
-    detailsSubmitted: Boolean(acct.details_submitted),
-    defaultCurrency: acct.default_currency ? acct.default_currency.toUpperCase() : null,
-    businessName: acct.business_profile?.name ?? null,
-  };
 }
 
 async function loadSavedCredentials(db: Firestore, workspaceId: string, connectionId?: string) {
@@ -238,14 +226,15 @@ export async function startStripeConnectOnboarding(
   const acct = existingStripe?.externalAccountId
     ? await stripe.accounts.retrieve(existingStripe.externalAccountId)
     : await stripe.accounts.create({
-        type: 'express',
+        // CR-D1: direct charges are paid by the business, not the platform (legacy type: express is application_express).
+        controller: { fees: { payer: 'account' }, losses: { payments: 'stripe' }, requirement_collection: 'stripe', stripe_dashboard: { type: 'express' } },
         country,
         ...(input.businessEmail ? { email: input.businessEmail } : {}),
         capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
         metadata: { workspaceId: input.workspaceId },
       }, { idempotencyKey: `connect_${attempt}_${country}` });
   const connectedAccountId = acct.id;
-  const summary = summarizeAccount(acct);
+  const summary = summarizeStripeAccount(acct);
   const link = await stripe.accountLinks.create({
     account: connectedAccountId,
     refresh_url: refreshUrl,
@@ -271,6 +260,7 @@ export async function startStripeConnectOnboarding(
       payoutsEnabled: summary.payoutsEnabled,
       detailsSubmitted: summary.detailsSubmitted,
       defaultCurrency: summary.defaultCurrency,
+      ...(summary.feesPayer ? { feesPayer: summary.feesPayer } : {}),
       ...(input.cashAccountId ? { cashAccountId: input.cashAccountId } : {}),
       ...(input.revenueAccountId ? { revenueAccountId: input.revenueAccountId } : {}),
       ...(input.feeAccountId ? { feeAccountId: input.feeAccountId } : {}),
@@ -298,7 +288,7 @@ export async function refreshStripeConnectStatus(
   }
 
   const retrieved = await resolveStripeClient(deps.stripe).accounts.retrieve(current.externalAccountId);
-  const summary = summarizeAccount(retrieved);
+  const summary = summarizeStripeAccount(retrieved);
   const disabledReason = retrieved.requirements?.disabled_reason ?? null;
   const existingCredentials = await loadSavedCredentials(db, input.workspaceId, current.id);
 
@@ -320,6 +310,7 @@ export async function refreshStripeConnectStatus(
       payoutsEnabled: summary.payoutsEnabled,
       detailsSubmitted: summary.detailsSubmitted,
       defaultCurrency: summary.defaultCurrency,
+      ...(summary.feesPayer ? { feesPayer: summary.feesPayer } : {}),
       disabledReason,
     },
     actorUid: input.actorUid,
@@ -409,9 +400,12 @@ export function createStripeConnectSyncAdapter(
         const transfer = await platformTransferOf(stripe, btxn, connectedAccountId);
         if (transfer) {
           const payment = await bookedInvoicePayment(db, connection.workspaceId, transfer.paymentIntentId);
-          const invoiceItem = invoicePaymentItem(item, btxn, transfer, payment, { cashAccountId, feeAccountId });
-          if (invoiceItem) records.push(invoiceItem);
-          continue;
+          // A direct charge without invoice metadata and without a booked online payment is the business's own sale.
+          if (!transfer.directCharge || payment || transfer.invoiceCharge) {
+            const invoiceItem = invoicePaymentItem(item, btxn, transfer, payment, { cashAccountId, feeAccountId });
+            if (invoiceItem) records.push(invoiceItem);
+            continue;
+          }
         }
         if (btxn.type !== 'charge' && btxn.type !== 'payment' && btxn.created < position.wide) {
           // Made before this connection booked refunds and fees: it may already have been entered by hand, so
@@ -563,12 +557,22 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
       return;
     }
 
+    // CR-D1: direct-charge Checkout sessions run on the connected account, so their events arrive on the Connect webhook.
+    if ((eventType === 'checkout.session.completed' || eventType === 'checkout.session.async_payment_succeeded')
+      && typeof asObj(obj.metadata).invoiceId === 'string') {
+      await recordStripeInvoicePayment(db, ctx.externalEventId, eventType, obj as unknown as StripeInvoiceSession);
+      return;
+    }
+
     if (eventType === 'account.updated') {
       if (connection.status === 'disconnected') return;
       const chargesEnabled = Boolean(obj.charges_enabled);
       const payoutsEnabled = Boolean(obj.payouts_enabled);
       const detailsSubmitted = Boolean(obj.details_submitted);
       const reqs = asObj(obj.requirements);
+      const controller = asObj(obj.controller);
+      const controllerFees = asObj(controller.fees);
+      const feesPayer = typeof controllerFees.payer === 'string' && controllerFees.payer.trim() ? controllerFees.payer.trim() : null;
       const disabledReason = typeof reqs.disabled_reason === 'string' && reqs.disabled_reason.trim() ? reqs.disabled_reason.trim() : null;
       const needsReauth =
         disabledReason !== null && (disabledReason.startsWith('requirements.past_due') || disabledReason.startsWith('rejected.'));
@@ -596,6 +600,7 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
             chargesEnabled,
             payoutsEnabled,
             detailsSubmitted,
+            ...(feesPayer ? { feesPayer } : {}),
             disabledReason,
             onboardingComplete: chargesEnabled && detailsSubmitted,
           },

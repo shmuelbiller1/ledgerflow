@@ -104,7 +104,7 @@ export function inBookUnits<T extends StripeBalanceRow>(row: T): T {
 export const PAYOUT_BALANCE_TYPES = new Set(['payout', 'payout_cancel', 'payout_failure', 'payout_minimum_balance_hold', 'payout_minimum_balance_release']);
 /** Sales and their refunds go against revenue (a refund as a reduction); Stripe's own fees to the fee account. */
 const SALE_BALANCE_TYPES = new Set(['charge', 'payment', 'refund', 'payment_refund']);
-const FEE_BALANCE_TYPES = new Set(['stripe_fee', 'tax_fee']);
+const FEE_BALANCE_TYPES = new Set(['stripe_fee', 'tax_fee', 'application_fee', 'application_fee_refund']);
 
 function balanceKind(type: string): 'sale' | 'fee' | 'other' {
   if (SALE_BALANCE_TYPES.has(type)) return 'sale';

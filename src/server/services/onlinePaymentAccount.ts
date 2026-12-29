@@ -16,5 +16,27 @@ export async function connectedPaymentAccount(db: Firestore, workspaceId: unknow
   if (typeof workspaceId !== 'string' || !workspaceId || !paymentsReady()) return null;
   const connection = await stripeConnectionOf(db, workspaceId);
   const id = connection?.externalAccountId?.trim();
-  return id && connection?.status === 'connected' && connection.metadata?.chargesEnabled === true ? id : null;
+  // CR-D1: direct charges are only safe on accounts where Stripe takes its fees from the business, not from LedgerFlow.
+  return id && connection?.status === 'connected' && connection.metadata?.chargesEnabled === true
+    && connection.metadata?.feesPayer === 'account'
+    ? id : null;
+}
+
+export function summarizeStripeAccount(acct: {
+  charges_enabled?: boolean;
+  payouts_enabled?: boolean;
+  details_submitted?: boolean;
+  default_currency?: string | null;
+  business_profile?: { name?: string | null } | null;
+  controller?: { fees?: { payer?: string | null } | null } | null;
+}) {
+  const feesPayer = acct.controller?.fees?.payer;
+  return {
+    chargesEnabled: Boolean(acct.charges_enabled),
+    payoutsEnabled: Boolean(acct.payouts_enabled),
+    detailsSubmitted: Boolean(acct.details_submitted),
+    defaultCurrency: acct.default_currency ? acct.default_currency.toUpperCase() : null,
+    businessName: acct.business_profile?.name ?? null,
+    feesPayer: typeof feesPayer === 'string' && feesPayer.trim() ? feesPayer.trim() : null,
+  };
 }

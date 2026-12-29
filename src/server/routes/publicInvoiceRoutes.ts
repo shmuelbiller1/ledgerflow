@@ -181,8 +181,8 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     const origin = getTrustedAppUrl(req);
 
     const wsData = await workspaceOf(db, invoice.workspaceId);
-    const connectDestination = await connectedPaymentAccount(db, invoice.workspaceId);
-    if (!connectDestination) {
+    const connectedAccountId = await connectedPaymentAccount(db, invoice.workspaceId);
+    if (!connectedAccountId) {
       return res.status(409).json({
         error: 'This business has not set up online payments yet. Contact them to pay this invoice.',
         code: 'ONLINE_PAYMENTS_NOT_SET_UP',
@@ -243,15 +243,21 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
         rail: feeRail,
         railSelectionVersion: '1',
       },
-      // the money goes to the business's own Stripe account; the platform keeps only its fee
+      // CR-D1: a direct charge on the business's own Stripe account. Stripe takes its processing fee from that
+      // account, not from LedgerFlow; LedgerFlow keeps only its quoted application fee. The account must be one
+      // whose Stripe fees it pays itself (connectedPaymentAccount checks that), so no card fee is guessed here.
       payment_intent_data: {
         ...(feeQuote.platformFeeCents > 0 ? { application_fee_amount: toStripeAmount(feeQuote.platformFeeCents, invoiceCurrency) ?? 0 } : {}),
-        transfer_data: { destination: connectDestination },
+        metadata: {
+          invoiceId: doc.id,
+          workspaceId: invoice.workspaceId,
+          rail: feeRail,
+        },
       },
     } satisfies Parameters<typeof stripe.checkout.sessions.create>[0];
     // the same parameters get the same key; changed ones (another amount, a renamed invoice) a new one
-    const idempotencyKey = checkoutIdempotencyKey(doc.id, remainingBalance, token.slice(-16), checkoutParamsFingerprint(params));
-    const session = await stripe.checkout.sessions.create(params, { idempotencyKey });
+    const idempotencyKey = checkoutIdempotencyKey(doc.id, remainingBalance, token.slice(-16), checkoutParamsFingerprint({ ...params, stripeAccount: connectedAccountId }));
+    const session = await stripe.checkout.sessions.create(params, { idempotencyKey, stripeAccount: connectedAccountId });
 
     res.json({ url: session.url, feeQuote });
 
