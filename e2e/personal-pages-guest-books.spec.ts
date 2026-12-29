@@ -97,7 +97,8 @@ for (const kind of BOOKS) {
           await main.getByLabel(language === 'he' ? 'שם הדף' : 'Name of the page').fill(longName);
           await main.getByRole('button', { name: language === 'he' ? 'שמירת הדף' : 'Save page' }).click();
           await expect(main.getByText(longName).first()).toBeVisible();
-          await main.locator('select[aria-label="Shop"]').selectOption('birch');
+          const shopLabel = language === 'he' ? 'חנות' : 'Shop';
+          await main.locator(`select[aria-label="${shopLabel}"]`).selectOption('birch');
           await expect(main.getByText(/26,950/).first()).toBeVisible();
           await expectNothingBroken(page, true);
           await main.locator('[data-testid="own-page-part"] button[aria-label]').first().click();
