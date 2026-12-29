@@ -355,6 +355,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   reportPreferencesStatus: 'device',
   reportPreferencesDeviceError: false,
   goToPage: (page, sort) => {
+    // leaving a half-filled form asks first, as switching tabs does
+    if (page.tab !== get().activeTab && !confirmUnsavedLeave()) return;
     const hash = page.tab === 'settings'
       ? (page.sub ? `settings/${encodeURIComponent(page.sub)}` : 'settings')
       : page.tab;
