@@ -28,8 +28,8 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
-import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../lib/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../lib/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
-import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, taxPercentShown as percentShown, taxPercentStored as percentStored, TAX_TREATMENTS } from '../../lib/taxCodes';
+import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../areas/tax/domain/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../areas/tax/domain/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
+import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, taxPercentShown as percentShown, taxPercentStored as percentStored, TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import DocumentLineEditor, { type InvoiceEditorLine } from '../common/DocumentLineEditor';
@@ -273,6 +273,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     e?.preventDefault();
     if (isSubmitting) return;
     if (!formRef.current?.reportValidity()) return;
+    const badAmount = formRef.current.querySelector<HTMLInputElement>('[data-money-input][aria-invalid="true"]');
+    if (badAmount) { badAmount.focus(); return; }
     const customProblem = customFieldRequiredProblem(invoiceCustomFields, 'invoice', invoiceCustomValues);
     if (customProblem) { toast.error(customProblem); return; }
     if (!invoice.customerId) {
@@ -373,6 +375,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     valid: (v: unknown): v is typeof draftValue => typeof v === 'object' && v !== null && typeof (v as { invoice?: unknown }).invoice === 'object' && (v as { invoice?: unknown }).invoice !== null && Array.isArray((v as { items?: unknown }).items),
   });
   const requestClose = () => {
+    if (isSubmitting) return;
     if (!dirty || safeConfirm(t('invoiceModal.discardYourChangesInvoice'))) { draft.clear(); setDirty(false); onClose(); }
   };
 
@@ -404,11 +407,12 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             <button type="button" onClick={() => printElementById('invoice-form-sheet')} className="btn-quiet btn-icon rounded-full text-[var(--faint)]" title={t('invoiceModal.printInvoice')} aria-label={t('invoiceModal.printInvoice')}>
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
             </button>
-            <button title={t('customerTaxCertificatesButton.close')} aria-label={t('customerTaxCertificatesButton.close')} onClick={requestClose} className="btn-quiet btn-icon rounded-full text-[var(--faint)]"><X size={24} /></button>
+            <button title={t('customerTaxCertificatesButton.close')} aria-label={t('customerTaxCertificatesButton.close')} onClick={requestClose} disabled={isSubmitting} aria-busy={isSubmitting} className="btn-quiet btn-icon rounded-full text-[var(--faint)] disabled:opacity-50"><X size={24} /></button>
           </div>
         </div>
 
         {draft.banner}
+        <div role="region" aria-labelledby={titleId} tabIndex={0} aria-busy={isSubmitting} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
         <form id="invoice-form-sheet" data-print-root ref={formRef} onSubmit={handleSubmit} onInvalid={e => {
           const field = e.target as unknown as HTMLInputElement;
           if (field.id) setFieldErrors(prev => ({ ...prev, [field.id]: field.validationMessage }));
@@ -416,7 +420,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           setDirty(true);
           const field = e.target as unknown as HTMLInputElement;
           if (field.id) setFieldErrors(prev => ({ ...prev, [field.id]: '' }));
-        }} className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8 space-y-5 md:space-y-8 custom-scrollbar">
+        }} className="p-4 md:p-8 space-y-5 md:space-y-8">
           {/* D-71: on a phone the two dates share a row, so a whole invoice (customer, dates, a line, total, save) fits one screen */}
           <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:gap-4">
             <div className="space-y-2 col-span-full md:col-span-1">
@@ -460,8 +464,13 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 required
                 value={invoice.date}
                 onChange={(e) => {
-                  const terms = invoice.paymentTerms;
-                  const recalc = isFixedTerm(terms) && e.target.value ? { dueDate: calculateDueDate(e.target.value, terms) } : null;
+                  // The due date follows the date only with fixed terms, or on a new invoice whose due date nobody touched.
+                  // A saved invoice without stored terms keeps its due date (defaults never change a saved document).
+                  const fixed = isFixedTerm(invoice.paymentTerms);
+                  const follows = fixed || (!editingExisting && !dueDateEdited);
+                  const recalc = follows && e.target.value
+                    ? { dueDate: calculateDueDate(e.target.value, isFixedTerm(invoice.paymentTerms) ? invoice.paymentTerms : 'due_on_receipt') }
+                    : null;
                   if (recalc) setDueDateEdited(false); // the due date follows the terms again
                   setInvoice({ ...invoice, date: e.target.value, ...recalc });
                 }}
@@ -583,6 +592,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             fieldError={fieldError}
           />
         </form>
+        </div>
         {/* F-8: a save that never reached the server keeps the form and offers Retry */}
         <div className="px-3 md:px-6 pt-2">
           <SaveRetryBanner

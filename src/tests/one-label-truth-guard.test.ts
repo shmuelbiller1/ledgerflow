@@ -18,8 +18,8 @@ const ALLOWED: Record<string, number> = {
   'src/kernel/ledger/LedgerEngine.ts': 6,
   'src/lib/dimensionNodeActions.ts': 3,
   'src/lib/dimensionUtils.ts': 8,
-  'src/lib/projectLines.ts': 1,
-  'src/lib/projectRenameGuard.ts': 1,
+  'src/areas/work/domain/projectLines.ts': 1,
+  'src/areas/work/domain/projectRenameGuard.ts': 1,
   'src/services/auditor.ts': 3,
 };
 const DIRECT = /(?:\b(?:l|ln|line|leg|orig|original|labelLine|firstLine)|\blines(?:\?\.)?\[[^\]]*\])[!?]*\.(?:project|class|location|department)\b/g;
@@ -57,7 +57,7 @@ const LOOKED_UP: Record<string, number> = {
   'src/components/common/DocumentLineEditor.tsx': 1,
   'src/components/ledger/SandboxStepEditor.tsx': 1,
   'src/hooks/transactionActions/entryActions.ts': 1,
-  'src/lib/bankRules.ts': 1,
+  'src/areas/banking/domain/bankRules.ts': 1,
   'src/lib/documentDefaults.ts': 1,
   'src/lib/exchangeDifferenceDraft.ts': 2,
   'src/lib/labelSearch.ts': 3,

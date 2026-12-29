@@ -6,7 +6,7 @@ import {
   maskUsTaxId,
   usTaxIdWarning,
   type UsTaxIdKind,
-} from '../lib/tax/usTaxIdFormat';
+} from '../areas/tax/domain/tax/usTaxIdFormat';
 
 test('E-14: EIN accepts nine digits or correctly placed separator', () => {
   assert.deepEqual(checkUsTaxId('12-3456789', 'ein'), {

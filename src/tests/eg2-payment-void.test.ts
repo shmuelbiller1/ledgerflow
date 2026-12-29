@@ -263,4 +263,40 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.equal(txs.find(t => t.id === pay.transactionId)!.reversalEventId, chunks[0].id);
     assert.deepEqual((await doc('invoices', 'INV-M')).amountPaidCents, 0);
   });
+
+  test('voiding a payment that cleared zero book-currency cents keeps the settled base figure', async () => {
+    // Worked figure: INV-Z €0.03 at 0.60 USD/EUR holds 2 USD cents. Three €0.01 payments clear 1, 1 and 0 cents.
+    // Voiding the third subtracts 0, so settledByRecordsBaseCents stays 2 and the open base stays 0 (not 1).
+    await db.collection('invoices').doc(id('INV-Z')).set({ workspaceId: ws, uid: 'owner-1', customerId: 'acme', number: 'INV-Z', date: '2026-10-01', dueDate: '2099-12-31', status: 'sent', currency: 'EUR', exchangeRate: 0.6, amountCents: 3, amountPaidCents: 0, arAccountId: id('ar') });
+    for (const key of ['p1', 'p2']) await svc.createPaymentAtomic(db, receive(`2026-10-${key === 'p1' ? '10' : '11'}`, 'EUR', 1, 0.6, [['INV-Z', 1]]));
+    const third = await svc.createPaymentAtomic(db, receive('2026-10-12', 'EUR', 1, 0.6, [['INV-Z', 1]]));
+    const paid = await doc('invoices', 'INV-Z');
+    assert.deepEqual([paid.amountPaidCents, paid.settledByRecordsCents, paid.settledByRecordsBaseCents], [3, 3, 2]);
+    const voided = await voids.voidPayment(db, { workspaceId: ws, uid: 'owner-1', paymentId: third.paymentId, date: '2026-10-12' });
+    assert.equal(voided.replayed, false);
+    const after = await doc('invoices', 'INV-Z');
+    assert.deepEqual([after.amountPaidCents, after.settledByRecordsCents, after.settledByRecordsBaseCents], [2, 2, 2], 'the zero-base third payment subtracts nothing from the 2 cents');
+  });
+
+  test('undoing a payment whose matched bank line moved into a closed month is refused and writes nothing', async () => {
+    await usd('INV-CL', 10000);
+    const pay = await svc.createPaymentAtomic(db, receive('2026-10-12', 'USD', 10000, undefined, [['INV-CL', 10000]]));
+    const lineId = id('bank-cl');
+    await db.collection('bankLines').doc(lineId).set({
+      workspaceId: ws, source: 'plaid', date: '2026-10-12', description: 'Old', status: 'matched', matchedTransactionId: pay.transactionId, matchedPaymentId: pay.paymentId, amountCents: 10000,
+      bankChange: 'modified', bankCorrection: { date: '2026-09-29', description: 'New', amountCents: 10000, currency: 'USD' },
+    });
+    const wsRef = db.collection('workspaces').doc(ws);
+    await wsRef.update({ lockDate: '2026-09-30' });
+    const before = [(await load('transactions')).length, (await load('paymentAllocations')).length];
+    try {
+      await assert.rejects(voids.voidPayment(db, { workspaceId: ws, uid: 'owner-1', paymentId: pay.paymentId, date: '2026-10-12' }), (e: Error & { status?: number }) => e.status === 409 && /Period Locked/.test(e.message));
+    } finally {
+      await wsRef.update({ lockDate: null });
+    }
+    assert.deepEqual([(await load('transactions')).length, (await load('paymentAllocations')).length], before);
+    const line = (await db.collection('bankLines').doc(lineId).get()).data()!;
+    assert.deepEqual([line.status, line.date, line.matchedTransactionId], ['matched', '2026-10-12', pay.transactionId]);
+    assert.equal((await db.collection('payments').doc(pay.paymentId).get()).data()!.status, 'posted');
+  });
 });

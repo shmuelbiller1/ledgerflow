@@ -8,7 +8,7 @@ export type EffectIntent = (
   | { kind: 'email'; action: 'send' | 'invoice' | 'statement' | 'payment-receipt' | 'remittance' }
   | { kind: 'exchange-rate'; action: 'fetch' }
   | { kind: 'bank'; action: 'sync' | 'verify-webhook' | 'register-webhook' }
-  | { kind: 'integration'; action: 'stripe.connect.onboard' | 'stripe.connect.refresh' | 'gmail.connect.start' | 'gmail.connect.refresh' | 'gmail.disconnect' }
+  | { kind: 'integration'; action: 'stripe.connect.onboard' | 'stripe.connect.refresh' | 'gmail.connect.start' | 'gmail.connect.refresh' | 'gmail.disconnect' | 'quickbooks.connect.start' | 'quickbooks.disconnect' | 'email-inbox.document.save' }
   | { kind: 'storage'; action: 'delete-prefix' }
 ) & { target?: string };
 

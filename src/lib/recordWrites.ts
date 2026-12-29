@@ -271,7 +271,7 @@ export async function deletePlainRecord(
 }
 
 /** The server-owned half of a document row: a tab that built the whole record does not send these back. */
-const SERVER_OWNED_DOCUMENT_KEYS = ['uid', 'workspaceId', 'createdAt', 'updatedAt'];
+const SERVER_OWNED_DOCUMENT_KEYS = ['uid', 'workspaceId', 'createdAt', 'updatedAt', 'pdfLocked'];
 
 /**
  * A file kept with the books: a new row when `id` is absent, a link or a change when it is present.

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import IsraeliDocumentTypesView from '../components/reporting/IsraeliDocumentTypesView';
-import { classifyIsraeliDocument, israeliDocumentTitle } from '../lib/tax/israeliDocumentTypes';
+import { classifyIsraeliDocument, israeliDocumentTitle } from '../areas/tax/domain/tax/israeliDocumentTypes';
 
 afterEach(() => cleanup());
 

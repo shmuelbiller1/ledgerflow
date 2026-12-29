@@ -87,12 +87,21 @@ export default function CustomerPortalPage() {
     return data.invoices;
   }, [data, filter]);
 
-  const totalBilledCents = useMemo(
-    () => (data ? data.invoices.reduce((sum, inv) => sum + inv.totalCents, 0) : 0),
+  // The summary cards are formatted in the books' currency: never add another currency's cents to them.
+  const billedInvoices = useMemo(
+    () => (data ? data.invoices.filter(inv => inv.currency === data.currency) : []),
     [data],
   );
+  const totalBilledCents = useMemo(
+    () => billedInvoices.reduce((sum, inv) => sum + inv.totalCents, 0),
+    [billedInvoices],
+  );
   const totalPaidCents = useMemo(
-    () => (data ? data.invoices.reduce((sum, inv) => sum + Math.max(0, inv.totalCents - inv.dueCents), 0) : 0),
+    () => billedInvoices.reduce((sum, inv) => sum + Math.max(0, inv.totalCents - inv.dueCents), 0),
+    [billedInvoices],
+  );
+  const otherCurrencies = useMemo(
+    () => (data ? [...new Set(data.invoices.map(inv => inv.currency).filter(cur => cur && cur !== data.currency))].sort((a, b) => a.localeCompare(b)) : []),
     [data],
   );
 
@@ -133,6 +142,9 @@ export default function CustomerPortalPage() {
                 <div className="text-lg font-bold tabular-nums mt-1">{formatCurrency(totalBilledCents, data.currency)}</div>
               </div>
             </section>
+            {otherCurrencies.length > 0 && (
+              <p className="text-xs text-[var(--muted)]">{t('customerPortalPage.otherCurrenciesNotIncluded', { currency: data.currency, currencies: otherCurrencies.join(', ') })}</p>
+            )}
 
             {data.invoices.length > 0 && (
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('customerPortalPage.filterInvoices')}>
@@ -177,7 +189,7 @@ columns={[
 { header: t('customerPortalPage.stillDue'), headClassName: "p-3 text-right", className: "p-3 text-right tabular-nums", cell: inv => (formatCurrency(inv.dueCents, inv.currency)) },
 { header: t('customerPortalPage.status'), headClassName: "p-3", cellProps: inv => ({ "className": `p-3 ${inv.status === 'overdue' ? 'text-[var(--neg)] font-semibold' : inv.status === 'paid' ? 'text-[var(--muted)]' : ''}` }), cell: inv => (STATUS[inv.status]) },
 { header: <span className="sr-only">{t('customerPortalPage.open')}</span>, headClassName: "p-3", className: "p-3", cell: inv => (inv.payPath && (
-                            <a href={inv.payPath} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline whitespace-nowrap">
+                            <a href={inv.payPath} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance single-link whitespace-nowrap">
                               {inv.status === 'paid' ? t('customerPortalPage.view') : t('customerPortalPage.viewPay')}<span className="sr-only"> {t('customerPortalPage.invoice', { number: inv.number })}</span>
                             </a>
                           )) }
@@ -206,7 +218,7 @@ columns={[
                       { header: t('freeInvoiceMaker.amount'), align: 'right', className: "p-3 tabular-nums", headClassName: "p-3", cell: (q) => formatCurrency(q.amountCents, q.currency || data.currency) },
                       { header: t('customerPortalPage.status'), className: "p-3", headClassName: "p-3", cell: (q) => QUOTE_STATE[q.state] },
                       { header: <span className="sr-only">{t('customerPortalPage.accept')}</span>, className: "p-3", headClassName: "p-3", cell: (q) => q.canAccept && q.signToken && (
-                              <a href={`/e/${encodeURIComponent(q.signToken)}`} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline whitespace-nowrap">
+                              <a href={`/e/${encodeURIComponent(q.signToken)}`} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance single-link whitespace-nowrap">
                                 {t('customerPortalPage.reviewAccept')}<span className="sr-only"> {t('customerPortalPage.quote2', { number: q.number })}</span>
                               </a>
                             ) },

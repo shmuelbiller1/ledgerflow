@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { toast } from 'sonner';
 import type { AutoRule } from '../../../types';
-import { ruleApprovedBy, ruleCannotRecordAlone } from '../../../lib/bankLineRules';
+import { ruleApprovedBy, ruleCannotRecordAlone } from '../../../areas/banking/domain/bankLineRules';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import { previewNamedCommand } from '../../../lib/commandByName';
 import { guestSession } from '../../../lib/db/guestDatabase';

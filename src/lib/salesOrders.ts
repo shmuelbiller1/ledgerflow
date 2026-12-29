@@ -12,7 +12,9 @@
  */
 import type { Estimate, Invoice } from '../types';
 import { allocateCents } from './Allocation';
+import { getLocalDateISO } from './calendarDate';
 import { convertEstimateToInvoice } from './estimateConverter';
+import { isQuoteExpired } from './estimateSignature';
 import { tradeWords } from '../locales/areas/trade-words';
 import { tradeShared } from '../locales/areas/trade-shared';
 
@@ -37,6 +39,8 @@ export interface OrderLineProgress {
   position: number;
   description: string;
   itemId?: string;
+  /** CRM labels carried from the deal: section and location */
+  dimensions?: Record<string, string>;
   /** W-08: the units are bought and shipped straight to the customer; the invoice carries no item */
   dropShip?: boolean;
   quantity: number;
@@ -73,9 +77,9 @@ export function orderProgress(est: Estimate, invoices: Invoice[]): OrderProgress
 }
 
 /** Where an estimate stands, in the words the list shows. */
-export function orderStage(est: Estimate, progress: OrderProgress): OrderStage {
+export function orderStage(est: Estimate, progress: OrderProgress, today = getLocalDateISO()): OrderStage {
   if (est.status === 'declined') return 'declined';
-  if (!isOrder(est)) return est.status === 'converted' ? 'invoiced' : est.status === 'expired' ? 'expired' : 'quote';
+  if (!isOrder(est)) return est.status === 'converted' ? 'invoiced' : isQuoteExpired(est, today) ? 'expired' : 'quote';
   if (progress.totalCents > 0 && progress.invoicedCents >= progress.totalCents) return 'invoiced';
   return progress.invoicedCents > 0 ? 'partly invoiced' : 'order';
 }
@@ -154,6 +158,7 @@ export function orderLineProgress(est: Estimate, progress: OrderProgress): Order
       position,
       description: line.description || '',
       ...(line.itemId ? { itemId: line.itemId } : {}),
+      ...(line.dimensions && Object.keys(line.dimensions).length ? { dimensions: line.dimensions } : {}),
       ...(line.dropShip ? { dropShip: true } : {}),
       quantity,
       unitPriceCents: Math.round(Number(line.unitPriceCents) || amountCents / quantity),
@@ -164,6 +169,55 @@ export function orderLineProgress(est: Estimate, progress: OrderProgress): Order
       leftCents: Math.max(0, amountCents - invoicedCents),
     };
   });
+}
+
+const canonicalLine = (value: unknown): string => JSON.stringify(value, (_key, child: unknown) => {
+  if (!child || typeof child !== 'object' || Array.isArray(child)) return child;
+  return Object.fromEntries(Object.entries(child as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)));
+});
+
+const withoutLineId = (value: unknown): Record<string, unknown> => {
+  const item = value as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'id'));
+};
+
+/** Check a non-stock part's submitted lines against the lines the order derives for that part. */
+export function nonStockPartLinesProblem(est: Estimate, items: unknown[] | undefined, progress: OrderProgress, partCents: number): string | null {
+  if (hasItemLines(est)) return null;
+  const markerA = '\u0000a';
+  const markerB = '\u0000b';
+  const expectedA = orderPartInvoice(est, progress, partCents, markerA).items || [];
+  const expectedB = orderPartInvoice(est, progress, partCents, markerB).items || [];
+  const actual = items || [];
+  if (expectedA.length !== actual.length) return 'its lines are not the order\'s';
+  let partialLabel: string | undefined;
+  for (let index = 0; index < expectedA.length; index++) {
+    const want = expectedA[index] as Record<string, unknown>;
+    const other = expectedB[index] as Record<string, unknown>;
+    const raw = actual[index];
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 'its lines are not the order\'s';
+    const got = raw as Record<string, unknown>;
+    const wantRest = withoutLineId(want);
+    const gotRest = withoutLineId(got);
+    const wantDescription = String(wantRest.description ?? '');
+    const gotDescription = String(gotRest.description ?? '');
+    delete wantRest.description;
+    delete gotRest.description;
+    if (canonicalLine(wantRest) !== canonicalLine(gotRest)) return 'its lines are not the order\'s';
+    if (wantDescription === String(other.description ?? '')) {
+      if (gotDescription !== wantDescription) return 'its lines are not the order\'s';
+      continue;
+    }
+    const suffix = ` (${markerA})`;
+    const base = wantDescription.endsWith(suffix) ? wantDescription.slice(0, -suffix.length) : wantDescription;
+    const prefix = `${base} (`;
+    if (!gotDescription.startsWith(prefix) || !gotDescription.endsWith(')')) return 'its lines are not the order\'s';
+    const label = gotDescription.slice(prefix.length, -1);
+    if (!label.trim() || /[\r\n]/.test(label)) return 'its lines are not the order\'s';
+    if (partialLabel !== undefined && partialLabel !== label) return 'its lines are not the order\'s';
+    partialLabel = label;
+  }
+  return null;
 }
 
 /** Check a submitted quantity invoice against the order's authoritative, invoice-derived remainder. */
@@ -192,16 +246,8 @@ export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | 
   }
   const part: OrderPart = { mode: 'quantities', quantities: lines.map(line => requested.get(line.position) || 0) };
   const expected = orderPartInvoice(est, progress, partCents, partLabel(part, est, progress), part).items || [];
-  const normalize = (value: unknown): string => JSON.stringify(value, (_key, child: unknown) => {
-    if (!child || typeof child !== 'object' || Array.isArray(child)) return child;
-    return Object.fromEntries(Object.entries(child as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)));
-  });
-  const clean = (value: unknown) => {
-    const item = value as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'id'));
-  };
   const actual = items || [];
-  if (expected.length !== actual.length || expected.some((item, index) => normalize(clean(item)) !== normalize(clean(actual[index])))) {
+  if (expected.length !== actual.length || expected.some((item, index) => canonicalLine(withoutLineId(item)) !== canonicalLine(withoutLineId(actual[index])))) {
     return { message: tradeShared.t('salesOrders.quantityPartMustMatchOrder'), code: 'CONFLICT' };
   }
   return null;
@@ -247,6 +293,7 @@ export function orderPartInvoice(est: Estimate, progress: OrderProgress, cents: 
         quantity,
         rateCents: line.unitPriceCents,
         amountCents: quantityCents(line, quantity),
+        ...(line.dimensions && Object.keys(line.dimensions).length ? { dimensions: line.dimensions } : {}),
         // no account picked: posting uses the workspace's income account
         accountId: '',
         metadata: { orderLine: line.position },
@@ -274,6 +321,7 @@ export function orderPartInvoice(est: Estimate, progress: OrderProgress, cents: 
       quantity: whole ? line.quantity || 1 : 1,
       rateCents: whole ? line.unitPriceCents || 0 : share,
       amountCents: share,
+      ...(line.dimensions && Object.keys(line.dimensions).length ? { dimensions: line.dimensions } : {}),
       // no account picked: posting uses the workspace's income account
       accountId: '',
       metadata: { orderLine: i },

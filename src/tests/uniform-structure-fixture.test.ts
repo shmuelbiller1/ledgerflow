@@ -20,7 +20,7 @@ import {
   UNIFORM_DOCUMENT_TYPES,
   UNIFORM_PAYMENT_METHODS,
   UNIFORM_FIXTURE,
-} from '../lib/tax/uniformStructure';
+} from '../areas/tax/domain/tax/uniformStructure';
 
 test('every record layout width equals the sum of its field widths', () => {
   for (const layout of UNIFORM_RECORD_LAYOUTS) {

@@ -46,6 +46,8 @@ for (const preset of BUSINESS_PRESETS) {
     assert.deepEqual(calls.find(c => c.url.endsWith('/apply-template'))?.body, { templateId: preset.id });
     assert.ok(calls.some(c => c.url.endsWith('/setup-complete')));
     assert.ok(!calls.some(c => c.url.endsWith('/opening-balances')));
+    assert.ok(screen.getByRole('heading', { name: 'Connect your own AI' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     assert.ok(screen.getByRole('heading', { name: 'Your books are set up' }));
   });
 }

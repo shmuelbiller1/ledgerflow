@@ -20,7 +20,7 @@ export const COMMAND_INPUT_SCHEMA = {
           "payee": COMMAND_SCHEMA_PARTS.part27,
           "status": COMMAND_SCHEMA_PARTS.part252,
           "type": COMMAND_SCHEMA_PARTS.part232,
-          "lines": COMMAND_SCHEMA_PARTS.part_764c8ec3272d37a4282e1fdf8cdf89e979009b06d04051a96fdcc4079f4d8760,
+          "lines": COMMAND_SCHEMA_PARTS.part_d7769c6224ba8e0592ab408a67e529ffb4c417dca566ff9f50100d959700e69a,
           "tags": COMMAND_SCHEMA_PARTS.part142,
           "reference": COMMAND_SCHEMA_PARTS.part62,
           "dimensions": COMMAND_SCHEMA_PARTS.part169,
@@ -35,10 +35,7 @@ export const COMMAND_INPUT_SCHEMA = {
           "reversalEventId": COMMAND_SCHEMA_PARTS.part27,
           "metadata": COMMAND_SCHEMA_PARTS.part169
         },
-        "required": [
-          "date",
-          "lines"
-        ]
+        "required": COMMAND_SCHEMA_PARTS.part_d8e93ecbd91b6a43c4c3465b3c2166a5192392ae2a5a439b46d1b780cc384c96
       }
     },
     "bankLines": {

@@ -10,9 +10,10 @@ import { prepareExternalEntityLinkClaim, externalEntityLinkDocId, type ExternalE
 import { evidenceCanonicalDocumentId } from '../integrations/evidenceIntake';
 import { evidenceSourceVersion } from '../integrations/evidenceIdentity';
 import {
-  AGENT_EVIDENCE_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, requireAgentOperation, type AgentGrantContext,
+  AGENT_EVIDENCE_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, grantMeetsTwoStep, requireAgentOperation, type AgentGrantContext,
 } from '../auth/agentGrant';
 import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
+import { findPartnerFile } from '../../areas/connect-ai/server';
 import {
   PARTNER_API_BASE, PARTNER_EVIDENCE_RETENTION_DAYS, PARTNER_SOURCE_PATTERN, type PartnerEvidenceInput,
 } from '../../lib/agentPartnerContract';
@@ -25,7 +26,9 @@ export interface AgentEvidenceRecord {
   grantId: string;
   clientId: string;
   source: string;
-  sourceRef: { externalId: string; version?: string; contentHash?: string; subdocumentId?: string };
+  sourceRef: { externalId: string; version?: string; contentHash?: string; subdocumentId?: string; fileNumber?: string };
+  /** The file number of the main file handed in through files.upload, when named. */
+  fileNumber?: string;
   /** The other files of this bill, each with the document it is known as. */
   moreFiles?: Array<PartnerFile & { canonicalDocumentId: string }>;
   vendorName: string;
@@ -78,15 +81,18 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').refine
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }, 'Use a real calendar date');
 
+const fileNumberSchema = z.string().trim().min(1).max(200).regex(/^[^/\s]+$/, 'Use a file number from files.upload');
 const partnerFileSchema = z.object({
   externalId: z.string().trim().min(1).max(200),
   version: z.string().trim().min(1).max(80).optional(),
   contentHash: z.string().regex(/^[a-f0-9]{64}$/, 'Use a lowercase SHA-256 hex digest').optional(),
+  fileNumber: fileNumberSchema.optional(),
 }).strict();
 
 export const partnerEvidenceSchema = z.object({
   source: z.string().regex(PARTNER_SOURCE_PATTERN),
   moreFiles: z.array(partnerFileSchema).min(1).max(20).optional(),
+  fileNumber: fileNumberSchema.optional(),
   sourceRef: partnerFileSchema.extend({
     subdocumentId: z.string().trim().min(1).max(120).regex(/^[A-Za-z0-9._:-]+$/, 'Use letters, digits and . _ : -').optional(),
   }).strict(),
@@ -115,8 +121,8 @@ export function requirePartnerWriter(context: AgentGrantContext, roleMessage: st
   if (!LEDGER_WRITER_ROLES.includes(context.role)) {
     throw new AgentGrantRefused(roleMessage, 403, 'ROLE_REQUIRED');
   }
-  if (context.workspace.requireTwoStep === true) {
-    throw new AgentGrantRefused('This workspace requires fresh two-step sign-in for drafts; a partner cannot provide it', 403, 'TWO_STEP_REQUIRED');
+  if (!grantMeetsTwoStep(context)) {
+    throw new AgentGrantRefused('This workspace requires two-step sign-in. Ask an owner to sign in with two steps and connect this app again', 403, 'TWO_STEP_REQUIRED');
   }
 }
 
@@ -219,21 +225,47 @@ export async function submitPartnerEvidence(
   requirePartnerWriter(context, 'This person’s role cannot submit evidence for this grant');
   const parsed = partnerEvidenceSchema.safeParse(rawInput);
   if (!parsed.success) throw new AgentGrantRefused('Invalid evidence input', 400, 'INVALID_INPUT', parsed.error.issues);
-  const input: PartnerEvidenceInput = parsed.data;
+  const input: PartnerEvidenceInput = { ...parsed.data };
   if (!context.sources.includes(input.source)) {
     throw new AgentGrantRefused('This source is not allowed by the grant', 403, 'FORBIDDEN', { allowedSources: context.sources });
   }
   const idempotencyKey = parseIdempotencyKey(idempotencyKeyHeader);
   const requestHash = sha256(canonicalJson(input));
+  // A file number names a real file handed in through files.upload: its bytes are already kept, with their digest.
+  const mainFileNumber = input.fileNumber ?? input.sourceRef.fileNumber;
+  let mainFileHash: string | undefined;
+  if (mainFileNumber) {
+    const doc = await findPartnerFile(db, context, mainFileNumber);
+    const hash = typeof doc.metadata?.contentHash === 'string' ? doc.metadata.contentHash : '';
+    if (!/^[a-f0-9]{64}$/.test(hash)) throw new AgentGrantRefused('That handed-in file has no content digest and cannot be named as evidence.', 422, 'INVALID_INPUT', { fileNumber: mainFileNumber });
+    if (input.sourceRef.contentHash && input.sourceRef.contentHash !== hash) {
+      throw new AgentGrantRefused('The content hash does not match the handed-in file named by fileNumber', 409, 'EVIDENCE_CONFLICT', { fileNumber: mainFileNumber });
+    }
+    mainFileHash = hash;
+    input.fileNumber = mainFileNumber;
+    input.sourceRef.contentHash = hash;
+  }
+  if (input.moreFiles?.length) {
+    input.moreFiles = await Promise.all(input.moreFiles.map(async file => {
+      if (!file.fileNumber) return file;
+      const doc = await findPartnerFile(db, context, file.fileNumber);
+      const hash = typeof doc.metadata?.contentHash === 'string' ? doc.metadata.contentHash : '';
+      if (!/^[a-f0-9]{64}$/.test(hash)) throw new AgentGrantRefused('That handed-in file has no content digest and cannot be named as evidence.', 422, 'INVALID_INPUT', { fileNumber: file.fileNumber });
+      if (file.contentHash && file.contentHash !== hash) {
+        throw new AgentGrantRefused('The content hash does not match the handed-in file named by fileNumber', 409, 'EVIDENCE_CONFLICT', { fileNumber: file.fileNumber });
+      }
+      return { ...file, contentHash: hash };
+    }));
+  }
   const contentHash = sha256(canonicalJson({
     source: input.source, externalId: input.sourceRef.externalId, version: input.sourceRef.version ?? null,
-    sourceContentHash: input.sourceRef.contentHash ?? null, vendorName: input.vendorName, invoiceNumber: input.invoiceNumber ?? null,
+    sourceContentHash: input.sourceRef.contentHash ?? mainFileHash ?? null, vendorName: input.vendorName, invoiceNumber: input.invoiceNumber ?? null,
     date: input.date, dueDate: input.dueDate ?? null, amountCents: input.amountCents, currency: input.currency,
     ...(input.sourceRef.subdocumentId ? { subdocumentId: input.sourceRef.subdocumentId } : {}),
   }));
   // One document identity shared with the in-app intake path: the file digest when the partner sent
   // one, otherwise the canonical payload digest. A subdocument keeps its own bill source id.
-  const documentContentHash = input.sourceRef.contentHash ?? contentHash;
+  const documentContentHash = mainFileHash ?? input.sourceRef.contentHash ?? contentHash;
   const sourceVersion = evidenceSourceVersion(documentContentHash);
   const subdocument = input.sourceRef.subdocumentId;
   const canonicalSourceId = `${context.grant.clientId}:${input.source}:${input.sourceRef.externalId}:${input.sourceRef.version ?? 'v1'}${subdocument ? `:${subdocument}` : ''}`;
@@ -279,7 +311,7 @@ export async function submitPartnerEvidence(
         const owned: AgentEvidenceRecord = {
           ...more.files,
           id: recordId, workspaceId: context.workspaceId, grantId: context.grant.id, clientId: context.grant.clientId,
-          source: input.source, sourceRef: input.sourceRef, vendorName: input.vendorName,
+          source: input.source, sourceRef: input.sourceRef, ...(mainFileNumber ? { fileNumber: mainFileNumber } : {}), vendorName: input.vendorName,
           ...(input.invoiceNumber ? { invoiceNumber: input.invoiceNumber } : {}),
           date: input.date, ...(input.dueDate ? { dueDate: input.dueDate } : {}),
           amountCents: input.amountCents, currency: input.currency, ...(input.memo ? { memo: input.memo } : {}),
@@ -321,7 +353,7 @@ export async function submitPartnerEvidence(
     const evidence: AgentEvidenceRecord = {
       ...more.files,
       id: recordId, workspaceId: context.workspaceId, grantId: context.grant.id, clientId: context.grant.clientId,
-      source: input.source, sourceRef: input.sourceRef, vendorName: input.vendorName,
+      source: input.source, sourceRef: input.sourceRef, ...(mainFileNumber ? { fileNumber: mainFileNumber } : {}), vendorName: input.vendorName,
       ...(input.invoiceNumber ? { invoiceNumber: input.invoiceNumber } : {}),
       date: input.date, ...(input.dueDate ? { dueDate: input.dueDate } : {}),
       amountCents: input.amountCents, currency: input.currency, ...(input.memo ? { memo: input.memo } : {}),

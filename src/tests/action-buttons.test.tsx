@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import Consolidation from '../components/finance/Consolidation';
 import TaxManager from '../components/finance/TaxManager';
-import ProjectProfitabilityView from '../components/ledger/ProjectProfitabilityView';
+import ProjectProfitabilityView from '../areas/work/ui/ProjectProfitabilityView';
 import DeveloperSettings from '../components/platform/settings/DeveloperSettings';
 import { ProjectsView } from '../components/projects/ProjectsView';
 import { PricingPage } from '../components/commercial/PricingPage';
@@ -14,7 +14,9 @@ import ForensicAudit from '../components/forensics/ForensicAudit';
 import FiscalPeriodManager from '../components/finance/FiscalPeriodManager';
 import { StressTestPanel } from '../components/platform/StressTestPanel';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
+import { CLOSE_ROLES } from '../lib/periodLock';
 import { makeTransaction } from './fixtures';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 
@@ -77,4 +79,25 @@ test('Review period selects that period and does not advertise an immediate clos
 });
 test('closing workspace button opens the existing close workflow',()=>{
   render(<FiscalPeriodManager/>);fireEvent.click(screen.getByRole('button',{name:'Open closing workspace'}));assert.equal(useUIStore.getState().activeTab,'month-end-close');
+});
+test('bookkeeper sees each period state but no close or reopen controls',()=>{
+  const ws=setComponentWorkspace('bookkeeper');
+  useAuthStore.setState({workspaces:[{...ws,lockDate:'2026-01-31'} as never]});
+  useLedgerStore.setState({lockDate:'2026-01-31'});
+  render(<FiscalPeriodManager/>);
+  assert.ok(screen.getAllByText('Open Cycle').length>0,'open months show their state');
+  assert.ok(screen.getAllByText('Closed').length>0,'closed months show their state');
+  assert.equal(screen.queryByRole('button',{name:'Review period'}),null,'no review control opens the close action');
+  assert.equal(screen.queryByRole('button',{name:'Hard Close Period'}),null,'no close button');
+  assert.equal(screen.queryByRole('button',{name:'Reopen a period in Month-End Close'}),null,'no reopen button');
+});
+test('owners and accountants can close a period, matching the server role list',()=>{
+  assert.deepEqual([...CLOSE_ROLES],['owner','accountant']);
+  for(const role of ['owner','accountant'] as const){
+    cleanup();
+    setComponentWorkspace(role);
+    render(<FiscalPeriodManager/>);
+    fireEvent.click(screen.getAllByRole('button',{name:'Review period'})[0]);
+    assert.ok(screen.getByRole('button',{name:'Hard Close Period'}),`${role} sees the close action`);
+  }
 });

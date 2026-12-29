@@ -57,10 +57,10 @@ const COUNTS: Record<string, number> = {
   'reports-more7': 93,
   'reports-more8': 22,
   'reports-more9': 50,
-  'reports-main': 472, // the label picker's six rows moved to `common`: a list screen reads them too (D-62)
+  'reports-main': 475, // the label picker's six rows moved to `common`: a list screen reads them too (D-62); three rows added: statement empty states and PDF button name (SF-38, SF-39)
   overview: 72,
-  onboarding: 71,
-  setup: 96, // 40 added with "Let Flo set up your books"
+  onboarding: 73, // two rows added for waiting labels (password reset, policy acceptance)
+  setup: 147, // 40 added with "Let Flo set up your books"; one added: setup.loading waiting label; eleven for the Connect your AI setup step; two for try/still; thirty-one for plan disclosures; one added: repairs not done yet; five for the setup review link errors and missing books
   'screen-forensics-audit': 31, // "Security protocols active" was a fixed 4, not a check
   'screen-forensics-audit-trail': 22,
   'screen-forensics-data-health': 17,
@@ -126,7 +126,7 @@ describe('I18N-2: the folded tables', () => {
   });
 
   test('the arrays the screens import still hold every row, in the order they did', () => {
-    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4197, 'the Reports bundle: the rows it had before the move, and the ones added since');
+    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4200, 'the Reports bundle: the rows it had before the move, and the ones added since');
     assert.equal(SHARED_REPORT_STRINGS.length, 69);
     assert.equal(R11_REPORT_STRINGS.length, 40);
     assert.equal(MORE_REPORT_STRINGS.length, 3656);
@@ -139,8 +139,8 @@ describe('I18N-2: the folded tables', () => {
     assert.equal(REPORT_STRINGS_8.length, 22);
     assert.equal(REPORT_STRINGS_9.length, 50);
     assert.equal(OVERVIEW_TRANSLATIONS.length, 72);
-    assert.equal(ONBOARDING_STRINGS.length, 71);
-    assert.equal(SETUP_TRANSLATIONS.length, 96);
+    assert.equal(ONBOARDING_STRINGS.length, 73, 'two rows added for waiting labels (password reset, policy acceptance)');
+    assert.equal(SETUP_TRANSLATIONS.length, 147, 'eleven rows added for the Connect your AI setup step; two for try/still in setup; thirty-one for all plan disclosures; one for repairs not done yet; five for setup review link errors and missing books');
     assert.equal(SCREEN_TEXT_PARTS.length, 14, 'the screens’ text parts');
     assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 441, 'their rows');
     // the shared table is first in the bundle, as it was: a key listed twice kept the first copy

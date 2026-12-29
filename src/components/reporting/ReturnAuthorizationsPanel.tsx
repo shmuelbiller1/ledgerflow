@@ -316,8 +316,8 @@ export default function ReturnAuthorizationsPanel() {
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm max-w-2xl">{reportText('r.reason-for-return', 'Reason for return')}
         <textarea aria-label={reportText('r.rma-reason', 'RMA reason')} className={`input-field ${field} min-h-20`} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} placeholder={reportText('r.describe-why-the-customer-is-requesting-a-return', 'Describe why the customer is requesting a return')} />
       </label>
-      <button type="button" onClick={() => { void submitRequest(); }} disabled={!canEdit || loading || partial || savingRequest || !selectedInvoice || !selectedCustomer || !requestLines.length}
-        className="min-h-11 px-4 rounded bg-[var(--text)] text-[var(--surface)] disabled:opacity-50">{savingRequest ? reportText('r.saving-rma-request', 'Saving RMA request…') : reportText('r.submit-rma-request', 'Submit RMA request')}</button>
+      <button type="button" onClick={() => { void submitRequest(); }} disabled={!canEdit || loading || partial || savingRequest || !selectedInvoice || !selectedCustomer || !requestLines.length} aria-busy={savingRequest || loading}
+        className="min-h-11 px-4 rounded bg-[var(--text)] text-[var(--surface)] disabled:opacity-50">{savingRequest ? reportText('r.saving-rma-request', 'Saving RMA request…') : loading ? reportText('r.loading', 'Loading…') : reportText('r.submit-rma-request', 'Submit RMA request')}</button>
       {formProblem && <p role="alert" className="text-sm text-[var(--neg)]">{formProblem}</p>}
     </div>
 
@@ -352,14 +352,14 @@ export default function ReturnAuthorizationsPanel() {
                 onChange={event => setDecisionNotes(current => ({ ...current, [rma.id]: event.target.value }))} />
             </label>
             {mayDecide && <>
-              <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={loading || partial || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'approve', note: actionNote }); }}>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : reportText('r.approve-rma', 'Approve RMA')}</button>
-              <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={loading || partial || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'decline', note: actionNote }); }}>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : reportText('r.decline-rma', 'Decline RMA')}</button>
+              <button type="button" className="btn-tonal" disabled={loading || partial || savingRmas.has(rma.id)} aria-busy={loading || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'approve', note: actionNote }); }}>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : loading ? reportText('r.loading', 'Loading…') : reportText('r.approve-rma', 'Approve RMA')}</button>
+              <button type="button" className="btn-tonal" disabled={loading || partial || savingRmas.has(rma.id)} aria-busy={loading || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'decline', note: actionNote }); }}>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : loading ? reportText('r.loading', 'Loading…') : reportText('r.decline-rma', 'Decline RMA')}</button>
             </>}
             {canEdit && rma.requestedByUid === user?.uid && <p className="text-sm text-[var(--muted)]">{reportText('r.you-requested-this-rma-and-cannot-decide-it', 'You requested this RMA and cannot decide it.')}</p>}
             {canEdit && !mayDecide && rma.requestedByUid !== user?.uid && <p className="text-sm text-[var(--muted)]">{reportText('r.only-a-different-owner-or-accountant-can-approve', 'Only a different owner or accountant can approve or decline.')}</p>}
           </div>}
 
-          {rma.status === 'approved' && canEdit && <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={loading || partial || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'receive' }); }} data-print-hide>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : reportText('r.mark-goods-received-metadata-only', 'Mark goods received (metadata only)')}</button>}
+          {rma.status === 'approved' && canEdit && <button type="button" className="btn-tonal" disabled={loading || partial || savingRmas.has(rma.id)} aria-busy={loading || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'receive' }); }} data-print-hide>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : loading ? reportText('r.loading', 'Loading…') : reportText('r.mark-goods-received-metadata-only', 'Mark goods received (metadata only)')}</button>}
 
           {rma.status === 'received' && <div className="flex flex-wrap items-end gap-3" data-print-hide>
             <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.existing-sales-credit-note', 'Existing sales credit note')}
@@ -369,7 +369,7 @@ export default function ReturnAuthorizationsPanel() {
                 {linkedCredits.map(note => <option key={note.id} value={note.id}>{note.number || note.id} · {stateWord(note.status)}</option>)}
               </select>
             </label>
-            <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={!canEdit || loading || partial || creditNotesPartial || savingRmas.has(rma.id) || !chosenCreditId}
+            <button type="button" className="btn-tonal" disabled={!canEdit || loading || partial || creditNotesPartial || savingRmas.has(rma.id) || !chosenCreditId} aria-busy={loading || savingRmas.has(rma.id)}
               onClick={() => {
                 const credit = linkedCredits.find(note => note.id === chosenCreditId);
                 if (!credit) {
@@ -377,7 +377,7 @@ export default function ReturnAuthorizationsPanel() {
                   return;
                 }
                 void updateAction(rma, { type: 'link-credit-note', creditNote: credit });
-              }}>{reportText('r.link-sales-credit-note', 'Link sales credit note')}</button>
+              }}>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : loading ? reportText('r.loading', 'Loading…') : reportText('r.link-sales-credit-note', 'Link sales credit note')}</button>
             {!linkedCredits.length && !creditNotesPartial && <p className="text-sm text-[var(--muted)]">{reportText('r.create-the-sales-return-credit-note-in-the-norma', 'Create the sales return/credit note in the normal Sales workflow, then link it here. Linking only records the reference.')}</p>}
           </div>}
 

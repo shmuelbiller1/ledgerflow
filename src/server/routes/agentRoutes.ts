@@ -15,13 +15,14 @@ import { z } from 'zod';
 import { authenticate } from '../http/serverKit';
 import { requestUser } from '../auth/requestUser';
 import type { ServerContext } from '../http/serverKit';
+import type { Firestore } from '../db/firestore';
 import { requireWorkspaceRole } from './workspaceRoutes';
 import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { getDb } from '../db/firestore';
 import {
   AgentGrantRefused, agentConsentSchema, agentGrantContext, consentAgentGrant, createAgentAuthenticate,
-  exchangeAgentGrantCode, listAgentGrants, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
-  type AgentRequest,
+  exchangeAgentGrantCode, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
+  type AgentGrantContext, type AgentRequest,
 } from '../auth/agentGrant';
 import { connectionKeyRequest, createConnectionKey } from '../auth/connectionKey';
 import { signedInWithin } from '../utils/commandExecutor';
@@ -32,6 +33,7 @@ import {
 } from '../services/agentPartner';
 import { agentPermissionsRequest, changeAgentPermissions } from '../services/agentPermissions';
 import { partnerReadBooks } from '../services/agentBooks';
+import { BOOK_TOOL_NAMES, BOOK_TOOLS, runBookTool } from '../../areas/assistant/server/bookToolsService';
 import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft, triesOut } from '../services/agentPrepare';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { savePartnerRun } from '../services/agentRunsOfApps';
@@ -49,11 +51,17 @@ import {
   revokeHandoffsForGrant,
 } from '../services/agentHandoff';
 import { handoffDesk } from '../services/agentHandoffDesk';
+import { registerConnectAiRoutes } from '../../areas/connect-ai/server/connectAiRoutes';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { createMcpHandler } from '../integrations/mcpAdapter';
+import { preparePendingSetupPlan, readSetupState, setupPlanPreviewShape } from '../../areas/setup/server/setupPlanSave';
+import { setupOldAccountsSchema, setupPlanSchema, setupSampleLinesSchema, type OldAccount } from '../../lib/setupPlan';
+import { SETUP_INSTRUCTIONS } from '../../areas/setup/domain/setupInstructions';
+import { requestPartnerFileUpload, uploadPartnerFile } from '../../areas/connect-ai/server';
+import { importPartnerBankStatement } from '../../areas/banking/server/partnerBankImport';
 import {
-  AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_API_BASE, PARTNER_AUTHORIZATION_SERVER_METADATA_PATH, PARTNER_CONTRACT_VERSION,
+  AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_API_BASE, PARTNER_AUTHORIZATION_SERVER_METADATA_PATH, PARTNER_CONTRACT_VERSION, PARTNER_FILE_UPLOAD_MAX_BYTES,
   PARTNER_BOOK_READS, PARTNER_OAUTH_CLIENT_INFO_ENDPOINT, PARTNER_OAUTH_REGISTER_ENDPOINT, PARTNER_PROTECTED_RESOURCE_METADATA_PATH,
   PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORT_NAMES, PARTNER_SUPPORTED_CONTRACT_VERSIONS,
   type PartnerBookRead,
@@ -86,11 +94,6 @@ function signInChallenge(req: express.Request): string | undefined {
   } catch { return undefined; }
 }
 
-/** The address a person gives an assistant: the one the sign-in page names, which the assistant compares letter by letter. */
-function assistantAddress(req: express.Request): string | undefined {
-  try { return oauthProtectedResourceMetadata(getTrustedAppUrl(req)).resource; } catch { return undefined; }
-}
-
 function sendAgentError(req: express.Request, res: express.Response, error: ReturnType<typeof normalizeAgentError>): void {
   const correlationId = correlationFor(req);
   const challenge = error.status === 401 ? signInChallenge(req) : undefined;
@@ -119,9 +122,7 @@ export async function agentErrorHandler(error: unknown, req: express.Request, re
   if (res.headersSent) { next(error); return; }
   const normalized = normalizeAgentError(error);
   const grant = (req as AgentRequest).agentGrant;
-  if (grant && !['AGENT_GRANT_REVOKED', 'AGENT_GRANT_EXPIRED', 'AGENT_GRANT_NOT_FOUND'].includes(normalized.code)) {
-    await recordAgentGrantError(getDb(), grant.grant.id, grant.workspaceId, normalized.code, normalized.message);
-  }
+  if (grant) await recordAgentGrantError(getDb(), grant.grant.id, grant.workspaceId, normalized.code, normalized.message);
   if (normalized.status >= 500) console.error('[agent] request failed', correlationFor(req), error instanceof Error ? error.message : error);
   sendAgentError(req, res, normalized);
 }
@@ -153,6 +154,62 @@ const statusQuerySchema = z.object({
 }).strict();
 
 const schedulePatchSchema = z.object({ enabled: z.boolean() }).strict();
+
+export interface PartnerFileUploadRouteOptions {
+  contextFor: (req: express.Request) => AgentGrantContext;
+  originFor: (req: express.Request) => string;
+}
+
+/** The hand-in routes, exported so the HTTP body-parser skip is tested over a real server. */
+export function registerPartnerFileUploadRoutes(surface: express.Router, db: Firestore, options: PartnerFileUploadRouteOptions): void {
+  surface.post('/files/uploads', async (req, res) => {
+    const context = options.contextFor(req);
+    const result = await runPartnerOperation(db, context, 'files.upload', () => requestPartnerFileUpload(db, context, req.body));
+    const origin = options.originFor(req);
+    res.status(201).json({
+      status: 'success', ...result,
+      uploadUrl: `${origin}${PARTNER_API_BASE}${result.uploadPath.slice(PARTNER_API_BASE.length)}`,
+      correlationId: correlationFor(req),
+    });
+  });
+
+  const rawFileBody = express.raw({ type: () => true, limit: PARTNER_FILE_UPLOAD_MAX_BYTES });
+  surface.post('/files/uploads/:uploadId/content', (req, res, next) => {
+    rawFileBody(req, res, (error?: unknown) => {
+      if (error) {
+        next(new AgentGrantRefused('The file is too large or could not be read. One file may hold up to 4.4 MB.', 413, 'INVALID_INPUT'));
+        return;
+      }
+      next();
+    });
+  }, async (req, res) => {
+    const context = options.contextFor(req);
+    const headerName = req.headers['x-file-name'];
+    const rawName = Array.isArray(headerName) ? headerName[0] : headerName;
+    let name: string | undefined;
+    if (typeof rawName === 'string' && rawName.trim()) {
+      try { name = decodeURIComponent(rawName); } catch { name = rawName; }
+    }
+    if (!name && typeof req.query.name === 'string') name = req.query.name;
+    const headerType = req.headers['x-file-type'];
+    const contentType = req.headers['content-type'];
+    const typeHeader = (Array.isArray(headerType) ? headerType[0] : headerType) || contentType || '';
+    const mimeType = typeHeader && !/^application\/octet-stream$/i.test(typeHeader) && !/^application\/json\b/i.test(typeHeader)
+      ? typeHeader.split(';')[0] : undefined;
+    const bytes = Buffer.isBuffer(req.body) ? req.body : undefined;
+    const result = await runPartnerOperation(db, context, 'files.upload', () => uploadPartnerFile(db, context, String(req.params.uploadId || ''), bytes, {
+      ...(name ? { name } : {}), ...(mimeType ? { mimeType } : {}),
+    }), { budgetKind: 'evidence' });
+    res.status(201).json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
+  surface.post('/bank-import', async (req, res) => {
+    const context = options.contextFor(req);
+    const key = req.headers['idempotency-key'];
+    const result = await runPartnerOperation(db, context, 'bank.import', () => importPartnerBankStatement(db, context, req.body, key));
+    res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+}
 
 export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext): void {
   const db = getDb();
@@ -218,7 +275,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.setHeader('Cache-Control', 'no-store');
     try {
       const user = requestUser(req);
-      const result = await authorizeOAuthClient(db, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, req.body);
+      const result = await authorizeOAuthClient(db, { uid: user.uid, aal: user.aal, ...(user.email ? { email: user.email } : {}) }, req.body);
       res.json({ status: 'success', ...result });
     } catch (error) { sendSettingsError(res, error); }
   });
@@ -301,6 +358,43 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.json({ status: 'success', result, correlationId: correlationFor(req) });
   });
 
+  surface.get('/setup', async (req, res) => {
+    const context = agentGrantContext(req);
+    const result = await runPartnerOperation(db, context, 'setup.prepare', async () => ({ ...await readSetupState(db, context.workspaceId), instructions: SETUP_INSTRUCTIONS }));
+    res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
+  const setupBody = z.object({
+    plan: setupPlanSchema,
+    sampleLines: setupSampleLinesSchema,
+    oldAccounts: setupOldAccountsSchema,
+    keep: z.boolean().optional(),
+  }).strict();
+  surface.post('/setup', async (req, res) => {
+    const context = agentGrantContext(req);
+    const parsed = setupBody.safeParse(req.body ?? {});
+    if (!parsed.success) throw new AgentGrantRefused('Send a setup plan in the plan shape', 400, 'INVALID_INPUT', parsed.error.issues);
+    const { plan, sampleLines = [], oldAccounts = [], keep } = parsed.data;
+    const result = await runPartnerOperation(db, context, 'setup.prepare', async () => {
+      const preview = setupPlanPreviewShape(plan, sampleLines, oldAccounts as OldAccount[]);
+      if (!preview.ready || keep === false) return { ready: preview.ready, problems: preview.problems, preview, pending: false };
+      const pending = await preparePendingSetupPlan(db, { workspaceId: context.workspaceId, uid: context.personId, clientName: context.client.name, plan, sampleLines: [...sampleLines], oldAccounts: oldAccounts as OldAccount[] });
+      return { ready: true, ...pending };
+    });
+    res.status(result.pending ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
+  // The six explain-the-books tools: the same answers MCP gives, under the same grant and the same envelope.
+  // The path takes either the internal name (explain-figure) or the tool's advertised name (ledgerflow_explain_figure).
+  surface.post('/books/tools/:tool', async (req, res) => {
+    const context = agentGrantContext(req);
+    const given = String(req.params.tool || '');
+    const tool = BOOK_TOOL_NAMES.find(name => name === given || BOOK_TOOLS[name].mcpName === given);
+    if (!tool) throw new AgentGrantRefused('No such tool', 404, 'NOT_FOUND', { tools: BOOK_TOOL_NAMES.map(name => ({ tool: name, mcpName: BOOK_TOOLS[name].mcpName })) });
+    const result = await runPartnerOperation(db, context, 'books.read', async () => runBookTool(db, context, tool, req.body));
+    res.json({ status: 'success', result, correlationId: correlationFor(req) });
+  });
+
   surface.post('/actions/find', async (req, res) => {
     const context = agentGrantContext(req);
     const result = await runPartnerOperation(db, context, 'drafts.prepare', async () => partnerFindAction(context, req.body));
@@ -330,7 +424,10 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   surface.post('/evidence', async (req, res) => {
     const context = agentGrantContext(req);
     const key = req.headers['idempotency-key'];
-    const result = await runPartnerOperation(db, context, 'evidence.submit', async () => submitPartnerEvidence(db, context, req.body, key), { budgetKind: 'evidence' });
+    const body = req.body as { fileNumber?: unknown; sourceRef?: { fileNumber?: unknown } } | undefined;
+    const namedFile = Boolean(body?.fileNumber || body?.sourceRef?.fileNumber);
+    // A handed-in file already counted as the paper when its bytes arrived; naming it is one request.
+    const result = await runPartnerOperation(db, context, 'evidence.submit', async () => submitPartnerEvidence(db, context, req.body, key), namedFile ? { budgetKind: 'request' } : { budgetKind: 'evidence' });
     res.status(result.created ? 201 : 200).json({
       status: 'success', evidenceId: result.evidence.id, duplicateStatus: result.duplicateStatus,
       duplicateOfId: result.evidence.duplicateOfId ?? null, statusUrl: result.statusUrl,
@@ -395,6 +492,9 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.json({ ok: true, ...view, correlationId: correlationFor(req) });
   });
 
+  // ── Handing real files in: ask for a one-time place, send the bytes there, get a file number ─────
+  registerPartnerFileUploadRoutes(surface, db, { contextFor: agentGrantContext, originFor: getTrustedAppUrl });
+
   surface.all('/mcp', mcpHandler);
 
   app.use('/api/v1/agent/v1', agentCorrelation, agentVersion, agentAuthenticate, agentRateLimiter, surface);
@@ -424,21 +524,18 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     }
     const parsed = connectionKeyRequest.safeParse(req.body);
     if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Give the key a name and choose what it may do', 400, 'INVALID_INPUT', parsed.error.issues));
-    const made = await createConnectionKey(db, String(req.params.workspaceId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data.connectionKey);
+    const made = await createConnectionKey(db, String(req.params.workspaceId), { uid: user.uid, aal: user.aal, ...(user.email ? { email: user.email } : {}) }, parsed.data.connectionKey);
     res.status(201).json({ status: 'success', ...made });
   };
 
-  // ── Owner consent and revocation inside existing settings ────────────────────────────────────
-  app.get('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
-    res.setHeader('Cache-Control', 'private, no-store');
-    try {
-      const grants = await listAgentGrants(db, String(req.params.workspaceId));
-      res.json({ status: 'success', grants, contractVersion: PARTNER_CONTRACT_VERSION, assistantAddress: assistantAddress(req) });
-    } catch (error) {
-      const normalized = normalizeAgentError(error);
-      res.status(normalized.status).json({ status: 'error', code: normalized.code, message: normalized.message });
-    }
+  // ── Connect your AI funnel counts and connected-apps list (shared with the browser test server) ──
+  registerConnectAiRoutes(app, db, {
+    authenticate,
+    requireEventRole: requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']),
+    requireOwner: requireWorkspaceRole(['owner']),
   });
+
+  // ── Owner consent and revocation inside existing settings ────────────────────────────────────
 
   app.post('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
@@ -451,7 +548,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
         return;
       }
       const user = requestUser(req);
-      const result = await consentAgentGrant(db, String(req.params.workspaceId), { uid: user.uid, email: user.email }, parsed.data);
+      const result = await consentAgentGrant(db, String(req.params.workspaceId), { uid: user.uid, email: user.email, aal: user.aal }, parsed.data);
       res.status(201).json({ status: 'success', ...result });
     } catch (error) {
       const normalized = normalizeAgentError(error);

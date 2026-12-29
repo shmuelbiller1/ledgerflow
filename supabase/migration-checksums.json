@@ -142,7 +142,17 @@
     "20261225040000_document_number_indexes.sql",
     "20261225070000_quote_extras_and_letter.sql",
     "20261226010000_papers_for_their_people.sql",
-    "20261226020000_label_families.sql"
+    "20261226020000_label_families.sql",
+    "20261227010000_vendor_tax_numbers_view_only.sql",
+    "20261227020000_document_settled_base_cents.sql",
+    "20261228030000_ai_cost_traces_admin_only.sql",
+    "20261228040000_crm_leads_and_deals.sql",
+    "20261228060000_search_trigram_indexes.sql",
+    "20261228070000_connect_ai_events.sql",
+    "20261228080000_flo_old_chats.sql",
+    "20261229000000_setup_plan_saves_and_label_details.sql",
+    "20261229010000_email_inbox.sql",
+    "20261229020000_email_address_aliases.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -286,6 +296,16 @@
     "20261225040000_document_number_indexes.sql": "ef3ab804d1ff983d9b24dd4489ce0e76e7328dbec1395cab8271a4871f964f62",
     "20261225070000_quote_extras_and_letter.sql": "80844d7b177da91be1fb5a9c3d91605e3ca41de0dc0815448d6c7a32731d6b69",
     "20261226010000_papers_for_their_people.sql": "c6ff442c7e220cbb5b6666b087274836a8b262adc94a89eeff1a856e3218f89f",
-    "20261226020000_label_families.sql": "70557e8474dd31150aefcdb3657835a9964f16e58f3f2a7fa95921b8d5182a52"
+    "20261226020000_label_families.sql": "70557e8474dd31150aefcdb3657835a9964f16e58f3f2a7fa95921b8d5182a52",
+    "20261227010000_vendor_tax_numbers_view_only.sql": "37f89933a58abbf2b276cca3d1191ea6d9c42a9b2cee9bb06b6d895a66816e31",
+    "20261227020000_document_settled_base_cents.sql": "d5ad55edffa464dbf99b1420a8028d73940899acca92d5c340d783a4a455e9f4",
+    "20261228030000_ai_cost_traces_admin_only.sql": "2ec94a94cfe964874961ccac40faa849fd7d6c5c2a8dc4cfd0519f015f0298af",
+    "20261228040000_crm_leads_and_deals.sql": "d3d040c0d848a787d5be48710b6e70da53665018792bdf9c894486e9e32c26f9",
+    "20261228060000_search_trigram_indexes.sql": "c9f4ccbea6b6f4694cf52ff721a33acab19354a2b0d00d5ccf030670ac9a174e",
+    "20261228070000_connect_ai_events.sql": "ec520dd2ae608cca1e0aa3002d556778c91ff97b6814fa5ab2279dd4ee34e026",
+    "20261228080000_flo_old_chats.sql": "58fbcd8778ed1d037b455c7eda792517dedb0a45cfdf12245df0cc7c384ce60a",
+    "20261229000000_setup_plan_saves_and_label_details.sql": "ba30a6a70bd0ef3b25193ddf064d2bc44afa67970a2e0e444e1272605806efbf",
+    "20261229010000_email_inbox.sql": "e74058f54e52c1f1e36b2bb503e900bd6aa7961e369341eb782d7889fb1d0c22",
+    "20261229020000_email_address_aliases.sql": "2b44e5a9a838102ce9f0c44d44d92f8988347b5dd7bce28bf8c533bba98dfc92"
   }
 }

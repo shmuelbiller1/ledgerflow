@@ -9,6 +9,7 @@
  * and removing, payroll and employees, closing or opening a month, and the settings of the books. The owner can keep a
  * connection to some kinds of work as well.
  */
+import { personBehindGrant } from '../auth/requestUser';
 import { randomUUID } from 'node:crypto';
 import type express from 'express';
 import { z } from 'zod';
@@ -33,11 +34,14 @@ import { cutLongNumbers } from './partnerRecordView';
 import { learnedDifferences } from './rememberedDecisions';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
+import { personOnlyFor } from '../../areas/assistant/domain/personOnly';
+import { findPartnerFile } from '../../areas/connect-ai/server';
+import { fieldsOfKind, kindIn, neededByKind } from '../../areas/assistant/domain/recordKinds';
 import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerTryOutView, PartnerWorkKind } from '../../lib/agentPartnerContract';
 
 /** Every area an outside assistant may prepare, and the kind of work it is. An area that is not here is not for it. */
 const KIND_OF_AREA = new Map<string, PartnerWorkKind>(Object.entries({
-  invoice: 'sales', estimate: 'sales', customer: 'sales', creditnote: 'sales', rma: 'sales', warranty: 'sales', savedlist: 'sales',
+  invoice: 'sales', estimate: 'sales', customer: 'sales', crm: 'sales', creditnote: 'sales', rma: 'sales', warranty: 'sales', savedlist: 'sales',
   bill: 'purchases', vendor: 'purchases', vendorcredit: 'purchases', purchaseorder: 'purchases',
   payment: 'payments', loan: 'payments',
   reconciliations: 'bank', autorule: 'bank',
@@ -109,7 +113,7 @@ export function withoutBooksId(value: unknown): unknown {
 }
 
 /** What the books keep about a record themselves. An app that saw them in the list of fields would try to set them. */
-const KEPT_BY_THE_BOOKS = new Set(['uid', 'posted', 'isLocked', 'lockedAt', 'reversalEventId', 'paymentToken', 'amountPaidCents', 'settledByRecordsCents', 'approval']);
+const KEPT_BY_THE_BOOKS = new Set(['uid', 'posted', 'isLocked', 'lockedAt', 'reversalEventId', 'paymentToken', 'amountPaidCents', 'settledByRecordsCents', 'settledByRecordsBaseCents', 'approval']);
 /** A schema without those fields; in `required` too. Only names of fields are looked at, never a field's own description. */
 export function withoutKeptFields(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(withoutKeptFields);
@@ -143,24 +147,41 @@ function commandsFor(context: AgentGrantContext) {
 /** Flo is LedgerFlow's own assistant; another one reads the same sentences about itself. */
 const forAnyAssistant = (text: string): string => text.replace(/\bFlo(’s|'s)?\b/g, (_found, of) => (of ? 'an assistant’s' : 'an assistant'));
 
+function pageLink(page: string): string {
+  try { return `${getTrustedAppUrl()}/#${page}`; } catch { return `/#${page}`; }
+}
+
+/** `record.save` takes many kinds: the one the words are about with its fields, else what each kind needs. */
+function withRecordFields(command: string, words: string, inputSchema: unknown): { inputSchema: unknown; neededByCollection?: Record<string, string[]> } {
+  if (command !== 'record.save') return { inputSchema };
+  const kind = kindIn(words), schema = inputSchema as { properties?: Record<string, Record<string, unknown>> };
+  if (!kind) return { inputSchema, neededByCollection: neededByKind() };
+  const { collection } = schema.properties ?? {};
+  return { inputSchema: { ...schema, properties: { ...schema.properties, collection: { ...collection, description: `${kind} for what you asked; data below is what it takes` }, data: fieldsOfKind(kind) } }, neededByCollection: { [kind]: neededByKind()[kind]! } };
+}
+
 export const partnerActionNames = (context: AgentGrantContext): string[] => commandsFor(context).map(command => command.name);
 
-export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown }>; available?: string[] } {
+export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown; neededByCollection?: Record<string, string[]> }>; available?: string[]; next?: string; doneByAPerson?: { what: string; page: string; instead?: string }; notInLedgerFlow?: { what: string; instead?: string } } {
   requireAgentOperation(context, 'drafts.prepare');
   const parsed = partnerFindInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
   const commands = commandsFor(context);
+  const own = personOnlyFor(parsed.data.words);
+  // beside the actions, never instead of them: the words may still mean something an app can prepare
+  const person = own?.notHere ? { notInLedgerFlow: { what: `${own.what} are not kept here.`, ...(own.instead ? { instead: own.instead } : {}) } } : own ? { doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it, on the page below.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } } : {};
   const matches = findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3);
   // An empty answer reads as "this cannot be done": say what there is, so the app can ask again by name.
-  if (!matches.length) return { actions: [], available: commands.map(command => command.name) };
+  if (!matches.length) return { actions: [], available: commands.map(command => command.name), next: 'No action fits these words. Ask again with only the thing and what to do with it, such as "create invoice" or "undo entry", or with a name from available.', ...person };
   return {
+    ...person,
     actions: matches.map(({ command }) => {
       const found = commands.find(row => row.name === command)!;
       const { sentence, example, refusals } = found.describe;
       return {
         action: command,
         description: forAnyAssistant([sentence, `Example input: ${JSON.stringify(withoutBooksId(example))}`, ...refusals.map(row => `${row.code}: ${row.when} ${row.next}`)].join('\n')),
-        inputSchema: withoutKeptFields(withoutBooksId(z.toJSONSchema(found.input, { io: 'input', unrepresentable: 'any' }))),
+        ...withRecordFields(command, parsed.data.words, withoutKeptFields(withoutBooksId(z.toJSONSchema(found.input, { io: 'input', unrepresentable: 'any' })))),
       };
     }),
   };
@@ -208,9 +229,6 @@ async function rememberEffect(db: Firestore, context: AgentGrantContext, draft: 
   return kept;
 }
 
-const personRequest = (context: AgentGrantContext, live: AgentGrantRecord) =>
-  ({ user: { uid: context.personId, ...(live.personEmail ? { email: live.personEmail } : {}), admin: false }, headers: {} }) as unknown as express.Request;
-
 /** What this connection may record in one mode, or null when that is off. The grant row holds the switch, the kinds and the day's total. */
 function grantRecordingHolder(db: Firestore, context: AgentGrantContext, live: AgentGrantRecord, sandboxId: string, mode: PartnerRecordingMode, now: number): RecordingHolder | null {
   const home = bookCurrencyFrom(context.workspace) ?? '';
@@ -223,7 +241,7 @@ function grantRecordingHolder(db: Firestore, context: AgentGrantContext, live: A
   if (!allowed) return null;
   let locked = live;
   return {
-    ...allowed, workspaceId: context.workspaceId, workspace: context.workspace, sandboxId, home, request: personRequest(context, live),
+    ...allowed, workspaceId: context.workspaceId, workspace: context.workspace, sandboxId, home, request: personBehindGrant(live),
     marks: { via: 'app_record', app: live.clientName, appId: live.id, through: live.clientName, switchedOnBy: allowed.limit.byUid,
       ...(mode === 'record_alone' ? { recordedAlone: true } : {}) },
     async readAgain(runner) {
@@ -315,6 +333,33 @@ async function accountsOfSteps(db: Firestore, context: AgentGrantContext, steps:
   throw new AgentGrantRefused('That account is not in these books. Read chartAccounts and send the id of the account.', 422, 'ACCOUNT_NOT_FOUND', { ...wrong, ...(didYouMean.length ? { didYouMean } : {}) });
 }
 
+/** Every `fileNumber` in the steps names a file handed in to these books through a connected app; a bill, invoice or other draft can name it. */
+async function filesOfSteps(db: Firestore, context: AgentGrantContext, steps: ReadonlyArray<{ action: string; input: Record<string, unknown> }>): Promise<void> {
+  const wanted = new Map<string, { step: number; field: string }>();
+  steps.forEach((step, index) => {
+    const walk = (value: unknown, path: string): void => {
+      if (Array.isArray(value)) { value.forEach((inner, i) => walk(inner, `${path}[${i}]`)); return; }
+      if (!value || typeof value !== 'object') return;
+      for (const [key, inner] of Object.entries(value)) {
+        const at = path ? `${path}.${key}` : key;
+        if (key === 'fileNumber' && typeof inner === 'string' && inner.trim() && !wanted.has(inner.trim())) wanted.set(inner.trim(), { step: index, field: at });
+        else walk(inner, at);
+      }
+    };
+    walk(step.input, '');
+  });
+  for (const [fileNumber, where] of wanted) {
+    try {
+      await findPartnerFile(db, context, fileNumber);
+    } catch (error) {
+      if (error instanceof AgentGrantRefused) {
+        throw new AgentGrantRefused(error.message, 422, 'INVALID_INPUT', { step: where.step, field: where.field, fileNumber });
+      }
+      throw error;
+    }
+  }
+}
+
 /**
  * SF-15: a learned account is books data. It is only for a caller allowed to read the books; a caller that may
  * only prepare gets the same steps without `suggestions`, never an account name from these books.
@@ -346,6 +391,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   const asRefusal = (error: unknown): unknown => (error instanceof CommandRefusal ? new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details) : error);
   const grantRequest = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
   if (tryOut) {
+    await filesOfSteps(db, context, sent);
     await accountsOfSteps(db, context, sent);
     // beside the work that already waits from this app, as the real call would be
     const waiting = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).find(row => row.id === live.openSandboxId);
@@ -362,10 +408,10 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     if (steps.length) return draftView(context, earlier, steps, false);
   }
   // after the look for the same work sent before: that one is answered as it stands
+  await filesOfSteps(db, context, sent);
   await accountsOfSteps(db, context, sent);
-  const personReq = { user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false }, headers: {} } as unknown as express.Request;
   const open = earlier && (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).some(row => row.id === earlier.sandboxId);
-  const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personReq, at);
+  const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personBehindGrant(live), at);
   const draft = await reserveDraft(db, context, { id, requestHash, sandboxId, createdAt: earlier?.createdAt ?? at });
   let steps: StoredStep[];
   try {

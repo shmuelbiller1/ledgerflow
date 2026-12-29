@@ -9,8 +9,8 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import Banking from '../components/banking/Banking';
-import BankLineDetailsExport from '../components/banking/BankLineDetailsExport';
-import ConnectedBanks from '../components/banking/ConnectedBanks';
+import BankLineDetailsExport from '../areas/banking/ui/BankLineDetailsExport';
+import ConnectedBanks from '../areas/banking/ui/ConnectedBanks';
 import JournalView, { type JournalListEntry } from '../components/ledger/JournalView';
 import ChartOfAccountsView from '../components/ledger/ChartOfAccountsView';
 import { AccountRegisterView } from '../components/finance/AccountRegisterView';
@@ -42,11 +42,11 @@ describe('P1.9 batch 2 source contracts', () => {
     assert.match(banking, /const canImport = !isGuest && hasRoleAtLeast\(role, 'bookkeeper'\)/);
     assert.match(banking, /const canWrite = isGuest \|\| hasRoleAtLeast\(role, 'bookkeeper'\)/);
     assert.match(banking, /aria-describedby=\{!canImport \? 'bank-import-permission' : undefined\}/);
-    hasShared('src/components/banking/BankLineDetailsExport.tsx', 'btn-tonal');
-    hasShared('src/components/banking/ConnectedBanks.tsx', 'btn-tonal', 'btn-quiet');
-    assert.match(source('src/components/banking/ConnectedBanks.tsx'), /\(role === 'owner' \|\| role === 'accountant'\)/);
-    hasShared('src/components/finance/PlaidConnectButton.tsx', 'btn-tonal');
-    noOld('src/components/finance/PlaidConnectButton.tsx', 'h-12 px-6 bg-[var(--surface)]');
+    hasShared('src/areas/banking/ui/BankLineDetailsExport.tsx', 'btn-tonal');
+    hasShared('src/areas/banking/ui/ConnectedBanks.tsx', 'btn-tonal', 'btn-quiet');
+    assert.match(source('src/areas/banking/ui/ConnectedBanks.tsx'), /\(role === 'owner' \|\| role === 'accountant'\)/);
+    hasShared('src/areas/banking/ui/PlaidConnectButton.tsx', 'btn-tonal');
+    noOld('src/areas/banking/ui/PlaidConnectButton.tsx', 'h-12 px-6 bg-[var(--surface)]');
   });
 
   test('Journal, accounts, account register and account report controls use shared variants', () => {
@@ -59,12 +59,12 @@ describe('P1.9 batch 2 source contracts', () => {
   });
 
   test('Reconciliation and bank-line dialogs use shared variants and the shared selected style', () => {
-    hasShared('src/components/ledger/ReconciliationView.tsx', 'option-state', 'btn-quiet', 'btn-tonal', 'btn-primary', 'btn-icon');
-    hasShared('src/components/ledger/BankLineActionDialog.tsx', 'btn-tonal', 'btn-primary', 'btn-quiet');
-    hasShared('src/components/ledger/CreateFromBankLine.tsx', 'btn-primary');
-    noOld('src/components/ledger/BankLineActionDialog.tsx', 'rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold');
-    assert.match(source('src/components/ledger/BankLineActionDialog.tsx'), /<button type="submit" disabled=\{busy\} className="btn-primary">/);
-    const reconciliation = source('src/components/ledger/ReconciliationView.tsx');
+    hasShared('src/areas/banking/ui/ReconciliationView.tsx', 'option-state', 'btn-quiet', 'btn-tonal', 'btn-primary', 'btn-icon');
+    hasShared('src/areas/banking/ui/BankLineActionDialog.tsx', 'btn-tonal', 'btn-primary', 'btn-quiet');
+    hasShared('src/areas/banking/ui/CreateFromBankLine.tsx', 'btn-primary');
+    noOld('src/areas/banking/ui/BankLineActionDialog.tsx', 'rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold');
+    assert.match(source('src/areas/banking/ui/BankLineActionDialog.tsx'), /<button type="submit" disabled=\{busy\} aria-busy=\{busy\} className="btn-primary">/);
+    const reconciliation = source('src/areas/banking/ui/ReconciliationView.tsx');
     assert.match(reconciliation, /<motion\.button type="button" role="button" aria-pressed=\{isSelected\}/,
       'the animated ledger row is recognised as a button and is no longer a custom-clickable candidate');
     assert.match(reconciliation, /e\.stopPropagation\(\);\s*return handleUndoAlignment/);
@@ -74,7 +74,7 @@ describe('P1.9 batch 2 source contracts', () => {
   test('selected-state controls pair .option-state with a shared button variant', () => {
     for (const file of [
       'src/components/ledger/ChartOfAccountsView.tsx',
-      'src/components/ledger/ReconciliationView.tsx',
+      'src/areas/banking/ui/ReconciliationView.tsx',
       'src/components/finance/AccountRegisterView.tsx',
     ]) {
       const text = source(file);
@@ -85,7 +85,7 @@ describe('P1.9 batch 2 source contracts', () => {
     assert.match(chart, /aria-pressed=\{showArchived\}/);
     const register = source('src/components/finance/AccountRegisterView.tsx');
     assert.match(register, /aria-pressed=\{unclearedOnly\}/);
-    const reconciliation = source('src/components/ledger/ReconciliationView.tsx');
+    const reconciliation = source('src/areas/banking/ui/ReconciliationView.tsx');
     assert.match(reconciliation, /aria-pressed=\{viewMode === 'pending'\}/);
     assert.match(reconciliation, /aria-pressed=\{viewMode === 'history'\}/);
   });
@@ -94,7 +94,7 @@ describe('P1.9 batch 2 source contracts', () => {
     assert.match(source('src/components/ledger/TrialBalanceView.tsx'), /min-h-11 px-3 py-1 bg-\[var\(--ink\)\]/,
       'the compact trial-balance report controls stay for the reporting batch');
     assert.match(source('src/components/charts/ChartDragBrush.tsx'), /onPointerDown=/);
-    assert.match(source('src/components/intelligence/ProjectProfitMatrix.tsx'), /onClick=/);
+    assert.match(source('src/areas/work/ui/ProjectProfitMatrix.tsx'), /onClick=/);
   });
 });
 

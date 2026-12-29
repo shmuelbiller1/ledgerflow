@@ -1,16 +1,16 @@
 /**
- * D-36 step 3: tax withheld at source (src/lib/tax/withholding.ts) and Israel's allocation numbers
- * (src/lib/tax/ilAllocation.ts), for the mutants Stryker left alive. Amounts are worked by hand in agorot:
+ * D-36 step 3: tax withheld at source (src/areas/tax/domain/tax/withholding.ts) and Israel's allocation numbers
+ * (src/areas/tax/domain/tax/ilAllocation.ts), for the mutants Stryker left alive. Amounts are worked by hand in agorot:
  * the threshold steps (₪25,000 from 5 May 2024, ₪20,000 in 2025, ₪10,000 to 31 May 2026, ₪5,000 from
  * 1 Jun 2026) and 18% VAT. Tests only — no tax code changed.
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { isWithholdingAccount, withholdingOf } from '../lib/tax/withholding';
+import { isWithholdingAccount, withholdingOf } from '../areas/tax/domain/tax/withholding';
 import {
   IL_ALLOCATION_THRESHOLD, allocationNumberProblem, allocationOpenQuestion, allocationThresholdCents, assessAllocationNumber, needsAllocationNumber,
   type AllocationInput,
-} from '../lib/tax/ilAllocation';
+} from '../areas/tax/domain/tax/ilAllocation';
 
 const vendor = (withholding: unknown) => ({ metadata: { withholding } });
 

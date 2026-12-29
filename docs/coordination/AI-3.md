@@ -6,6 +6,31 @@ file at once. Tick your items here (`[x]` with the PR number, `[~]` with what is
 
 ## Active queue — AI #3 — wording, ease of use, screens and reports (branch `ai3/…`)
 Never how money is calculated: report that under Messages for AI #4.
+- [ ] **COPY-REPORTS — bug reports can be copied (owner, 29 Dec). A small PR of its own, before MENU-B.** On every screen where the owner reads problem or bug reports (Support, the admin panel, reports sent by connected apps): the text can be selected and copied, each report has **Copy**, and there is **Copy all** for the reports shown, as plain text ready to give to an agent (number, date, status, title, text, page). Copy only what that reader may already see; no secrets, tokens or attachments' contents.
+- [ ] **MENU-B — the side menu, style B (owner, 29 Dec). Do this next, before new #1620 batches.** Picture: [`../design/side-menu-ideas.png`](../design/side-menu-ideas.png), the **right** side. One PR, with screenshots (open, closed, phone) for the owner.
+  - One menu in categories. No second list of the same tools ("Show all tools" and the Pro mode "More tools for this business" list go into it).
+  - Every tool has an icon and reads as clickable; the open category is one white card with thin lines between its tools; no other boxes. Closed categories show ›, the open one ⌄.
+  - "Pro mode" leaves the side menu. It also adds columns to the transactions table: move that switch to the table's toolbar.
+  - **Bookmarks stay (owner, 29 Dec).** A "Bookmarks" group at the top of the menu, in the same style as the other categories, with the saved pages and an easy way to add or remove one (a star). Nobody's saved bookmarks may be lost. In the closed menu the star icon stays, in line with the others.
+  - The projects list leaves the menu (Projects stays a tool under Reports).
+  - **Colors do not change (owner, 29 Dec).** Use the app's existing theme colors in every theme; the selected page keeps today's beige with a brass border.
+  - Closed (narrow) menu: all icons centred in one straight line (today the "all tools" icon sits to the left).
+  - Keep keyboard use, reordering, permissions and module gates, Hebrew (right to left) and the phone sheet working.
+  - **After it merges, a second PR:** the same problem elsewhere — things that can be clicked but look like plain words. List the places in the PR body first.
+- [ ] **CONNECTED-APPS — the screen for outside assistants (owner approved, 29 Dec). After MENU-B.** Drawings: [`connected-apps-list.png`](../design/connected-apps-list.png) (use only its top part, the short list) and [`connected-apps-manage.png`](../design/connected-apps-manage.png). One PR with screenshots.
+  - One short line per app: what it may do, last used, **Manage**. Manage opens: Read only / Prepare, I approve / Do it without asking. The person types the amounts and ticks each kind; nothing they can change today is lost; the rest sits in sections that open.
+  - New abilities are offered once for all apps ("Allow for all apps"), and the line says it gives them to every connected app; one app can still be chosen alone.
+  - No permission gets wider than what the person picks, the things that always ask stay, and server checks are unchanged. Hide the "Add address" box that is not available yet.
+- [ ] **DASHBOARD — calmer first page (owner approved, 29 Dec). After CONNECTED-APPS.** Drawing: [`dashboard-idea.png`](../design/dashboard-idea.png). One PR with screenshots.
+  - Dates at the top; four figures that open their reports, bank accounts under Cash; "Needs you" (one list from the two of today, setup steps in it); latest entries; the rest under **More**; "Choose what shows here" and Refresh stay. Nothing a person can see today is removed, and saved layouts keep working.
+  - The saved-views row leaves the dashboard: it filters the entries list only. It stays on the entries page. What's new moves to the bell.
+  - Figures are computed as today; this item changes the layout only. FILTERS builds on it.
+- [ ] **FILTERS — the person chooses what the big numbers show, and Flo can change it (owner, 29 Dec). After MENU-B.** First a short design note (`docs/design/`) for AI #1 and the owner; build after the yes.
+  - Today a saved view filters only the list of entries. Pressing one on the dashboard changes no number there.
+  - The person sets the dashboard's filter (dates, a saved view, labels, accounts) on a settings page of its own; the big numbers and charts then follow it.
+  - The dashboard always says what is shown ("Showing: … · Change · Reset"), with one press back to everything.
+  - The note must say, for each number (cash, owed to you, you owe, profit), what each kind of filter means for it. A figure a filter cannot honestly narrow says so instead of showing a wrong number. Guest and signed-in figures agree. `AGENTS.md` "Money and currency" applies.
+  - Flo can set, change and clear filters and saved views on every screen that has them ("show only expenses over 500", "back to normal"). It changes only what is shown, never the books, says what it changed and offers undo.
 1. Plain words and first impressions: **N-3, N-11, N-12, N-13**.
 2. Ease of use: **EU-E2, EU-E4, EU-E9, EU-B5, EU-C1, EU-C2, EU-A3, EU-A4, EU-X1**.
 3. Screens, reports and settings (the old Codex list): **C-46, C-50, C-51, C-52, C-55, C-56, C-60, C-64, C-66, C-69,
@@ -32,7 +57,7 @@ Never how money is calculated: report that under Messages for AI #4.
    Details: [`messages/2026-12-10-ai3-g6-round2-shared-components.md`](messages/2026-12-10-ai3-g6-round2-shared-components.md).
 
 6. **NEXT BATCH (AI #1, 10 Dec) — from the deep audit, issue #1325.** One PR per item or small group; each with a test that fails before the fix. Tick the box in #1325 with the PR link.
-   - [ ] **#1146 due date:** changing a draft invoice's date in place keeps the old `dueDate` (`InvoiceRecordPage.tsx:370`). Recompute it from the terms; refuse a due date before the invoice date.
+   - [x] (fixed; checked on main 27 Dec, AI #1: the due date is worked out again from the terms, and one before the invoice date is refused) **#1146 due date:** changing a draft invoice's date in place keeps the old `dueDate` (`InvoiceRecordPage.tsx:370`). Recompute it from the terms; refuse a due date before the invoice date.
    - [x] **#1170 tax chart:** "Tax withheld by month" drops rows in other currencies with no notice (`taxCharts.ts:96`). Set `incomplete` and show the note.
      - checked 18 Dec on main 690ee73a5 (review agent, AI #1 spot-check): already handled in the code — 1170: foreign withholding marks the chart incomplete; 1054: generic words are excluded
    - [x] **#1054 look-alike contacts:** generic words (services, consulting, solutions, trading…) count as a shared name (`contactLikeness.ts:36`). Ignore them.

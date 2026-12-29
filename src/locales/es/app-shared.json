@@ -32,6 +32,7 @@
   "bookAlerts.cashAmountMustBePositive": "El importe de efectivo debe ser una cantidad positiva",
   "bookAlerts.now": "ahora",
   "bookAlerts.reminderDayMustBeBetween": "El día del recordatorio debe estar entre 1 y 28",
+  "cashForecast13Week.chooseRealAssessmentDay": "Elige un día de evaluación real.",
   "closingSnapshot.removedAccount": "Cuenta eliminada ({id})",
   "code128.use1PrintableEnglishLetters": "Usa de 1 a {code128MaxLength} letras, cifras o signos de puntuación ingleses imprimibles para una etiqueta Code 128.",
   "commandFormSchema.notRegisteredCommand": "«{command}» no es un comando registrado.",
@@ -189,5 +190,6 @@
   "plans.feature.enterprise3": "Sin comisión de plataforma por pago a proveedores · nivel de tarjeta del 0,10 %",
   "plans.feature.enterprise4": "Un registro de cambios que muestra manipulaciones, impuestos de EE. UU. e Israel y una regla de dos personas",
   "sandboxReviewContract.invoiceHasLineItemsChange": "Esta factura tiene líneas. Cambia los importes de las líneas antes de cambiar el total.",
-  "sandboxReviewContract.itemAmountCannotBeSplit": "Este importe de artículo no se puede repartir entre su cantidad a un tipo de céntimo entero. Cambia el importe o la cantidad."
+  "sandboxReviewContract.itemAmountCannotBeSplit": "Este importe de artículo no se puede repartir entre su cantidad a un tipo de céntimo entero. Cambia el importe o la cantidad.",
+  "notifications.approvedEmailWasNotSent": "Un correo que aprobaste no se envió"
 }

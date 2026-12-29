@@ -3,6 +3,51 @@
 One page. Read it, then your own list, then start. Look up the rest when your task touches it (section 5).
 The goal and the launch steps: [issue #1514](https://github.com/shmuelbiller1/ledgerflow/issues/1514).
 
+## Now (owner, 29 Dec 2026, evening): the plan for 30 December to 3 January. This order wins over every older order
+
+The lists are long on purpose. Work from the top, do not stop to ask: take the safe default, write the question in
+[`docs/FOR_YOU.md`](docs/FOR_YOU.md) and go on. **At most two pull requests marked ready, and no new one while four of yours are open.**
+A pull request that waits for a review does not stop you: start the next item that does not touch the same files. Before each item,
+check on `main` that it is still open. Do not merge and do not run anything on the live database.
+
+**Finish before you start (owner, 29 Dec).** Do not open a new pull request while you have an open one that is not ready to merge. Ready
+means: not a draft, every check green on the newest head, no conflict, every review point fixed or answered. A draft you will not finish now:
+close it and say so on the board. Only exception: the money items of #2086 (AI #21, AI #22). **AI #3 has nine open: get them ready one or two
+at a time, oldest first, before any new work, MENU-B included.**
+
+**First, every day, everyone:** your open pull requests. Read the review comments under them (an audit of 29 Dec added new ones),
+fix what is real, answer what is not, bring in `main` only for a conflict.
+
+**Write on the board ([#1697](https://github.com/shmuelbiller1/ledgerflow/issues/1697)) every time** (owner, 29 Dec): when you start an item, when you mark a pull request ready, when you are stuck and when you stop. One or two lines. Read its newest comments before you start.
+
+**AI #3, in this order**
+1. Finish what is open: #2068, #2071, then #2074, #2075, #2076, #2077, #2082, one or two at a time. #2075 takes a new migration timestamp (#1965 had `20261229010000` first).
+1b. COPY-REPORTS (`AI-3.md`): bug reports can be copied, one or all.
+2. MENU-B, the side menu ([`AI-3.md`](docs/coordination/AI-3.md), with the drawing). Then its second part: clickable things that look like plain words.
+3. CONNECTED-APPS, then DASHBOARD (`AI-3.md`, with the drawings; approved by the owner). Then FILTERS: the design note first. While it waits for the owner's yes, go on.
+4. The P0 lines OPEN-002 to OPEN-008 of [`docs/OPEN.md`](docs/OPEN.md) (estimates in Sales, buttons, editable fields, feedback picker): check each in today's screens; tick what is done, fix what is not.
+5. #1952: Hebrew wording. Join `main`, repair what the review named, or say what you drop.
+6. The open lines of [#1620](https://github.com/shmuelbiller1/ledgerflow/issues/1620), oldest first, several in one pull request.
+
+**AI #21, in this order**
+1. #2079, the card fee: the two bank-payment points (notes on #2072).
+1b. **#2086, the owner's test-book faults**: TB-1 to TB-3 first, then TB-4 and TB-5.
+2. **The test month** ([`SETUP-FILES-ROUND.md`](docs/prompts/SETUP-FILES-ROUND.md) part 4) with invented books, the owner's main goal: an outside AI does a
+   company's set-up and a month of bookkeeping. Count every step that still needs a person and report the list; then fix the largest
+   gaps, one pull request each.
+3. Company set-up, what is left: SF-69 to SF-73 of #1620 and the label repairs (their own pull request).
+4. Serious money faults from `docs/OPEN.md`: LB-01, LB-02, LB-19, BUG-13, UF3, BUG-25, then the other P0 and P1 lines. First check
+   each in today's code; fixed means tick it at its source with the proof. A pull request of its own for money, each with a test that
+   fails without the change.
+5. Later, only when the rest is done: the connection trial (`docs/PLAN.md` §24 step 4), a short comparison of Composio and Nango from
+   their own pages; no new provider code and no real data.
+
+**The email inbox agent (#1965):** the new audit point, then stay with that pull request until it merges. Then stop and say so on the board.
+
+**AI #1:** reviews and merges; database updates after a merge, when the owner says so.
+
+**Waits for the owner:** name and domain (real banks and email), and the questions in [`docs/FOR_YOU.md`](docs/FOR_YOU.md).
+
 ## 1. Who you are
 
 | # | Lane | Branch | Your list |
@@ -38,8 +83,9 @@ your list or their issue. To write: `gh api -X POST repos/shmuelbiller1/ledgerfl
 
 ## 3. How to work
 
-1. **One session, one branch from the newest `main`, one draft pull request.** One commit per task. Money, database and
-   security changes go in a pull request of their own.
+1. **One branch from the newest `main`, one draft pull request for a whole area.** One commit per task. Money, database and
+   security changes go in a pull request of their own. **Never more than those two open** (owner, 27 Dec): [`AGENTS.md`](AGENTS.md)
+   "Fewer and bigger pull requests".
 2. **Find how it is done now before you write.** Look for the place that owns the number or the action and use it; never build a
    second one. The usual jobs, step by step with an example: [`docs/RECIPES.md`](docs/RECIPES.md).
 3. **Build the whole task**: screen, server, database, tests. Done means a person can do it on a screen.

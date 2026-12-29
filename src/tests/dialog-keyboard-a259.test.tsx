@@ -17,12 +17,12 @@ import path from 'node:path';
 import { allScreenFiles } from '../../scripts/source-sets.mjs';
 import React, { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import MakeDepositDialog from '../components/banking/MakeDepositDialog';
+import MakeDepositDialog from '../areas/banking/ui/MakeDepositDialog';
 import SpreadDialog from '../components/common/SpreadDialog';
 import CreditActionDialog from '../components/finance/CreditActionDialog';
-import BankLineActionDialog from '../components/ledger/BankLineActionDialog';
+import BankLineActionDialog from '../areas/banking/ui/BankLineActionDialog';
 import InvoiceEmailDialog from '../components/sales/InvoiceEmailDialog';
-import FixedAssetsView from '../components/assets/FixedAssetsView';
+import FixedAssetsView from '../areas/assets/ui/FixedAssetsView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount, makeInvoice } from './fixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -124,7 +124,7 @@ describe('A-259: hover-only row actions also appear for keyboard focus', () => {
     // the P&L's drill icon: one shared row now prints it for the income and the expense sections
     ['src/components/ledger/ProfitAndLossAccountRows.tsx', 1],
     ['src/components/planning/CashFlowPredictor.tsx', 1],
-    ['src/components/projects/ProjectPipeline.tsx', 1],
+    ['src/areas/work/ui/ProjectPipeline.tsx', 1],
     ['src/components/layout/CommandPalette.tsx', 1],
   ]);
 

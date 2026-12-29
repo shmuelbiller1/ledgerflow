@@ -17,9 +17,9 @@ import { batchAnswer, recategorizeAnswer } from '../server/utils/ledgerBatchComm
 import { BatchVersionConflict } from '../server/services/ledgerBatchUpdate';
 import {
   payRunApproveCommand, payRunApprovalCommand, payRunPostCommand, payRunRejectCommand, payRunUndoCommand,
-} from '../server/commands/payroll';
+} from '../areas/payroll/commands/payroll';
 import { TRANSACTION_COMMANDS, transactionsBatchCommand, transactionsRecategorizeCommand } from '../server/commands/transactions';
-import { TAX_COMMANDS, tagChangeCommand, taxFileCommand } from '../server/commands/tagAndTax';
+import { TAX_COMMANDS, tagChangeCommand, taxFileCommand } from '../areas/tax/commands/tagAndTax';
 import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
 
 const OWNER = 'owner-1';

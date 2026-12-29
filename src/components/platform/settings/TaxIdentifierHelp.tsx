@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
-import { checkIsraeliIdentifier, israeliIdentifierWarning } from '../../../lib/tax/israeliIdentifiers';
-import { checkUsTaxId, usTaxIdWarning } from '../../../lib/tax/usTaxIdFormat';
+import { checkIsraeliIdentifier, israeliIdentifierWarning } from '../../../areas/tax/domain/tax/israeliIdentifiers';
+import { checkUsTaxId, usTaxIdWarning } from '../../../areas/tax/domain/tax/usTaxIdFormat';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';

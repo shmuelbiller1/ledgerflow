@@ -2,6 +2,8 @@ import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 import { baseAbsoluteTotal } from '../txFilters';
+import { entryFacts, type EntryFacts } from '../../areas/reports/domain/entryFacts';
+import { takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
 import { insightWords } from '../../locales/areas/insight-words';
 
 export interface LocalizedAnomalyNode {
@@ -16,43 +18,35 @@ export interface LocalizedAnomalyNode {
   sampleTxIds: string[];
 }
 
-export function computeLocalizedForensics(transactions: readonly Transaction[], bookCurrency: string): LocalizedAnomalyNode[] {
-  const nodesMap: Record<string, {
-    path: string;
-    type: 'project' | 'vendor' | 'person' | 'property';
-    amounts: number[];
-    roundCount: number;
-    payees: Set<string>;
-    txIds: string[];
-  }> = {};
+type Node = Pick<LocalizedAnomalyNode, 'type'> & { path: string; amounts: number[]; roundCount: number; txIds: string[] };
 
-  transactions.forEach(tx => {
+/** The entries of each customer or supplier and of each project, by name; an entry that names nobody or no project is in no group. */
+function groupEntries(transactions: readonly Transaction[], bookCurrency: string, facts: EntryFacts): Node[] {
+  const nodes = new Map<string, Node>(), takenBack = takenBackEntries(transactions);
+  for (const tx of transactions) {
+    if (takenBack.has(tx.id)) continue;
     const amt = minorToMajor(baseAbsoluteTotal(tx, bookCurrency), bookCurrency);
-    const payee = tx.payee || insightWords.t('localizedForensics.unspecifiedPayee');
-    
-    // Group by Payee/Vendor
-    const vendorKey = `vendor:${payee}`;
-    if (!nodesMap[vendorKey]) {
-      nodesMap[vendorKey] = { path: `vendor/${payee.toLowerCase().replace(/\s+/g, '-')}`, type: 'vendor', amounts: [], roundCount: 0, payees: new Set([payee]), txIds: [] };
-    }
-    nodesMap[vendorKey].amounts.push(amt);
-    nodesMap[vendorKey].txIds.push(tx.id);
-    if (amt > 0 && amt % 10 === 0) nodesMap[vendorKey].roundCount++;
+    const add = (type: Node['type'], name: string) => {
+      const path = `${type}/${name.toLowerCase().replace(/\s+/g, '-')}`;
+      const key = `${type}:${name}`; // the path is only for showing: "North Hall" and "North-Hall" share one, and stay two
+      const node: Node = nodes.get(key) ?? { path, type, amounts: [], roundCount: 0, txIds: [] };
+      node.amounts.push(amt);
+      node.txIds.push(tx.id);
+      if (amt > 0 && amt % 10 === 0) node.roundCount++;
+      nodes.set(key, node);
+    };
+    const who = facts.who(tx);
+    if (who) add('vendor', who);
+    for (const project of facts.projects(tx)) add('project', project);
+  }
+  return [...nodes.values()];
+}
 
-    // Group by Project
-    const project = tx.projectId || 'general';
-    const projKey = `project:${project}`;
-    if (!nodesMap[projKey]) {
-      nodesMap[projKey] = { path: `project/${project}`, type: 'project', amounts: [], roundCount: 0, payees: new Set([payee]), txIds: [] };
-    }
-    nodesMap[projKey].amounts.push(amt);
-    nodesMap[projKey].txIds.push(tx.id);
-    if (amt > 0 && amt % 10 === 0) nodesMap[projKey].roundCount++;
-  });
-
+export function computeLocalizedForensics(transactions: readonly Transaction[], bookCurrency: string, facts: EntryFacts = entryFacts(undefined, transactions)): { analyzed: number; anomalies: LocalizedAnomalyNode[] } {
+  const nodes = groupEntries(transactions, bookCurrency, facts);
   const results: LocalizedAnomalyNode[] = [];
 
-  Object.values(nodesMap).forEach(node => {
+  nodes.forEach(node => {
     if (node.amounts.length < 2) return;
 
     // 1. Benford's Law Chi-Square check on first digits
@@ -106,7 +100,7 @@ export function computeLocalizedForensics(transactions: readonly Transaction[], 
     }
   });
 
-  return results.sort((a, b) => b.score - a.score);
+  return { analyzed: nodes.length, anomalies: results.sort((a, b) => b.score - a.score) };
 }
 
 export const LOCALIZED_FORENSICS_ALGO: AlgorithmDefinition = {
@@ -118,12 +112,12 @@ export const LOCALIZED_FORENSICS_ALGO: AlgorithmDefinition = {
   compute: (ctx, _inputs) => {
     const { transactions } = ctx;
     const start = performance.now();
-    const anomalies = computeLocalizedForensics(transactions, ctx.reportingCurrency);
+    const { analyzed, anomalies } = computeLocalizedForensics(transactions, ctx.reportingCurrency, entryFacts(ctx.entities, transactions));
     const ms = performance.now() - start;
 
     return {
       metrics: [
-        { label: insightWords.t('localizedForensics.coordinateNodesAnalyzed'), value: insightWords.t('localizedForensics.subNodes', { count: transactions.length * 2 }) },
+        { label: insightWords.t('localizedForensics.coordinateNodesAnalyzed'), value: insightWords.t('localizedForensics.subNodes', { count: analyzed }) },
         { label: insightWords.t('localizedForensics.highRiskNodesIdentified'), value: `${anomalies.filter(a => a.score >= 50).length}` },
         { label: insightWords.t('localizedForensics.topRiskCoordinate'), value: anomalies[0]?.coordinatePath || insightWords.t('localizedForensics.noneClean') },
         { label: insightWords.t('localizedForensics.scanLatency'), value: `${ms.toFixed(2)} ms` }
@@ -131,7 +125,7 @@ export const LOCALIZED_FORENSICS_ALGO: AlgorithmDefinition = {
       charts: [
         {
           data: anomalies.slice(0, 6).map(a => ({
-            name: a.coordinatePath.split('/')[1] || a.coordinatePath,
+            name: a.coordinatePath.slice(a.coordinatePath.indexOf('/') + 1) || a.coordinatePath,
             score: a.score
           })),
           config: {

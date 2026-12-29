@@ -16,10 +16,10 @@ import { parseOFXStatement } from '../lib/ofxParser';
 import { parseCamt053Import } from '../lib/camt053Import';
 import { parseQIFStatement } from '../lib/qifParser';
 import { parseBAI2Statement } from '../lib/bai2Parser';
-import { parseUsBankCsv, type UsBankCsvFormat } from '../lib/usBankCsv';
+import { parseUsBankCsv, type UsBankCsvFormat } from '../areas/banking/domain/usBankCsv';
 import { parseCsvChecked } from '../lib/csv';
-import { assertReadableText, mapBankCsvRows, type BankCsvMapping } from '../lib/bankCsvRows';
-import { bankStatementDate } from '../lib/bankStatementDate';
+import { assertReadableText, mapBankCsvRows, type BankCsvMapping } from '../areas/banking/domain/bankCsvRows';
+import { bankStatementDate } from '../areas/banking/domain/bankStatementDate';
 import { normalizeQuickBooksCsv } from '../lib/quickBooksCsvImport';
 import { applyMapping, guessMapping, prepareImport, type ImportKind } from '../lib/recordImport';
 

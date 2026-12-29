@@ -8,6 +8,8 @@
  * 4. Line-item arithmetic across Invoices, Bills, Estimates, and Credit Notes.
  */
 
+import { convertMinorUnits } from './currencyMinorUnits';
+
 export interface DocumentTaxInput {
   amountCents?: number;
   taxAmountCents?: number;
@@ -18,7 +20,7 @@ export interface DocumentTaxInput {
   discountCents?: number;
   retainageCents?: number;
   /**
-   * 2 = saved by the tax-code forms (src/lib/taxCodes.ts documentTotals): `amountCents` is the
+   * 2 = saved by the tax-code forms (src/areas/tax/domain/taxCodes.ts documentTotals): `amountCents` is the
    * total owed (after the discount, tax included) and `taxAmountCents` the tax, both explicit.
    * Documents without it keep the older rules below.
    */
@@ -105,6 +107,22 @@ export function calculateDocumentNet(doc: DocumentTaxInput): number {
  */
 export function depositAppliedCents(doc: { amountCents?: number; depositCents?: number }): number {
   return Math.min(Math.max(0, doc.amountCents || 0), Math.max(0, Math.round(doc.depositCents || 0)));
+}
+
+/**
+ * What payment records and applied credits have cleared on a document in the books' currency: the stored figure when
+ * the document has one, else the document's settled-by-records amount converted once. New settlements add what they
+ * cleared, rounded on its own, so several parts do not drift a cent apart from the books.
+ */
+export function recordsClearedBaseCents(
+  doc: { settledByRecordsCents?: number; settledByRecordsBaseCents?: number; exchangeRate?: number; currency?: string | null },
+  baseCurrency: string,
+): number {
+  if (typeof doc.settledByRecordsBaseCents === 'number' && Number.isFinite(doc.settledByRecordsBaseCents)) {
+    return Math.max(0, Math.round(doc.settledByRecordsBaseCents));
+  }
+  const rate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
+  return convertMinorUnits(doc.settledByRecordsCents || 0, rate, doc.currency || baseCurrency, baseCurrency);
 }
 
 /**

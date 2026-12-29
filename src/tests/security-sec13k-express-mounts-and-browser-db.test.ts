@@ -165,16 +165,17 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   // F09 (#1470): named-workspace freeze and approve router, mounted from server.ts behind apiAuthenticate
   'src/server/routes/namedApprovalRoutes.ts': 1,
   'src/server/routes/invitePublicRoutes.ts': 1,
-  'src/server/routes/payRunRoutes.ts': 1,
+  'src/areas/payroll/routes/payRunRoutes.ts': 1,
   'src/server/routes/publicFreeInvoiceRoutes.ts': 1,
   'src/server/routes/publicInvoiceRoutes.ts': 2,
   'src/server/routes/reportRoutes.ts': 4,
   'src/server/routes/sandboxRoutes.ts': 5,
   'src/server/routes/setupPlanRoutes.ts': 1,
   'src/server/routes/statusRoutes.ts': 1,
-  'src/server/routes/taskRoutes.ts': 4,
+  'src/areas/work/routes/taskRoutes.ts': 4,
   'src/server/routes/transactionRoutes.ts': 1,
-  'src/server/routes/workspaceRoutes.ts': 40,
+  // 42 on main + K-35: the workspace email inbox mount, behind owner/accountant/bookkeeper like the others
+  'src/server/routes/workspaceRoutes.ts': 43,
 };
 
 const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
@@ -221,12 +222,12 @@ describe('SEC-13(k) Part 1 — All express-mount surfaces & runtime guard inheri
       import('../server/routes/documentRoutes'),
       import('../server/routes/inventoryRoutes'),
       import('../server/routes/invitePublicRoutes'),
-      import('../server/routes/payRunRoutes'),
+      import('../areas/payroll/routes/payRunRoutes'),
       import('../server/routes/publicInvoiceRoutes'),
       import('../server/routes/reportRoutes'),
       import('../server/routes/sandboxRoutes'),
       import('../server/routes/statusRoutes'),
-      import('../server/routes/taskRoutes'),
+      import('../areas/work/routes/taskRoutes'),
       import('../server/routes/transactionRoutes'),
       import('../server/routes/workspaceRoutes'),
       import('../../server'),
@@ -269,7 +270,7 @@ describe('SEC-13(k) Part 1 — All express-mount surfaces & runtime guard inheri
     // Every workspaceRouter sub-mount (in workspaceRoutes.ts and taskRoutes.ts, counted above) must carry
     // explicit role/membership middleware (`requireWorkspaceRole(...)` or `members`).
     const wsSubMounts = mounts.filter(
-      (m) => m.source === 'src/server/routes/workspaceRoutes.ts' || m.source === 'src/server/routes/taskRoutes.ts',
+      (m) => m.source === 'src/server/routes/workspaceRoutes.ts' || m.source === 'src/areas/work/routes/taskRoutes.ts',
     );
     assert.ok(wsSubMounts.length > 0);
     for (const m of wsSubMounts) {

@@ -173,6 +173,7 @@ const Sidebar = React.memo(({
 
   return (
     <div 
+      id="app-sidebar"
       role="navigation"
       aria-label={words('sidebar.mainNavigation')}
       data-mobile-sheet={uiStore.isSidebarOpen ? "open" : "closed"}
@@ -206,7 +207,7 @@ const Sidebar = React.memo(({
       </div>
 
       {/* Navigation Groups */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-4 mt-1">
+      <div role="region" aria-label={words('sidebar.mainNavigation')} tabIndex={0} className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-4 mt-1">
          <BookmarksGroup expanded={uiStore.isSidebarOpen} />
          <LazyOverlayBoundary quiet label="Most used"><MostUsedGroup expanded={uiStore.isSidebarOpen} /></LazyOverlayBoundary>
          <nav aria-label={words('sidebar.dailyTools')} className="space-y-1">
@@ -241,7 +242,7 @@ const Sidebar = React.memo(({
            <AllToolsMenu key={`all:${uid}:${currentWorkspaceId}`} onSelect={setActiveTab} activeTab={activeTab} />
            {hasUnfinished && <LazyOverlayBoundary quiet key={`unfinished:${uid}:${currentWorkspaceId}`} label="Unfinished work"><UnfinishedWorkPanel /></LazyOverlayBoundary>}
          </>}
-         {!uiStore.isSidebarOpen && <button type="button" aria-label={words('allToolsMenu.showAllTools')} title={words('allToolsMenu.showAllTools')} className="min-h-11 w-full rounded-lg" onClick={() => uiStore.setSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>}
+         {!uiStore.isSidebarOpen && <button type="button" aria-label={words('allToolsMenu.showAllTools')} title={words('allToolsMenu.showAllTools')} className="min-h-11 w-full rounded-lg" onClick={() => uiStore.setDesktopSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>}
 
          {/* D-92: projects or account-type balances, named and explained (the old "Worlds" box) */}
          {uiStore.isSidebarOpen && (

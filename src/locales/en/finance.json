@@ -412,6 +412,7 @@
   "pettyCashView.recordCount": "Record the count",
   "pettyCashView.recordSpending": "Record the spending",
   "pettyCashView.recordTopUp": "Record the top-up",
+  "pettyCashView.saving": "Saving…",
   "pettyCashView.shortBooksSay": "{amount} short of the {amount2} the books say.",
   "pettyCashView.spendFromPettyCash": "Spend from petty cash",
   "pettyCashView.spentFrom": "{amount} spent from {name} on {name2}.",
@@ -427,6 +428,7 @@
   "plaidConnectButton.bankReconnected": "Bank reconnected",
   "plaidConnectButton.checkYourBankConnectionsBefore": "{reason}. Check your bank connections before trying again.",
   "plaidConnectButton.connectBank": "Connect Bank",
+  "plaidConnectButton.connecting": "Connecting…",
   "plaidConnectButton.failedConnectBankCheckYour": "Failed to connect bank. Check your bank connections before trying again.",
   "plaidConnectButton.partBankHistoryHerePress": "Part of the bank history is here. Press Sync to download the rest.",
   "plaidConnectButton.pressSyncOnceStartAutomatic": "Press Sync once to start automatic bank updates.",
@@ -479,5 +481,6 @@
   "returnedLinesPanel.explain": "These bank lines say so, for the amount of a payment in your books.",
   "returnedLinesPanel.could": "Could be the payment of {name} from {date}",
   "returnedLinesPanel.record": "Record it",
-  "returnedLinesPanel.recordFor": "Record it: the bank returned the payment of {name} ({line})"
+  "returnedLinesPanel.recordFor": "Record it: the bank returned the payment of {name} ({line})",
+  "fiscalPeriodManager.closing": "Closing…"
 }

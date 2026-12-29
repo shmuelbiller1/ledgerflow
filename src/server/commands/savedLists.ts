@@ -21,7 +21,7 @@ import type { Transaction } from '../db/firestore';
 import { setAllocationRules } from '../services/allocationRuleService';
 import { setPriceLists } from '../services/priceListService';
 import { setSalesReps } from '../services/salesRepService';
-import { setTaxProfiles } from '../services/taxProfileService';
+import { setTaxProfiles } from '../../areas/tax/server/taxProfileService';
 import { setWithholdingRates } from '../../areas/purchases/server/withholdingRates';
 import { setRoleDashboard } from '../services/roleDashboardService';
 import { setApprovalDelegate } from '../services/approvalDelegateService';

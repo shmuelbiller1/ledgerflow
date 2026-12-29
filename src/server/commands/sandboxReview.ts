@@ -4,7 +4,7 @@ import { markTurnDraft, type TurnExecution } from '../services/assistantTurnExec
 import { decisionsIn, recordCorrections, recordOutcome, type RuleOffer } from '../services/rememberedDecisions';
 import type { Request } from 'express';
 import { assistantClaims } from '../auth/assistantToken';
-import { requestUser, type RequestUser } from '../auth/requestUser';
+import { meetsTwoStep, requestUser, type RequestUser } from '../auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { sandboxBatch, type SandboxBatch } from '../db/pg/sandboxBatch';
@@ -187,7 +187,7 @@ async function requireLiveAccess(batch: SandboxBatch, user: RequestUser, workspa
   if (!workspace || !isWorkspaceMemberData(workspace, user, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid))) {
     throw new CommandRefusal('You do not have write access to these books', 403, 'ROLE_REQUIRED');
   }
-  if (workspace.requireTwoStep === true && user.aal !== 'aal2') {
+  if (!meetsTwoStep(workspace, user)) {
     throw new CommandRefusal('Sign in with two-step verification for these books', 403, 'TWO_STEP_REQUIRED');
   }
   assertWorkspaceActiveForCommand(workspace, 'sandbox.review');
@@ -288,7 +288,7 @@ export async function previewSandboxSelection(req: Request, scope: Scope,
   if (!workspace || !isWorkspaceMemberData(workspace, user, scope.workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid))) {
     throw new CommandRefusal('You do not have write access to these books', 403, 'ROLE_REQUIRED');
   }
-  if (workspace.requireTwoStep === true && user.aal !== 'aal2') {
+  if (!meetsTwoStep(workspace, user)) {
     throw new CommandRefusal('Sign in with two-step verification for these books', 403, 'TWO_STEP_REQUIRED');
   }
   assertWorkspaceActiveForCommand(workspace, 'sandbox.review');
@@ -340,7 +340,7 @@ async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewA
     // exactly the tables the reviewed draft wrote; `expectedLive` then holds the replay to the same records
     // the gate's own record (`quotaMeters`, QT1) is bookkeeping written by the server beside the reviewed
     // writes, as the audit trail is — never a record of the step's own posting
-    const writable = new Set([...step.dependencies.filter(ref => ref.written).map(ref => ref.collectionId), 'auditLogs', 'outboxEvents', 'quotaMeters']);
+    const writable = new Set([...step.dependencies.filter(ref => ref.written).map(ref => ref.collectionId), 'auditLogs', 'outboxEvents', 'quotaMeters', 'emailEvents']);
     try {
       const { value } = await batch.live({ ids: new Map(Object.entries(step.preview.allocatedIds)), writable,
         expectedLive: { workspaceId: actor.workspaceId, writes: step.dependencies.filter(ref => ref.written), creates: step.recordIds } },
@@ -597,9 +597,16 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       // one overlay transaction for the whole batch: a step that cannot draft refuses the call and leaves
       // nothing behind, exactly like a single add
       await batch.draft(id, async phase => {
+        // Positions stay contiguous even when an entry is skipped as a duplicate: the old
+        // `base + index + 1` counted skipped entries, leaving gaps in the review order.
+        let nextPosition = all.at(-1)?.position ?? 0;
+        const seenIds = new Set(all.map(existing => existing.id));
         for (const [index, entry] of intent.steps.entries()) {
-          if (entry.stepId && all.some(existing => existing.id === entry.stepId)) continue;
-          const step = { id: entry.stepId ?? randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
+          if (entry.stepId && seenIds.has(entry.stepId)) continue;
+          const assignedId = entry.stepId ?? randomUUID();
+          seenIds.add(assignedId);
+          nextPosition += 1;
+          const step = { id: assignedId, position: nextPosition, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
           // each entry allocates its own new record ids: the slot map is per step, so two entries of the
           // same command never propose the same new document id
           try {

@@ -153,12 +153,12 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
           setSelected(previous => e.target.checked ? [...previous, kind] : previous.filter(k => k !== kind)); setSnapshot(undefined); setError('');
         }} />{kindName(kind)}</label>)}
       </fieldset>
-      <div className="flex flex-wrap gap-3"><button className="btn-primary" disabled={busy || !selected.length || !user || !workspaceId || vatDocsLoading} onClick={() => void prepare()}>{busy ? reportText('r.pack.preparing', 'Preparing…') : snapshot ? reportText('r.pack.refresh', 'Refresh pack') : reportText('r.pack.prepare', 'Prepare pack')}</button>
+      <div className="flex flex-wrap gap-3"><button className="btn-primary" disabled={busy || !selected.length || !user || !workspaceId || vatDocsLoading} aria-busy={busy} onClick={() => void prepare()}>{busy ? reportText('r.pack.preparing', 'Preparing…') : snapshot ? reportText('r.pack.refresh', 'Refresh pack') : reportText('r.pack.prepare', 'Prepare pack')}</button>
         {/* H-7/AI #10: the prepared pack is the print root. `reportPack.css` scopes the paper to
             `[data-report-pack-print]`, but nothing told the app-wide print rules in `src/index.css`
             which element owned the page, so Print also produced the application shell behind the
             overlay. */}
-        <button className="btn-tonal" disabled={!snapshot || busy} onClick={() => printElementById('report-pack-sheet')}>{reportText('r.pack.print', 'Print pack / PDF')}</button></div>
+        <button className="btn-tonal" disabled={!snapshot || busy} aria-busy={busy} onClick={() => printElementById('report-pack-sheet')}>{busy ? reportText('r.pack.preparing', 'Preparing…') : reportText('r.pack.print', 'Print pack / PDF')}</button></div>
       {vatDocsLoading && <p role="status">{reportText('r.pack.vat-loading', 'Loading the documents the Israel VAT section needs…')}</p>}
       {busy && <><p role="status">{reportText('r.pack.reading', 'Reading all selected reports…')}</p><ReportSkeleton rows={6} columns={2} label={reportText('r.pack.skeleton-label', 'Reading the selected reports for the pack')} /></>}{error && <p role="alert">{error}</p>}
     </div>

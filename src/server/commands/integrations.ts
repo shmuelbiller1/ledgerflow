@@ -27,8 +27,11 @@ import {
   type IntegrationSyncPreviewOutcome,
 } from '../integrations/syncEngine';
 
+import { createQuickBooksSyncAdapter } from '../../areas/platform/server/quickBooksSyncAdapter';
+
 registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
 registerIntegrationSyncAdapter('gmail', createGmailComposioSyncAdapter());
+registerIntegrationSyncAdapter('quickbooks', createQuickBooksSyncAdapter());
 import {
   redactSyncExceptionForClient,
   type PublicSyncExceptionRecord,
@@ -360,7 +363,8 @@ export const integrationStripeConnectStartCommand: CommandDefinition<
   name: 'integration.stripeconnectstart',
   apiKeyScope: 'write:workspaces',
   input: integrationStripeConnectStartInput,
-  roles: [...ADMIN_ROLES],
+  // whoever connects it decides where the customers' money goes (owner, 27 Dec)
+  roles: ['owner'],
   peopleOnly: true,
   risk: 'high',
   describe: {
@@ -372,7 +376,9 @@ export const integrationStripeConnectStartCommand: CommandDefinition<
       displayName: 'Stripe US',
     },
     refusals: [
-      ...integrationAdminRefusals('start Stripe Connect onboarding'),
+      ...integrationAdminRefusals('start Stripe Connect onboarding').map(refusal => (refusal.code === 'ROLE_REQUIRED'
+        ? { ...refusal, when: 'You are not an owner of this workspace.', next: 'Ask an owner of this workspace to connect Stripe.' }
+        : refusal)),
       {
         code: 'INVALID_INPUT',
         when: 'The returnUrl, refreshUrl, or country code is invalid or non-HTTPS.',

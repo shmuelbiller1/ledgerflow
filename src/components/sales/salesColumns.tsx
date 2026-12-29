@@ -80,7 +80,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             type="button"
             id={invoiceOpenerId(inv.id)}
             onClick={() => openRecord({ type: 'invoice', id: inv.id })}
-            className="inline-flex min-h-11 items-center whitespace-nowrap font-mono font-bold text-[var(--text)] hover:underline cursor-pointer"
+            className="inline-flex min-h-11 items-center whitespace-nowrap font-mono font-bold text-[var(--text)] link-affordance cursor-pointer"
           >
             {inv.number || inv.id}
           </button>
@@ -261,7 +261,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onSpreadInvoice(inv)}
-                className="btn-quiet min-h-0 min-w-0 inline-block border-0 px-3 py-2 rounded-lg text-xs font-normal text-[var(--brass-text)] whitespace-normal hover:underline"
+                className="btn-quiet min-h-0 min-w-0 inline-block border-0 px-3 py-2 rounded-lg text-xs font-normal text-[var(--brass-text)] whitespace-normal link-affordance"
                 title={salesWords.t('salesColumns.incomeEarnedOverTimeSubscription')}
                 aria-label={salesWords.t('salesColumns.spreadInvoiceOverMonths', { number: inv.number || '' }).replace('  ', ' ')}
               >

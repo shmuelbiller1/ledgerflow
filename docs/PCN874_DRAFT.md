@@ -1,6 +1,6 @@
 # E-9: PCN874 historical layout fixture writer
 
-This is **not a live-filing exporter**. The pure helper `src/lib/tax/pcn874Draft.ts` formats a typed list of documents into a fixed-width `O` header, document records and `X` closing record. The header aggregates from those exact document fixtures. The outputs always declare `filingReady: false`.
+This is **not a live-filing exporter**. The pure helper `src/areas/tax/domain/tax/pcn874Draft.ts` formats a typed list of documents into a fixed-width `O` header, document records and `X` closing record. The header aggregates from those exact document fixtures. The outputs always declare `filingReady: false`.
 
 **Reference:** Israel Tax Authority archived English PCN874 Appendix A: https://www.gov.il/BlobFolder/generalpage/tax-vat-online-invoice-reporting/ar/IncomeTax_IncomeTaxSoftwareHousesInfo_874-eng.pdf (historical document dating to 2010; current acceptance not verified).
 

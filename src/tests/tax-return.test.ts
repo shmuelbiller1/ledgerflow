@@ -35,7 +35,7 @@ describe('Sales Tax Liability Summary: tax by rate (J-11)', () => {
     creditNotes: [doc('cn', 1000, 50, { status: 'applied', taxBreakdown: [gst(50)] })],
     bills: [doc('bill', 4000, 200, { status: 'approved', taxBreakdown: [gst(200)] })],
     vendorCredits: [],
-    startDate: '2026-07-01', endDate: '2026-07-31',
+    startDate: '2026-07-01', endDate: '2026-07-31', baseCurrency: 'USD',
   };
 
   test('each tax collected and paid in the home currency; credits reduce it; drafts and other months left out', () => {
@@ -83,11 +83,11 @@ describe('Filing a tax return', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
   const ws = `ws_taxret_${crypto.randomBytes(4).toString('hex')}`;
   const id = (name: string) => `${ws}_${name}`;
   let db: Firestore;
-  let svc: typeof import('../server/services/taxReturnService');
+  let svc: typeof import('../areas/tax/server/taxReturnService');
 
   before(async () => {
     process.env.DATABASE_URL = url;
-    svc = await import('../server/services/taxReturnService');
+    svc = await import('../areas/tax/server/taxReturnService');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
     await db.collection('workspaces').doc(ws).set({ uid: 'o', name: 'Tax Co', currency: 'USD', members: ['o', 'v'], roles: { v: 'viewer' } });

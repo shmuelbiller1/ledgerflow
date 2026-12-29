@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
@@ -65,8 +67,8 @@ export default function ReportNote({ report, startDate, endDate }: { report: str
             <textarea value={text} maxLength={REPORT_NOTE_MAX} onChange={e => setText(e.target.value)} rows={2} className="input-field w-full rounded border border-[var(--line)] bg-[var(--panel)] p-2 text-[var(--text)]" placeholder={reportText('r.e-g-rent-was-paid-late-this-month', 'e.g. Rent was paid late this month')} />
           </label>
           <div className="flex gap-2">
-            <button type="button" disabled={busy} onClick={() => void save()} className="min-h-11 px-3 rounded bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">{reportText('r.save-note', 'Save note')}</button>
-            <button type="button" disabled={busy} onClick={() => { setText(saved); setEditing(false); }} className="min-h-11 px-3 rounded border border-[var(--line)]">{reportText('r.cancel', 'Cancel')}</button>
+            <button type="button" disabled={busy} aria-busy={busy} onClick={() => void save()} className="min-h-11 px-3 rounded bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">{busy ? reportText('r.saving', 'Saving…') : reportText('r.save-note', 'Save note')}</button>
+            <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setText(saved); setEditing(false); }} className="min-h-11 px-3 rounded border border-[var(--line)]" title={busy ? commonWords.t('loading') : undefined}>{reportText('r.cancel', 'Cancel')}</button>
           </div>
         </div>
       ) : saved ? (

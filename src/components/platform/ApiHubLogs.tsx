@@ -61,7 +61,7 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
           description: <div className="font-mono text-xs text-left overflow-x-auto max-h-[140px] bg-[var(--surface)] text-[var(--faint)] p-2 rounded mt-2">{JSON.stringify(info.row.original, null, 2)}</div>,
           duration: 6000,
         })}
-        className="text-xs font-bold text-[var(--brass-text)] hover:underline bg-transparent border-0 cursor-pointer"
+        className="text-xs font-bold text-[var(--brass-text)] link-affordance bg-transparent border-0 cursor-pointer"
       >
         {t('apiHubLogs.inspectRaw')}
       </button>

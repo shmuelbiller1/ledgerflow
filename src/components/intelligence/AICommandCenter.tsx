@@ -141,8 +141,8 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
               <button 
                 type="submit"
                 disabled={!query.trim() || isProcessing}
-                className="px-8 h-14 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[var(--brass)] transition-all active:scale-95 disabled:opacity-20 flex items-center gap-3 shadow-[0_15px_30px_-10px_rgba(79,70,229,0.4)]"
-               aria-label={words('aICommandCenter.zapAction')}>
+                aria-busy={isProcessing}
+                className="px-8 h-14 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[var(--brass)] transition-all active:scale-95 disabled:opacity-20 flex items-center gap-3 shadow-[0_15px_30px_-10px_rgba(79,70,229,0.4)]">
                 {isProcessing ? tShell('aICommandCenter.processing') : words('aICommandCenter.runAnalysis')}
                 <Zap aria-hidden="true" size={14} />
               </button>

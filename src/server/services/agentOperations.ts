@@ -13,9 +13,14 @@ import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { findActions } from './actionSearch';
 import { formatTzDate } from '../utils/formatTzDate';
 import { nonempty, id200, unknownDict, trimmedNonempty, trimmedText, integer, z } from '../../lib/validation';
-import { requireBookCurrency } from '../../lib/bookCurrency';
+import { bookCurrencyFrom, requireBookCurrency } from '../../lib/bookCurrency';
+import {
+  bankLineSuggestionsInput, cashForecastInput, checkBooksInput, comparePeriodsInput, explainFigureInput,
+  runBankLineSuggestions, runCashForecast, runCheckBooks, runComparePeriods, runExplainFigure, runTraceDocument,
+  traceDocumentInput,
+} from '../../areas/reports/server';
 import { toGeminiDeclaration, type AssistantToolSpec } from '../../../assistant/gemini';
-import type { RequestUser } from '../auth/requestUser';
+import { meetsTwoStep, type RequestUser } from '../auth/requestUser';
 import { AgentGrantRefused, assertAgentGrantUsable } from '../auth/agentGrant';
 import type { Firestore } from '../db/firestore';
 import { isWorkspaceMemberData } from '../db/firestore';
@@ -41,12 +46,15 @@ import { booksAcross, booksOfRead, readsTheBooks, scopeOfRead } from './figureSc
 import { effectivePlanLimits } from './planLimitEnforcement';
 import { PARTNER_PLAN_OPERATIONS } from './partnerPolicy';
 import { planFor, type PlanId } from '../../lib/plans';
+import { recordProblem } from '../../areas/assistant/domain/recordKinds';
+import { offerPageInput, offerPageFromInput } from '../../areas/reports/domain/personalPages/offer';
+import { newPageId } from '../../areas/reports/domain/personalPages/recipe';
 import { partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_REPORT_NAMES as CONTRACT_PARTNER_REPORT_NAMES } from '../../lib/agentPartnerContract';
 
 // ── Draftable commands: admission, risk overrides, narrowed Flo definitions ─────────────────────
 
 const STEP_AREAS: ReadonlySet<string> = new Set([
-  'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document',
+  'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'crm', 'customer', 'document',
   'employee', 'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan',
   'payment', 'payroll', 'period', 'project', 'purchaseorder', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
@@ -59,7 +67,7 @@ const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
   'payroll.run', 'payroll.undo',
   'period.reopen', 'period.yearclose', 'query.ask', 'query.reply', 'workspace.budgetcontrol', 'workspace.openingbalances', 'workspace.standardcosting', 'workspace.restoremaps',
 ]);
-const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
+const STEP_DENIED: ReadonlySet<string> = new Set(['crm.leadremove', 'crm.dealremove', 'estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
   'payroll.approve', 'payroll.reject', 'payroll.approval', 'payroll.posting', 'payroll.import',
   'inventory.consignmentmove',
@@ -170,7 +178,7 @@ export function stepCommandNames(): string[] {
 export function draftableCommands(workspace: Record<string, unknown>, user: RequestUser, issuedRole?: string) {
   const role = roleInWorkspace(workspace, user.uid);
   if (!LEDGER_WRITER_ROLES.includes(role) || (issuedRole !== undefined && !LEDGER_WRITER_ROLES.includes(issuedRole))) return [];
-  if (workspace.requireTwoStep === true && user.aal !== 'aal2') return [];
+  if (!meetsTwoStep(workspace, user)) return [];
   try { assertWorkspaceActiveForCommand(workspace, 'sandbox.review'); }
   catch (error) { if (error instanceof CommandRefusal) return []; throw error; }
   return stepCommandNames().map(stepCommand).filter(command =>
@@ -193,7 +201,10 @@ const NARROWED_STEPS = new Set(['workspace.dimensionnode', 'workspace.dimensionn
 /** Parse a step input through the same narrowed schema that discovery offers and batch validates. */
 export function parseAgentStepInput(command: AnyCommandDefinition, proposed: unknown, workspaceId: string): unknown {
   try {
-    return parseCommandInput(command, proposed, workspaceId);
+    const input = parseCommandInput(command, proposed, workspaceId);
+    const problem = command.name === 'record.save' ? recordProblem(input as Parameters<typeof recordProblem>[0]) : undefined;
+    if (problem) throw new CommandRefusal(`This record is not complete or not right: ${problem}`, 400, 'INVALID_INPUT');
+    return input;
   } catch (error) {
     if (NARROWED_STEPS.has(command.name) && (error instanceof z.ZodError
       || (error instanceof CommandRefusal && error.status >= 400 && error.status < 500 && error.code === 'INVALID_INPUT'))) {
@@ -240,6 +251,7 @@ const reads = {
   plan_my_day: [planMyDayInput, 'Read-only: the work waiting today (invoices past due, bills due within 7 days, draft invoices not sent, unmatched bank lines), oldest first, with whole-cent amounts. Use it when the person asks what to do today or where to start; offer to draft the next step for each item.'],
   account_mergepreview: [accountMergePreviewInput, 'Read-only: what merging two chart accounts would change, counted per table, without changing anything. Use before proposing account.merge; never apply a merge from a preview.'],
   reportschedule_preview: [reportSchedulePreviewInput, 'Read-only: the period, subject and attachments the email a scheduled report would send for its last finished period, without sending or saving it. Use before proposing a report schedule.'],
+  offer_page: [offerPageInput, 'Read-only: offer the person a personal page built from our known reports (My pages), checked with the same rules as saving. Give a name, named choices (optional; sets label, period or compare), and bricks (report, period, compare, labels). The answer shows a preview with Keep this page and Not now; this saves nothing and reads no books. Never offers code, HTML or SQL.'],
 } as const;
 
 export const ASSISTANT_READ_TOOL_NAMES = Object.keys(reads) as Array<keyof typeof reads>;
@@ -313,6 +325,11 @@ const PARTNER_REPORT_PARAMS_BY_REPORT = new Map<string, ReadonlySet<string>>(
 
 /** With `books.read`: records, and the registered reports whose own contract checks every parameter. */
 const PARTNER_BOOK_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records']);
+/** The six explain-the-books tools, readable only by a partner grant with `books.read`. */
+export const PARTNER_EXPLAIN_TOOLS: ReadonlySet<string> = new Set([
+  'explain_figure', 'compare_periods', 'trace_document', 'check_the_books', 'cash_forecast', 'bank_line_suggestions',
+]);
+export type PartnerBookExplainRead = 'explain_figure' | 'compare_periods' | 'trace_document' | 'check_the_books' | 'cash_forecast' | 'bank_line_suggestions';
 const PARTNER_BOOK_REPORT_PATHS: ReadonlySet<string> = new Set(PARTNER_BOOK_REPORTS.map(partnerBookReportPath));
 
 export interface AgentCaller {
@@ -347,9 +364,9 @@ export function configuredAssistantWorldScope(workspace: Record<string, unknown>
   return value.trim();
 }
 
-export const LIVE_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview']);
-export const WORLD_SCOPED_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate']);
-export const LIVE_COLLECTIONS: ReadonlySet<string> = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
+export const LIVE_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview', 'offer_page']);
+export const WORLD_SCOPED_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'offer_page']);
+export const LIVE_COLLECTIONS: ReadonlySet<string> = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'deals', 'dimensionNodes', 'documents', 'estimates', 'leads', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
 export const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents'];
 /**
  * The reports the chat may open (owner, 23 and 24 Dec 2026: the money and stock reports; the one that joins
@@ -379,7 +396,8 @@ export function liveReadAllowed(name: string, args: Record<string, unknown>): bo
 
 /** The one permission check for a read operation. Returns the refusal, or undefined when allowed. */
 export function readOperationRefusal(caller: AgentCaller, tool: string, args: Record<string, unknown>): CommandRefusal | undefined {
-  if (!(ASSISTANT_READ_TOOL_NAMES as readonly string[]).includes(tool)) {
+  const explain = PARTNER_EXPLAIN_TOOLS.has(tool);
+  if (!explain && !(ASSISTANT_READ_TOOL_NAMES as readonly string[]).includes(tool)) {
     return new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND', { tools: ASSISTANT_READ_TOOL_NAMES });
   }
   const worldScope = configuredAssistantWorldScope(caller.workspace);
@@ -387,6 +405,7 @@ export function readOperationRefusal(caller: AgentCaller, tool: string, args: Re
     return new CommandRefusal('This assistant is limited to one world; this read tool cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
   if (caller.policy === 'partner') {
+    if (caller.readsBooks && explain) return undefined;
     if (caller.readsBooks && PARTNER_BOOK_TOOLS.has(tool)) return undefined; // collections and fields: sandboxTools.ts `partner`
     if (caller.readsBooks && tool === 'run_report' && (args.source ?? 'reports') === 'reports' && PARTNER_BOOK_REPORT_PATHS.has(String(args.report))) return undefined;
     if (tool !== 'run_report') return new CommandRefusal('This read is not available to an external assistant', 403, 'PARTNER_READ_UNAVAILABLE');
@@ -413,6 +432,7 @@ export function readOperationRefusal(caller: AgentCaller, tool: string, args: Re
     }
     return undefined;
   }
+  if (explain) return new CommandRefusal('This read is not available to an assistant', 403, 'ASSISTANT_READ_UNAVAILABLE');
   if (caller.plan && !(ASSISTANT_PLAN_READ_TOOLS[planFor(caller.plan).id] || []).includes(tool)) {
     return new CommandRefusal('This plan does not include this read tool', 403, 'PLAN_OPERATION_NOT_AVAILABLE', { plan: caller.plan });
   }
@@ -432,7 +452,7 @@ export async function reauthorizeAgentCaller(live: Firestore, caller: AgentCalle
   if (!fresh || !isWorkspaceMemberData(fresh, { uid: caller.user.uid }, handle.workspaceId)) {
     throw new CommandRefusal('You are not a member of these books', 403, 'FORBIDDEN');
   }
-  if (fresh.requireTwoStep === true && caller.user.aal !== 'aal2') {
+  if (!meetsTwoStep(fresh, caller.user)) {
     throw new CommandRefusal('Sign in with two-step verification for these books', 403, 'TWO_STEP_REQUIRED');
   }
   if (caller.user.assistantSandboxId && caller.user.assistantSandboxId !== handle.sandboxId) {
@@ -539,8 +559,19 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   // is used instead: it is the one that checks the boundary on every line.
   const recordReadPolicy = caller.policy === 'partner' && worldScope ? 'live-assistant' : caller.policy;
   const reader = { uid: user.uid, role: roleInWorkspace(currentWorkspace, user.uid) };
+  const booksToolCtx = () => {
+    const currency = bookCurrencyFrom(currentWorkspace);
+    if (!currency) throw new CommandRefusal('The workspace currency is not set', 409, 'INVALID_INPUT', { reason: 'WORKSPACE_CURRENCY_MISSING' });
+    return { workspaceId, workspace: currentWorkspace, currency };
+  };
   const compute = async (): Promise<{ status: number; body: unknown }> => {
     switch (tool) {
+      case 'explain_figure': return ok(await runExplainFigure(books, booksToolCtx(), parse(explainFigureInput, input)));
+      case 'compare_periods': return ok(await runComparePeriods(books, booksToolCtx(), parse(comparePeriodsInput, input)));
+      case 'trace_document': return ok(await runTraceDocument(books, booksToolCtx(), parse(traceDocumentInput, input)));
+      case 'check_the_books': return ok(await runCheckBooks(books, booksToolCtx(), parse(checkBooksInput, input)));
+      case 'cash_forecast': return ok(await runCashForecast(books, booksToolCtx(), parse(cashForecastInput, input)));
+      case 'bank_line_suggestions': return ok(await runBankLineSuggestions(books, booksToolCtx(), parse(bankLineSuggestionsInput, input)));
       case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope, reader));
       case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope, reader));
       case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope, reader));
@@ -614,6 +645,50 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
           if (err instanceof ScheduledReportError) throw new CommandRefusal(err.message, err.status, 'REPORT_SCHEDULE_PREVIEW_REFUSED');
           throw err;
         }
+      }
+      case 'offer_page': {
+        const parsed = parse(offerPageInput, input);
+        // the offer belongs to these books: label ids, label values, accounts and vendors are checked against them
+        const db = books && typeof books.collection === 'function' ? books : live;
+        const [{ loadLabelCatalog }, { FULL_LABEL_SUPPORT, parseLabelExpression, resolveLabelExpression }] = await Promise.all([
+          import('../reports/labelledReports'),
+          import('../../lib/labelExpression'),
+        ]);
+        const [catalog, accountsSnap, vendorsSnap] = await Promise.all([
+          loadLabelCatalog(db, workspaceId, currentWorkspace),
+          db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get(),
+          db.collection('vendors').where('workspaceId', '==', workspaceId).get(),
+        ]);
+        const labelIds = catalog.dimensions.map(dimension => dimension.id);
+        const labelValues: Record<string, string[]> = {};
+        for (const node of catalog.nodes) {
+          const key = String(node.dimensionId);
+          const list = labelValues[key] ?? (labelValues[key] = []);
+          if (!list.includes(node.id)) list.push(node.id);
+        }
+        const accountIds = accountsSnap.docs.map(doc => {
+          const data = doc.data() as { id?: unknown };
+          return typeof data.id === 'string' && data.id ? data.id : doc.id;
+        });
+        const vendorIds = vendorsSnap.docs.map(doc => {
+          const data = doc.data() as { id?: unknown };
+          return typeof data.id === 'string' && data.id ? data.id : doc.id;
+        });
+        const page = offerPageFromInput(parsed, newPageId([]), {
+          labelIds,
+          labelValues,
+          freeLabelIds: catalog.free ? [...catalog.free] : [],
+          accountIds,
+          vendorIds,
+          labelFilterValid: labels => {
+            try {
+              resolveLabelExpression(parseLabelExpression(labels), catalog, FULL_LABEL_SUPPORT);
+              return true;
+            } catch { return false; }
+          },
+        });
+        if (!page) throw new CommandRefusal('This page does not pass the personal page checks. Use known reports, choices that set a label, period or comparison, labels, accounts and vendors that exist in these books, and stay within the page limits.', 400, 'INVALID_PAGE');
+        return ok({ page });
       }
       default: throw new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND');
     }

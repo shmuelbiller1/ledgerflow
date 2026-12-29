@@ -10,19 +10,19 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { runCommand } from '../../lib/runCommand';
-import { COUNTED_PURCHASES } from '../../lib/taxCodes';
+import { COUNTED_PURCHASES } from '../../areas/tax/domain/taxCodes';
 import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
-import { withEquipment } from '../../lib/tax/ilVatEquipment';
-import { belongsTo, type IlVatDocument } from '../../lib/tax/ilVatReturn';
-import { placeState, type RegistrationKind, type TaxPlace, type TaxProfiles } from '../../lib/tax/profile';
-import type { UsSalesDocument } from '../../lib/tax/usSalesTaxReturn';
+import { withEquipment } from '../../areas/tax/domain/tax/ilVatEquipment';
+import { belongsTo, type IlVatDocument } from '../../areas/tax/domain/tax/ilVatReturn';
+import { placeState, type RegistrationKind, type TaxPlace, type TaxProfiles } from '../../areas/tax/domain/tax/profile';
+import type { UsSalesDocument } from '../../areas/tax/domain/tax/usSalesTaxReturn';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import {
   buildReturnsByRegistration,
   type FiledTaxReturnRecord,
   type RegistrationReturnRow,
   type RegistrationReturnStatus,
-} from '../../lib/tax/returnsByRegistration';
+} from '../../areas/tax/domain/tax/returnsByRegistration';
 import { LoadingState } from '../ui/LoadingState';
 import ReportEmptyState from './ReportEmptyState';
 import ReportSchedule from './ReportSchedule';
@@ -367,7 +367,7 @@ export default function TaxReturnsByRegistrationView({
                   <button
                     type="button"
                     onClick={() => setSelectedKey(r.key)}
-                    className={`text-start font-semibold underline-offset-2 hover:underline ${
+                    className={`text-start font-semibold underline-offset-2 link-affordance ${
                       selectedRow?.key === r.key ? 'text-[var(--brass-text)]' : 'text-[var(--text)]'
                     }`}
                   >

@@ -1,6 +1,8 @@
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
+import { commonWords } from '../../locales/areas/common';
+
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
@@ -20,13 +22,15 @@ export default function InviteAccountantCard() {
   const role = useCurrentRole();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   const [link, setLink] = useState('');
   if (!workspaceId || isGuest || role !== 'owner') return null;
 
   const invite = async () => {
     const address = email.trim();
     if (!isEmailShape(address)) { toast.error(t('inviteAccountantCard.typeYourAccountantsEmailAddress')); return; }
-    if (busy) return;
+    if (busy || pending.current) return;
+    pending.current = true;
     setBusy(true);
     const asked = workspaceId;
     try {
@@ -48,7 +52,7 @@ export default function InviteAccountantCard() {
       toast.success(t('inviteAccountantCard.invitedAsYourAccountant', { address }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('inviteAccountantCard.invitationWasNotMade'));
-    } finally { setBusy(false); }
+    } finally { pending.current = false; setBusy(false); }
   };
 
   return (
@@ -58,8 +62,8 @@ export default function InviteAccountantCard() {
       <div className="flex flex-wrap gap-2">
         <input type="email" aria-label={t('inviteAccountantCard.accountantsEmail')} value={email} onChange={e => setEmail(e.target.value)} placeholder={t('inviteAccountantCard.accountantExampleCom')}
           className="input-field min-h-11 flex-1 min-w-[12rem] px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] text-sm" />
-        <button type="button" disabled={busy} onClick={() => void invite()}
-          className="btn-tonal min-h-11">{busy ? t('inviteAccountantCard.inviting') : t('inviteAccountantCard.invite')}</button>
+        <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void invite()}
+          className="btn-tonal min-h-11" title={busy ? commonWords.t('loading') : undefined}>{busy ? t('inviteAccountantCard.inviting') : t('inviteAccountantCard.invite')}</button>
       </div>
       {link && (
         <p className="text-xs flex flex-wrap items-center gap-2" role="status">

@@ -70,6 +70,7 @@
   "reconcileActions.couldNotSaveMatch": "No se pudo guardar la coincidencia: {errorMessage}",
   "reconcileActions.entryCreatedMatched": "Apunte creado y conciliado.",
   "reconcileActions.failedUndoMatch": "No se pudo deshacer la coincidencia.",
+  "reconcileActions.undoReconciledPeriod": "Este movimiento está en un período conciliado. Cambiar su coincidencia cambia esa conciliación. ¿Continuar?",
   "reconcileActions.itemIgnored": "Elemento ignorado",
   "reconcileActions.matchSaved": "Coincidencia guardada.",
   "reconcileActions.matchUndoneLineBackReview": "Coincidencia deshecha. El movimiento vuelve a Por revisar.",

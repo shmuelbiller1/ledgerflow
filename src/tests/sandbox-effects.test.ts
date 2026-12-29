@@ -15,7 +15,7 @@ import { thankForPayment, emailRemittance } from '../server/services/documentEma
 import { runScheduledReports } from '../server/services/scheduledReportService';
 import { purgePendingWorkspaces } from '../server/services/workspacePurgeService';
 import { runNotificationDigest } from '../server/services/notificationEmailService';
-import { runAssetReminders } from '../server/services/assetReminderService';
+import { runAssetReminders } from '../areas/assets/server/assetReminderService';
 import { runBookAlerts } from '../server/services/bookAlertService';
 import { runLedgerHealthMonitor } from '../server/services/ledgerHealthService';
 import { practiceRows } from '../server/services/practiceService';

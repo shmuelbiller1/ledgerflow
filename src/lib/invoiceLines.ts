@@ -1,5 +1,5 @@
 import type { InventoryItem } from '../types';
-export { taxCodeToFillFromItem } from './itemTaxCode';
+export { taxCodeToFillFromItem } from '../areas/tax/domain/itemTaxCode';
 
 /** One line of the invoice form (amounts in integer cents). */
 export interface InvoiceLineDraft {

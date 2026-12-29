@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   IL_ADVANCE_TAX_SCHEDULE, ilAdvanceTaxCalendarCsvRows, ilAdvanceTaxEstimateCents, ilAdvanceTaxPeriods, ilAdvanceTaxPeriodStatus, ilAdvanceTaxProblems,
-} from '../lib/tax/ilAdvanceTaxCalendar';
+} from '../areas/tax/domain/tax/ilAdvanceTaxCalendar';
 import { textTable } from './helpers/textTable';
 
 const BASIS = 'Section 175, Income Tax Ordinance [New Version], 5721-1961';

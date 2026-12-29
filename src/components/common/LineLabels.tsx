@@ -70,7 +70,7 @@ export function LineLabels({ value, onChange, onPatch, accountId, date, lineNumb
   return (
     <div className="space-y-1 text-xs">
       <button type="button" aria-expanded={shown} aria-controls={`${id}-labels`} onClick={() => setOpen(!open)}
-        className="font-semibold text-[var(--muted)] hover:text-[var(--text)] hover:underline">
+        className="font-semibold text-[var(--muted)] hover:text-[var(--text)] link-affordance">
         {t('lineLabels.labels')}{lineNumber !== undefined && <span className="sr-only"> {t('lineLabels.line', { lineNumber })}</span>}
         {set.length > 0 && <span className="font-normal">: {set.map(([k, v]) => `${axisName(k)} ${resolveDimensionLabel(nodes, k, v)}`).join(' · ')}</span>}
       </button>

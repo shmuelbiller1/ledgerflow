@@ -110,7 +110,7 @@ export default function Consolidation() {
               <span className="text-[var(--neg)] font-mono text-xs tabular-nums">{t('consolidation.intercompanyEliminations', { amount: formatCurrency(summary.eliminatedTransferCents, bookCurrency) })}</span>
             </div>
             
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" role="region" tabIndex={0} aria-label={t('consolidation.companySubLedgers')}>
             <div className="divide-y divide-[var(--line)] min-w-[700px]">
               <div className="grid grid-cols-12 p-4 bg-[var(--surface)]/80 dark:bg-[var(--elevated)] text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
                 <div className="col-span-4">{t('consolidation.companySubLedger')}</div>

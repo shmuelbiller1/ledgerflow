@@ -23,6 +23,7 @@ import { routeContract } from '../reports/reportContracts';
 import { shapeAgentToolResult } from './assistantFieldPolicy';
 import { configuredAssistantWorldScope, executeAgentRead } from './agentOperations';
 import { cutLongNumbers, cutTypedText } from './partnerRecordView';
+import type { PartnerBookExplainRead } from './agentOperations';
 import { reportParameterNames } from './registeredReportsService';
 import type { StatementEntitySummary } from './statementService';
 import { partnerGetInput, partnerListInput, partnerSearchInput, redactLiveReport } from './sandboxTools';
@@ -100,8 +101,8 @@ export function partnerReader(db: Firestore, context: AgentGrantContext) {
   };
 }
 
-/** The rows of a report as an outside assistant may see them: at most PARTNER_REPORT_ROWS_MAX, long numbers in text cut. */
-function shownReport(body: unknown, labels?: unknown): Record<string, unknown> {
+/** The rows of a report as an outside assistant may see them: at most PARTNER_REPORT_ROWS_MAX, long numbers in text cut; a document's own number stays whole, as in the records. */
+function shownReport(body: unknown, labels?: unknown, asOf = false): Record<string, unknown> {
   const { titleHe: _he, titleEs: _es, emptyMessage, ...report } = redactLiveReport(body) as Record<string, unknown>;
   // the assistant speaks the person's language itself: one title and one header are enough
   if (Array.isArray(report.columns)) report.columns = report.columns.map(({ headerHe: _h, headerEs: _e, ...column }: Record<string, unknown>) => column);
@@ -114,9 +115,9 @@ function shownReport(body: unknown, labels?: unknown): Record<string, unknown> {
   const rows = report.rows as Array<{ cells?: Record<string, unknown>; cellWords?: unknown }>;
   const shown = rows.slice(0, PARTNER_REPORT_ROWS_MAX).map(({ cellWords: _words, ...row }) => ({
     ...row,
-    ...(row.cells ? { cells: Object.fromEntries(Object.entries(row.cells).map(([key, cell]) => [key, typeof cell === 'string' && !/id$/i.test(key) ? cutLongNumbers(cell) : cell])) } : {}),
+    ...(row.cells ? { cells: Object.fromEntries(Object.entries(row.cells).map(([key, cell]) => [key, typeof cell === 'string' && key !== 'number' && !/id$/i.test(key) ? cutLongNumbers(cell) : cell])) } : {}),
   }));
-  return { ...report, rows: shown, ...(rows.length > shown.length ? { rowsNotShown: rows.length - shown.length, next: 'Ask for a shorter period to see the other rows.' } : {}) };
+  return { ...report, rows: shown, ...(rows.length > shown.length ? { rowsNotShown: rows.length - shown.length, next: asOf ? 'The totals cover every row. Ask for one label at a time, or list the records themselves, to see the others.' : 'Ask for a shorter period to see the other rows.' } : {}) };
 }
 
 /** A report by label under a label or value these books do not have would answer zero, which reads as "nothing there". */
@@ -165,7 +166,7 @@ function shownWhole(report: string, body: unknown, params: unknown): Record<stri
       // what a statement for one entity leaves out, and what the whole account owes: its own balance can be the larger one
       ...(entity ? { entity: { ...entity, label: cutLongNumbers(entity.label), ...(entity.name ? { name: cutLongNumbers(entity.name) } : {}) } } : {}) };
   }
-  const shown = shownReport(body, (params as Record<string, unknown> | undefined)?.labels);
+  const shown = shownReport(body, (params as Record<string, unknown> | undefined)?.labels, !partnerBookReports().find(one => one.name === report)?.parameters.includes('startDate'));
   return report === 'month-end-checklist' && Array.isArray(shown.rows) ? withLinks(shown) : shown;
 }
 
@@ -187,6 +188,44 @@ function withoutPeopleIds(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutPeopleIds);
   if (!value || typeof value !== 'object') return value;
   return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'uid' && key !== 'byUid').map(([key, inner]) => [key, withoutPeopleIds(inner)]));
+}
+
+/** Pay, bank and tax identity never leave through an outside assistant, even when a tool answer carries one. */
+const PRIVATE_KEYS = new Set([
+  'salaryCents', 'hourlyRateCents', 'preTaxDeductionsCents', 'deductions', 'bankRouting', 'bankAccount',
+  'filingStatus', 'allowances', 'localTaxCode', 'bankDetails', 'taxId', 'taxNumber', 'portalToken', 'portalTokenAt',
+]);
+function withoutPrivateFields(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutPrivateFields);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !PRIVATE_KEYS.has(key)).map(([key, inner]) => [key, withoutPrivateFields(inner)]));
+}
+
+/** The view an outside assistant gets of a book tool answer: people ids and private fields gone, long numbers in typed text cut. */
+export function shownBookToolAnswer(answer: Record<string, unknown>): Record<string, unknown> {
+  return cutTypedText(withoutPrivateFields(withoutPeopleIds(answer))) as Record<string, unknown>;
+}
+
+/** Run one explain-the-books read through the same authorization path as the four books reads. */
+export async function partnerReadBookTool(db: Firestore, context: AgentGrantContext, read: PartnerBookExplainRead, raw: unknown, now = Date.now()): Promise<Record<string, unknown>> {
+  requireAgentOperation(context, 'books.read');
+  const currency = typeof context.workspace.currency === 'string' ? context.workspace.currency.trim().toUpperCase() : '';
+  if (!currency) throw new AgentGrantRefused('The workspace currency is not set', 409, 'INVALID_INPUT', { reason: 'WORKSPACE_CURRENCY_MISSING' });
+  const { caller, handle, options } = partnerReader(db, context);
+  let result: Awaited<ReturnType<typeof executeAgentRead>>;
+  try {
+    result = await executeAgentRead(caller, handle, read, (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, options);
+  } catch (error) {
+    if (error instanceof CommandRefusal) throw new AgentGrantRefused(error.message, error.status, error.code || 'FORBIDDEN', error.details);
+    throw error;
+  }
+  if (result.status !== 200) {
+    const body = (result.body ?? {}) as { code?: string; message?: string; details?: unknown };
+    throw new AgentGrantRefused(body.message || 'This could not be read', result.status, result.status === 403 ? 'FORBIDDEN' : body.code || 'INVALID_INPUT', body.details);
+  }
+  // Stopped while it was being read: the answer is not given out.
+  await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+  return { ...shownBookToolAnswer(result.body as Record<string, unknown>), booksCurrency: currency, amountUnit: 'minor units of the record’s own currency, else of booksCurrency' };
 }
 
 type SavedRow = Record<string, unknown> & { id: string };

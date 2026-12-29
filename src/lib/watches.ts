@@ -13,6 +13,7 @@ export const MAX_WATCHES_PER_PERSON = 200;
 /** Where each kind of record is kept. */
 export const WATCH_TABLES: Partial<Record<RecordType, string>> = {
   invoice: 'invoices', bill: 'bills', transaction: 'transactions', account: 'chartAccounts', item: 'inventory',
+  lead: 'leads', deal: 'deals',
 };
 
 export interface Watch {

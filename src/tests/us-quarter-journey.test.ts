@@ -29,12 +29,12 @@ import assert from 'node:assert/strict';
 import {
   US_QUARTER_JOURNEY_CSV_HEADERS, usQuarterJourney, usQuarterJourneyCsvRows, usQuarterOf, usQuarterPermits, usQuarterProblem,
 } from '../lib/usQuarterJourney';
-import type { UsSalesDocument } from '../lib/tax/usSalesTaxReturn';
-import type { TaxProfiles } from '../lib/tax/profile';
-import { filingDueDate } from '../lib/tax/usFilingCalendar';
-import { nexusThreshold } from '../lib/tax/usNexus';
-import { stateSalesTaxRate } from '../lib/tax/usStateSalesTax';
-import { threshold1099Cents } from '../lib/tax/us1099Preview';
+import type { UsSalesDocument } from '../areas/tax/domain/tax/usSalesTaxReturn';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
+import { filingDueDate } from '../areas/tax/domain/tax/usFilingCalendar';
+import { nexusThreshold } from '../areas/tax/domain/tax/usNexus';
+import { stateSalesTaxRate } from '../areas/tax/domain/tax/usStateSalesTax';
+import { threshold1099Cents } from '../areas/tax/domain/tax/us1099Preview';
 
 const QUARTER = '2026-Q3';
 const TODAY = '2026-10-18';
@@ -252,7 +252,7 @@ test('closing the quarter’s months', () => {
   const step = journey().steps.find(s => s.id === 'close')!;
   assert.equal(step.status, 'attention');
   assert.equal(step.figures.find(f => f.label === 'Months still open')!.count, 1);
-  assert.match(step.detail, /Still open: 2026-09/);
+  assert.match(step.detail, /Still open: September 2026/);
   // every month closed and the return recorded as filed: the close step is done, but the quarter is
   // not ready while use tax, certificates or the 1099 preview still need a person
   const closed = usQuarterJourney({ currency: 'USD',

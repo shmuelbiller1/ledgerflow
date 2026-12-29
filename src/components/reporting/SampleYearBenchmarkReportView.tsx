@@ -69,7 +69,7 @@ export default function SampleYearBenchmarkReportView() {
 
         <button
           type="button"
-          className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-medium"
+          className="btn-tonal"
           onClick={() => setRunCount(n => n + 1)}
         >
           {reportText('r.re-run-speed-check', 'Re-run speed check')}
@@ -77,7 +77,7 @@ export default function SampleYearBenchmarkReportView() {
 
         <button
           type="button"
-          className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-medium"
+          className="btn-tonal"
           onClick={() => downloadCsv(`sample-year-speed-${scale}x`, SAMPLE_YEAR_BENCHMARK_CSV_HEADERS, sampleYearBenchmarkCsvRows(benchmark))}
         >
           {reportText('r.export-csv', 'Export CSV')}

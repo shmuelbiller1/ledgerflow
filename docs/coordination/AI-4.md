@@ -76,7 +76,7 @@ Status reconciled with main after maintainer merge of tax PR #1313:
 | --- | --- |
 | SEC-0, SEC-3–9 | [x] Merged evidence/checks in #1159 and the suites named in COORDINATION §AI20. SEC-8 retains explicit malware-provider/tooling caveats, not universal security certification. |
 | SEC-1 / SEC-2 | [~] Continuing persisted matrix and effective-policy audit; #1289/#1302 merged; SEC-2f batch adds binding, session, role, edit/replay and forced concurrency evidence. SEC-2i adds bank-line/clear/complete preflight-to-commit authority for independent review. |
-| SEC-10 | [~] Enforcement exists; **default-on is still the owner's decision**, not implied by a request to continue the queue. |
+| SEC-10 | [x] Enforcement exists; **Decided 21 Dec: off at the start**, until LedgerFlow has its own email and SMS. |
 | S-5, S-22, S-28, S-47 and listed S controls | [x] Existing implementations/tests merged (#1171 for S-5; #945/#996/#1097/#1131 for sessions). Current SEC-2f adds a real revoked-session-to-acceptance regression. |
 | A-230 / A-231 | [x] Already zero; preserve the ratchets, never raise them to clear CI. |
 | BF-05 phases 1–4 | [x] Delivered in #1171 and #1237: supplier ownership, sale-time accrued cost, settlement variance, legacy-mark migration; not a fresh independent accounting certification. |
@@ -166,7 +166,7 @@ never invent an account or a rate, posting goes through the server.
 - [x] Stable command-generator/deployment hardening — #1283 merged (separate from security).
 - [~] SEC-1/SEC-2 persisted HTTP/SQL matrix and foreign-party commit fix — #1289. Author checks: 13 live tests pass in USD/JPY/KWD; 300 SQL probes; exact receipt/application/void journals; 86 neighboring and 23 additional boundary tests pass. CI repair/self-audit: successful outbox deliveries drain before refusal baselines; gated real-subscriber regression added. Auckland security/outbox/sandbox 30/30 each USD/JPY/KWD, three 13/13 repeats and 51 neighbors pass. #1289 and follow-up #1302 are maintainer-merged; full CI runs 48438690369 and 48444370477 succeeded. Broader SEC-1/2 review is still open and not certified; next slice is persisted sandbox acceptance authority/replay.
 - [~] SEC-2f sandbox acceptance matrix — author-complete locally, separate from maintainer-merged tax PR #1313; delivered in security PR #1326. Fifteen real HTTP/ES256/PostgreSQL cases (including forced overlap with both accept/edit launch orders); 33 tests with sandbox/authority neighbors pass each USD/JPY/KWD; 38 further neighbors and RLS pass. Includes exact receipt journal, role/removal, foreign parents, stale edits/replay, concurrency, assistant binding/MFA, browser SQL ACL controls. [Evidence and limitations](../security/sec2f-sandbox-acceptance.md). Maintainer-merged after CI run 48602159082 succeeded; broader SEC-1/2 review remains open.
-- [~] SEC-10: enforcement tests retained; owner default-on decision outstanding.
+- [x] SEC-10: enforcement tests retained. Decided by the owner (21 Dec): two-step sign-in stays off at the start, and an owner can require it for their books, until LedgerFlow has its own email and SMS.
 - [~] A-166/A-290/A-293/A-294 and E-33: official-source/external simulator evidence outstanding; no fabricated acceptance.
 
 ### 4 Dec — additional active money-batch evidence (#1366)

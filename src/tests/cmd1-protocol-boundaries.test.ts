@@ -5,14 +5,13 @@ import type { AddressInfo } from 'node:net';
 import { after, before, describe, test, type TestContext } from 'node:test';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './helpers/testSignIn';
 import { generateInviteToken } from '../lib/inviteManager';
 import type { Firestore } from '../server/db/firestore';
 import type { ServerContext } from '../server/http/serverKit';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const issuer = 'https://cmd1-protocols.example.test';
-const jwtSecret = 'isolated-cmd1-test-signing-key-only-000000';
 const pass: express.RequestHandler = (_req, _res, next) => next();
 const context: ServerContext = { apiLogs: [], apiLimiter: pass, matchLimiter: pass, limiter: pass };
 
@@ -23,7 +22,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
   // Independent limiter bucket on the isolated test proxy; other HTTP suites may share the test DB.
   const testClient = `2001:db8::${randomUUID().slice(0, 4)}:${randomUUID().slice(0, 4)}`;
   const secretEnv = {
-    DATABASE_URL: url, SUPABASE_URL: issuer, SUPABASE_JWT_SECRET: jwtSecret,
+    DATABASE_URL: url, SUPABASE_URL: issuer,
     GEMINI_API_KEY: 'test-gemini-not-a-live-key', STRIPE_SECRET_KEY: 'sk_test_cmd1_protocol_mock', CSP_TIGHTEN: 'report-only',
   };
   const oldEnv = { ...process.env };
@@ -88,9 +87,9 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
       await db.collection('users').doc(uid).delete().catch(() => {});
       await db.pool.query('delete from auth.users where id = $1', [uid]);
     });
-    const token = await new SignJWT({ role: 'authenticated', email, aal: options.aal ?? 'aal2', app_metadata: { provider: 'email', admin: options.admin === true } })
-      .setProtectedHeader({ alg: 'HS256' }).setIssuer(`${issuer}/auth/v1`).setAudience('authenticated').setSubject(uid)
-      .setIssuedAt().setExpirationTime('5m').sign(new TextEncoder().encode(jwtSecret));
+    const token = await new TestSignIn({ role: 'authenticated', email, aal: options.aal ?? 'aal2', app_metadata: { provider: 'email', admin: options.admin === true } })
+      .setIssuer(`${issuer}/auth/v1`).setAudience('authenticated').setSubject(uid)
+      .setIssuedAt().setExpirationTime('5m').sign();
     return { uid, email, token };
   }
 
@@ -186,9 +185,9 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
   test('the named join previews without joining, requires two step, and replays without consuming a second seat', async t => {
     const owner = await person(t);
     const invited = await person(t);
-    const passwordOnly = await new SignJWT({ role: 'authenticated', email: invited.email, aal: 'aal1' })
-      .setProtectedHeader({ alg: 'HS256' }).setIssuer(`${issuer}/auth/v1`).setAudience('authenticated').setSubject(invited.uid)
-      .setIssuedAt().setExpirationTime('5m').sign(new TextEncoder().encode(jwtSecret));
+    const passwordOnly = await new TestSignIn({ role: 'authenticated', email: invited.email, aal: 'aal1' })
+      .setIssuer(`${issuer}/auth/v1`).setAudience('authenticated').setSubject(invited.uid)
+      .setIssuedAt().setExpirationTime('5m').sign();
     const ws = await workspace(t, owner.uid, { maxSeats: 2 });
     const invite = generateInviteToken(ws.id, invited.email, 'viewer');
     const ref = db.collection('invites').doc(invite.id);

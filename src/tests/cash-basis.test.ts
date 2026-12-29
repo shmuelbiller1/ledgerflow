@@ -9,7 +9,9 @@ import assert from 'node:assert/strict';
 import { cashBasisBalanceSheet, cashBasisEntries, shareOfLines, type CashBasisPayment } from '../server/reports/cashBasis';
 import { computeGeneralLedger, computeProfitAndLoss } from '../server/reports/computeReports';
 import { makeChartAccount } from './fixtures';
+import { generalLedgerReport } from '../server/services/registeredOperationalReports';
 import type { Transaction } from '../types';
+import type { Firestore } from '../server/db/firestore';
 
 const account = (id: string, code: string, name: string, type: string, category = '') => makeChartAccount({ id, code, name, type, category } as never);
 const accounts = [
@@ -205,4 +207,41 @@ test('money that came before the invoice counts from the invoice, also when each
   ];
   const read = (from: string, to: string) => computeProfitAndLoss(accounts, cashBasisEntries(accounts, books.filter(tx => tx.date <= to), [], 'USD', to).entries, from, to, 'USD').income.total;
   assert.deepEqual([read('2026-02-01', '2026-02-28'), read('2026-03-01', '2026-03-31'), read('2026-01-01', '2026-12-31')], [0, 10000, 10000]);
+});
+
+
+test('general ledger on cash basis keeps the entries before the period for opening and running balances', async () => {
+  const fakeDb = (booksTransactions: Transaction[], booksAccounts: ReturnType<typeof account>[]) => {
+    const rows: Record<string, Array<{ id: string; data: Record<string, unknown> }>> = {
+      chartAccounts: booksAccounts.map(a => ({ id: a.id, data: { ...a, workspaceId: 'w' } })),
+      transactions: booksTransactions.map(t => ({ id: t.id, data: { ...t, workspaceId: 'w' } })),
+      payments: [], paymentAllocations: [],
+    };
+    const collection = (name: string) => {
+      const filters: Array<[string, string, string]> = [];
+      const query = {
+        where: (field: string, op: string, value: string) => { filters.push([field, op, value]); return query; },
+        get: async () => ({ docs: (rows[name] ?? []).filter(row => filters.every(([field, op, value]) => {
+          const actual = String(row.data[field] ?? row.id);
+          return op === '==' ? actual === value : op === '>=' ? actual >= value : actual < value;
+        })).map(row => ({ id: row.id, data: () => row.data })) }),
+      };
+      return query;
+    };
+    return { collection } as unknown as Firestore;
+  };
+  for (const currency of ['USD', 'JPY', 'KWD'] as const) {
+    const books = [
+      entry('before', '2026-01-15', [['bank', 100], ['sales', -100]]),
+      entry('inside', '2026-02-10', [['bank', 50], ['sales', -50]]),
+    ];
+    const ctx = { db: fakeDb(books, accounts), scope: { workspaceId: 'w', baseCurrency: currency, timezone: 'UTC', fiscalYearStartMonth: 1, basis: 'cash' }, workspaceData: {} } as never;
+    const gl = await generalLedgerReport.compute(ctx, { startDate: '2026-02-01', endDate: '2026-02-28', basis: 'cash' });
+    const sales = gl.rows.find(row => row.id === 'gl:account:sales');
+    const bank = gl.rows.find(row => row.id === 'gl:account:bank');
+    assert.equal(bank?.cells.runningBalanceCents, 150, `${currency}: bank opening 100 + 50 inside`);
+    assert.equal(sales?.cells.runningBalanceCents, 150, `${currency}: sales opening 100 + 50 inside`);
+    assert.equal(sales?.cells.debitCents, 0);
+    assert.equal(sales?.cells.creditCents, 50);
+  }
 });

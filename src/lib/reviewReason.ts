@@ -9,7 +9,7 @@
 import type { AutoRule, ChartAccount, Transaction } from '../types';
 import type { CalibratedAutoPostDecision } from './practiceAutomation';
 import { isWaiting } from '../areas/accounting/domain/accountForEntry';
-import { suggestFromRules } from './bankRules';
+import { suggestFromRules } from '../areas/banking/domain/bankRules';
 import { appHelpWords } from '../locales/areas/app-help';
 import { shellWords } from '../locales/areas/shell-words';
 

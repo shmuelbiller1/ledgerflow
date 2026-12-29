@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EU_MEMBER_STATE_CODES } from '../lib/rules/packs/euReverseChargePack';
-import { RESOLVER_EU_MEMBERS } from '../lib/tax/resolveLineTax';
+import { RESOLVER_EU_MEMBERS } from '../areas/tax/domain/tax/resolveLineTax';
 
 test('the resolver and the rule packs name the same EU member states (GR accepted beside EL)', () => {
   const resolver = [...RESOLVER_EU_MEMBERS].filter(c => c !== 'GR').sort();

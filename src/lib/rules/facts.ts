@@ -30,7 +30,7 @@ export type FactAttribute =
   | 'supplyKind'          // A-52: what the line supplies — goods or services
   | 'taxCollectedBySeller'// A-54: whether the seller charged its state's tax on a purchase — yes or no
   | 'schemeCategory'      // A-53: the declared business category of a UK Flat Rate Scheme user (the slug in ukVatSchemes.ts)
-  | 'registration';       // a set of keys from src/lib/tax/profile.ts registrationKey
+  | 'registration';       // a set of keys from src/areas/tax/domain/tax/profile.ts registrationKey
 
 /** Single-valued attributes may conflict between dimensions; set-valued ones accumulate. */
 export const SET_ATTRIBUTES: ReadonlySet<FactAttribute> = new Set(['activity', 'registration', 'productCategory']);

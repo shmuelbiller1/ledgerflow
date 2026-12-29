@@ -148,7 +148,7 @@ columns={[
                     checked={Boolean(def.required)}
                     onChange={e => change(defs.map(d => (d.id === def.id ? { ...d, required: e.target.checked } : d)))} />) },
 { header: <span className="sr-only">{words('customFieldsSettings.actions')}</span>, headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<button type="button" aria-label={words('customFieldsSettings.removeField', { index: index + 1 })} disabled={!canChange}
-                    onClick={() => change(defs.filter(d => d.id !== def.id))} className="text-[var(--neg)] hover:underline">
+                    onClick={() => change(defs.filter(d => d.id !== def.id))} className="text-[var(--neg)] link-affordance">
                     <Trash2 size={16} aria-hidden="true" /> {words('allocationRulesSettings.remove')}
                   </button>) }
 ]}
@@ -167,16 +167,16 @@ columns={[
                   id, entityType, key: `field${defs.length + 1}`,
                   label: words('customFieldsSettings.field', { count: defs.length + 1 }), type: 'text' }]);
               }}
-              className="min-h-11 px-4 rounded border border-[var(--line)] inline-flex items-center gap-1">
+              className="btn-tonal inline-flex items-center gap-1">
               <Plus size={16} aria-hidden="true" /> {words('customFieldsSettings.add', { localeLowerCase: ENTITY_LABELS[entityType].toLocaleLowerCase() })}
             </button>
           ))}
           <button type="button" disabled={!dirty || busy} onClick={save}
-            className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50">
+            className="btn-tonal disabled:opacity-50">
             {busy ? words('customFieldsSettings.saving') : words('customFieldsSettings.saveDefinitions')}
           </button>
           {dirty && <button type="button" disabled={busy} onClick={() => setDraft(null)}
-            className="min-h-11 px-4 rounded border border-[var(--line)]">{words('customFieldsSettings.discardChanges')}</button>}
+            className="btn-tonal">{words('customFieldsSettings.discardChanges')}</button>}
         </div>
       )}
       {!canChange && <p className="text-sm text-[var(--muted)]">{words('customFieldsSettings.ownersAccountantsCanChangeThese')}</p>}
@@ -190,7 +190,7 @@ columns={[
               <option key={t} value={t}>{ENTITY_LABELS[t]}</option>)}
           </select>
         </label>
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!records.length}
+        <button type="button" className="btn-tonal" disabled={!records.length}
           onClick={() => downloadCsv(`custom-fields-${valuesType}`,
             ['Name', ...CUSTOM_FIELD_CSV_HEADERS(defs, valuesType)],
             records.map(r => [r.name, ...customFieldCsvRow(defs, valuesType, (r.metadata?.customFields || {}) as Record<string, unknown>)]))}>

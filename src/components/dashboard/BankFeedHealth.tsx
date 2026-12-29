@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import PlaidConnectButton from '../finance/PlaidConnectButton';
+import PlaidConnectButton from '../../areas/banking/ui/PlaidConnectButton';
 
-import { readBankStatuses } from '../../lib/bankFeedStatus';
-import type { BankStatus } from '../../lib/bankFeedStatus';
+import { readBankStatuses } from '../../areas/banking/domain/bankFeedStatus';
+import type { BankStatus } from '../../areas/banking/domain/bankFeedStatus';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
 import { dashboardWords } from '../../locales/areas/dashboard';
 import { useArea } from '../../locales/useArea';
@@ -12,9 +12,10 @@ export default function BankFeedHealth() {
   const t = useArea(dashboardWords);
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const [refresh, setRefresh] = useState(0);
-  return <><button type="button" onClick={() => setRefresh(value => value + 1)} className="min-h-11 underline">{t('bankFeedHealth.refreshConnectionStatus')}</button><ConnectionStatus key={`${uid}:${workspaceId}:${refresh}`} /></>;
+  const [busy, setBusy] = useState(false);
+  return <><button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => setRefresh(value => value + 1)} className="min-h-11 underline disabled:opacity-50">{busy ? t('bankFeedHealth.loadingConnectionStatus') : t('bankFeedHealth.refreshConnectionStatus')}</button><ConnectionStatus key={`${uid}:${workspaceId}:${refresh}`} onBusy={setBusy} /></>;
 }
-function ConnectionStatus() {
+function ConnectionStatus({ onBusy }: { onBusy: (busy: boolean) => void }) {
   const t = useArea(dashboardWords);
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const activeWorkspaceId = useAuthStore(state => state.getCurrentWorkspace()?.id);
@@ -24,16 +25,17 @@ function ConnectionStatus() {
     if (!uid || !workspaceId || activeWorkspaceId !== workspaceId) return;
     let cancelled = false;
     const controller = new AbortController();
+    onBusy(true);
     (async () => {
       if (cancelled) return;
       const banks = readBankStatuses(await runCommand<CommandBody>({
         path: `/api/v1/plaid/banks?workspaceId=${encodeURIComponent(workspaceId)}`,
         signal: controller.signal,
       }));
-      if (!cancelled) setResult({ banks });
-    })().catch(error => { if (!cancelled) setResult({ error: error instanceof Error ? error.message : dashboardWords.t('bankFeedHealth.couldNotReadBankStatus') }); });
+      if (!cancelled) { setResult({ banks }); onBusy(false); }
+    })().catch(error => { if (!cancelled) { setResult({ error: error instanceof Error ? error.message : dashboardWords.t('bankFeedHealth.couldNotReadBankStatus') }); onBusy(false); } });
     return () => { cancelled = true; controller.abort(); };
-  }, [uid, workspaceId, activeWorkspaceId]);
+  }, [uid, workspaceId, activeWorkspaceId, onBusy]);
   if (!uid) return <p>{t('bankFeedHealth.signSeeLiveBankConnection')}</p>;
   if (!workspaceId || activeWorkspaceId !== workspaceId) return <p>{t('bankFeedHealth.selectWorkspaceSeeItsBank')}</p>;
   if (result.error) return <p role="alert">{result.error}</p>;

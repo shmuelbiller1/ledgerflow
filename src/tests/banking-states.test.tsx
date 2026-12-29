@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import Banking from '../components/banking/Banking';
-import ConnectedBanks from '../components/banking/ConnectedBanks';
+import ConnectedBanks from '../areas/banking/ui/ConnectedBanks';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';

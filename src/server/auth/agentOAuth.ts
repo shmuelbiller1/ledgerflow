@@ -177,7 +177,7 @@ const authorizeSchema = z.object({
 
 export async function authorizeOAuthClient(
   db: Firestore,
-  actor: { uid: string; email?: string },
+  actor: { uid: string; email?: string; aal?: unknown },
   rawInput: unknown,
   now = Date.now(),
 ): Promise<{ redirectUrl: string; grantId: string; codeExpiresAt: string; contractVersion: string; mcpEndpoint: string }> {

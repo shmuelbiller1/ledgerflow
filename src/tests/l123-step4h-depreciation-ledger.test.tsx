@@ -1,6 +1,6 @@
 /**
  * L-123 step 4h: the asset depreciation ledger (DepreciationLedgerReportView) reads the ledger from the server
- * (GET /api/v1/balances/depreciation-ledger, useServerDepreciationLedger in src/hooks/useServerAssetRegister.ts) when the
+ * (GET /api/v1/balances/depreciation-ledger, useServerDepreciationLedger in src/areas/assets/ui/useServerAssetRegister.ts) when the
  * loaded assets or entries are capped: the depreciation before the period needs every earlier run.
  *
  * Hand-worked case (cents), the CB-27 fixture (src/tests/depreciation-ledger.test.tsx), period 2026-01-01…2026-03-31:
@@ -15,7 +15,7 @@ import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { depreciationLedger, type DepreciationLedgerRow } from '../lib/depreciationLedger';
+import { depreciationLedger, type DepreciationLedgerRow } from '../areas/assets/reads/depreciationLedger';
 import DepreciationLedgerReportView from '../components/reporting/DepreciationLedgerReportView';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';

@@ -9,10 +9,10 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveLineTax, taxChoiceFor } from '../lib/tax/resolveLineTax';
-import { ukVatRateTable } from '../lib/tax/ukVat';
-import { euVatRateTable } from '../lib/tax/euVat';
-import { computeTaxReturn, effectiveRate, type TaxCode } from '../lib/taxCodes';
+import { resolveLineTax, taxChoiceFor } from '../areas/tax/domain/tax/resolveLineTax';
+import { ukVatRateTable } from '../areas/tax/domain/tax/ukVat';
+import { euVatRateTable } from '../areas/tax/domain/tax/euVat';
+import { computeTaxReturn, effectiveRate, type TaxCode } from '../areas/tax/domain/taxCodes';
 
 const salesCodes: TaxCode[] = [
   { id: 'std', name: 'Standard 20%', treatment: 'standard', components: [{ name: 'VAT', rate: 20 }] },

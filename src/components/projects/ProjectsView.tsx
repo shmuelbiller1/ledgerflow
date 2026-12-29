@@ -9,17 +9,17 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { RecordInlineField } from '../ui/RecordInlineField';
 import ProjectActivities from '../../areas/work/ui/ProjectActivities';
-import { ProjectInlineDetails } from './ProjectInlineDetails';
+import { ProjectInlineDetails } from '../../areas/work/ui/ProjectInlineDetails';
 import { BrainCircuit, Pencil, Plus, Search, FolderKanban, Trash2, Target, Users, BookOpen, DollarSign, BarChart3, Calendar, LayoutDashboard, List } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, minorToMajor, parseAmountToCents, formatCurrency } from '../../lib/utils';
 import AsyncButton from '../ui/AsyncButton';
-import ProjectPipeline from './ProjectPipeline';
+import ProjectPipeline from '../../areas/work/ui/ProjectPipeline';
 import { Labelled } from '../ui/Labelled';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
-import { projectTasksFromProject } from '../../lib/projectTemplates';
-import { splitRuleProblems, splitRulesSaveProblem, formatSplitPercentage } from '../../lib/projectSplitRules';
+import { projectTasksFromProject } from '../../areas/work/domain/projectTemplates';
+import { splitRuleProblems, splitRulesSaveProblem, formatSplitPercentage } from '../../areas/work/domain/projectSplitRules';
 import type { ProjectsModel } from './Projects';
 import { inBackground } from '../../lib/inBackground';
 import { percentWidthStyle, percentOf } from '../../lib/percentBar';
@@ -28,7 +28,7 @@ import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { stateWord } from '../../lib/stateWord';
 
-const ProjectProfitability = lazy(() => import('../ledger/ProjectProfitabilityView'));
+const ProjectProfitability = lazy(() => import('../../areas/work/ui/ProjectProfitabilityView'));
 function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>) {
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.currentWorkspaceId);
@@ -118,7 +118,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, formId, projects, t
       {activeSubTab !== 'profitability' && resultsState !== 'complete' && (
         <p role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text)]">
           {words(resultsState === 'waiting' ? 'projectsView.olderEntriesBeingAdded' : 'projectsView.olderEntriesMissing')}
-          {resultsState === 'partial' && <button type="button" onClick={retryResults} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold hover:bg-[var(--panel)]">{words('projectsView.tryAgain')}</button>}
+          {resultsState === 'partial' && <button type="button" onClick={retryResults} className="btn-tonal text-xs font-bold">{words('projectsView.tryAgain')}</button>}
         </p>
       )}
 
@@ -346,7 +346,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, formId, projects, t
                       {canWrite && <button
                         type="button"
                         onClick={() => { if (canWrite) void handleSaveProjectTemplate(selectedProject).catch(() => toast.error(words('projects.failedUpdateProject'))); }}
-                        className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                        className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                       >
                         {words('projectsView.saveAsTemplate')}
                       </button>}
@@ -421,7 +421,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, formId, projects, t
               <button
                 aria-label={words('projectsView.closeNewProjectDialog')}
                 onClick={closeNewProjectModal}
-                className="p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+                className="dialog-close p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
               >
                 <Plus aria-hidden="true" size={24} className="rotate-45" />
               </button>
@@ -534,7 +534,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, formId, projects, t
               <button
                 aria-label={words('projectsView.closeProjectConfigurationDialog')}
                 onClick={closeEditProjectModal}
-                className="p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+                className="dialog-close p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
               >
                 <Plus aria-hidden="true" size={24} className="rotate-45" />
               </button>

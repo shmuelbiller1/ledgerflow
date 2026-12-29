@@ -338,8 +338,12 @@ export default defineConfig({
             }
             // Small rules the first screens already load, a few hundred bytes each and with no other code behind them:
             // one file instead of one request for each. Only what is in the start-up set belongs here.
-            if (/src[/\\]lib[/\\](?:bookCurrency|currencySign|currencyMinorUnits|businessKinds|standardCostSettings|singleChoice|draftToReview|entryOrigin)\.ts$/.test(id)) {
+            if (/src[/\\]lib[/\\](?:bookCurrency|currencySign|currencyMinorUnits|businessKinds|standardCostSettings|singleChoice|draftToReview|entryOrigin|percentBar|focusOnMount)\.ts$/.test(id)) {
               return 'small-rules';
+            }
+            // Which line of an entry is its account, and what else it could be: the entries' list and its saving read both.
+            if (/src[/\\]lib[/\\]accountChoices\.ts$|src[/\\]areas[/\\]accounting[/\\]domain[/\\]accountForEntry\.ts$|src[/\\]areas[/\\]reports[/\\]domain[/\\]entryFacts\.ts$/.test(id)) {
+              return 'account-of-entry';
             }
             return undefined;
           }

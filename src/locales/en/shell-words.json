@@ -145,6 +145,7 @@
   "attachmentActions.filesAttached": "{saved} files attached",
   "attachmentActions.mostFilesOnce": "at most {maxFilesAtOnce} files at once",
   "attachmentActions.notAttached": "Not attached: {refused}",
+  "attachmentActions.savedNotShown": "{name} is saved, but it cannot be shown yet. Reload the page to open it.",
   "attachmentActions.recordWorkspaceChangedBeforeFile": "The record or workspace changed before this file was attached",
   "commandTransport.commandAvailableOnlyLiveWorkspace": "This command is available only in a live workspace.",
   "commandTransportService.contactNotFoundWorkspace": "Contact not found in this workspace.",
@@ -566,5 +567,7 @@
   "booksFindings.largePayment": "{payee}: {amount} on {date}, against {usual} on average before.",
   "booksFindings.oneAccount": "{percent}% of the last 12 months' costs are in one account: {name}.",
   "booksFindings.projectNearBudget": "Project {name}: {spent} spent of a budget of {budget}.",
-  "farFromUsual.reason": "{account}: {amount} here, {usual} is the usual amount."
+  "farFromUsual.reason": "{account}: {amount} here, {usual} is the usual amount.",
+  "recentRecordLabel.lead": "Lead {id}",
+  "recentRecordLabel.deal": "Deal {id}"
 }

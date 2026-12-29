@@ -9,7 +9,7 @@ import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import BankFeedImport from '../components/ledger/BankFeedImport';
+import BankFeedImport from '../areas/banking/ui/BankFeedImport';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount } from './fixtures';
 import { getSupabase } from '../lib/db/client';
@@ -99,4 +99,25 @@ test('rows the server could not read are not mistaken for a date-order question:
   assert.equal(screen.getByLabelText('Dates in the file').getAttribute('aria-invalid'), null);
   assert.equal(screen.queryByText('Coffee'), null);
   assert.deepEqual(sent, ['auto']);
+});
+
+test('keys pressed on Connect bank, Sync and the date choice reach the controls', async () => {
+  render(<BankFeedImport workspaceId="component-workspace" accounts={accounts} onImport={() => {}} onClose={() => {}} />);
+  assert.equal(fireEvent.keyDown(screen.getByRole('button', { name: 'Connect Bank' }), { key: 'Enter' }), true);
+  assert.equal(fireEvent.keyDown(screen.getByRole('button', { name: 'Sync from Plaid' }), { key: 'Enter' }), true);
+  fireEvent.change(screen.getByLabelText('Upload bank statement'), { target: { files: [new File(['date,amount\n03/04/2026,-4.50\n'], 'statement.csv', { type: 'text/csv' })] } });
+  const picker = await screen.findByLabelText('Dates in the file');
+  assert.equal(fireEvent.keyDown(picker, { key: 'ArrowDown' }), true);
+});
+
+test('clicking the date-order select does not open the file chooser', async () => {
+  stageFile();
+  const picker = await screen.findByLabelText('Dates in the file');
+  const input = screen.getByLabelText('Upload bank statement') as HTMLInputElement;
+  let chooserOpened = 0;
+  const countOpen = (event: Event) => { if (event.target === input) chooserOpened += 1; };
+  input.addEventListener('click', countOpen);
+  fireEvent.click(picker);
+  input.removeEventListener('click', countOpen);
+  assert.equal(chooserOpened, 0, 'the date-order select stays out of the dropzone file picker');
 });

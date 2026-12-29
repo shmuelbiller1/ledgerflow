@@ -16,13 +16,14 @@ import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxRev
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
 import type express from 'express';
 import { agentGrantKey } from '../auth/agentSecrets';
+import { personBehindGrant } from '../auth/requestUser';
 import {
   AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentGrantContext, agentRequestUser,
-  assertAgentGrantUsable, consumeAgentGrantBudget, recordAgentGrantError, requireAgentOperation,
+  assertAgentGrantUsable, consumeAgentGrantBudget, requireAgentOperation,
   type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { parseIdempotencyKey, requirePartnerWriter, type AgentEvidenceRecord } from './agentPartnerEvidence';
-import { executeAgentRead } from './agentOperations';
+import { configuredAssistantWorldScope, executeAgentRead } from './agentOperations';
 import { partnerBookReports, partnerReader } from './agentBooks';
 import { cutLongNumbers } from './partnerRecordView';
 import { tellWaiting } from './agentWaiting';
@@ -30,7 +31,7 @@ import { RECORDS_PER_ANSWER_MAX } from './sandboxTools';
 import { figureScopeOf } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
 import {
-  newOperationsFor, PARTNER_BUDGET, PARTNER_CONTRACT_VERSION, PARTNER_MCP_ENDPOINT,
+  newOperationsFor, PARTNER_BUDGET, PARTNER_CONTRACT_VERSION, PARTNER_FILE_UPLOAD_MAX_BYTES, PARTNER_FILE_UPLOAD_TTL_SECONDS, PARTNER_MCP_ENDPOINT,
   PARTNER_OPERATIONS, PARTNER_PAGE_SIZE_DEFAULT, PARTNER_PAGE_SIZE_MAX, PARTNER_POLICY_VERSION,
   PARTNER_PROHIBITED_OPERATIONS, PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORTS, PARTNER_REPORT_NAMES,
   PARTNER_SUPPORTED_CONTRACT_VERSIONS,
@@ -129,10 +130,14 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
     limits: {
       pageSizeMax: PARTNER_PAGE_SIZE_MAX, recordsPerAnswerMax: RECORDS_PER_ANSWER_MAX,
       maxRequestBytes: 1_000_000,
+      maxUploadBytes: PARTNER_FILE_UPLOAD_MAX_BYTES,
+      uploadPlaceTtlSeconds: PARTNER_FILE_UPLOAD_TTL_SECONDS,
       rateLimitPerMinute: Number(process.env.LF_AGENT_RATE_LIMIT_PER_MIN || PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE),
     },
-    mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] },
+    mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'],
+      ifToolsDiffer: 'If your tools offer fewer reports, kinds of records or parameters than this answer, your app kept an old copy of them. Tell the person to refresh the tools of this connection in the app, or to disconnect and connect again.' },
     prohibited: PARTNER_PROHIBITED_OPERATIONS,
+    prohibitedMeans: 'No tool here does these by itself. Many can still be prepared for a person to accept, such as reversing an entry: ask ledgerflow_find_action.',
   };
 }
 
@@ -143,23 +148,18 @@ export async function runPartnerOperation<T>(
   context: AgentGrantContext,
   operation: Parameters<typeof requireAgentOperation>[1],
   fn: () => Promise<T>,
-  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number; recordErrors?: boolean } = {},
+  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number } = {},
 ): Promise<T> {
   const now = options.now ?? Date.now();
   // Re-check live grant state before any work: a request that started before revocation must stop.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   requireAgentOperation(context, operation);
-  await consumeAgentGrantBudget(db, { grantId: context.grant.id, workspaceId: context.workspaceId, kind: options.budgetKind ?? 'request', now });
-  try {
-    return await fn();
-  } catch (error) {
-    if (options.recordErrors !== false) {
-      const code = error instanceof AgentGrantRefused ? error.code : 'INTERNAL_ERROR';
-      const message = error instanceof Error ? error.message : String(error);
-      await recordAgentGrantError(db, context.grant.id, context.workspaceId, code, message, now);
-    }
-    throw error;
+  if (operation === 'setup.prepare' && configuredAssistantWorldScope(context.workspace)) {
+    throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so setup is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
+  await consumeAgentGrantBudget(db, { grantId: context.grant.id, workspaceId: context.workspaceId, kind: options.budgetKind ?? 'request', now });
+  // Refusals are recorded once at the request boundary (HTTP error handler or MCP tool handler).
+  return fn();
 }
 
 // ── One report: profit-and-loss through C's tool surface ────────────────────────────────────
@@ -530,11 +530,7 @@ export async function proposePartnerBill(
       });
     }
 
-    const personReq = {
-      user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false },
-      headers: {},
-    } as unknown as express.Request;
-    const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personReq, at);
+    const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personBehindGrant(liveGrant), at);
     const partnerReq = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
     const sourceRef = `${evidence.canonicalSourceId ?? `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`}`;
     const billInput = {
@@ -550,6 +546,7 @@ export async function proposePartnerBill(
           sourceRef, evidenceRef: evidence.id, evidenceId: evidence.id,
           evidenceDocumentId: canonicalDocumentId, evidenceContentHash: documentContentHash,
           evidenceSourceVersion: sourceVersion, ...(subdocument ? { evidenceSubdocumentId: subdocument } : {}),
+          ...(evidence.fileNumber ? { evidenceFileNumber: evidence.fileNumber } : {}),
           ...(evidence.moreFiles?.length ? { evidenceMoreDocumentIds: evidence.moreFiles.map(file => file.canonicalDocumentId) } : {}),
           partnerGrantId: context.grant.id, partnerClientId: context.grant.clientId, partnerSourceVersion: evidence.sourceRef.version ?? null,
         },

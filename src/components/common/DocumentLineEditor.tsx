@@ -3,6 +3,7 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { itemDocumentDefaultsOf, type DocumentDefaults } from '../../lib/documentDefaults';
 import { bundleInvoiceLines, isBundle } from '../../lib/itemBundles';
 import { displayDimensionName } from '../../lib/dimensionUtils';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { billItemProblem } from '../../lib/billStock';
@@ -161,6 +162,8 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   const accountRanking = useAccountRanking(accounts);
   const itemRanking = useItemRanking(side === 'invoice' ? inventoryItems : NO_ITEMS, customerId, lines);
   const billTexts = useBillLineTexts(vendorId, side === 'bill');
+  const [rateInvalid, setRateInvalid] = useState<Record<string, boolean>>({});
+  const setRateBad = (lineId: string, bad: boolean) => setRateInvalid(prev => (Boolean(prev[lineId]) === bad ? prev : { ...prev, [lineId]: bad }));
   /** Updates a single line functionally by stable `line.id` (ignoring completions for deleted lines) or fallback index. */
   const updateAt = (index: number, update: (line: T) => T, lineId?: string) => {
     onChange(prev => {
@@ -206,7 +209,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
             <button
               type="button"
               onClick={() => onChange(prev => [...prev, createLine()])}
-              className="min-h-11 px-2 flex items-center gap-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+              className="btn-quiet min-h-11 px-2 text-xs font-bold"
               aria-label={t('documentLineEditor.addLine')}
             >
               <Plus size={14} /> {t('documentLineEditor.addLine')}
@@ -346,7 +349,7 @@ return (<MoneyInput
                         onClick={() => {
                           onChange(prev => (prev.length <= 2 ? prev : prev.filter((_, i) => i !== idx)));
                         }}
-                        className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--neg)] transition-colors cursor-pointer"
+                        className="btn-quiet btn-icon"
                       >
                         <Trash2 size={16} />
                       </button>) }
@@ -366,7 +369,7 @@ return (<MoneyInput
           type="button"
           aria-label={invoice ? undefined : t('documentLineEditor.addSplitExpense')}
           onClick={() => onChange(prev => [...prev, createLine()])}
-          className={`flex items-center gap-2 min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all hover:bg-[var(--elevated)]`}
+          className="btn-tonal min-h-11 px-4 py-2 text-xs font-medium uppercase tracking-wider"
         >
           <Plus size={14} />
           {invoice ? t('documentLineEditor.addItem') : t('documentLineEditor.addSplit')}
@@ -497,12 +500,15 @@ return (<MoneyInput
                     currency={currency}
                     value={line.rateCents}
                     min={0}
-                    invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`])}
-                    ariaDescribedBy={fieldErrors[`inv-item-rate-${idx}`] ? `inv-item-rate-${idx}-error` : undefined}
+                    invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`]) || Boolean(rateInvalid[line.id])}
+                    ariaDescribedBy={fieldErrors[`inv-item-rate-${idx}`] || rateInvalid[line.id] ? `inv-item-rate-${idx}-error` : undefined}
                     className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)] font-mono"
                     onChange={rateCents => { onFieldEdit?.(line.id, 'price'); updateAt(idx, current => ({ ...current, rateCents, amountCents: lineAmountCents(current.quantity || 0, rateCents) }) as T); }}
+                    onInvalidChange={bad => setRateBad(line.id, bad)}
                   />
-                  <EditorFieldError id={`inv-item-rate-${idx}`} errors={fieldErrors} />
+                  {rateInvalid[line.id]
+                    ? <p id={`inv-item-rate-${idx}-error`} role="alert" className="text-xs text-[var(--neg)] mt-1">{t('documentLineEditor.enterValidAmount')}</p>
+                    : <EditorFieldError id={`inv-item-rate-${idx}`} errors={fieldErrors} />}
                 </div>
               </>
             )}
@@ -585,7 +591,7 @@ return (<MoneyInput
                 aria-label={invoice ? t('documentLineEditor.removeLine', { idx: idx + 1 }) : t('documentLineEditor.removeSplitLine', { idx: idx + 1 })}
                 title={invoice ? t('documentLineEditor.removeLine', { idx: idx + 1 }) : t('documentLineEditor.removeSplitLine', { idx: idx + 1 })}
                 onClick={() => onChange(prev => prev.filter((_, i) => i !== idx))}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--neg)] transition-colors"
+                className="btn-quiet btn-icon"
               >
                 <Trash2 size={18} />
               </button>
@@ -690,7 +696,7 @@ return (<MoneyInput
                 title={t('documentLineEditor.moveLineUp', { idx: idx + 1 })}
                 disabled={idx === 0}
                 onClick={() => moveLine(idx, -1)}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:opacity-100"
+                className="btn-quiet btn-icon disabled:opacity-100"
               >
                 <ArrowUp size={18} />
               </button>
@@ -700,7 +706,7 @@ return (<MoneyInput
                 title={t('documentLineEditor.moveLineDown', { idx: idx + 1 })}
                 disabled={idx === lines.length - 1}
                 onClick={() => moveLine(idx, 1)}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:opacity-100"
+                className="btn-quiet btn-icon disabled:opacity-100"
               >
                 <ArrowDown size={18} />
               </button>

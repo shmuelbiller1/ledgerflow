@@ -18,7 +18,7 @@ import {
   paymentReceiveCommand,
   paymentVoidCommand,
 } from '../payments';
-import { PAYROLL_COMMANDS } from '../payroll';
+import { PAYROLL_COMMANDS } from '../../../areas/payroll/commands/payroll';
 import {
   periodBalancesRebuildCommand,
   periodCloseCommand,
@@ -41,8 +41,8 @@ import {
   completeReconciliationCommand,
   reconcileCommand,
   updateBankLineCommand,
-} from '../reconciliations';
-import { TAX_COMMANDS } from '../tagAndTax';
+} from '../../../areas/banking/commands/reconciliations';
+import { TAX_COMMANDS } from '../../../areas/tax/commands/tagAndTax';
 import { TRANSACTION_COMMANDS } from '../transactions';
 import { TRANSACTION_HOUSEKEEPING_COMMANDS } from '../transactionHousekeeping';
 

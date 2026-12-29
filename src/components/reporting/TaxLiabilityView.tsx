@@ -13,18 +13,18 @@ import { buildTaxReturn, returnChanges, taxByRate } from '../../lib/taxReturnDoc
 import type { TaxableDocument } from '../../lib/taxReturnDocs';
 import { calculateDocumentTax } from '../../lib/documentMath';
 import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
-import { TAX_TREATMENTS } from '../../lib/taxCodes';
-import type { TaxReturnBox, TaxTreatment } from '../../lib/taxCodes';
+import { TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
+import type { TaxReturnBox, TaxTreatment } from '../../areas/tax/domain/taxCodes';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { anyCollectionCapped } from '../../lib/ledgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
-import { wholeWorkspaceReturn } from '../../lib/tax/filedReturns';
+import { wholeWorkspaceReturn } from '../../areas/tax/domain/tax/filedReturns';
 import { RowTable } from '../ui/RowTable';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useReportText } from './useReportText';
 import TaxChart from './TaxChart';
-import { vatToPayByMonth } from '../../lib/taxCharts';
+import { vatToPayByMonth } from '../../areas/tax/domain/taxCharts';
 import { useReportLabelFilter } from './ReportLabelFilter';
 import { scopeTaxReturnDocuments } from '../../lib/reportLabelScope';
 import { reportingWords } from '../../locales/areas/reporting';
@@ -162,7 +162,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
   );
 
   const fileReturn = async () => {
-    if (!window.confirm(words('taxLiabilityView.fileReturnCopyKeptCant', { startDate: formatDate(startDate), endDate: formatDate(endDate) }))) return;
+    if (busy || !window.confirm(words('taxLiabilityView.fileReturnCopyKeptCant', { startDate: formatDate(startDate), endDate: formatDate(endDate) }))) return;
     setBusy(true);
     try {
       await api(base, { method: 'POST', body: JSON.stringify({ startDate, endDate, ...(reference.trim() ? { reference: reference.trim() } : {}) }) });
@@ -202,7 +202,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           <button
             type="button"
             onClick={() => setVersion(v => v + 1)}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] px-4 text-xs font-bold text-[var(--text)] hover:bg-[var(--panel)]"
+            className="btn-tonal inline-flex shrink-0 items-center justify-center text-xs font-bold text-[var(--text)]"
           >
             {reportText('r.try-again', 'Try again')}
           </button>
@@ -232,7 +232,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           <button
             type="button"
             onClick={() => setActiveTab('sales')}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--panel)] px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)]"
+            className="btn-tonal inline-flex shrink-0 items-center justify-center text-xs font-semibold text-[var(--text)]"
           >
             {reportText('r.open-invoices', 'Open Invoices')}
           </button>
@@ -349,7 +349,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           </div>
           {/* EU-E4: filing records the whole period (the server recomputes it) — never offer it over a
               label-scoped preview the person cannot be filing (Codex P2 on #1160) */}
-          <button type="button" disabled={busy || !workspaceId || loading || filed === null || Boolean(filedError) || dataHealth.failedKeys.length > 0 || Boolean(effectiveFilter)} onClick={fileReturn} className="min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">
+          <button type="button" aria-busy={busy || undefined} aria-label={reportText('r.file-this-return', 'File this return')} disabled={busy || !workspaceId || loading || filed === null || Boolean(filedError) || dataHealth.failedKeys.length > 0 || Boolean(effectiveFilter)} onClick={fileReturn} className="btn-primary">
             {reportText('r.file-this-return', 'File this return')}
           </button>
           <p className="text-xs text-[var(--muted)]">{effectiveFilter ? reportText('r.clear-the-label-to-file-this-return', 'Clear the label to file this return.') : reportText('r.keeps-a-copy-of-these-numbers-submitting-to-the', 'Keeps a copy of these numbers. Submitting to the tax office is done on their website.')}</p>

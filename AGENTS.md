@@ -51,8 +51,7 @@ features that wait for another agent to finish them.
 7. **Keep going while you wait for review.** Take the next task in your queue. If it needs code from your
    unmerged PR, branch from that PR and say "builds on #NNN"; if it would conflict with it or be unsafe
    on top of it, take a different task.
-8. **Group related changes into one batch** so CI runs fewer times (one branch and one PR per session; money,
-   database and security changes still in their own PR).
+8. **Few and big pull requests, at most two open:** see "Fewer and bigger pull requests" below.
 9. **Every valid review finding is fixed or listed by you**, as "Fewer test runs, and review comments" below says, and the
    ones that are not valid are answered with the reason.
 
@@ -126,7 +125,7 @@ keep every ratchet at or below its reviewed ceiling.
 ### Money and currency (owner, 22 Nov)
 - **Never format or convert money without its currency.** Every amount is minor units of a known currency: pass the books' currency (or the document's own) to `formatCurrency` / `<Money>`, `lineAmount`, the report functions (`computeProfitAndLoss`, `computeBalanceSheet`, … take `homeCurrency`) and CSV (`csvMoneyIn(currency)` / `csvMoneyForBook`, not bare `csvMoney`). Yen has no decimals and KWD has three, so no fixed `* 100` / `/ 100`, no `toFixed(2)` on money, no `|| 'USD'` fallback and no conversion that does not say which currency it converts to.
 - **The count only goes down.** `npm run currency:scan` counts the risky spots by folder and kind (`currency-baseline.json`, test `currency-patterns.test.ts`); CI fails if the count rises. After a fix, run `npx tsx scripts/currency-patterns.ts --write-baseline` and commit the lower count. A figure that is fixed to one currency by law (an IRS form in USD, an Israeli form in ILS) gets a `// currency-fixed: USD (IRS form)` comment on that line instead.
-- **The whole unit suite also runs on yen and KWD books** (`LF_TEST_CURRENCY=JPY npm run test:currency`, CI job "Unit tests on … books"). The former allowance list, `src/tests/currency-known-failures.json`, is **empty** (30 Nov 2026); `currency-run-check.test.ts` keeps it empty. Any failure blocks the merge: fix it, never restore an allowance. For display assertions and money inputs, use the independent minor-unit expectations in `src/tests/helpers/currencyExpectations.ts` (including KWD's normalized whitespace), not dollar literals or the production formatter itself. A test that is about USD on purpose says so itself: `currency: 'USD'` on its workspace and entries, `baseCurrency: 'USD'` in `useLedgerStore.setState`, or `'USD'` as the books argument of the report function (see `magic-entry-lines.test.tsx`).
+- **The whole unit suite also runs on yen and KWD books** (`LF_TEST_CURRENCY=JPY npm run test:currency`): the tests a pull request reaches on yen books in CI, all of them on both every six hours on `main`. The former allowance list, `src/tests/currency-known-failures.json`, is **empty** (30 Nov 2026); `currency-run-check.test.ts` keeps it empty. Any failure blocks the merge: fix it, never restore an allowance. For display assertions and money inputs, use the independent minor-unit expectations in `src/tests/helpers/currencyExpectations.ts` (including KWD's normalized whitespace), not dollar literals or the production formatter itself. A test that is about USD on purpose says so itself: `currency: 'USD'` on its workspace and entries, `baseCurrency: 'USD'` in `useLedgerStore.setState`, or `'USD'` as the books argument of the report function (see `magic-entry-lines.test.tsx`).
 - **Who fixes them:** the agent whose task touches the code fixes it, server posting and money maths included, with worked-figure tests and a "Needs independent audit" section in the PR (see "You own your whole task"). Screens (`src/components`, hooks) are fixed in folder-sized PRs that lower the count and shorten the list.
 
 ## 4. Modifying Types & Schemas
@@ -152,6 +151,27 @@ By following this exact pattern, we avoid piling complex logic into React compon
 ## 7. Detailed instructions and implementation evidence
 
 Read [Developer workflows](docs/DEVELOPER_WORKFLOWS.md) for persistence, inline editing, related-record drawers, page pins, algorithms, mixed Hebrew data and verification recipes. [Tool review](docs/TOOL_REVIEW.md) traces 70 implemented capabilities and concrete limitations to code/tests. Scoped `src/**/AGENTS.md` files provide the applicable implementation contracts. Read the current coordination reservations before changing shared or financial files.
+
+## Fewer and bigger pull requests (owner, 27 Dec)
+
+Why: on 27 December 52 pull requests were open, 40 of them from one agent. Each one runs its own CI in the line everybody
+shares, and they conflict with each other.
+
+1. **At most two open pull requests for each agent, drafts included:** one for ordinary work, and one for money, database or
+   security changes, which stay apart so they can be checked and taken back by themselves. One that AI #1 has written "good
+   to merge" on does not count.
+2. **One pull request is one whole area or one whole task,** for example every button in Payroll: not one button, one screen or
+   one test. The next item of the same area is a commit in the same pull request. Do not mix areas that have nothing in common.
+3. **At the limit? Finish first.** Fix what was sent back, or add to the pull request that is open. Do not open a third.
+   **Before you start the next task, read the reviews and comments on every pull request you have open** (owner, 27 Dec):
+   `pulls/N/reviews` and `issues/N/comments`, not only the checks. A point that was sent back is your next task. Green is not
+   finished: a draft runs only the short set, and no check knows a review point. AI #1 reads a new push as soon as it can, so
+   that you still have it in your head; answer it the same way.
+4. **One agent in an area at a time.** Say on the board (#1697) which area you take before you start; if somebody has it, take another.
+5. **Joining pull requests you have open:** bring the branches together in one, copy over what is still open in their review
+   threads, test it once, and close the old ones with a link to the new one. Nothing is dropped without saying so. One that is
+   reviewed or ready stays as it is and is finished first.
+6. **Documents only: no pull request at all.** Straight to `main`, as `CURRENT_WORK.md` section 4 says.
 
 ## Fewer test runs, and review comments (owner, 23 Dec)
 

@@ -1,7 +1,7 @@
 /**
  * The customer portal page (K-27): the customer's invoices with what is still due and "View and pay";
  * a dead link says so with a heading. The link control on the customer's page makes, copies and turns
- * off the link; a viewer sees nothing.
+ * off the link; a viewer sees a plain line that only owners, accountants and bookkeepers can share a link.
  */
 import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
@@ -43,6 +43,34 @@ describe('Customer portal', () => {
     assert.ok(screen.getByText('Overdue'));
   });
 
+  test('summary totals never add another currency’s invoices to the books currency', async () => {
+    window.history.pushState({}, '', '/c/cp_cur');
+    answer(200, { business: 'Portal Co', customer: 'Acme', currency: 'USD', owedCents: 40000, invoices: [
+      { number: 'INV-1', date: '2026-09-01', dueDate: '2026-09-30', totalCents: 50000, dueCents: 40000, currency: 'USD', status: 'overdue', payPath: '/i/pay_1' },
+      { number: 'INV-2', date: '2026-08-01', dueDate: '2026-08-31', totalCents: 7000, dueCents: 0, currency: 'USD', status: 'paid', payPath: '/i/pay_2' },
+      { number: 'INV-EUR', date: '2026-08-01', dueDate: '2026-08-31', totalCents: 900000, dueCents: 900000, currency: 'EUR', status: 'overdue', payPath: '/i/pay_3' },
+    ] });
+    render(<CustomerPortalPage />);
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Invoices for Acme' }));
+    assert.match(screen.getByText('Total billed').parentElement?.textContent || '', /\$570\.00/);
+    assert.match(screen.getByText('Paid (last 12 months)').parentElement?.textContent || '', /\$170\.00/);
+  });
+
+  test('the summary boxes name the currency they count and list other currencies in the invoices', async () => {
+    window.history.pushState({}, '', '/c/cp_other_cur');
+    answer(200, { business: 'Portal Co', customer: 'Acme', currency: 'USD', owedCents: 40000, invoices: [
+      { number: 'INV-1', date: '2026-09-01', dueDate: '2026-09-30', totalCents: 50000, dueCents: 40000, currency: 'USD', status: 'overdue', payPath: '/i/pay_1' },
+      { number: 'INV-EUR', date: '2026-08-01', dueDate: '2026-08-31', totalCents: 900000, dueCents: 900000, currency: 'EUR', status: 'overdue', payPath: '/i/pay_3' },
+    ] });
+    render(<CustomerPortalPage />);
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Invoices for Acme' }));
+    assert.match(screen.getByText('Total billed').parentElement?.textContent || '', /\$500\.00/);
+    assert.equal(
+      screen.getByText('These totals include only USD invoices. Other invoices in this list use EUR.').textContent,
+      'These totals include only USD invoices. Other invoices in this list use EUR.',
+    );
+  });
+
   test('a link that no longer works says so', async () => {
     window.history.pushState({}, '', '/c/cp_old');
     answer(404, { message: 'This link is not valid any more. Ask for a new one.' });
@@ -79,11 +107,13 @@ describe('Customer portal', () => {
     assert.equal(screen.queryByRole('button', { name: 'Make a portal link' }), null, 'a link may exist: none is replaced blindly');
   });
 
-  test('a viewer sees nothing, and nothing is asked for, even where the record still holds an old code', () => {
+  test('a viewer sees a plain line that only owners, accountants and bookkeepers can share a link, and nothing is asked for, even where the record still holds an old code', () => {
     setComponentWorkspace('viewer');
     const calls = answer(200, { status: 'success', token: 'cp_kept' });
-    const { container } = render(<CustomerPortalLink customer={makeCustomer({ id: 'c1', name: 'Acme', portalToken: 'cp_old' })} />);
-    assert.equal(container.textContent, '');
+    render(<CustomerPortalLink customer={makeCustomer({ id: 'c1', name: 'Acme', portalToken: 'cp_old' })} />);
+    assert.ok(screen.getByText('Only owners, accountants and bookkeepers can share a portal link.'));
+    assert.equal(screen.queryByLabelText('Portal link'), null);
+    assert.equal(screen.queryByRole('button', { name: /portal link/i }), null);
     assert.equal(calls.length, 0);
   });
 });

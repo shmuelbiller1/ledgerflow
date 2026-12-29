@@ -3,7 +3,7 @@ import { useKeptState } from '../../hooks/useKeptState';
 import {
   GOLDEN_BILLS, GOLDEN_CSV_HEADERS, GOLDEN_INVOICES, goldenCsvRows, verifyGoldenFixtures,
   type GoldenBillCase, type GoldenInvoiceCase,
-} from '../../lib/goldenTaxFixtures';
+} from '../../areas/tax/domain/goldenTaxFixtures';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
@@ -65,7 +65,7 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
           <option value="US">{reportText('r.united-states-only', 'United States only')}</option>
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]"
+      <button type="button" className="btn-tonal"
         onClick={() => downloadCsv('golden-tax-fixtures', [...GOLDEN_CSV_HEADERS, 'Capability'], goldenCsvRows().map(row => [...row, taxCapabilityCsvValue('golden-tax-fixtures')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

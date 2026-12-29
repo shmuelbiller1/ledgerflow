@@ -32,7 +32,7 @@ import ExchangeRateInput from '../common/ExchangeRateInput';
 import { billLimitFor, mayDecideHeldBills } from '../../lib/billApproval';
 import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { addComment } from '../../lib/commentService';
-import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCodes';
+import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { usePartyRanking } from '../../hooks/useBestFirst';
@@ -42,6 +42,7 @@ import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/custo
 import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import DocumentLineEditor, { type BillEditorLine } from '../common/DocumentLineEditor';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import { billAccounts } from '../../areas/purchases/domain/billAccounts';
 import { billDecision, billToSave, copyBillLine } from '../../areas/purchases/domain/billEntry';
 import BillFooter from '../../areas/purchases/ui/BillFooter';
 import { purchases } from '../../locales/areas/purchases';
@@ -85,7 +86,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   // Ensure we have arrays even if props were passed as null
   // archived contacts aren't offered for new documents; one already on this document stays (I-22)
   const safeVendors = (Array.isArray(vendors) ? vendors : []).filter(c => !isArchivedParty(c) || c.id === initialBill?.vendorId);
-  const safeAccounts = Array.isArray(accounts) ? accounts.filter(a => a?.type === 'expense' || a?.type === 'cost_of_goods' || a?.type === 'asset') : [];
+  const safeAccounts = billAccounts(Array.isArray(accounts) ? accounts : [], initialBill?.splits?.map(split => split.accountId));
 
   const defaults = useDocumentDefaults(initialBill?.id, isOpen, safeAccounts);
   const storeBills = useLedgerStore(s => s.bills) || [];
@@ -351,6 +352,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     valid: (v: unknown): v is typeof draftValue => typeof v === 'object' && v !== null && typeof (v as { bill?: unknown }).bill === 'object' && (v as { bill?: unknown }).bill !== null && Array.isArray((v as { splits?: unknown }).splits),
   });
   const requestClose = () => {
+    if (isSubmitting) return;
     if (!dirty || safeConfirm(t('billModal.discardYourChangesBill'))) { draft.clear(); markSaved(); onClose(); }
   };
 
@@ -383,10 +385,11 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">{t('billModal.purchasesPayables')}</p>
             </div>
           </div>
-          <button aria-label={t('billModal.close')} title={t('billModal.close')} onClick={requestClose} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--muted)]"><X size={24} /></button>
+          <button aria-label={t('billModal.close')} title={t('billModal.close')} onClick={requestClose} disabled={isSubmitting} aria-busy={isSubmitting} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--muted)] disabled:opacity-50"><X size={24} /></button>
         </div>
 
         {draft.banner}
+        <div role="region" aria-labelledby={titleId} tabIndex={0} aria-busy={isSubmitting} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
         <form ref={formRef} onSubmit={handleSubmit} onInvalid={e => {
           const field = e.target as unknown as HTMLInputElement;
           if (field.id) setFieldErrors(prev => ({ ...prev, [field.id]: field.validationMessage }));
@@ -401,7 +404,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             for (const k of keys) delete next[k];
             return next;
           });
-        }} className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8 space-y-8 custom-scrollbar">
+        }} className="p-4 md:p-8 space-y-8">
           {!bill.id && <div className="flex flex-wrap items-center justify-end gap-2">
             {onSeveral && !dirty && !initialBill && <button type="button" onClick={onSeveral} className="btn-quiet">{t('manyBills.title')}</button>}
             <ReceiptEmailInboxLauncher />
@@ -630,6 +633,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
           </DocumentMoreOptions>
         </form>
+        </div>
 
         {/* F-8: a save that never reached the server keeps the form and offers Retry */}
         <div className="px-3 md:px-6 pt-2">

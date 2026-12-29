@@ -14,7 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   GSA_PER_DIEM_FILES_URL, findGsaLocality, gsaLocalitiesCsvRows, gsaLocalitiesToPerDiemRows, readGsaPerDiemCsv,
-} from '../lib/tax/gsaPerDiemImport';
+} from '../areas/tax/domain/tax/gsaPerDiemImport';
 
 const csv = (rows: string[][]) => rows.map(r => r.map(c => (/[",]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(',')).join('\n');
 const HEADER = [' State ', 'Destination ', 'County / Location Defined', 'Season Begin', 'Season End', 'FY26 Lodging Rate', 'FY26 M&IE Rate'];

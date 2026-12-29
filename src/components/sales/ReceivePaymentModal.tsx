@@ -170,7 +170,8 @@ export default function ReceivePaymentModal({
   const minorIn = (text: string, places: number) => { const p = Number.parseFloat(text); return Number.isNaN(p) || p <= 0 ? 0 : Math.round(p * 10 ** places); };
   const toMinor = (text: string) => minorIn(text, digits);
   const paymentAmountCents = toMinor(amountDollars);
-  const totalAllocatedCents = Object.values(allocationsMap).reduce((sum, val) => sum + toMinor(val), 0);
+  // each document is read in its own currency; only the payment's currency is added to its totals
+  const totalAllocatedCents = openDocs.reduce((sum, doc) => doc.currency === payCurrency ? sum + minorIn(allocationsMap[doc.id] || '', currencyDigits(doc.currency)) : sum, 0);
 
   const unappliedCents = Math.max(0, paymentAmountCents - totalAllocatedCents);
 
@@ -239,6 +240,7 @@ export default function ReceivePaymentModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!currentWorkspaceId || !user) {
       toast.error(words('receivePaymentModal.workspaceUserContextMissing'));
       return;
@@ -259,15 +261,26 @@ export default function ReceivePaymentModal({
       toast.error(direction === 'received' ? words('receivePaymentModal.pleaseSelectCustomer') : words('receivePaymentModal.pleaseSelectVendor'));
       return;
     }
+    // A document with an amount typed against it that left the open list (paid, voided or changed by a refresh)
+    // must stop the send: silently dropping it would change the payment's intent, send money to nothing, or turn
+    // a retry after a lost answer into a second payment. Keep every typed value so the person can check and re-enter.
+    const hasStaleAllocation = Object.entries(allocationsMap).some(([documentId, value]) =>
+      Number.parseFloat(value) > 0 && !openDocs.some(doc => doc.id === documentId));
+    if (hasStaleAllocation) {
+      toast.error(words('receivePaymentModal.documentChanged'), { description: words('receivePaymentModal.checkPaymentsListBeforeEntering') });
+      return;
+    }
 
     setIsSubmitting(true);
     try {
       const isReceived = direction === 'received';
       const contactName = (isReceived ? customers : vendors).find(p => p.id === contactId)?.name || 'Contact';
       const documentType: 'invoice' | 'bill' = isReceived ? 'invoice' : 'bill';
-      const allocations = Object.entries(allocationsMap)
-        .map(([documentId, valStr]) => ({ documentId, documentType, amountCents: toMinor(valStr) }))
-        .filter(a => a.amountCents > 0);
+      // allocate each document in its own currency; a mixed-currency request is refused by the server
+      const allocations = openDocs
+        .map(doc => ({ documentId: doc.id, documentType, amountCents: minorIn(allocationsMap[doc.id] || '', currencyDigits(doc.currency)) }))
+        .filter(a => a.amountCents > 0)
+        .sort((a, b) => (a.documentId < b.documentId ? -1 : a.documentId > b.documentId ? 1 : 0));
 
       const paymentBody = JSON.stringify({
           workspaceId: currentWorkspaceId,
@@ -336,10 +349,11 @@ export default function ReceivePaymentModal({
     }
   };
 
-  const requestClose = useGuardedClose(dirty, words('receivePaymentModal.payment2'), () => {
+  const guardedClose = useGuardedClose(dirty, words('receivePaymentModal.payment2'), () => {
     resetDraft();
     onClose();
   }, isOpen);
+  const requestClose = () => { if (!isSubmitting) guardedClose(); };
   const switchDirection = (next: 'received' | 'made') => {
     setDirty(true);
     setDirection(next);
@@ -351,8 +365,8 @@ export default function ReceivePaymentModal({
   if (!isOpen) return null;
 
   return (
-    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-[var(--panel)] rounded-xl shadow-xl max-w-3xl w-full border border-[var(--line)] overflow-hidden my-8">
+    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-hidden">
+      <div role="region" aria-labelledby={titleId} tabIndex={0} className="bg-[var(--panel)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)] my-8">
         <div className="flex items-center justify-between p-6 border-b border-[var(--line)] bg-[var(--surface)]/50">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-[var(--pos)]/10 text-[var(--pos)]">
@@ -371,7 +385,9 @@ export default function ReceivePaymentModal({
             type="button"
             aria-label={words('customerTaxCertificatesButton.close')}
             onClick={requestClose}
-            className="text-[var(--muted)] hover:text-[var(--muted)] dark:hover:text-[var(--faint)] p-1 rounded-lg"
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+            className="dialog-close text-[var(--muted)] hover:text-[var(--muted)] dark:hover:text-[var(--faint)] p-1 rounded-lg disabled:opacity-50"
           >
             <X className="w-5 h-5" />
           </button>
@@ -573,7 +589,7 @@ export default function ReceivePaymentModal({
                 {contactId ? direction === 'received' ? words('receivePaymentModal.noOpenInvoicesFoundContact') : words('receivePaymentModal.noOpenBillsFoundContact') : direction === 'received' ? words('receivePaymentModal.selectCustomerViewOpenDocuments') : words('receivePaymentModal.selectVendorViewOpenDocuments')}
               </div>
             ) : (
-              <div className="max-h-60 overflow-y-auto divide-y divide-[var(--line)]">
+              <div role="region" aria-label={direction === 'received' ? words('receivePaymentModal.applyOpenInvoices', { count: openDocs.length }) : words('receivePaymentModal.applyOpenBills', { count: openDocs.length })} tabIndex={0} className="max-h-60 overflow-y-auto divide-y divide-[var(--line)]">
                 {openDocs.map(docItem => (
                   <div key={docItem.id} className="grid grid-cols-12 gap-2 p-3 items-center text-xs hover:bg-[var(--elevated)]/30">
                     <div className="col-span-3 font-medium text-[var(--text)]">
@@ -585,13 +601,14 @@ export default function ReceivePaymentModal({
                     <div className="col-span-3 font-mono text-[var(--text)]">
                       {words('receivePaymentModal.remaining', { amount: formatCurrency(docItem.remainingCents, docItem.currency) })}
                     </div>
-                    <div className="col-span-3">
+                    <div className="col-span-3 flex items-center gap-1">
                       <input
                         id={`alloc-${docItem.id}`}
                         aria-label={words('receivePaymentModal.allocationAmountDocument', { number: docItem.number })}
                         type="number"
                         step={amountStep(docItem.currency)}
                         min="0"
+                        disabled={Boolean(payDoc) && docItem.currency !== payCurrency}
                         max={minorToMajor(docItem.remainingCents, docItem.currency).toFixed(currencyDigits(docItem.currency))}
                         placeholder={formatDecimal(0, docItem.currency)}
                         value={allocationsMap[docItem.id] || ''}
@@ -600,8 +617,9 @@ export default function ReceivePaymentModal({
                           setDirty(true);
                           patchDraft({ allocationsMap: { ...allocationsMap, [docItem.id]: val } });
                         }}
-                        className="input-field w-full px-2 py-1 bg-[var(--panel)] border border-[var(--line)] rounded-md font-mono text-right text-[var(--text)]"
+                        className="input-field w-full min-w-0 px-2 py-1 bg-[var(--panel)] border border-[var(--line)] rounded-md font-mono text-right text-[var(--text)]"
                       />
+                      <span className="shrink-0 text-xs font-semibold text-[var(--muted)]">{docItem.currency}</span>
                     </div>
                   </div>
                 ))}
@@ -637,13 +655,16 @@ export default function ReceivePaymentModal({
             <button
               type="button"
               onClick={requestClose}
-              className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+              className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors disabled:opacity-50"
             >
               {words('invoiceModalOptionsAndFooter.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || requestedDocumentUnavailable}
+              aria-busy={isSubmitting}
               className="px-5 py-2 text-sm font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg transition-colors disabled:opacity-50 inline-flex items-center gap-2"
             >
               {isSubmitting ? words('receivePaymentModal.postingPayment') : words('receivePaymentModal.recordPostPayment')}

@@ -45,7 +45,7 @@ export function SecondFactorScreen({ onVerify, onCancel, onRecover }: SecondFact
               className="input-field w-full rounded-lg border border-[var(--line)] px-3 py-2.5 text-center font-mono text-lg text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--pos)]/30" />
             {error && <p id="recovery-error" role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
           </div>
-          <button type="submit" disabled={busy || recoveryCode.trim().length < 10} className="w-full rounded-lg bg-[var(--contrast-bg)] px-4 py-2.5 text-sm font-medium text-[var(--contrast-fg)] disabled:opacity-50">
+          <button type="submit" disabled={busy || recoveryCode.trim().length < 10} aria-busy={busy || undefined} className="w-full rounded-lg bg-[var(--contrast-bg)] px-4 py-2.5 text-sm font-medium text-[var(--contrast-fg)] disabled:opacity-50">
             {busy ? t('secondFactorScreen.checking') : t('secondFactorScreen.useCode')}
           </button>
           <button type="button" onClick={() => { setRecovering(false); setError(null); }} className="w-full text-sm text-[var(--muted)] underline underline-offset-2">
@@ -100,6 +100,7 @@ export function SecondFactorScreen({ onVerify, onCancel, onRecover }: SecondFact
         <button
           type="submit"
           disabled={busy || code.length !== 6}
+          aria-busy={busy || undefined}
           className="w-full rounded-lg bg-[var(--contrast-bg)] px-4 py-2.5 text-sm font-medium text-[var(--contrast-fg)] disabled:opacity-50"
         >
           {busy ? t('secondFactorScreen.checking') : t('secondFactorScreen.verify')}

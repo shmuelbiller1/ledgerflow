@@ -11,6 +11,9 @@ const optionalVendorId = id200.refine(id => !id.includes('/'), 'Vendor id cannot
 const requiredVendorId = id200.refine(id => !id.includes('/'), 'Vendor id cannot contain a slash');
 const vendorWorkspaceId = optionalId200;
 
+/** A view-only copy shows "••••1234": saving that would lose the number (#1029). */
+const taxNumberText = optionalText100.refine(value => !value?.includes('••••'), 'Type the full tax number');
+
 const VendorRecordSchema = z.object({
   id: optionalVendorId,
   workspaceId: vendorWorkspaceId,
@@ -19,8 +22,8 @@ const VendorRecordSchema = z.object({
   email: z.string().max(320).optional(),
   phone: optionalText100,
   website: optionalText500,
-  taxId: optionalText100,
-  taxNumber: optionalText100,
+  taxId: taxNumberText,
+  taxNumber: taxNumberText,
   paymentTerms: optionalText100,
   terms: optionalText100,
   billsExpected: optionalBool,

@@ -7,7 +7,7 @@ import {useLedgerCollections} from '../../hooks/useLedgerCollections';
 import {collection,getDocs,query,where} from '../../lib/db/firestore';
 import {db} from '../../firebase';
 import { getLocalDateISO, formatDate } from '../../lib/utils';
-import {vendorTaxRecords} from '../../lib/vendorTaxRecords';
+import {vendorTaxRecords} from '../../areas/tax/domain/vendorTaxRecords';
 import {downloadCsv} from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import {RelatedRecordEditButton} from '../common/RelatedRecordEditButton';
@@ -43,7 +43,7 @@ function ScopedVendors(){
     <p>{reportText('r.a-recorded-id-is-not-a-verified-ein-ssn-or-regis', 'A recorded ID is not a verified EIN, SSN or registration. The saved records do not prove that a signed W-9 was received. Withholding fields may describe Israel or another jurisdiction; this review does not choose rates or change payments.')}</p>
     {!snapshot&&<p role="status">{reportText('r.loaded-vendors-are-a-preview-refresh-the-complet', 'Loaded vendors are a preview. Refresh the complete vendor list before exporting.')}</p>}{loading&&!snapshot&&<p role="status">{reportText('r.loading-vendor-preview', 'Loading vendor preview…')}</p>}{(!uid||guest)&&<p>{reportText('r.sign-in-to-refresh-and-export-the-complete-works', 'Sign in to refresh and export the complete workspace list.')}</p>}
     {snapshot&&<p>{reportText('r.complete-vendor-read-retrieved', 'Complete vendor read retrieved')} {snapshot.retrieved}{reportText('r.expiry-assessed-on', '; expiry assessed on')} {snapshot.assessed} {reportText('r.using-the-current-date-settings', 'using the current date settings.')}</p>}{snapshot&&!confirmed&&<p role="status">{reportText('r.vendor-details-changed-since-the-last-complete-r', 'Vendor details changed since the last complete read. The table retains that dated read; refresh before exporting.')}</p>}{error&&<p role="alert">{error}</p>}
-    <div className="flex flex-wrap gap-2"><button type="button" disabled={busy||!uid||guest} onClick={()=>void refresh()} className="min-h-11 border rounded px-3">{busy?reportText('r.refreshing', 'Refreshing…'):reportText('r.refresh-complete-vendors', 'Refresh complete vendors')}</button><button type="button" disabled={!confirmed||busy||Boolean(error)} onClick={exportCsv} className="min-h-11 border rounded px-3">{reportText('r.export-masked-csv', 'Export masked CSV')}</button></div>
+    <div className="flex flex-wrap gap-2"><button type="button" disabled={busy||!uid||guest} aria-busy={busy || undefined} onClick={()=>void refresh()} className="min-h-11 border rounded px-3">{busy?reportText('r.refreshing', 'Refreshing…'):reportText('r.refresh-complete-vendors', 'Refresh complete vendors')}</button><button type="button" disabled={!confirmed||busy||Boolean(error)} aria-busy={busy || undefined} onClick={exportCsv} className="min-h-11 border rounded px-3">{busy?reportText('r.loading', 'Loading…'):reportText('r.export-masked-csv', 'Export masked CSV')}</button></div>
     <div role="region" aria-label={reportText('r.scrollable-vendor-tax-table', 'Scrollable vendor tax table')} tabIndex={0} className="overflow-x-auto">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}<RowTable
       caption={<>{reportText('r.current-vendor-tax-declarations-recorded-expiry', 'Current vendor tax declarations — recorded expiry assessed on')} {formatDate(today)}</>}
       captionClassName="py-2 text-start font-semibold"

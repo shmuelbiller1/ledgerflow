@@ -19,7 +19,7 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import CashMovementDialog from '../components/banking/CashMovementDialog';
+import CashMovementDialog from '../areas/banking/ui/CashMovementDialog';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { makeChartAccount } from './fixtures';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
@@ -117,6 +117,14 @@ describe('Money In / Money Out on the banking page', () => {
     assert.equal((screen.getByRole('button', { name: 'Record money in' }) as HTMLButtonElement).disabled, true);
     assert.ok(screen.queryByRole('status') === null, 'an empty form is not an error yet');
     assert.equal(calls.filter(c => c.url === '/api/v1/transactions').length, 0);
+  });
+
+  test('the amount placeholder follows the books currency instead of always showing 0.00', () => {
+    setComponentWorkspace('owner', 'JPY');
+    open('in');
+    const amount = screen.getByLabelText('Amount') as HTMLInputElement;
+    assert.match(amount.placeholder, /JPY/);
+    assert.ok(!amount.placeholder.includes('0.00'), 'yen has no decimals');
   });
 
   test('a word the workspace has used before is offered, and what is typed wins', async () => {

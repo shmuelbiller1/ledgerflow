@@ -12,6 +12,9 @@ export function convertEstimateToInvoice(estimate: Estimate): Invoice {
   if (estimate.status === 'declined') {
     throw new Error(tradeShared.t('estimateConverter.cannotConvertDeclinedEstimateInvoice'));
   }
+  if (estimate.status === 'expired' && !estimate.orderedAt) {
+    throw new Error(tradeShared.t('estimateConverter.cannotConvertExpiredEstimateInvoice'));
+  }
 
   const issueDate = getLocalDateISO();
   const dueDate = calculateDueDate(issueDate, 'net_30');
@@ -29,6 +32,7 @@ export function convertEstimateToInvoice(estimate: Estimate): Invoice {
     quantity: line.quantity || 1,
     rateCents: line.unitPriceCents || 0,
     amountCents: line.amountCents || (line.quantity || 1) * (line.unitPriceCents || 0),
+    ...(line.dimensions && Object.keys(line.dimensions).length ? { dimensions: line.dimensions } : {}),
     // no account picked: posting uses the workspace's income account (never a made-up account id)
     accountId: ''
   }));

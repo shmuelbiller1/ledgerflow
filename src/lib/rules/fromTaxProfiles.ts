@@ -1,10 +1,10 @@
 /**
- * Tax profiles (src/lib/tax/profile.ts) as facts for the rule graph (PLAN §10): a profile's place
+ * Tax profiles (src/areas/tax/domain/tax/profile.ts) as facts for the rule graph (PLAN §10): a profile's place
  * becomes country / state / county / city / district facts, and each registration a `registration`
  * fact whose evidence is the registration number (still unverified until someone checks it). So the
  * profiles already saved keep working while rules read facts from every dimension. Pure.
  */
-import { registrationKey, type TaxProfile, type TaxProfiles } from '../tax/profile';
+import { registrationKey, type TaxProfile, type TaxProfiles } from '../../areas/tax/domain/tax/profile';
 import type { Fact, FactSources } from './facts';
 
 export function profileFacts(profile: TaxProfile): Fact[] {

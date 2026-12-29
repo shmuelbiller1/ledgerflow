@@ -532,5 +532,11 @@
   "manyBills.problem.currency": "This vendor bills in another currency. Record that bill on its own, with its rate.",
   "manyBills.problem.date": "Give the bill a day and a day it is due.",
   "manyBills.problem.account": "Choose an account.",
-  "manyBills.problem.amount": "Type an amount above zero."
+  "manyBills.problem.amount": "Type an amount above zero.",
+  "vendorUploads.accepting": "Accepting…",
+  "vendorUploads.rejecting": "Rejecting…",
+  "purchaseOrdersView.saving": "Saving…",
+  "purchaseOrdersView.takingBack": "Taking back…",
+  "receiptFollowUpInbox.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.",
+  "vendorUploads.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it."
 }

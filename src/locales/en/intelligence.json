@@ -15,7 +15,6 @@
   "aICommandCenter.reconcileMissingMetadata": "Reconcile Missing Metadata",
   "aICommandCenter.runAnalysis": "Run Analysis",
   "aICommandCenter.systemShortcuts": "System Shortcuts",
-  "aICommandCenter.zapAction": "Zap action",
   "aICustomBlueprint.aiGeneratedBlueprintsStartingPoints": "This is a starting point. You can change accounts and labels at any time.",
   "aICustomBlueprint.aiWillGenerateChartAccounts": "AI will generate a Chart of Accounts tailored to your specific industry and revenue streams.",
   "aICustomBlueprint.analyticalArchitect": "Analytical Architect",
@@ -31,7 +30,6 @@
   "aICustomBlueprint.generateBlueprint": "Generate Blueprint",
   "aICustomBlueprint.generatedChartAccounts": "Generated Chart of Accounts",
   "aICustomBlueprint.howDoesYourBusinessWork": "How does your business work?",
-  "aICustomBlueprint.loader2Action": "Loader2 action",
   "aICustomBlueprint.moreAccountsClickExpand": "+ {count} more accounts (Click to expand)",
   "aICustomBlueprint.nodesConnectionsMappedYourBusiness": "{count} parts and {count2} connections for your business.",
   "aICustomBlueprint.pleaseDescribeYourBusinessFirst": "Please describe your business first.",
@@ -109,6 +107,8 @@
   "floDraftSteps.noDraftOpen": "No draft is open",
   "floFeedbackDialog.report": "report",
   "intelligenceCenter.activeAccounts": "Active Accounts",
+  "intelligenceCenter.aiChannels": "AI channels",
+  "intelligenceCenter.aiWorkspace": "AI workspace",
   "intelligenceCenter.advancedOverview": "Advanced Overview",
   "intelligenceCenter.clearSearch": "Clear search",
   "intelligenceCenter.closeIntelligenceMenu": "Close the menu",
@@ -130,6 +130,7 @@
   "intelligenceCenter.toggleMenu": "Toggle Menu",
   "intelligenceCenter.totalTransactions": "Total Transactions",
   "intelligenceChannelGroup.lenses": "{count} LENSES",
+  "projectProfitMatrix.chartKeyboardHelp": "Use the left and right arrow keys to choose a project, Enter to filter transactions by it, and Escape to clear the choice.",
   "projectProfitMatrix.clickColumnsFilterTransactionsProject": "Click columns to filter transactions by project.",
   "projectProfitMatrix.efficient": "EFFICIENT",
   "projectProfitMatrix.enterpriseSegmentAllocationsPerformance": "How each project is doing",
@@ -139,6 +140,7 @@
   "projectProfitMatrix.operationalMargin": "Operational Margin",
   "projectProfitMatrix.profit": "Profit",
   "projectProfitMatrix.projectRawRevenueProfitMatrix": "Income and profit per project",
+  "projectProfitMatrix.profitChartKeyboard": "{title} keyboard chart",
   "projectProfitMatrix.ratioYield": "Ratio yield",
   "projectProfitMatrix.relativeProfitMargins": "Relative Profit Margins",
   "projectProfitMatrix.stable": "STABLE",
@@ -172,5 +174,6 @@
   "ruleOffer.why": "You made this correction more than once. As a rule, Flo and connected apps are told it first. It only suggests: nothing is recorded because of it. You can remove it in Settings, under AI assistant.",
   "ruleOffer.make": "Make it a rule",
   "ruleOffer.notNow": "Not now",
-  "ruleOffer.saved": "Rule saved: {choice} for {name}."
+  "ruleOffer.saved": "Rule saved: {choice} for {name}.",
+  "ruleOffer.saving": "Saving…"
 }

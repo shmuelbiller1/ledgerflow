@@ -25,7 +25,7 @@
               "documents"
             ],
             "minItems": 1,
-            "maxItems": 27,
+            "maxItems": 29,
             "type": "array",
             "items": {
               "type": "string",
@@ -35,6 +35,7 @@
                 "chartAccounts",
                 "creditNotes",
                 "customers",
+                "deals",
                 "dimensionNodes",
                 "documents",
                 "employees",
@@ -43,6 +44,7 @@
                 "inventory",
                 "invoices",
                 "journalEntries",
+                "leads",
                 "loans",
                 "numberingSeries",
                 "paymentAllocations",
@@ -87,6 +89,7 @@
               "chartAccounts",
               "creditNotes",
               "customers",
+              "deals",
               "dimensionNodes",
               "documents",
               "employees",
@@ -95,6 +98,7 @@
               "inventory",
               "invoices",
               "journalEntries",
+              "leads",
               "loans",
               "numberingSeries",
               "paymentAllocations",
@@ -138,6 +142,7 @@
               "chartAccounts",
               "creditNotes",
               "customers",
+              "deals",
               "dimensionNodes",
               "documents",
               "employees",
@@ -146,6 +151,7 @@
               "inventory",
               "invoices",
               "journalEntries",
+              "leads",
               "loans",
               "numberingSeries",
               "paymentAllocations",
@@ -316,7 +322,7 @@
           },
           "params": {
             "default": {},
-            "description": "The report's query parameters; workspaceId is supplied. A label filter goes in labels: label=value clauses joined by \";\" that must all hold, values joined by \"|\" (either), \"!=\" to leave values out, a trailing \"*\" for a value and the values beneath it (e.g. region=NORTH|SOUTH;department!=SALES). Reports that take labels: profit-and-loss, balance-sheet, trial-balance, cash-flow, general-ledger, explain, registry/tax-summary, registry/books-overview, registry/profit-and-loss, registry/balance-sheet, registry/trial-balance, registry/cash-flow-statement, registry/general-ledger, registry/sales-by-customer, registry/expenses-by-vendor, registry/ar-aging-summary, registry/ap-aging-summary. Any parameter a report does not take is refused (400), never ignored: then ask the person, do not drop the filter. A labelled balance (labelScope.completeness \"labelled-history\") leaves out the accounts' own opening balances; say so.",
+            "description": "The report's query parameters; workspaceId is supplied. A label filter goes in labels: label=value clauses joined by \";\" that must all hold, values joined by \"|\" (either), \"!=\" to leave values out, a trailing \"*\" for a value and the values beneath it (e.g. region=NORTH|SOUTH;department!=SALES). Reports that take labels: profit-and-loss, balance-sheet, trial-balance, cash-flow, general-ledger, explain, registry/tax-summary, registry/books-overview, registry/profit-and-loss, registry/balance-sheet, registry/trial-balance, registry/cash-flow-statement, registry/general-ledger, registry/sales-by-customer, registry/expenses-by-vendor, registry/ar-aging-summary, registry/ap-aging-summary, registry/open-invoices, registry/open-bills. Any parameter a report does not take is refused (400), never ignored: then ask the person, do not drop the filter. A labelled balance (labelScope.completeness \"labelled-history\") leaves out the accounts' own opening balances; say so.",
             "type": "object",
             "propertyNames": {
               "type": "string",
@@ -599,6 +605,134 @@
         "required": [
           "report",
           "frequency"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "offer_page",
+      "description": "Read-only: offer the person a personal page built from our known reports (My pages), checked with the same rules as saving. Give a name, named choices (optional; sets label, period or compare), and bricks (report, period, compare, labels). The answer shows a preview with Keep this page and Not now; this saves nothing and reads no books. Never offers code, HTML or SQL.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "value": {
+                  "type": "string"
+                },
+                "sets": {
+                  "type": "string",
+                  "enum": [
+                    "label",
+                    "period",
+                    "compare"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "bricks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "report": {
+                  "type": "string"
+                },
+                "period": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "startDate": {
+                          "type": "string"
+                        },
+                        "endDate": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "startDate",
+                        "endDate"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "compare": {
+                  "type": "string"
+                },
+                "labels": {
+                  "type": "string"
+                },
+                "basis": {
+                  "type": "string"
+                },
+                "account": {
+                  "type": "string"
+                },
+                "vendor": {
+                  "type": "string"
+                },
+                "listensTo": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "dependsOn": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "name",
+          "bricks"
         ],
         "additionalProperties": false
       }
@@ -1126,8 +1260,25 @@
       }
     },
     {
+      "name": "propose_assistant_deletechat",
+      "description": "Propose assistant.deletechat for review; never apply it to the live books. Delete one old Flo chat that belongs to you in this workspace; it does not touch another person’s chats or any book data.\nExample input: {\"chatId\":\"chat-1\"}\nCHAT_NOT_FOUND: The chat is already deleted or belongs to someone else. Refresh your chat list.\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          }
+        },
+        "required": [
+          "chatId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_assistant_forgetmemory",
-      "description": "Propose assistant.forgetmemory for review; never apply it to the live books. Delete every Flo message saved for you in this workspace; it does not touch other people’s memory or any book data.\nExample input: {}\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
+      "description": "Propose assistant.forgetmemory for review; never apply it to the live books. Delete every Flo chat and message saved for you in this workspace; it does not touch other people’s chats or any book data.\nExample input: {}\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {},
@@ -1206,8 +1357,31 @@
       }
     },
     {
+      "name": "propose_assistant_renamechat",
+      "description": "Propose assistant.renamechat for review; never apply it to the live books. Rename one old Flo chat that belongs to you in this workspace; it does not touch another person’s chats or any book data.\nExample input: {\"chatId\":\"chat-1\",\"title\":\"March bills\"}\nCHAT_NOT_FOUND: The chat is deleted or belongs to someone else. Refresh your chat list.\nINVALID_INPUT: The chat id or name is missing or too long. Give a chat id and a name of up to 120 characters.\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "chatId",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_assistant_setmemory",
-      "description": "Propose assistant.setmemory for review; never apply it to the live books. Turn Flo’s memory of your own conversations in this workspace on or off and choose when old messages are shortened; it never changes book data.\nExample input: {\"enabled\":true,\"compressAfterDays\":1,\"budgetTokens\":16000}\nINVALID_INPUT: A choice is not one of 1/7/30 days or 8000/16000/32000 tokens. Pick one of the listed choices.\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
+      "description": "Propose assistant.setmemory for review; never apply it to the live books. Turn Flo’s use of your own conversations on or off, choose when old messages are shortened, and choose whether new chats are kept for 365 days; it never changes book data.\nExample input: {\"enabled\":true,\"compressAfterDays\":1,\"budgetTokens\":16000,\"keepChats\":true}\nINVALID_INPUT: No setting was given, a memory choice is incomplete, or a choice is not one of 1/7/30 days or 8000/16000/32000 tokens. Send keepChats, the three memory fields, or both.\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -1245,13 +1419,11 @@
                 "const": 32000
               }
             ]
+          },
+          "keepChats": {
+            "type": "boolean"
           }
         },
-        "required": [
-          "enabled",
-          "compressAfterDays",
-          "budgetTokens"
-        ],
         "additionalProperties": false
       }
     },
@@ -2184,6 +2356,28 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "country",
+                        "state",
+                        "county",
+                        "city",
+                        "district"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "ids": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
                     }
                   },
                   "required": [
@@ -2570,6 +2764,28 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "country",
+                        "state",
+                        "county",
+                        "city",
+                        "district"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "ids": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
                     }
                   },
                   "required": [
@@ -3532,6 +3748,492 @@
       }
     },
     {
+      "name": "propose_crm_dealcreate",
+      "description": "Propose crm.dealcreate for review; never apply it to the live books. Add a sales deal with expected money; do not use this command to create an invoice, post income or mark the deal paid.\nExample input: {\"deal\":{\"title\":\"Office refit\",\"expectedAmountCents\":250000,\"expectedCloseDate\":\"2027-01-31\",\"labels\":{}}}\nINVALID_INPUT: The amount is not whole minor units, the day is not real, the stage is not open, or a label axis or value is missing or inactive. Correct the deal details, labels and amount, then retry.\nNOT_FOUND: The linked lead or customer is not in this workspace. Choose a lead or customer from this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to add the deal.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "deal": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "leadId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "customerId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "expectedAmountCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "expectedCloseDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "stage": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "ownerUid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "lostReason": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "labels": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "title",
+              "expectedAmountCents",
+              "expectedCloseDate"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "deal"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_dealestimate",
+      "description": "Propose crm.dealestimate for review; never apply it to the live books. Make one draft estimate from a deal, making or reusing its customer; do not use this command to post income, accept the quote or mark the deal won.\nExample input: {\"dealId\":\"deal_123\"}\nNOT_FOUND: The deal or chosen customer is missing, in another workspace, or hidden by the company scope. Reload the deal and choose one you may see.\nCONFLICT: Several customers match the lead email or phone and none was chosen. Send the customerId to choose the customer, then retry.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to make the document.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "customerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "dealId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_dealinvoice",
+      "description": "Propose crm.dealinvoice for review; never apply it to the live books. Make one draft invoice from a deal, making or reusing its customer; do not use this command to send or post the invoice, record a payment or mark the deal won.\nExample input: {\"dealId\":\"deal_123\"}\nNOT_FOUND: The deal or chosen customer is missing, in another workspace, or hidden by the company scope. Reload the deal and choose one you may see.\nCONFLICT: Several customers match the lead email or phone and none was chosen. Send the customerId to choose the customer, then retry.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to make the document.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "customerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "dealId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_dealremove",
+      "description": "Propose crm.dealremove for review; never apply it to the live books. Remove a deal row only; do not use this command to delete or change an estimate, invoice or payment.\nExample input: {\"dealId\":\"deal_123\"}\nNOT_FOUND: The deal is missing, in another workspace, or hidden by the company scope. Reload the deals and choose one you may see.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to remove the deal.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "dealId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_dealstage",
+      "description": "Propose crm.dealstage for review; never apply it to the live books. Move a deal to an open stage, won or lost; do not use this command to make an invoice or record a payment.\nExample input: {\"dealId\":\"deal_123\",\"stage\":\"won\"}\nINVALID_INPUT: The stage is not open, won or lost, or lost has no reason. Choose an open stage or won, or give a reason for lost.\nCONFLICT: Somebody saved one of these fields after `opened` was read, and this save would put it back. Read the record again and send the change on top of it.\nNOT_FOUND: The deal is missing, in another workspace, or hidden by the company scope. Reload the deals and choose one you may see.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to move the deal.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "stage": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "lostReason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "dealId",
+          "stage"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_dealupdate",
+      "description": "Propose crm.dealupdate for review; never apply it to the live books. Change the expected money, close date, owner, links or labels of a deal, with its stage when both change together; do not use this command to post income.\nExample input: {\"id\":\"deal_123\",\"data\":{\"expectedAmountCents\":300000,\"expectedCloseDate\":\"2027-02-15\"}}\nNOT_FOUND: The deal is missing, in another workspace, or hidden by the company scope. Reload the deals and choose one you may see.\nCONFLICT: A colleague changed the deal after the copy the caller opened. Reload the deal and review the change before saving again.\nINVALID_INPUT: A field is one this command does not own, the amount is not whole minor units, or a label is not active. Send only deal details allowed here, with active labels.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "leadId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "customerId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "expectedAmountCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "expectedCloseDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "ownerUid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "labels": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "stage": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "lostReason": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "metadata": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "additionalProperties": false
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_leadcreate",
+      "description": "Propose crm.leadcreate for review; never apply it to the live books. Add a sales lead before it is a customer; do not use this command to create a customer, a deal or an invoice.\nExample input: {\"lead\":{\"name\":\"Dana Levi\",\"companyName\":\"Northwind Ltd\",\"email\":\"dana@example.test\",\"source\":\"Referral\"}}\nINVALID_INPUT: A field is missing, too long, or is metadata the command does not own. Correct the lead details and retry.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to add the lead.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "lead": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "companyName": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 320
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "taxNumber": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "source": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "ownerUid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "metadata": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "lead"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_leadremove",
+      "description": "Propose crm.leadremove for review; never apply it to the live books. Remove a sales lead only; do not use this command to remove a customer, a deal, an invoice or a payment.\nExample input: {\"id\":\"lead_123\"}\nNOT_FOUND: The lead is missing or is in another workspace. Reload the leads and choose one in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to remove the lead.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_leadupdate",
+      "description": "Propose crm.leadupdate for review; never apply it to the live books. Change the details of an existing sales lead; do not use this command to create a deal or turn the lead into a customer.\nExample input: {\"id\":\"lead_123\",\"data\":{\"email\":\"dana@example.test\",\"source\":\"Referral\"}}\nNOT_FOUND: The lead is missing or is in another workspace. Reload the leads and choose one in this workspace.\nCONFLICT: A colleague changed the lead after the copy the caller opened. Reload the lead and review the change before saving again.\nINVALID_INPUT: A field or metadata key is one the command does not own. Send only lead details and notes.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "companyName": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 320
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "taxNumber": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "source": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "ownerUid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "metadata": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "additionalProperties": false
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_crm_stages",
+      "description": "Propose crm.stages for review; never apply it to the live books. Save the workspace open stages for deals; do not use this command to move a deal or to make won and lost stages.\nExample input: {\"stages\":[{\"id\":\"new\"},{\"id\":\"qualified\"},{\"id\":\"proposal\"}]}\nINVALID_INPUT: A stage id or name is invalid or repeated, a reserved name is used, or there are more than 12 open stages. Use lowercase ids, unique names and at most 12 open stages.\nCONFLICT: A removed stage is still used by an open deal. Move the open deals to another stage, then remove it.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask an owner or an accountant to change the stages.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "stages": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "stages"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_customer_balance",
       "description": "Propose customer.balance for review; never apply it to the live books. Recompute the stored balance of a customer (what they still owe) from the open documents the workspace holds, so a cached total cannot disagree with the records; do not use it to post, pay or settle anything.\nExample input: {\"id\":\"customer_123\"}\nNOT_FOUND: The contact is not in the selected workspace. Reload the contact list and choose a contact in this workspace.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
@@ -3578,6 +4280,10 @@
                 "maxLength": 320
               },
               "phone": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "taxNumber": {
                 "type": "string",
                 "maxLength": 100
               },
@@ -3710,6 +4416,10 @@
                 "maxLength": 320
               },
               "phone": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "taxNumber": {
                 "type": "string",
                 "maxLength": 100
               },
@@ -4643,6 +5353,28 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "country",
+                        "state",
+                        "county",
+                        "city",
+                        "district"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "ids": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
                     }
                   },
                   "required": [
@@ -4815,6 +5547,15 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "dimensions": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  }
                 }
               },
               "required": [
@@ -4858,6 +5599,15 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "dimensions": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  }
                 }
               },
               "required": [
@@ -5356,7 +6106,7 @@
     },
     {
       "name": "propose_integration_stripeconnectstart",
-      "description": "Propose integration.stripeconnectstart for review; never apply it to the live books. Start or resume Stripe Connect business onboarding for this workspace and store the connected account in the integration vault.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"returnUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=return\",\"refreshUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=refresh\",\"country\":\"US\",\"displayName\":\"Stripe US\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to start Stripe Connect onboarding. Ask a workspace owner or accountant to start Stripe Connect onboarding.\nPERSON_ONLY: An API key attempted to start Stripe Connect onboarding instead of a signed-in person. Sign in interactively as an owner or accountant to start Stripe Connect onboarding.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.\nINVALID_INPUT: The returnUrl, refreshUrl, or country code is invalid or non-HTTPS. Pass valid HTTPS returnUrl and refreshUrl addresses and a 2-letter ISO country code.",
+      "description": "Propose integration.stripeconnectstart for review; never apply it to the live books. Start or resume Stripe Connect business onboarding for this workspace and store the connected account in the integration vault.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"returnUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=return\",\"refreshUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=refresh\",\"country\":\"US\",\"displayName\":\"Stripe US\"}\nROLE_REQUIRED: You are not an owner of this workspace. Ask an owner of this workspace to connect Stripe.\nPERSON_ONLY: An API key attempted to start Stripe Connect onboarding instead of a signed-in person. Sign in interactively as an owner or accountant to start Stripe Connect onboarding.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.\nINVALID_INPUT: The returnUrl, refreshUrl, or country code is invalid or non-HTTPS. Pass valid HTTPS returnUrl and refreshUrl addresses and a 2-letter ISO country code.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -6710,6 +7460,28 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "country",
+                        "state",
+                        "county",
+                        "city",
+                        "district"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "ids": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
                     }
                   },
                   "required": [
@@ -6768,6 +7540,45 @@
         },
         "required": [
           "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_invoice_email",
+      "description": "Propose invoice.email for review; never apply it to the live books. Write an email to a customer about an invoice, or a reminder that it is late; it goes out only when a person approves it. Do not use it to make or change the invoice.\nExample input: {\"invoiceId\":\"inv_123\",\"template\":\"reminder\",\"subject\":\"Invoice {{number}} is late\",\"body\":\"Hello {{customer}},\\n\\n{{amount_due}} was due on {{due_date}}. You can see the invoice here:\\n\\n{{link}}\\n\\n{{company}}\"}\nCONFLICT: The invoice is a draft, void or waits for an approval, nothing on it is late, the customer has no working email address, or one was already approved today. Tell the person the reason. The address is kept on the customer.\nEMAIL_NOT_SET_UP: A person approves it before email is set up. Keep the draft and tell the person: it can be approved after an owner has set email up.\nINVALID_INPUT: The text holds a word in brackets that is not known. Use only the ones listed for the text.\nNOT_FOUND: The invoice or its customer is not in this workspace. Choose an invoice of this workspace.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "template": {
+            "default": "invoice",
+            "description": "invoice: the invoice itself; reminder: ask for what is late",
+            "type": "string",
+            "enum": [
+              "invoice",
+              "reminder"
+            ]
+          },
+          "subject": {
+            "description": "left out: the words these books use",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "description": "plain text, with {{customer}}, {{number}}, {{amount_due}}, {{due_date}}, {{days_overdue}}, {{company}} and {{link}} filled in when it is sent",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "invoiceId"
         ],
         "additionalProperties": false
       }
@@ -7132,6 +7943,28 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "country",
+                        "state",
+                        "county",
+                        "city",
+                        "district"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "ids": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
                     }
                   },
                   "required": [
@@ -7505,6 +8338,28 @@
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
+                            },
+                            "level": {
+                              "type": "string",
+                              "enum": [
+                                "country",
+                                "state",
+                                "county",
+                                "city",
+                                "district"
+                              ]
+                            },
+                            "code": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "ids": {
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 200
+                              }
                             }
                           },
                           "required": [
@@ -7513,6 +8368,9 @@
                             "taxCents"
                           ]
                         }
+                      },
+                      "taxSource": {
+                        "type": "string"
                       },
                       "quantity": {
                         "type": "number",
@@ -7932,6 +8790,28 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "country",
+                              "state",
+                              "county",
+                              "city",
+                              "district"
+                            ]
+                          },
+                          "code": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "ids": {
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 200
+                            }
                           }
                         },
                         "required": [
@@ -7940,6 +8820,9 @@
                           "taxCents"
                         ]
                       }
+                    },
+                    "taxSource": {
+                      "type": "string"
                     },
                     "quantity": {
                       "type": "number",
@@ -11806,6 +12689,24 @@
               "language"
             ],
             "additionalProperties": false
+          },
+          "connectAiDismissed": {
+            "type": "object",
+            "properties": {
+              "workspaceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "dismissed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "workspaceId",
+              "dismissed"
+            ],
+            "additionalProperties": false
           }
         },
         "additionalProperties": false
@@ -13347,6 +14248,88 @@
                   }
                 ]
               },
+              "details": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "personInCharge": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "startDate": {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "endDate": {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "customer": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "owners": {
+                        "maxItems": 50,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "percent": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "percent"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "paper": {
+                        "type": "object",
+                        "properties": {
+                          "supplierNumber": {
+                            "type": "string",
+                            "maxLength": 120
+                          },
+                          "customerNumber": {
+                            "type": "string",
+                            "maxLength": 120
+                          },
+                          "meterNumber": {
+                            "type": "string",
+                            "maxLength": 120
+                          },
+                          "deliveryAddress": {
+                            "type": "string",
+                            "maxLength": 300
+                          },
+                          "bankAccount": {
+                            "type": "string",
+                            "maxLength": 120
+                          },
+                          "card": {
+                            "type": "string",
+                            "maxLength": 80
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "createdAt": {
                 "type": "string",
                 "maxLength": 40
@@ -13493,6 +14476,88 @@
                   }
                 ]
               },
+              "details": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "personInCharge": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "startDate": {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "endDate": {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "customer": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "owners": {
+                        "maxItems": 50,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "percent": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "percent"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "paper": {
+                        "type": "object",
+                        "properties": {
+                          "supplierNumber": {
+                            "type": "string",
+                            "maxLength": 120
+                          },
+                          "customerNumber": {
+                            "type": "string",
+                            "maxLength": 120
+                          },
+                          "meterNumber": {
+                            "type": "string",
+                            "maxLength": 120
+                          },
+                          "deliveryAddress": {
+                            "type": "string",
+                            "maxLength": 300
+                          },
+                          "bankAccount": {
+                            "type": "string",
+                            "maxLength": 120
+                          },
+                          "card": {
+                            "type": "string",
+                            "maxLength": 80
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "updatedAt": {
                 "type": "string",
                 "maxLength": 40
@@ -13624,6 +14689,88 @@
                     {
                       "type": "string",
                       "pattern": "^[A-Za-z]{3}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "details": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "personInCharge": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "startDate": {
+                          "type": "string",
+                          "maxLength": 20
+                        },
+                        "endDate": {
+                          "type": "string",
+                          "maxLength": 20
+                        },
+                        "customer": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "owners": {
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              "percent": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "percent"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "paper": {
+                          "type": "object",
+                          "properties": {
+                            "supplierNumber": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "customerNumber": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "meterNumber": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "deliveryAddress": {
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "bankAccount": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "card": {
+                              "type": "string",
+                              "maxLength": 80
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
                     },
                     {
                       "type": "null"
@@ -13776,6 +14923,88 @@
                     {
                       "type": "string",
                       "pattern": "^[A-Za-z]{3}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "details": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "personInCharge": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "startDate": {
+                          "type": "string",
+                          "maxLength": 20
+                        },
+                        "endDate": {
+                          "type": "string",
+                          "maxLength": 20
+                        },
+                        "customer": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "owners": {
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              "percent": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "percent"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "paper": {
+                          "type": "object",
+                          "properties": {
+                            "supplierNumber": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "customerNumber": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "meterNumber": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "deliveryAddress": {
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "bankAccount": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "card": {
+                              "type": "string",
+                              "maxLength": 80
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
                     },
                     {
                       "type": "null"
@@ -14512,6 +15741,1507 @@
       "parametersJsonSchema": {
         "type": "object",
         "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_workspace_setupplan",
+      "description": "Propose workspace.setupplan for review; never apply it to the live books. Set up books or change labels from a setup plan: check it, try lines, then after your yes save it once; never rename or remove what entries use.\nExample input: {\"plan\":{\"business\":{\"currency\":\"USD\"},\"labels\":[],\"accounts\":[{\"code\":\"1100\",\"name\":\"Customers\",\"type\":\"asset\",\"kind\":\"receivable\"},{\"code\":\"2000\",\"name\":\"Suppliers\",\"type\":\"liability\",\"kind\":\"payable\"}],\"oldAccounts\":[],\"rules\":[],\"owners\":[],\"whatGoesWhere\":[],\"questions\":[]}}\nINVALID_INPUT: The plan does not fit the setup plan shape. Send a complete plan in the setup plan shape.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask an owner or accountant to accept.\nSETUP_PLAN_PROBLEMS: A missing account, label or value, or a label with no question. Fix the named problems and resend.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "legalName": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "currency": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "country": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "timezone": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "businessType": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "businessTypes": {
+                    "anyOf": [
+                      {
+                        "maxItems": 30,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "accountingBasis": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "cash",
+                          "accrual"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "paymentTermDays": {
+                    "anyOf": [
+                      {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fiscalYearStartMonth": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "invoiceSettings": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "paymentTermDays": {
+                            "anyOf": [
+                              {
+                                "maxItems": 100,
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 365
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "invoicePrefix": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 20
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "defaultNotes": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "address": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "line1": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "line2": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "city": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "region": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "postalCode": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 40
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "country": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 100
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "summary": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 600
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              "labels": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "informational",
+                        "attributed",
+                        "self-balancing"
+                      ]
+                    },
+                    "onlyWhereUsed": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "requiredOn": {
+                      "anyOf": [
+                        {
+                          "maxItems": 200,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60,
+                            "pattern": "^[^/]+$"
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "why": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 400
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "values": {
+                      "maxItems": 400,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60,
+                            "pattern": "^[^/]+$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "parent": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60,
+                                "pattern": "^[^/]+$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "aliases": {
+                            "anyOf": [
+                              {
+                                "maxItems": 20,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "currency": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "legalName": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "address": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "line1": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 200
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "line2": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 200
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "city": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "region": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "postalCode": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 40
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "country": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "taxIds": {
+                            "anyOf": [
+                              {
+                                "maxItems": 10,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "country": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z]{2}$"
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "vat",
+                                        "company",
+                                        "tax",
+                                        "other"
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64
+                                    }
+                                  },
+                                  "required": [
+                                    "country",
+                                    "kind",
+                                    "value"
+                                  ]
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "personInCharge": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "startDate": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "endDate": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "belongsTo": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 60,
+                                    "pattern": "^[^/]+$"
+                                  },
+                                  "value": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 60,
+                                    "pattern": "^[^/]+$"
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "value"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "customer": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "owners": {
+                            "anyOf": [
+                              {
+                                "maxItems": 50,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "percent": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "percent"
+                                  ]
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "paper": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "supplierNumber": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "customerNumber": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "meterNumber": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "deliveryAddress": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 300
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "bankAccount": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "card": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 80
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "role",
+                    "values"
+                  ]
+                }
+              },
+              "accounts": {
+                "maxItems": 300,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "asset",
+                        "liability",
+                        "equity",
+                        "revenue",
+                        "expense"
+                      ]
+                    },
+                    "kind": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "bank",
+                            "cash",
+                            "receivable",
+                            "inventory",
+                            "fixed",
+                            "card",
+                            "payable",
+                            "tax",
+                            "loan",
+                            "direct-cost",
+                            "between-companies"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "currency": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "name",
+                    "type"
+                  ]
+                }
+              },
+              "oldAccounts": {
+                "maxItems": 1000,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "account": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "labels": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "maxLength": 60
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "account"
+                  ]
+                }
+              },
+              "oldBalances": {
+                "anyOf": [
+                  {
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        "amountCents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "amountCents"
+                      ]
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rules": {
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "contains": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "account": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "labels": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "maxLength": 60
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "contains",
+                    "account"
+                  ]
+                }
+              },
+              "owners": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "company": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "owner": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "percent": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    }
+                  },
+                  "required": [
+                    "company",
+                    "owner",
+                    "percent"
+                  ]
+                }
+              },
+              "whatGoesWhere": {
+                "maxItems": 40,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "when": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "account": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "labels": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "maxLength": 60
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "note": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 400
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "when",
+                    "account"
+                  ]
+                }
+              },
+              "openingBalances": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "date": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "lines": {
+                        "maxItems": 300,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "account": {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "amountCents": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "account",
+                            "amountCents"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "date",
+                      "lines"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sharedCosts": {
+                "anyOf": [
+                  {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "match": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "how": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "equal",
+                                "fixed",
+                                "not_answered"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "shares": {
+                          "anyOf": [
+                            {
+                              "maxItems": 50,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "percent": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 100
+                                  },
+                                  "account": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 40
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "labels": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        },
+                                        "additionalProperties": {
+                                          "type": "string",
+                                          "maxLength": 60
+                                        }
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "percent"
+                                ]
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "match"
+                      ]
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "repeatingCosts": {
+                "anyOf": [
+                  {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "account": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "amountCents": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "frequency": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "weekly",
+                                "monthly",
+                                "quarterly",
+                                "yearly"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "labels": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "maxLength": 60
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 60
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "account"
+                      ]
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "modules": {
+                "anyOf": [
+                  {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "taxSettings": {
+                "anyOf": [
+                  {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "country": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{2}$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "vat",
+                            "sales_tax",
+                            "employer",
+                            "income_tax",
+                            "withholding",
+                            "company",
+                            "tax",
+                            "other"
+                          ]
+                        },
+                        "number": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "ratePercent": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "foundIn": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "country",
+                        "kind"
+                      ]
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "labelRepairs": {
+                "anyOf": [
+                  {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60,
+                          "pattern": "^[^/]+$"
+                        },
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "move",
+                            "close"
+                          ]
+                        },
+                        "from": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60,
+                          "pattern": "^[^/]+$"
+                        },
+                        "into": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^[^/]+$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "parent": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^[^/]+$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 400
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "action",
+                        "from"
+                      ]
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "questions": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ask": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 400
+                    },
+                    "assumed": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 400
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ask"
+                  ]
+                }
+              },
+              "stillToSetUp": {
+                "anyOf": [
+                  {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "files": {
+                "anyOf": [
+                  {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "fileNumber": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "what": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 300
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "fileNumber"
+                      ]
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "business",
+              "labels",
+              "accounts",
+              "oldAccounts",
+              "rules",
+              "owners",
+              "whatGoesWhere",
+              "questions"
+            ]
+          },
+          "sampleLines": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "oldAccounts": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "asset",
+                    "liability",
+                    "equity",
+                    "revenue",
+                    "expense"
+                  ]
+                },
+                "amountCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "apply": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "plan"
+        ],
         "additionalProperties": false
       }
     },

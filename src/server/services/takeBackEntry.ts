@@ -5,7 +5,7 @@ import { TransactionTemplates } from '../../kernel/templates/TransactionTemplate
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
-import { freeBankLinesOf } from './freedBankLines';
+import { freeBankLinesOf } from '../../areas/banking/server/freedBankLines';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 
 /** The kinds of entry taken back here; the opposite entry is of the same kind, so the cash flow puts both in one section. */
@@ -24,7 +24,7 @@ export async function takeBackEntry(db: Firestore, t: DbTransaction, input: { wo
   const ref = db.collection('transactions').doc(entry.id), now = new Date().toISOString();
   if (entry.status === 'void' || entry.reversalEventId) return () => ({ voided: entry.status === 'void' });
   if (entry.isReconciled !== true && entry.reconciled !== true) {
-    const free = await freeBankLinesOf(db, t, workspaceId, [entry]);
+    const free = await freeBankLinesOf(db, t, workspaceId, [entry], { workspace, uid });
     return () => {
       free();
       ledgerMark(t, ref, { status: 'void', voidedReason: reason, voidedAt: now, updatedAt: now });

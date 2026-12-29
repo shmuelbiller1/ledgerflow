@@ -4,9 +4,9 @@
  * (A-30) — the words maps below say which — and the rule then also requires `productCategory`.
  * A reduced row nothing maps is listed under `unmapped` with its words, never guessed into a rule.
  */
-import { EU_VAT_RATES } from '../../tax/euVat';
+import { EU_VAT_RATES } from '../../../areas/tax/domain/tax/euVat';
 import { rateRule, where, slug, type TaxRulePack, type UnmappedRow } from './shared';
-import type { TaxCategoryId } from '../../tax/taxCategories';
+import type { TaxCategoryId } from '../../../areas/tax/domain/tax/taxCategories';
 import { taxWords } from '../../../locales/areas/tax-words';
 
 /** The words a reduced row uses for a category. An exact word match; nothing inferred. */

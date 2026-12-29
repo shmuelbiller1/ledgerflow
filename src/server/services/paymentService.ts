@@ -5,7 +5,7 @@ import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { createHash } from 'node:crypto';
 import { ledgerWrite } from './ledgerDoor';
 import { deriveScopedOperationKey } from '../utils/idempotency';
-import { isWithholdingAccount } from '../../lib/tax/withholding';
+import { isWithholdingAccount } from '../../areas/tax/domain/tax/withholding';
 import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { writeServerAuditLog } from './auditLogService';
 import { resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
@@ -25,6 +25,7 @@ import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAl
 import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError, PaymentRefusedError } from './paymentOffsetLines';
 import { documentOpen, settlingRate, takeFrom } from './openAmounts';
 import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
+import { recordsClearedBaseCents } from '../../lib/documentMath';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
@@ -343,6 +344,7 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
         updates: {
           amountPaidCents: newPaid,
           settledByRecordsCents: (docData.settledByRecordsCents || 0) + alloc.amountCents,
+          settledByRecordsBaseCents: recordsClearedBaseCents(docData, baseCurrency) + baseOf(parts),
           status: newStatus,
           updatedAt: new Date().toISOString()
         }

@@ -1,5 +1,5 @@
 import { familyOf, type LabelFamily } from '../domain/labelFamily';
-import type { TaxProfiles } from '../../../lib/tax/profile';
+import type { TaxProfiles } from '../../tax/domain/tax/profile';
 import type { DimensionNode } from '../../../types';
 import type { DocumentData, Firestore, Transaction } from '../../../server/db/firestore';
 

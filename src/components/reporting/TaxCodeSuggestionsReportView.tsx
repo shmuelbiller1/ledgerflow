@@ -5,7 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../../lib/tax/taxSuggestions';
+import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../../areas/tax/domain/tax/taxSuggestions';
 import { historyFromDocuments } from './taxCodeSuggestionHistory';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
@@ -116,7 +116,7 @@ export default function TaxCodeSuggestionsReportView() {
         <input inputMode="numeric" className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={halfLife} onChange={e => setHalfLife(e.target.value)} placeholder="180" />
       </label>
       <div className="flex items-end">
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!history.length || partial && loading} onClick={() => history.length && downloadCsv(`tax-history-${workspace?.id || 'books'}`, [...TAX_CODE_CSV_HEADERS, 'Capability'], csvRows(history).map(row => [...row, taxCapabilityCsvValue('tax-code-suggestions')]))}>{reportText('r.export-history-csv', 'Export history CSV')}</button>
+        <button type="button" className="btn-tonal" disabled={!history.length || partial && loading} aria-busy={(partial && loading) || undefined} onClick={() => history.length && downloadCsv(`tax-history-${workspace?.id || 'books'}`, [...TAX_CODE_CSV_HEADERS, 'Capability'], csvRows(history).map(row => [...row, taxCapabilityCsvValue('tax-code-suggestions')]))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-history-csv', 'Export history CSV')}</button>
       </div>
     </div>
 

@@ -126,7 +126,7 @@ async function buildApp(): Promise<{ app: ExpressApp; port: number }> {
   // --- Plaid Integration ---
   app.use("/api/v1/plaid", authenticate, plaidRouter);
 
-  registerGroupDashboardRoutes(app); app.use("/api/reports", authenticate, reportRouter);
+  (await import("./src/areas/platform/routes")).registerQuickBooksRoutes(app); registerGroupDashboardRoutes(app); app.use("/api/reports", authenticate, reportRouter);
   app.use("/api/v1/balances", apiAuthenticate, balanceRouter); // L-123 step 3; /api/v1/reports is mounted once, with apiAuthenticate (signed-in users and API keys), below
 
   registerLabelingRoutes(app, routeContext);

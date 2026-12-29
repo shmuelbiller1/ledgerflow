@@ -43,6 +43,8 @@ interface VoiceInputButtonProps {
   language: UiLanguage;
   /** What is spoken, for a screen that asks for something else than a question. */
   label?: string;
+  /** A small icon-only button for the question box in the side panel. */
+  iconOnly?: boolean;
 }
 
 /**
@@ -51,7 +53,7 @@ interface VoiceInputButtonProps {
  * does not (or behind a flag) the button is hidden entirely, so the question box is never broken by it.
  * Nothing is sent: the words land in the textarea, and the existing Send button sends them.
  */
-export default function VoiceInputButton({ value, onChange, disabled = false, language, label }: VoiceInputButtonProps) {
+export default function VoiceInputButton({ value, onChange, disabled = false, language, label, iconOnly = false }: VoiceInputButtonProps) {
   const t = useAssistantText();
   const Ctor = getSpeechRecognitionCtor();
   const [listening, setListening] = useState(false);
@@ -139,10 +141,12 @@ export default function VoiceInputButton({ value, onChange, disabled = false, la
       aria-pressed={listening}
       aria-label={listening ? t('Stop voice input') : label ?? t('Speak a question')}
       title={listening ? t('Stop voice input') : label ?? t('Speak a question')}
-      className="option-state inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-medium hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:opacity-50"
+      className={iconOnly
+        ? 'option-state btn-quiet btn-icon'
+        : 'option-state inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-medium hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:opacity-50'}
     >
-      {listening ? <Square aria-hidden="true" size={16} /> : <Mic aria-hidden="true" size={16} />}
-      <span>{listening ? t('Listening…') : t('Speak')}</span>
+      {listening ? <Square aria-hidden="true" size={iconOnly ? 18 : 16} /> : <Mic aria-hidden="true" size={iconOnly ? 18 : 16} />}
+      {!iconOnly && <span>{listening ? t('Listening…') : t('Speak')}</span>}
     </button>
   );
 }

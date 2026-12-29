@@ -5,7 +5,7 @@ import {
   BOI_BRANCH_LIST_URL, ISRAELI_BANK_CODES_CSV_HEADERS, describeIsraeliBankAccount,
   israeliBankCodesCsvRows, israeliBankCodesSourceText, normaliseBranchCode, parseIsraeliIban,
   searchIsraeliBanks, type IsraeliBankKind,
-} from '../../lib/israeliBankCodes';
+} from '../../areas/banking/domain/israeliBankCodes';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -23,7 +23,7 @@ const KINDS: Array<'all' | IsraeliBankKind> = ['all', 'bank', 'foreign bank', 'b
 
 /**
  * A-138: the Israeli bank and branch code table. The codes are the Bank of Israel's
- * identification codes (see src/lib/israeliBankCodes.ts for the lists they were read from);
+ * identification codes (see src/areas/banking/domain/israeliBankCodes.ts for the lists they were read from);
  * the checker names the bank behind an IBAN or a bank/branch/account triple typed off a cheque
  * and says in words what does not read. Reference only — nothing is saved, paid or changed.
  */
@@ -102,7 +102,7 @@ export default function IsraeliBankCodesReportView() {
           {KINDS.map(k => <option key={k} value={k}>{k === 'all' ? reportText('r.all-kinds', 'All kinds') : t(KIND_ROWS[k])}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
+      <button type="button" className="btn-tonal" disabled={!rows.length}
         onClick={() => downloadCsv('israeli-bank-codes', [...ISRAELI_BANK_CODES_CSV_HEADERS], israeliBankCodesCsvRows(rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

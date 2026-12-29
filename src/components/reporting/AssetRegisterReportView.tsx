@@ -4,7 +4,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
-import { useServerAssetRegister } from '../../hooks/useServerAssetRegister';
+import { useServerAssetRegister } from '../../areas/assets/ui/useServerAssetRegister';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';

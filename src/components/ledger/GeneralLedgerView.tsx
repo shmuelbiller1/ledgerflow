@@ -9,6 +9,7 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { computeGeneralLedger } from '../../server/reports/computeReports';
 import { useServerGeneralLedger } from '../../hooks/useServerGeneralLedger';
 import { RangeReportSourceNote } from '../reporting/RangeReportSourceNote';
+import ReportEmptyState from '../reporting/ReportEmptyState';
 import { Search, BookOpen, Printer } from 'lucide-react';
 import { Labelled } from '../ui/Labelled';
 import { usePagedRows } from '../../hooks/usePagedRows';
@@ -66,7 +67,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
             {acc.accountName}
           </span>
           <span className="text-xs text-[var(--muted)] ml-2 capitalize">
-            ({stateWord(acc.type)} • {acc.category})
+            ({stateWord(acc.type)}{acc.category ? ` • ${acc.category}` : ''})
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs font-mono">
@@ -168,6 +169,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
 
 export default function GeneralLedgerView({ startDate: pageStartDate, endDate: pageEndDate, embedded = false }: { startDate?: string; endDate?: string; embedded?: boolean } = {}) {
   const reportText = useReportText();
+  const words = useArea(ledgerWords);
   const accounts = useLedgerStore(s => s.accounts);
   const reportDates = useReportDates();
 
@@ -318,6 +320,14 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
       )}
       {/* Account Ledgers List */}
       <div className="min-w-0 space-y-6">
+        {!labelRefusal && filteredAccounts.length === 0 && (
+          <ReportEmptyState
+            title={searchTerm.trim() ? words('chartOfAccountsView.noAccountsMatchSearch') : reportText('r.no-accounts-found', 'No accounts found')}
+            description={searchTerm.trim() ? words('chartOfAccountsView.tryAnotherAccountNameCode') : reportText('r.set-up-the-chart-of-accounts-then-add-an-entry-o', 'Set up the chart of accounts, then add an entry or choose another date.')}
+            actionLabel={searchTerm.trim() ? words('chartOfAccountsView.clearSearch') : undefined}
+            onAction={searchTerm.trim() ? () => setSearchTerm('') : undefined}
+          />
+        )}
         {!labelRefusal && filteredAccounts.map(acc => <AccountLedgerCard key={acc.accountId} acc={acc} resetKey={paginationKey} dateText={reportDates.dateText} />)}
       </div>
       </div>

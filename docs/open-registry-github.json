@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T00:58:47.244Z",
+  "generatedAt": "2026-12-29T04:54:06.603Z",
   "issues": [
     {
       "number": 150,
@@ -14,9 +14,8 @@
         },
         {
           "id": "AF-002",
-          "checked": false,
-          "partial": true,
-          "text": "AF-002: by-label rounding on invoice/bill tax/discount/receivable allocation; payment/credit/FX extensions. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: payment/credit/FX extensions named in the box not shown by any test"
+          "checked": true,
+          "text": "AF-002: by-label rounding on invoice/bill tax/discount/receivable allocation; payment/credit/FX extensions. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: payment/credit/FX extensions named in the box not shown by any test — the payment, credit and exchange extensions are shown by tests in #1985 (384775e46); there is no fee path in payments to test"
         },
         {
           "id": "AF-003",
@@ -177,9 +176,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Preserve the full jurisdiction breakdown/source on approved invoice/ledger lines; fix the current custom-rate path that collapses provider components into a generic \"Tax\" component and avoid matching a tax code to the wrong locality by percentage alone. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: taxChoiceFor still picks a saved tax code by effective percentage alone (resolveLineTax.ts:173), so a code for another locality with the same rate is chosen; source and jurisdiction ID"
+          "checked": true,
+          "text": "Preserve the full jurisdiction breakdown/source on approved invoice/ledger lines; fix the current custom-rate path that collapses provider components into a generic \"Tax\" component and avoid matching a tax code to the wrong locality by percentage alone. — fixed in #1994 (de1a058a7): lines keep level, code, ids and source, and a tax code is chosen only when its places match, not by percentage alone"
         },
         {
           "id": null,
@@ -971,9 +969,8 @@
         },
         {
           "id": "ANY-5",
-          "checked": false,
-          "partial": true,
-          "text": "ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637): branches and stock have test questions. Left: a group of companies."
+          "checked": true,
+          "text": "ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637): branches and stock have test questions. Left: a group of companies. — group-of-companies questions added in #1975 (b97c841b3)"
         },
         {
           "id": "ANY-6",
@@ -1928,8 +1925,8 @@
     {
       "number": 1333,
       "title": "Frontend unification, readable controls & feature discoverability — master customer-experience checklist",
-      "state": "closed",
-      "owner": "AI #3",
+      "state": "open",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "P0.1",
@@ -1981,9 +1978,8 @@
         },
         {
           "id": "P1.2",
-          "checked": false,
-          "partial": true,
-          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants; menus and lists: rule and repairs in #1830 (0c69b443a), 8 column-filter windows and 1 info window left",
+          "checked": true,
+          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants; menus and lists: rule and repairs in #1830 (0c69b443a). The last 8 column-filter windows and the info window are done in #2015 (20d5ad6c6); the rule ",
           "grade": "P1"
         },
         {
@@ -2002,7 +1998,7 @@
           "id": "P1.5",
           "checked": false,
           "partial": true,
-          "text": "P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no standardized focus/touch-target/loading feedback work under #1333",
+          "text": "P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — focus, keyboard, touch and loading are standard and guarded since #2015 (20d5ad6c6, `p15-accessibility-guard`). Lef",
           "grade": "P1"
         },
         {
@@ -2027,7 +2023,7 @@
           "id": "P1.9",
           "checked": false,
           "partial": true,
-          "text": "P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: buttons and custom clickables in each area (fields, selected stat",
+          "text": "P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). The rest of the 44 px buttons is moved in #2008 (85dd32a16) and #2015 (",
           "grade": "P1"
         },
         {
@@ -2044,16 +2040,14 @@
         },
         {
           "id": "P2.1",
-          "checked": false,
-          "partial": true,
-          "text": "P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no inventory of actions, roles, business types or disabled-module status as a catalog",
+          "checked": true,
+          "text": "P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no inventory of actions, roles, business types or disabled-module status as a catalog — done in ",
           "grade": "P2"
         },
         {
           "id": "P2.2",
-          "checked": false,
-          "partial": true,
-          "text": "P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no stable IDs per feature, descriptions, Hebrew names for every entry, or availability reasons",
+          "checked": true,
+          "text": "P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no stable IDs per feature, descriptions, Hebrew names for every entry, or availability reasons — done in #2008 (85dd32a16); tests in p2-feature-cat",
           "grade": "P2"
         },
         {
@@ -2155,7 +2149,8 @@
         {
           "id": "P4.2",
           "checked": false,
-          "text": "P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions.",
+          "partial": true,
+          "text": "P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions. — partly done: pickers, tabs, inline edits, failed saves and phone rows are tested by real clicks in #1734, #1739, #1898, #1902, #1904, #1907, #1912, #1934, #1866 (16649898b) and #1916 (db2bada6e: cont",
           "grade": "P3"
         },
         {
@@ -2173,8 +2168,8 @@
         },
         {
           "id": "P4.5",
-          "checked": false,
-          "text": "P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up.",
+          "checked": true,
+          "text": "P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up. — partly done: Payroll and Inventory are in the screen walk since #1942 (05033cede). Drafts run fewer checks since #1938 (4aca4f772). One currency for every pull request since #1956. `npm run ready` works again since #2015 (20d5ad6c6)",
           "grade": "P3"
         },
         {
@@ -2256,9 +2251,8 @@
         },
         {
           "id": "A4",
-          "checked": false,
-          "partial": true,
-          "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit. — [~] 22 Dec check: a grant can cover selected books or all owned books, including later ones (`platformGrantService.ts`). Left: check the confirmation step and the re-check at commit. — author's part done in #1626 (6711dac57)"
+          "checked": true,
+          "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit. — [~] 22 Dec check: a grant can cover selected books or all owned books, including later ones (`platformGrantService.ts`). Left: check the confirmation step and the re-check at commit. — author's part done in #1626 (6711dac57) —"
         },
         {
           "id": "A5",
@@ -2274,7 +2268,8 @@
         {
           "id": "A7",
           "checked": false,
-          "text": "A7 Define Stripe as authority for actual payment/subscription lifecycle, not manual grants. An entitlement override cannot falsely claim charges stopped. Separate paid-plan status and complimentary access, define restore-on-revoke and renewal/cancel interactions, explicit confirmed billing actions only."
+          "partial": true,
+          "text": "A7 Define Stripe as authority for actual payment/subscription lifecycle, not manual grants. An entitlement override cannot falsely claim charges stopped. Separate paid-plan status and complimentary access, define restore-on-revoke and renewal/cancel interactions, explicit confirmed billing actions only. — Owner, 27 Dec: yes, Stripe is the authority. Free access never says that charges stopped. Left: check renewal and cancelling beside free access."
         },
         {
           "id": "B1",
@@ -2639,12 +2634,14 @@
         {
           "id": "CR-D1",
           "checked": false,
+          "partial": true,
           "text": "CR-D1 (P1) · Online invoice payments lose money on every card charge. `publicInvoiceRoutes.ts:215-216` makes a Stripe *destination charge* (`transfer_data.destination` + `application_fee_amount`). Under standard US card pricing and the platform bearing Stripe processing fees, the fee is about 2.9% + $0.30, so $3.20 on $100; the fee kept is only the plan's 10–50 bp (`paymentVolumeFee.ts:84-85`), giving a $2.70–$3.10 shortfall per $100. Verify the actual Connect fee-payer configuration, rates, ref"
         },
         {
           "id": "CR-D2",
           "checked": false,
-          "text": "CR-D2 · A second active Supabase project (\"ledger flow\", ca-central-1). It may be billed. Is it needed?"
+          "partial": true,
+          "text": "CR-D2 · A second active Supabase project (\"ledger flow\", ca-central-1). It may be billed. Is it needed? — Owner, 27 Dec: delete it. Only the owner can do that, in Supabase."
         },
         {
           "id": "CR-D3",
@@ -3696,8 +3693,8 @@
         },
         {
           "id": "SF-31",
-          "checked": false,
-          "text": "SF-31 [P3] \"Save templates\" and \"Save automatic emails\" look like plain text: `btn-tonal border-0` takes away the only thing that shows a button. Where: `src/components/platform/settings/EmailSettings.tsx`. From: #1878."
+          "checked": true,
+          "text": "SF-31 [P3] \"Save templates\" and \"Save automatic emails\" look like plain text: `btn-tonal border-0` takes away the only thing that shows a button. Where: `src/components/platform/settings/EmailSettings.tsx`. From: #1878. — fixed in #1978 (15332e27e)"
         },
         {
           "id": "SF-35",
@@ -3706,13 +3703,13 @@
         },
         {
           "id": "SF-36",
-          "checked": false,
-          "text": "SF-36 [P2] In the edit window of an entry, the \"Post reversal\" button keeps its brass background while it cannot be used, with muted text on it, so it cannot be read. Add `disabled:bg-[var(--surface)]` as its neighbours have. Where: `src/components/transactions/TransactionEditModalView.tsx` (about line 754). From: #1766."
+          "checked": true,
+          "text": "SF-36 [P2] In the edit window of an entry, the \"Post reversal\" button keeps its brass background while it cannot be used, with muted text on it, so it cannot be read. Add `disabled:bg-[var(--surface)]` as its neighbours have. Where: `src/components/transactions/TransactionEditModalView.tsx` (about line 754). From: #1766. — fixed in #1944 (e71ad1e68)"
         },
         {
           "id": "SF-21",
-          "checked": false,
-          "text": "SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say how each part was rounded. Where: `openBaseCents` in `src/server/reports/partyReports.ts`. From: #1778."
+          "checked": true,
+          "text": "SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say how each part was rounded. Where: `openBaseCents` in `src/server/reports/partyReports.ts`. From: #1778. — fixed in #1961 (b3f89e6eb); its database update 20261227020000 still has to be run"
         },
         {
           "id": "SF-22",
@@ -3761,8 +3758,158 @@
         },
         {
           "id": "SF-37",
+          "checked": true,
+          "text": "SF-37 [P3] In the Payroll Run payroll dialog, the \"Who is paid\" select cuts off \"Everyone (each one period of their own schedule)\" at 1280, so the choice cannot be read in full. Where: `src/components/hr/PayrollModals.tsx`. From: #1942. — fixed in #1945 (edafb5ee3)"
+        },
+        {
+          "id": "SF-38",
+          "checked": true,
+          "text": "SF-38 [P3] Account Statement says \"Please select a customer to view statement.\" when the workspace has no customers yet (and the same for a vendor when there are no vendors), with an empty select and nothing to choose. Say there are no customers or vendors yet and where to add one. Where: `src/components/reporting/StatementView.tsx`. From: #1951. — fixed in #2000 (e7cbbb845)."
+        },
+        {
+          "id": "SF-39",
+          "checked": true,
+          "text": "SF-39 [P3] On Account Statement the \"Download PDF\" button is announced only as \"Download PDF\" and does not say which contact's statement it downloads. Include the report and contact in its name. Where: `src/components/reporting/StatementView.tsx`. From: #1951. — fixed in #2000 (e7cbbb845)."
+        },
+        {
+          "id": "SF-40",
+          "checked": true,
+          "text": "SF-40 [P3] Undoing a bank line match recognises \"this payment is in a bank deposit\" by its English words, so in Hebrew or Spanish it would show the refusal instead of only unlinking. No way to reach it was found (a payment made from a line goes straight to its bank account). Use a code from the server or the payment's `depositTransactionId`. Where: `src/hooks/transactionActions/reconcileActions.ts`. From: #1918. — fixed in #2000 (e7cbbb845)."
+        },
+        {
+          "id": "SF-41",
+          "checked": true,
+          "text": "SF-41 [P2] Duplicating a journal entry can put a line on the wrong one of two projects that share a name (the copy shows the name, and saving picks the first). Fix is on branch `claude/tender-planck-uy7h93-next`. Where: `src/areas/accounting/domain/journalList.ts`. From: #1955. — fixed in #1970 (0ad4e86fc)"
+        },
+        {
+          "id": "SF-42",
+          "checked": true,
+          "text": "SF-42 [P2] When it is not known whether an approved invoice email went out, it cannot be approved again until the next day, also when the owner has seen at the provider that it did not go. Reconciling works for payment letters only. Where: `documentEmailService.ts` (`reconcileDunning`), `invoiceEmail.ts`. From: #1953. — fixed in #2008 (85dd32a16)"
+        },
+        {
+          "id": "SF-43",
+          "checked": true,
+          "text": "SF-43 [P3] Giving free access with \"workspaces opened later: no\" and sending it again after a lost answer is refused (409) when the person opened a workspace in between, because the list of workspaces is made again. Nothing is given twice. Where: src/server/routes/adminDirectoryRoutes.ts. From: #1964. — fixed in #2008 (85dd32a16)"
+        },
+        {
+          "id": "SF-44",
+          "checked": true,
+          "text": "SF-44 [P3] With many accounts that have a sign-in but no profile, a page of the admin people list can be empty while more remain. Seen on a test database with about 190 such accounts: `acc6-admin-directory.test.ts` says \"a page is never empty while more remain\". Where: the admin directory reader behind `adminDirectoryRoutes.ts`. From: #1964 (not caused by it). — fixed in #2008 (85dd32a16)"
+        },
+        {
+          "id": "SF-45",
+          "checked": true,
+          "text": "SF-45 [P2] A view-only member can still get a supplier's full tax number from the dashboard refresh when it is kept under another name than `taxId` or `taxNumber` (`ein`, `vatNumber`, `gstin`, `companyNumber`…). Send only the fields the widgets read, or use the same rule as `private.lf_is_tax_number_field`, with a test. Where: `src/server/routes/balanceRoutes.ts` (`/dashboard-snapshot`). From: #1964. — fixed in #1973 (e0009067b)"
+        },
+        {
+          "id": "SF-46",
           "checked": false,
-          "text": "SF-37 [P3] In the Payroll Run payroll dialog, the \"Who is paid\" select cuts off \"Everyone (each one period of their own schedule)\" at 1280, so the choice cannot be read in full. Where: `src/components/hr/PayrollModals.tsx`. From: #1942."
+          "text": "SF-46 [P3] When a payslip PDF cannot be made, the answer carries the program's raw error text in `details` (`src/areas/payroll/routes/payRunRoutes.ts`, `GET /:payRunId/payslips/:employeeId`). Only an owner or accountant of that workspace can reach it. Log the cause on the server and send only the plain message. Found while reading code scanning alert 249."
+        },
+        {
+          "id": "SF-47",
+          "checked": true,
+          "text": "SF-47 [P2] (fixed in #2028) The check of stored files (`src/server/services/storedFileCheck.ts`) keeps disk images (`.iso`, `.img`, `.vhd`, `.vhdx`), `.7z`/`.rar` and any `.zip`, also when the zip is called `.xlsx` or `.pdf` with the type `application/octet-stream`. A common trick hides a program inside a disk image inside a zip. The supplier link, Gmail and the email inbox (#1965) take only a short list of types, so the plain zip is refused there, but \"safe\" (written here earlier) was too stron"
+        },
+        {
+          "id": "SF-48",
+          "checked": false,
+          "text": "SF-48 [P3] 104 places in 50 files give a waiting button the hint \"Loading…\" (`title={… commonWords.t('loading')}`), also Close and Cancel, which load nothing. Take the hint off buttons that only wait, and let the working button say its own word (\"Saving…\"). From: #2015."
+        },
+        {
+          "id": "SF-49",
+          "checked": false,
+          "text": "SF-49 [P2] Owner's idea (28 Dec): instead of only refusing a PDF that runs a script or starts a program, keep a cleaned copy that looks the same, with a warning. After #2014, in its own pull request. Wanted: (1) the server takes out what runs (scripts, start actions, program starts, sending of forms, files inside except the XML of an e-invoice) and never runs anything while doing so; (2) the cleaned copy goes through the same check of stored files again, and is refused when it does not pass, so "
+        },
+        {
+          "id": "SF-50",
+          "checked": false,
+          "text": "SF-50 [P3] A PDF with very many open `<<` (400,000) is refused with \"Maximum call stack size exceeded\" (`parsePdfDictionary` calls itself). Safe, but limit the depth and say our own sentence. From: #2014."
+        },
+        {
+          "id": "SF-51",
+          "checked": false,
+          "text": "SF-51 [P3] A PDF with a page that is not packed and shows the word `endstream` followed by a name such as `/JavaScript` is refused, although it is only text. Rare and on the safe side. The file check could use the stream's `/Length` when it is right. `src/areas/platform/server/storedFilePdf.ts`, from #2028."
+        },
+        {
+          "id": "SF-52",
+          "checked": false,
+          "text": "SF-52 [P3] A real PDF sent inside a `data:image/png` address, with the name and type of a PDF, is kept, and then cannot be shown in the Vault. Check both types against the bytes, or write the right type into the address. `assertStorableFile` in `src/server/services/storedFileCheck.ts`, from #2028."
+        },
+        {
+          "id": "SF-53",
+          "checked": true,
+          "text": "SF-53 [P3] The CRM forecast on screen and its CSV are worked out from the deals the browser holds, at most 5,000. Use the server's /crm/forecast, which reads all, or say that it is not all. src/areas/crm/ui/CrmForecastView.tsx, from #2031. Fixed in #2031."
+        },
+        {
+          "id": "SF-54",
+          "checked": true,
+          "text": "SF-54 [P2] The fields of a CRM deal (title, amount, close date, stage, owner) open in a separate form. Edit them in place with `InlineEdit`, as AGENTS.md \"Edit in place\" says; a person who may only look sees plain text. Found in #2031. For AI #3. (fixed in #2041)"
+        },
+        {
+          "id": "SF-55",
+          "checked": true,
+          "text": "SF-55 [P2] A second CRM deal of a lead that already became a customer looks for a customer by e-mail and phone again and may ask to choose one. Use `lead.convertedCustomerId` first, checked in the same workspace (`src/areas/crm/server/convertService.ts`, `planCustomer`). Found in #2031. For AI #3. (fixed in #2041)"
+        },
+        {
+          "id": "SF-56",
+          "checked": true,
+          "text": "SF-56 [P2] On the Tasks page and in Watching, \"Lead\" and \"Deal\" can be chosen but the list of records stays empty: `src/components/collaboration/recordChoices.ts` does not load them. Found in #2031. For AI #3. (fixed in #2041)"
+        },
+        {
+          "id": "SF-57",
+          "checked": false,
+          "text": "SF-57 [P3] Search finds nothing for words in alphabets other than Latin and Hebrew (Russian, Arabic, Japanese): `lf_search_fold` and `foldSearchText` keep only those letters. Found in #2026. For AI #3."
+        },
+        {
+          "id": "SF-58",
+          "checked": false,
+          "text": "SF-58 [P3] `leads` and `deals` keep the table grants that Supabase gives by default (insert, update, delete for signed-in people). No rule allows such a write, so it is refused, but take the grants away as for `invoices`, in the next migration, and test it in `rls.test.sql`. For AI #3."
+        },
+        {
+          "id": "SF-59",
+          "checked": true,
+          "text": "SF-59 [P2] A person who reports a problem with Flo gets a support case, and its text (shown to them in Support, `SupportView.tsx`) holds the technical line with our real AI cost and the name of the model (`costCents=…`, `model=…`: `summarizeDiagnostics` in `src/server/services/floQualityService.ts`, put into the case by `buildFeedbackReport`; the server's answer to \"Preview\" carries it too, unseen on the screen). Owner's rule of 27 Dec: customers see AI credits only. Leave both out of the case a"
+        },
+        {
+          "id": "SF-60",
+          "checked": true,
+          "text": "SF-60 [P3] In the same report every \"the\" became `[CUSTOMER_1]`, so the text cannot be read: `replaceKnown` in `src/lib/floQuality/cleaner.ts` replaces a book name also when it is a common word (it looks like a customer called \"The\"). Do not replace a name that is only a common word, or only when it is written exactly like the record. Found by the owner. For AI #3. (fixed in #2044)"
+        },
+        {
+          "id": "SF-61",
+          "checked": false,
+          "text": "SF-61 [P3] Guest sample page: the names \"Shop\", \"When\" and \"Compare with\" stay English in Hebrew and Spanish (`FIVE_SHOPS_PAGE` in `src/areas/reports/domain/personalPages/fiveShops.ts`, shown by the sample offer in `OwnPagesView.tsx`). Found in #2039."
+        },
+        {
+          "id": "SF-62",
+          "checked": false,
+          "text": "SF-62 [P3] PDF check, two rare cases: 100,000 dictionaries inside each other (outside `/EF`) end in \"Maximum call stack size exceeded\" and not in a plain refusal (`storedFilePdfText.ts` / `storedFilePdfEntries.ts`); and a page whose fonts are called both `/F` and `/EF` is taken for a hidden file (`isPdfFileEntry` in `storedFilePdfClean.ts`), so the font `EF` is removed. Found while checking #2030."
+        },
+        {
+          "id": "SF-63",
+          "checked": false,
+          "text": "SF-63 [P2] Guest mode, My pages: \"Try a sample offer\" always offers the page of the five shops. With the normal sample company, or the simple, complex or empty book, its accounts and labels do not exist, so \"Keep\" is refused (`guestOfferRecipe` in `src/components/reporting/OwnPagesView.tsx`). Offer a page that fits the open book, or show the button only with the five shops. Found in #2039."
+        },
+        {
+          "id": "SF-64",
+          "checked": false,
+          "text": "SF-64 [P3] Sample books \"complex\" and \"five shops\": the entries of invoices, bills and their payments carry no link to the document (`invoice-accrual` / `bill-accrual`), so the reports on cash basis leave them out (`guestSampleBooks.ts`, `fiveShops.ts`). Only made-up books. Found in #2039."
+        },
+        {
+          "id": "SF-65",
+          "checked": false,
+          "text": "SF-65 [P3] Connect your AI, counting: the browser remembers \"seen\" before the server has it, so a person whose first request fails is never counted as seen (`src/areas/connect-ai/ui/connectAi.ts:39`). Remember it after the answer. Only the count is wrong. Found in #2043."
+        },
+        {
+          "id": "SF-66",
+          "checked": false,
+          "text": "SF-66 [P3] Cleaned PDFs: a note that was removed from the PDF before, but whose bytes are still in the file (marked free in the cross-reference table), can be seen again in the cleaned copy, because the reader goes by the bytes and not by the table (`readPdfContext` in `storedFilePdfClean.ts`). Read the free entries of tables and cross-reference streams, the newest wins, and treat them as empty. Only for a PDF that is cleaned at all. Found in #2045."
+        },
+        {
+          "id": "SF-67",
+          "checked": false,
+          "text": "SF-67 [P3] `conversationStore.ts` reaches the scoped table helper through a made-up object (`tableSource.tableSource(…)`) so that the sandbox SQL guard sees it. It reads the right table. Pass the data layer (or its `tableSource`) in instead. Found in #2048."
         }
       ]
     },
@@ -3864,8 +4011,8 @@
         },
         {
           "id": "BUG-08",
-          "checked": false,
-          "text": "BUG-08 — `itemCards.fromHistory` uses non-antisymmetric `seq` comparator and drops sub-cent precision (`src/server/services/itemCards.ts`)",
+          "checked": true,
+          "text": "BUG-08 — `itemCards.fromHistory` uses non-antisymmetric `seq` comparator and drops sub-cent precision (`src/server/services/itemCards.ts`) — order fixed in #2015 (20d5ad6c6): `seq`, then `dbSeq`, then `id`. The sub-cent part is not a defect: a stock move keeps whole cents only.",
           "grade": "P0"
         },
         {
@@ -3900,8 +4047,8 @@
         },
         {
           "id": "BUG-14",
-          "checked": false,
-          "text": "BUG-14 — `requireOpenPeriod` middleware allows moving a document out of a closed period, misses `vendorCredit`/`issueDate` & nested non-string dates (`src/server/middleware/periodLock.ts`)",
+          "checked": true,
+          "text": "BUG-14 — `requireOpenPeriod` middleware allows moving a document out of a closed period, misses `vendorCredit`/`issueDate` & nested non-string dates (`src/server/middleware/periodLock.ts`) — fixed in #1709 (6cd0a4066)",
           "grade": "P0"
         },
         {
@@ -4008,8 +4155,8 @@
         },
         {
           "id": "BUG-32",
-          "checked": false,
-          "text": "BUG-32 — Sandbox review/apply validation, dedupe, and batch position bugs (`src/server/commands/sandboxReview.ts`)",
+          "checked": true,
+          "text": "BUG-32 — Sandbox review/apply validation, dedupe, and batch position bugs (`src/server/commands/sandboxReview.ts`) — fixed in #1709 (6cd0a4066)",
           "grade": "P1"
         },
         {
@@ -4026,8 +4173,8 @@
         },
         {
           "id": "BUG-35",
-          "checked": false,
-          "text": "BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`)",
+          "checked": true,
+          "text": "BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`) — Owner, 27 Dec: keys keep working. They are made to work without a person, and books that require two-step sign-in must not be worse off for it. Left (AI #1): a connected app may also prepare work in such books when the person who connected it signed in with two steps. — fixed in #1964 (77fc9524b): a connected app",
           "grade": "P1"
         },
         {
@@ -4074,6 +4221,13 @@
           "text": "The board is open. (This ticked line keeps the board itself out of the list of open work; do not add other boxes.)"
         }
       ]
+    },
+    {
+      "number": 2053,
+      "title": "Yen, KWD or time-zone tests failed on main",
+      "state": "closed",
+      "owner": "unassigned",
+      "checkboxes": []
     }
   ],
   "refs": {
@@ -4197,6 +4351,10 @@
       "type": "pr",
       "state": "merged"
     },
+    "1333": {
+      "type": "issue",
+      "state": "open"
+    },
     "1335": {
       "type": "issue",
       "state": "open"
@@ -4281,11 +4439,35 @@
       "type": "pr",
       "state": "merged"
     },
+    "1740": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1747": {
+      "type": "pr",
+      "state": "merged"
+    },
     "1780": {
       "type": "pr",
       "state": "merged"
     },
     "1810": {
+      "type": "pr",
+      "state": "open"
+    },
+    "2048": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "2052": {
+      "type": "pr",
+      "state": "open"
+    },
+    "2053": {
+      "type": "issue",
+      "state": "closed"
+    },
+    "2055": {
       "type": "pr",
       "state": "open"
     }

@@ -23,21 +23,20 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 process.env.SUPABASE_URL ||= 'https://sec13c-test.supabase.co';
-process.env.SUPABASE_JWT_SECRET ||= 'sec13c-test-jwt-secret-at-least-32-chars!!';
 process.env.SESSION_SECRET ||= 'sec13c-test-session-secret-32-characters!!';
 
 import { apiAuthenticate } from '../server/auth/apiAuthenticate';
 import { badDebtRouter } from '../server/routes/badDebtRoutes';
 import { accountMergeRouter } from '../server/routes/accountMergeRoutes';
-import { assetDisposalRouter } from '../server/routes/assetDisposalRoutes';
-import { assetTransferRouter } from '../server/routes/assetTransferRoutes';
-import { placeInServiceRouter } from '../server/routes/placeInServiceRoutes';
+import { assetDisposalRouter } from '../areas/assets/routes/assetDisposalRoutes';
+import { assetTransferRouter } from '../areas/assets/routes/assetTransferRoutes';
+import { placeInServiceRouter } from '../areas/assets/routes/placeInServiceRoutes';
 import { landedCostRouter } from '../server/routes/landedCostRoutes';
 import { registerStockClosingRoutes } from '../areas/stock/routes/stockClosingRoutes';
-import { payRunRouter } from '../server/routes/payRunRoutes';
-import { payrollImportRouter } from '../server/routes/payrollImportRoutes';
+import { payRunRouter } from '../areas/payroll/routes/payRunRoutes';
+import { payrollImportRouter } from '../areas/payroll/routes/payrollImportRoutes';
 import { registerTransactionBulkRoutes } from '../server/routes/transactions/bulkRoutes';
-import { registerReconcileRoutes } from '../server/routes/transactions/reconcileRoutes';
+import { registerReconcileRoutes } from '../areas/banking/routes/reconcileRoutes';
 import { registerReverseRoutes } from '../server/routes/transactions/reverseRoutes';
 import { requireLedgerWriter } from '../server/middleware/requireLedgerWriter';
 import { invoiceWriteOffCommand, invoiceWriteOffReverseCommand } from '../server/commands/documentAdjustments';
@@ -49,7 +48,7 @@ import {
   assetUndoDisposalCommand,
   assetUndoPlaceInServiceCommand,
   assetUndoTransferCommand,
-} from '../server/commands/assets';
+} from '../areas/assets/commands/assets';
 import {
   payRunApprovalCommand,
   payRunApproveCommand,
@@ -58,7 +57,7 @@ import {
   payRunUndoCommand,
   payrollImportCommand,
   payrollPostingCommand,
-} from '../server/commands/payroll';
+} from '../areas/payroll/commands/payroll';
 import {
   inventoryLandedCostCommand,
   inventoryLandedCostUndoCommand,
@@ -72,7 +71,7 @@ import {
   completeReconciliationCommand,
   reconcileCommand,
   updateBankLineCommand,
-} from '../server/commands/reconciliations';
+} from '../areas/banking/commands/reconciliations';
 import { transactionsBatchCommand, transactionsRecategorizeCommand } from '../server/commands/transactions';
 import { dimensionsMigrateCommand } from '../server/commands/transactionHousekeeping';
 import { journalReverseCommand } from '../server/commands/journalReverse';

@@ -1,5 +1,5 @@
 /** A-39: statutory turnover thresholds as dated entity-period rules over country and activity facts. */
-import { REGISTRATION_THRESHOLDS } from '../../tax/registrationThresholds';
+import { REGISTRATION_THRESHOLDS } from '../../../areas/tax/domain/tax/registrationThresholds';
 import type { Rule } from '../rules';
 import { where, type RegistrationThresholdEffect, type TaxRulePack } from './shared';
 import { taxShared } from '../../../locales/areas/tax-shared';

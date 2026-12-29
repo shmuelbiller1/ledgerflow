@@ -17,10 +17,10 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ilVatReportPeriod } from '../lib/tax/ilVatFilingFrequency';
-import { buildPcn874FixtureDraft } from '../lib/tax/pcn874Draft';
+import { ilVatReportPeriod } from '../areas/tax/domain/tax/ilVatFilingFrequency';
+import { buildPcn874FixtureDraft } from '../areas/tax/domain/tax/pcn874Draft';
 import { ilMonthJourneyCsvRows, ilPcn874Preview, ilPcn874Rows, ilReturnForDealer, israelMonthJourney } from '../lib/israelMonthJourney';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const profilesWith = (filing: 'monthly' | 'bimonthly' | undefined): TaxProfiles => ({
   books: { name: 'Tel Aviv Ltd', registrations: [{ kind: 'vat', number: '514000000', place: { country: 'IL' }, ...(filing ? { filing } : {}) }] },
@@ -66,7 +66,7 @@ test('CON-4 worked figures: a bimonthly file reports January–February together
   const j = journey('2026-02', 'bimonthly');
   assert.deepEqual([vatReturn(j).startMonth, vatReturn(j).endMonth], ['2026-01', '2026-02']);
   assert.deepEqual(j.pcn874Period, { startMonth: '2026-01', endMonth: '2026-02' });
-  assert.match(j.steps.find(s => s.id === 'vat-report')!.detail, /bimonthly report 2026-01 to 2026-02\): taxable sales ILS 10,000\.00, output VAT ILS 1,800\.00/);
+  assert.match(j.steps.find(s => s.id === 'vat-report')!.detail, /bimonthly report January 2026 to February 2026\): taxable sales ILS 10,000\.00, output VAT ILS 1,800\.00/);
 });
 
 test('CON-4: a return is filed when the server holds one for the registration\'s own period', () => {
@@ -110,7 +110,7 @@ test('CON-4 review: January of a bimonthly pair is not due — closing January d
   const r = vatReturn(january);
   assert.deepEqual([r.pending, r.filed], [true, false]);
   assert.equal(january.steps.find(s => s.id === 'vat-report')!.status, 'not-applicable');
-  assert.match(january.steps.find(s => s.id === 'vat-report')!.detail, /prepared after 2026-02 ends \(planning due date 2026-03-15\); nothing is owed to close 2026-01/);
+  assert.match(january.steps.find(s => s.id === 'vat-report')!.detail, /prepared after February 2026 ends \(planning due date Mar 15, 2026\); nothing is owed to close January 2026/);
   assert.deepEqual(january.steps.find(s => s.id === 'close')!.figures.find(f => f.label === 'Returns not recorded as filed'), { label: 'Returns not recorded as filed', count: 0 });
   // February ends the period: now the report is due and closing February waits for it
   const february = journey('2026-02', 'bimonthly');
@@ -123,7 +123,7 @@ test('CON-4 review: a bimonthly registration that starts inside the pair shows t
   // February only: taxable 600,000; output 108,000; input 45,000; to pay 63,000 — never labelled Jan–Feb
   assert.deepEqual(figures(vatReturn(february)), ['2026-02-01', '2026-02-28', 600000, 108000, 45000, 63000, '2026-03-15']);
   assert.deepEqual([vatReturn(february).startMonth, vatReturn(february).endMonth], ['2026-02', '2026-02']);
-  assert.ok(february.problems.some(p => /not recorded as bimonthly for the whole 2026-01 to 2026-02 period/.test(p)), february.problems.join(' | '));
+  assert.ok(february.problems.some(p => /not recorded as bimonthly for the whole January 2026 to February 2026 period/.test(p)), february.problems.join(' | '));
 });
 
 test('CON-4 review: with two dealers, the draft holds only the typed dealer\'s documents, matched as digits', () => {
@@ -174,17 +174,17 @@ test('CON-4 second review: the PCN874 step counts every dealer, and waits for a 
   const january = journey('2026-01', 'bimonthly');
   const step = january.steps.find(s => s.id === 'pcn874')!;
   assert.equal(step.status, 'not-applicable');
-  assert.match(step.detail, /prepared after 2026-02 ends, so nothing is owed for 2026-01/);
+  assert.match(step.detail, /prepared after February 2026 ends, so nothing is owed for January 2026/);
 });
 
 test('CON-4 second review: January says the two-month report is not due — never that it was filed', () => {
   const close = journey('2026-01', 'bimonthly').steps.find(s => s.id === 'close')!;
-  assert.match(close.detail, /No VAT report is due for 2026-01: the two-month report is filed after 2026-02 ends\./);
+  assert.match(close.detail, /No VAT report is due for January 2026: the two-month report is filed after February 2026 ends\./);
   assert.doesNotMatch(close.detail, /recorded as filed|is recorded\./);
 });
 
 test('CON-4 second review: the report step names the dates to choose on the return screen', () => {
-  assert.match(journey('2026-02', 'bimonthly').steps.find(s => s.id === 'vat-report')!.detail, /On the return screen choose 2026-01-01 to 2026-02-28\./);
+  assert.match(journey('2026-02', 'bimonthly').steps.find(s => s.id === 'vat-report')!.detail, /On the return screen choose Jan 01, 2026 to Feb 28, 2026\./);
 });
 
 test('CON-4 second review: with two registrations a dated return record is not counted as either one\'s', () => {
@@ -213,7 +213,7 @@ test('CON-4 third review: an unknown dealer number gets no rows and no compariso
 test('CON-4 third review: January of a bimonthly pair shows no draft rows until February ends', () => {
   const preview = ilPcn874Preview({ month: '2026-01', endMonth: '2026-02', pendingUntil: '2026-02', generatedOn: '2026-01-31', currency: 'ILS', dealerId: '514000000', invoices, bills, customers, vendors });
   assert.deepEqual([preview.rows.length, preview.comparison.length, preview.draft], [0, 0, undefined]);
-  assert.equal(preview.problem, 'This dealer reports for 2026-01 to 2026-02; the draft is built after 2026-02 ends.');
+  assert.equal(preview.problem, 'This dealer reports for January 2026 to February 2026; the draft is built after February 2026 ends.');
   // February ends the period: the same dealer's draft holds 2001, 2002 and 8001 (as in the worked figures above)
   const february = ilPcn874Preview({ month: '2026-01', endMonth: '2026-02', generatedOn: '2026-03-10', currency: 'ILS', dealerId: '514000000', invoices, bills, customers, vendors });
   assert.deepEqual(february.rows.map(r => r.referenceNumber), ['2001', '2002', '8001']);
@@ -222,7 +222,7 @@ test('CON-4 third review: January of a bimonthly pair shows no draft rows until 
 test('CON-4 third review: a month with no Israeli VAT registration says no report is due, not that one is recorded', () => {
   const j = israelMonthJourney({ month: '2026-02', today: '2026-03-20', currency: 'ILS', profiles: { books: { name: 'Tel Aviv Ltd' } }, order: ['world'], invoices, bills, customers, vendors });
   const close = j.steps.find(s => s.id === 'close')!;
-  assert.match(close.detail, /No Israeli VAT registration is recorded for 2026-02, so no VAT report is due here\./);
+  assert.match(close.detail, /No Israeli VAT registration is recorded for February 2026, so no VAT report is due here\./);
   assert.doesNotMatch(close.detail, /A return for the report period is recorded/);
 });
 

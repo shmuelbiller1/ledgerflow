@@ -14,7 +14,7 @@ import { addDaysYMD, addMonthsYMD, dayNumber } from './fiscalCalendar';
 import { resolveAccountRole } from './accountUtils';
 import { csvMoneyForBook } from './csvExport';
 import type { ChartAccount, RecurringTransaction } from '../types';
-import { appHelpWords } from '../locales/areas/app-help';
+import { appShared } from '../locales/areas/app-shared';
 
 export type ForecastDirection = 'inflow' | 'outflow';
 
@@ -39,6 +39,8 @@ export interface ForecastRecurringRule {
   amountCents: number;
   frequency: string;
   nextOccurrence?: string;
+  /** the day of the month it was made for: the 31st comes back after a shorter month */
+  anchorDay?: number;
   endDate?: string;
   isActive?: boolean;
   status?: string;
@@ -170,13 +172,14 @@ function occurrences(rule: ForecastRecurringRule, from: string, until: string): 
   const dates: string[] = [];
   if (!isReadableDate(rule.nextOccurrence) || !Number.isSafeInteger(rule.amountCents) || rule.amountCents <= 0) return dates;
   let current = rule.nextOccurrence;
+  const anchorDay = rule.anchorDay || Number(current.slice(8, 10));
   const step = (value: string) => {
     switch (rule.frequency) {
       case 'daily': return addDaysYMD(value, 1);
       case 'weekly': return addDaysYMD(value, 7);
-      case 'monthly': return addMonthsYMD(value, 1);
-      case 'quarterly': return addMonthsYMD(value, 3);
-      case 'yearly': return addMonthsYMD(value, 12);
+      case 'monthly': return addMonthsYMD(value, 1, anchorDay);
+      case 'quarterly': return addMonthsYMD(value, 3, anchorDay);
+      case 'yearly': return addMonthsYMD(value, 12, anchorDay);
       default: return null;
     }
   };
@@ -193,7 +196,7 @@ function occurrences(rule: ForecastRecurringRule, from: string, until: string): 
 
 export function cashForecast13Week(input: CashForecastInput): CashForecastReport {
   const weeks = Math.min(Math.max(Math.trunc(input.weeks ?? DEFAULT_FORECAST_WEEKS) || DEFAULT_FORECAST_WEEKS, 1), MAX_FORECAST_WEEKS);
-  if (!isReadableDate(input.asOf)) throw new Error(appHelpWords.t('cashForecast13Week.chooseRealAssessmentDay'));
+  if (!isReadableDate(input.asOf)) throw new Error(appShared.t('cashForecast13Week.chooseRealAssessmentDay'));
   const homeCurrency = input.homeCurrency.toUpperCase();
   const openingCashCents = Number.isSafeInteger(input.openingCashCents) ? input.openingCashCents! : 0;
   const horizonEnd = addDaysYMD(input.asOf, weeks * 7 - 1);

@@ -1,6 +1,6 @@
 import type { EntityMetadata } from './ledger';
-import type { PayRunEmployeeLine } from '../lib/payRunPosting';
-import type { EmployeeDeduction } from '../lib/payrollDeductions';
+import type { PayRunEmployeeLine } from '../areas/payroll/domain/payRunPosting';
+import type { EmployeeDeduction } from '../areas/payroll/domain/payrollDeductions';
 
 // Running the business: projects, inventory, fixed assets, payroll, documents, expense claims, support.
 // Part of src/types.ts (F-10): import from '../types' as before; it re-exports this file.
@@ -144,7 +144,7 @@ export interface FixedAsset {
   /** Last month (YYYY-MM) the depreciation run covered, and its ledger entry. */
   depreciatedThrough?: string;
   lastDepreciationTransactionId?: string;
-  /** Sold or scrapped (X-03, src/server/services/assetDisposalService.ts): the day, the money received, the gain (+) or loss (−) and its entry. */
+  /** Sold or scrapped (X-03, src/areas/assets/server/assetDisposalService.ts): the day, the money received, the gain (+) or loss (−) and its entry. */
   disposedOn?: string;
   disposalProceedsCents?: number;
   disposalGainLossCents?: number;
@@ -257,6 +257,12 @@ export interface CloudDocument {
   mimeType: string;
   sizeBytes: number;
   linkedTransactionId?: string; linkedCollection?: string; linkedId?: string;
+  /** Server-written: a PDF with `/Encrypt`, kept with a warning the browser only shows. */
+  pdfLocked?: boolean;
+  /** Server-written SF-49 marks: a PDF was cleaned; what was taken out, and whether a signature no longer counts. */
+  pdfCleaned?: boolean;
+  pdfCleanedItems?: string[];
+  pdfCleanedSigned?: boolean;
   source?: string; deleteAfter?: string | null;
   tags?: string[]; metadata?: EntityMetadata;
   createdAt: string;

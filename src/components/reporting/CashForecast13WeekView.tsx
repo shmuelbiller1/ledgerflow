@@ -65,6 +65,7 @@ export default function CashForecast13WeekView() {
       amountCents: rule.amountCents,
       frequency: rule.frequency,
       nextOccurrence: rule.nextOccurrence,
+      anchorDay: rule.anchorDay,
       endDate: rule.endDate,
       isActive: rule.isActive,
       status: rule.status,
@@ -134,14 +135,14 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
         <input type="date" aria-label={reportText('r.assessment-day', 'Assessment day')} className={['input-field', field].filter(Boolean).join(' ')} value={asOf} onChange={event => onAsOfChange(event.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.cash-and-bank-today', 'Cash and bank today (')}{currency})
-        <input aria-label={fill(reportText('r.cash-today-currency', 'Cash and bank today ({currency})'), { currency })} className={['input-field', field].filter(Boolean).join(' ')} inputMode="decimal" value={openingCashText} onChange={event => onOpeningCashChange(event.target.value)} placeholder="0.00" />
+        <input aria-label={fill(reportText('r.cash-today-currency', 'Cash and bank today ({currency})'), { currency })} className={['input-field', field].filter(Boolean).join(' ')} inputMode="decimal" value={openingCashText} onChange={event => onOpeningCashChange(event.target.value)} placeholder={`${formatDecimal(0, currency)} ${currency}`} />
       </label>
       {report && <div role="group" aria-label={t('moneyCalendar.show')} className="flex gap-2">
         <button type="button" aria-pressed={layout === 'weeks'} onClick={() => setLayout('weeks')} className="option-state btn-quiet">{t('moneyCalendar.weeks')}</button>
         <button type="button" aria-pressed={layout === 'month'} onClick={() => setLayout('month')} className="option-state btn-quiet">{t('moneyCalendar.month')}</button>
       </div>}
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report || loading || partial}
-        onClick={() => report && downloadCsv('cash-forecast-13-week', CASH_FORECAST_CSV_HEADERS, cashForecastCsvRows(report))}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={!report || loading || partial} aria-busy={loading}
+        onClick={() => report && downloadCsv('cash-forecast-13-week', CASH_FORECAST_CSV_HEADERS, cashForecastCsvRows(report))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {cashFromBooks && report && <p className="text-sm text-[var(--muted)]">{t('moneyCalendar.cashFromBooks')}</p>}

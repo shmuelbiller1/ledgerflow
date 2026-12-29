@@ -89,12 +89,12 @@ test('financial scanner reads the real server and migration tree (not just scree
 const ISSUE_MECHANISMS: Array<{ issue: number; file: string; markers: string[] }> = [
   { issue: 97, file: 'src/components/collaboration/TimeView.tsx', markers: ['const makeInvoice', 'readPendingTimeInvoice(workspaceId, hours)'] }, // repaired: retry links the saved invoice, also after a remount (AUP-08)
   { issue: 98, file: 'src/server/services/timeService.ts', markers: ['export async function moveTime', 'await db.runTransaction(async tx'] }, // repaired: all-or-nothing
-  { issue: 99, file: 'src/components/collaboration/TimeTimer.tsx', markers: ['read(workspaceId)', 'setRunning'] },
+  { issue: 99, file: 'src/areas/work/ui/TimeTimer.tsx', markers: ['read(workspaceId)', 'setRunning'] },
   { issue: 100, file: 'src/hooks/useLedgerData.ts', markers: ['const loadReferenceData', 'setAnalyticalPatternCache'] },
   { issue: 101, file: 'src/components/ledger/StatementImporter.tsx', markers: ['parseCsvCheckedWithLines(text)', 'never $0'] }, // repaired: shared RFC 4180 reader (PREV-6: refuses an unclosed quote)
   { issue: 102, file: 'src/components/ledger/StatementImporter.tsx', markers: ['handleFileUpload', 'setCsvData'] },
-  { issue: 105, file: 'src/components/banking/TransferModal.tsx', markers: ['retryRef.current.operationId', 'txActions.handleQuickAdd'] },
-  { issue: 106, file: 'src/components/banking/TransferModal.tsx', markers: ['candidate.outflowTx, candidate.inflowTx', "'/api/v1/transactions/batch'"] }, // repaired: one all-or-nothing request
+  { issue: 105, file: 'src/areas/banking/ui/TransferModal.tsx', markers: ['retryRef.current.operationId', 'txActions.handleQuickAdd'] },
+  { issue: 106, file: 'src/areas/banking/ui/TransferModal.tsx', markers: ['candidate.outflowTx, candidate.inflowTx', "'/api/v1/transactions/batch'"] }, // repaired: one all-or-nothing request
   { issue: 107, file: 'src/hooks/transactionActions/entryActions.ts', markers: ['if (!scope.isCurrent()) return false;'] }, // repaired: no write after a book switch
   { issue: 108, file: 'src/components/ledger/TransactionGrid.tsx', markers: ['const handleBulkSweep', 'were not saved (see the messages above)'] }, // repaired: only confirmed saves counted
   { issue: 109, file: 'src/components/purchases/PaymentRunDialog.tsx', markers: ['if (withFile && done.length) downloadBankFile(done)'] },

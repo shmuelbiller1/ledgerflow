@@ -233,6 +233,10 @@
     border-color: var(--line);
     box-shadow: none;
   }
+  /* Standard 44px tonal and primary actions (reports, settings panels, shared dialogs) belong to
+     this family. Do not copy the legacy class "min-h-11 px-4 rounded border border-[var(--line)]":
+     it drops the 8px radius and the disabled look. src/tests/p19-standard-button-guard.test.ts
+     keeps the remaining one-off copies shrinking. */
   .btn-tonal {
     @apply bg-[var(--surface)] border-[var(--line)] text-[var(--text)]
            hover:bg-[var(--elevated)] hover:border-[var(--brass-line)] active:brightness-95;
@@ -247,6 +251,12 @@
   }
   .btn-icon {
     @apply px-0 min-w-11;
+  }
+  /* #1333 P1.5: one 44px target for dialog close controls, using the existing control height token. */
+  .dialog-close {
+    @apply inline-flex items-center justify-center;
+    min-height: var(--lf-control-height);
+    min-width: var(--lf-control-height);
   }
   /* #1333 P0.7: one theme-aware look for every native file picker button (Send feedback's
      screenshot, attachments, imports). The browser's default grey button was the "unclear
@@ -467,6 +477,11 @@ html.high-contrast .link-affordance { text-decoration-thickness: 2px; }
 :where([tabindex]):is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="region"]):focus-visible {
   outline-offset: -2px;
 }
+/* P1.5: high contrast keeps the inset ring inside clipping parents instead of moving it onto the cut edge. */
+html.high-contrast .focus-ring-inset:focus-visible,
+html.high-contrast :where([tabindex]):is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="region"]):focus-visible {
+  outline-offset: -3px !important;
+}
 
 /* E-28: with "reduce motion" on (system setting), CSS animations and transitions finish at once;
    Motion animations follow both preferences through ReducedMotionProvider. */
@@ -523,8 +538,10 @@ html.high-contrast .link-affordance { text-decoration-thickness: 2px; }
     input[type="radio"]:not(.sr-only, .peer):checked::after { width: 8px; height: 8px; border-radius: 50%; background: var(--on-brass); }
     input:is([type="checkbox"], [type="radio"]):not(.sr-only, .peer):disabled { opacity: 0.5; }
   }
-  /* Report table and reference links are standalone targets, unlike inline links in prose. */
-  [data-report-view] a[href]:not(.sr-only):is(:not(p a), .block, .inline-block, .flex, .inline-flex) {
+  /* Report table and reference links are standalone targets, unlike inline links in prose.
+     Other single links opt in with .single-link; never make every link in the app bigger at once. */
+  [data-report-view] a[href]:not(.sr-only):is(:not(p a), .block, .inline-block, .flex, .inline-flex),
+  .single-link {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -572,6 +589,14 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
     )):hover {
       background-image: linear-gradient(color-mix(in srgb, currentColor 9%, transparent), color-mix(in srgb, currentColor 9%, transparent));
     }
+  }
+
+  /* P4.2: inventory table row actions hide behind hover only where a hover pointer exists; touch and tablet readers always see them, and keyboard focus keeps them visible. */
+  .inventory-row-actions { opacity: 1; transition: opacity 150ms; }
+  @media (hover: hover) and (min-width: 768px) {
+    .inventory-row-actions { opacity: 0; }
+    .group:hover .inventory-row-actions,
+    .group:focus-within .inventory-row-actions { opacity: 1; }
   }
 
   /* EASE P-12: what a hint says, shown by a finger (src/areas/platform/ui/touchHints.ts). */

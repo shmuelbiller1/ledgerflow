@@ -7,6 +7,7 @@
   "registeredReportExplorer.ar-aging-summary.title": "Accounts Receivable Aging Summary",
   "registeredReportExplorer.ap-aging-summary.title": "Accounts Payable Aging Summary",
   "registeredReportExplorer.sales-by-customer.title": "Sales by Customer",
+  "registeredReportExplorer.sales-by-product.title": "Sales by Product",
   "registeredReportExplorer.expenses-by-vendor.title": "Expenses by Vendor",
   "registeredReportExplorer.budget-vs-actual.title": "Budget vs. Actual",
   "registeredReportExplorer.tax-summary.title": "Tax Summary",
@@ -23,5 +24,7 @@
   "registeredReportView.cashBasis": "Cash basis",
   "registeredReportView.accrualBasis": "Accrual basis",
   "registeredReportView.refresh": "Refresh",
-  "registeredReportExplorer.books-overview.title": "How the books stand"
+  "registeredReportExplorer.books-overview.title": "How the books stand",
+  "registeredReportExplorer.open-invoices.title": "Unpaid invoices, one by one",
+  "registeredReportExplorer.open-bills.title": "Unpaid bills, one by one"
 }

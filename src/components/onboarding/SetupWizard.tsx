@@ -1,7 +1,11 @@
 import { runCommand } from '../../lib/runCommand';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Copy } from 'lucide-react';
+import { copyWithFeedback } from '../../lib/clipboard';
+import { connectAppWords } from '../../locales/areas/connect-app';
+import { useArea } from '../../locales/useArea';
+import { defaultAssistantAddress, recordConnectAiSeen, recordConnectAiStage } from '../../areas/connect-ai/ui/connectAi';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -26,7 +30,7 @@ import { WORLD_CURRENCIES, openBooksCurrency } from '../../lib/currencyMinorUnit
  * The kinds of business (as many as fit) suggest starter accounts and labels; the person ticks what they want, and any
  * label goes with any business. Opening figures live on Overview.
  */
-const STEP_KEYS = ['setup.step.business', 'setup.step.chart', 'setup.step.done'] as const;
+const STEP_KEYS = ['setup.step.business', 'setup.step.chart', 'setup.step.connectAi', 'setup.step.done'] as const;
 
 function supportedTimeZones(): string[] {
   try {
@@ -48,17 +52,24 @@ interface Props {
   onStarted: () => void;
   /** Finished or skipped. */
   onDone: () => void;
+  /** Opened from a `?setupReview=` link on books that already exist: show only the waiting plan. */
+  reviewOnly?: boolean;
+  /** The link names books this person does not have: say so instead of an empty review screen. */
+  reviewUnavailable?: boolean;
 }
 
-export default function SetupWizard({ onStarted, onDone }: Props) {
+export default function SetupWizard({ onStarted, onDone, reviewOnly = false, reviewUnavailable = false }: Props) {
   // AI12-N10-01 (#838): the wizard speaks the language chosen in Accessibility & language.
   const language = useUiLanguage();
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
+  const connectT = useArea(connectAppWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const userId = useAuthStore(s => s.user?.uid ?? null);
   const role = useCurrentRole();
   const accounts = useLedgerStore(s => s.accounts);
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
+  const running = useRef(false);
 
   const deviceZone = useMemo(() => {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; }
@@ -74,6 +85,12 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
   const [ownBalance, setOwnBalance] = useState<Record<string, boolean>>({});
   const [names, setNames] = useState<Record<string, string>>({});
   const [ownLabels, setOwnLabels] = useState<DimensionDefinition[]>([]);
+  const [showAiSteps, setShowAiSteps] = useState(false);
+  const [assistantAddress, setAssistantAddress] = useState(defaultAssistantAddress);
+
+  useEffect(() => {
+    if (step === 2 && workspace?.id) recordConnectAiSeen(workspace.id, userId);
+  }, [step, workspace?.id, userId]);
 
   // as they were when this step opened: a retry after a half-saved step still holds the names that were typed
   const [existing, setExisting] = useState(() => ownDimensions(workspace?.dimensions));
@@ -85,10 +102,35 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
     return { label: withLabelRole([d], d.id, wanted)[0], names: names[d.id] || '' };
   });
   if (!workspace) return null;
+  if (reviewUnavailable) {
+    return (
+      <main lang={language} dir={directionOf(language)} className="flex-1 p-4 sm:p-8 text-[var(--text)]">
+        <div className="max-w-2xl mx-auto space-y-4">
+          <div>
+            <button type="button" className="btn-tonal min-h-11" onClick={onDone}>{t('setup.back')}</button>
+          </div>
+          <p role="alert" className="text-sm">{t('setup.review.workspaceUnavailable')}</p>
+        </div>
+      </main>
+    );
+  }
   if (role !== 'owner' && role !== 'accountant') {
     return (
       <main lang={language} dir={directionOf(language)} className="flex-1 flex items-center justify-center p-6 text-[var(--text)]">
-        <p className="max-w-md text-center text-[var(--muted)]">{t('setup.notSetUp')}</p>
+        <p className="max-w-md text-center text-[var(--muted)]">{t(reviewOnly ? 'setup.review.noAccess' : 'setup.notSetUp')}</p>
+      </main>
+    );
+  }
+  if (reviewOnly) {
+    return (
+      <main lang={language} dir={directionOf(language)} className="flex-1 p-4 sm:p-8 text-[var(--text)]">
+        <div className="max-w-2xl mx-auto space-y-4">
+          <div>
+            <button type="button" className="btn-tonal min-h-11" onClick={onDone}>{t('setup.back')}</button>
+          </div>
+          <SetupWithFlo workspaceId={workspace.id} currency={workspace.currency || currency} hasAccounts={accounts.length > 0} language={language}
+            onStarted={() => {}} onSaved={async () => { onDone(); }} />
+        </div>
       </main>
     );
   }
@@ -97,6 +139,8 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
     runCommand<Record<string, unknown>>({ path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/${path}`, method: 'POST', body });
 
   const run = async (action: () => Promise<void>) => {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     onStarted();
     try {
@@ -105,6 +149,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
       const described = describeError(err, 'update', uiLanguageNow());
       toast.error(described.title, { description: described.remedy });
     } finally {
+      running.current = false;
       setBusy(false);
     }
   };
@@ -170,8 +215,21 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
 
   const startFromZero = () => run(async () => {
     await call('setup-complete');
-    setStep(2);
+    setStep(3);
   });
+
+  const openAiSteps = () => {
+    setShowAiSteps(true);
+    if (role !== 'owner') return;
+    void runCommand<{ assistantAddress?: string }>({ path: `/api/v1/workspaces/${workspace.id}/connected-apps` })
+      .then(body => { if (body.assistantAddress) setAssistantAddress(body.assistantAddress); })
+      .catch(() => undefined);
+  };
+
+  const copyAiAddress = () => {
+    void copyWithFeedback(assistantAddress, connectT('address.copied'));
+    recordConnectAiStage(workspace.id, 'started');
+  };
 
   const finish = (tab?: string) => {
     const store = useAuthStore.getState();
@@ -205,8 +263,8 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             {/* EU-A4: people moving from another package start with their own books, not a blank set */}
             <div className="rounded-lg border border-[var(--line)] bg-[var(--ink)] p-3 text-sm flex flex-wrap items-center gap-3" data-testid="setup-coming-from">
               <span className="flex-1 min-w-[12rem]">{t('setup.comingFrom')}</span>
-              <button type="button" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onDone(); }} disabled={busy}
-                className="min-h-11 px-3 rounded-lg border border-[var(--line)] font-semibold">{t('setup.comingFrom.button')}</button>
+              <button type="button" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onDone(); }} disabled={busy} aria-busy={busy || undefined}
+                className="min-h-11 px-3 rounded-lg border border-[var(--line)] font-semibold" title={busy ? t('setup.loading') : undefined}>{t('setup.comingFrom.button')}</button>
             </div>
             <LabelChoicesField chosen={chosen} existing={existing} offered={offered} language={language} onAdd={addOwnLabel}
               onToggle={id => setTicked(all => ({ ...all, [id]: !chosen.some(c => c.label.id === id) }))}
@@ -238,8 +296,8 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             </div>
             <p className="text-xs text-[var(--muted)]">{t('setup.currencyLocked')}</p>
             <div className="flex justify-between">
-              <button type="button" className="btn-tonal min-h-11" onClick={startFromZero} disabled={busy}>{t('setup.skip')}</button>
-              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={saveBusiness} disabled={busy || kinds.length === 0}>{busy ? t('setup.saving') : t('setup.next')}</button>
+              <button type="button" className="btn-tonal min-h-11" onClick={startFromZero} disabled={busy} aria-busy={busy || undefined} title={busy ? t('setup.loading') : undefined}>{t('setup.skip')}</button>
+              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={saveBusiness} disabled={busy || kinds.length === 0} aria-busy={busy || undefined}>{busy ? t('setup.saving') : t('setup.next')}</button>
             </div>
           </section>
         )}
@@ -252,8 +310,8 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             )}
             <ChartTemplatesField templates={templates} hasAccounts={accounts.length > 0} onChange={setTemplates} language={language} />
             <div className="flex justify-between">
-              <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(0)} disabled={busy}>{t('setup.back')}</button>
-              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={applyChart} disabled={busy || (templates.length === 0 && accounts.length === 0)}>
+              <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(0)} disabled={busy} aria-busy={busy || undefined} title={busy ? t('setup.loading') : undefined}>{t('setup.back')}</button>
+              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={applyChart} disabled={busy || (templates.length === 0 && accounts.length === 0)} aria-busy={busy || undefined}>
                 {busy ? t('setup.applying') : t('setup.next')}
               </button>
             </div>
@@ -261,6 +319,45 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
         )}
 
         {step === 2 && (
+          <section className="space-y-4" aria-labelledby="setup-ai">
+            <h2 id="setup-ai" className="text-lg font-semibold">{t('setup.connectAi.heading')}</h2>
+            <p className="text-base font-medium">{t('setup.connectAi.question')}</p>
+            {role !== 'owner' ? (
+              <>
+                <p className="text-sm text-[var(--muted)]">{t('setup.connectAi.ownerOnly')}</p>
+                <div className="flex justify-end">
+                  <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(3)}>{t('setup.connectAi.continue')}</button>
+                </div>
+              </>
+            ) : !showAiSteps ? (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={openAiSteps}>{t('setup.connectAi.yes')}</button>
+                <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(3)}>{t('setup.connectAi.notNow')}</button>
+              </div>
+            ) : (
+              <>
+                <ol className="list-decimal space-y-1 ps-5 text-sm text-[var(--text)]">
+                  <li>{t('setup.connectAi.step1')}</li>
+                  <li>{t('setup.connectAi.step2')}</li>
+                  <li>{t('setup.connectAi.step3')}</li>
+                </ol>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code dir="ltr" className="min-w-0 flex-1 basis-64 break-all rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2.5 py-2 font-mono text-xs">{assistantAddress}</code>
+                  <button type="button" className="btn-tonal min-h-11 px-3 text-sm flex items-center gap-2" onClick={copyAiAddress}>
+                    <Copy size={15} aria-hidden="true" /> {connectT('address.copy')}
+                  </button>
+                </div>
+                <p className="text-xs text-[var(--muted)]">{t('setup.connectAi.onTheDay')}</p>
+                <div className="flex justify-between">
+                  <button type="button" className="btn-tonal min-h-11" onClick={() => setShowAiSteps(false)}>{t('setup.back')}</button>
+                  <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(3)}>{t('setup.connectAi.continue')}</button>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {step === 3 && (
           <section className="space-y-4" aria-labelledby="setup-done">
             <h2 id="setup-done" className="text-lg font-semibold flex items-center gap-2"><CheckCircle2 className="text-[var(--pos)]" aria-hidden="true" /> {t('setup.done.heading')}</h2>
             <p className="text-sm text-[var(--muted)]">

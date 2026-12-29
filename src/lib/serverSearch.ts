@@ -34,7 +34,7 @@ export function searchTransactions(transactions: Transaction[], query: string): 
   return transactions.filter(tx => {
     if (normalizeSearchText(tx.description).includes(qLower)) return true;
     if (normalizeSearchText(tx.payee).includes(qLower)) return true;
-    if (normalizeSearchText(tx.id).includes(qLower)) return true;
+    if ([tx.id, tx.reference, tx.notes].some(text => normalizeSearchText(text).includes(qLower))) return true;
     if (tx.totalAmountCents.toString().includes(qLower)) return true;
     if (tx.lines?.some(l => normalizeSearchText(l.accountName).includes(qLower) || normalizeSearchText(l.description).includes(qLower))) return true;
     return false;

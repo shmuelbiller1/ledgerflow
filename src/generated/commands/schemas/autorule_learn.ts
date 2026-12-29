@@ -11,11 +11,7 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "accountId": COMMAND_SCHEMA_PARTS.part112,
     "accountName": COMMAND_SCHEMA_PARTS.part64,
-    "tags": {
-      "maxItems": 20,
-      "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part112
-    },
+    "tags": COMMAND_SCHEMA_PARTS.part_dc795d000c4322e0412b5fde1eb33c55659129e21d1ad27208205add53588040,
     "dimensions": COMMAND_SCHEMA_PARTS.part_d0e1143ccb0184227e70e9503e1250e7414b8f2c8be59843112962a0e509f3f8
   },
   "required": [

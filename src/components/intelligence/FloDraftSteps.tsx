@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, X } from 'lucide-react';
+import { numberedLines } from '../../areas/platform/domain/numberedLines';
 import { runCommand, ServerCommandError, commandErrorMessage } from '../../lib/runCommand';
 import { failed, ok, type ActionResult } from '../../lib/serverAction';
 import { useDialog } from '../../hooks/useDialog';
@@ -46,6 +47,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
   // kept apart: the list is read again right after an accept, and that answer carries no offer
   const [offers, setOffers] = useState<RuleOffer[]>([]);
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
   const [missing, setMissing] = useState(false);
@@ -61,16 +63,16 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
       if (isCurrent()) setReview(next);
     } catch (err) {
       // the draft on the server is not lost: keep what is shown and offer to try again (review of #1075)
-      if (isCurrent()) setLoadFailed(!isMissing(err));
+      if (isCurrent()) { setLoadFailed(!isMissing(err)); setLoaded(true); }
       return;
     }
-    if (isCurrent()) setLoadFailed(false);
+    if (isCurrent()) { setLoadFailed(false); setLoaded(true); }
   }, [path]);
   useEffect(() => {
     let current = true;
     runCommand({ path, parse: parseReview })
-      .then(next => { if (current) { setReview(next); setLoadFailed(false); } })
-      .catch(err => { if (current) { setLoadFailed(!isMissing(err)); setMissing(isMissing(err)); } });
+      .then(next => { if (current) { setReview(next); setLoadFailed(false); setLoaded(true); } })
+      .catch(err => { if (current) { setLoadFailed(!isMissing(err)); setMissing(isMissing(err)); setLoaded(true); } });
     return () => { current = false; };
   }, [path, tick]);
 
@@ -102,6 +104,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
   const mine = shown?.steps.filter(s => !draftId || s.preview.submittedDraft === draftId) ?? [];
   const app = draftId ? mine[0]?.preview.submittedApp ?? '' : '';
   const open = mine.filter(s => OPEN.has(s.state));
+  if (!loaded) return <p role="status" className="text-sm text-[var(--muted)]">{t('Loading…')}</p>;
   const categoryOf = (step: Step): StepCategory | null => {
     if (plan) {
       for (const key of Object.keys(plan.categories) as StepCategory[]) if (plan.categories[key].includes(step.id)) return key;
@@ -128,6 +131,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
         return entry.message.startsWith('Probable') ? t('Probable duplicate of step {step}', { step: match }) : t('Duplicate: same evidence as step {step}', { step: match });
       }
       case 'high-risk': return t('High-risk: confirm separately');
+      case 'read-first': return t('An email: read it, then choose it to send it');
       case 'dependency': return t('Depends on an earlier step that is not ready');
       case 'needs-recheck': return t('Books changed: recheck');
       default: return serverAnswer(entry.message);
@@ -157,14 +161,14 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
     return reason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask Flo to draft it again.', { reason })
       : t('Nothing was applied: this change can no longer be made. Remove it, or ask Flo to draft it again.');
   };
-  const button = 'inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50';
+  const button = 'btn-tonal min-h-11 gap-1 px-3';
   return <section aria-label={draftId ? t('Work {name} prepared', { name: app }) : t('Changes Flo drafted')} className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-sm font-semibold text-[var(--text)]">{open.length === 1 ? t('Waiting for you: 1 change') : t('Waiting for you: {count} changes', { count: open.length })}</h2>
-      {!draftId && ready.length > 1 && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept')}>
-        <Check aria-hidden="true" size={16} /> {t('Accept all')}</button>}
-      {draftId && ready.length > 0 && <button type="button" className="btn-primary" disabled={busy || locked} onClick={() => void act('accept', ready.map(s => s.id))}>
-        <Check aria-hidden="true" size={16} /> {ready.length > 1 ? t('Accept all {count}', { count: ready.length }) : t('Accept')}</button>}
+      {!draftId && ready.length > 1 && <button type="button" className={button} disabled={busy || locked} aria-busy={busy || locked} onClick={() => void act('accept')}>
+        <Check aria-hidden="true" size={16} /> {busy || locked ? t('Saving…') : t('Accept all')}</button>}
+      {draftId && ready.length > 0 && <button type="button" className="btn-primary" disabled={busy || locked} aria-busy={busy || locked} onClick={() => void act('accept', ready.map(s => s.id))}>
+        <Check aria-hidden="true" size={16} /> {busy || locked ? t('Saving…') : ready.length > 1 ? t('Accept all {count}', { count: ready.length }) : t('Accept')}</button>}
     </div>
     {app && <p className="text-sm text-[var(--text)]">{t('Work {name} prepared', { name: app })}</p>}
     <p className="text-xs text-[var(--muted)]">{t('Nothing changes in your books until you accept.')}</p>
@@ -172,7 +176,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
     {open.length > 1 && <p className="text-xs text-[var(--muted)]">{t('Accepting a change also accepts the earlier changes it depends on.')}</p>}
     {error && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
     {reloadFailed && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{draftId ? t('Could not load this work. It is still saved.') : t("Could not load Flo's changes. Anything Flo drafted is still saved.")}
-      <button type="button" className="ms-2 underline" onClick={() => void load()}>{t('Try again')}</button></p>}
+      <button type="button" className="btn-quiet ms-2 min-h-11 px-2" onClick={() => void load()}>{t('Try again')}</button></p>}
     <ul className="space-y-2">
       {open.map(step => <li key={step.id} className="rounded-lg border border-[var(--line)] p-2 text-sm">
         <p className="font-medium text-[var(--text)]">{step.preview.title}</p>
@@ -181,7 +185,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
           <p className={categoryOf(step) === 'separateConfirmation' ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]'}>{reasonFor(step)}</p>
         )}
         {step.state === 'failed' && <p role="status" className={step.preview.closedMonth ? 'text-[var(--warn)]' : 'text-[var(--neg)] dark:text-[var(--neg)]'}>{failedText(step)}</p>}
-        <ul className="list-disc ps-5 text-[var(--muted)]">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
+        <ul className="list-disc ps-5 text-[var(--muted)]">{numberedLines(step.preview.lines).map(({ key, line }) => <li key={key}>{line}</li>)}</ul>
         {/* the posting itself, as the server will record it, so a person checks the real change, not Flo's words (Codex #1075) */}
         {step.preview.effectiveDate && <p className="text-xs text-[var(--muted)]">{t('Dated {day}', { day: assistantDate(step.preview.effectiveDate, language) })}</p>}
         {step.preview.accounts?.length ? <ul aria-label={t('Posting lines')} className="mt-1 space-y-0.5 text-xs">
@@ -190,8 +194,8 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
         </ul> : null}
         {waitOf(step) && <FloWaitReason wait={waitOf(step)!} offer={offeredOn(step)} onOpenSettings={onOpenRecording} />}
         <div className="mt-2 flex flex-wrap gap-2">
-          {acceptable(step) && !(draftId && ready.length === 1 && ready[0].id === step.id) && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {t('Accept')}</button>}
-          <button type="button" className={button} disabled={busy || locked} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> {t('Remove')}</button>
+          {acceptable(step) && !(draftId && ready.length === 1 && ready[0].id === step.id) && <button type="button" className={button} disabled={busy || locked} aria-busy={busy || locked} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {busy || locked ? t('Saving…') : t('Accept')}</button>}
+          <button type="button" className={button} disabled={busy || locked} aria-busy={busy || locked} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> {busy || locked ? t('Saving…') : t('Remove')}</button>
         </div>
       </li>)}
     </ul>
@@ -203,17 +207,17 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
 
 /** The second ask for a high-risk change, with the shared dialog behaviour: focus moves in, Tab stays, Escape closes (Codex #1075). */
 function HighRiskConfirm({ preview, busy, button, onApply, onClose }: { preview: StepPreview; busy: boolean; button: string; onApply: () => void; onClose: () => void }) {
-  const { dialogProps, titleId } = useDialog(onClose);
+  const { dialogProps, titleId } = useDialog(() => { if (!busy) onClose(); });
   const t = useAssistantText();
   // drawn on the page itself, so a companion panel that hides while a modal is open cannot hide this one (Codex #1075)
   return createPortal(<div {...dialogProps} role="alertdialog" aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div className="w-full max-w-md rounded-lg border border-[var(--warn-line)] bg-[var(--surface)] p-3 text-sm">
     <p id={titleId} className="font-semibold">{t('Confirm a high-risk change')}</p>
     <p className="font-medium">{preview.title}</p>
-    <ul className="list-disc ps-5">{preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
+    <ul className="list-disc ps-5">{numberedLines(preview.lines).map(({ key, line }) => <li key={key}>{line}</li>)}</ul>
     <div className="mt-2 flex flex-wrap gap-2">
-      <button type="button" className={button} disabled={busy} onClick={onApply}>{t('Apply this change')}</button>
-      <button type="button" className={button} disabled={busy} onClick={onClose}>{t('Not now')}</button>
+      <button type="button" className={button} disabled={busy} aria-busy={busy} onClick={onApply}>{busy ? t('Saving…') : t('Apply this change')}</button>
+      <button type="button" className={button} disabled={busy} aria-busy={busy} onClick={onClose}>{busy ? t('Saving…') : t('Not now')}</button>
     </div>
     </div>
   </div>, document.body);

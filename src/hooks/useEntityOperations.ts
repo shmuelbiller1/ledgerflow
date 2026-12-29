@@ -1,3 +1,4 @@
+import { whatEntriesAreFor } from '../areas/accounting/domain/accountForEntry';
 import { toast } from 'sonner';
 import { useCallback, useRef, useState } from 'react';
 import { db } from '../firebase';
@@ -33,7 +34,7 @@ import {
 import { postingToday } from '../services/ledgerPost/postingCore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import type { Customer, Estimate, Invoice } from '../types';
+import type { Customer, Estimate, Invoice, TransactionLine } from '../types';
 import { actionsWords } from '../locales/areas/actions';
 import { useArea } from '../locales/useArea';
 import { useBookCurrency } from './useBookCurrency';
@@ -386,7 +387,8 @@ export function useEntityOperations() {
       if (data.description || data.vendorName || data.customerName) {
         const desc = data.description || data.vendorName || data.customerName;
         if (data.lines && data.lines.length > 0) {
-          const mainLine = data.lines[0];
+          // the account it was for, never the bank it was paid from
+          const [mainLine] = whatEntriesAreFor(useLedgerStore.getState().accounts).lines({ lines: data.lines as TransactionLine[] });
           if (mainLine.accountId && mainLine.accountName && mainLine.accountName !== 'Uncategorized') {
             void recordLearnedPattern(desc as string, mainLine.accountId, mainLine.accountName);
           }

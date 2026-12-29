@@ -13,6 +13,7 @@ import { RowTable } from '../ui/RowTable';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { DRILL_DOWN_TEXT } from '../../lib/i18n/screens/drillDownText';
 import { buildExplainBody, parseExplanation, type ExplainRequest, type Explanation } from '../../lib/reportExplain';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** N-12: the request and the answer's shape live in src/lib/reportExplain.ts, shared with R-7's panel. */
@@ -70,7 +71,7 @@ function Explained({ request, formatCurrency, onOpen, onFail }: { request: Expla
         columns={[
           { header: drillText('drill.col.date', 'Date'), className: "py-1 font-mono text-xs", headClassName: "text-left font-semibold py-1", cell: (l) => l.date ? formatDate(l.date) : '' },
           { header: drillText('drill.col.entry', 'Entry'), className: "py-1", headClassName: "text-left font-semibold py-1", cell: (l) => (<>{l.document ? (
-                  <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                  <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                     onClick={() => { onOpen(); openRecord({ type: l.document!.type, id: l.document!.id }); }}>
                     <bdi>{l.description || l.payee || drillText('drill.entry', 'Entry')}</bdi>
                     <span className="sr-only">{l.document.type === 'transaction' ? drillText('drill.openEntry', ' (open the entry)') : drillText('drill.openRecord', ' (open the {type})', { type: l.document.type })}</span>
@@ -108,6 +109,7 @@ export default function DrillDownModal({ isOpen, onClose, accountName, transacti
   const explained = explain && !explainFailed ? explain : undefined;
   const { dialogProps, titleId } = useDialog(onClose, isOpen);
   const drillText = useScreenText(DRILL_DOWN_TEXT);
+  const whoOf = useEntryWho(transactions, isOpen && !explained);
   return (
     <AnimatePresence>
       {isOpen && (
@@ -133,7 +135,7 @@ export default function DrillDownModal({ isOpen, onClose, accountName, transacti
                 <div>
                   {from && (
                     <nav aria-label={drillText('drill.breadcrumb', 'Breadcrumb')} className="text-xs text-[var(--muted)] mb-1">
-                      <button type="button" onClick={onClose} className="hover:underline">{from}</button>
+                      <button type="button" onClick={onClose} className="link-affordance">{from}</button>
                       <span aria-hidden="true"> › </span>
                       <span aria-current="page">{accountName}</span>
                     </nav>
@@ -198,7 +200,7 @@ columns={[
 { header: drillText('drill.col.date', 'Date'), headClassName: "pb-4 pl-4 font-black", className: "py-4 pl-4 text-xs font-black text-[var(--muted)] font-mono rounded-l-2xl border-y border-l border-[var(--line)] group-hover:border-[var(--line)]", cell: ({ tx }) => (tx.date ? formatDate(tx.date) : drillText('drill.noDate', 'N/A')) },
 { header: drillText('drill.col.description', 'Description'), rowHeader: true, headClassName: "pb-4 font-black", className: "py-4 text-sm font-bold text-[var(--text)] border-y border-[var(--line)] group-hover:border-[var(--line)]", cell: ({ tx }) => (<div className="flex flex-col">
                              <span>{tx.description}</span>
-                             {tx.payee && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{tx.payee}</span>}
+                             {whoOf(tx) && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{whoOf(tx)}</span>}
                            </div>) },
 { header: drillText('drill.col.impact', 'Impact'), headClassName: "pb-4 text-right pr-4 font-black", cellProps: ({ amount }) => ({ "className": cn(
                           "py-4 text-right pr-4 font-black font-mono border-y border-r border-[var(--line)] group-hover:border-[var(--line)] rounded-r-2xl tabular-nums",

@@ -4,14 +4,14 @@
  * It never changes a transaction or concludes that a person is legally required to register.
  */
 import type { ChartAccount, DimensionNode, Transaction, TransactionLine } from '../types';
-import type { TaxProfiles } from './tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 import { labelChain } from '../areas/accounting/domain/labelFamily';
 import { composeFacts, type Fact, type FactSources } from './rules/facts';
 import { factSources } from './rules/fromTaxProfiles';
 import { evaluateRules, type Rule } from './rules/rules';
 import { registrationThresholdPack } from './rules/packs/registrationThresholdPack';
 import type { RegistrationThresholdEffect } from './rules/packs/shared';
-import { canonicalRegistrationThresholdActivity, REGISTRATION_THRESHOLD_ACTIVITIES } from './tax/registrationThresholds';
+import { canonicalRegistrationThresholdActivity, REGISTRATION_THRESHOLD_ACTIVITIES } from '../areas/tax/domain/tax/registrationThresholds';
 import { getLineDimension, validateSplitAllocations } from './dimensionUtils';
 import { isPostable, isRevenueAccount, isTransferTransaction, lineAmount, transactionDate } from './txFilters';
 import { validCustomReportPeriod } from './reportCustomPeriod';

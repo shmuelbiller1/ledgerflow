@@ -56,12 +56,14 @@ describe('Workspace purge (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
       values ($1, 'owner-1', gen_random_uuid(), null, 'live', $2, gen_random_uuid(), 'completed', 200, '{}', now())`, [ws, 'a'.repeat(64)]);
     await db.pool.query(`insert into assistant."turnExecutions" (workspace_id, user_id, turn_id, sandbox_id, scope, request_hash, attempt_id, state, response_status, reply, completed_at)
       values ($1, 'owner-2', gen_random_uuid(), null, 'live', $2, gen_random_uuid(), 'completed', 200, '{}', now())`, [other, 'a'.repeat(64)]);
+    await db.pool.query(`insert into assistant."conversationChats" (workspace_id, user_id, chat_id, title) values ($1, 'owner-1', 'c1', 'Gone'), ($2, 'owner-2', 'c1', 'Kept')`, [ws, other]);
   });
 
   after(async () => {
     try {
       for (const t of tables) await db.collection(t).doc(`${other}_${t}`).delete().catch(() => {});
       await db.pool.query(`delete from assistant."turnExecutions" where workspace_id = $1`, [other]).catch(() => {});
+      await db.pool.query(`delete from assistant."conversationChats" where workspace_id = $1`, [other]).catch(() => {});
       await db.collection('workspaces').doc(other).delete().catch(() => {});
     } finally {
       if (cronLockClient) {
@@ -84,5 +86,7 @@ describe('Workspace purge (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
     assert.equal((await db.collection('auditLogs').doc(`${ws}_log`).get()).exists, true, 'audit trail kept');
     assert.equal((await db.pool.query('select 1 from assistant."turnExecutions" where workspace_id = $1', [ws])).rowCount, 0, 'purged workspace live claims erased');
     assert.equal((await db.pool.query('select 1 from assistant."turnExecutions" where workspace_id = $1', [other])).rowCount, 1, 'another workspace live claims kept');
+    assert.equal((await db.pool.query('select 1 from assistant."conversationChats" where workspace_id = $1', [ws])).rowCount, 0, 'purged workspace chats erased');
+    assert.equal((await db.pool.query('select 1 from assistant."conversationChats" where workspace_id = $1', [other])).rowCount, 1, 'another workspace chats kept');
   });
 });

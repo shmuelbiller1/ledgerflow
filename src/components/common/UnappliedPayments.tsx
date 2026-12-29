@@ -108,7 +108,7 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
               <span className="text-[var(--muted)]">{formatDate(p.date?.slice(0, 10))} · {p.number || t('unappliedPayments.payment')}</span>
               <span className="font-mono font-bold">{t('unappliedPayments.unapplied', { amount: formatCurrency(p.unappliedCents, p.currency || baseCurrency) })}</span>
               {canApply && openId !== p.id && (
-                <button type="button" onClick={() => start(p)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] font-semibold hover:underline">
+                <button type="button" onClick={() => start(p)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] font-semibold link-affordance">
                   {received ? t('unappliedPayments.applyInvoices') : t('unappliedPayments.applyBills')}
                 </button>
               )}
@@ -128,8 +128,9 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
                       value={amounts[doc.id] || ''}
                       onChange={e => setAmounts(prev => ({ ...prev, [doc.id]: e.target.value }))}
                       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void apply(); } }}
+                      disabled={busy}
                       className="input-field w-28 p-1 text-right font-mono bg-[var(--panel)] border border-[var(--line)] rounded"
-                      placeholder="0.00"
+                      placeholder={formatDecimal(0, currency)}
                     />
                   </div>
                 ))}
@@ -140,11 +141,12 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
                     type="button"
                     onClick={() => void apply()}
                     disabled={busy || documents.length === 0 || tooMuch || Boolean(overDue) || total === 0}
+                    aria-busy={busy}
                     className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-xs font-bold text-[var(--on-brass)] disabled:opacity-50"
                   >
                     {busy ? t('unappliedPayments.applying') : t('unappliedPayments.apply', { amount: formatCurrency(total, currency) })}
                   </button>
-                  <button type="button" onClick={() => setOpenId(null)} className="text-xs text-[var(--muted)] hover:underline">{t('mergePartyDialog.cancel')}</button>
+                  <button type="button" onClick={() => setOpenId(null)} className="text-xs text-[var(--muted)] link-affordance">{t('mergePartyDialog.cancel')}</button>
                 </div>
               </div>
             )}

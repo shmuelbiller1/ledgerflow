@@ -50,7 +50,7 @@ export default function RecoveryCodesPanel() {
       {codes ? (
         <RecoveryCodesList codes={codes} onDone={() => setCodes(null)} requireConfirm />
       ) : (
-        <button type="button" disabled={busy} className="min-h-11 px-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl" onClick={() => void make()}>
+        <button type="button" disabled={busy} aria-busy={busy || undefined} className="btn-tonal" onClick={() => void make()}>
           {busy ? t('recoveryCodesPanel.working') : left ? t('recoveryCodesPanel.makeNewRecoveryCodes') : t('recoveryCodesPanel.makeRecoveryCodes')}
         </button>
       )}
@@ -85,8 +85,8 @@ export function RecoveryCodesList({ codes, onDone, requireConfirm = false }: { c
         {codes.map(c => <li key={c}>{c}</li>)}
       </ol>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="min-h-11 px-4 border border-[var(--line)] rounded-xl" onClick={() => { void navigator.clipboard?.writeText(text()).then(() => toast.success(t('recoveryCodesPanel.recoveryCodesCopied'))); }}>{t('recoveryCodesPanel.copy')}</button>
-        <button type="button" className="min-h-11 px-4 border border-[var(--line)] rounded-xl" onClick={download}>{t('recoveryCodesPanel.downloadTxt')}</button>
+        <button type="button" className="btn-tonal" onClick={() => { void navigator.clipboard?.writeText(text()).then(() => toast.success(t('recoveryCodesPanel.recoveryCodesCopied'))); }}>{t('recoveryCodesPanel.copy')}</button>
+        <button type="button" className="btn-tonal" onClick={download}>{t('recoveryCodesPanel.downloadTxt')}</button>
       </div>
       {requireConfirm && (
         <div className="flex items-start gap-2">
@@ -94,7 +94,7 @@ export function RecoveryCodesList({ codes, onDone, requireConfirm = false }: { c
           <label htmlFor={`${id}-saved`} className="text-sm text-[var(--text)]">{t('recoveryCodesPanel.iSavedTheseCodesSomewhere')}</label>
         </div>
       )}
-      <button type="button" disabled={requireConfirm && !saved} className="min-h-11 px-4 border border-[var(--line)] rounded-xl disabled:opacity-50" onClick={onDone}>
+      <button type="button" disabled={requireConfirm && !saved} className="btn-tonal disabled:opacity-50" onClick={onDone}>
         {requireConfirm ? t('recoveryCodesPanel.done') : t('recoveryCodesPanel.iSavedThem')}
       </button>
     </div>

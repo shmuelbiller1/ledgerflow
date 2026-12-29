@@ -1,4 +1,6 @@
 import { runCommand } from '../../../lib/runCommand';
+import { commonWords } from '../../../locales/areas/common';
+
 import React, { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -59,7 +61,7 @@ export default function ApprovalDelegatePanel({ captureSession }: { captureSessi
     <div className="space-y-2 text-sm">
       {forMe.map(d => <p key={d.from} className="text-[var(--text)]">{t('approvalDelegatePanel.youApproveInvoicesPlaceUntil', { nameOf: nameOf(d.from), date: formatDate(d.until) })}</p>)}
       {canHand && (mine ? (
-        <p className="text-[var(--text)]">{fillNodes(t('approvalDelegatePanel.approvesYourPlaceUntil2'), { nameOf: nameOf(mine.to), date: formatDate(mine.until), link: <button type="button" disabled={busy} onClick={() => void save({ clear: true })} className="min-h-11 min-w-11 text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('approvalDelegatePanel.takeBack')}</button> })}</p>
+        <p className="text-[var(--text)]">{fillNodes(t('approvalDelegatePanel.approvesYourPlaceUntil2'), { nameOf: nameOf(mine.to), date: formatDate(mine.until), link: <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void save({ clear: true })} className="min-h-11 min-w-11 text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance" title={busy ? commonWords.t('loading') : undefined}>{t('approvalDelegatePanel.takeBack')}</button> })}</p>
       ) : (
         <fieldset disabled={busy} className="flex flex-wrap items-end gap-2">
           <legend className="mb-1 text-xs font-semibold text-[var(--muted)]">{t('approvalDelegatePanel.whileYouAwaySomeoneApproves')}</legend>

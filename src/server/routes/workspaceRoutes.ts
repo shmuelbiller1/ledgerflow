@@ -15,18 +15,20 @@ import { agentRunRouter } from './agentRunRoutes';
 import { whoDidWhatRouter } from './whoDidWhatRoutes';
 import { receiptFollowUpRouter } from './receiptFollowUpRoutes';
 import { incomingEventRouter } from './incomingEventRoutes';
+import { emailInboxRouter } from '../../areas/email/server/emailInboxRoutes';
 import { tagRouter } from './tagRoutes';
 import { journalTemplateRouter } from './journalTemplateRoutes';
 import { reportScheduleRouter } from './reportScheduleRoutes';
 import { portalLinkRouter } from './customerPortalRoutes';
 import { signLinkRouter } from './estimateSignRoutes';
-import { mountTeamRoutes } from './taskRoutes';
+import { mountTeamRoutes } from '../../areas/work/routes/taskRoutes';
+import { crmRouter } from '../../areas/crm/server/crmRoutes';
 import { clientQueryRouter } from './clientQueryRoutes';
 import { accountMergeRouter } from './accountMergeRoutes';
-import { assetDisposalRouter } from './assetDisposalRoutes';
-import { assetTransferRouter } from './assetTransferRoutes';
-import { placeInServiceRouter } from './placeInServiceRoutes';
-import { payRunRouter } from './payRunRoutes';
+import { assetDisposalRouter } from '../../areas/assets/routes/assetDisposalRoutes';
+import { assetTransferRouter } from '../../areas/assets/routes/assetTransferRoutes';
+import { placeInServiceRouter } from '../../areas/assets/routes/placeInServiceRoutes';
+import { payRunRouter } from '../../areas/payroll/routes/payRunRoutes';
 import { twoStepPolicyRouter } from './twoStepPolicyRoutes';
 import { AlertSettingsError } from '../services/bookAlertService';
 import { alertSettingsUpdateCommand } from '../commands/alerts';
@@ -59,7 +61,8 @@ import { budgetControlRouter } from './budgetControlRoutes';
 import { SetupError } from '../services/openingBalanceService';
 import { ModuleSettingError, moduleRecords } from '../services/moduleService';
 import { allocationRuleRouter, priceListRouter, salesRepRouter, roleDashboardRouter, approvalDelegateRouter, taxProfileRouter, factSourceRouter, entityProfileRouter, paymentTypeRouter, customerGroupRouter } from './savedListRoutes';
-import { recentAssistantTurns, workspaceUsage } from '../middleware/planCapacity';
+import { publicWorkspaceUsage, recentAssistantTurns, workspaceUsage } from '../middleware/planCapacity';
+import { searchRouter } from '../../areas/search/server/searchRoutes';
 
 export const workspaceRouter = express.Router();
 
@@ -179,12 +182,16 @@ workspaceRouter.use('/:workspaceId/who-did-what', requireWorkspaceRole(['owner',
 workspaceRouter.use('/:workspaceId/receipt-follow-up', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), receiptFollowUpRouter);
 // What Stripe and the email provider told us about this workspace (K-37): read only, owners and accountants
 workspaceRouter.use('/:workspaceId/incoming-events', requireWorkspaceRole(['owner', 'accountant']), incomingEventRouter);
+// The business email inbox (K-35): owner/accountant/bookkeeper only — a viewer gets nothing here.
+workspaceRouter.use('/:workspaceId/email-inbox', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), emailInboxRouter);
 // Tags for the whole workspace (K-15): members read; writers rename, merge and remove (checked in the route)
 workspaceRouter.use('/:workspaceId/tags', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), tagRouter);
 // Customer portal links (K-27): writers create or turn them off (checked in the service)
 workspaceRouter.use('/:workspaceId/customers/:customerId/portal-link', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), portalLinkRouter);
 workspaceRouter.use('/:workspaceId/estimates/:estimateId/sign-link', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), signLinkRouter);
 mountTeamRoutes(workspaceRouter, requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']));
+// CRM reads (AI #3): members read leads and deals; every write is a crm.* command
+workspaceRouter.use('/:workspaceId/crm', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), crmRouter);
 // Scheduled reports (K-28, R-3): preview and send one now (owners and accountants); the daily job sends the rest
 workspaceRouter.use('/:workspaceId/report-schedules', requireWorkspaceRole(['owner', 'accountant']), reportScheduleRouter);
 // Journal entry templates (BD-09 / CA-27): members read; writers save and remove (checked in the route)
@@ -226,6 +233,8 @@ workspaceRouter.put('/:workspaceId/alerts', requireWorkspaceRole(['owner', 'acco
 // src/lib/recordImport.ts): `workspace.importrecords` and `workspace.undoimport`, which own the schemas
 // and check that a bookkeeper cannot change the chart of accounts.
 workspaceRouter.use('/:workspaceId/agent-runs', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), agentRunRouter);
+// Search words and facts in this workspace only; members of every role, role-filtered fields.
+workspaceRouter.use('/:workspaceId/search', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), searchRouter);
 
 const LEDGER_ADMIN_ROLES = ['owner', 'accountant'];
 
@@ -234,13 +243,13 @@ workspaceRouter.get('/:workspaceId/usage', requireWorkspaceRole(['owner', 'accou
   try {
     const usage = await workspaceUsage(getDb(), String(req.params.workspaceId));
     if (!usage) return sendError(res, 'Workspace not found', 404);
-    res.json({ status: 'success', usage });
+    res.json({ status: 'success', usage: publicWorkspaceUsage(usage) });
   } catch (err) {
     sendError(res, 'Could not read the usage', 500, err instanceof Error ? errorMessage(err) : String(err));
   }
 });
 
-/** G-27 (#1205): the latest assistant turns (path, model, steps, cost; never text), for owners and accountants. */
+/** G-27 (#1205): the latest assistant turns (path, model, steps, charged credits; never text or cost), for owners and accountants. */
 workspaceRouter.get('/:workspaceId/usage/assistant-turns', requireWorkspaceRole(LEDGER_ADMIN_ROLES), async (req, res) => {
   try { res.json({ status: 'success', turns: await recentAssistantTurns(getDb(), String(req.params.workspaceId), Number(req.query.limit)) }); }
   catch (err) { sendError(res, 'Could not read the assistant turns', 500, errorMessage(err)); }

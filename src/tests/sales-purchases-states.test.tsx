@@ -10,11 +10,13 @@ import { useUIStore } from '../stores/useUIStore';
 import { getSupabase } from '../lib/db/client';
 import { stubFetch } from './helpers/dom';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { buildSampleBusinessYear } from '../lib/sampleBusinessYear';
+import { getLocalDateISO } from '../lib/utils';
 
 const realFetch = globalThis.fetch;
 
 beforeEach(() => {
-  useUIStore.setState({ language: 'en' });
+  useUIStore.setState({ language: 'en', listSortRequest: null });
   setComponentWorkspace();
   stubFetch(404);
   useLedgerStore.setState({
@@ -62,6 +64,98 @@ test('Sales primary screen controls render the selected Hebrew language and RTL 
   assert.ok(screen.getByRole('columnheader', { name: 'פרטי לקוח' }));
   assert.ok(screen.getByRole('columnheader', { name: 'פרטי קשר' }));
   assert.ok(screen.getByRole('columnheader', { name: 'יתרת לקוחות נטו' }));
+});
+
+test('late-only invoices show only open late ones, oldest first, and keep part payments', () => {
+  markComponentCollectionsLoaded('creditNotes', 'customers', 'invoices', 'payments');
+  const today = getLocalDateISO();
+  useLedgerStore.setState({
+    invoices: [
+      { id: 'inv-old', uid: 'u1', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Old', number: '1', amountCents: 1000, amountPaidCents: 0, date: '2000-01-01', dueDate: '2000-01-01', status: 'sent', currency: 'USD' },
+      { id: 'inv-part', uid: 'u1', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Part', number: '2', amountCents: 1000, amountPaidCents: 400, date: '2000-01-01', dueDate: '2000-02-01', status: 'partially_paid', currency: 'USD' },
+      { id: 'inv-paid', uid: 'u1', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Paid', number: '3', amountCents: 1000, amountPaidCents: 1000, date: '2000-01-01', dueDate: '2000-01-01', status: 'paid', currency: 'USD' },
+      { id: 'inv-draft', uid: 'u1', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Draft', number: '4', amountCents: 1000, amountPaidCents: 0, date: '2000-01-01', dueDate: '2000-01-01', status: 'draft', currency: 'USD' },
+      { id: 'inv-void', uid: 'u1', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Void', number: '5', amountCents: 1000, amountPaidCents: 0, date: '2000-01-01', dueDate: '2000-01-01', status: 'void', currency: 'USD' },
+      { id: 'inv-future', uid: 'u1', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Future', number: '6', amountCents: 1000, amountPaidCents: 0, date: '2000-01-01', dueDate: '2999-01-01', status: 'sent', currency: 'USD' },
+      { id: 'inv-today', uid: 'u1', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Today', number: '7', amountCents: 1000, amountPaidCents: 0, date: '2000-01-01', dueDate: today, status: 'sent', currency: 'USD' },
+    ] as never,
+  });
+  useUIStore.setState({ listSortRequest: { tab: 'sales', columnId: 'dueDate', direction: 'asc', lateOnly: true, at: 1 } });
+  render(<Sales />);
+  assert.deepEqual([...document.querySelectorAll('tr[id^="record-invoice-"]')].map(row => row.id), ['record-invoice-inv-old', 'record-invoice-inv-part']);
+  assert.ok(screen.getByText('Showing late invoices only'));
+  assert.ok(screen.getByRole('button', { name: 'Show all' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+  assert.equal(useUIStore.getState().listSortRequest, null);
+  assert.equal(screen.queryByText('Showing late invoices only'), null);
+  assert.ok(document.querySelector('tr[id="record-invoice-inv-paid"]'));
+  assert.ok(document.querySelector('tr[id="record-invoice-inv-draft"]'));
+  assert.ok(document.querySelector('tr[id="record-invoice-inv-void"]'));
+});
+
+test('late-only bills show only open late ones, oldest first, with Show all and menu clearing the line', () => {
+  markComponentCollectionsLoaded('bills', 'recurring', 'vendors');
+  const today = getLocalDateISO();
+  useLedgerStore.setState({
+    bills: [
+      { id: 'bill-old', uid: 'u1', workspaceId: 'component-workspace', vendorId: 'v1', vendorName: 'Old', number: 'B1', amountCents: 1000, amountPaidCents: 0, date: '2000-01-01', dueDate: '2000-01-01', status: 'pending', currency: 'USD' },
+      { id: 'bill-part', uid: 'u1', workspaceId: 'component-workspace', vendorId: 'v1', vendorName: 'Part', number: 'B2', amountCents: 1000, amountPaidCents: 400, date: '2000-01-01', dueDate: '2000-02-01', status: 'partially_paid', currency: 'USD' },
+      { id: 'bill-paid', uid: 'u1', workspaceId: 'component-workspace', vendorId: 'v1', vendorName: 'Paid', number: 'B3', amountCents: 1000, amountPaidCents: 1000, date: '2000-01-01', dueDate: '2000-01-01', status: 'paid', currency: 'USD' },
+      { id: 'bill-draft', uid: 'u1', workspaceId: 'component-workspace', vendorId: 'v1', vendorName: 'Draft', number: 'B4', amountCents: 1000, amountPaidCents: 0, date: '2000-01-01', dueDate: '2000-01-01', status: 'draft', currency: 'USD' },
+      { id: 'bill-void', uid: 'u1', workspaceId: 'component-workspace', vendorId: 'v1', vendorName: 'Void', number: 'B5', amountCents: 1000, amountPaidCents: 0, date: '2000-01-01', dueDate: '2000-01-01', status: 'void', currency: 'USD' },
+      { id: 'bill-future', uid: 'u1', workspaceId: 'component-workspace', vendorId: 'v1', vendorName: 'Future', number: 'B6', amountCents: 1000, amountPaidCents: 0, date: '2000-01-01', dueDate: '2999-01-01', status: 'pending', currency: 'USD' },
+      { id: 'bill-today', uid: 'u1', workspaceId: 'component-workspace', vendorId: 'v1', vendorName: 'Today', number: 'B7', amountCents: 1000, amountPaidCents: 0, date: '2000-01-01', dueDate: today, status: 'pending', currency: 'USD' },
+    ] as never,
+  });
+  useUIStore.setState({ listSortRequest: { tab: 'purchases', columnId: 'dueDate', direction: 'asc', lateOnly: true, at: 2 } });
+  render(<Purchases />);
+  assert.deepEqual([...document.querySelectorAll('tr[id^="record-bill-"]')].map(row => row.id), ['record-bill-bill-old', 'record-bill-bill-part']);
+  assert.ok(screen.getByText('Showing late bills only'));
+  act(() => {
+    useUIStore.getState().setActiveTab('dashboard');
+    useUIStore.getState().setActiveTab('purchases');
+  });
+  assert.equal(useUIStore.getState().listSortRequest, null);
+  assert.equal(screen.queryByText('Showing late bills only'), null);
+  assert.ok(document.querySelector('tr[id="record-bill-bill-paid"]'));
+});
+
+test('sample company late-only lists have the first-page counts: 16 invoices and 8 bills', () => {
+  const fixture = buildSampleBusinessYear({ today: getLocalDateISO(), workspaceId: 'component-workspace' });
+  markComponentCollectionsLoaded('creditNotes', 'customers', 'invoices', 'payments');
+  markComponentCollectionsLoaded('bills', 'recurring', 'vendors');
+  useLedgerStore.setState({ invoices: fixture.invoices, bills: fixture.bills, customers: fixture.customers, vendors: fixture.vendors } as never);
+  useUIStore.setState({ listSortRequest: { tab: 'sales', columnId: 'dueDate', direction: 'asc', lateOnly: true, at: 3 } });
+  const { unmount } = render(<Sales />);
+  assert.equal(document.querySelectorAll('tr[id^="record-invoice-"]').length, 16);
+  assert.ok(screen.getByText('Showing late invoices only'));
+  unmount();
+  useUIStore.setState({ listSortRequest: { tab: 'purchases', columnId: 'dueDate', direction: 'asc', lateOnly: true, at: 4 } });
+  render(<Purchases />);
+  assert.equal(document.querySelectorAll('tr[id^="record-bill-"]').length, 8);
+  assert.ok(screen.getByText('Showing late bills only'));
+});
+
+test('list sort request puts the oldest due invoice and bill first', () => {
+  markComponentCollectionsLoaded('creditNotes', 'customers', 'invoices', 'payments');
+  markComponentCollectionsLoaded('bills', 'recurring', 'vendors');
+  useLedgerStore.setState({
+    invoices: [
+      { id: 'inv-newer', uid: 'u1', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Newer', number: '2', amountCents: 100, amountPaidCents: 0, date: '2026-02-01', dueDate: '2026-03-01', status: 'sent', currency: 'USD' },
+      { id: 'inv-older', uid: 'u1', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Older', number: '1', amountCents: 100, amountPaidCents: 0, date: '2026-01-01', dueDate: '2026-01-15', status: 'overdue', currency: 'USD' },
+    ],
+    bills: [
+      { id: 'bill-newer', uid: 'u1', workspaceId: 'component-workspace', vendorId: 'v1', vendorName: 'Newer', number: 'B2', amountCents: 100, amountPaidCents: 0, date: '2026-02-01', dueDate: '2026-03-01', status: 'unpaid', currency: 'USD' },
+      { id: 'bill-older', uid: 'u1', workspaceId: 'component-workspace', vendorId: 'v1', vendorName: 'Older', number: 'B1', amountCents: 100, amountPaidCents: 0, date: '2026-01-01', dueDate: '2026-01-15', status: 'overdue', currency: 'USD' },
+    ],
+  } as never);
+  useUIStore.setState({ listSortRequest: { tab: 'sales', columnId: 'dueDate', direction: 'asc', at: 1 } });
+  const { unmount } = render(<Sales />);
+  assert.deepEqual([...document.querySelectorAll('tr[id^="record-invoice-"]')].map(row => row.id), ['record-invoice-inv-older', 'record-invoice-inv-newer']);
+  unmount();
+  useUIStore.setState({ listSortRequest: { tab: 'purchases', columnId: 'dueDate', direction: 'asc', at: 2 } });
+  render(<Purchases />);
+  assert.deepEqual([...document.querySelectorAll('tr[id^="record-bill-"]')].map(row => row.id), ['record-bill-bill-older', 'record-bill-bill-newer']);
 });
 
 test('empty invoices offer a working first-invoice action', () => {

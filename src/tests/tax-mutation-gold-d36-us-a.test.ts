@@ -9,8 +9,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeSalesTaxByPlace, type SalesTaxByPlaceDocument } from '../lib/tax/salesTaxByPlace';
-import type { TaxProfiles } from '../lib/tax/profile';
+import { computeSalesTaxByPlace, type SalesTaxByPlaceDocument } from '../areas/tax/domain/tax/salesTaxByPlace';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const doc = (id: string, fields: Partial<SalesTaxByPlaceDocument> = {}): SalesTaxByPlaceDocument => ({ id, status: 'sent', date: '2026-02-01', amountCents: 0, taxAmountCents: 0, ...fields });
 const profiles: TaxProfiles = { books: { place: { country: 'US' } }, labels: { 'entity:il': { place: { country: 'IL', city: 'Tel Aviv' } } } };

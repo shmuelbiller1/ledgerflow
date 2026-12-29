@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { startTour } from "../../lib/productTour";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { UiLanguage } from "../../lib/i18n/uiLanguage";
 import { directionOf } from "../../lib/i18n/uiLanguage";
 import { localized } from "../../locales/config";
@@ -202,6 +202,22 @@ export default function HelpGuideView() {
   const [selectedSection, setSelectedSection] = useState(GUIDE_SECTIONS[0]);
   // Q-1: the library opens in the app language; the picker still switches it for this visit
   const [howToLang, setHowToLang] = useState<UiLanguage>(() => useUIStore.getState().language);
+  const helpFocus = useUIStore(state => state.helpFocus);
+  const clearHelpFocus = useUIStore(state => state.clearHelpFocus);
+  // A help search result opens the help page on its own article, not at the top of the guide.
+  useEffect(() => {
+    if (!helpFocus) return;
+    const focus = helpFocus;
+    const timer = setTimeout(() => {
+      setMode('how-to');
+      setSearchQuery(focus.query);
+      setHowToLang((useUIStore.getState().language === 'he' ? 'he' : useUIStore.getState().language === 'es' ? 'es' : 'en') as UiLanguage);
+      const id = focus.articleId ? `help-article-${focus.articleId}` : '';
+      if (id) document.getElementById(id)?.scrollIntoView?.({ block: 'start' });
+      clearHelpFocus();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [helpFocus, clearHelpFocus]);
   const setActiveTab = useUIStore(state => state.setActiveTab);
   const helpText = useScreenText(HELP_VIEW_TEXT);
   const goToPage = useUIStore(state => state.goToPage);
@@ -230,7 +246,7 @@ export default function HelpGuideView() {
               <div>
                 <h1 className="text-2xl font-black tracking-tight">{helpText('helpView.title', 'Help')}</h1>
                 <p className="text-xs text-[var(--muted)] font-medium">{helpText('helpView.subtitle', 'Standard operating procedures, workflows, and core architectural concepts')}</p>
-                <p className="text-xs text-[var(--muted)] font-medium">{helpText('helpView.notWorking', 'Something not working?')} <a href="/status" target="_blank" rel="noopener noreferrer" className="underline text-[var(--text)]">{helpText('helpView.status', 'System status')}</a></p>
+                <p className="text-xs text-[var(--muted)] font-medium">{helpText('helpView.notWorking', 'Something not working?')} <a href="/status" target="_blank" rel="noopener noreferrer" className="link-affordance">{helpText('helpView.status', 'System status')}</a></p>
               </div>
             </div>
           </div>
@@ -248,15 +264,15 @@ export default function HelpGuideView() {
         </div>
 
         <ReleaseNotes />
-        <button type="button" className="min-h-11 px-4 border rounded-lg mt-4" onClick={() => window.dispatchEvent(new Event('ledgerflow:feedback'))}>{helpText('helpView.feedback', 'Send feedback')}</button>
+        <button type="button" className="btn-tonal mt-4" onClick={() => window.dispatchEvent(new Event('ledgerflow:feedback'))}>{helpText('helpView.feedback', 'Send feedback')}</button>
         <div className="max-w-7xl mx-auto flex flex-wrap gap-2 mt-4">
-          <button type="button" aria-pressed={mode === 'workflows'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('workflows')}>{helpText('helpView.tab.workflows', 'Workflows')}</button>
-          <button type="button" aria-pressed={mode === 'how-to'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('how-to')}>{helpText('helpView.tab.howTo', 'How-to ({count} EN/HE)', { count: HOW_TO_ARTICLES.length })}</button>
-          <button type="button" aria-pressed={mode === 'first-month'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('first-month')}>{helpText('helpView.tab.firstMonth', 'First month & demo')}</button>
-          <button type="button" aria-pressed={mode === 'screens'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('screens')}>{helpText('helpView.tab.screens', 'All screens')}</button>
-          <button type="button" aria-pressed={mode === 'main-path'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('main-path')}>{helpText('helpView.tab.mainPath', 'Main path')}</button>
-          <button type="button" aria-pressed={mode === 'accessibility'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('accessibility')}>{helpText('helpView.tab.a11y', 'Accessibility & language')}</button>
-          <button type="button" className="min-h-11 px-4 border rounded-lg" onClick={startTour}>{helpText('helpView.tour', 'Take the tour')}</button>
+          <button type="button" aria-pressed={mode === 'workflows'} className="option-state btn-tonal" onClick={() => setMode('workflows')}>{helpText('helpView.tab.workflows', 'Workflows')}</button>
+          <button type="button" aria-pressed={mode === 'how-to'} className="option-state btn-tonal" onClick={() => setMode('how-to')}>{helpText('helpView.tab.howTo', 'How-to ({count} EN/HE)', { count: HOW_TO_ARTICLES.length })}</button>
+          <button type="button" aria-pressed={mode === 'first-month'} className="option-state btn-tonal" onClick={() => setMode('first-month')}>{helpText('helpView.tab.firstMonth', 'First month & demo')}</button>
+          <button type="button" aria-pressed={mode === 'screens'} className="option-state btn-tonal" onClick={() => setMode('screens')}>{helpText('helpView.tab.screens', 'All screens')}</button>
+          <button type="button" aria-pressed={mode === 'main-path'} className="option-state btn-tonal" onClick={() => setMode('main-path')}>{helpText('helpView.tab.mainPath', 'Main path')}</button>
+          <button type="button" aria-pressed={mode === 'accessibility'} className="option-state btn-tonal" onClick={() => setMode('accessibility')}>{helpText('helpView.tab.a11y', 'Accessibility & language')}</button>
+          <button type="button" className="btn-tonal" onClick={startTour}>{helpText('helpView.tour', 'Take the tour')}</button>
         </div>
 
         {mode === 'workflows' && (
@@ -264,12 +280,10 @@ export default function HelpGuideView() {
           {categories.map(cat => (
             <button
               key={cat}
+              type="button"
+              aria-pressed={activeCategory === cat}
               onClick={() => setActiveCategory(cat)}
-              className={"px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors " + (
-                activeCategory === cat
-                  ? "bg-[var(--brass)] text-[var(--ink)] font-bold shadow-xs"
-                  : "bg-[var(--panel)] text-[var(--muted)] hover:text-[var(--text)] border border-[var(--line)]"
-              )}
+              className="option-state btn-tonal min-h-11 rounded-lg px-3.5 text-xs whitespace-nowrap"
             >
               {categoryLabel(cat)}
             </button>
@@ -304,16 +318,16 @@ export default function HelpGuideView() {
             </div>
             <div dir={directionOf(howToLang)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {matchingHowTo.map(article => (
-                <article key={article.id} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 flex flex-col justify-between gap-3">
+                <article key={article.id} id={`help-article-${article.id}`} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 flex flex-col justify-between gap-3">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs text-[var(--muted)]">
                       <span className="font-semibold">{howToCategoryLabel(article.category, howToLang)}</span>
                       <span className="font-mono">{article.screenId}</span>
                     </div>
-                    <h3 className="font-bold text-sm text-[var(--text)]">{localized({ en: article.titleEn, he: article.titleHe }, howToLang)}</h3>
-                    <p className="text-xs text-[var(--muted)]">{localized({ en: article.summaryEn, he: article.summaryHe }, howToLang)}</p>
+                    <h3 className="font-bold text-sm text-[var(--text)]">{localized({ en: article.titleEn, he: article.titleHe, ...(article.titleEs ? { es: article.titleEs } : {}) }, howToLang)}</h3>
+                    <p className="text-xs text-[var(--muted)]">{localized({ en: article.summaryEn, he: article.summaryHe, ...(article.summaryEs ? { es: article.summaryEs } : {}) }, howToLang)}</p>
                     <ol className="list-decimal pl-5 space-y-1 text-xs text-[var(--text)]">
-                      {localized({ en: article.stepsEn, he: article.stepsHe }, howToLang).map(st => <li key={st}>{st}</li>)}
+                      {localized({ en: article.stepsEn, he: article.stepsHe, ...(article.stepsEs ? { es: article.stepsEs } : {}) }, howToLang).map(st => <li key={st}>{st}</li>)}
                     </ol>
                   </div>
                   <button
@@ -336,12 +350,10 @@ export default function HelpGuideView() {
             return (
               <button
                 key={section.id}
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() => setSelectedSection(section)}
-                className={"w-full text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 " + (
-                  isSelected
-                    ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--text)]"
-                    : "bg-[var(--surface)] border-transparent hover:bg-[var(--panel)] hover:border-[var(--line)] text-[var(--muted)]"
-                )}
+                className="option-state btn-quiet w-full items-start justify-start gap-3 whitespace-normal rounded-xl p-3.5 text-start"
               >
                 <div className={"p-2 rounded-lg shrink-0 " + (isSelected ? "bg-[var(--brass)] text-[var(--ink)]" : "bg-[var(--panel)] text-[var(--muted)]")}>
                   <Icon size={16} />
@@ -411,8 +423,9 @@ export default function HelpGuideView() {
 
             <div className="pt-6 border-t border-[var(--line)] flex items-center justify-between">
               <button
+                type="button"
                 onClick={() => setActiveTab("support")}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+                className="btn-quiet"
               >
                 <span>{helpText('helpView.needHelp', 'Need more help? Open a Support Ticket')}</span>
                 <ArrowRight aria-hidden="true" size={14} />

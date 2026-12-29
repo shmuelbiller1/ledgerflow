@@ -1,4 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { Link2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -103,7 +105,7 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
     }
   };
 
-  if (!canShare) return null;
+  if (!canShare) return <p className="text-xs text-[var(--muted)]">{t('customerPortalLink.onlyOwnersAccountantsBookkeepersShare')}</p>;
   return (
     <section aria-labelledby={`portal-${customer.id}`} className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-2 text-sm">
       <h3 id={`portal-${customer.id}`} className="font-semibold text-[var(--text)] flex items-center gap-2"><Link2 className="w-4 h-4" aria-hidden="true" /> {t('customerPortalLink.customerPortal')}</h3>
@@ -119,11 +121,11 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
             if (!navigator.clipboard?.writeText) { toast.error(t('customerPortalLink.clipboardUnavailableSelectLinkCopy')); return; }
             void navigator.clipboard.writeText(link).then(() => toast.success(t('customerPortalLink.linkCopied'))).catch(() => { toast.error(t('customerPortalLink.couldNotCopyLinkClipboard')); });
           }}
-            className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('customerPortalLink.copy')}</button>
+            className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">{t('customerPortalLink.copy')}</button>
             <>
-              <button type="button" disabled={busy} onClick={() => { if (safeConfirm(t('customerPortalLink.makeNewLinkOldOne'))) void call('POST'); }}
-                className="btn-quiet">{t('customerPortalLink.newLink')}</button>
-              <button type="button" disabled={busy} onClick={() => void call('DELETE')} className="btn-danger">{t('customerPortalLink.turnOff')}</button>
+              <button type="button" disabled={busy} aria-busy={busy} onClick={() => { if (safeConfirm(t('customerPortalLink.makeNewLinkOldOne'))) void call('POST'); }}
+                className="btn-quiet" title={busy ? commonWords.t('loading') : undefined}>{busy ? t('customerPortalLink.making') : t('customerPortalLink.newLink')}</button>
+              <button type="button" disabled={busy} aria-busy={busy} onClick={() => void call('DELETE')} className="btn-danger" title={busy ? commonWords.t('loading') : undefined}>{busy ? t('customerPortalLink.turningOff') : t('customerPortalLink.turnOff')}</button>
             </>
         </div>
       ) : readError ? (
@@ -131,8 +133,8 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
       ) : !current && uid ? (
         <p role="status" className="text-xs text-[var(--muted)]">{t('customerPortalLink.loadingLink')}</p>
       ) : (
-        <button type="button" disabled={busy} onClick={() => void call('POST')}
-          className="btn-primary">{busy ? t('customerPortalLink.making') : t('customerPortalLink.makePortalLink')}</button>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={() => void call('POST')}
+          className="btn-primary" title={busy ? commonWords.t('loading') : undefined}>{busy ? t('customerPortalLink.making') : t('customerPortalLink.makePortalLink')}</button>
       )}
     </section>
   );

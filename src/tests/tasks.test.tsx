@@ -12,9 +12,9 @@ import React from 'react';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { isLate, sortTasks, taskProblem, type Task } from '../lib/tasks';
+import { isLate, sortTasks, taskProblem, type Task } from '../areas/work/domain/tasks';
 import { needsAttention } from '../lib/needsAttention';
-import TasksView from '../components/collaboration/TasksView';
+import TasksView from '../areas/work/ui/TasksView';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSupabase } from '../lib/db/client';
@@ -27,6 +27,8 @@ describe('The rules', () => {
     assert.match(String(taskProblem({ title: 'x', assignee: 'u1' })), /Say what/);
     assert.match(String(taskProblem({ title: 'Call Acme' })), /who does it/);
     assert.match(String(taskProblem({ title: 'Call Acme', assignee: 'u1', due: '10/10/2026' })), /due date/);
+    for (const due of ['2026-02-31', '2026-13-01', '2027-02-29']) assert.match(String(taskProblem({ title: 'Call Acme', assignee: 'u1', due })), /due date/, due);
+    assert.equal(taskProblem({ title: 'Call Acme', assignee: 'u1', due: '2028-02-29' }), null);
     assert.match(String(taskProblem({ title: 'Call Acme', assignee: 'u1', record: { type: 'payroll', id: 'x', label: 'x' } })), /record/);
     assert.equal(taskProblem({ title: 'Call Acme', assignee: 'u1', record: { type: 'invoice', id: 'i1', label: 'Invoice INV-12' } }), null);
     const sorted = sortTasks([

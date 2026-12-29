@@ -7,8 +7,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { israelVatReturn, type IlVatDocument } from '../lib/tax/ilVatReturn';
-import type { TaxProfiles } from '../lib/tax/profile';
+import { israelVatReturn, type IlVatDocument } from '../areas/tax/domain/tax/ilVatReturn';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const profiles: TaxProfiles = {
   books: { place: { country: 'IL' }, registrations: [{ kind: 'vat', number: '514000000', place: { country: 'IL' }, filing: 'bimonthly' }] },

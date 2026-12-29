@@ -12,16 +12,154 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
+Last updated: 2026-12-29 (Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 29 Dec — database updates for the email inbox (#1965): applied
+
+`20261229010000_email_inbox` and `20261229020000_email_address_aliases` were applied to the live database after the merge and checked:
+four new tables, row security on, no browser access. Nothing existing changed. Receiving email stays off until
+`RESEND_INBOUND_WEBHOOK_SECRET` is set.
+
+## 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573)
+
+- [ ] **Which exchange rate should a transfer between two currencies use, who pays the fee, and where does the exchange gain or loss go?** Today a transfer that touches two cash accounts in different currencies is refused, with a message in the person's language, and no entry is saved. No rate, fee, gain or loss is guessed. **Safe default used now:** refuse the transfer until you answer.
+
+## 29 Dec — Settings by category: visual-regression baselines
+
+- [ ] **The Settings opening pictures changed on purpose.** `docs/prompts/MENU-CRM.md` asks Settings to open on the five closed groups, so the old `settings-1280-light` and `settings-390-light` baselines now show a different screen. I did not re-baseline them because the task says never re-baseline a test. The new proof pictures are in `docs/verification/images/settings-categories/`. **Safe default used now:** keep the old baselines untouched; `visual settings desktop light` and `visual settings phone light` fail only on those two pictures until you approve new baselines. Tell me to accept new Settings baselines, or to keep old ones and accept that check failing.
+
+## 29 Dec — Search palette test date in time zones east of UTC (#2053)
+
+- [ ] **Search palette "profit last month" test date.** `src/tests/search-palette-results.test.tsx` line 119 built a local month start and called `.toISOString()`. In a zone east of UTC (Auckland), that moves the date back one day: it expected `2026-10-31` while the app correctly returned `2026-11-01`. I changed only that expected-date expression to use the local calendar date, which the separate search test already expects. **Safe default used now:** keep the corrected date (`2026-11-01` in this case). Tell me if you want a different rule.
+
+## 28 Dec — Flo old chats: turning keeping off
+
+- [ ] **When a person turns off keeping new Flo chats, are the old chats deleted too?** The switch stops new saves only; old chats stay so the person can open or export them. They can still delete one chat from the list or delete all in Flo settings, and deleting the workspace or account deletes them. **Safe default used now:** keep old chats when keeping is turned off; nothing new is saved, and the person chooses whether to delete the old chats.
+
+## 28 Dec — Search: who sees pay/bank details and scanned text (search words and facts)
+
+- [ ] **Who may find pay and bank details in search?** Today only owners and accountants find an employee's salary or bank account, and a customer's or vendor's bank details. Bookkeepers and view-only members do not get them in results, count, snippet or marked word. Should a bookkeeper who may edit the books see them too? **Safe default used now:** owner and accountant only; bookkeeper and view-only stay hidden.
+- [ ] **What about text read from a file (OCR)?** Today OCR text on a record is searchable by every role that may see the record; private papers (time rates, other people's hours, watchers) are hidden for every role. If the owner wants OCR text that contains bank or pay details handled like those fields, say so. **Safe default used now:** OCR follows the record the same way for every role in the workspace; no extra external service receives search text (only Flo if a person presses "Ask Flo").
+- [ ] **How long are search indexes kept?** The trigram indexes are part of the database tables and stay only as long as their rows stay; no search text is stored or logged. **Safe default used now:** no separate search history, no retention change. Tell me if you want a different retention rule or a plan limit for search.
+
+## 28 Dec — Connect your AI page: which app steps may be named
+
+- [ ] **ChatGPT and other assistants.** Claude Code and Claude on the web are the only assistants tested by hand (see E09 above). The new **Settings → Connect your AI** page, setup step and help article name Claude in the per-app steps and give a generic path for another assistant; the question still says Claude, ChatGPT or another assistant. Do you want us to add ChatGPT steps after a live check by hand, and update them whenever the app changes? **Safe default used now:** name only Claude in the written steps, mark Claude as checked by hand, and keep the other assistant generic until someone checks it on the day.
+
+## 29 Dec — Company setup by an AI (SETUP-FILES-ROUND part 1): what only you can decide
+
+Database update `20261229000000_setup_plan_saves_and_label_details.sql` (#2063) applied and checked on the live database on 29 Dec: the new private table has its guard, no browser access, and label values may keep details.
+
+- [ ] **Invoice prefix and default invoice notes.** The setup plan can carry `invoiceSettings.invoicePrefix` and `defaultNotes`, but there is no server command that keeps those fields on the workspace yet, so the save says they were left out. Should setup save them in a new workspace invoice-settings store, or should they stay with the person on the invoice screen? **Safe default used now:** leave prefix and default notes out of the save and name them in "Still to set up"; the logo always stays with the person.
+- [ ] **Tax rates with a source.** A rate the plan carries with `foundIn` (where the person's file or words showed it) is saved as a tax rate after the person's yes; registrations without a number are kept as a note. Should a rate also require a separate tax-confirmation screen before it can be used on documents? **Safe default used now:** the plan review page shows the rate and its `foundIn`, and the owner's or accountant's yes is the confirmation.
+- [ ] **Connected-AI setup review link.** A connected AI prepares a plan and gets a review link (`/?setupReview=<id>&workspaceId=<id>`). Should the link also open the right workspace after sign-in, or is a link the person opens inside the workspace enough? **Safe default used now:** the link carries the workspace and opens it when the person may open it; when they may not, the setup window says plainly what is wrong.
+
+## 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md)
+
+- [ ] **One company per person:** today LedgerFlow limits assistants to one company (`assistantWorldScope`), but no per-person company limit exists. The CRM uses **one central company filter on the deals' company label** and enforces the existing assistant scope now. It is designed so a per-person company limit can be added later without a rewrite. Should a person limited to one company (a partner, an outside accountant, an auditor) use a per-person company label limit saved on the membership, or separate books? **Safe default used now:** keep the one central filter and do not build a new per-person limit in the CRM pull request.
+- [ ] **Plans, limits, price and keeping leads/deals:** which plans include the CRM, are there limits on leads or deals, does it change the price, and how long are leads and deals kept? **Safe defaults used now:** the CRM is on for every workspace; no lead or deal count limit; no price change; leads and deals are kept with the workspace until the workspace is purged, with no automatic deletion.
+
+## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
+
+- [ ] **Finding estimates:** Estimates is now in Sales, in the daily rail and on its own page. Does that settle the "could not find estimates" complaint, or do you want another way in?
+- [ ] **Selected options:** Are selected choices easy to read in light, dark and Hebrew? Do you want a measured contrast check?
+- [ ] **Text actions:** Many faint text actions only underline when the pointer is on them. Should they all be underlined at rest, or only the main screen actions?
+- [ ] **Feedback upload:** You can attach a screenshot from a phone, see a preview, and replace or remove it. Does that settle the upload complaint?
+- [ ] **Navigation boundaries:** Hidden and owner-only pages can still be opened from a saved pin, a keyboard shortcut, an action bookmark or a direct link, though the server refuses their data. Should the page itself refuse to open too, or is hiding it from discovery enough?
 
 
-## 25 Dec — May a customer see what an AI answer costs you? (#1810)
+## 25 Dec — Same screen, different names: three label pairs (#1747)
 
-A finished change shows the owner of each set of books two numbers next to each other: what the AI company charged LedgerFlow, and the
-credits the customer was charged, with the words that 20% is added. Today a customer sees credits and an estimated cost.
+From the P4.3 fresh-user walks. In each pair, the button or menu uses one name and the screen or dialog it opens uses another.
+Wording is yours, so nothing changes until you answer.
 
-- [ ] Should customers see your real AI cost and the 20%? *Default: no. Customers see their credits, and your cost is shown only on
-  LedgerFlow's own admin page. The change waits until this is answered or changed that way.*
+- [ ] **“Record a payment” opens “Receive Customer Payment”.**
+- [ ] **Sidebar “Recurring Items” opens the heading “Recurring Transactions”.**
+- [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
+
+*Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
+
+## 26 Dec — H09 closing tracker: three decisions before #1470 can close
+
+The closing list is in `docs/H09-CLOSING-LIST.md`. These are the open items that need your decision; the rest are done or waiting on the named pull requests or issues.
+
+- [ ] **E09 — ChatGPT and Cursor.** Claude Code and Claude on the web are tested; ChatGPT and Cursor are not. Do you want live host-level tests for them before the compatibility matrix claims support? *Default: leave them untested and mark them unsupported.*
+- [ ] **D13 — watched daily run.** One watched daily preparation run on the live site is still left. Which workspace should it use, and when should it be watched? *Default: record D13 as not done and leave the live run for after testers.*
+- [ ] **Independent review.** H09 asks for independent review before closing. No separate independent sign-off for the whole H set is in `main`. Do you want an independent review pass before closing, or accept the per-PR tests and reviews as the review? *Default: do not close until independent review signs off.*
+
+H04 and D14, asked here in the older draft #1807, are ticked done in #1470 after #1780 and #1802.
+
+## 27 Dec — Task 5: US sales tax verification (OPEN-1453, OPEN-1467)
+
+- **Which states may be marked supported?** `US_SUPPORTED_STATES` still has only TX, CA, NY, WA and CO. OPEN-1467/A-290 needs one real published address per state checked against the state's own lookup and its published combined rate; I did not add states without that check, because a wrong rate is a money/tax rule. Please confirm which states have approved address/rate evidence, or ask for a separate verified pass with the state lookups.
+
+## 27 Dec — QuickBooks Online API import (OPEN-1209): what only you can decide
+
+The import is built and connects through Intuit's sign-in. These parts are left as questions instead of guesses:
+
+- [ ] Set up the Intuit Developer app (keys `QUICKBOOKS_CLIENT_ID`, `QUICKBOOKS_CLIENT_SECRET`, redirect URI
+  `<app>/api/v1/integrations/quickbooks/callback`, environment `production` or `sandbox`) in the server
+  settings. Intuit's accounting scope (`com.intuit.quickbooks.accounting`) also allows writes in QuickBooks;
+  this app only reads, but the scope itself cannot be made read-only. Is that acceptable?
+- [ ] Invoices in QuickBooks name items, not income accounts. Imported invoice lines post to the books' default
+  revenue account. Should each QuickBooks item be mapped to the income account it sells under instead?
+  *Default: default revenue account.*
+- [ ] QuickBooks tax codes and rates are not mapped. Any invoice or bill that carries tax is set aside for
+  review (`UNMAPPED_TAX_RATE`) and never posted with a guessed rate. Which rule should map QuickBooks tax codes
+  to LedgerFlow tax rates? *Default: refuse taxed documents until you say.*
+- [ ] The QuickBooks company's home currency must equal the books' currency; otherwise items, invoices, bills and
+  payments are refused and never converted. Is that the rule you want, or should the import use exchange rates?
+  *Default: same currency only.*
+- [ ] Item-based bill lines, unapplied or partly applied payments, opening stock quantities and credits/refunds
+  are not imported yet. Say if any of them is needed for the pilot.
+- [ ] **Sandbox check still open:** the importer now skips the invoice `SubTotalLineDetail` line, treats
+  `NON`/`NONE` as untaxed, reads the home currency from `Preferences.CurrencyPrefs.HomeCurrency.value`
+  and asks list queries for inactive records (`Active in (true, false)`), based on Intuit's public docs
+  and PHP SDK models (recorded in `docs/QUICKBOOKS_ONLINE_IMPORT.md`). No sandbox company was available
+  here, so a first live sandbox import should confirm those four shapes and the invoice `TotalAmt` check.
+  The code handles both the documented shape and the older fallbacks, and refuses any other tax code or
+  non-zero tax instead of guessing.
+
+
+## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
+
+- [ ] **Finding estimates:** Estimates is now in Sales, in the daily rail and on its own page. Does that settle the "could not find estimates" complaint, or do you want another way in?
+- [ ] **Selected options:** Are selected choices easy to read in light, dark and Hebrew? Do you want a measured contrast check?
+- [ ] **Text actions:** Many faint text actions only underline when the pointer is on them. Should they all be underlined at rest, or only the main screen actions?
+- [ ] **Feedback upload:** You can attach a screenshot from a phone, see a preview, and replace or remove it. Does that settle the upload complaint?
+- [ ] **Navigation boundaries:** Hidden and owner-only pages can still be opened from a saved pin, a keyboard shortcut, an action bookmark or a direct link, though the server refuses their data. Should the page itself refuse to open too, or is hiding it from discovery enough?
+
+
+## 25 Dec — Same screen, different names: three label pairs (#1747)
+
+From the P4.3 fresh-user walks. In each pair, the button or menu uses one name and the screen or dialog it opens uses another.
+Wording is yours, so nothing changes until you answer.
+
+- [ ] **“Record a payment” opens “Receive Customer Payment”.**
+- [ ] **Sidebar “Recurring Items” opens the heading “Recurring Transactions”.**
+- [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
+
+*Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
+
+## 27 Dec — Email inbox (K-35): decisions the owner has not made yet
+
+The inbox is built with these defaults; say the word and any of them changes. Nothing here blocks the work.
+
+- [ ] **How long is received email kept?** *Default chosen: until the workspace is deleted — no automatic purge in this build.*
+  Say a period (for example 13 months, or 7 years to match the books) and a purge job will be added.
+- [ ] **Limits per plan?** *Default chosen: the same for every plan — up to 10 files per email, each up to 5.9 MB, PDFs and
+  pictures only; kept files count toward the plan's normal document storage. HTML and SVG are refused, and a file over the
+  limit is refused with a message the reader can see.* Say if a plan should get more, less, or none.
+- [ ] **Price?** *Default chosen: no separate price. Receiving uses the existing Resend account; sending replies uses the
+  existing mail setup.*
+- [ ] **Flood limit.** *Default chosen: one address may deliver at most 60 emails in an hour (a technical safety limit,
+  counted in the database). Past that, deliveries are recorded with the reason but not read in, so nobody can fill the
+  inbox by knowing the address. Say a different number and it changes in one place.*
+- [ ] **Who may read the inbox besides owner, accountant and bookkeeper?** *Default chosen: nobody. A viewer gets nothing,
+  and the address itself can be changed only by the owner.* Say if a named role should be added.
+- [ ] **Live setup (needs you, when ready):** point the receiving subdomain's mail routing at Resend receiving, then set
+  `RESEND_INBOUND_DOMAIN` and `RESEND_INBOUND_WEBHOOK_SECRET` (the "email received" webhook) in Vercel. Until then the
+  inbox screen stays off and says so. The migration `20261229010000_email_inbox.sql` applies only after its PR merges.
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
@@ -61,39 +199,28 @@ Good to know, nothing to do: when a backup is restored, the figures come from th
 | `ASSISTANT_MODEL_SETUP` | `gpt-6-luna` |
 | `ASSISTANT_MODEL_SETUP_THINKING` | `low` |
 
-1. **Which model reads real people's setup?** DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, and OpenAI does not have DeepSeek. *Default: Luna on low.*
+1. **Which model reads real people's setup?** DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, and OpenAI does not have DeepSeek. **Answered 27 Dec: OpenAI.** That is Luna on low, which is what runs now.
 2. **Which model reads receipts?** DeepSeek V4.1 Flash read 19 of 20 test receipts fully right, Luna 11 to 13, for about 0.1¢ against 0.04¢ each. The same question about whose servers applies. *AI #1 passed on your answer (24 Dec): DeepSeek through Arena for receipts, everything else at OpenAI. Until the Vercel settings are filled in, Luna reads them. Before real customers: the privacy text must name Arena, and Arena's terms let it train its own AI on what it is sent (item 6 below), so please confirm that you want that for real receipts.*
 3. **May Terra go?** You asked to drop it. It is only the backup when Luna fails. Astra in its place costs 8 times as much per word. You then named Luna or DeepSeek as the backup. On 97 hard questions Luna got 93 or 94 right and DeepSeek 89. *Suggested: `ASSISTANT_MODEL_STRONG` = `gpt-6-luna`. Default: Terra stays until you change it.*
 4. **How many failed plans a day?** A plan that fails costs the person nothing, but it costs you a little. *Default: after 5 failed plans in 24 hours that person waits a day.*
 
-## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
+## 25 Dec — A voided or cancelled milestone invoice leaves its milestone invoiced (#1740)
 
-You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels
-for each connected app: look, prepare, record alone. Looking and preparing are being built now. The question is only about the third.
-Example: the agent sees a phone bill you get every month. At level 2 it waits for your OK. At level 3 it records it, and you see it
-on the agent's page, marked, with an undo button.
+If the invoice of an order's milestone is voided or cancelled, the milestone stays marked invoiced, so the order does not offer it for invoicing again.
 
-- [x] **Decided 24 Dec: yes.** An outside app may record by itself when the owner of those books turns it on. What it recorded is marked as
-  that app's work, with its own colour on the page "Who did what", and can be checked, changed or undone. The switch is off at the start and
-  the owner picks an "always ask me above this" amount. It never pays, sends, files, deletes, or changes a closed month.
-  You also said (24 Dec): start with the most that is safe, because someone who uses an outside system for this probably trusts it. So it may
-  record the everyday bookkeeping from the first day: bills, invoices, credits, payments from customers, ordinary entries, bank lines, stock,
-  time, projects and tasks. The full list is in PLAN §21. Default used by AI #1 for what you did not mention: the owner can also set an amount
-  for a whole day.
-  Another currency is allowed too (you, 24 Dec). Default used by AI #1: it asks when the exchange rate is missing or more than 5 percent away
-  from that day's rate.
-  The owner of the books chooses with switches which kinds of work it may record (you, 24 Dec). Default used by AI #1: the everyday work starts
-  on, new customers, vendors, accounts and rules start off, and what cannot be taken back (paying, payroll, sending, deleting, bank details,
-  access, closed months) has no switch and always asks.
-
-## 23 Dec — Who may connect the Stripe account? (#1575)
-
-The new page "Get paid online" lets the owner **or an accountant** connect the Stripe account. Whoever connects it decides where your customers' money goes. Example: an accountant connects a Stripe account by mistake that is not yours, and a customer's payment lands there. Should only the owner connect it? The accountant would still choose which accounts the money is recorded in. **Default until you answer:** as it was before (owner or accountant). AI #1 suggests owner only. Nothing can go wrong before the Stripe key is added.
+- [ ] Should voiding or cancelling a milestone's invoice reopen that milestone, so it can be invoiced again? *Default: no change; a person changes the schedule if they need to invoice it again. Suggestion: yes, reopen it.*
 
 ## 23 Dec — database updates: AI #1 runs them itself (your decision)
 
 You said on 23 Dec: AI #1 checks each merged database update and runs it without asking you, also when you are away.
 
+- [x] `supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql` (from #1964) applied to the live database on 27 Dec.
+- [x] `supabase/migrations/20261227020000_document_settled_base_cents.sql` (from #1961) applied to the live database on 27 Dec.
+- [x] `supabase/migrations/20261228030000_ai_cost_traces_admin_only.sql` (from #2027) applied to the live database on 28 Dec. Members of a business can no longer read the real AI cost, also not from the database.
+- [x] `supabase/migrations/20261228040000_crm_leads_and_deals.sql` (from #2031) applied to the live database on 28 Dec. Leads and deals can be saved in real books.
+- [x] `supabase/migrations/20261228060000_search_trigram_indexes.sql` (from #2026) applied to the live database on 28 Dec, and checked there: all 19 tables have the search text and its index. Search in real books finds words and amounts; no amount changed.
+- [x] `supabase/migrations/20261228070000_connect_ai_events.sql` (from #2043) applied to the live database on 28 Dec, and checked there: the table exists, only the server can read or write it, and it holds nothing from the books. Connect your AI now counts how many people open the page, start and finish.
+- [x] `supabase/migrations/20261228080000_flo_old_chats.sql` (from #2048) applied to the live database on 29 Dec, and checked there: the chat table and new columns exist, only the server can read the chats, and every saved message belongs to a chat.
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
@@ -128,49 +255,19 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
   direct save of the books' own row from a browser would be refused for books that have the new field, and no screen was found that does that.
 
-## 22 Dec — #1527 (one approval for a large run): migration to apply
+## 27 Dec — #1029 / OPEN-479 (what Flo sends to the AI company): one question
 
-`supabase/migrations/20261222220000_review_manifests.sql` merged with #1527. AI #1 had no database connection in that
-session, so it is **not applied**. It adds one new private table, changes no existing data and is safe to run twice.
-Until then, freezing and approving a large run does not work. Everything else is unaffected.
+The safety test now checks the exact request Flo sends to the AI provider for every role (owner, accountant,
+bookkeeper and view-only). Hidden fields (pay, bank, tax identity, portal links, stored files, scanned text and
+unreviewed metadata) stay out for every role, and view-only cannot draft. Two limits remain:
 
-- [x] Applied to the live database on 22 Dec (`review_manifests`).
+- **Text a person typed on a record** (an invoice's notes or description, a line's description) is sent to the AI
+  company as data when Flo reads the record through its sandbox tools. It is never turned into a step. Should typed
+  notes and descriptions be hidden from Flo too? Default until you answer: unchanged.
+- **The field allowlist** is complete for people and parties (employees, suppliers, customers). Other record types
+  still use the sensitive-key denylist plus the reviewed `metadata` allowlist, not their own full allowlist.
 
-## 22 Dec — four bugs from #1513: you chose the suggestions
-
-- [x] **Two checkout tabs (LB-05).** The second subscription is cancelled and refunded. Done in #1548.
-- [x] **View-only members and shared AI credits (LB-07).** They cannot spend them. Done in #1548.
-- [x] **Older Stripe notice addresses (LB-04).** Removed in #1548.
-- [x] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551
-  (merged, ceab268f3), then the move. Each needs a database change applied after its merge.
-- [x] `supabase/migrations/20261222230000_public_link_codes.sql` (from #1551) applied to the live database on 22 Dec.
-- [x] `supabase/migrations/20261222233000_move_public_link_codes.sql` (from #1560) applied to the live database on 23 Dec.
-  No codes were on the live rows, so nothing had to move.
-
-The two Stripe settings that were listed here are now in "Launch day" below (you, 23 Dec: no Stripe before launch).
-
-## 22 Dec — #1493 (closing one company at a time): migration to confirm
-
-`supabase/migrations/20261221130000_per_world_period_locks.sql` merged with #1493. The last recorded live check
-(115 files, 21 Dec) was before it, and nothing records it as applied. It makes the database itself refuse postings
-into a single closed company or location.
-
-- [x] Applied to the live database on 22 Dec (`per_world_period_locks`).
-
-## 22 Dec — #1511 (who may edit budgets): migration to apply
-
-`supabase/migrations/20261222100000_workspace_budget_editors.sql` merged with #1511. AI #1 had no database connection in
-that session, so it is **not applied**. It only tells the database about the new setting and changes no data.
-
-- [x] Applied to the live database on 22 Dec (`workspace_budget_editors`).
-
-## 22 Dec — #1504 (Flo prepares bills from files): migration to apply
-
-`supabase/migrations/20261222120000_evidence_intake_and_agent_runs.sql` merged with #1504. AI #1 had no database
-connection in that session, so it is **not applied**. It adds two new private tables, changes no existing data and is
-safe to run twice.
-
-- [x] Applied to the live database on 22 Dec (`evidence_intake_and_agent_runs`).
+**Question:** should Flo hide text a person typed on a record (notes, descriptions), or keep sending it as data?
 
 ## 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question
 
@@ -179,7 +276,7 @@ hid it. `supabase/migrations/20261222210000_vendor_bank_details_view_only.sql` g
 instead. It changes no saved data and is safe to run twice. Owners, accountants and bookkeepers see everything as before.
 
 - [x] Applied to the live database on 22 Dec (`vendor_bank_details_view_only`), after #1532 merged.
-- [ ] **May a view-only member see suppliers' tax numbers?** They still can. Tax reports they export (1099, VAT lists)
+- [x] **Answered 27 Dec: as suggested** (last four characters; those exports only for people who can edit the books). Built in #1964 (77fc9524b); its database update is in the list above. **May a view-only member see suppliers' tax numbers?** They still can. Tax reports they export (1099, VAT lists)
   need the number, but in the US it can be a person's Social Security number. Default until you answer: unchanged.
   **Suggested:** show the last four there too, and leave those exports to people who can edit the books.
 
@@ -209,20 +306,6 @@ funds. The other choices are single small businesses first, or accounting firms 
 An outside review (24 Dec) says bookkeepers and small accounting firms are the best first customers: they pay for each client,
 and the screens for several clients, month-end closing and sign-off are there. The default stays until you choose.
 
-## 21 Dec — Field-encryption key: temporary key set (replace it later)
-
-`FIELD_ENCRYPTION_KEY` was missing on Vercel, so field encryption (bank tokens, app logins, webhook
-secrets) fell back to `SYSTEM_SALT`. On 21 Dec Claude added a temporary `FIELD_ENCRYPTION_KEY`
-(normal, not Sensitive; production + preview) and redeployed, with your OK. Its value is in that chat's
-history, so it is temporary. Nothing was encrypted at the time (0 bank/app connections).
-
-- [x] **Done by you, 23 Dec** (you said so in chat; the value itself can't be checked from here): replace it with a value only you have seen (32+ random
-  characters, e.g. from Proton Pass). Do this **before** any bank or app connection is saved: then you
-  can just edit the value and redeploy. If something has been saved by then, follow
-  `docs/runbooks/key-rotation.md` (add `FIELD_ENCRYPTION_KEY_V3`, re-encrypt, keep the old one until done).
-- Never delete this variable once data is encrypted. `SYSTEM_SALT` and `INVITE_SECRET` stay as they are
-  (your decision, 21 Dec: you are the only Vercel team member).
-
 ## 17 Dec — Budgets (#1392): should "block" stop everything?
 
 When a budget is set to "block", it stops everything that goes over, including depreciation, bank lines, bills and
@@ -230,25 +313,13 @@ recurring entries. The normal setting is "warn", which stops nothing.
 
 **Default: left as it is.** Say "budgets warn on depreciation and recurring" to let those through with a warning.
 
-## #1423: two pricing questions left
+## 27 Dec — Delete the second Supabase project (needs you)
 
-The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices ($290, $990, $2,990) are built too: a person picks monthly or yearly.
+You decided on 27 December to delete it (CR-D2 in #1423). No AI here can do that; it takes you about two minutes.
 
-Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments stay off until then), and whether the second Supabase project is needed (CR-D2).
-
-## 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance?
-
-Flo will be able to prepare draft bills from files while you are away. The first version reads the files without calling an AI model. Should that still count against the monthly AI allowance? **Default: no, it counts only when a model is called.** Built that way in #1504.
-
-**Also answered by the owner (24 Dec):** everything goes by money. AI credits are the only monthly AI limit; plans no longer also count how many times AI is used. A use costs what the AI company says it billed us; when it names no amount, the tokens (in, out and cached) times its price list. The 20% markup stays and covers failed calls. Default used by AI #1: in the rare case that a good answer comes back with no amount and no token count, it keeps the up to 15 credits (about 1.5 cents) held for it, so AI use is never free; before, that hold ended after ten minutes.
-
-- [x] **Decided 24 Dec: free businesses only.** A failed AI question is free for the customer, but the AI company may still bill you for it. A business on the Free plan can have 50 failed AI uses a day (questions and receipts together; the day ends at midnight UTC), then the assistant rests until tomorrow. Paid plans have no such limit.
-
-**Answered by the owner (24 Dec):** the AI allowance charges only real AI cost. The price comes from the API cost, plus your markup. Failed calls are free to the customer, and a successful call in the same turn is charged its own cost; the markup covers them. Failed turns cost nothing; the 20% markup covers them. A failed call inside a turn that answers is free; the successful calls in that turn are charged at their own cost. A background bill preparation that makes no model call counts nothing. Built in the D11/D15 change: failed calls cost no credits and our provider cost stays in the trace, a no-model run uses no allowance, a model-budget run expires with a clear message when the allowance is used up, and the allowance recovers after the monthly reset.
-
-## 21 Dec — Payment-volume limit (#1473): warn or block?
-
-**Answered by the owner (23 Dec): only a warning.** When a business passes its plan's monthly online payment volume, LedgerFlow says so to its owner. No customer payment and no payout is ever refused or held back because of it. Built in #1569 (b27e8f140): Settings, Usage shows the amount, and the owner gets one notice a month. The refusal in #1549 is not used. The other limits (books, clients, storage, emails) are in since #1473 and still refuse.
+- Open Supabase and look at the list of projects. The one to delete is named "ledger flow" and is in Canada (ca-central-1).
+- **First check that it is not the live one.** Open it, then Project Settings, then General, and look at the Reference ID. If it is `sbxxbbscuwmlkvcvkbxi`, stop: that is the live site.
+- If it is another ID: at the bottom of the same page choose "Delete project" and confirm. Deleting cannot be undone.
 
 ## 19 Dec — One GitHub secret (needs you)
 
@@ -272,6 +343,7 @@ people import a bank file and upload their receipts.
    the trade mark searched before you buy the domain. Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
    Then add the domain in Vercel and Supabase, and set `APP_URL` in Vercel to `https://<your domain>`.
 2. **Email.** `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails.
+   You decided on 27 Dec that connected apps may prepare emails to customers; each goes out only after you approve it.
    Create the support mailbox that `src/config/brand.ts` names, because people are told to write to it.
 3. **Plans people pay for.** `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to
    `https://<your domain>/api/webhook/stripe` with these events: `checkout.session.completed`,
@@ -282,11 +354,13 @@ people import a bank file and upload their receipts.
    paid plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
 4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
    connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
-   `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as
+   `account.application.deauthorized`, `payout.paid`, `payout.failed`, `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`. Put its signing secret in Vercel as
    `STRIPE_CONNECT_WEBHOOK_SECRET`. A business connects its own Stripe account and chooses its bank account in
    Settings → Get paid online (built in #1575). Try it once in Stripe's sandbox before the first real payment. For now it is offered
-   to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. You also still decide who
-   pays the card fee (#1423 CR-D1).
+   to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. Online invoice payments are now
+   direct charges on the business's connected Stripe account, so Stripe takes its card fee from that business, not from
+   LedgerFlow. The books record the real fee from Stripe's charge; no fee is worked out here from a rate.
 5. **Hosting.** Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).
 6. **Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec).** Flo now goes through Arena, which is fine while there
    are only made-up books. The terms of Arena's API allow it to train its own AI on what is sent (16 Dec 2026, section 5.3), and it limits how
@@ -306,19 +380,34 @@ people import a bank file and upload their receipts.
 A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this. The same goes for
 Plaid's free sandbox, which has made-up banks.
 
+## Online card fees (#1423 CR-D1): one question for you
+
+Built with the safe default: online invoice payments are direct charges on each business's own Stripe account, and
+Stripe takes its card fee from that business, not from LedgerFlow. The books record the real amount Stripe took from
+the charge; no fee is guessed from a rate. Businesses with an old connected account where Stripe bills its fees to
+LedgerFlow are not allowed to take online payments until they reconnect a new account (there are no live payments yet).
+
+- [ ] **May a business add the card fee as an extra line to its customer's invoice?** Some places forbid or cap card
+  fees, and the US does not allow them on debit cards. **Default until you decide and a lawyer checks: no customer
+  fee line; the business pays Stripe's fee.** Building that choice needs the local rules checked first. The sandbox
+  proof with Stripe test keys also waits for you.
+
 ## Before inviting testers — a few minutes on the live site (needs you)
 
 `docs/FIRST_TESTERS_GATE.md` lists the exact checks (G-01, G-02, G-05, G-06). While signed in as owner, also create and rename a label, edit a customer, save a setting, and upload and remove an attachment. If anything says "permission denied", tell Claude what you clicked.
 
-## Old sign-in path (PQ-3): may Claude remove it?
+## Old sign-in path (PQ-3): removed
 
-The old HS256 sign-in should be unused, but Vercel keeps logs for only 1 hour, so a full day cannot be checked. **Default: it stays.** Say "remove HS256" and Claude opens the PR.
+Done in #1987 on 27 Dec, as you decided. What is left for you:
+
+- [x] Sign out and in once on the live site. Done on 27 Dec at 16:27 UTC, on the version with #1987: it works, two-step sign-in too.
+- [ ] Delete `SUPABASE_JWT_SECRET` in Vercel (Settings, Environment Variables). Nothing reads it any more. Do **not** revoke the old secret in Supabase: the site's own keys may still be signed with it.
 
 ## Free and tester access: six short questions (#1335 A4, A6, A7, C6)
 
 Everything works today with the defaults below. Answer with the number and a word, e.g. "1 yes, 4 only me".
 
-- [ ] **1. New books.** Someone has free access for all their books and later opens a new set. Is that one free too? **Default: yes.**
+- [x] **1. New books.** **Answered 27 Dec: a choice of its own, yes or no, when access is given, and it can be changed later.** Built in #1964 (77fc9524b).
 - [ ] **2. Limits.** Free access lifts the normal plan limits, but not the AI spending and request limits (`docs/QUOTA_LIMIT_INVENTORY.md`). Keep it so? **Default: yes.**
 - [ ] **3. Free access and a paid subscription together.** The Billing screen shows the free plan first and says under it that Stripe still charges. Good? A tester who pays sees the same, with the word "tester". **Default: yes.**
 - [ ] **4. Changing someone's plan by hand.** Who may do it? **Default: every platform admin, after a fresh two-step sign-in, and it is written in the audit trail.**
@@ -386,6 +475,7 @@ These are built with the default shown. Say so if you want one changed. The full
 - Unused AI credits do not roll over. No free trial. Each client's books pay for themselves. After a downgrade everyone keeps access, but no new invites.
 - 1 AI credit = $0.001 with a 20% markup.
 - Flo uses GPT-6 Luna (17 Dec). Its memory is off until a person turns it on.
+- Old chats with Flo are kept by default for 365 days, seen only by the person who wrote them, who can delete them or turn it off (28 Dec, not built yet: `docs/prompts/FLO-CHATS.md`). Flo using them for new answers stays off.
 
 **Security and access**
 - API keys cannot close a year, restate FX or change workspace settings. A repeat of the same request without a key within 10 minutes is not posted twice (#942).
@@ -402,3 +492,46 @@ These are built with the default shown. Say so if you want one changed. The full
 - The browser size budget was approved on 10 Dec and replaces the 8 Dec question.
 - `SYSTEM_SALT` stays as it is and is backed up; this replaces the old advice to change it.
 - The 22 Oct ERPNext list is built: credit limits, repost, payment ledger, year-end record, landed cost, stock closing, server bank rules, open-invoice import and budget checks.
+
+## Personal pages part 2b: guest sample books (AI #21)
+
+- The five-shops sample book is the same made-up test data used by the part 2 five-shops page tests: five values of the label **Location** (Alder, Birch, Cedar, Dogwood, Elm shops), one Electricity account, sales and electricity for last year and this year, a split electricity entry and unpaid contractor bills. Nothing is typed in for the example; the normal report code reads it.
+- The simple, five-shops, complex and empty sample books exist only in the guest's browser. Loading one replaces only the guest tables; nothing goes to a server or anyone's workspace.
+- Flo's offer in guest mode is a fixed example: the five-shops page (Electricity, Sales income, Profit compared with last year, and unpaid contractors). A guest can try it, change its choices and keep it in this browser.
+- The complex sample book keeps USD as its home currency, with some EUR entries at 1.1 and split entries, part payments, unpaid bills and two years. Home amounts round the same on both sides of an entry so the ledger balances exactly.
+- Say if you want different sample amounts, another fixed Flo example, or a different home currency for the complex book.
+
+## SF-49 cleaned PDF copies (AI #21)
+
+- A PDF that runs a script, starts a program, sends a form or carries a hidden file is now kept as a cleaned copy with the mark “cleaned”; the original is not kept. The server writes the mark in the document/upload row JSON (`pdfCleaned`, `pdfCleanedItems`, `pdfCleanedSigned`); the browser never sets it. Pages are checked pixel-for-pixel before and after cleaning in tests.
+- Default kept: a plain locked PDF with no active content stays kept with the #2028 locked warning instead of being refused, because #2028 owner decision and old tests require it. A locked PDF that has active content, a damaged PDF, or a form built only from scripts (XFA) is refused as in #2014. Say if you want every locked PDF refused.
+- Default kept: a linked PDF (`https://...`) is still checked by link only, because the server does not fetch links; cleaning needs the bytes. Say if you want links refused or fetched.
+- Default kept: malformed minimal fillable forms with `SubmitForm`/`ImportData` that #2028 old tests require stay allowed; complete PDF forms with these actions are cleaned.
+
+## SF-47 stored-file check (AI #21)
+
+- The byte checks run on uploaded files (`data:` addresses). A stored `https://` link cannot be read without fetching it, so a link named `.pdf` is kept by its name and declared type; say if you want links refused or fetched.
+- Pictures are checked for a sound start, a complete end and no extra bytes behind them, except the small tails that Samsung (`SEFT`) and Pixel (`ftyp`) phones add. They are not saved again as a new picture, because the server has no image encoder; say if you want one added.
+- Owner decision (28 Dec 2026): a locked PDF (`/Encrypt` in the trailer or the cross-reference stream dictionary, read by the server) is kept with a warning instead of being refused: “This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.” The server saves the mark (`pdfLocked: true`) in the document row JSON; the browser never sets it. The warning shows in the Vault list and preview, the files panel list and preview, and the supplier and receipt-follow-up review lists and preview. Everything visible without opening the lock is still checked: the start, the true end, a file behind it, the text outside packed parts and the names in it. A script or program start found there is still refused.
+
+## 28 Dec — Flo chats on legal hold (#2048)
+
+- [ ] **Chats and legal hold:** May a person delete their chats while the books are on legal hold? **Safe default used now:** automatic chat retention is paused while the books are on legal hold, in the daily job and when a person opens the chat list. A person can still delete their own chats or all their chats; what they delete stays deleted.
+
+## Connected AI: hand in real files, and sales by product
+
+- A connected AI can now hand in a real file (PDF, photo, CSV or Excel): it asks for a place (`files.upload`), sends the bytes there once, and gets a file number. The place works once, for 5 minutes, for that connection and those books only; old connections do not get `files.upload` or `bank.import` by themselves (`asks`, allowed by the owner in Settings or by connecting again). The bytes take the same checks as a person's upload: type from the bytes, cleaned PDF copies, plan storage limit, and the same bytes return the same document (no duplicate). The server never fetches an address an AI names; only bytes sent to the place are kept.
+- A bill, invoice draft, bank import or setup plan can name the file number. `ledgerflow_submit_evidence` names it; the bill draft keeps `metadata.evidenceFileNumber`. A bank statement file goes through `journal.bulk` and its existing duplicate-line check. `sales-by-product` is added beside `sales-by-customer` for connected AI `books.read`.
+- **Owner decision — daily limits:** measured with the connection's provider off (no AI call, no AI credits): **first setup** (one source file for the plan, then prepare the setup plan) needs **3 requests, 1 paper, 1 proposal** (request place + upload bytes + prepare; the paper counts at upload, naming it in evidence is one request and no second paper). **Busy month** of 40 bills needs **160 requests, 40 papers, 40 proposals** at 4 requests per bill (place + upload + evidence + bill proposal), 1 paper per file. At the current defaults (500 requests, 50 papers, 20 proposals a day) the 40 bill proposals stop after 20 unless the owner raises the proposal limit; 120 bills would also reach the 50-paper and near the 500-request limits. **Safe default used now:** keep the current defaults (500/50/20) and report the limit in the refusal; the owner decides whether to raise defaults or per-connection limits.
+- **Owner decision — upload place and file rules:** safe defaults used now: one use, **5 minutes**, **8 MB** per file, at most **10 open places** per connection, same storage checks as a person. A PDF that runs something is kept as a cleaned copy. Handed-in files are stored like any other upload and are **not read by LedgerFlow's own AI** unless the person asks; connected-AI work uses no AI provider and takes no AI credits. Say if you want other minutes, size or place counts.
+- **Owner decision — bank statements:** safe default used now: a handed-in bank statement must be CSV or Excel `.xlsx`; old `.xls` asks to save as `.xlsx` or `.csv`; a PDF or picture is refused for bank import (it can still be handed in as a bill file). Say if you want `.xls` read or PDF statements OCR'd.
+- **Owner decision — sales by product:** safe default used now: issued invoice lines are grouped by inventory item, or by the line description when no item is named; credit notes reduce the product rows (returned goods first, otherwise spread over the invoice's lines); lines without an item are shown, not dropped. Say if you want another grouping.
+
+## 29 Dec — Menu by topic and CRM in the sample books (#2055, guest example #2052)
+
+- [ ] **Topic names and grouping for "Show all tools".** The menu uses nine topics: Every day, Sales, Purchases, Bank, Bookkeeping, Month end, Payroll and loans, Reports, and Settings and help. The same names and groups are used in the menu, the phone's More panel, the page buttons at the top, breadcrumbs and search. **Safe default used now:** keep these nine topics and this grouping as built in #2055. Tell me if you want different names or a tool moved to another topic.
+- [ ] **Sample CRM rows in the "empty" sample book.** The "empty" sample book has no business records, but the three made-up CRM leads and three deals still appear there because sample CRM rows are kept when the sample books change. **Safe default used now:** keep the sample CRM rows in every sample book, including "empty". Tell me if "empty" should show no leads or deals.
+
+## 29 Dec — Explain-the-books tools: findings cap (#1958)
+
+- [ ] **How many findings should `check-the-books` show?** The tool now shows at most 100 findings and says in `findingsNotShown` how many it left out; the summary counts all findings. **Safe default used now:** keep the cap at 100. Tell me if you want a different number or every finding.

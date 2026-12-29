@@ -2,12 +2,13 @@ import { menuRows } from '../locales/both/menu';
 import { APP_TABS, REPORT_TABS_REGISTRY, SCREEN_TABS_REGISTRY, SETTINGS_TABS_REGISTRY } from './registry';
 import type { PinnedPage } from '../lib/pinnedPages';
 import { isModuleOn, MODULES, moduleOfTab, type Modules } from '../lib/modules';
-import { searchFeatures } from '../lib/featureSearch';
+import { FEATURE_ROLES, searchFeatures } from '../lib/featureSearch';
 import { isLanguage, localized } from '../locales/config';
 
 /** Words people type when looking for a setting (BB-09 settings search). */
 const SETTINGS_KEYWORDS_HE: Record<string, string> = {
   developer: menuRows['registry.developer.searchWords'].he,
+  'connect-ai': `${menuRows['registry.connect-ai.label'].he} ${menuRows['registry.connect-ai.searchWords'].he}`,
   branding: 'לוגו צבע מסמכים',
   numbering: 'מספר חשבונית רצף חשבוניות',
   modules: 'להפעיל שכר להדליק מודול תכונות',
@@ -23,6 +24,7 @@ const SETTINGS_KEYWORDS: Record<string, string> = {
   security: 'password two-step 2fa mfa login session delete workspace',
   rule: 'ai copilot assistant',
   developer: 'api keys webhooks integration connected apps connect assistant claude chatgpt gemini freebuff mcp connection key bearer token revoke stop access disconnect',
+  'connect-ai': 'connect your ai artificial intelligence assistant robot chatbot claude chatgpt openai gpt connect connection books',
   import: 'csv excel upload customers vendors items accounts spreadsheet',
   emails: 'email reminders templates thank you dunning overdue receipt',
   branding: 'logo color colour footer terms pdf look address',
@@ -164,6 +166,11 @@ export function searchPages(index: PageEntry[], query: string): PageEntry[] {
     keywords: entry.keywords,
     page: entry.page,
     availability: 'available' as const,
+    availabilityReason: '',
+    moduleEnabled: true,
+    businessTypes: ['*'],
+    permission: { roles: [...FEATURE_ROLES], ownerOnly: false, developerOnly: false, editRequired: false },
+    route: `#${entry.page.tab}${entry.page.sub ? `/${entry.page.sub}` : ''}`,
     disabledModuleId: entry.disabledModuleId,
   }));
   const scores = new Map(searchFeatures(query, catalog, { limit: catalog.length }).map(result => [result.entry.id, result.score]));

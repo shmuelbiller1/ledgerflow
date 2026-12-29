@@ -5,12 +5,9 @@
 import { registeredReportsRows } from '../../locales/both/registered-reports';
 import { z, trimmedNonempty } from '../../lib/validation';
 import { allocations } from '../../accounting';
-import { agingParts, outstandingAsOfCents } from '../../lib/aging';
-import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '../../types';
-import { loadAgingSettlements, loadCreditOpenSettlements } from '../reports/agingSettlements';
 import { computeGeneralLedger } from '../reports/computeReports';
-import { documentVoidDates } from '../reports/documentVoidDates';
+import { cashBasisEntries } from '../reports/cashBasis';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/partyReports';
 import type { ReportRow } from '../reports/registry';
 import { openingBefore } from '../reports/reportOpening';
@@ -22,38 +19,15 @@ import {
   labelsParam,
   loadWorkspaceCollection,
   reportCol,
-  ReportRegistryError,
 } from './registeredReportCore';
 import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression } from '../../lib/labelExpression';
 import { documentLabelShares, type LabelledDocuments } from '../../areas/reports/server/documentLabelShares';
-import { paidBack, settledLabels } from '../../areas/reports/server/settledLabels';
-import type { Firestore } from '../db/firestore';
-import { activityNote, chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, type LabelScopeNote } from '../reports/labelledReports';
+import { openByDocument } from '../../areas/reports/server/openByDocument';
+import { effectiveDocDate, documentLabelsOrRefusal, labelsOrRefusal } from '../../areas/reports/server/reportLabels';
+import { loadCashBasisPayments } from '../../areas/reports/server/cashBasisPayments';
+import { activityNote, chartWithoutOpenings, historyNote, type LabelScopeNote } from '../reports/labelledReports';
 
 const { agingBucket } = allocations;
-
-/** The label filter of a request, resolved; a filter that cannot be read or honoured is a 400, never left out. */
-async function labelsOrRefusal(ctx: { db: Firestore; scope: { workspaceId: string }; workspaceData: Record<string, unknown> }, text: string | undefined) {
-  if (text === undefined) return null;
-  try {
-    return await resolveRequestLabels(ctx.db, ctx.scope.workspaceId, ctx.workspaceData, labelExpressionFromParams({ labels: text }), FULL_LABEL_SUPPORT);
-  } catch (err) {
-    throw err instanceof LabelFilterRefusal ? new ReportRegistryError(400, err.code, err.message, err.details) : err;
-  }
-}
-
-function effectiveDocDate(doc: unknown): string | undefined {
-  const rec = (doc ?? {}) as { date?: unknown; issueDate?: unknown };
-  const raw = (typeof rec.date === 'string' && rec.date.trim()) || (typeof rec.issueDate === 'string' && rec.issueDate.trim()) || '';
-  return raw ? raw.slice(0, 10) : undefined;
-}
-
-/** The same for a report of documents: a document is in no category of account, only the lines of its entry are. */
-export async function documentLabelsOrRefusal(ctx: Parameters<typeof labelsOrRefusal>[0], text: string | undefined) {
-  const labels = await labelsOrRefusal(ctx, text);
-  if (labels?.clauses.some(clause => clause.dimensionId === 'category')) throw new ReportRegistryError(400, 'LABEL_UNSUPPORTED', 'This report cannot filter by category; use profit-and-loss');
-  return labels;
-}
 
 const BUCKET_COLS = {
   current: 'currentCents',
@@ -67,7 +41,6 @@ const labelledAsOfParams = z.object({ asOfDate: dayParam.optional(), labels: lab
 
 function buildAgingReportDefinition(side: 'ar' | 'ap') {
   const isAr = side === 'ar';
-  const docType: 'invoice' | 'bill' = isAr ? 'invoice' : 'bill';
   return defineReport({
     id: isAr ? 'ar-aging-summary' : 'ap-aging-summary',
     title: isAr ? registeredReportsRows['registeredOperationalReports.title'].en : registeredReportsRows['registeredOperationalReports.title2'].en,
@@ -94,82 +67,34 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
     ],
     emptyMessage: isAr ? 'No open customer receivables.' : 'No open vendor payables.',
     async compute(ctx, params) {
-      const { workspaceId, baseCurrency, timezone } = ctx.scope;
-      const asOfIso = params.asOfDate ?? getDateInTimezoneISO(new Date(), timezone);
-      const [docs, parties, settlements, voidDates, credits] = await Promise.all([
-        loadWorkspaceCollection<Invoice | Bill>(ctx.db, isAr ? 'invoices' : 'bills', workspaceId),
-        loadWorkspaceCollection<Customer | Vendor>(ctx.db, isAr ? 'customers' : 'vendors', workspaceId),
-        loadAgingSettlements(ctx.db, workspaceId, docType, baseCurrency),
-        documentVoidDates(ctx.db, workspaceId, docType),
-        loadWorkspaceCollection<CreditNote | VendorCredit>(ctx.db, isAr ? 'creditNotes' : 'vendorCredits', workspaceId),
-      ]);
-      const creditEvents = await loadCreditOpenSettlements(ctx.db, workspaceId, isAr ? 'customer' : 'vendor', credits);
-      const labels = await documentLabelsOrRefusal(ctx, params.labels);
-      const [shares, taken] = labels ? await Promise.all([documentLabelShares(ctx.db, workspaceId, { currency: baseCurrency, mappings: ctx.workspaceData.defaultAccountMappings as Record<string, string> | undefined }, labels), settledLabels(ctx.db, workspaceId, asOfIso)]) : [];
-      const inBooks = (doc: Invoice | Bill | CreditNote | VendorCredit) => toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency);
-      const names = new Map(parties.map(p => [p.id, p.name || p.id]));
+      const { asOfIso, labels, documents, credits, partyName: names } = await openByDocument(ctx, side, params);
       const zero = () => ({ currentCents: 0, d1_30Cents: 0, d31_60Cents: 0, d61_90Cents: 0, d90PlusCents: 0, totalCents: 0 });
       const byParty = new Map<string, ReturnType<typeof zero> & { partyId: string; partyName: string }>();
       const summary = zero();
 
-      for (const doc of docs) {
-        const docDate = effectiveDocDate(doc);
-        if (!docDate) continue;
+      for (const { doc, partyId: pid, parts, openCents: out } of documents) {
         const rec = doc as unknown as Record<string, unknown>;
-        const pid = String(rec[isAr ? 'customerId' : 'vendorId'] || 'unassigned');
-        const norm = { ...doc, date: docDate, ...(isAr ? { customerId: pid } : { vendorId: pid }) } as Invoice | Bill;
-        const open = outstandingAsOfCents(norm, settlements, asOfIso, baseCurrency, voidDates);
-        if (open === 0) continue;
-        const late = agingParts(norm, open, asOfIso, baseCurrency), due = late.map(part => part.cents);
-        // a label has its part of each amount that falls due
-        const here = shares && taken ? shares.ofOpen(isAr ? 'invoices' : 'bills', doc, inBooks(doc), due, taken(docType, doc.id)) : due;
-        if (!here?.some(cents => cents !== 0)) continue;
-        const out = here.reduce((sum, cents) => sum + cents, 0);
         let entry = byParty.get(pid);
         if (!entry) {
           entry = {
             partyId: pid,
-            partyName: names.get(pid) || String(rec[isAr ? 'customerName' : 'vendorName'] || rec.entityName || pid),
+            partyName: names(pid, rec),
             ...zero(),
           };
           byParty.set(pid, entry);
         }
-        late.forEach((part, i) => {
+        for (const part of parts) {
           const k = BUCKET_COLS[agingBucket(part.days)];
-          entry[k] += here[i];
-          summary[k] += here[i];
-        });
+          entry[k] += part.cents;
+          summary[k] += part.cents;
+        }
         entry.totalCents += out;
         summary.totalCents += out;
       }
 
       // SF-13: open credits (issued, not void or draft) not yet used or paid back by the cutoff; a credit
       // has no due date, so it is shown as its own negative line in Current and the total agrees with A/R (A/P).
-      const ISSUED_CREDITS = new Set(['open', 'applied', 'partially_applied']);
-      let openCreditsCents = 0;
-      let openCreditsCount = 0;
-      for (const credit of credits) {
-        if (!ISSUED_CREDITS.has(String(credit.status || ''))) continue;
-        const issuedOn = effectiveDocDate(credit);
-        if (!issuedOn || issuedOn > asOfIso) continue;
-        const rec = credit as unknown as Record<string, unknown>;
-        const mine = creditEvents.refunds.filter(r => r.creditId === credit.id);
-        const undated = Math.max(0, (Number(rec.refundedCents) || 0) - mine.reduce((sum, r) => sum + r.cents, 0));
-        const issuedBase = toBaseCents(
-          (Number(rec.amountCents) || 0) - undated,
-          typeof rec.exchangeRate === 'number' ? rec.exchangeRate : undefined,
-          typeof rec.currency === 'string' ? rec.currency : undefined,
-          baseCurrency,
-        );
-        const usedAsOf = creditEvents.uses.filter(u => u.creditId === credit.id && u.date <= asOfIso).reduce((sum, u) => sum + u.baseSettledCents, 0);
-        const refundedAsOf = mine.filter(r => r.date <= asOfIso).reduce((sum, r) => sum + r.baseTakenCents, 0);
-        const left = issuedBase - usedAsOf - refundedAsOf;
-        const creditType = isAr ? 'creditNote' : 'vendorCredit';
-        const open = left !== 0 && shares && taken ? shares.ofOpen(`${creditType}s`, credit, inBooks(credit), [left], [...paidBack(mine, asOfIso), ...taken(creditType, credit.id)])?.[0] ?? 0 : left;
-        if (open === 0) continue;
-        openCreditsCents += open;
-        openCreditsCount += 1;
-      }
+      const openCreditsCents = credits.reduce((sum, credit) => sum + credit.openCents, 0), openCreditsCount = credits.length;
       if (openCreditsCents !== 0) {
         summary.currentCents -= openCreditsCents;
         summary.totalCents -= openCreditsCents;
@@ -221,6 +146,7 @@ export const generalLedgerReport = defineReport({
       startDate: dayParam.optional(),
       endDate: dayParam.optional(),
       accountId: trimmedNonempty.max(160).optional(),
+      basis: z.enum(['accrual', 'cash']).default('accrual'),
       labels: labelsParam.optional(),
     })
     .strict()
@@ -229,9 +155,9 @@ export const generalLedgerReport = defineReport({
       path: ['endDate'],
     }),
   contract: {
-    dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'activity-and-balance', openingBalances: 'included',
+    dates: 'period', basis: ['accrual', 'cash'], currency: 'workspace-base', figures: 'activity-and-balance', openingBalances: 'included',
     labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'excluded-unattributable' },
-    notes: 'Opening and running balances: with a label filter they are built from labelled entries since the beginning, without the accounts\' own opening balances (they carry no label).',
+    notes: 'Opening and running balances: with a label filter they are built from labelled entries since the beginning, without the accounts\' own opening balances (they carry no label). On cash basis the entries are the cash-basis settlement entries of the profit and loss.',
   },
   columns: [
     reportCol('date', registeredReportsRows['registeredOperationalReports.date'].en, registeredReportsRows['registeredOperationalReports.date'].he, 'date', undefined, registeredReportsRows['registeredOperationalReports.date'].es),
@@ -243,12 +169,27 @@ export const generalLedgerReport = defineReport({
     reportCol('runningBalanceCents', registeredReportsRows['registeredOperationalReports.runningBalance'].en, registeredReportsRows['registeredOperationalReports.runningBalance'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.runningBalance'].es),
   ],
   emptyMessage: 'No posted general ledger entries in the selected period.',
-  async compute(ctx, { startDate, endDate, accountId, labels: labelText }) {
+  async compute(ctx, { startDate, endDate, accountId, basis, labels: labelText }) {
     const { workspaceId, baseCurrency } = ctx.scope;
     let gl: ReturnType<typeof computeGeneralLedger> | undefined;
     const labels = await labelsOrRefusal(ctx, labelText);
     let labelFilter: LabelScopeNote | undefined;
-    if (labels) {
+    if (basis === 'cash') {
+      const [{ accounts, transactions }, payments] = await Promise.all([
+        loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, endDate),
+        loadCashBasisPayments(ctx.db, workspaceId),
+      ]);
+      const conv = cashBasisEntries(accounts, transactions, payments, baseCurrency, endDate);
+      // computeGeneralLedger needs the entries before the period for opening and running balances; it picks the days itself
+      const cashEntries = conv.entries;
+      if (labels) {
+        const chart = chartWithoutOpenings(accounts, a => !accountId || a.id === accountId);
+        gl = computeGeneralLedger(chart.accounts, scopeTransactionsToExpression(cashEntries, labels), startDate, endDate, accountId, undefined, baseCurrency);
+        labelFilter = historyNote(labels, chart.excluded);
+      } else {
+        gl = computeGeneralLedger(accounts, cashEntries, startDate, endDate, accountId, undefined, baseCurrency);
+      }
+    } else if (labels) {
       // every labelled line since the beginning: the opening line is the labelled entries before the period
       const full = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, endDate);
       const chart = chartWithoutOpenings(full.accounts, a => !accountId || a.id === accountId);
@@ -322,7 +263,7 @@ export const generalLedgerReport = defineReport({
         runningBalanceCents: null,
       },
       metadata: { accountCount, totalDebitsCents, totalCreditsCents },
-      scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
+      scope: { ...(basis === 'cash' ? { basis: 'cash' as const } : {}), period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
     };
   },
 });

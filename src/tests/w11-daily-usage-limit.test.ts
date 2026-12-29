@@ -13,8 +13,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { lookupUsSalesTaxFor, ADDRESS_LOOKUPS_PER_DAY, resetUsTaxLiveState } from '../server/services/usTaxLive';
-import { resetUsTaxState } from '../server/services/usTaxService';
-import type { UsTaxDeps, UsTaxQuery } from '../server/services/usTaxService';
+import { resetUsTaxState } from '../areas/tax/server/usTaxService';
+import type { UsTaxDeps, UsTaxQuery } from '../areas/tax/server/usTaxService';
 import { MemoryDb } from './helpers/commandTestUtils';
 
 const freeAnswer = { status: 200, body: { rate: 0, parts: [{ name: 'TX', kind: 'state', rate: 0 }] }, retryAfter: null as string | null };

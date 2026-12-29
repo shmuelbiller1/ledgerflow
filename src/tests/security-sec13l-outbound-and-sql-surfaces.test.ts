@@ -14,9 +14,9 @@
  *      - Behavioral SSRF, DNS-rebinding, redirect, slowloris/oversized body, `runCommandStage`
  *        transaction-stage refusal, browser `fetchWithTimeout` stream deadline, and `runCommand`
  *        `x-request-id` capture tests.
- *   2. `sql-function-definition` (108 surfaces across 49 migration files -> 61 deployed routines):
- *      - Migration-chain resolution across all 108 definitions (63 declared `schema.name` pairs ->
- *        61 deployed routines after `20261013030000_private_helpers.sql` moves `lf_ws_role`,
+ *   2. `sql-function-definition` (119 surfaces across 52 migration files -> 69 deployed routines):
+ *      - Migration-chain resolution across all 119 definitions (71 declared `schema.name` pairs ->
+ *        69 deployed routines after `20261013030000_private_helpers.sql` moves `lf_ws_role`,
  *        `lf_mfa_ok`, and `lf_assert_table` out of `public` into `private`).
  *      - Proves 100% of final `SECURITY DEFINER` definitions pin `SET search_path`, and after
  *        `20260924200000_harden_functions.sql` 100% of deployed functions in `private`, `public`,
@@ -51,6 +51,10 @@ import { bootSec13LiveContext, type Sec13LiveContext } from './helpers/sec13Rout
 const ALL_SURFACES = collectAuthzInventory();
 
 const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
+  // K-35: fetching a received email and its attachment bytes from Resend's own API (never from a URL an email supplied)
+  'src/areas/email/server/emailInboxProvider.ts': 3,
+  // OPEN-1209: QuickBooks OAuth token exchange/refresh/revoke and Accounting API query/companyInfo, all through safeFetch
+  'src/areas/platform/server/quickBooksClient.ts': 5,
   'src/components/admin/AuditLogViewer.tsx': 1,
   'src/components/banking/Banking.tsx': 1,
   'src/components/forensics/Vault.tsx': 1,
@@ -62,6 +66,8 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/components/sales/OrderDeliveryDialog.tsx': 1,
   'src/core/auth/twoStepSetup.ts': 1,
   'src/hooks/useEntityOperations.ts': 1,
+  // runs only for the sample company, through the local guest transport; no network I/O
+  'src/lib/commandByName.ts': 1,
   'src/lib/db/auth.ts': 26,
   'src/lib/db/client.ts': 1,
   'src/lib/errorTracker.ts': 1,
@@ -69,7 +75,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/lib/runCommand.ts': 1,
   // the page's own files on its own address, for an open tab after an update
   'src/lib/versionFiles.ts': 4,
-  'src/server/auth/supabaseAuth.ts': 4,
+  'src/server/auth/supabaseAuth.ts': 2,
   'src/server/integrations/inboundWebhookGateway.ts': 1,
   'src/server/integrations/mcpAdapter.ts': 2,
   'src/server/integrations/stripeConnectService.ts': 4,
@@ -91,7 +97,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/services/assistantTurn.ts': 2,
   'src/server/services/assistantTurnHandler.ts': 1,
   'src/server/services/freeFxRates.ts': 2,
-  'src/server/services/mailer.ts': 3,
+  'src/server/services/mailer.ts': 4, // three provider sends + the Resend sent-mail retrieval for its RFC Message-ID (K-35 threading)
   'src/server/services/payoutTransferService.ts': 3,
   'src/server/services/receiptOcr.ts': 1,
   'src/server/services/secondSubscription.ts': 6,
@@ -105,7 +111,8 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
 const NON_NETWORK_LOCAL_AST_CANDIDATES = new Set([
   'outbound-call-candidate:src/core/auth/twoStepSetup.ts:decodeJwt#1',
   'outbound-call-candidate:src/hooks/useEntityOperations.ts:transport.execute#1',
-  'outbound-call-candidate:src/server/auth/supabaseAuth.ts:decodeProtectedHeader#1',
+  // transport.execute in commandByName runs only for the sample company, through the local guest transport; no network I/O.
+  'outbound-call-candidate:src/lib/commandByName.ts:transport.execute#1',
   'outbound-call-candidate:src/server/integrations/inboundWebhookGateway.ts:stripe.split#1',
   // #1470 E04: stateless in-process MCP transport methods; handleRequest parses the current req/res and close tears down the local transport, never an outbound request.
   'outbound-call-candidate:src/server/integrations/mcpAdapter.ts:transport.close#1',
@@ -116,7 +123,7 @@ const NON_NETWORK_LOCAL_AST_CANDIDATES = new Set([
   'outbound-call-candidate:src/server/routes/stripeWebhookRoutes.ts:stripe.webhooks.constructEvent#1',
 ]);
 
-describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
+describe('SEC-13(l) Part 1 — All outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
   let upstreamServer: Server | undefined;
   let upstreamPort = 0;
 
@@ -345,7 +352,7 @@ describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/e
   });
 });
 
-describe('SEC-13(l) Part 2 — All 108 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
+describe('SEC-13(l) Part 2 — All 119 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
   /** Three helpers created in `public` in Sep 2026 and moved to `private` by 20261013030000_private_helpers.sql. */
   const MOVED_TO_PRIVATE = new Set(['public.lf_ws_role', 'public.lf_mfa_ok', 'public.lf_assert_table']);
 
@@ -433,9 +440,9 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
   return out;
 }
 
-  test('all 108 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
-    const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
-    assert.equal(sqlSurfaces.length, 108, `Expected 108 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
+  test('all 119 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
+        const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
+        assert.equal(sqlSurfaces.length, 119, `Expected 119 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
 
     // Guard helper sanity: semicolon boundary prevents adjacent function bleed
     const syntheticAdjacent = [
@@ -451,7 +458,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
       list.push(surface);
       byOperation.set(surface.operation, list);
     }
-    assert.equal(byOperation.size, 63, `Expected 63 distinct declared SQL operations, got ${byOperation.size}`);
+    assert.equal(byOperation.size, 71, `Expected 71 distinct declared SQL operations, got ${byOperation.size}`);
 
     const hardenSql = fs.readFileSync('supabase/migrations/20260924200000_harden_functions.sql', 'utf8');
     const privateMoveSql = fs.readFileSync('supabase/migrations/20261013030000_private_helpers.sql', 'utf8');
@@ -502,7 +509,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
         if (ctx) await ctx.close();
       });
 
-      test('migrated pg_proc keyed by (schema, name, identity_args) matches all 61 routines, pins approved search_path ("" or public), and enforces PUBLIC/anon/authenticated EXECUTE revocations', async () => {
+      test('migrated pg_proc keyed by (schema, name, identity_args) matches all 69 routines, pins approved search_path ("" or public), and enforces PUBLIC/anon/authenticated EXECUTE revocations', async () => {
         const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
         const expectedFinalSchemaByOp = new Map<string, { schema: string; name: string; definer: boolean }>();
         const grouped = new Map<string, typeof sqlSurfaces>();
@@ -526,7 +533,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
             });
           }
         }
-        assert.equal(expectedFinalSchemaByOp.size, 61, `Expected 61 deployed routines, got ${expectedFinalSchemaByOp.size}`);
+        assert.equal(expectedFinalSchemaByOp.size, 69, `Expected 69 deployed routines, got ${expectedFinalSchemaByOp.size}`);
 
         const APPROVED_SEARCH_PATHS = new Set(['', 'public']);
         const REVOKED_PUBLIC_NON_TRIGGER_SIGS = [
@@ -585,7 +592,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
           }
 
           // 2. Every expected routine has an exact single overload with matching prosecdef and approved search_path ('' or 'public')
-          assert.equal(overloadsByBaseName.size, 61, `Expected 61 distinct routine base names in pg_proc, got ${overloadsByBaseName.size}`);
+          assert.equal(overloadsByBaseName.size, 69, `Expected 69 distinct routine base names in pg_proc, got ${overloadsByBaseName.size}`);
           for (const [key, expected] of expectedFinalSchemaByOp.entries()) {
             const overloads = overloadsByBaseName.get(key);
             assert.ok(overloads && overloads.length > 0, `Missing deployed SQL function in pg_proc: ${key}`);

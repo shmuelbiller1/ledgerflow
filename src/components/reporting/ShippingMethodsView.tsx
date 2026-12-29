@@ -132,7 +132,7 @@ export default function ShippingMethodsView() {
           type="button"
           disabled={Boolean(capped || failed || !rows.length)}
           onClick={() => downloadCsv('shipping-methods.csv', SHIPPING_METHODS_CSV_HEADERS, shippingMethodsCsvRows(rows))}
-          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
+          className="btn-tonal"
         >
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>
@@ -199,7 +199,7 @@ export default function ShippingMethodsView() {
             </div>
           </div>
           <div className="flex justify-end">
-            <button type="submit" className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] inline-flex items-center gap-1.5">
+            <button type="submit" className="btn-primary">
               <Plus className="w-4 h-4" aria-hidden="true" /> {reportText('r.add-method', 'Add method')}
             </button>
           </div>

@@ -17,6 +17,7 @@ import {
   AGENT_CLIENTS_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentClientIdFor, emptyUsage, grantEffectiveStatus,
   partnerWorkSchema, publicGrantView, refuseWhileStopped, requireWorkspaceOwner, type AgentClientRecord, type AgentGrantRecord,
 } from './agentGrant';
+import { recordConnectAiEvent } from '../../areas/connect-ai/server/funnel';
 import {
   PARTNER_DEFAULT_BUDGET, PARTNER_DEFAULT_FIELDS, PARTNER_DEFAULT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
   PARTNER_OPERATION_NAMES, PARTNER_KEYS_PER_WORKSPACE, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_POLICY_VERSION, PARTNER_SOURCES_DEFAULT, PARTNER_WORK_KINDS,
@@ -34,7 +35,7 @@ export const connectionKeyRequest = z.object({ connectionKey: connectionKeyInput
 
 /** Makes the key and its grant. `key` is in this answer only: nobody, we included, can read it again. */
 export async function createConnectionKey(
-  db: Firestore, workspaceId: string, actor: { uid: string; email?: string }, input: z.infer<typeof connectionKeyInput>, now = Date.now(),
+  db: Firestore, workspaceId: string, actor: { uid: string; email?: string; aal?: unknown }, input: z.infer<typeof connectionKeyInput>, now = Date.now(),
 ): Promise<{ key: string; grant: PartnerGrantPublic }> {
   // as for an API key: none for books that are suspended, being deleted or moved
   const workspace = await requireWorkspaceOwner(db, workspaceId, actor.uid);
@@ -46,7 +47,7 @@ export async function createConnectionKey(
   const key = `${PARTNER_KEY_PREFIX}${grantId}.${crypto.randomBytes(32).toString('base64url')}`;
   const operations = withNeededOperations(input.operations ?? PARTNER_DEFAULT_OPERATIONS);
   const grant: AgentGrantRecord = {
-    id: grantId, workspaceId, clientId, clientName: input.name, personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}),
+    id: grantId, workspaceId, clientId, clientName: input.name, personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}), twoStep: actor.aal === 'aal2',
     operations, ...(input.work && operations.includes('drafts.prepare') ? { work: PARTNER_WORK_KINDS.filter(kind => input.work!.includes(kind)) } : {}),
     seenOperations: [...PARTNER_OPERATION_NAMES],
     fields: [...PARTNER_DEFAULT_FIELDS], sources: [...PARTNER_SOURCES_DEFAULT], purpose: 'Connection key', budget: { ...PARTNER_DEFAULT_BUDGET },
@@ -79,5 +80,6 @@ export async function createConnectionKey(
   });
   // SEC-12: the owners are told that a key exists, never the key
   await alertConnectionKeyCreated(db, { workspaceId, email: actor.email, keyName: input.name, until: grant.expiresAt.slice(0, 10) });
+  await recordConnectAiEvent(db, workspaceId, actor.uid, 'finished');
   return { key, grant: publicGrantView(grant, now) };
 }

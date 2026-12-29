@@ -19,7 +19,7 @@ import {
   autoRuleRecordHitsCommand,
   autoRuleUpdateCommand,
 } from '../autoRules';
-import { bankReconnectCommand } from '../bankFeeds';
+import { bankReconnectCommand } from '../../../areas/banking/commands/bankFeeds';
 import { billingRecordComputeCommand } from '../billingCompute';
 import { userProvisionCommand, workspaceCreateCommand } from '../bootstrap';
 import { workspaceBudgetControlCommand } from '../budgetControl';
@@ -32,7 +32,7 @@ import { SELLER_BILLING_COMMANDS } from '../sellerBilling';
 import { CLIENT_QUERY_COMMANDS } from '../clientQueries';
 import { dimensionAxesCommand, dimensionNodeCommand, dimensionNodesCommand, dimensionNodesMigrateCommand } from '../dimensions';
 import { entryLinkCreateCommand, entryLinkRemoveCommand } from '../entryLinks';
-import { forgetMemoryCommand, setMemoryCommand } from '../floMemory';
+import { deleteChatCommand, forgetMemoryCommand, renameChatCommand, setMemoryCommand } from '../floMemory';
 import {
   groupCreateCommand,
   groupDeleteCommand,
@@ -67,7 +67,7 @@ import { entityProfilesSaveCommand } from '../entityProfiles';
 import { stageDefineCommand, stageMoveCommand } from '../stages';
 import { supportMessageCommand, supportStatusCommand, supportTicketCommand } from '../support';
 import { supportPlatformStatusCommand, supportThreadReplyCommand, supportTicketTagsCommand } from '../supportThreads';
-import { taskCreateCommand, taskRemoveCommand, taskStatusCommand } from '../tasks';
+import { taskCreateCommand, taskRemoveCommand, taskStatusCommand } from '../../../areas/work/commands/tasks';
 import {
   timeInvoiceCommand,
   timeLogCommand,
@@ -75,7 +75,7 @@ import {
   timeRatesCommand,
   timeRemoveCommand,
   timeUpdateCommand,
-} from '../time';
+} from '../../../areas/work/commands/time';
 import { userPreferencesCommand } from '../userPreferences';
 import { watchCreateCommand, watchRemoveCommand } from '../watches';
 import { webhookCommands } from '../webhooks';
@@ -104,6 +104,7 @@ import {
   workspaceStandardCostingCommand,
 } from '../workspaceSettings';
 import { workspaceSettingsCommand } from '../workspaceSettingsPanel';
+import { setupPlanCommand } from '../../../areas/setup/server/setupPlanCommand';
 
 /** Workspace administration, collaboration, API keys, dimensions, assistant memory, and housekeeping commands. */
 export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = [
@@ -154,6 +155,7 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   workspaceOpeningBalancesCommand,
   workspaceRetentionCommand,
   workspaceSetupCompleteCommand,
+  setupPlanCommand,
   workspaceStandardCostingCommand,
   workspaceInviteRevokeCommand,
   workspaceCancelDeletionCommand,
@@ -193,6 +195,8 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   makeRuleCommand,
   setMemoryCommand,
   forgetMemoryCommand,
+  renameChatCommand,
+  deleteChatCommand,
   importArchiveCommand,
   workspaceInviteCommand,
   workspaceScheduleDeletionCommand,

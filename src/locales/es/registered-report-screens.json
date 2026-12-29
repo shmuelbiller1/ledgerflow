@@ -7,6 +7,7 @@
   "registeredReportExplorer.ar-aging-summary.title": "Resumen de antigüedad de saldos de clientes",
   "registeredReportExplorer.ap-aging-summary.title": "Resumen de antigüedad de saldos de proveedores",
   "registeredReportExplorer.sales-by-customer.title": "Ventas por cliente",
+  "registeredReportExplorer.sales-by-product.title": "Ventas por producto",
   "registeredReportExplorer.expenses-by-vendor.title": "Gastos por proveedor",
   "registeredReportExplorer.budget-vs-actual.title": "Presupuesto vs. real",
   "registeredReportExplorer.tax-summary.title": "Resumen de impuestos",
@@ -23,5 +24,7 @@
   "registeredReportView.cashBasis": "Base de caja",
   "registeredReportView.accrualBasis": "Base de devengo",
   "registeredReportView.refresh": "Actualizar",
-  "registeredReportExplorer.books-overview.title": "Cómo están los libros"
+  "registeredReportExplorer.books-overview.title": "Cómo están los libros",
+  "registeredReportExplorer.open-invoices.title": "Facturas sin pagar, una por una",
+  "registeredReportExplorer.open-bills.title": "Facturas de proveedores sin pagar, una por una"
 }

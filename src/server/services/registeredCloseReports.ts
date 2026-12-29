@@ -5,9 +5,13 @@
 import { registeredReportsRows } from '../../locales/both/registered-reports';
 import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';
 import { monthEnd } from '../../lib/periodLock';
-import type { ReportRow } from '../reports/registry';
+import type { ReportDrilldownTarget, ReportRow } from '../reports/registry';
 import { leftToDo, monthEndChecklist, type MonthEndItem } from './monthEndChecklist';
 import { asOfParams, defineReport, reportColsFromRows } from './registeredReportCore';
+
+const DOCUMENT_TYPES: Record<string, ReportDrilldownTarget['recordType']> = {
+  invoices: 'invoice', bills: 'bill', creditNotes: 'creditNote', vendorCredits: 'vendorCredit',
+};
 
 /** At most this many records are named for one step; the step says how many there are. */
 export const RECORDS_NAMED = 50;
@@ -39,7 +43,7 @@ export const monthEndChecklistReport = defineReport({
         id: `${item.id}:${record.collection}:${record.id}`, depth: 1,
         cells: { item: '', state: '', count: null, detail: '', kind: record.collection, record: record.number || record.id, date: record.date || '' },
         ...(record.collection === 'transactions' ? { drilldown: { kind: 'transaction' as const, targetId: record.id } }
-          : ['invoices', 'bills', 'creditNotes', 'vendorCredits'].includes(record.collection) ? { drilldown: { kind: 'document' as const, targetId: record.id } } : {}),
+          : DOCUMENT_TYPES[record.collection] ? { drilldown: { kind: 'document' as const, targetId: record.id, recordType: DOCUMENT_TYPES[record.collection] } } : {}),
       })),
     ]);
     const left = leftToDo(list.items);

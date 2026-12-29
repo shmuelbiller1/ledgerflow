@@ -15,7 +15,6 @@
   "aICommandCenter.reconcileMissingMetadata": "השלמת פרטים חסרים",
   "aICommandCenter.runAnalysis": "הרצת הניתוח",
   "aICommandCenter.systemShortcuts": "קיצורי המערכת",
-  "aICommandCenter.zapAction": "פעולה מהירה",
   "aICustomBlueprint.aiGeneratedBlueprintsStartingPoints": "זו נקודת התחלה. אפשר לשנות חשבונות ותוויות בכל עת.",
   "aICustomBlueprint.aiWillGenerateChartAccounts": "ה־AI יבנה תרשים חשבונות שמותאם לענף ולמקורות ההכנסה שלכם.",
   "aICustomBlueprint.analyticalArchitect": "בונה המערכת ב־AI",
@@ -31,7 +30,6 @@
   "aICustomBlueprint.generateBlueprint": "יצירת תוכנית",
   "aICustomBlueprint.generatedChartAccounts": "תרשים החשבונות שנוצר",
   "aICustomBlueprint.howDoesYourBusinessWork": "איך העסק שלכם עובד?",
-  "aICustomBlueprint.loader2Action": "פעולת טעינה",
   "aICustomBlueprint.moreAccountsClickExpand": "+ עוד {count} חשבונות (לחצו כדי להרחיב)",
   "aICustomBlueprint.nodesConnectionsMappedYourBusiness": "{count} חלקים ו־{count2} קשרים לעסק שלכם.",
   "aICustomBlueprint.pleaseDescribeYourBusinessFirst": "תארו קודם את העסק שלכם.",
@@ -109,6 +107,8 @@
   "floDraftSteps.noDraftOpen": "אין טיוטה פתוחה",
   "floFeedbackDialog.report": "דוח",
   "intelligenceCenter.activeAccounts": "חשבונות פעילים",
+  "intelligenceCenter.aiChannels": "ערוצי AI",
+  "intelligenceCenter.aiWorkspace": "סביבת AI",
   "intelligenceCenter.advancedOverview": "סקירה מתקדמת",
   "intelligenceCenter.clearSearch": "ניקוי החיפוש",
   "intelligenceCenter.closeIntelligenceMenu": "סגירת התפריט",
@@ -130,6 +130,7 @@
   "intelligenceCenter.toggleMenu": "פתיחה או סגירה של התפריט",
   "intelligenceCenter.totalTransactions": "סך התנועות",
   "intelligenceChannelGroup.lenses": "{count} תצוגות",
+  "projectProfitMatrix.chartKeyboardHelp": "מקשים שמאלה וימינה בוחרים פרויקט, Enter מסנן תנועות לפי הפרויקט, ו־Escape מנקה את הבחירה.",
   "projectProfitMatrix.clickColumnsFilterTransactionsProject": "לחצו על עמודות כדי לסנן תנועות לפי פרויקט.",
   "projectProfitMatrix.efficient": "יעיל",
   "projectProfitMatrix.enterpriseSegmentAllocationsPerformance": "איך הולך לכל פרויקט",
@@ -139,6 +140,7 @@
   "projectProfitMatrix.operationalMargin": "שיעור רווח תפעולי",
   "projectProfitMatrix.profit": "רווח",
   "projectProfitMatrix.projectRawRevenueProfitMatrix": "הכנסות ורווח לפי פרויקט",
+  "projectProfitMatrix.profitChartKeyboard": "{title} תרשים מקלדת",
   "projectProfitMatrix.ratioYield": "תשואה יחסית",
   "projectProfitMatrix.relativeProfitMargins": "שיעורי רווח יחסיים",
   "projectProfitMatrix.stable": "יציב",
@@ -172,5 +174,6 @@
   "ruleOffer.why": "תיקנתם את זה יותר מפעם אחת. ככלל, Flo והאפליקציות המחוברות יקבלו אותו ראשון. זו הצעה בלבד: שום דבר לא נרשם בגללו. אפשר להסיר אותו בהגדרות, תחת עוזר AI.",
   "ruleOffer.make": "להפוך לכלל",
   "ruleOffer.notNow": "לא עכשיו",
-  "ruleOffer.saved": "הכלל נשמר: {choice} עבור {name}."
+  "ruleOffer.saved": "הכלל נשמר: {choice} עבור {name}.",
+  "ruleOffer.saving": "שומרים…"
 }

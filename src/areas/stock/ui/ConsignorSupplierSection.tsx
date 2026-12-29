@@ -4,6 +4,8 @@
  * vendor settlement draft generation (`bill.create` with `status: 'draft'`).
  */
 import React, { useMemo, useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { toast } from 'sonner';
 import { downloadCsv } from '../../../lib/csvExport';
 import { amountStep, formatCurrency, getLocalDateISO } from '../../../lib/utils';
@@ -188,7 +190,7 @@ export default function ConsignorSupplierSection({
           <button
             type="button"
             onClick={() => downloadCsv('consignor-supplier-stock.csv', CONSIGNOR_LOCATION_CSV_HEADERS, consignorLocationCsvRows(rows))}
-            className="px-4 py-2 rounded-2xl border border-[var(--line)] text-xs font-black uppercase tracking-widest text-[var(--text)]"
+            className="btn-tonal min-h-11 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest"
           >
             {t('consignorSupplierSection.downloadSupplierConsignmentCsv')}
           </button>
@@ -252,10 +254,11 @@ export default function ConsignorSupplierSection({
           <button
             type="button"
             disabled={busy || !locId || !vendorId}
+            aria-busy={busy}
             onClick={() => void saveConsignorMark(locId, vendorId)}
-            className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50"
+            className="btn-tonal min-h-11 px-3 font-semibold"
           >
-            {t('consignorSupplierSection.markAsSupplierConsignment')}
+            {busy ? t('inventory.saving') : t('consignorSupplierSection.markAsSupplierConsignment')}
           </button>
           {consignorNodes.map(cn => (
             <span key={cn.id} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[var(--text)]">
@@ -263,10 +266,11 @@ export default function ConsignorSupplierSection({
               <button
                 type="button"
                 disabled={busy}
+                aria-busy={busy}
                 onClick={() => void saveConsignorMark(cn.id, null)}
-                className="text-[var(--neg)] hover:underline"
-              >
-                {t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
+                className="btn-danger px-2 py-1 text-xs font-semibold"
+               title={busy ? commonWords.t('loading') : undefined}>
+                {busy ? t('inventory.removing') : t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
               </button>
             </span>
           ))}
@@ -330,10 +334,11 @@ export default function ConsignorSupplierSection({
           <button
             type="button"
             disabled={busy || !moveLocId || !moveItemId}
+            aria-busy={busy}
             onClick={() => void submitConsignmentMove()}
-            className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50"
-          >
-            {moveDir === 'receive' ? t('consignorSupplierSection.recordReceipt') : t('consignorSupplierSection.recordReturn')}
+            className="btn-tonal min-h-11 px-3 font-semibold"
+           title={busy ? commonWords.t('loading') : undefined}>
+            {busy ? t('inventory.moving') : moveDir === 'receive' ? t('consignorSupplierSection.recordReceipt') : t('consignorSupplierSection.recordReturn')}
           </button>
         </div>
       )}
@@ -377,10 +382,11 @@ export default function ConsignorSupplierSection({
                   <button
                     type="button"
                     disabled={busy}
+                    aria-busy={busy}
                     onClick={() => void createSettlementDraft(cn)}
-                    className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50"
+                    className="btn-tonal px-3 py-1.5 font-semibold"
                   >
-                    {t('consignorSupplierSection.draftSettlementBill')}
+                    {busy ? t('inventory.working') : t('consignorSupplierSection.draftSettlementBill')}
                   </button>
                 )}
               </div>

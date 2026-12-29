@@ -1,9 +1,9 @@
 import { directionOf } from '../../lib/i18n/uiLanguage';
-import { languageEndonym, localized, MENU_LANGUAGES, type Language } from '../../locales/config';
+import { localized, type Language } from '../../locales/config';
 import { supportCopyRows, supportCopyWords } from '../../locales/both/support-copy';
-import { helpHeaderRows } from '../../locales/both/help-header';
 import { guestSession } from '../../lib/db/guestDatabase';
 import { replaceGuestCompany } from '../../lib/guestCompany';
+import { loadGuestSampleBook, type GuestSampleBook } from '../../areas/reports/domain/personalPages/guestSampleBooks';
 import React, { useState } from 'react';
 import { Globe2, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -18,6 +18,7 @@ import {
 import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import HelpLanguagePicker from './HelpLanguagePicker';
 
 const COUNTRY_META: Record<
   DemoCountry,
@@ -109,6 +110,14 @@ export default function GuestCountrySamplePicker() {
     } catch (error) { setStatusNote(t('guestCountrySamplePicker.couldNotLoadSample', { reason: error instanceof Error ? error.message : String(error) })); }
   };
 
+  const handleLoadBook = (kind: GuestSampleBook) => {
+    if (!sandboxAllowed) return;
+    try {
+      const book = loadGuestSampleBook(kind);
+      setStatusNote(supportCopyWords.t('guestCountrySamplePicker.loadedBook', { name: book.name, entries: book.tables.transactions?.length ?? 0 }, language));
+    } catch (error) { setStatusNote(t('guestCountrySamplePicker.couldNotLoadSample', { reason: error instanceof Error ? error.message : String(error) })); }
+  };
+
   const handleReset = (mode: 'starter' | 'empty') => {
     if (!sandboxAllowed) return;
     try {
@@ -142,20 +151,7 @@ export default function GuestCountrySamplePicker() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('guestCountrySamplePicker.samplePickerLanguage')}>
-          {MENU_LANGUAGES.map(code => (
-            <button
-              key={code}
-              type="button"
-              lang={code}
-              onClick={() => setLanguage(code)}
-              aria-pressed={language === code}
-              className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
-            >
-              {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he, es: languageEndonym('es') }, code)}
-            </button>
-          ))}
-        </div>
+        <HelpLanguagePicker language={language} onChange={setLanguage} ariaLabel={t('guestCountrySamplePicker.samplePickerLanguage')} className="rounded-lg" />
       </div>
 
       {!sandboxAllowed ? (
@@ -208,6 +204,22 @@ export default function GuestCountrySamplePicker() {
                 </div>
               );
             })}
+          </div>
+
+          <div className="space-y-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3">
+            <p className="text-xs font-semibold text-[var(--text)]">{supportCopyWords.t('guestCountrySamplePicker.sampleBooksTitle', undefined, language)}</p>
+            <div className="flex flex-wrap gap-2">
+              {(['simple', 'five-shops', 'complex', 'empty'] as const).map(kind => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => handleLoadBook(kind)}
+                  className="btn-tonal min-h-11 px-3 rounded-lg text-xs font-semibold"
+                >
+                  {supportCopyWords.t(`guestCountrySamplePicker.book.${kind}`, undefined, language)}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--line)]">

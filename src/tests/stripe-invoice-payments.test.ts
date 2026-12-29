@@ -3,38 +3,24 @@
  * same money then shows up in the business's own Stripe account, where only the fee is still to be booked. And money can
  * only be taken for a business whose own Stripe account is ready.
  */
-import test, { afterEach, describe } from 'node:test';
+import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { integrationStripeAccountsCommand, integrationStripeConnectStartCommand } from '../server/commands/integrations';
-import type { Firestore } from '../server/db/firestore';
-import { flushScheduledOutboxDrains } from '../server/events/outboxDispatcher';
 import { createStripeConnectSyncAdapter, setStripeConnectClientForTests, type StripeConnectClientLike } from '../server/integrations/stripeConnectService';
 import { platformTransferOf } from '../server/integrations/stripeInvoicePayments';
 import { registerIntegrationSyncAdapter, retryQuarantinedSyncException, runIntegrationConnectionSync } from '../server/integrations/syncEngine';
 import { clearingAccountId } from '../server/services/onlinePaymentService';
 import { connectedPaymentAccount } from '../server/services/onlinePaymentAccount';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
-import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
+import { fakeRequest, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
+import { live, registerStripeTestCleanup, StripeTestDb, type Row } from './helpers/stripeConnectTestUtils';
 
-class StripeTestDb extends MemoryDb {
-  async tables(): Promise<Set<string>> {
-    return new Set(['integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions', 'integrationInboxEvents', 'outboxEvents', 'stockMoves', 'paymentAllocations']);
-  }
-}
-const live = (db: MemoryDb) => db as unknown as Firestore;
-const savedKey = process.env.STRIPE_SECRET_KEY;
-afterEach(async () => {
-  setStripeConnectClientForTests(null);
-  if (savedKey === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = savedKey;
-  await flushScheduledOutboxDrains();
-});
-
-type Row = { id: string; amount: number; fee: number; net: number; currency: string; created: number; type: string; status: string; description: string; source?: unknown };
+registerStripeTestCleanup();
 /** 100.00 with a platform fee of 0.50, as Stripe lists it in the business's own account. */
 const row = (id: string, over: Partial<Row> = {}): Row => ({ id, amount: 10_000, fee: 50, net: 9_950, currency: 'usd', created: 1764400000, type: 'payment', status: 'available', description: `Row ${id}`, source: { id: `py_${id}`, source_transfer: `tr_${id}` }, ...over });
 
 function fakeStripe(rows: Row[]): StripeConnectClientLike {
-  const account = { id: 'acct_lb04', charges_enabled: true, payouts_enabled: true, details_submitted: true, default_currency: 'usd', business_profile: { name: 'Harbor Supply' } };
+  const account = { id: 'acct_lb04', charges_enabled: true, payouts_enabled: true, details_submitted: true, default_currency: 'usd', business_profile: { name: 'Harbor Supply' }, controller: { fees: { payer: 'account' } } };
   return {
     accounts: { async create() { return account; }, async retrieve() { return { ...account, requirements: { disabled_reason: null } }; } },
     accountLinks: { async create() { return { url: 'https://connect.stripe.com/setup/s/acct_lb04/test', expires_at: 1800000000 }; } },
@@ -165,7 +151,7 @@ test('Stripe is asked about the business\'s own account, and a failed question s
   assert.deepEqual(await platformTransferOf(stripe, { type: 'payment', source: 'py_1' }, 'acct_x'), { transferId: 'tr_1', paymentIntentId: 'pi_1', refund: false });
   assert.deepEqual(asked, [['py_1', 'acct_x'], 'tr_1']);
   assert.equal(await platformTransferOf(stripe, { type: 'charge', source: 'ch_1' }, 'acct_x'), null, 'a plain charge is always the business\'s own');
-  assert.equal(asked.length, 2);
+  assert.equal(asked.length, 3, 'a charge is asked about for direct-charge invoice metadata or payment intent');
   const gone = Object.assign(new Error('No such transfer'), { statusCode: 404 });
   assert.deepEqual(await platformTransferOf({ ...stripe, transfers: { retrieve: async () => { throw gone; } } }, { type: 'payment', source: 'py_1' }, 'acct_x'), { transferId: '', paymentIntentId: null, refund: false }, 'a record Stripe does not have waits for a person and holds nothing up');
   await assert.rejects(platformTransferOf({ ...stripe, transfers: { retrieve: async () => { throw new Error('Stripe is down'); } } }, { type: 'payment', source: 'py_1' }, 'acct_x'), /down/);

@@ -2,7 +2,7 @@ import React from 'react';
 import { Save } from 'lucide-react';
 import AsyncButton from '../../../components/ui/AsyncButton';
 import { formatCurrency } from '../../../lib/utils';
-import type { documentTotals } from '../../../lib/taxCodes';
+import type { documentTotals } from '../../tax/domain/taxCodes';
 import { purchases } from '../../../locales/areas/purchases';
 import { useArea } from '../../../locales/useArea';
 import type { Bill } from '../../../types';
@@ -35,25 +35,31 @@ export default function BillFooter({ totals, currency, pricesIncludeTax, mayAppr
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--ink)] transition-all"
+          disabled={busy}
+          aria-busy={false}
+          className="btn-tonal min-h-11 px-4 sm:px-6 py-3 font-medium uppercase tracking-wider text-xs disabled:opacity-50"
          aria-label={t('billApproval.cancel')}>
           {t('billApproval.cancel')}
         </button>
         <AsyncButton
           type="button"
+          role="button"
+          variant="secondary"
           disabled={busy}
           onClick={(e) => onSave(e, 'draft')}
           loadingText={t('billModal.saving')}
-          className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--elevated)] transition-all flex items-center justify-center gap-2"
+          className="btn-tonal min-h-11 px-4 sm:px-6 py-3 font-medium uppercase tracking-wider text-xs"
         >
           {t('billModal.saveDraft')}
         </AsyncButton>
         <AsyncButton
           type="submit"
+          role="button"
+          variant="primary"
           disabled={busy}
           onClick={(e) => onSave(e, 'pending')}
           loadingText={t('billModal.saving')}
-          className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-medium uppercase tracking-wider text-xs hover:brightness-95 transition-all shadow-lg flex items-center justify-center gap-2"
+          className="btn-primary min-h-11 px-4 sm:px-6 py-3 font-medium uppercase tracking-wider text-xs shadow-lg"
         >
           <Save size={16} />
           {t('billModal.saveClose')}
@@ -61,10 +67,12 @@ export default function BillFooter({ totals, currency, pricesIncludeTax, mayAppr
         {mayApprove ? (
           <AsyncButton
             type="button"
+            role="button"
+            variant="ghost"
             disabled={busy}
             onClick={(e) => onSave(e, 'approved')}
             loadingText={t('billModal.approving')}
-            className="min-h-11 px-4 sm:px-6 py-3 bg-transparent border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--pos)]/10 transition-all flex items-center justify-center gap-2"
+            className="btn-quiet min-h-11 px-4 sm:px-6 py-3 border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] hover:bg-[var(--pos)]/10 font-medium uppercase tracking-wider text-xs"
           >
             {t('billModal.approveBill')}
           </AsyncButton>

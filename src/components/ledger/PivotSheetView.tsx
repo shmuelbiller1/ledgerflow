@@ -1,6 +1,8 @@
+import { whatEntriesAreFor } from '../../areas/accounting/domain/accountForEntry';
 import { isFull, MAX_LAYOUTS } from '../../lib/compareLayouts';
 import React from 'react';
-import { Table as TableIcon, Search, Download, ChevronDown, ChevronRight, Calculator, Grid3X3, ListCollapse, ExternalLink, Calendar } from 'lucide-react';
+import { Table as TableIcon, Search, Download, Calculator, Grid3X3, ListCollapse, ExternalLink, Calendar } from 'lucide-react';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import { toast } from 'sonner';
 import { cn, formatCurrency, resolveAccountName, getLocalDateISO } from '../../lib/utils';
 import { lineAmount } from '../../lib/txFilters';
@@ -12,6 +14,7 @@ import { pivotPeriodLabel } from '../../lib/pivotSheetExport';
 import type { PivotSheetModel, PeriodFilter } from './PivotSheet';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** the period choices as the screen names them, for the workbook's header */
@@ -19,6 +22,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
   const words = useArea(statementsWords);
   const groupLabel = (name: string) => formatDimensionDisplay(groupBy, name);
   const bookCurrency = useBookCurrency();
+  const whoOf = useEntryWho(scopedTransactions);
   const cellMoney = csvMoneyForBook(homeCurrency);
   return (
     <div className={cn(
@@ -117,7 +121,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                       const lines = (t.lines && t.lines.length > 0)
                         ? t.lines
                         : [{ accountId: '', accountName: '', amountCents: t.totalAmountCents }];
-                      return lines.map(l => [t.date, t.id, t.description, t.payee || '', resolveAccountName(accounts, l.accountId, l.accountName), cellMoney(lineAmount(l, t, homeCurrency) || 0)]);
+                      return lines.map(l => [t.date, t.id, t.description, whoOf(t), resolveAccountName(accounts, l.accountId, l.accountName), cellMoney(lineAmount(l, t, homeCurrency) || 0)]);
                     }));
                 }}
                 className="h-9 px-3 border border-[var(--line)] hover:border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--ink)] rounded-xl flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0"
@@ -247,7 +251,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                            <button type="button" aria-expanded={expandedGroups.has(groupName)} aria-label={groupLabel(groupName)}
                              onClick={event => { event.stopPropagation(); toggleGroup(groupName); }}
                              className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md text-[var(--muted)] group-hover:text-[var(--text)]">
-                             {expandedGroups.has(groupName) ? <ChevronDown aria-hidden="true" size={14} /> : <ChevronRight aria-hidden="true" size={14} className="rtl:rotate-180" />}
+                             <DisclosureChevron open={expandedGroups.has(groupName)} size={14} />
                            </button>
                         </td>
                         <td className="px-4 py-3.5">
@@ -294,13 +298,13 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                           <td className="px-4 py-2.5">
                              <div className="flex flex-col">
                                 <span className="text-xs font-medium text-[var(--text)]">{t.description}</span>
-                                <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">{t.payee || words('pivotSheetView.directLedgerEntry')}</span>
+                                <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">{whoOf(t) || words('pivotSheetView.directLedgerEntry')}</span>
                              </div>
                           </td>
                           <td className="px-4 py-2.5" />
                           <td className="px-4 py-2.5">
                              <span className="px-2 py-0.5 bg-[var(--surface)] border border-[var(--line)] rounded text-xs font-bold uppercase text-[var(--muted)]">
-                                {resolveAccountName(accounts, t.lines[0]?.accountId, t.lines[0]?.accountName)}
+                                {whatEntriesAreFor(accounts).text(t)}
                              </span>
                           </td>
                           <td className="px-6 py-2.5 text-right font-mono text-xs font-medium">
@@ -431,7 +435,7 @@ function PivotAmount({ cents, currency, entries, label, className, onOpen }: { c
     <td className={cn('text-end font-mono text-xs tabular-nums', className)}>
       {entries.length === 0 ? <span className="text-[var(--muted)]">{cents === 0 ? '–' : shown}</span> : (
         <button type="button" title={label} aria-label={`${shown}. ${label}`} onClick={onOpen}
-          className={cn('-me-2 inline-flex min-h-8 items-center rounded-md px-2 hover:bg-[var(--brass-soft)] hover:underline', cents >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
+          className={cn('-me-2 inline-flex min-h-8 items-center rounded-md px-2 hover:bg-[var(--brass-soft)] link-affordance', cents >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
           {shown}
         </button>
       )}

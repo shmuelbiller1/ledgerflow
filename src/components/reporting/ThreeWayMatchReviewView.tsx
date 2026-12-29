@@ -66,7 +66,7 @@ export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoa
   return <section aria-label={reportText('r.three-way-match-review', 'Three-way match review')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.three-way-match-review', 'Three-way match review')}</h2>
     <p className="text-sm text-[var(--muted)]">
-      {reportText('r.every-purchase-order-whose-issue-date-is-in-the', 'Every purchase order whose issue date is in the window, checked against its goods receipts and its supplier\'s bill')}{from || to ? ` (${formatDate(from) || 'start'} – ${formatDate(to) || 'today'})` : ''}{reportText('r.the-result-and-the-sentences-come-from-the-same', '. The result and the sentences come from the same check the Purchase orders screen runs; the amounts are each order\'s own figures in the order\'s own currency and are never added across currencies. Read-only: nothing is approved, posted or changed, and the tolerance stays what the check uses (whole minor units, 0 by default).')}
+      {reportText('r.every-purchase-order-whose-issue-date-is-in-the', 'Every purchase order whose issue date is in the window, checked against its goods receipts and its supplier\'s bill')}{from || to ? ` (${formatDate(from) || t('threeWayMatchReviewView.start')} – ${formatDate(to) || t('threeWayMatchReviewView.today')})` : ''}{reportText('r.the-result-and-the-sentences-come-from-the-same', '. The result and the sentences come from the same check the Purchase orders screen runs; the amounts are each order\'s own figures in the order\'s own currency and are never added across currencies. Read-only: nothing is approved, posted or changed, and the tolerance stays what the check uses (whole minor units, 0 by default).')}
     </p>
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
@@ -76,7 +76,7 @@ export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoa
           {(Object.keys(STATUS_LABEL) as ThreeWayStatus[]).map(key => <option key={key} value={key}>{STATUS_LABEL[key]}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report.rows.length}
+      <button type="button" className="btn-tonal" disabled={!report.rows.length}
         onClick={() => downloadCsv('three-way-match-review', THREE_WAY_REVIEW_CSV_HEADERS, threeWayReviewCsvRows(report))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

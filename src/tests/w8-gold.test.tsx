@@ -57,14 +57,14 @@ import type { LedgerPostContext } from '../services/ledgerPost/postingKit';
 import { paymentPlan } from '../lib/bulkDocuments';
 import { resolveAccountRole } from '../lib/accountUtils';
 import { recordPayments } from '../services/bulkDocumentActions';
-import { resolveSellerProfile, type TaxPlace, type TaxProfiles } from '../lib/tax/profile';
-import { ruleRateTable } from '../lib/tax/ruleRateTable';
-import { taxChoiceFor } from '../lib/tax/resolveLineTax';
-import { lineTaxCategory, usInvoiceTax } from '../lib/tax/usInvoiceTax';
-import { documentTotals, effectiveRate, taxCodeFromRate } from '../lib/taxCodes';
-import { usSalesTaxReturn } from '../lib/tax/usSalesTaxReturn';
+import { resolveSellerProfile, type TaxPlace, type TaxProfiles } from '../areas/tax/domain/tax/profile';
+import { ruleRateTable } from '../areas/tax/domain/tax/ruleRateTable';
+import { taxChoiceFor } from '../areas/tax/domain/tax/resolveLineTax';
+import { lineTaxCategory, usInvoiceTax } from '../areas/tax/domain/tax/usInvoiceTax';
+import { documentTotals, effectiveRate, taxCodeFromRate } from '../areas/tax/domain/taxCodes';
+import { usSalesTaxReturn } from '../areas/tax/domain/tax/usSalesTaxReturn';
 import { taxByRate, type TaxableDocument } from '../lib/taxReturnDocs';
-import { reviewUseTax } from '../lib/tax/usUseTax';
+import { reviewUseTax } from '../areas/tax/domain/tax/usUseTax';
 import { vendor1099Readiness } from '../lib/vendor1099Readiness';
 import { usQuarterJourney, usQuarterPermits } from '../lib/usQuarterJourney';
 import Us1099PreviewReportView from '../components/reporting/Us1099PreviewReportView';
@@ -294,7 +294,7 @@ describe('W8 with worked figures', { skip: !url && 'LF_TEST_DATABASE_URL not set
     assert.deepEqual([r.sales.standard, r.sales.exempt, r.purchases.out_of_scope, r.documentCount], [
       { netCents: 430_000, taxCents: 26_575 }, { netCents: 40_000, taxCents: 0 }, { netCents: 580_000, taxCents: 0 }, 8,
     ]);
-    const rates = taxByRate({ invoices: await salesDocs(), bills: await all<TaxableDocument>('bills'), claimable: () => true, ...Q3 });
+    const rates = taxByRate({ invoices: await salesDocs(), bills: await all<TaxableDocument>('bills'), claimable: () => true, ...Q3, baseCurrency: 'USD' });
     assert.deepEqual(rates.map(x => [x.name, x.rate, x.salesNetCents, x.salesTaxCents, x.purchasesTaxCents, x.netTaxCents]), [
       ['California state sales tax', 7.25, 150_000, 10_875, 0, 10_875],
       ['New York state sales tax', 4, 80_000, 3_200, 0, 3_200],
