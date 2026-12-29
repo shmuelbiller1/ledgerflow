@@ -50,8 +50,16 @@ test('first visit, opt-in and withdrawal control automatic crash reports on a ph
     referer: `${new URL(page.url()).origin}/`,
   }]);
 
-  const openSecurity = () => page.getByRole('navigation', { name: 'Settings sections' })
-    .getByRole('button', { name: 'Security', exact: true }).click();
+  const openSecurity = async () => {
+    if (page.url().includes('#settings/security')) {
+      await expect(page.locator('[data-settings-section="security"]')).toBeVisible();
+      return;
+    }
+    const nav = page.getByRole('navigation', { name: 'Settings sections' });
+    const group = nav.locator('details[data-testid="settings-group-workspace"]');
+    if ((await group.getAttribute('open')) === null) await group.locator(':scope > summary').click();
+    await group.locator('[data-setting-id="security"]').click();
+  };
   await openSecurity();
   const preference = page.getByRole('checkbox', { name: 'Send automatic crash reports' });
   await expect(preference).toBeChecked();
