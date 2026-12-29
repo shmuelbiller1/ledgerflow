@@ -2,9 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { endGuestDatabase, guestRows, initializeGuestDatabase, startGuestDatabase } from '../lib/db/guestDatabase';
 import { buildGuestSampleBook, loadGuestSampleBook } from '../areas/reports/domain/personalPages/guestSampleBooks';
+import { guestOfferRecipe } from '../areas/reports/domain/personalPages/guestOffer';
 import { fiveShopsBooks } from './helpers/fiveShops';
 import { guestFirestore, runGuestReport } from '../areas/reports/ui/guestReport';
-import { OWN_PAGE_REPORTS, partRequests } from '../lib/ownPages';
+import { OWN_PAGE_REPORTS, brickProblem, checkRecipe, partRequests, parseRecipeStore, withRecipe } from '../lib/ownPages';
+import { buildSampleBusinessYear } from '../lib/sampleBusinessYear';
+import { reportFilterLabels } from '../lib/dimensionUtils';
 import { executeRegisteredReport } from '../server/services/registeredReportsService';
 import { MemoryDb } from './helpers/commandTestUtils';
 import type { Firestore } from '../server/db/firestore';
@@ -38,6 +41,82 @@ test('guest sample books: simple, five shops, complex and empty have the promise
     assert.equal(guestRows('chartAccounts').length, 0);
   } finally {
     endGuestDatabase();
+  }
+});
+
+test('the guest sample offer can be kept in every sample book, and the empty book has no offer', () => {
+  const sample = buildSampleBusinessYear({ workspaceId: 'guest', today: FIXED_TODAY });
+  interface OfferCase {
+    name: string;
+    accounts: Array<{ id: string; type?: string; category?: string }>;
+    vendors: Array<{ id: string }>;
+    dimensions: Array<{ id: string; name?: string }>;
+    nodes: Array<{ id: string; dimensionId: string; status?: string }>;
+  }
+  const fromBook = (kind: 'simple' | 'five-shops' | 'complex' | 'empty'): OfferCase => {
+    const book = buildGuestSampleBook(kind, FIXED_TODAY);
+    return {
+      name: kind,
+      accounts: (book.tables.chartAccounts || []) as Array<{ id: string; type?: string; category?: string }>,
+      vendors: (book.tables.vendors || []) as Array<{ id: string }>,
+      dimensions: book.dimensions,
+      nodes: (book.tables.dimensionNodes || []) as Array<{ id: string; dimensionId: string; status?: string }>,
+    };
+  };
+  const cases: OfferCase[] = [
+    { name: 'default sample company', accounts: sample.accounts as Array<{ id: string; type?: string; category?: string }>, vendors: sample.vendors as Array<{ id: string }>, dimensions: sample.workspace.dimensions || [], nodes: [] },
+    ...(['simple', 'five-shops', 'complex', 'empty'] as const).map(fromBook),
+  ];
+  for (const entry of cases) {
+    const recipe = guestOfferRecipe(entry);
+    if (entry.name === 'empty') {
+      assert.equal(recipe, null, 'empty: no account means no offer button');
+      continue;
+    }
+    assert.ok(recipe, `${entry.name}: has an offer`);
+    const labelIds = reportFilterLabels(entry.dimensions).map(dimension => dimension.id);
+    const values: Record<string, string[]> = {};
+    for (const node of entry.nodes) if (node.status !== 'archived') (values[node.dimensionId] ||= []).push(node.id);
+    const context = {
+      labelIds,
+      ...(Object.keys(values).length ? { labelValues: values } : {}),
+      accountIds: entry.accounts.map(account => account.id),
+      vendorIds: entry.vendors.map(vendor => vendor.id),
+    };
+    assert.ok(checkRecipe(recipe, context), `${entry.name}: recipe passes the book's own context`);
+    assert.ok(recipe.bricks.every(brick => brickProblem(brick, context) === null), `${entry.name}: every brick can be shown`);
+    const accountBricks = recipe.bricks.filter(brick => brick.account);
+    assert.ok(accountBricks.length > 0, `${entry.name}: offer is built from the book's accounts`);
+    for (const brick of accountBricks) assert.ok(entry.accounts.some(account => account.id === brick.account), `${entry.name}: account ${brick.account} exists in the book`);
+    if (entry.name === 'five-shops') assert.equal(recipe.name, 'My shops', 'five shops keeps its rich page');
+    const kept = withRecipe(null, recipe, undefined, context);
+    assert.ok('text' in kept, `${entry.name}: the offer can be kept`);
+    assert.equal(parseRecipeStore(kept.text).recipes[0].name, recipe.name, `${entry.name}: kept page is stored`);
+  }
+});
+
+test('guest cash-basis profit and loss includes the paid sample invoices and bills in complex and five shops', async () => {
+  for (const kind of ['five-shops', 'complex'] as const) {
+    startGuestDatabase();
+    try {
+      initializeGuestDatabase({ workspaces: { guest: { id: 'guest', name: 'old', currency: 'USD' } } });
+      loadGuestSampleBook(kind, FIXED_TODAY);
+      const report = (basis: 'accrual' | 'cash') => runGuestReport(`/api/v1/reports/registry/profit-and-loss?workspaceId=guest&startDate=2025-01-01&endDate=2025-12-31${basis === 'cash' ? '&basis=cash' : ''}`);
+      const accrual = await report('accrual');
+      const cash = await report('cash');
+      const amount = (output: Awaited<typeof accrual>, account: string) => Number(output.rows.find(row => row.id === `acc:${account}`)?.cells.amountCents ?? NaN);
+      if (kind === 'five-shops') {
+        const accrualRepairs = amount(accrual, 'shop-repairs');
+        const cashRepairs = amount(cash, 'shop-repairs');
+        assert.equal(cashRepairs, 350_000, 'five shops: cash repairs include the 25,000 paid on bill 2 and leave out the unpaid bills');
+        assert.equal(accrualRepairs - cashRepairs, 218_000, 'five shops: the unpaid 148,000 and 70,000 are the only difference');
+      } else {
+        assert.equal(amount(accrual, 'cx-income') - amount(cash, 'cx-income'), 240_000, 'complex: unpaid invoice amounts 90,000 + 150,000 are left out of cash income');
+        assert.equal(amount(accrual, 'cx-costs') - amount(cash, 'cx-costs'), 145_000, 'complex: unpaid bill amounts 70,000 + 75,000 are left out of cash costs');
+      }
+    } finally {
+      endGuestDatabase();
+    }
   }
 });
 
