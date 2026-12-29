@@ -128,7 +128,12 @@ async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent
     const { assertAgentGrantUsable } = await import('../auth/agentGrant');
     const grant = await assertAgentGrantUsable(db, { grantId: user.agentGrantId, workspaceId, personId: user.uid, tokenVersion: user.agentGrantVersion });
     if (intent.kind === 'add-batch') {
-      const { partnerMayPrepare } = await import('../services/agentPrepare');
+      // TB-12 (#2086): the same limits the prepare route reads, checked again on the step the app really sent
+      const { partnerMayPrepare, partnerStepRefusal } = await import('../services/agentPrepare');
+      const beyond = intent.steps
+        .map(step => ({ step, reason: partnerStepRefusal(step.command, step.input, grant.work) }))
+        .find(row => row.reason !== null);
+      if (beyond) throw new CommandRefusal(beyond.reason!, 403, 'PARTNER_CANNOT_COMMIT', { action: beyond.step.command });
       if (!grant.operations.includes('drafts.prepare') || intent.steps.some(step => !partnerMayPrepare(step.command, grant.work))) {
         throw new CommandRefusal('This connection cannot prepare that action', 403, 'PARTNER_CANNOT_COMMIT');
       }

@@ -402,6 +402,32 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.equal(partnerWorkSchema.safeParse(['payroll']).success, false);
   });
 
+  test('TB-12: a limit holds on the step itself — no statement lines through a batch, and no connection deletes', async () => {
+    const { token: entries } = await connect('entries-app', PARTNER_OPERATION_NAMES, ws, { work: ['entries'] });
+    const line = (id: string) => ({ id, date: '2026-03-11', description: 'Card settlement', amountCents: 125000, currency: 'USD', accountId: `${ws}_cash` });
+    const linesBefore = await count('bankLines');
+    // a batch of entries is entries work; the statement lines inside the same call are bank work
+    const imported = await prepare([{ action: 'journal.bulk', input: { bankLines: [line(`${ws}_imported`)] } }], 'limits-0001', entries);
+    assert.equal(imported.status, 403, imported.text);
+    assert.match(imported.text, /bank statement lines/);
+    assert.equal(await count('bankLines'), linesBefore, 'nothing was imported by a refused batch');
+    // deleting is never a connection's: not by name, not inside a batch, not through a rule
+    const byName = await prepare([{ action: 'invoice.delete', input: { id: `${ws}_inv` } }], 'limits-0002');
+    assert.equal(byName.status, 403, byName.text);
+    const inBatch = await prepare([{ action: 'journal.bulk', input: { entityMutation: { collection: 'invoices', docId: `${ws}_inv`, action: 'delete' } } }], 'limits-0003');
+    assert.equal(inBatch.status, 403, inBatch.text);
+    assert.match(inBatch.text, /delete/);
+    const byRule = await prepare([{ action: 'autorule.create', input: { rule: { name: 'Bank fee', condition: { descriptionContains: 'FEE' }, action: { deleteTransaction: true } } } }], 'limits-0004');
+    assert.equal(byRule.status, 403, byRule.text);
+    const rules = await db.pool.query(`select count(*)::int as n from public."autoRules" where workspace_id = $1`, [ws]);
+    assert.equal(rules.rows[0].n, 0, 'no rule was written');
+    // a connection the owner kept for bank work still imports its statement: the limit is the kind, not the command
+    const { token: bank } = await connect('bank-app', PARTNER_OPERATION_NAMES, ws, { work: ['bank'] });
+    const allowed = await prepare([{ action: 'journal.bulk', input: { bankLines: [line(`${ws}_imported_ok`)] } }], 'limits-0005', bank);
+    assert.equal(allowed.status, 201, allowed.text);
+    assert.equal(await count('bankLines'), linesBefore + 1);
+  });
+
   test('each app has one running draft of its own, beside the person\'s three, and it stays open while work arrives', async () => {
     const { openSandbox } = await import('../server/commands/sandboxReview');
     const { listOpenSandboxes } = await import('../server/db/pg/sandboxReviewStore');

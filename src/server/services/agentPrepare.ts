@@ -54,14 +54,51 @@ const KIND_OF_AREA = new Map<string, PartnerWorkKind>(Object.entries({
 const PARTNER_SETTINGS = new Set(['workspace.dimensionnode', 'workspace.dimensionnodes']);
 const PERSON_ONLY = new Set(['time.rates', 'savedlist.entityprofiles', 'savedlist.taxprofiles', 'savedlist.allocationrules']);
 
-/** `work` is the owner's choice for this connection; without one it may prepare every kind. */
-export function partnerMayPrepare(command: string, work?: readonly PartnerWorkKind[]): boolean {
+/**
+ * TB-12 (#2086): the limits must hold on every route to the same effect, so they are read from the step's input too.
+ *
+ * A command's own name says most of what it does, and the two that say too little are here:
+ *
+ * - `journal.bulk` posts a batch of entries *and*, in the same call, imports bank statement lines and mutates one
+ *   record. A connection kept away from bank work could import a whole statement through it, and a connection whose
+ *   owner never allowed deleting could delete an invoice, a bill, an order, a project or a credit with it.
+ * - an automation rule records nothing itself: it does the deleting later, on every entry it matches, and inside the
+ *   owner's recording limits. A connection may prepare a rule, never one that deletes.
+ *
+ * The reason is the words a refusal says, so the app can tell the person which limit it hit; `null` means the step's
+ * own input adds nothing to its name.
+ */
+export function partnerStepRefusal(command: string, input: unknown, work?: readonly PartnerWorkKind[]): string | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const body = input as Record<string, unknown>;
+  if (command === 'journal.bulk') {
+    const bankLines = body.bankLines;
+    if (work && !work.includes('bank') && Array.isArray(bankLines) && bankLines.length > 0) {
+      return 'It would import bank statement lines, and this connection is not kept for bank work.';
+    }
+    const mutation = body.entityMutation as { action?: unknown } | undefined;
+    if (mutation?.action === 'delete') return 'It would delete a record, and a connection never deletes in the books.';
+  }
+  if (command === 'autorule.create' || command === 'autorule.update') {
+    const rule = (body.rule ?? body.data) as { action?: { deleteTransaction?: unknown } } | undefined;
+    if (rule?.action?.deleteTransaction === true) return 'It would make a rule that deletes entries, and a connection never deletes in the books.';
+  }
+  return null;
+}
+
+/**
+ * `work` is the owner's choice for this connection; without one it may prepare every kind. `input` is the step as the
+ * app sent it, so a step whose own body reaches past its name (a bulk entry that imports or deletes, a rule that
+ * deletes) is refused here, the same way on every route that prepares or records it.
+ */
+export function partnerMayPrepare(command: string, work?: readonly PartnerWorkKind[], input?: unknown): boolean {
   const [area] = command.split('.');
   const kind = KIND_OF_AREA.get(area);
   if (!kind || (work && !work.includes(kind)) || PERSON_ONLY.has(command)) return false;
   if (area === 'workspace' && !PARTNER_SETTINGS.has(command)) return false;
   if (/\.(delete|remove)$/.test(command)) return false;
-  return stepRisk(command) !== 'high';
+  if (stepRisk(command) === 'high') return false;
+  return partnerStepRefusal(command, input, work) === null;
 }
 
 /** Bank details, tax and identity numbers are entered by a person; the path of the first one found, or null. */
@@ -381,6 +418,8 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   const allowed = new Map<string, z.ZodType>(commandsFor(context).map(command => [command.name, command.input]));
   parsed.data.steps.forEach((step, index) => {
     if (!allowed.has(step.action)) throw new AgentGrantRefused(`This connection cannot prepare ${step.action}. Find an action it can prepare first.`, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
+    const beyond = partnerStepRefusal(step.action, step.input, context.grant.work);
+    if (beyond) throw new AgentGrantRefused(beyond, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
     const field = privateField(step.input);
     if (field) throw new AgentGrantRefused('Bank details and tax or identity numbers are entered by a person in the books. Leave them out.', 422, 'INVALID_INPUT', { step: index, field });
     const books = otherBooks(step.input, context.workspaceId);
@@ -471,8 +510,8 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
   let steps = await stepsOfDraft(db, draft);
   if (!steps.length) throw new AgentGrantRefused('Nothing was prepared under this draft id', 404, 'NOT_FOUND');
   if (steps.every(step => step.state === 'accepted')) return draftView(context, draft, steps, false);
-  // prepared before the owner took this kind of work away: it is still there for a person
-  const taken = steps.find(step => isUnresolved(step) && !partnerMayPrepare(step.command, live.work));
+  // prepared before the owner took this kind of work away, or past a limit its body carries: it is still there for a person
+  const taken = steps.find(step => isUnresolved(step) && !partnerMayPrepare(step.command, live.work, step.input));
   if (taken) throw new AgentGrantRefused('The owner no longer allows this app this kind of work. It waits for a person.', 403, 'OPERATION_NOT_GRANTED', { action: taken.command, reviewUrl: reviewLink(context.workspaceId, draft) });
   const currentHash = draftEffectHash(draft.id, steps);
   if (parsed.data.revision !== currentHash) {
