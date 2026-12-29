@@ -92,6 +92,17 @@ export class MemoryDb {
     if (/data->>'amountCents'\s*=\s*\$3/.test(sql) && params[2] !== undefined) {
       rows = rows.filter(({ data }) => String(data.amountCents) === String(params[2]));
     }
+    const count = /\bselect\s+count\(\*\)(?:::\s*int)?\s+as\s+([A-Za-z0-9_]+)/i.exec(sql);
+    if (count) {
+      const event = /data->>'event'\s*=\s*'([^']*)'/i.exec(sql);
+      if (event) rows = rows.filter(({ data }) => String(data.event ?? '') === event[1]);
+      const monthParam = /left\(data->>'timestamp',\s*7\)\s*=\s*\$(\d+)/i.exec(sql);
+      if (monthParam) {
+        const month = String(params[Number(monthParam[1]) - 1] ?? '');
+        rows = rows.filter(({ data }) => String(data.timestamp ?? '').slice(0, 7) === month);
+      }
+      return [{ [count[1]]: rows.length }] as R[];
+    }
     const limit = /\blimit\s+\$(\d+)/i.exec(sql);
     const max = limit ? Number(params[Number(limit[1]) - 1]) : undefined;
     if (Number.isFinite(max)) rows = rows.slice(0, max);

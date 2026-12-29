@@ -81,7 +81,6 @@ const CTX: BooksToolsContext = {
   workspace: { id: 'ws_test', currency: 'USD', timezone: 'UTC' },
   currency: 'USD',
 };
-const grantContext = { ...CTX, workspace: { ...CTX.workspace }, grant: {}, client: {}, personId: 'person-1', role: 'owner', plan: 'pro', grantOperations: [], tokenScope: [], operations: [], fields: [], sources: [] } as never;
 
 function account(id: string, type: string, name: string, extra: Partial<Row> = {}): Row {
   return { id, workspaceId: CTX.workspaceId, name, code: id, type, category: '', balanceCents: 0, ...extra };
@@ -295,7 +294,7 @@ test('trace-document: a bill is traced on its own side; a wrong workspace is ref
 });
 
 test('check-the-books: an empty books passes, and the note is in the asked language', async () => {
-  const db = fakeDb({ transactions: [], chartAccounts: [], invoices: [], bills: [], recurringTransactions: [] });
+  const db = fakeDb({ transactions: [], chartAccounts: [], invoices: [], bills: [], recurring: [] });
   const answer = await runCheckBooks(db as never, CTX, {});
   assert.equal(answer.verdict, 'all-clear');
   assert.equal(answer.summary.totalFindings, 0);
@@ -311,7 +310,7 @@ test('check-the-books: many findings are capped, and the summary still counts th
     id: `tx${index}`, workspaceId: CTX.workspaceId, date: '2026-01-01', status: 'completed', currency: 'USD',
     description: `Entry ${index}`, lines: [{ accountId: 'missing', amountCents: 100 + index }],
   }));
-  const db = fakeDb({ transactions, chartAccounts: [], invoices: [], bills: [], recurringTransactions: [] });
+  const db = fakeDb({ transactions, chartAccounts: [], invoices: [], bills: [], recurring: [] });
   const answer = await runCheckBooks(db as never, CTX, {});
   assert.equal(answer.verdict, 'problems');
   assert.equal(answer.checks.length, 100);
@@ -320,7 +319,7 @@ test('check-the-books: many findings are capped, and the summary still counts th
 });
 
 test('cash-forecast: a typed opening cash gives week rows; the books’ own cash is read when none is typed', async () => {
-  const db = fakeDb({ chartAccounts: [], transactions: [], invoices: [], bills: [], recurringTransactions: [] });
+  const db = fakeDb({ chartAccounts: [], transactions: [], invoices: [], bills: [], recurring: [] });
   const typed = await runCashForecast(db as never, CTX, { asOfDate: '2026-01-05', openingCashCents: 500000, weeks: 1 });
   assert.equal(typed.openingCashFromBooks, false);
   assert.equal(typed.openingCashCents, 500000);
@@ -335,7 +334,7 @@ test('cash-forecast: a typed opening cash gives week rows; the books’ own cash
       id: 'tx1', workspaceId: CTX.workspaceId, date: '2026-01-03', description: 'rent', status: 'completed',
       currency: 'USD', totalAmountCents: 50000, lines: [{ accountId: 'cash', amountCents: 50000 }],
     }],
-    invoices: [], bills: [], recurringTransactions: [],
+    invoices: [], bills: [], recurring: [],
   });
   const fromBooks = await runCashForecast(booksDb as never, CTX, { asOfDate: '2026-01-05', weeks: 1 });
   assert.equal(fromBooks.openingCashFromBooks, true);
@@ -349,7 +348,7 @@ test('cash-forecast: a ledger reading that fails is refused, with the reason, no
       id: 'tx-overflow', workspaceId: CTX.workspaceId, date: '2026-01-03', description: 'overflow', status: 'completed',
       currency: 'USD', totalAmountCents: 50000, lines: [{ accountId: 'cash', amountCents: 50000, baseAmountCents: 9007199254740992 }],
     }],
-    invoices: [], bills: [], recurringTransactions: [],
+    invoices: [], bills: [], recurring: [],
   });
   await assert.rejects(
     () => runCashForecast(db as never, CTX, { asOfDate: '2026-01-05', weeks: 1 }),

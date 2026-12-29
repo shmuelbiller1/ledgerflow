@@ -89,7 +89,7 @@ export async function runCashForecast(db: Firestore, ctx: BooksToolsContext, inp
     .docs.map(doc => ({ id: doc.id, ...doc.data() }) as Record<string, unknown>);
   const bills = (await db.collection('bills').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ id: doc.id, ...doc.data() }) as Record<string, unknown>);
-  const recurring = (await db.collection('recurringTransactions').where('workspaceId', '==', ctx.workspaceId).get())
+  const recurring = (await db.collection('recurring').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ id: doc.id, ...doc.data() }) as RecurringTransaction);
 
   const invoiceDocuments: ForecastDocument[] = invoices.flatMap(row => owedByDay(row as never, String(row.number || row.customerName || 'Invoice')));

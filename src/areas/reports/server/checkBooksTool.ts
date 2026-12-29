@@ -58,7 +58,7 @@ export async function runCheckBooks(db: Firestore, ctx: BooksToolsContext, input
     .docs.map(doc => ({ ...doc.data(), id: doc.id }) as Invoice);
   const bills = (await db.collection('bills').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ ...doc.data(), id: doc.id }) as Bill);
-  const recurring = (await db.collection('recurringTransactions').where('workspaceId', '==', ctx.workspaceId).get())
+  const recurring = (await db.collection('recurring').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ ...doc.data(), id: doc.id }) as RecurringTransaction);
 
   const checksCtx: CheckContext = {
