@@ -4,7 +4,7 @@ import { executeCommand } from '../utils/commandExecutor';
 import { commandFailureResponse } from '../utils/commandResponses';
 import { getDb } from '../db/firestore';
 import { HttpError } from '../auth/requestUser';
-import { getCleanedPdfCopy } from '../services/cleanedPdfCopy';
+import { getCleanedPdfCopy } from '../../areas/platform/server/cleanedPdfCopy';
 
 /** K-07: mounted under a workspace with its usual membership gate. */
 export const attachmentRouter = express.Router({ mergeParams: true });

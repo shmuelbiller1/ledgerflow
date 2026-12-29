@@ -1,5 +1,5 @@
-import { HttpError } from '../auth/requestUser';
-import { validateWorkspaceMember, type Firestore } from '../db/firestore';
+import { HttpError } from '../../../server/auth/requestUser';
+import { validateWorkspaceMember, type Firestore } from '../../../server/db/firestore';
 
 export interface CleanedPdfCopy {
   bytes: Buffer;

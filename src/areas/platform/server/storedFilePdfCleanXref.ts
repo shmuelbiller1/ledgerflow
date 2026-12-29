@@ -149,7 +149,7 @@ function parseValue(c: Cursor, depth = 0): XValue | null {
   if (c.bytes[c.at] === 0x3c) return skipHexString(c) ? { kind: 'other' } : null;
   const token = readToken(c);
   if (token === null) return null;
-  if (/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(token)) {
+  if (isPdfNumberToken(token)) {
     const number = Number(token);
     const after = c.at;
     skipSpace(c);
@@ -162,6 +162,21 @@ function parseValue(c: Cursor, depth = 0): XValue | null {
     return Number.isFinite(number) ? { kind: 'number', value: number } : null;
   }
   return { kind: 'other' };
+}
+
+/** True for a PDF number token: optional sign, digits with at most one dot, and at least one digit. */
+function isPdfNumberToken(token: string): boolean {
+  let at = 0;
+  if (token[0] === '+' || token[0] === '-') at++;
+  let digits = 0;
+  let dot = false;
+  for (; at < token.length; at++) {
+    const code = token.charCodeAt(at);
+    if (code >= 0x30 && code <= 0x39) { digits++; continue; }
+    if (code === 0x2e && !dot) { dot = true; continue; }
+    return false;
+  }
+  return digits > 0;
 }
 
 function numberOf(value: XValue | undefined): number | null {
@@ -240,7 +255,9 @@ function parseStreamSection(
 ): { prev: number | null; xrefStm: number | null } | null {
   const c: Cursor = { bytes, at: offset, end: bytes.length };
   skipSpace(c);
-  if (parseUInt(c) === null || parseUInt(c) === null) return null;
+  const objectNumber = parseUInt(c);
+  const generation = parseUInt(c);
+  if (objectNumber === null || generation === null) return null;
   skipSpace(c);
   if (readToken(c) !== 'obj') return null;
   const value = parseValue(c);
