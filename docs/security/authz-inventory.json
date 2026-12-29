@@ -1738,6 +1738,10 @@
       "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/daily-round/run"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/email-inbox/address"
     },
@@ -1772,10 +1776,6 @@
     {
       "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/email-inbox/messages/:messageId/html"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/daily-round/run"
     },
     {
       "method": "POST",
