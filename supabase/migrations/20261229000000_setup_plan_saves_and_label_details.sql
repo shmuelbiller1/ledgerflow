@@ -9,6 +9,7 @@ create table if not exists public."setupPlanSaves" (
     check (char_length(id) between 1 and 240 and id !~ '[[:space:][:cntrl:]]'),
   data jsonb not null default '{}'::jsonb,
   workspace_id text generated always as (data->>'workspaceId') stored,
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 create index if not exists "setupPlanSaves_workspace_idx"
