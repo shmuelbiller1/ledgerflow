@@ -72,8 +72,11 @@ describe('Journal bulk buttons', () => {
   test('while a bulk save runs its buttons are disabled; once it ends they work', () => {
     const pressed: string[] = [];
     const { rerender } = render(<TransactionGridToolbar model={model(true, pressed)} />);
-    for (const name of bulkButtons) assert.equal((screen.getByRole('button', { name }) as HTMLButtonElement).disabled, true, `${name} is disabled while saving`);
-    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    const busySaving = screen.getAllByRole('button', { name: 'Saving…' });
+    assert.equal(busySaving.length, 4, 'Lock, Unlock, Flag and Void show their saving word');
+    const busyApprove = screen.getByRole('button', { name: 'Approving…' });
+    for (const button of [...busySaving, busyApprove]) assert.equal((button as HTMLButtonElement).disabled, true, 'bulk buttons are disabled while saving');
+    fireEvent.click(busyApprove);
     assert.deepEqual(pressed, []);
 
     rerender(<TransactionGridToolbar model={model(false, pressed)} />);
