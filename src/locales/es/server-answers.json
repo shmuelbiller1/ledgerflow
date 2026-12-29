@@ -3302,6 +3302,7 @@
   "crm.customerMaybeMatch": "Un cliente {why}: {name} ({id}). Elige ese cliente o crea uno nuevo",
   "crm.reasonNeedsStage": "Envía la etapa \"lost\" junto con el motivo",
   "connectAi.invalidStage": "Etapa de evento no válida",
+  "transactionValidator.transferBetweenCurrencies": "Las dos cuentas de efectivo usan monedas distintas, por lo que se rechazó la transferencia. No se calcula ningún tipo de cambio y no se guardó nada.",
   "setup.sendPlanShape": "Envía una técnica de configuración con la forma del plan",
   "setup.sendPlanCheck": "Envía un plan de configuración para comprobar",
   "setup.sendPlanSave": "Envía un plan de configuración para guardar",
