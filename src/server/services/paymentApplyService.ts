@@ -30,7 +30,7 @@ function bookCurrency(workspace: { currency?: unknown } | undefined): string {
 import { inChartOrder } from '../../lib/accountUtils';
 import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
 import { documentOpen, takeFrom } from './openAmounts';
-import { effectiveDocument } from './postedState';
+import { effectiveDocument } from '../../areas/accounting/server/postedState';
 import { accountToClear, addedUp, linesOfParts, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
 
 export { PaymentApplyError } from './paymentOffsetLines';

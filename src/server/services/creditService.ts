@@ -15,7 +15,7 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { formatTzDate } from '../../lib/calendarDate';
 import { accountToClear, addedUp, linesOfParts, payeeLabels, paymentFxAccount, type ClearedPart } from './paymentOffsetLines';
 import { creditOpen, documentOpen, liveIssuance, remainingOf, takeFrom, type CreditKind, type OpenAmounts } from './openAmounts';
-import { effectiveDocument } from './postedState';
+import { effectiveDocument } from '../../areas/accounting/server/postedState';
 import { amountMoved, baseOf, mergedParts, partsToKeep, takeParts, withBase, withTotal, type OpenPart } from '../../lib/openParts';
 import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { createHash } from 'crypto';

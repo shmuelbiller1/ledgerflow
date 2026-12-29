@@ -5,8 +5,8 @@
  * *posted* books say instead: a live document (public table) plus its live settlements. A document that
  * exists only as a draft has no posted row, so it keeps its own draft row (its full amount is open).
  */
-import type { DocumentData, Firestore } from '../db/firestore';
-import { quoteIdent } from '../db/pg/sql';
+import type { DocumentData, Firestore } from '../../../server/db/firestore';
+import { quoteIdent } from '../../../server/db/pg/sql';
 
 type PostedRow = { id: string; data: string };
 type Reader = { readRows?: (sql: string, params: unknown[]) => Promise<PostedRow[]> };

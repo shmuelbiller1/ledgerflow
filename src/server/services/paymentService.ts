@@ -24,7 +24,7 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
 import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAllocations, type AllocationSide } from './allocationLedger';
 import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError, PaymentRefusedError } from './paymentOffsetLines';
 import { documentOpen, settlingRate, takeFrom } from './openAmounts';
-import { effectiveDocument } from './postedState';
+import { effectiveDocument } from '../../areas/accounting/server/postedState';
 import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
 import { recordsClearedBaseCents } from '../../lib/documentMath';
 

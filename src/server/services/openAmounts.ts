@@ -21,7 +21,7 @@ import { isManualJournal } from '../../lib/manualJournalMarker';
 import { postedControl } from '../../lib/postedControl';
 import { baseOf, centsOf, mergedParts, takeParts, takeRecorded, withBase, type LabelShare, type OpenPart } from '../../lib/openParts';
 import { liveStoredRowsOf, liveStoredRowsOfSource, type StoredAllocation } from './allocationLedger';
-import { effectiveDocument, postedWhere } from './postedState';
+import { effectiveDocument, postedWhere } from '../../areas/accounting/server/postedState';
 
 export type CreditKind = 'customer' | 'vendor';
 /** A transaction (or anything that reads like one). */

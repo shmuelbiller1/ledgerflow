@@ -10,7 +10,7 @@ import type { OpenPart } from '../../lib/openParts';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { allocateCents } from '../../kernel/templates/TransactionTemplates';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
-import { postedWhere } from './postedState';
+import { postedWhere } from '../../areas/accounting/server/postedState';
 
 export type AllocationKind = 'payment' | 'advance_application' | 'credit' | 'write_off' | 'deposit' | 'manual' | 'reversal';
 export type AllocationSide = 'receivable' | 'payable';
