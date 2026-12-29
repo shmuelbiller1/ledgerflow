@@ -102,7 +102,8 @@ function localParts(instant: Date, timezone: string) {
   return { year: value('year'), month: value('month'), day: value('day'), hour: value('hour'), minute: value('minute'), second: value('second') };
 }
 
-const localEpoch = (parts: ReturnType<typeof localParts>) => Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+const twoDigits = (value: number) => String(value).padStart(2, '0');
+const localEpoch = (parts: ReturnType<typeof localParts>) => Date.parse(`${String(parts.year).padStart(4, '0')}-${twoDigits(parts.month)}-${twoDigits(parts.day)}T${twoDigits(parts.hour)}:${twoDigits(parts.minute)}:${twoDigits(parts.second)}Z`);
 
 /**
  * The instant of a wall-clock time in a time zone. A repeated fall-back time uses its first
