@@ -498,8 +498,7 @@ export async function handleResendInboundEvent(
 
   const messageId = `em_${sha256(`${workspaceId}\u001f${emailId}`).slice(0, 40)}`;
   const claim = await claimMessage(db, { id: messageId, workspaceId, resendEmailId: emailId, receivedAt: nowFn().toISOString() }, nowFn());
-  if (claim.kind === 'already_processed') return { kind: 'deduplicated', messageId };
-  if (claim.kind === 'in_flight') return { kind: 'in_flight', messageId };
+  if (claim.kind !== 'claimed') return { kind: claim.kind === 'already_processed' ? 'deduplicated' : 'in_flight', messageId };
   const leaseToken = claim.leaseToken;
 
   const client = activeResendInboundClient(deps.client);
