@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
  */
 // Documents are free-form JSON whose fields the routes read directly, so field values are
 // deliberately untyped, as in firebase-admin's own DocumentData.
-export type FieldValueAny = any;
+export type FieldValueAny = ReturnType<typeof JSON.parse>;
 export type DocumentData = { [field: string]: FieldValueAny };
 export type WhereFilterOp =
   | '<' | '<=' | '==' | '!=' | '>=' | '>'

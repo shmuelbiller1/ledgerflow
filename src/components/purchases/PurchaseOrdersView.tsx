@@ -13,7 +13,8 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import React, { useId, useMemo, useState } from 'react';
-import { ShoppingCart, Plus, ShieldCheck, X, Check, CheckCircle2, FileText, Ban, Printer, Trash2, ChevronRight, ChevronDown, Copy, AlertTriangle, RotateCw } from 'lucide-react';
+import { ShoppingCart, Plus, ShieldCheck, X, Check, CheckCircle2, FileText, Ban, Printer, Trash2, Copy, AlertTriangle, RotateCw } from 'lucide-react';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import InlineEdit from '../ui/InlineEdit';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import type { Bill, GoodsReceipt, PurchaseOrder, PurchaseOrderItem, Vendor } from '../../types';
@@ -363,7 +364,7 @@ export const PurchaseOrdersView: React.FC = () => {
                       aria-label={t('purchaseOrderLines.lines', { poNumber: po.poNumber })}
                       className="inline-flex items-center gap-1"
                     >
-                      {openOrders.has(po.id) ? <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
+                      <DisclosureChevron open={openOrders.has(po.id)} size={14} className="w-3.5 h-3.5" />
                       {po.poNumber}
                     </button>
                   </div>

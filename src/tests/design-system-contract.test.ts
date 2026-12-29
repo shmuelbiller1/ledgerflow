@@ -81,6 +81,20 @@ test('expandable sections share one primitive with a visible chevron and native 
   assert.ok(widgets.includes('<ExpandableSection title="Customize widgets"'), 'Customize widgets uses ExpandableSection');
 });
 
+test('disclosure arrows share one rule: closed points right (left in Hebrew), open points down', () => {
+  assert.match(expandable, /open\s*\?\s*<ChevronDown[\s\S]*?:\s*<ChevronRight[\s\S]*?rtl:rotate-180/);
+  for (const file of [
+    'src/components/ui/ExpandableSection.tsx', 'src/components/layout/AllToolsMenu.tsx',
+    'src/components/purchases/PurchaseOrdersView.tsx', 'src/components/reporting/StatementChangePanel.tsx',
+    'src/components/common/CommandForm.tsx', 'src/components/ledger/JournalView.tsx',
+    'src/components/ledger/PivotSheetView.tsx', 'src/components/ledger/AccountGroupControls.tsx',
+    'src/components/forensics/AuditTrail.tsx', 'src/components/support/SupportView.tsx',
+    'src/components/ui/SavedViewsBar.tsx', 'src/components/admin/AuditLogViewer.tsx',
+  ]) {
+    assert.match(read(file), /DisclosureChevron|ExpandableSection/, `${file} uses the shared disclosure arrow rule`);
+  }
+});
+
 test('dashboard refresh is one atomic snapshot shared by summary cards and widgets', () => {
   assert.doesNotMatch(widgets, /widgetSnapshots/, 'the per-widget refresh map is retired');
   assert.match(widgets, /interface DashboardSnapshot/);

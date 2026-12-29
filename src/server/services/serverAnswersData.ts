@@ -13,6 +13,7 @@ import esPeopleShared from '../../locales/es/people-shared.json' with { type: 'j
 import enRecordShared from '../../locales/en/record-shared.json' with { type: 'json' };
 import esRecordShared from '../../locales/es/record-shared.json' with { type: 'json' };
 import enServerAnswers from '../../locales/en/server-answers.json' with { type: 'json' };
+import heServerAnswers from '../../locales/he/server-answers.json' with { type: 'json' };
 import esServerAnswers from '../../locales/es/server-answers.json' with { type: 'json' };
 import enStartup from '../../locales/en/startup.json' with { type: 'json' };
 import esStartup from '../../locales/es/startup.json' with { type: 'json' };
@@ -23,7 +24,7 @@ import esTaxShared from '../../locales/es/tax-shared.json' with { type: 'json' }
 import enTradeShared from '../../locales/en/trade-shared.json' with { type: 'json' };
 import esTradeShared from '../../locales/es/trade-shared.json' with { type: 'json' };
 
-export type ServerAnswerColumn = { en: Record<string, string>; es: Record<string, string> };
+export type ServerAnswerColumn = { en: Record<string, string>; es: Record<string, string>; he?: Record<string, string> };
 
 /**
  * English and Spanish columns for the server-answer reader. The production server
@@ -32,7 +33,7 @@ export type ServerAnswerColumn = { en: Record<string, string>; es: Record<string
  * Source runs (tsx/tests) read the same files directly.
  */
 export const SERVER_ANSWER_COLUMNS: Readonly<Record<string, ServerAnswerColumn>> = {
-  'server-answers': { en: enServerAnswers, es: esServerAnswers },
+  'server-answers': { en: enServerAnswers, es: esServerAnswers, he: heServerAnswers },
   notices: { en: enNotices, es: esNotices },
   'app-shared': { en: enAppShared, es: esAppShared },
   'books-shared': { en: enBooksShared, es: esBooksShared },

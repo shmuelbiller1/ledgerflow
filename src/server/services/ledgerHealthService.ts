@@ -20,7 +20,7 @@ import { byCodeUnit } from '../../lib/codeUnitOrder';
  * serious problems that are new since the last check. Bounded by time so the daily job always
  * finishes; workspaces checked longest ago go first, the rest the next night.
  */
-const SOURCES = {
+export const LEDGER_HEALTH_SOURCES = {
   transactions: { table: 'transactions', cap: 20000 },
   accounts: { table: 'chartAccounts', cap: 2000 },
   invoices: { table: 'invoices', cap: 10000 },
@@ -51,7 +51,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 async function booksFingerprint(db: Firestore, workspaceId: string): Promise<string> {
   // a table whose migration is not applied yet is left out (reads of it return nothing)
   const existing = await db.tables();
-  const parts = Object.values(SOURCES).filter(s => existing.has(s.table)).map(s => `select count(*) as n, max(updated_at) as at from ${db.tableSource(s.table)} where workspace_id = $1`);
+  const parts = Object.values(LEDGER_HEALTH_SOURCES).filter(s => existing.has(s.table)).map(s => `select count(*) as n, max(updated_at) as at from ${db.tableSource(s.table)} where workspace_id = $1`);
   const { rows } = await db.pool.query(`select sum(n)::bigint as n, max(at) as at from (${parts.join(' union all ')}) changes`, [workspaceId]);
   const at = rows[0]?.at as Date | null;
   return `${rows[0]?.n || 0}:${at ? new Date(at).toISOString() : ''}`;
@@ -64,13 +64,13 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
   const ws = (await wsRef.get()).data();
   if (!ws || ws.deletedAt) return null;
   const fingerprint = await booksFingerprint(db, workspaceId);
-  const loaded = await Promise.all(Object.entries(SOURCES).map(async ([key, s]) => {
+  const loaded = await Promise.all(Object.entries(LEDGER_HEALTH_SOURCES).map(async ([key, s]) => {
     const snap = await db.collection(s.table).where('workspaceId', '==', workspaceId).limit(s.cap).get();
     return [key, snap.docs.map(d => ({ ...d.data(), id: d.id }))] as const;
   }));
   const data = Object.fromEntries(loaded) as unknown as Omit<CheckContext, 'today' | 'baseCurrency'>;
   // EG-7: a source read up to its cap is partial: the checks over it say so instead of comparing
-  data.truncated = loaded.filter(([key, rows]) => rows.length >= SOURCES[key as keyof typeof SOURCES].cap).map(([key]) => key);
+  data.truncated = loaded.filter(([key, rows]) => rows.length >= LEDGER_HEALTH_SOURCES[key as keyof typeof LEDGER_HEALTH_SOURCES].cap).map(([key]) => key);
   // PR-045: the reconciliation drift and the unusual-entry scan compute balances and sums over the
   // (capped, unordered) transactions subset as if it were complete. Skip them when the transactions
   // read is truncated so neither a shifted baseline nor a wrong figure is stored or notified.

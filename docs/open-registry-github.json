@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T03:46:43.125Z",
+  "generatedAt": "2026-12-29T04:54:06.603Z",
   "issues": [
     {
       "number": 150,
@@ -4225,7 +4225,7 @@
     {
       "number": 2053,
       "title": "Yen, KWD or time-zone tests failed on main",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": []
     }
@@ -4465,7 +4465,7 @@
     },
     "2053": {
       "type": "issue",
-      "state": "open"
+      "state": "closed"
     },
     "2055": {
       "type": "pr",

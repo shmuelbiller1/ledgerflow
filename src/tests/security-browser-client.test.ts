@@ -37,6 +37,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/components/dashboard/DashboardWidgets.tsx', // dashboard layout per person+workspace
   'src/components/finance/PettyCashView.tsx', // petty-cash preference key per workspace
   'src/components/hr/DirectDepositDialog.tsx', // per-workspace ACH company selection
+  'src/components/layout/AllToolsMenu.tsx', // which tool topics are open in the sidebar (UI preference only)
   'src/components/layout/BookmarksGroup.tsx', // bookmarks order
   'src/components/platform/ToolsCatalog.tsx', // tools catalog preference
   'src/components/public/FreeInvoiceMaker.tsx', // guest flags (isGuest / has_seen_onboarding)
