@@ -21,7 +21,8 @@ export const COMMAND_INPUT_SCHEMA = {
         ],
         "additionalProperties": false
       }
-    }
+    },
+    "revision": COMMAND_SCHEMA_PARTS.part112
   },
   "required": [
     "pendingId",

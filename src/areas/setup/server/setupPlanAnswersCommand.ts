@@ -8,6 +8,7 @@ export const setupPlanAnswersCommandInput = z
   .object({
     pendingId: trimmedNonempty.max(200),
     answers: setupAnswersSchema,
+    revision: trimmedNonempty.max(200).optional(),
   })
   .strict();
 type SetupPlanAnswersInput = z.output<typeof setupPlanAnswersCommandInput>;
@@ -32,6 +33,7 @@ export const setupPlanAnswersCommand: CommandDefinition<
       pendingId: input.pendingId,
       uid: ctx.actor,
       answers: input.answers,
+      ...(input.revision ? { revision: input.revision } : {}),
     }, tx);
   },
   async preview(_ctx, input: SetupPlanAnswersInput) {

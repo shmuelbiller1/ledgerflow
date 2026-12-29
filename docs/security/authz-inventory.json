@@ -30366,13 +30366,13 @@
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.get '/pending'",
-      "fingerprint": "a184acaa0a0536254a3b90301cf812e86ad7885e0950484a9e2ba32d91f68471",
+      "fingerprint": "77c7d077bb199395a164bf9a5314ef2a63f49a2850baa79f440642ee09c1a8f0",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/pending'",
         "middleware": [
-          "guarded(async (req, res) => { await setupPerson(live, req); const workspaceId = String((req.params as Record<string, string>).workspaceId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<Record<string, unknown> & { id: string; approvedAt?: string; grantId?: string }> } | undefined; const pending = (doc?.pending ?? []).filter(p => !p.approvedAt).map(p => { const { grantId, ...row } = p; return { ...row, connectedAi: Boolean(grantId) }; }); res.json({ status: 'success', pending }); })"
+          "guarded(async (req, res) => { await setupPerson(live, req); const workspaceId = String((req.params as Record<string, string>).workspaceId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<Record<string, unknown> & { id: string; approvedAt?: string; grantId?: string }> } | undefined; const pending = (doc?.pending ?? []).filter(p => !p.approvedAt).map(p => { const { grantId, ...row } = p; return { ...row, revision: pendingPlanRevision(p as unknown as PendingSetupPlan), connectedAi: Boolean(grantId) }; }); res.json({ status: 'success', pending }); })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -30385,13 +30385,13 @@
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.get '/pending/:pendingId'",
-      "fingerprint": "07ea8e09e9f81b688da2b12d9d7c6b774d677d53729c669815d2024c29b03a8a",
+      "fingerprint": "b4849f65337f8046194793829a06473a48f5f56337d8e47c9328d47624991215",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/pending/:pendingId'",
         "middleware": [
-          "guarded(async (req, res) => { const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<{ id: string; approvedAt?: string; grantId?: string; plan: SetupPlan; preview?: Record<string, unknown> }> } | undefined; const pending = (doc?.pending ?? []).find(p => p.id === pendingId); if (!pending) throw new CommandRefusal('No such setup plan is waiting for approval', 404, 'NOT_FOUND'); if (pending.approvedAt) throw new CommandRefusal('This setup plan was already approved', 409, 'ALREADY_APPROVED'); const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, pending.plan); const preview = { ...pending.preview, ...(repairPreview ? { repairPreview } : {}) }; const { grantId, ...visible } = pending; res.json({ status: 'success', pending: { ...visible, connectedAi: Boolean(grantId), preview, ...(repairPreview ? { repairPreview } : {}) } }); })"
+          "guarded(async (req, res) => { const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<{ id: string; approvedAt?: string; grantId?: string; plan: SetupPlan; preview?: Record<string, unknown> }> } | undefined; const pending = (doc?.pending ?? []).find(p => p.id === pendingId); if (!pending) throw new CommandRefusal('No such setup plan is waiting for approval', 404, 'NOT_FOUND'); if (pending.approvedAt) throw new CommandRefusal('This setup plan was already approved', 409, 'ALREADY_APPROVED'); const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, pending.plan); const preview = { ...pending.preview, ...(repairPreview ? { repairPreview } : {}) }; const { grantId, ...visible } = pending; res.json({ status: 'success', pending: { ...visible, revision: pendingPlanRevision(pending as PendingSetupPlan), connectedAi: Boolean(grantId), preview, ...(repairPreview ? { repairPreview } : {}) } }); })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -30481,13 +30481,13 @@
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.post '/pending/:pendingId/answers'",
-      "fingerprint": "2ab3c142cf19f1be89e974cc371a24dd89adf50339d53b1551a1e86b7dd0be4c",
+      "fingerprint": "a552fb0702be0460a8623bdf926b18ff1976321866c502e324358db37e711923",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/pending/:pendingId/answers'",
         "middleware": [
-          "guarded(async (req, res) => { const parsed = answersBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send answers to the questions in this plan', 400, 'INVALID_INPUT'); const { workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); await executeCommand(req, res, { definition: setupPlanAnswersCommand, workspaceId, input: { pendingId, answers: parsed.data.answers }, formatResponse: setupAnswerResponse, }, { getDb: () => live }); })"
+          "guarded(async (req, res) => { const parsed = answersBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send answers to the questions in this plan', 400, 'INVALID_INPUT'); const { workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); await executeCommand(req, res, { definition: setupPlanAnswersCommand, workspaceId, input: { pendingId, answers: parsed.data.answers, ...(parsed.data.revision ? { revision: parsed.data.revision } : {}) }, formatResponse: setupAnswerResponse, }, { getDb: () => live }); })"
         ],
         "guardCallCandidates": [
           "executeCommand"
@@ -30502,13 +30502,13 @@
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.post '/pending/:pendingId/approve'",
-      "fingerprint": "f02214da9fd643df0248543049b6d46a0f208a2a6467321857e3d8324fd628f6",
+      "fingerprint": "abb33cc75c902c8ae23014eafc560808f4d8f1aeeb7f0a0dc51544a58d232d6a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/pending/:pendingId/approve'",
         "middleware": [
-          "guarded(async (req, res) => { const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const result = await approvePendingSetupPlan(live, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, workspaceId, pendingId); res.json({ status: 'success', ...result }); })"
+          "guarded(async (req, res) => { const parsed = approveBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send the plan revision you reviewed', 400, 'INVALID_INPUT'); const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const result = await approvePendingSetupPlan(live, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, workspaceId, pendingId, parsed.data.revision); res.json({ status: 'success', ...result }); })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",

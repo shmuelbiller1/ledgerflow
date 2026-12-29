@@ -17,6 +17,17 @@ import SetupPlanView from './SetupPlanView';
 
 const MAX_FILES = 6, MAX_FILE_CHARS = 120_000, MAX_STORY = 8_000;
 
+type PendingReview = {
+  id: string;
+  plan: SetupPlan;
+  revision?: string;
+  connectedAi?: boolean;
+  clientName?: string;
+  grantId?: string;
+  repairPreview?: LabelRepairPreview;
+  preview?: { repairPreview?: LabelRepairPreview };
+};
+
 interface Props {
   workspaceId: string;
   currency: string;
@@ -44,6 +55,8 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
   const [answered, setAnswered] = useState<Array<{ ask: string; answer: string }>>([]);
   const [busy, setBusy] = useState<'plan' | 'save' | 'answers' | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingRevision, setPendingRevision] = useState<string | null>(null);
+  const [planNotice, setPlanNotice] = useState<string | null>(null);
   const [connectedAi, setConnectedAi] = useState(false);
   const [answersSent, setAnswersSent] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
@@ -55,8 +68,8 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
     // A plan a connected AI prepared waits here for the owner's or accountant's yes; the same save runs after it.
     const waiting = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('setupReview') : null;
     if (waiting) {
-      runCommand<{ pending: { id: string; plan: SetupPlan; connectedAi?: boolean; clientName?: string; grantId?: string; repairPreview?: LabelRepairPreview; preview?: { repairPreview?: LabelRepairPreview } } }>({ path: `${path}/pending/${encodeURIComponent(waiting)}`, method: 'GET' })
-        .then(r => { if (here && r?.pending) { setPendingId(r.pending.id); setPlan(r.pending.plan); setRepairPreview(r.pending.repairPreview ?? r.pending.preview?.repairPreview ?? null); setConnectedAi(Boolean(r.pending.connectedAi || r.pending.clientName || r.pending.grantId)); setCredits(0); } })
+      runCommand<{ pending: PendingReview }>({ path: `${path}/pending/${encodeURIComponent(waiting)}`, method: 'GET' })
+        .then(r => { if (here && r?.pending) { setPendingId(r.pending.id); setPendingRevision(r.pending.revision ?? null); setPlan(r.pending.plan); setRepairPreview(r.pending.repairPreview ?? r.pending.preview?.repairPreview ?? null); setConnectedAi(Boolean(r.pending.connectedAi || r.pending.clientName || r.pending.grantId)); setCredits(0); } })
         .catch(error => {
           if (!here) return;
           const status = error && typeof error === 'object' && 'status' in error ? Number((error as { status?: unknown }).status) : 0;
@@ -122,7 +135,7 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
     });
     if (!list.length) return;
     await runCommand<{ id: string; answers: Array<{ ask: string; answer: string }>; pending: true }>({
-      path: `${path}/pending/${encodeURIComponent(pendingId)}/answers`, method: 'POST', body: { answers: list },
+      path: `${path}/pending/${encodeURIComponent(pendingId)}/answers`, method: 'POST', body: { answers: list, ...(pendingRevision ? { revision: pendingRevision } : {}) },
     });
     setAnswersSent(true);
   });
@@ -131,21 +144,46 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
     if (!plan) return;
     onStarted();
     // one server save, with one yes; the same function Flo and a connected AI's approved plan use
-    const done = await runCommand<{ accounts: number; labels: number; values: number; rules: number; notSaved: number; repairsNotDone?: number }>({
-      path: pendingId ? `${path}/pending/${encodeURIComponent(pendingId)}/approve` : `${path}/save`, method: 'POST', ...(pendingId ? {} : { body: { plan } }),
-    });
-    toast.success(setupTextWith('setup.ai.saved', language, { accounts: done.accounts, labels: done.labels, values: done.values, rules: done.rules }));
-    if (done.repairsNotDone) toast.warning(t('setup.ai.repairsNotDone'));
-    if (done.notSaved) toast.warning(setupTextWith('setup.ai.notSaved', language, { count: done.notSaved }));
-    await onSaved();
+    try {
+      const done = await runCommand<{ accounts: number; labels: number; values: number; rules: number; notSaved: number; repairsNotDone?: number }>({
+        path: pendingId ? `${path}/pending/${encodeURIComponent(pendingId)}/approve` : `${path}/save`, method: 'POST',
+        body: pendingId ? { revision: pendingRevision ?? '' } : { plan },
+      });
+      toast.success(setupTextWith('setup.ai.saved', language, { accounts: done.accounts, labels: done.labels, values: done.values, rules: done.rules }));
+      if (done.repairsNotDone) toast.warning(t('setup.ai.repairsNotDone'));
+      if (done.notSaved) toast.warning(setupTextWith('setup.ai.notSaved', language, { count: done.notSaved }));
+      await onSaved();
+    } catch (error) {
+      if (!pendingId) throw error;
+      const body = error && typeof error === 'object' && 'body' in error ? (error as { body?: unknown }).body : undefined;
+      const record = body && typeof body === 'object' ? body as Record<string, unknown> : undefined;
+      if (String(record?.code ?? '') !== 'PLAN_CHANGED') throw error;
+      const message = typeof record?.message === 'string' && record.message.trim()
+        ? record.message
+        : 'The setup plan changed since you reviewed it. Review the new plan and try again.';
+      setPlanNotice(message);
+      const fresh = await runCommand<{ pending: PendingReview }>({ path: `${path}/pending/${encodeURIComponent(pendingId)}`, method: 'GET' });
+      if (fresh?.pending) {
+        setPendingId(fresh.pending.id);
+        setPendingRevision(fresh.pending.revision ?? null);
+        setPlan(fresh.pending.plan);
+        setRepairPreview(fresh.pending.repairPreview ?? fresh.pending.preview?.repairPreview ?? null);
+        setConnectedAi(Boolean(fresh.pending.connectedAi || fresh.pending.clientName || fresh.pending.grantId));
+        setCredits(0);
+        setAnswers({});
+        setAnswered([]);
+        setAnswersSent(false);
+      }
+    }
   });
 
-  const startOver = () => { setPlan(null); setRepairPreview(null); setPendingId(null); setConnectedAi(false); setAnswersSent(false); setAnswers({}); setAnswered([]); };
+  const startOver = () => { setPlan(null); setRepairPreview(null); setPendingId(null); setPendingRevision(null); setPlanNotice(null); setConnectedAi(false); setAnswersSent(false); setAnswers({}); setAnswered([]); };
   const creditLine = <p className="text-xs text-[var(--muted)]">{setupTextWith('setup.ai.credit', language, { left: credits, total: SETUP_AI_CREDITS })}</p>;
 
   return (
     <section data-testid="setup-with-flo" aria-labelledby={`${id}-heading`} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 space-y-4">
       <h2 id={`${id}-heading`} className="flex items-center gap-2 text-lg font-semibold"><Sparkles size={18} aria-hidden="true" /> {t('setup.ai.heading')}</h2>
+      {planNotice && <p role="alert" className="text-sm">{planNotice}</p>}
       <div className="space-y-4" aria-busy={busy !== null}>
         {!plan ? (
           <>

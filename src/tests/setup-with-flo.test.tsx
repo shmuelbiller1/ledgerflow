@@ -138,6 +138,36 @@ describe('Let Flo set up your books', () => {
     assert.equal((screen.getByRole('button', { name: 'Plan again with my answers' }) as HTMLButtonElement).disabled, true, 'one request per re-plan');
   });
 
+  test('approval carries the reviewed revision and a stale refusal shows the new plan', async () => {
+    const reviewPlan = (summary: string) => ({
+      business: { currency: 'USD', summary }, labels: [],
+      accounts: [{ code: '1100', name: 'Customers', type: 'asset', kind: 'receivable' }, { code: '2000', name: 'Suppliers', type: 'liability', kind: 'payable' }, { code: '4000', name: 'Sales', type: 'revenue' }],
+      oldAccounts: [], rules: [], owners: [], whatGoesWhere: [], questions: [],
+    });
+    let gets = 0;
+    const posts: unknown[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/setup-plan/pending/p9/approve') && init?.method === 'POST') {
+        posts.push(init.body ? JSON.parse(String(init.body)) : undefined);
+        return new Response(JSON.stringify({ status: 'error', code: 'PLAN_CHANGED', message: 'The setup plan changed since you reviewed it. Review the new plan before approving.' }), { status: 409, headers: { 'content-type': 'application/json' } });
+      }
+      if (url.endsWith('/setup-plan/pending/p9')) {
+        gets++;
+        return new Response(JSON.stringify({ status: 'success', pending: { id: 'p9', revision: gets === 1 ? 'rev-old' : 'rev-new', plan: reviewPlan(gets === 1 ? 'Old plan summary.' : 'New plan summary.'), connectedAi: true } }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      throw new Error(`unexpected ${url}`);
+    }) as typeof fetch;
+    window.history.replaceState({}, '', '/?setupReview=p9&workspaceId=w1');
+    render(<SetupWithFlo workspaceId="w1" currency="USD" hasAccounts={false} language="en" onStarted={() => {}} onSaved={async () => {}} />);
+    await screen.findByText('Old plan summary.');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use this plan' })); });
+    await waitFor(() => assert.deepEqual(posts, [{ revision: 'rev-old' }]));
+    await screen.findByText('New plan summary.');
+    assert.match(screen.getByRole('alert').textContent || '', /plan changed/i);
+    assert.equal(screen.queryByText('Old plan summary.'), null);
+  });
+
   test('a plan without a currency shows amounts in the books currency', async () => {
     const noCurrencyPlan = {
       business: { summary: 'Yen books.' },

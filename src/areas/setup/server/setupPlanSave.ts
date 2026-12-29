@@ -15,7 +15,8 @@ import { readLabels } from "./setupReadState";
 export { setupPlanPreviewShape } from "./setupPlanPreview";
 export type { SetupPlanPreview } from "./setupPlanPreview";
 export { readSetupState } from "./setupReadState";
-export { answerPendingSetupPlan, preparePendingSetupPlan, setupAnswerSchema, setupAnswersSchema, type SetupAnswer } from "./setupPendingPlans";
+import { pendingPlanRevision } from "./setupPendingPlans";
+export { answerPendingSetupPlan, pendingPlanRevision, preparePendingSetupPlan, setupAnswerSchema, setupAnswersSchema, setupPlanRevision, type SetupAnswer } from "./setupPendingPlans";
 import { getLocalDateISO } from "../../../lib/calendarDate";
 import { bookCurrencyFrom } from "../../../lib/bookCurrency";
 import { OPENING_BALANCE_TYPE } from "../../../lib/openingBalances";
@@ -40,6 +41,7 @@ export interface SetupSaveResult {
 export interface PendingSetupPlan {
   id: string;
   plan: SetupPlan;
+  revision?: string;
   problems: string[];
   preview: SetupPlanPreview;
   createdAt: string;
@@ -242,10 +244,20 @@ function taxProfileForPlan(plan: SetupPlan): Record<string, unknown> | null {
 }
 
 /** The owner or accountant approves a connected AI's pending plan; that yes calls the same one save. */
-export async function approvePendingSetupPlan(db: Firestore, actor: { uid: string; email?: string }, workspaceId: string, pendingId: string): Promise<SetupSaveResult> {
+export async function approvePendingSetupPlan(
+  db: Firestore,
+  actor: { uid: string; email?: string },
+  workspaceId: string,
+  pendingId: string,
+  reviewedRevision: string,
+): Promise<SetupSaveResult> {
   const doc = (await saveRef(db, workspaceId).get()).data() as SaveDoc | undefined;
-  const pending = doc?.pending?.find((p) => p.id === pendingId && !p.approvedAt);
+  const pending = doc?.pending?.find((p) => p.id === pendingId);
   if (!pending) throw new CommandRefusal("No setup plan is waiting", 404, "NOT_FOUND");
+  if (pending.approvedAt) throw new CommandRefusal("This setup plan was already approved", 409, "ALREADY_APPROVED");
+  if (pendingPlanRevision(pending) !== reviewedRevision) {
+    throw new CommandRefusal("The setup plan changed since you reviewed it. Review the new plan and try again.", 409, "PLAN_CHANGED");
+  }
   const result = await saveSetupPlan(db, {
     workspaceId,
     actor,
@@ -256,6 +268,8 @@ export async function approvePendingSetupPlan(db: Firestore, actor: { uid: strin
   const ref = saveRef(db, workspaceId);
   await db.runTransaction(async (tx) => {
     const nowDoc = (await tx.get(ref)).data() as SaveDoc | undefined;
+    const current = nowDoc?.pending?.find((p) => p.id === pendingId);
+    if (!current || current.approvedAt || pendingPlanRevision(current) !== reviewedRevision) return;
     tx.set(
       ref,
       {
