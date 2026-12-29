@@ -36,7 +36,7 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
   const OWNER = 'owner-1';
   const invoiceId = `${ws}_inv7`;
   const token = `pay_${crypto.randomBytes(12).toString('hex')}`;
-  const calls: Array<{ params: Record<string, any>; key?: string }> = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const calls: Array<{ params: Record<string, any>; key?: string; stripeAccount?: string }> = []; // eslint-disable-line @typescript-eslint/no-explicit-any
   const sessions = new Map<string, string>();
   let server: Server;
   let base = '';
@@ -54,8 +54,8 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     const { getStripe } = await import('../server/services/stripeService');
     const stripe = getStripe();
     // the mock: records the key; a key it has seen gets the same session back (Stripe's idempotency)
-    (stripe.checkout.sessions as unknown as { create: unknown }).create = async (params: Record<string, unknown>, options?: { idempotencyKey?: string }) => {
-      calls.push({ params, key: options?.idempotencyKey });
+    (stripe.checkout.sessions as unknown as { create: unknown }).create = async (params: Record<string, unknown>, options?: { idempotencyKey?: string; stripeAccount?: string }) => {
+      calls.push({ params, key: options?.idempotencyKey, stripeAccount: options?.stripeAccount });
       const k = options?.idempotencyKey || crypto.randomUUID();
       if (!sessions.has(k)) sessions.set(k, `cs_test_${sessions.size + 1}`);
       return { id: sessions.get(k), url: `https://checkout.stripe.test/${sessions.get(k)}` };
@@ -68,7 +68,7 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     await db.collection('workspaces').doc(ws).set({ uid: OWNER, name: 'Pay links', currency: 'USD', members: [OWNER] });
     const now = new Date().toISOString();
     await db.collection('integrationConnections').doc(`${ws}_stripe`).set({ id: `${ws}_stripe`, workspaceId: ws, provider: 'stripe', displayName: 'Stripe', externalAccountId: 'acct_test_business', status: 'connected',
-      scopes: [], credentialsEncrypted: null, credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null, metadata: { chargesEnabled: true }, createdBy: OWNER, createdAt: now, updatedAt: now });
+      scopes: [], credentialsEncrypted: null, credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null, metadata: { chargesEnabled: true, feesPayer: 'account', usBankAccountAchPayments: 'active' }, createdBy: OWNER, createdAt: now, updatedAt: now });
     await db.collection('invoices').doc(invoiceId).set({
       workspaceId: ws, uid: OWNER, number: 'INV-7', customerName: 'Tenant', status: 'sent', currency: 'USD', paymentToken: token,
       amountCents: 100_000, amountPaidCents: 0, date: '2026-10-01', dueDate: '2026-10-31',
@@ -130,6 +130,34 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     assert.equal(calls.length, 2);
   });
 
+  test('the ACH option is hidden and refused in plain words until the connected account capability is active; card still works', async () => {
+    calls.length = 0;
+    const connRef = db.collection('integrationConnections').doc(`${ws}_stripe`);
+    const original = (await connRef.get()).data()!;
+    try {
+      await connRef.set({ ...original, metadata: { ...original.metadata, usBankAccountAchPayments: 'pending' } });
+      const hidden = await fetch(`${base}/api/v1/invoices/public/${token}`).then(r => r.json()) as { invoice: { payOnline: boolean; bankPayOnline?: boolean } };
+      assert.equal(hidden.invoice.payOnline, true, 'card payments stay offered');
+      assert.equal(hidden.invoice.bankPayOnline, false, 'bank transfer is hidden until active');
+      const refused = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'us_bank_account' });
+      assert.equal(refused.status, 409);
+      assert.equal(refused.body.code, 'US_BANK_PAYMENTS_NOT_AVAILABLE');
+      assert.match(refused.body.error, /cannot take US bank transfer payments yet/);
+      assert.equal(calls.length, 0, 'Stripe is not asked to open an invalid bank session');
+      const card = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'card' });
+      assert.equal(card.status, 200, JSON.stringify(card.body));
+      assert.equal(calls.length, 1);
+      await connRef.set({ ...original, metadata: { ...original.metadata, usBankAccountAchPayments: 'active' } });
+      const offered = await fetch(`${base}/api/v1/invoices/public/${token}`).then(r => r.json()) as { invoice: { payOnline: boolean; bankPayOnline?: boolean } };
+      assert.equal(offered.invoice.bankPayOnline, true);
+      const bank = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'us_bank_account' });
+      assert.equal(bank.status, 200, JSON.stringify(bank.body));
+      assert.deepEqual(calls.at(-1)?.params.payment_method_types, ['us_bank_account']);
+    } finally {
+      await connRef.set(original);
+    }
+  });
+
   test('a JPY invoice refuses US bank transfer before Stripe and still permits a card session', async () => {
     calls.length = 0;
     await db.collection('invoices').doc(invoiceId).update({ currency: 'JPY' });
@@ -146,9 +174,10 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     }
   });
 
-  test('the money goes to the business\'s own Stripe account, with only the platform fee kept', () => {
+  test('the charge is a direct charge on the business\'s own Stripe account, with only the platform fee kept', () => {
     const intent = calls[0].params.payment_intent_data as { transfer_data?: { destination?: string } };
-    assert.equal(intent?.transfer_data?.destination, 'acct_test_business');
+    assert.equal(calls[0].stripeAccount, 'acct_test_business');
+    assert.equal(intent?.transfer_data, undefined, 'the business pays Stripe\'s processing fee, not the platform');
   });
 
   test('CA-30: a part that was asked for is what Stripe charges, with the fee of that part; two equal parts are two sessions; all of it on request', async () => {

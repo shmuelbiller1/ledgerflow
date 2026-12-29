@@ -180,5 +180,11 @@
   "helpCenterArticles.crmSummary": "Gestiona clientes potenciales, mueve oportunidades en un tablero, crea presupuestos y facturas en borrador desde una oportunidad y lee el dinero esperado por mes, etapa y moneda.",
   "helpCenterArticles.crmKeyTasks1": "Añade un cliente potencial y crea una oportunidad.",
   "helpCenterArticles.crmKeyTasks2": "Mueve una oportunidad y crea tareas de seguimiento para hoy.",
-  "helpCenterArticles.crmKeyTasks3": "Crea un presupuesto o una factura en borrador y lee la previsión esperada."
+  "helpCenterArticles.crmKeyTasks3": "Crea un presupuesto o una factura en borrador y lee la previsión esperada.",
+  "helpCenterArticles.titleEn10": "Bandeja de correo",
+  "helpCenterArticles.summaryEn10": "Correo enviado a la dirección propia de este negocio, leído y atendido solo por una persona.",
+  "helpCenterArticles.keyTasksEn.39": "Crea, reemplaza o apaga la dirección receptora del negocio (solo el propietario).",
+  "helpCenterArticles.keyTasksEn.40": "Lee una conversación, comprueba los resultados SPF, DKIM y DMARC del remitente y observa las advertencias sobre datos bancarios. Mail that fails the sender checks stands in Suspicious, with files held until you fetch them yourself.",
+  "helpCenterArticles.keyTasksEn.41": "Vincula una conversación con un cliente, proveedor, factura o factura de proveedor, y crea un borrador de factura de proveedor desde un PDF o imagen guardados.",
+  "helpCenterArticles.keyTasksEn.42": "Responde solo al pulsar Enviar; nunca se envía nada automáticamente."
 }
