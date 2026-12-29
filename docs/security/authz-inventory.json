@@ -16173,7 +16173,7 @@
       "kind": "command",
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
-      "fingerprint": "ab445ed45522b905d7819fe05f814b0b19ec971b7fa823d09fe0a24562cc19f4",
+      "fingerprint": "1edfe7bfdef87f0306b0e08eb1be413e14a59a9bf3878427299cd64b7ccea29e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16254,7 +16254,7 @@
       "kind": "command",
       "operation": "workspace.movecurrency",
       "source": "src/server/commands/moveCurrency.ts",
-      "fingerprint": "be6535882db88c4c8491b0e5a99ce0537d98e7e81792773859000cb3208adeeb",
+      "fingerprint": "f0fa94c8a89194f13eb82bfbbc5b0aaf2dee6b1dbcb2ce6523c5b21647548f3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16279,7 +16279,7 @@
       "kind": "command",
       "operation": "workspace.reopenmoved",
       "source": "src/server/commands/moveCurrency.ts",
-      "fingerprint": "be6535882db88c4c8491b0e5a99ce0537d98e7e81792773859000cb3208adeeb",
+      "fingerprint": "f0fa94c8a89194f13eb82bfbbc5b0aaf2dee6b1dbcb2ce6523c5b21647548f3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28839,7 +28839,7 @@
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "operation": "publicInvoiceRouter.get '/:token'",
-      "fingerprint": "557bcd33b367af2f833e80addd21921495062287c0e7c29bd0e23678ee9e1280",
+      "fingerprint": "77e8f6ed117132b488029c069c20f38541ff8919377243c322d7a32c9eeb0448",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -28858,7 +28858,7 @@
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "operation": "publicInvoiceRouter.post '/:token/pay'",
-      "fingerprint": "903cae5eaf02a03b492b049d3a1c3203d11aa4df23aa49e7c0999e2c03b40d08",
+      "fingerprint": "ee5294338a6bb6911737eedfd5978012f9f29854e1d5c335d5bd56ec7415afed",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -32645,10 +32645,10 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
       "operation": "stripe.accounts.create",
-      "fingerprint": "19fd703342cb1d506c2421d7924a56d7fde659278e13bf66ed61f1960f0f0c0f",
+      "fingerprint": "ac84722d637b8c40a17e5fc1c3afcbb85cf6c2e1221ba7421bee27886fa62229",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ type: 'express', country, ...(input.businessEmail ? { email: input.businessEmail } : {}), capabilities: { card_payments: { requested: true }, transfers: { requested: true } }, metadata: { workspaceId: input.workspaceId }, }",
+        "targetExpression": "{ ...baseAccount, capabilities: attempts[i] }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
@@ -32905,7 +32905,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "operation": "stripe.checkout.sessions.create",
-      "fingerprint": "54b097e0430061d87ebde7c73ed7ea2bc4428651874f58dafc55963f7f376474",
+      "fingerprint": "8cf04a6aca00b9aeb6ba9e64c48b5fb221ec3153b7b6a9aaa3cb5ed8f1b02140",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "params",
