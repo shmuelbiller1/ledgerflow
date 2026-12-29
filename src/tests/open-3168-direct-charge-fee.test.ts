@@ -6,7 +6,7 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { integrationStripeConnectStartCommand } from '../server/commands/integrations';
-import { createStripeConnectSyncAdapter, setStripeConnectClientForTests, type StripeConnectClientLike } from '../server/integrations/stripeConnectService';
+import { createStripeConnectSyncAdapter, createStripeConnectWebhookProcessor, setStripeConnectClientForTests, type StripeConnectClientLike } from '../server/integrations/stripeConnectService';
 import { registerIntegrationSyncAdapter, runIntegrationConnectionSync } from '../server/integrations/syncEngine';
 import { clearingAccountId } from '../server/services/onlinePaymentService';
 import { connectedPaymentAccount } from '../server/services/onlinePaymentAccount';
@@ -88,5 +88,19 @@ describe('CR-D1: invoice payments use direct charges and book Stripe\'s real fee
     assert.deepEqual(entries, [{ fees: 150, [clearing]: -150 }, { fees: 320, [clearing]: -320 }]);
     const waiting = (await db.collection('syncExceptions').where('workspaceId', '==', workspaceId).get()).docs.map(d => d.data() as { status: string });
     assert.deepEqual(waiting.filter(e => e.status === 'open'), []);
+  });
+
+  test('the Connect webhook refuses another workspace\'s invoice and records a failed bank payment on its own', async () => {
+    const db = new StripeTestDb();
+    await db.collection('invoices').doc('inv_other').set({ workspaceId: 'another-workspace', number: 'O-1' });
+    await db.collection('invoices').doc('inv_own').set({ workspaceId, number: 'D-1' });
+    const notice = (eventType: string, id: string, invoiceId: string) => createStripeConnectWebhookProcessor()({
+      db: live(db), eventType, externalEventId: id, connection: { id: 'conn', workspaceId, externalAccountId: 'acct_direct', metadata: { livemode: false } },
+      payload: { livemode: false, account: 'acct_direct', data: { object: { id: `cs_${id}`, payment_status: 'paid', currency: 'usd', amount_total: 10_000, metadata: { invoiceId } } } },
+    } as never);
+    await assert.rejects(notice('checkout.session.completed', 'evt_other', 'inv_other'), /does not belong/);
+    assert.equal((await db.collection('stripeProcessedEvents').doc('evt_other').get()).exists, false);
+    await notice('checkout.session.async_payment_failed', 'evt_failed', 'inv_own');
+    assert.equal((await db.collection('stripeProcessedEvents').doc('evt_failed').get()).data()?.outcome, 'payment_failed');
   });
 });

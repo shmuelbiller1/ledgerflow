@@ -316,8 +316,8 @@ people import a bank file and upload their receipts.
    paid plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
 4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
    connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
-   `account.application.deauthorized`, `payout.paid`, `payout.failed`, `checkout.session.completed` and
-   `checkout.session.async_payment_succeeded`. Put its signing secret in Vercel as
+   `account.application.deauthorized`, `payout.paid`, `payout.failed`, `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`. Put its signing secret in Vercel as
    `STRIPE_CONNECT_WEBHOOK_SECRET`. A business connects its own Stripe account and chooses its bank account in
    Settings → Get paid online (built in #1575). Try it once in Stripe's sandbox before the first real payment. For now it is offered
    to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. Online invoice payments are now

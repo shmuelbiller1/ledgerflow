@@ -31,6 +31,7 @@ import {
 import { quarantineSyncException, resolveSyncException, syncExceptionDocId } from './syncQuarantine';
 import { bookedInvoicePayment, invoicePaymentItem, platformTransferOf, type StripeInvoicePaymentClient } from './stripeInvoicePayments';
 import { recordStripeInvoicePayment, type StripeInvoiceSession } from '../services/onlinePaymentService';
+import { recordInvoicePaymentFailed } from '../services/paymentFailureService';
 import { summarizeStripeAccount } from '../services/onlinePaymentAccount';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { BRAND_NAME } from '../../config/brand';
@@ -558,9 +559,16 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
     }
 
     // CR-D1: direct-charge Checkout sessions run on the connected account, so their events arrive on the Connect webhook.
-    if ((eventType === 'checkout.session.completed' || eventType === 'checkout.session.async_payment_succeeded')
-      && typeof asObj(obj.metadata).invoiceId === 'string') {
-      await recordStripeInvoicePayment(db, ctx.externalEventId, eventType, obj as unknown as StripeInvoiceSession);
+    const invoiceId = asObj(obj.metadata).invoiceId;
+    if (/^checkout\.session\.(completed|async_payment_succeeded|async_payment_failed)$/.test(eventType) && typeof invoiceId === 'string' && invoiceId) {
+      // the account was signed for this workspace only: it may not report a payment on another workspace's invoice
+      const invoice = (await db.collection('invoices').doc(invoiceId).get()).data();
+      if (invoice && invoice.workspaceId !== connection.workspaceId) {
+        throw httpErr('Stripe checkout invoice does not belong to the workspace of the connected account', 422, 'STRIPE_ACCOUNT_MISMATCH');
+      }
+      // S-05: a customer's bank payment that did not go through arrives here too for a direct charge
+      if (eventType === 'checkout.session.async_payment_failed') await recordInvoicePaymentFailed(db, ctx.externalEventId, eventType, obj as unknown as Parameters<typeof recordInvoicePaymentFailed>[3]);
+      else await recordStripeInvoicePayment(db, ctx.externalEventId, eventType, obj as unknown as StripeInvoiceSession);
       return;
     }
 
