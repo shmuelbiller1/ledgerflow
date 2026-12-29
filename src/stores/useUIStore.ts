@@ -456,7 +456,9 @@ export const useUIStore = create<UIState>((set, get) => ({
     set({ activeSettingsTab });
     if (typeof window !== 'undefined' && get().activeTab === 'settings') {
       const next = activeSettingsTab ? `#settings/${encodeURIComponent(activeSettingsTab)}` : '#settings';
-      if (window.location.hash !== next) window.location.hash = next;
+      // pushState keeps opening a setting same-document. In production WebKit, CSP upgrade-insecure-requests
+      // upgrades a click-triggered location.hash assignment into a full HTTPS navigation, which reloads Settings.
+      if (window.location.hash !== next) window.history.pushState(null, '', next);
     }
   },
   setActiveReportTab: (activeReportTab) => set({ activeReportTab }),
