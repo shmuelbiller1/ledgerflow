@@ -36,22 +36,39 @@ function compactUrl(value: string): string {
 }
 
 /** A URL a browser would run or a page it would navigate to, versus a picture address that is merely remote. */
-function isActiveUrl(value: string): boolean {
+function urlScheme(value: string): string {
   const compact = compactUrl(value);
-  return compact.startsWith('javascript:') || compact.startsWith('vbscript:') || compact.startsWith('data:text/html') || compact.startsWith('file:');
+  const colon = compact.indexOf(':');
+  if (colon <= 0) return '';
+  const scheme = compact.slice(0, colon);
+  return /^[a-z][a-z0-9+.-]*$/.test(scheme) ? scheme : '';
 }
 
 function isPictureUrl(value: string): boolean {
+  const scheme = urlScheme(value);
+  if (scheme === 'http' || scheme === 'https') return true;
+  if (scheme !== 'data') return false;
   const compact = compactUrl(value);
-  return compact.startsWith('https:') || compact.startsWith('http:') || compact.startsWith('data:image/');
+  // An SVG can carry script, so a data: picture is only one of the inert raster kinds.
+  return compact.startsWith('data:image/') && !compact.startsWith('data:image/svg');
+}
+
+function isActiveUrl(value: string): boolean {
+  const scheme = urlScheme(value);
+  if (scheme === 'javascript' || scheme === 'vbscript' || scheme === 'file') return true;
+  return scheme === 'data' && !isPictureUrl(value);
 }
 
 export function sanitizeEmailHtml(html: string, options: { allowExternalImages: boolean } = { allowExternalImages: false }): string {
-  let out = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
+  let out = html;
 
   let before = '';
   while (before !== out) {
     before = out;
+    // Comments and CDATA go too — inside the loop, because removing one can join the pieces of the next.
+    // A leftover opener with no close is shown as text, so no comment start can survive at all.
+    out = out.replace(/<!--[\s\S]*?-->/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '')
+      .replace(/<!--/g, '&lt;!--').replace(/<!\[CDATA\[/g, '&lt;![CDATA[');
     for (const tag of DROP_WITH_CONTENT) {
       out = out.replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}\\s*>`, 'gi'), '');
       out = out.replace(new RegExp(`<${tag}\\b[^>]*>`, 'gi'), '');
@@ -60,9 +77,9 @@ export function sanitizeEmailHtml(html: string, options: { allowExternalImages: 
   }
 
   // Event handlers and javascript: addresses, attribute by attribute.
-  out = out.replace(/\son[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  out = out.replace(/[\s/]on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   for (const attr of URL_ATTRIBUTES) {
-    const pattern = new RegExp(`\\s${attr.replace(':', '\\s*:?\\s*')}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'gi');
+    const pattern = new RegExp(`[\\s/]${attr.replace(':', '\\s*:?\\s*')}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'gi');
     out = out.replace(pattern, (whole, dq: string | undefined, sq: string | undefined, bare: string | undefined) => {
       const value = dq ?? sq ?? bare ?? '';
       if (attr === 'src' || attr === 'background' || attr === 'dynsrc' || attr === 'lowsrc') {
@@ -78,7 +95,7 @@ export function sanitizeEmailHtml(html: string, options: { allowExternalImages: 
   }
 
   // Inline styles may still carry url(...) pictures or script-era tricks; keep the harmless declarations.
-  out = out.replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, (whole) => {
+  out = out.replace(/[\s/]style\s*=\s*("[^"]*"|'[^']*')/gi, (whole) => {
     const quote = whole.includes('"') ? '"' : "'";
     const inner = whole.slice(whole.indexOf(quote) + 1, whole.lastIndexOf(quote));
     const cleaned = inner
@@ -134,7 +151,7 @@ export function extractEmailLinks(sanitizedHtml: string, cap = MAX_EMAIL_LINKS):
   if (cap <= 0) return [];
   const seen = new Set<string>();
   const links: string[] = [];
-  for (const match of sanitizedHtml.matchAll(/\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+  for (const match of sanitizedHtml.matchAll(/[\s/]href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
     const raw = match[1] ?? match[2] ?? match[3] ?? '';
     const value = unescapeAttribute(raw).trim();
     if (!/^https?:\/\//i.test(value) || value.length > 500 || seen.has(value)) continue;

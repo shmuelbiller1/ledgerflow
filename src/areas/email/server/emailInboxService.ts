@@ -227,10 +227,20 @@ function headerOf(headers: Record<string, string> | undefined, name: string): st
 
 function parseSender(from: ResendReceivedEmail['from']): { address: string; name: string } {
   if (typeof from === 'string') {
-    const bracketed = /<([^>]+)>/.exec(from);
-    return bracketed
-      ? { address: bracketed[1].trim().toLowerCase(), name: from.slice(0, bracketed.index).trim() }
-      : { address: from.trim().toLowerCase(), name: '' };
+    // The first '<' with a '>' after it and something between them — scanned, not matched, so a long
+    // run of '<' characters cannot make the finder try every alignment.
+    let searchFrom = 0;
+    for (;;) {
+      const open = from.indexOf('<', searchFrom);
+      if (open < 0) break;
+      const close = from.indexOf('>', open + 1);
+      if (close < 0) break;
+      if (close > open + 1) {
+        return { address: from.slice(open + 1, close).trim().toLowerCase(), name: from.slice(0, open).trim() };
+      }
+      searchFrom = close + 1;
+    }
+    return { address: from.trim().toLowerCase(), name: '' };
   }
   return { address: (from?.address ?? '').trim().toLowerCase(), name: (from?.name ?? '').trim() };
 }
