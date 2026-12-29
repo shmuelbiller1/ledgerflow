@@ -17,6 +17,7 @@ fix what is real, answer what is not, bring in `main` only for a conflict.
 
 **AI #3, in this order**
 1. Finish what is open: #2068, #2071, then #2074, #2075, #2076, #2077, #2082, one or two at a time. #2075 takes a new migration timestamp (#1965 had `20261229010000` first).
+1b. COPY-REPORTS (`AI-3.md`): bug reports can be copied, one or all.
 2. MENU-B, the side menu ([`AI-3.md`](docs/coordination/AI-3.md), with the drawing). Then its second part: clickable things that look like plain words.
 3. CONNECTED-APPS, then DASHBOARD (`AI-3.md`, with the drawings; approved by the owner). Then FILTERS: the design note first. While it waits for the owner's yes, go on.
 4. The P0 lines OPEN-002 to OPEN-008 of [`docs/OPEN.md`](docs/OPEN.md) (estimates in Sales, buttons, editable fields, feedback picker): check each in today's screens; tick what is done, fix what is not.
@@ -25,6 +26,7 @@ fix what is real, answer what is not, bring in `main` only for a conflict.
 
 **AI #21, in this order**
 1. #2079, the card fee: the two bank-payment points (notes on #2072).
+1b. **#2086, the owner's test-book faults**: TB-1 to TB-3 first, then TB-4 and TB-5.
 2. **The test month** ([`SETUP-FILES-ROUND.md`](docs/prompts/SETUP-FILES-ROUND.md) part 4) with invented books, the owner's main goal: an outside AI does a
    company's set-up and a month of bookkeeping. Count every step that still needs a person and report the list; then fix the largest
    gaps, one pull request each.
