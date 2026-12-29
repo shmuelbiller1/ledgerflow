@@ -110,11 +110,7 @@ payRunRouter.get('/:payRunId/payslips/:employeeId', async (req, res) => {
     res.setHeader('Content-Disposition', `inline; filename="payslip_${layout.payDate}_${layout.employee.replace(/[^\w.-]+/g, '_')}.pdf"`);
     res.send(pdf);
   } catch (err) {
-    const params = req.params as Record<string, string>;
     logger.error('payslip PDF could not be made', {
-      workspaceId: String(params.workspaceId || ''),
-      payRunId: String(params.payRunId || ''),
-      employeeId: String(params.employeeId || ''),
       error: err instanceof Error ? err.message : String(err),
     });
     res.status(500).json({ status: 'error', message: 'The payslip could not be made' });
