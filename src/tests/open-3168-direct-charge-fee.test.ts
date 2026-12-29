@@ -160,44 +160,18 @@ describe('CR-D1: invoice payments use direct charges and book Stripe\'s real fee
     assert.deepEqual(waiting.filter(e => e.status === 'open'), []);
   });
 
-  test('a refund of a direct card charge uses invoice-refund handling, so the books take no second cash outflow', async () => {
+  /** A refund row whose original charge is one of our invoice charges: it waits for a person, and nothing is booked. */
+  async function heldInvoiceRefund(type: string, refundId: string, chargeId: string) {
     const db = new StripeTestDb();
     const refundRows: Row[] = [{
-      id: 'txn_refund', amount: -10_000, fee: 0, net: -10_000, currency: 'usd', created: 1764400001, type: 'refund', status: 'available', description: 'Refund INV-D1',
-      source: { id: 're_direct', charge: 'ch_direct' },
+      id: 'txn_refund', amount: -10_000, fee: 0, net: -10_000, currency: 'usd', created: 1764400001, type, status: 'available', description: 'Refund of an online invoice payment',
+      source: { id: refundId, charge: chargeId },
     }];
     const connection = await connect(db, refundRows);
     await paid(db);
     setStripeConnectClientForTests({ ...fakeStripe(refundRows), charges: { async retrieve(id, _params, options) {
       assert.equal(options?.stripeAccount, 'acct_direct');
-      return id === 'ch_direct' ? { id, payment_intent: 'pi_direct', metadata: { invoiceId: 'inv_direct', workspaceId }, source_transfer: null } : { id, source_transfer: null };
-    } } });
-    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
-    try {
-      const result = await runIntegrationConnectionSync(live(db), { workspaceId, connectionId: connection.id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
-      assert.equal(result.kind, 'completed', JSON.stringify(result));
-    } finally { unregister(); }
-    const booked = (await db.collection('transactions').where('workspaceId', '==', workspaceId).get()).docs
-      .filter(d => ((d.data() as { metadata?: unknown }).metadata as { type?: string } | undefined)?.type !== 'payment-posting');
-    assert.deepEqual(booked, [], 'the refund is not booked as an ordinary revenue reduction');
-    const waiting = (await db.collection('syncExceptions').where('workspaceId', '==', workspaceId).get()).docs.map(d => d.data() as { status: string; message: string; sanitizedPayload?: Record<string, unknown> });
-    const open = waiting.filter(e => e.status === 'open');
-    assert.equal(open.length, 1, JSON.stringify(open));
-    assert.match(open[0].message, /gives back money from an invoice that was paid online/);
-    assert.equal(open[0].sanitizedPayload?.transferRefund, true);
-  });
-
-  test('a payment_refund of a direct bank payment is held as an invoice refund, not booked as an ordinary refund', async () => {
-    const db = new StripeTestDb();
-    const refundRows: Row[] = [{
-      id: 'txn_bank_refund', amount: -10_000, fee: 0, net: -10_000, currency: 'usd', created: 1764400001, type: 'payment_refund', status: 'available', description: 'Refund INV-B',
-      source: { id: 'pyr_bank', charge: 'py_bank_direct' },
-    }];
-    const connection = await connect(db, refundRows);
-    await paid(db);
-    setStripeConnectClientForTests({ ...fakeStripe(refundRows), charges: { async retrieve(id, _params, options) {
-      assert.equal(options?.stripeAccount, 'acct_direct');
-      return id === 'py_bank_direct' ? { id, payment_intent: 'pi_direct', metadata: { invoiceId: 'inv_direct', workspaceId }, source_transfer: null } : { id, source_transfer: null };
+      return id === chargeId ? { id, payment_intent: 'pi_direct', metadata: { invoiceId: 'inv_direct', workspaceId }, source_transfer: null } : { id, source_transfer: null };
     } } });
     const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
     try {
@@ -213,6 +187,14 @@ describe('CR-D1: invoice payments use direct charges and book Stripe\'s real fee
     assert.match(open[0].message, /gives back money from an invoice that was paid online/);
     assert.equal(open[0].sanitizedPayload?.transferRefund, true);
     assert.equal(open[0].sanitizedPayload?.paymentIntentId, 'pi_direct');
+  }
+
+  test('a refund of a direct card charge uses invoice-refund handling, so the books take no second cash outflow', async () => {
+    await heldInvoiceRefund('refund', 're_direct', 'ch_direct');
+  });
+
+  test('a payment_refund of a direct bank payment is held as an invoice refund, not booked as an ordinary refund', async () => {
+    await heldInvoiceRefund('payment_refund', 'pyr_bank', 'py_bank_direct');
   });
 
   test('when Stripe refuses to return a charge (400, 403, 404), the row waits for a person and is not booked as a sale', async () => {
