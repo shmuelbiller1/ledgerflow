@@ -16,7 +16,7 @@ Last updated: 2026-12-29 (Search in Russian, Arabic and Japanese existing-row qu
 
 ## 29 Dec — Search in Russian, Arabic and Japanese (#1620 SF-57)
 
-- [ ] **Existing records keep their old search text until their next save.** The new fold applies to every new or saved row. The migration does not rewrite all 19 tables because that would lock them; rows saved before it keep the old search text until they are saved again. Should a separate quiet-window update rewrite existing rows once? **Safe default used now:** no bulk rewrite; rows pick up the new fold when they are next saved. Tell me to schedule a one-time rewrite if live books contain non-Latin text.
+The migration `20261229030000_search_fold_unicode_and_crm_grants.sql` rebuilds the stored search text of existing rows in bounded batches, and any index on the fold function. Rows written before it are found after it. No decision is needed.
 
 ## 29 Dec — database updates for the email inbox (#1965): applied
 
