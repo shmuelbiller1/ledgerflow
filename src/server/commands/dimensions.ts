@@ -49,6 +49,18 @@ const consignorMarkSchema = z.object({
 
 const consignmentMarkSchema = z.discriminatedUnion('kind', [consigneeMarkSchema, consignorMarkSchema]);
 
+const paperSchema = z.object({
+  supplierNumber: text(120).optional(), customerNumber: text(120).optional(), meterNumber: text(120).optional(),
+  deliveryAddress: text(300).optional(), bankAccount: text(120).optional(), card: text(80).optional(),
+}).strict();
+const detailsSchema = z.object({
+  personInCharge: text(200).optional(),
+  startDate: z.string().max(20).optional(), endDate: z.string().max(20).optional(),
+  customer: text(200).optional(),
+  owners: z.array(z.object({ name: text(200), percent: z.number().min(0).max(100) }).strict()).max(50).optional(),
+  paper: paperSchema.optional(),
+}).strict();
+
 /** One value under a label. Append-only: a value is archived, never removed, so its code is not reused. */
 const nodeSchema = z.object({
   id: idSchema,
@@ -60,6 +72,8 @@ const nodeSchema = z.object({
   consignment: consignmentMarkSchema.nullable().optional(),
   /** the currency a new document with this value starts in; it changes no saved document */
   defaultCurrency: currencySchema.nullable().optional(),
+  /** who runs it, when, owners and how it is known on a paper (kept once on the value) */
+  details: detailsSchema.nullable().optional(),
   createdAt: z.string().max(40).optional(),
   // accepted and ignored: the server stamps the time, so a screen's clock cannot date a row
   updatedAt: z.string().max(40).optional(),
@@ -96,6 +110,7 @@ export const dimensionNodeInput = z.object({
     parentId: idSchema.nullable().optional(),
     consignment: consignmentMarkSchema.nullable().optional(),
     defaultCurrency: currencySchema.nullable().optional(),
+    details: detailsSchema.nullable().optional(),
     // the screens send the moment they changed the row; the server's own clock is what is kept
     updatedAt: z.string().max(40).optional(),
   }).strict().optional(),

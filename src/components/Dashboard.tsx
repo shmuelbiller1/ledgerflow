@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PageHeader } from './ui/PageHeader';
 import NeedsAttentionCard from './dashboard/NeedsAttentionCard';
 import BooksSafeCard from './dashboard/BooksSafeCard';
@@ -71,6 +71,33 @@ export default function Dashboard() {
   const [checklistVisible, setChecklistVisible] = useState(true);
   const setupStarted = Boolean(currentWorkspaceId && setupStartedFor === currentWorkspaceId);
   const setupClosed = Boolean(currentWorkspaceId && setupClosedFor === currentWorkspaceId);
+  const [setupReview, setSetupReview] = useState<{ id: string; workspaceId: string | null } | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('setupReview')?.trim();
+    return id ? { id, workspaceId: params.get('workspaceId')?.trim() || null } : null;
+  });
+  const reviewWorkspaceId = setupReview?.workspaceId ?? null;
+  const reviewWorkspace = reviewWorkspaceId ? workspaces.find(w => w.id === reviewWorkspaceId) : undefined;
+  const reviewUnavailable = Boolean(reviewWorkspaceId && !reviewWorkspace);
+  const reviewSwitching = Boolean(reviewWorkspaceId && reviewWorkspace && currentWorkspaceId !== reviewWorkspaceId);
+  useEffect(() => {
+    if (reviewWorkspaceId && reviewWorkspace && currentWorkspaceId !== reviewWorkspaceId) {
+      useAuthStore.getState().setCurrentWorkspaceId(reviewWorkspaceId);
+    }
+  }, [reviewWorkspaceId, reviewWorkspace, currentWorkspaceId]);
+  const closeSetup = () => {
+    setSetupReview(null);
+    setSetupClosedFor(currentWorkspaceId);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('setupReview')) {
+        url.searchParams.delete('setupReview');
+        url.searchParams.delete('workspaceId');
+        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    }
+  };
 
   // Never interpret a cleared cache or an old workspace's ready flags as a new set of books.
   // Wait for the actual workspace and both core snapshots before choosing the first-run screen.
@@ -88,8 +115,14 @@ export default function Dashboard() {
       : <LoadingState what={dashText('dashboard.whatBooks', 'your books')} rows={12} />;
   }
 
-  if ((needsSetup || setupStarted) && !setupClosed) {
-    return <SetupWizard key={currentWorkspaceId} onStarted={() => setSetupStartedFor(currentWorkspaceId)} onDone={() => setSetupClosedFor(currentWorkspaceId)} />;
+  if (reviewUnavailable && !setupClosed) {
+    return <SetupWizard key={`${currentWorkspaceId}:review-unavailable`} reviewOnly reviewUnavailable onStarted={() => {}} onDone={closeSetup} />;
+  }
+  if (reviewSwitching && !setupClosed) {
+    return <LoadingState what={dashText('dashboard.whatBooks', 'your books')} rows={12} />;
+  }
+  if ((setupReview || needsSetup || setupStarted) && !setupClosed) {
+    return <SetupWizard key={currentWorkspaceId} reviewOnly={Boolean(setupReview)} onStarted={() => setSetupStartedFor(currentWorkspaceId)} onDone={closeSetup} />;
   }
 
   // Only guest/demo books show the generic welcome screen. Signed-in workspaces use

@@ -52,9 +52,13 @@ interface Props {
   onStarted: () => void;
   /** Finished or skipped. */
   onDone: () => void;
+  /** Opened from a `?setupReview=` link on books that already exist: show only the waiting plan. */
+  reviewOnly?: boolean;
+  /** The link names books this person does not have: say so instead of an empty review screen. */
+  reviewUnavailable?: boolean;
 }
 
-export default function SetupWizard({ onStarted, onDone }: Props) {
+export default function SetupWizard({ onStarted, onDone, reviewOnly = false, reviewUnavailable = false }: Props) {
   // AI12-N10-01 (#838): the wizard speaks the language chosen in Accessibility & language.
   const language = useUiLanguage();
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
@@ -98,10 +102,35 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
     return { label: withLabelRole([d], d.id, wanted)[0], names: names[d.id] || '' };
   });
   if (!workspace) return null;
+  if (reviewUnavailable) {
+    return (
+      <main lang={language} dir={directionOf(language)} className="flex-1 p-4 sm:p-8 text-[var(--text)]">
+        <div className="max-w-2xl mx-auto space-y-4">
+          <div>
+            <button type="button" className="btn-tonal min-h-11" onClick={onDone}>{t('setup.back')}</button>
+          </div>
+          <p role="alert" className="text-sm">{t('setup.review.workspaceUnavailable')}</p>
+        </div>
+      </main>
+    );
+  }
   if (role !== 'owner' && role !== 'accountant') {
     return (
       <main lang={language} dir={directionOf(language)} className="flex-1 flex items-center justify-center p-6 text-[var(--text)]">
-        <p className="max-w-md text-center text-[var(--muted)]">{t('setup.notSetUp')}</p>
+        <p className="max-w-md text-center text-[var(--muted)]">{t(reviewOnly ? 'setup.review.noAccess' : 'setup.notSetUp')}</p>
+      </main>
+    );
+  }
+  if (reviewOnly) {
+    return (
+      <main lang={language} dir={directionOf(language)} className="flex-1 p-4 sm:p-8 text-[var(--text)]">
+        <div className="max-w-2xl mx-auto space-y-4">
+          <div>
+            <button type="button" className="btn-tonal min-h-11" onClick={onDone}>{t('setup.back')}</button>
+          </div>
+          <SetupWithFlo workspaceId={workspace.id} currency={workspace.currency || currency} hasAccounts={accounts.length > 0} language={language}
+            onStarted={() => {}} onSaved={async () => { onDone(); }} />
+        </div>
       </main>
     );
   }

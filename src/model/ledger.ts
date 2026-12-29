@@ -51,6 +51,23 @@ export interface ConsignorLocationMark {
 
 export type ConsignmentLocationMark = ConsigneeLocationMark | ConsignorLocationMark;
 
+/** Optional facts about a label value that are not its name, parent, aliases or currency (kept once, on the value). */
+export interface DimensionNodeDetails {
+  personInCharge?: string;
+  startDate?: string;
+  endDate?: string;
+  customer?: string;
+  owners?: Array<{ name: string; percent: number }>;
+  paper?: {
+    supplierNumber?: string;
+    customerNumber?: string;
+    meterNumber?: string;
+    deliveryAddress?: string;
+    bankAccount?: string;
+    card?: string;
+  };
+}
+
 export interface DimensionNode {
   id: string;            // The short code, e.g. "V12"
   dimensionId: string;   // Maps to DimensionDefinition.id, e.g. "vehicle"
@@ -64,6 +81,8 @@ export interface DimensionNode {
   consignment?: ConsignmentLocationMark | null;
   /** ANY-7: the currency a new document carrying this value starts in (lib/currencyDefaults.ts); values under it follow it */
   defaultCurrency?: string | null;
+  /** Setup details: who runs it, when, owners and how it appears on a paper. Legal name, address and tax ids stay in entityProfiles. */
+  details?: DimensionNodeDetails;
 }
 
 export interface SplitAllocation {

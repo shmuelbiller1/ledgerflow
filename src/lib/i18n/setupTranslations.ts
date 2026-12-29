@@ -2,6 +2,7 @@ import type { UiLanguage } from './uiLanguage';
 import { fillOnboarding, indexTable, tableRows, tableText, type StringEntry } from './stringTable';
 import enSetup from '../../locales/en/setup.json';
 import heSetup from '../../locales/he/setup.json';
+import esSetup from '../../locales/es/setup.json';
 import { setup } from '../../locales/areas/setup';
 import { areaMap } from './fromJson';
 import { templateNameHe } from './onboardingTemplateCopy';
@@ -17,7 +18,7 @@ import { localized } from '../../locales/config';
  * shared table put it in the first download for every visitor and took the entry bundle past its
  * size budget.
  */
-const SETUP_STRINGS = areaMap(setup, enSetup, heSetup);
+const SETUP_STRINGS = areaMap(setup, enSetup, heSetup, esSetup);
 
 export type SetupStringKey = keyof typeof SETUP_STRINGS;
 
