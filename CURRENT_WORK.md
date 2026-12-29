@@ -10,6 +10,11 @@ The lists are long on purpose. Work from the top, do not stop to ask: take the s
 A pull request that waits for a review does not stop you: start the next item that does not touch the same files. Before each item,
 check on `main` that it is still open. Do not merge and do not run anything on the live database.
 
+**Finish before you start (owner, 29 Dec).** Do not open a new pull request while you have an open one that is not ready to merge. Ready
+means: not a draft, every check green on the newest head, no conflict, every review point fixed or answered. A draft you will not finish now:
+close it and say so on the board. Only exception: the money items of #2086 (AI #21, AI #22). **AI #3 has nine open: get them ready one or two
+at a time, oldest first, before any new work, MENU-B included.**
+
 **First, every day, everyone:** your open pull requests. Read the review comments under them (an audit of 29 Dec added new ones),
 fix what is real, answer what is not, bring in `main` only for a conflict.
 
