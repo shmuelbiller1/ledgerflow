@@ -28,6 +28,31 @@ const accounts = [
 const entry = (id: string, date: string, lines: Array<[string, number]>, metadata: Record<string, unknown> = {}) =>
   ({ id, workspaceId: 'w', date, description: id, status: 'completed', type: 'actual', metadata, lines: lines.map(([accountId, amountCents]) => ({ accountId, amountCents })) }) as unknown as Transaction;
 
+const fakeLedgerDb = (booksTransactions: Transaction[], booksAccounts: ReturnType<typeof account>[]) => {
+  const rows: Record<string, Array<{ id: string; data: Record<string, unknown> }>> = {
+    chartAccounts: booksAccounts.map(a => ({ id: a.id, data: { ...a, workspaceId: 'w' } })),
+    transactions: booksTransactions.map(t => ({ id: t.id, data: { ...t, workspaceId: 'w' } })),
+    workspaces: [{ id: 'w', data: { currency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1 } }],
+    payments: [], paymentAllocations: [],
+  };
+  const collection = (name: string) => {
+    const filters: Array<[string, string, string]> = [];
+    const query = {
+      where: (field: string, op: string, value: string) => { filters.push([field, op, value]); return query; },
+      get: async () => ({ docs: (rows[name] ?? []).filter(row => filters.every(([field, op, value]) => {
+        const actual = String(row.data[field] ?? row.id);
+        return op === '==' ? actual === value : op === '>=' ? actual >= value : actual < value;
+      })).map(row => ({ id: row.id, data: () => row.data })) }),
+      doc: (id: string) => ({ get: async () => {
+        const found = (rows[name] ?? []).find(row => row.id === id);
+        return { exists: !!found, id, data: () => found?.data };
+      } }),
+    };
+    return query;
+  };
+  return { collection } as unknown as Firestore;
+};
+
 const transactions: Transaction[] = [
   // invoice 1: 1,000.00 + 170.00 VAT, paid 585.00 (half) in March
   entry('inv1', '2026-02-20', [['ar', 117000], ['sales', -100000], ['vat', -17000]], { type: 'invoice-accrual', invoiceId: 'i1' }),
@@ -211,35 +236,11 @@ test('money that came before the invoice counts from the invoice, also when each
 
 
 test('TB-10: the general ledger Opening / Closing Summary keeps opening, period debit, period credit and closing in their own columns', async () => {
-  const fakeDb = (booksTransactions: Transaction[], booksAccounts: ReturnType<typeof account>[]) => {
-    const rows: Record<string, Array<{ id: string; data: Record<string, unknown> }>> = {
-      chartAccounts: booksAccounts.map(a => ({ id: a.id, data: { ...a, workspaceId: 'w' } })),
-      transactions: booksTransactions.map(t => ({ id: t.id, data: { ...t, workspaceId: 'w' } })),
-      workspaces: [{ id: 'w', data: { currency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1 } }],
-      payments: [], paymentAllocations: [],
-    };
-    const collection = (name: string) => {
-      const filters: Array<[string, string, string]> = [];
-      const query = {
-        where: (field: string, op: string, value: string) => { filters.push([field, op, value]); return query; },
-        get: async () => ({ docs: (rows[name] ?? []).filter(row => filters.every(([field, op, value]) => {
-          const actual = String(row.data[field] ?? row.id);
-          return op === '==' ? actual === value : op === '>=' ? actual >= value : actual < value;
-        })).map(row => ({ id: row.id, data: () => row.data })) }),
-        doc: (id: string) => ({ get: async () => {
-          const found = (rows[name] ?? []).find(row => row.id === id);
-          return { exists: !!found, id, data: () => found?.data };
-        } }),
-      };
-      return query;
-    };
-    return { collection } as unknown as Firestore;
-  };
   const books = [
     entry('before', '2026-01-15', [['bank', 100], ['sales', -100]]),
     entry('inside', '2026-02-10', [['bank', 50], ['sales', -50]]),
   ];
-  const ctx = { db: fakeDb(books, accounts), scope: { workspaceId: 'w', baseCurrency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1, basis: 'accrual' } } as never;
+  const ctx = { db: fakeLedgerDb(books, accounts), scope: { workspaceId: 'w', baseCurrency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1, basis: 'accrual' } } as never;
   assert.deepEqual(
     generalLedgerReport.columns.map(column => column.id).filter(id => ['openingBalanceCents', 'debitCents', 'creditCents', 'runningBalanceCents'].includes(id)),
     ['openingBalanceCents', 'debitCents', 'creditCents', 'runningBalanceCents'],
@@ -256,31 +257,12 @@ test('TB-10: the general ledger Opening / Closing Summary keeps opening, period 
 });
 
 test('general ledger on cash basis keeps the entries before the period for opening and running balances', async () => {
-  const fakeDb = (booksTransactions: Transaction[], booksAccounts: ReturnType<typeof account>[]) => {
-    const rows: Record<string, Array<{ id: string; data: Record<string, unknown> }>> = {
-      chartAccounts: booksAccounts.map(a => ({ id: a.id, data: { ...a, workspaceId: 'w' } })),
-      transactions: booksTransactions.map(t => ({ id: t.id, data: { ...t, workspaceId: 'w' } })),
-      payments: [], paymentAllocations: [],
-    };
-    const collection = (name: string) => {
-      const filters: Array<[string, string, string]> = [];
-      const query = {
-        where: (field: string, op: string, value: string) => { filters.push([field, op, value]); return query; },
-        get: async () => ({ docs: (rows[name] ?? []).filter(row => filters.every(([field, op, value]) => {
-          const actual = String(row.data[field] ?? row.id);
-          return op === '==' ? actual === value : op === '>=' ? actual >= value : actual < value;
-        })).map(row => ({ id: row.id, data: () => row.data })) }),
-      };
-      return query;
-    };
-    return { collection } as unknown as Firestore;
-  };
   for (const currency of ['USD', 'JPY', 'KWD'] as const) {
     const books = [
       entry('before', '2026-01-15', [['bank', 100], ['sales', -100]]),
       entry('inside', '2026-02-10', [['bank', 50], ['sales', -50]]),
     ];
-    const ctx = { db: fakeDb(books, accounts), scope: { workspaceId: 'w', baseCurrency: currency, timezone: 'UTC', fiscalYearStartMonth: 1, basis: 'cash' }, workspaceData: {} } as never;
+    const ctx = { db: fakeLedgerDb(books, accounts), scope: { workspaceId: 'w', baseCurrency: currency, timezone: 'UTC', fiscalYearStartMonth: 1, basis: 'cash' }, workspaceData: {} } as never;
     const gl = await generalLedgerReport.compute(ctx, { startDate: '2026-02-01', endDate: '2026-02-28', basis: 'cash' });
     const sales = gl.rows.find(row => row.id === 'gl:account:sales');
     const bank = gl.rows.find(row => row.id === 'gl:account:bank');
