@@ -22,9 +22,15 @@ test('Arabic words fold diacritics and find the record', () => {
   assert.equal(finds('مَرْحَبًا بِالعَالَم', 'مرحبا بالعالم'), true);
 });
 
-test('Japanese words stay searchable', () => {
+test('Japanese words stay searchable and precomposed letters fold like decomposed ones', () => {
   assert.equal(foldSearchText('日本語 テスト'), '日本語 テスト');
   assert.equal(finds('日本語 テスト', '日本語'), true);
+  assert.equal(foldSearchText('ガス'), 'カス');
+  assert.equal(foldSearchText('カ\u3099ス'), 'カス');
+  assert.equal(foldSearchText('Йод'), 'иод');
+  assert.equal(foldSearchText('И\u0306од'), 'иод');
+  assert.equal(finds('ガス 部品', 'カス'), true);
+  assert.equal(finds('Карта Йод', 'иод'), true);
 });
 
 test('Latin diacritics and Hebrew still fold and match as before', () => {

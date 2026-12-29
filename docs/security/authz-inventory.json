@@ -35311,11 +35311,11 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20261229010000_search_fold_unicode_and_crm_grants.sql:public.lf_search_fold#1",
+      "id": "sql-function-definition:supabase/migrations/20261229020000_search_fold_unicode_and_crm_grants.sql:public.lf_search_fold#1",
       "kind": "sql-function-definition",
-      "source": "supabase/migrations/20261229010000_search_fold_unicode_and_crm_grants.sql",
+      "source": "supabase/migrations/20261229020000_search_fold_unicode_and_crm_grants.sql",
       "operation": "public.lf_search_fold",
-      "fingerprint": "2938346d6ea9d6d7864eb8a2647ac2895e6cee4311a8cc4fe36a8231f21d0932",
+      "fingerprint": "d06fee6233603be58493eed93d07ffdc31b7eea2af06d708ad2fd3d18a5213a3",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

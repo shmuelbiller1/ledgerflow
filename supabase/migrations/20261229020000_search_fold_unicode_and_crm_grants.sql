@@ -1,15 +1,16 @@
 -- AI #3 (#1620): SF-57 search folds every alphabet, not only Latin and Hebrew; SF-58 removes the
 -- default browser write grants from leads and deals. Safe to run twice.
 
--- Lowercase every letter, keep the Latin diacritic folding, drop combining points and punctuation.
+-- Lowercase every letter, decompose precomposed letters (the same as the TypeScript NFD fold), drop
+-- combining marks and punctuation, and keep the Latin diacritic folding.
 create or replace function public.lf_search_fold(p_text text) returns text
 language sql immutable parallel safe set search_path = '' as $$
   select btrim(regexp_replace(
     regexp_replace(
       translate(
-        lower(coalesce(p_text, '')),
-        'áàâäãåéèêëíìîïóòôöõúùûüñçÁÀÂÄÃÅÉÈÊËÍÌÎÏÓÒÔÖÕÚÙÛÜÑÇАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ',
-        'aaaaaaeeeeiiiiooooouuuuncaaaaaaeeeeiiiiooooouuuuncабвгдеёжзийклмнопрстуфхцчшщъыьэюя'
+        lower(normalize(coalesce(p_text, ''), NFD)),
+        'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ',
+        'абвгдеёжзийклмнопрстуфхцчшщъыьэюя'
       ),
       E'[\u0300-\u036f\u0591-\u05c7\u064b-\u065f\u0670\u06d6-\u06ed\u3099-\u309a]+', '', 'g'
     ),

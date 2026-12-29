@@ -1105,6 +1105,10 @@ begin
   if got <> 'مرحبا بالعالم' then raise exception 'FAIL SF-57: Arabic fold returned %', got; end if;
   got := public.lf_search_fold('日本語 テスト');
   if got <> '日本語 テスト' then raise exception 'FAIL SF-57: Japanese fold returned %', got; end if;
+  got := public.lf_search_fold('ガス Йод');
+  if got <> 'カス иод' then raise exception 'FAIL SF-57: precomposed Japanese/Cyrillic fold returned %', got; end if;
+  got := public.lf_search_fold(E'カ\u3099ス И\u0306од');
+  if got <> 'カス иод' then raise exception 'FAIL SF-57: decomposed Japanese/Cyrillic fold returned %', got; end if;
   got := public.lf_search_fold('CAFÉ ÑANDÚ');
   if got <> 'cafe nandu' then raise exception 'FAIL SF-57: Latin fold returned %', got; end if;
   got := public.lf_search_fold('שָׁלוֹם עוֹלָם');
