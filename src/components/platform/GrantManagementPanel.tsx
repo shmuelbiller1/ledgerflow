@@ -1,5 +1,4 @@
 import { askFor } from '../../areas/platform/ui/askFor';
-import { commonWords } from '../../locales/areas/common';
 
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -104,6 +103,7 @@ export function GrantManagementPanel() {
   const [loadingGrants, setLoadingGrants] = useState(true);
   const [includeEnded, setIncludeEnded] = useState(false);
   const [busyGrantId, setBusyGrantId] = useState<string | null>(null);
+  const [busyGrantAction, setBusyGrantAction] = useState<'extend' | 'later' | 'revoke' | null>(null);
   const [creating, setCreating] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [preview, setPreview] = useState<{ key: string; result: GrantPreviewResult } | null>(null);
@@ -343,6 +343,7 @@ export function GrantManagementPanel() {
     const requestId = ++revokeSeq.current;
     const operationKey = `grant-revoke:${grant.id}`;
     const payload = { reason: trimmed };
+    setBusyGrantAction('revoke');
     setBusyGrantId(grant.id);
     try {
       const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}/${grant.id}/revoke`, {
@@ -365,7 +366,7 @@ export function GrantManagementPanel() {
       if (!mountedRef.current || requestId !== revokeSeq.current) return;
       toast.error(err instanceof Error ? err.message : t('grantManagementPanel.grantCouldNotBeRevoked'));
     } finally {
-      if (mountedRef.current && requestId === revokeSeq.current) setBusyGrantId(null);
+      if (mountedRef.current && requestId === revokeSeq.current) { setBusyGrantId(null); setBusyGrantAction(null); }
     }
   };
 
@@ -379,6 +380,7 @@ export function GrantManagementPanel() {
     if (reason === null || !mountedRef.current) return;
     const operationKey = `grant-later:${grant.id}`;
     const payload = { laterBooks, reason };
+    setBusyGrantAction('later');
     setBusyGrantId(grant.id);
     try {
       const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}/${grant.id}/extend`, {
@@ -395,7 +397,7 @@ export function GrantManagementPanel() {
     } catch (err) {
       if (mountedRef.current) toast.error(err instanceof Error ? err.message : t('grantManagementPanel.grantCouldNotBeChanged'));
     } finally {
-      if (mountedRef.current) setBusyGrantId(null);
+      if (mountedRef.current) { setBusyGrantId(null); setBusyGrantAction(null); }
     }
   };
 
@@ -420,6 +422,7 @@ export function GrantManagementPanel() {
     const requestId = ++extendSeq.current;
     const operationKey = `grant-extend:${grantBeingExtended.grantId}`;
     const payload = { expiresAt: expiry.toISOString(), reason };
+    setBusyGrantAction('extend');
     setBusyGrantId(grantBeingExtended.grantId);
     try {
       const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}/${grantBeingExtended.grantId}/extend`, {
@@ -438,7 +441,7 @@ export function GrantManagementPanel() {
       if (!mountedRef.current || requestId !== extendSeq.current) return;
       toast.error(err instanceof Error ? err.message : t('grantManagementPanel.grantCouldNotBeExtended'));
     } finally {
-      if (mountedRef.current && requestId === extendSeq.current) setBusyGrantId(null);
+      if (mountedRef.current && requestId === extendSeq.current) { setBusyGrantId(null); setBusyGrantAction(null); }
     }
   };
 
@@ -652,9 +655,9 @@ export function GrantManagementPanel() {
                   <p className="text-[var(--muted)]">{g.reason}{g.purpose ? ` — ${g.purpose}` : ''}</p>
                   {!ended && (
                     <div className="flex gap-2">
-                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50" title={isBusy ? commonWords.t('loading') : undefined}>{t('grantManagementPanel.extend')}</button>
-                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => void changeLaterBooks(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50" title={isBusy ? commonWords.t('loading') : undefined}>{t(g.scope === 'all_owned_workspaces' ? 'grantManagementPanel.leaveLater' : 'grantManagementPanel.coverLater')}</button>
-                      <button type="button" disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50" title={isBusy ? commonWords.t('loading') : undefined}>{t('adminOperationsPanel.revoke')}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={false} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={isBusy && busyGrantAction === 'later' || undefined} onClick={() => void changeLaterBooks(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{isBusy && busyGrantAction === 'later' ? t('grantManagementPanel.saving') : t(g.scope === 'all_owned_workspaces' ? 'grantManagementPanel.leaveLater' : 'grantManagementPanel.coverLater')}</button>
+                      <button type="button" disabled={isBusy} aria-busy={isBusy && busyGrantAction === 'revoke' || undefined} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">{isBusy && busyGrantAction === 'revoke' ? t('grantManagementPanel.saving') : t('adminOperationsPanel.revoke')}</button>
                     </div>
                   )}
                   {ended && g.revokeReason && <p className="text-[var(--muted)]">{t('grantManagementPanel.revoked', { revokeReason: g.revokeReason })}</p>}

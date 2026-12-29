@@ -1,5 +1,4 @@
 import { runCommand } from '../../../lib/runCommand';
-import { commonWords } from '../../../locales/areas/common';
 
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
@@ -102,7 +101,7 @@ export default function CogsDialog({ item, workspaceId, accounts, currency, onCl
           <button
             type="submit" disabled={posting || unitCost <= 0} aria-busy={posting}
             className="w-full py-4 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-2xl font-bold text-sm transition-all disabled:opacity-50"
-           title={posting ? commonWords.t('loading') : undefined}>
+           >
             {posting ? t('cogsDialog.postingLedger') : unitCost <= 0 ? t('cogsDialog.setUnitCostFirst') : t('cogsDialog.postUnitsCogsLedger', { quantity })}
           </button>
         </form>

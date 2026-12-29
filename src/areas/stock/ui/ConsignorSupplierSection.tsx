@@ -4,7 +4,6 @@
  * vendor settlement draft generation (`bill.create` with `status: 'draft'`).
  */
 import React, { useMemo, useState } from 'react';
-import { commonWords } from '../../../locales/areas/common';
 
 import { toast } from 'sonner';
 import { downloadCsv } from '../../../lib/csvExport';
@@ -269,7 +268,7 @@ export default function ConsignorSupplierSection({
                 aria-busy={busy}
                 onClick={() => void saveConsignorMark(cn.id, null)}
                 className="btn-danger px-2 py-1 text-xs font-semibold"
-               title={busy ? commonWords.t('loading') : undefined}>
+               >
                 {busy ? t('inventory.removing') : t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
               </button>
             </span>
@@ -337,7 +336,7 @@ export default function ConsignorSupplierSection({
             aria-busy={busy}
             onClick={() => void submitConsignmentMove()}
             className="btn-tonal min-h-11 px-3 font-semibold"
-           title={busy ? commonWords.t('loading') : undefined}>
+           >
             {busy ? t('inventory.moving') : moveDir === 'receive' ? t('consignorSupplierSection.recordReceipt') : t('consignorSupplierSection.recordReturn')}
           </button>
         </div>

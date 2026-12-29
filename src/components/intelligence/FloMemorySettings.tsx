@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useState } from 'react';
-import { commonWords } from '../../locales/areas/common';
 
 import { runCommand } from '../../lib/runCommand';
 import { runNamedCommand } from '../../lib/commandByName';
@@ -90,7 +89,7 @@ export function FloMemorySettings({ base, workspaceId, startOpen = false, onChat
     className="rounded-lg text-sm"
   >
     <div className="space-y-3 text-[var(--muted)]">
-      {error && <p role="alert" className="text-[var(--neg)] dark:text-[var(--neg)]">{error} <button type="button" className="underline" disabled={busy} aria-busy={busy} onClick={() => { setError(''); setTick(t => t + 1); }} title={busy ? commonWords.t('loading') : undefined}>{t('Try again')}</button></p>}
+      {error && <p role="alert" className="text-[var(--neg)] dark:text-[var(--neg)]">{error} <button type="button" className="underline" disabled={busy} aria-busy={false} onClick={() => { setError(''); setTick(t => t + 1); }}>{t('Try again')}</button></p>}
       {loading && <p role="status">{t('Loading…')}</p>}
       <label className="flex min-h-11 items-center gap-3 font-semibold text-[var(--text)]">
         <input type="checkbox" checked={memory?.keepChats ?? true} disabled={!memory || busy} aria-busy={busy} onChange={e => void saveKeep(e.target.checked)} />

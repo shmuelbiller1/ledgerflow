@@ -177,5 +177,11 @@
   "pdfCleaned.listSeparator": ", ",
   "pdfCleaned.signature": "Este PDF estaba firmado antes de la limpieza. La firma ya no cuenta.",
   "pdfCleaned.beforeSave": "Si un PDF ejecuta un programa, guardamos una copia limpia y no guardamos el original.",
+  "approving": "Aprobando…",
+  "deleting": "Eliminando…",
+  "refreshing": "Actualizando…",
+  "saving": "Guardando…",
+  "sending": "Enviando…",
+  "working": "Procesando…",
   "loading": "Cargando…"
 }
