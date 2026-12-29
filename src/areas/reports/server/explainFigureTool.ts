@@ -10,8 +10,8 @@ import type { Firestore } from '../../../server/db/firestore';
 import { explainFigure, type Explanation } from '../../../server/reports/explain';
 import { FULL_LABEL_SUPPORT, type ResolvedLabelExpression } from '../../../lib/labelExpression';
 import { LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels } from '../../../server/reports/labelledReports';
-import type { BooksToolsContext, LocalizedText } from './booksTools';
-import { appUrl, loadTransactions, recordLink, textFor } from './booksTools';
+import type { BooksToolsContext } from './booksTools';
+import { appUrl, loadTransactions, recordLink, toolText } from './booksTools';
 
 /** The answer holds at most this many lines; the rest is asked for with a narrower period. */
 export const EXPLAIN_FIGURE_LINES_MAX = 500;
@@ -44,7 +44,7 @@ async function attachmentCounts(db: Firestore, workspaceId: string, documentIds:
     );
     for (const row of rows) counts.set(row.id, row.n);
   } catch {
-    // attachments are a courtesy; a missing documents table must not stop the answer
+    // best-effort: attachments are a courtesy and a missing documents table must not stop the answer
   }
   return counts;
 }
@@ -80,23 +80,7 @@ export interface ExplainFigureAnswer {
   unknownAccountIds: string[];
 }
 
-const NOTES: Record<Explanation['completeness'], LocalizedText> = {
-  activity: {
-    en: 'Movements in the period.',
-    he: 'תנועות בתוך התקופה.',
-    es: 'Movimientos en el período.',
-  },
-  balance: {
-    en: 'Everything to the date, including the accounts’ own opening balances.',
-    he: 'כל מה עד התאריך, כולל היתרות ההתחלתיות של החשבונות.',
-    es: 'Todo hasta la fecha, incluidos los saldos iniciales de las cuentas.',
-  },
-  'labelled-balance': {
-    en: 'Every labelled entry to the date, without the accounts’ own opening balances, which carry no label.',
-    he: 'כל רישום עם תווית עד התאריך, בלי היתרות ההתחלתיות של החשבונות, שאין בהם תווית.',
-    es: 'Todos los asientos con etiquetas hasta la fecha, sin los saldos iniciales de las cuentas, que no llevan etiquetas.',
-  },
-};
+const completenessRow = (completeness: Explanation['completeness']): string => `explainFigure.${completeness}`;
 
 /**
  * The entries behind a figure: the same explanation as `/explain`, the files attached to each
@@ -158,7 +142,7 @@ export async function runExplainFigure(db: Firestore, ctx: BooksToolsContext, in
     completeness: explanation.completeness,
     currency: ctx.currency,
     period: { startDate: input.startDate ?? null, endDate: input.endDate ?? null },
-    completenessNote: textFor(NOTES[explanation.completeness], input.locale ?? 'en'),
+    completenessNote: toolText(completenessRow(explanation.completeness), input.locale ?? 'en'),
     totalCents: explanation.totalCents,
     entries: explanation.entries,
     accountNames,

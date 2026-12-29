@@ -150,6 +150,14 @@ export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
   },
   {
     file: 'src/server/routes/agentRoutes.ts',
+    route: '/books/tools/:tool',
+    why: 'An outside assistant runs the six explain-the-books tools its owner opened to it (#1470 E11). They are posted '
+      + 'because their answers are rich and their filters do not fit in a link. Each tool answers from the books\' own '
+      + 'calculations over the read rows; no book record is written. Only the grant-usage and grant-error state of the '
+      + 'private grant is recorded, like the sibling /books/:read.',
+  },
+  {
+    file: 'src/server/routes/agentRoutes.ts',
     route: '/actions/find',
     why: 'An outside assistant looks up which actions it may prepare and their input (#1470 E12). It searches the '
       + 'list of commands in memory; no book record is read or written.',

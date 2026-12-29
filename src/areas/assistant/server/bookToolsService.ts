@@ -67,7 +67,7 @@ export const BOOK_TOOLS: Record<BookToolName, BookToolDefinition> = {
   },
 };
 
-export const BOOK_TOOLS_LIST = BOOK_TOOL_NAMES.map(name => ({ tool: name, mcpName: BOOK_TOOLS[name].mcpName, ...BOOK_TOOLS[name] }));
+export const BOOK_TOOLS_LIST = BOOK_TOOL_NAMES.map(name => ({ tool: name, ...BOOK_TOOLS[name] }));
 
 /** The books the caller asked about, and the context the tools read. */
 export function booksToolsContext(context: AgentGrantContext): BooksToolsContext {

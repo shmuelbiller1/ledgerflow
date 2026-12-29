@@ -12,6 +12,7 @@ import type { ChartAccount, Transaction } from '../../../types';
 import { recordHash, type RecordType } from '../../../lib/recordLinks';
 import { getTrustedAppUrl } from '../../../server/utils/urlHelper';
 import { addDaysYMD } from '../../../lib/calendarDate';
+import { booksToolsRows } from '../../../locales/both/books-tools';
 
 /** Everything the six tools need from the workspace the caller asked about. */
 export interface BooksToolsContext {
@@ -21,18 +22,17 @@ export interface BooksToolsContext {
   currency: string;
 }
 
-/** Text in a connected-app answer: what an app shows the person, in each of the languages the app supports. */
-export interface LocalizedText {
-  en: string;
-  he: string;
-  es: string;
-}
-
 export type ToolLocale = 'en' | 'he' | 'es';
 
-/** The text in the language asked for, or English. */
-export function textFor(text: LocalizedText, locale: ToolLocale = 'en'): string {
-  return text[locale] ?? text.en;
+/**
+ * A row of the books-tools table, in the language the caller asked for: the note of an answer, or
+ * the wording of one of the bank-line reasons. An ask for an unknown row falls back to the row's
+ * own text, so a typo shows rather than an assertion failure.
+ */
+export function toolText(row: string, locale: ToolLocale = 'en'): string {
+  const pair = (booksToolsRows as Record<string, { en: string; he: string; es: string }>)[row];
+  if (!pair) return row;
+  return pair[locale] ?? pair.en;
 }
 
 /** The address an answer hands back: a person must be able to open the record from the link alone. */

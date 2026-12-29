@@ -11,7 +11,8 @@ import { holdsMoney, openingDebitCents } from '../../../lib/accountUtils';
 import { isPostable, lineAmount, transactionDate } from '../../../lib/txFilters';
 import { LedgerEngine } from '../../../kernel/ledger/LedgerEngine';
 import type { BooksToolsContext } from './booksTools';
-import { textFor } from './booksTools';
+import { toolText } from './booksTools';
+import { getDateInTimezoneISO } from '../../../lib/calendarDate';
 
 export const cashForecastInput = z.object({
   asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
@@ -68,7 +69,8 @@ function booksCashCents(accounts: ChartAccount[], transactions: Transaction[], a
 }
 
 export async function runCashForecast(db: Firestore, ctx: BooksToolsContext, input: CashForecastInput): Promise<CashForecastToolAnswer> {
-  const asOf = input.asOfDate ?? new Date().toISOString().slice(0, 10);
+  const ws = ctx.workspace as Record<string, unknown>;
+  const asOf = input.asOfDate ?? getDateInTimezoneISO(new Date(), typeof ws.timezone === 'string' ? ws.timezone : undefined);
   const home = ctx.currency;
   const accounts = (await db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ id: doc.id, ...doc.data() }) as ChartAccount);
@@ -82,7 +84,7 @@ export async function runCashForecast(db: Firestore, ctx: BooksToolsContext, inp
     .docs.map(doc => ({ id: doc.id, ...doc.data() }) as Record<string, unknown>);
   const bills = (await db.collection('bills').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ id: doc.id, ...doc.data() }) as Record<string, unknown>);
-  const recurring = (await db.collection('recurringTransactions').where('workspaceId', '==', ctx.workspaceId).get())
+  const recurring = (await db.collection('recurring').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ id: doc.id, ...doc.data() }) as RecurringTransaction);
 
   const invoiceDocuments: ForecastDocument[] = invoices.flatMap(row => owedByDay(row as never, String(row.number || row.customerName || 'Invoice')));
@@ -134,10 +136,6 @@ export async function runCashForecast(db: Firestore, ctx: BooksToolsContext, inp
       netCents: week.netCents,
       closingCents: week.closingCents,
     })),
-    note: textFor({
-      en: 'Every open invoice and bill is expected on its own due date, and every recurring rule on its next occurrences; nothing is posted.',
-      he: 'כל חשבונית וחשבון פתוח מתוכנן למועד פירעונו, וכל חוזר מתוכנן להופעתו הבאה; אף דבר לא נרשם.',
-      es: 'Cada factura y cada factura de proveedor abiertas se esperan el día de su vencimiento, y cada regla recurrente en sus próximas ocurrencias; nada se registra.',
-    }, input.locale ?? 'en'),
+    note: toolText('cashForecast.note', input.locale ?? 'en'),
   };
 }

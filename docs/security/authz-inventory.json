@@ -538,6 +538,10 @@
       "path": "/api/v1/agent/v1/books/:read"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/agent/v1/books/tools/:tool"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/agent/v1/capabilities"
     },
@@ -22712,6 +22716,23 @@
       "details": {
         "method": "POST",
         "pathExpression": "'/books/:read'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/books/tools/:tool'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/books/tools/:tool'",
+      "fingerprint": "7670772fbaa0a34e73406b2fdbdbae0e901f24f7fc60bd39f83a56b99b52392f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/books/tools/:tool'",
         "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",

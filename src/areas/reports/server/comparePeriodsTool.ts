@@ -16,7 +16,7 @@ import { loadLabelCatalog } from '../../../server/reports/labelledReports';
 import { partiesOfEntries } from './customersOfEntries';
 import { payeeOfEntries, type Papers } from '../domain/partyOfEntry';
 import type { BooksToolsContext } from './booksTools';
-import { loadAccounts, loadTransactions, textFor } from './booksTools';
+import { loadAccounts, loadTransactions, toolText } from './booksTools';
 
 export const comparePeriodsInput = z.object({
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('First day of the period to compare'),
@@ -182,10 +182,6 @@ export async function runComparePeriods(db: Firestore, ctx: BooksToolsContext, i
     byParty: byPartySorted,
     byLabel,
     ...(labelDimension ? { labelDimension } : {}),
-    note: textFor({
-      en: 'The per-account, per-party and per-label reasons add up to the net income delta. The totals are the same reading as the Profit and Loss report.',
-      he: 'הסיבות לפי חשבון, לפי צד ולפי ערך תווית מצטברות להשינוי ברווח הנקי. הסכומים הם קריאה זהה לדוח רווח והפסד.',
-      es: 'Las razones por cuenta, por parte y por valor de etiqueta suman la diferencia en el beneficio neto. Los totales son la misma lectura que el informe de P&L.',
-    }, input.locale ?? 'en'),
+    note: toolText('comparePeriods.note', input.locale ?? 'en'),
   };
 }

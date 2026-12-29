@@ -3142,5 +3142,11 @@
   "goodsReceived.deliveryGone": "הקבלה הזו אינה בהזמנה, או שכבר בוטלה",
   "goodsReceived.tookBack": "בוטלה הקבלה {receiptNumber}",
   "badDebtService.writeOffEarlierThanInvoice": "תאריך המחיקה ({date}) לא יכול להיות מוקדם מתאריך החשבונית ({invoiceDate})",
-  "documentPostService.datedAfterWriteOff": "החשבונית נמחקה כחוב אבוד ב-{writeOffDate}, ולכן התאריך שלה לא יכול להיות מאוחר יותר. קודם מבטלים את המחיקה ואז משנים את התאריך"
+  "documentPostService.datedAfterWriteOff": "החשבונית נמחקה כחוב אבוד ב-{writeOffDate}, ולכן התאריך שלה לא יכול להיות מאוחר יותר. קודם מבטלים את המחיקה ואז משנים את התאריך",
+  "booksTools.noSuchTool": "כלי לא קיים",
+  "booksTools.invalidInput": "קלט לא תקין לכלי הזה",
+  "booksTools.couldNotReadLabelFilter": "לא ניתן לקרוא את מסננת התוויות",
+  "booksTools.periodsInOrder": "תנו את התקופה ואת התקופה שאותה משווים, עם ההתחלה על או לפני הסיום של כל אחת",
+  "booksTools.noSuchLabel": "אין תווית {labelDimension}. תנו תווית מהספרים האלה",
+  "booksTools.noSuchDocument": "אין מסמך כזה {type}: {id}"
 }

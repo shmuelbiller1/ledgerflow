@@ -11,7 +11,7 @@ import { calculateAmountDue } from '../../../lib/documentMath';
 import { heldBackCents, heldBackDay } from '../../sales/public';
 import { isPostable } from '../../../lib/txFilters';
 import type { BooksToolsContext } from './booksTools';
-import { appUrl, loadRows, recordLink, textFor } from './booksTools';
+import { appUrl, loadRows, recordLink, toolText } from './booksTools';
 
 export const traceDocumentInput = z.object({
   type: z.enum(['invoice', 'bill']).describe('The document to trace: an invoice or a bill'),
@@ -89,7 +89,7 @@ export async function runTraceDocument(db: Firestore, ctx: BooksToolsContext, in
   if (!document || String((document as Record<string, unknown>).workspaceId ?? '') !== ctx.workspaceId) {
     throw notFound(input.type, input.id);
   }
-  const partyId = String(document[side.partyIdKey as 'customerId' | 'vendorId'] ?? '');
+  const partyId = String((document as Record<string, unknown>)[side.partyIdKey] ?? '');
   const partyName = String((document as Record<string, unknown>)[side.partyNameKey] ?? '') || null;
 
   // the entries that posted this document, on the same metadata rule the posting side uses
@@ -104,13 +104,14 @@ export async function runTraceDocument(db: Firestore, ctx: BooksToolsContext, in
 
   // the credits against this document
   const credits = (await loadRows<CreditNote | VendorCredit>(db, ctx.workspaceId, side.credits))
-    .filter(credit => String((credit as Record<string, unknown>)[side.creditKey] ?? '') === input.id)
+    .filter(credit => String(((credit as unknown) as Record<string, unknown>)[side.creditKey] ?? '') === input.id)
     .sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
 
   const held = input.type === 'invoice' ? heldBackCents(document as never) : 0;
   const heldDay = input.type === 'invoice' ? heldBackDay(document as never) : '';
+  const issueDate = (document as Record<string, unknown>).issueDate;
   const date = typeof document.date === 'string' ? document.date.slice(0, 10)
-    : typeof document.issueDate === 'string' ? document.issueDate.slice(0, 10) : null;
+    : typeof issueDate === 'string' ? issueDate.slice(0, 10) : null;
   const app = appUrl();
 
   return {
@@ -168,11 +169,7 @@ export async function runTraceDocument(db: Firestore, ctx: BooksToolsContext, in
       document: recordLink(app, input.type, input.id),
       party: partyId ? recordLink(app, side.partyType, partyId) : null,
     },
-    note: textFor({
-      en: 'The entries, payments and credits of this document, exactly as the document screen shows them; nothing is changed.',
-      he: 'הרישומים, התשלומים והזיכויים של המסמך, בדיוק כמו שמציע מסך המסמך; כלום לא השתנה.',
-      es: 'Los asientos, pagos y créditos del documento, exactamente como lo muestra la pantalla del documento; nada cambia.',
-    }, input.locale ?? 'en'),
+    note: toolText('traceDocument.note', input.locale ?? 'en'),
   };
 }
 

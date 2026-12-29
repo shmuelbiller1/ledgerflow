@@ -3142,5 +3142,11 @@
   "goodsReceived.deliveryGone": "This delivery is not on the order, or was already taken back",
   "goodsReceived.tookBack": "Took back delivery {receiptNumber}",
   "badDebtService.writeOffEarlierThanInvoice": "The write-off date ({date}) cannot be earlier than the invoice date ({invoiceDate})",
-  "documentPostService.datedAfterWriteOff": "This invoice was written off on {writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date"
+  "documentPostService.datedAfterWriteOff": "This invoice was written off on {writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date",
+  "booksTools.noSuchTool": "No such tool",
+  "booksTools.invalidInput": "Invalid input for this tool",
+  "booksTools.couldNotReadLabelFilter": "Could not read the label filter",
+  "booksTools.periodsInOrder": "Give the period and the period it is compared with, with the start on or before the end of each",
+  "booksTools.noSuchLabel": "No such label: {labelDimension}. Give a label of these books",
+  "booksTools.noSuchDocument": "No such {type}: {id}"
 }

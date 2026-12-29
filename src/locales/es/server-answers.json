@@ -3142,5 +3142,11 @@
   "goodsReceived.deliveryGone": "Esta entrega no está en el pedido o ya se anuló",
   "goodsReceived.tookBack": "Entrega {receiptNumber} anulada",
   "badDebtService.writeOffEarlierThanInvoice": "La fecha de cancelación ({date}) no puede ser anterior a la fecha de la factura ({invoiceDate})",
-  "documentPostService.datedAfterWriteOff": "Esta factura se canceló como incobrable el {writeOffDate}, así que su fecha no puede ser posterior. Primero deshaga la cancelación y después cambie la fecha"
+  "documentPostService.datedAfterWriteOff": "Esta factura se canceló como incobrable el {writeOffDate}, así que su fecha no puede ser posterior. Primero deshaga la cancelación y después cambie la fecha",
+  "booksTools.noSuchTool": "No existe esta herramienta",
+  "booksTools.invalidInput": "Entrada no válida para esta herramienta",
+  "booksTools.couldNotReadLabelFilter": "No se pudo leer el filtro de etiquetas",
+  "booksTools.periodsInOrder": "Indique el período y el período con el que se compara, con el inicio en o antes del final de cada uno",
+  "booksTools.noSuchLabel": "No existe la etiqueta {labelDimension}. Indique una etiqueta de estos libros",
+  "booksTools.noSuchDocument": "No existe tal {type}: {id}"
 }

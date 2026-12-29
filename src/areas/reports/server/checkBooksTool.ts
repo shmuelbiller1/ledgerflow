@@ -9,7 +9,8 @@ import type { ChartAccount, Invoice, Bill, RecurringTransaction, Transaction } f
 import type { Firestore } from '../../../server/db/firestore';
 import { runDataChecks, type CheckContext } from '../../../lib/dataChecks';
 import type { BooksToolsContext } from './booksTools';
-import { textFor } from './booksTools';
+import { toolText } from './booksTools';
+import { getDateInTimezoneISO } from '../../../lib/calendarDate';
 
 export const checkBooksInput = z.object({
   asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
@@ -41,8 +42,8 @@ export interface CheckBooksAnswer {
 }
 
 export async function runCheckBooks(db: Firestore, ctx: BooksToolsContext, input: CheckBooksInput): Promise<CheckBooksAnswer> {
-  const asOf = input.asOfDate ?? new Date().toISOString().slice(0, 10);
   const ws = ctx.workspace as Record<string, unknown>;
+  const asOf = input.asOfDate ?? getDateInTimezoneISO(new Date(), typeof ws.timezone === 'string' ? ws.timezone : undefined);
   const transactions = (await db.collection('transactions').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ ...doc.data(), id: doc.id }) as Transaction);
   const accounts = (await db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get())
@@ -51,7 +52,7 @@ export async function runCheckBooks(db: Firestore, ctx: BooksToolsContext, input
     .docs.map(doc => ({ ...doc.data(), id: doc.id }) as Invoice);
   const bills = (await db.collection('bills').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ ...doc.data(), id: doc.id }) as Bill);
-  const recurring = (await db.collection('recurringTransactions').where('workspaceId', '==', ctx.workspaceId).get())
+  const recurring = (await db.collection('recurring').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ ...doc.data(), id: doc.id }) as RecurringTransaction);
 
   const checksCtx: CheckContext = {
@@ -87,10 +88,6 @@ export async function runCheckBooks(db: Firestore, ctx: BooksToolsContext, input
       medium: bySeverity.medium || 0,
       low: bySeverity.low || 0,
     },
-    note: textFor({
-      en: 'The same findings the health report shows, from the same read over the same books.',
-      he: 'מאותם ממצאים שמציע דוח הבריאות, מאותה קריאה על אותם הספרים.',
-      es: 'Los mismos hallazgos que muestra el informe de salud, de la misma lectura sobre los mismos libros.',
-    }, input.locale ?? 'en'),
+    note: toolText('checkBooks.note', input.locale ?? 'en'),
   };
 }
