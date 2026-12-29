@@ -17,6 +17,7 @@ import {
   AGENT_CLIENTS_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentClientIdFor, emptyUsage, grantEffectiveStatus,
   partnerWorkSchema, publicGrantView, refuseWhileStopped, requireWorkspaceOwner, type AgentClientRecord, type AgentGrantRecord,
 } from './agentGrant';
+import { recordConnectAiEvent } from '../../areas/connect-ai/server/funnel';
 import {
   PARTNER_DEFAULT_BUDGET, PARTNER_DEFAULT_FIELDS, PARTNER_DEFAULT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
   PARTNER_OPERATION_NAMES, PARTNER_KEYS_PER_WORKSPACE, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_POLICY_VERSION, PARTNER_SOURCES_DEFAULT, PARTNER_WORK_KINDS,
@@ -79,5 +80,6 @@ export async function createConnectionKey(
   });
   // SEC-12: the owners are told that a key exists, never the key
   await alertConnectionKeyCreated(db, { workspaceId, email: actor.email, keyName: input.name, until: grant.expiresAt.slice(0, 10) });
+  await recordConnectAiEvent(db, workspaceId, actor.uid, 'finished');
   return { key, grant: publicGrantView(grant, now) };
 }

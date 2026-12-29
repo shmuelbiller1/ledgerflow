@@ -9,7 +9,7 @@ import { lineAmount } from '../lib/txFilters';
 import { makeBill, makeChartAccount, makeInvoice, makeTransaction } from './fixtures';
 import { findPostingMismatches } from '../lib/postingCheck';
 import { allocateCents } from '../kernel/templates/TransactionTemplates';
-import { creditTaxFrom } from '../lib/taxCodes';
+import { creditTaxFrom } from '../areas/tax/domain/taxCodes';
 import type { Invoice, Transaction, Workspace } from '../types';
 
 type Posted = Transaction & { metadata?: Record<string, unknown> };

@@ -15,8 +15,8 @@ import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import type { Firestore } from '../server/db/pgFirestore';
-import { ARCHIVE_KIND, exportAccountArchive, importAccountArchive, NOT_IN_ARCHIVE, remapBackupIds } from '../server/services/accountArchiveService';
-import { appendMessages, forgetPerson, forgetWorkspace, readMemorySettings, readMessages, saveMemorySettings } from '../server/services/conversationStore';
+import { ARCHIVE_KIND, exportAccountArchive, importAccountArchive, NOT_IN_ARCHIVE, remapBackupIds, signArchive } from '../server/services/accountArchiveService';
+import { forgetPerson, forgetWorkspace, listChats, readKeepChats, readMemorySettings, readMessages, saveChatTurn, saveKeepChats, saveMemorySettings } from '../server/services/conversationStore';
 import { computeProfitAndLoss, computeTrialBalance } from '../server/reports/computeReports';
 import { WORKSPACE_PURGE_ORDER } from '../constants/collections';
 import type { ChartAccount, Transaction } from '../types';
@@ -79,7 +79,8 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     });
     await db.collection('customTemplates').doc(`tpl_${s}`).set({ uid: OLD, name: 'My blue invoice', layout: 'blue' });
     await saveMemorySettings(db.pool, wsOld, OLD, { enabled: true, compressAfterDays: 7, budgetTokens: 8000 });
-    await appendMessages(db.pool, wsOld, OLD, [{ role: 'user', content: 'INV-1 is $330' }, { role: 'assistant', content: 'Yes, paid in full.' }]);
+    await saveChatTurn(db.pool, wsOld, OLD, { chatId: 'older', createChat: true, title: 'Older chat', messages: [{ role: 'user', content: 'INV-1 is $330' }, { role: 'assistant', content: 'Yes, paid in full.' }] });
+    await saveKeepChats(db.pool, wsOld, OLD, false);
     // the new account's empty workspace, and one it does not own
     // the new workspace already has its books closed through February (an archive must still import: Codex #1072)
     await db.collection('workspaces').doc(wsNew).set({ uid: NEW, name: 'New books', plan: 'starter', currency: 'USD', lockDate: '2026-02-28' });
@@ -147,6 +148,7 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     assert.equal(archive.kind, ARCHIVE_KIND);
     assert.equal(archive.workspaces.length, 1);
     assert.equal(archive.workspaces[0].files[id('att')], FILE_URL, 'the file itself is in the archive');
+    assert.equal(archive.workspaces[0].floMemory.keepChats, false, 'the keeping switch is in the archive');
     assert.ok(archive.notInArchive.banks && archive.notInArchive.members && archive.notInArchive.signIn, 'what is not restored is named');
 
     // the account is deleted: its workspace waits out the 30-day window (old ids stay taken), memory and templates go
@@ -167,6 +169,7 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     assert.equal(result.workspaces[0].files, 1);
     assert.equal(result.workspaces[0].floMessages, 2);
     assert.equal(result.templates, 1);
+    assert.equal(await readKeepChats(db.pool, wsNew, NEW), false, 'keeping off comes back with the archive');
     assert.deepEqual(result.notRestored, NOT_IN_ARCHIVE);
 
     // the same books
@@ -193,6 +196,11 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     assert.deepEqual((await readMessages(db.pool, wsNew, NEW)).map(m => m.content), ['INV-1 is $330', 'Yes, paid in full.']);
     // each message keeps its original date (Codex #1072)
     assert.deepEqual((await readMessages(db.pool, wsNew, NEW)).map(m => m.createdAt), archive.workspaces[0].floMemory.messages.map((m: { createdAt: string }) => m.createdAt));
+    // old chats come back with their metadata, names and dates, and are replaced on a second import
+    const savedChats = await listChats(db.pool, wsNew, NEW);
+    assert.equal(savedChats.length, 1);
+    assert.equal(savedChats[0].id, 'older');
+    assert.equal(savedChats[0].title, 'Older chat');
     const templates = (await db.collection('customTemplates').where('uid', '==', NEW).get()).docs.map(d => d.data().name);
     assert.deepEqual(templates, ['My blue invoice']);
     // public links are not copied, so the old invoice can never answer the new one's link (Codex #1072)
@@ -204,6 +212,7 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     await importAccountArchive(db, db.pool, { uid: NEW }, part, { [wsOld]: wsNew });
     assert.equal((await db.collection('customTemplates').where('uid', '==', NEW).get()).docs.length, 1);
     assert.equal((await readMessages(db.pool, wsNew, NEW)).length, 2, 'Flo memory is replaced, not doubled');
+    assert.equal((await listChats(db.pool, wsNew, NEW)).length, 1, 'Flo chats are replaced, not doubled');
     // a second import replaces the stored files instead of leaving duplicates (Codex #1072)
     assert.equal((await rows(wsNew, 'documents') as Array<Record<string, unknown>>).filter(d => d.fileUrl).length, 1);
     // the old business's Stripe payout account is not carried (Codex #1072)
@@ -222,6 +231,13 @@ describe('FLO-5 account archive: export → delete → new account → import (d
     // a stage record's id is rebuilt from the new invoice id (Codex #1072)
     const [currentInvoice] = await rows(wsNew, 'invoices');
     assert.ok((await db.collection('documents').doc(`${wsNew}_stage_invoice_${currentInvoice.id}`).get()).exists);
+    // an old archive without the keeping switch means keeping is on
+    const oldWs = { ...part.workspaces[0], floMemory: { ...part.workspaces[0].floMemory } };
+    delete (oldWs.floMemory as { keepChats?: boolean }).keepChats;
+    const { signature: _signature, ...oldBody } = oldWs;
+    oldWs.signature = signArchive(oldBody);
+    await importAccountArchive(db, db.pool, { uid: NEW }, { ...part, workspaces: [oldWs] }, { [wsOld]: wsNew });
+    assert.equal(await readKeepChats(db.pool, wsNew, NEW), true, 'an old archive without the switch turns keeping on');
     // a changed template list is refused before anything is written (Codex #1072)
     await assert.rejects(importAccountArchive(db, db.pool, { uid: NEW }, { ...part, templates: [{ id: 'x', name: 'forged' }] }, { [wsOld]: wsNew }), /templates in this archive were changed/);
   });

@@ -546,6 +546,8 @@ select pg_temp.expect_denied('owner reads agentClients', 'u-owner', $$select cou
 select pg_temp.expect_denied('owner writes agentClients', 'u-owner', $$insert into public."agentClients" (id, data) values ('ac-browser', '{"workspaceId":"ws1","clientId":"probe","status":"active"}')$$);
 select pg_temp.expect_denied('owner reads agentGrants', 'u-owner', $$select count(*) from public."agentGrants"$$);
 select pg_temp.expect_denied('owner writes agentGrants', 'u-owner', $$insert into public."agentGrants" (id, data) values ('ag-browser', '{"workspaceId":"ws1","clientId":"probe","status":"active"}')$$);
+select pg_temp.expect_denied('owner reads connectAiEvents', 'u-owner', $$select count(*) from public."connectAiEvents"$$);
+select pg_temp.expect_denied('owner writes connectAiEvents', 'u-owner', $$insert into public."connectAiEvents" (id, data) values ('cae-browser', '{"workspaceId":"ws1","stage":"seen","personKey":"probe"}')$$);
 select pg_temp.expect_denied('owner reads agentEvidence', 'u-owner', $$select count(*) from public."agentEvidence"$$);
 select pg_temp.expect_denied('owner writes agentEvidence', 'u-owner', $$insert into public."agentEvidence" (id, data) values ('ae-browser', '{"workspaceId":"ws1","grantId":"g","status":"submitted"}')$$);
 
@@ -961,6 +963,16 @@ begin
   end if;
 end $$;
 
+-- The CRM pages show a new lead or deal of a colleague, and of yourself, through the same publication.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and (select count(*) from pg_publication_tables
+          where pubname = 'supabase_realtime' and schemaname = 'public' and tablename in ('leads', 'deals')) <> 2 then
+    raise exception 'FAIL CRM: leads and deals are not both in supabase_realtime';
+  end if;
+end $$;
+
 -- Audit C-1 & C-2: core ledger and posted-document tables are server-written and member-readable;
 -- browser writers cannot forge document settlement state; lf_enforce_balanced_ledger refuses
 -- unbalanced posted entries for ALL callers.
@@ -1035,6 +1047,40 @@ begin
   end;
   if not unbalanced_failed then
     raise exception 'FAIL C-2: database accepted an unbalanced posted transaction';
+  end if;
+end $$;
+
+-- AI #3 CRM (2026-12-28): leads and deals are server-written and member-readable, like the core
+-- ledger tables above. A browser member cannot insert, update, set or delete them directly.
+do $$
+declare
+  t text;
+  srv_doc text;
+begin
+  foreach t in array array['leads', 'deals'] loop
+    perform set_config('request.jwt.claims', '', true);
+    srv_doc := case when t = 'leads'
+      then '{"workspaceId":"ws1","name":"Dana Levi","companyName":"Northwind Ltd","createdBy":"u-owner"}'
+      else '{"workspaceId":"ws1","title":"Office refit","expectedAmountCents":250000,"currency":"USD","stage":"new","createdBy":"u-owner"}' end;
+    execute format('insert into public.%I (id, data) values (%L, %L::jsonb)', t, 'crm-srv-' || t, srv_doc);
+    if pg_temp.count_rows('u-view', format('select count(*) from public.%I where id = %L', t, 'crm-srv-' || t)) <> 1 then
+      raise exception 'FAIL CRM %: workspace member cannot read a server-written row', t;
+    end if;
+    if pg_temp.count_rows('u-out', format('select count(*) from public.%I where id = %L', t, 'crm-srv-' || t)) <> 0 then
+      raise exception 'FAIL CRM %: outsider can read a server-written row', t;
+    end if;
+    if pg_temp.try_as('u-owner', format('insert into public.%I (id, data) values (%L, %L::jsonb)', t, 'crm-cli-' || t, srv_doc)) then
+      raise exception 'FAIL CRM %: browser owner inserted directly', t;
+    end if;
+    if pg_temp.try_as('u-owner', format('select lf_update(%L, %L, %L::jsonb)', t, 'crm-srv-' || t, '{"title":"Forged"}')) then
+      raise exception 'FAIL CRM %: browser owner updated a row via lf_update', t;
+    end if;
+    if pg_temp.try_as('u-owner', format('select lf_delete(%L, %L)', t, 'crm-srv-' || t)) then
+      raise exception 'FAIL CRM %: browser owner deleted a row via lf_delete', t;
+    end if;
+  end loop;
+  if pg_temp.try_as('u-owner', $stmt$select lf_set('deals', 'crm-cli-set', '{"workspaceId":"ws1","title":"Forged"}'::jsonb)$stmt$) then
+    raise exception 'FAIL CRM: browser owner wrote a deal via lf_set';
   end if;
 end $$;
 
@@ -1691,6 +1737,56 @@ begin
   select sum(base_amount_cents) into got from public.transaction_lines where workspace_id = 'ws-cur4-jpy' and is_postable;
   if got is distinct from 0 then raise exception 'FAIL CUR-4: posted yen lines must net to 0, got %', got; end if;
 end $cur4$;
+
+-- AI cost rule: members cannot read AI trace cost from public."billingLedgerTraces".
+-- The server writes the trace; platform admins and the server can read it; owners, viewers
+-- and strangers get no row. Browser writes stay refused.
+do $$
+declare n bigint;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into public."billingLedgerTraces"(id, data) values
+    ('ai-cost-1', '{"workspaceId":"ws1","algorithmName":"ASSISTANT_TURN","assistantTurn":{"costCents":12,"providerCostCents":11,"ok":true}}');
+end $$;
+select pg_temp.expect_count('owner reads no AI cost trace from the browser', 'u-owner', $$select count(*) from public."billingLedgerTraces" where id = 'ai-cost-1'$$, 0);
+select pg_temp.expect_count('accountant reads no AI cost trace from the browser', 'u-acct', $$select count(*) from public."billingLedgerTraces" where id = 'ai-cost-1'$$, 0);
+select pg_temp.expect_count('bookkeeper reads no AI cost trace from the browser', 'u-book', $$select count(*) from public."billingLedgerTraces" where id = 'ai-cost-1'$$, 0);
+select pg_temp.expect_count('viewer reads no AI cost trace from the browser', 'u-view', $$select count(*) from public."billingLedgerTraces" where id = 'ai-cost-1'$$, 0);
+select pg_temp.expect_count('stranger reads no AI cost trace from the browser', 'u-out', $$select count(*) from public."billingLedgerTraces" where id = 'ai-cost-1'$$, 0);
+do $$
+declare n bigint;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into admins(id, data) values ('u-admin', '{"isAdmin":true}'::jsonb)
+    on conflict (id) do update set data = excluded.data;
+  perform pg_temp.as_user('u-admin');
+  select count(*) into n from public."billingLedgerTraces" where id = 'ai-cost-1';
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
+  delete from admins where id = 'u-admin';
+  if n <> 1 then raise exception 'FAIL a platform admin cannot read AI cost traces'; end if;
+end $$;
+select pg_temp.expect_denied('owner cannot write an AI cost trace from the browser', 'u-owner',
+  $$insert into public."billingLedgerTraces"(id, data) values ('ai-cost-2', '{"workspaceId":"ws1"}')$$);
+select pg_temp.expect_denied('owner cannot change an AI cost trace from the browser', 'u-owner',
+  $$select lf_update('billingLedgerTraces','ai-cost-1','{"assistantTurn":{"costCents":0,"providerCostCents":0}}'::jsonb)$$);
+select pg_temp.expect_denied('owner cannot delete an AI cost trace from the browser', 'u-owner',
+  $$delete from public."billingLedgerTraces" where id = 'ai-cost-1'$$);
+
+-- Flo quality executions also hold cost and token counts. They are server-written with no
+-- permissive policy, so members and even platform admins read zero rows from the browser.
+do $$
+declare n bigint;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into public."floExecutions"(id, data) values
+    ('flo-cost-1', '{"workspaceId":"ws1","cost":{"cents":9,"providerCents":8},"tokens":{"input":100,"output":20}}');
+end $$;
+select pg_temp.expect_count('owner reads no Flo execution cost from the browser', 'u-owner', $$select count(*) from public."floExecutions" where id = 'flo-cost-1'$$, 0);
+select pg_temp.expect_count('viewer reads no Flo execution cost from the browser', 'u-view', $$select count(*) from public."floExecutions" where id = 'flo-cost-1'$$, 0);
+select pg_temp.expect_count('stranger reads no Flo execution cost from the browser', 'u-out', $$select count(*) from public."floExecutions" where id = 'flo-cost-1'$$, 0);
+select pg_temp.expect_denied('owner cannot write a Flo execution from the browser', 'u-owner',
+  $$insert into public."floExecutions"(id, data) values ('flo-cost-2', '{"workspaceId":"ws1"}')$$);
 
 select 'ALL RLS TESTS PASSED' as result;
 

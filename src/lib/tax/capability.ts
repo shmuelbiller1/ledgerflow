@@ -9,7 +9,7 @@
 import { taxBothRows } from '../../locales/both/tax-both';
 import { isVerified, type Fact, type FactSources } from '../rules/facts';
 import { profileFacts } from '../rules/fromTaxProfiles';
-import type { TaxProfiles } from './profile';
+import type { TaxProfiles } from '../../areas/tax/domain/tax/profile';
 import { localized, type Language } from '../../locales/config';
 
 export type TaxCapabilityLevel = 'calculation' | 'reviewed' | 'filing-ready';

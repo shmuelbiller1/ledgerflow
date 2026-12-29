@@ -15,7 +15,7 @@
  * and the screen's preview.
  */
 import { parseCsvChecked } from './csv';
-import { bankStatementDate } from './bankStatementDate';
+import { bankStatementDate } from '../areas/banking/domain/bankStatementDate';
 import { findColumn } from './xeroDocumentsImport';
 import { currencyDigits } from './currencyMinorUnits';
 import { importShared } from '../locales/areas/import-shared';

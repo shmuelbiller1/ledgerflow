@@ -33,8 +33,8 @@ import assert from 'node:assert/strict';
 import {
   buildEcSalesList, buildIntrastat, ecSalesListCsvRows, intrastatCsvRows, itemTradeFacts,
   type EuPurchaseDocument, type EuReportItem, type EuReportParty, type EuSaleCredit, type EuSaleDocument,
-} from '../lib/tax/euTradeReports';
-import { checkVatNumber, vatFormatWarning } from '../lib/tax/vatNumberFormat';
+} from '../areas/tax/domain/tax/euTradeReports';
+import { checkVatNumber, vatFormatWarning } from '../areas/tax/domain/tax/vatNumberFormat';
 
 const party = (id: string, name: string, country: string, vatNumber?: string): EuReportParty =>
   ({ id, name, metadata: { taxPlace: { country }, ...(vatNumber === undefined ? {} : { vatNumber }) } });

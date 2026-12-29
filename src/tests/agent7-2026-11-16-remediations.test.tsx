@@ -29,7 +29,7 @@ import {
 } from '../lib/freeInvoice';
 import FreeInvoiceMaker from '../components/public/FreeInvoiceMaker';
 import Sales from '../components/sales/Sales';
-import { createReconcileActions } from '../hooks/transactionActions/reconcileActions';
+import { createReconcileActions } from '../areas/banking/ui/reconcileActions';
 import { testEntryActions } from './helpers/entryActions';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { TEST_CURRENCY } from './helpers/testCurrency';

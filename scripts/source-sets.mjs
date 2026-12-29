@@ -12,8 +12,8 @@ import { LEGACY_ROOTS, GENERATED_PREFIXES, isGeneratedFile } from './ci-change-s
 export { LEGACY_ROOTS, isGeneratedFile };
 
 export const AREA_NAMES = [
-  'accounting', 'sales', 'purchases', 'banking', 'stock', 'assets',
-  'payroll', 'work', 'tax', 'reports', 'assistant', 'platform',
+  'accounting', 'sales', 'crm', 'purchases', 'banking', 'stock', 'assets',
+  'payroll', 'work', 'tax', 'reports', 'assistant', 'platform', 'search', 'connect-ai', 'setup',
 ];
 
 const OLD_SERVER_ROOT = 'src/server';

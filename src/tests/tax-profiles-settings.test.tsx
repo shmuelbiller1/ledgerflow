@@ -11,7 +11,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import type { Workspace } from '../types';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const realFetch = globalThis.fetch;
 let workspace: Workspace;

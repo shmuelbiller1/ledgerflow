@@ -34,7 +34,7 @@ export interface CompanySetup {
   extraLabels?: DimensionDefinition[];
 }
 
-const ROWS = ['employees', 'payRuns', 'bankLines', 'reconciliations', 'payments', 'transactions', 'journalEntries', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'estimates', 'purchaseOrders',
+const ROWS = ['employees', 'payRuns', 'bankLines', 'reconciliations', 'payments', 'transactions', 'journalEntries', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'estimates', 'purchaseOrders', 'leads', 'deals',
   'inventory', 'stockMoves', 'customers', 'vendors', 'budgets', 'projects', 'documents', 'dimensionNodes', 'taxRates', 'periods', 'notifications', 'outboxEvents', 'idempotencyKeys', 'auditLogs', 'chartAccounts'];
 
 /** Sign-in tokens, signed as Supabase signs them now (a public key, not the shared secret). */

@@ -6,7 +6,7 @@
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
-import { isWithholdingAccount, withheldCents, withholdingOn } from '../lib/tax/withholding';
+import { isWithholdingAccount, withheldCents, withholdingOn } from '../areas/tax/domain/tax/withholding';
 
 test('the certificate, its expiry, and the amount withheld (before VAT, whole cents)', () => {
   const vendor = { metadata: { withholding: { ratePercent: 5, number: 'W-77', expires: '2026-12-31' } } };

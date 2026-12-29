@@ -18,7 +18,7 @@ import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
 import { JourneyNotices, JourneySteps } from './JourneySteps';
 import { stepStatusLabel } from './journeyStatus';
-import { PCN874_DRAFT_CLOSING_WIDTH, PCN874_DRAFT_HEADER_WIDTH, PCN874_DRAFT_TRANSACTION_WIDTH } from '../../lib/tax/pcn874Draft';
+import { PCN874_DRAFT_CLOSING_WIDTH, PCN874_DRAFT_HEADER_WIDTH, PCN874_DRAFT_TRANSACTION_WIDTH } from '../../areas/tax/domain/tax/pcn874Draft';
 import { useReportText, fill } from './useReportText';
 import { FilledChangesCell } from './filedChangesCell';
 import { reportingWords } from '../../locales/areas/reporting';

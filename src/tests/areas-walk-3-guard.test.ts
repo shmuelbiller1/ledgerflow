@@ -52,10 +52,10 @@ test('Banking/Reports hard-coded 0.00 money placeholders: exact leftovers that c
 });
 
 test('Banking write actions stay behind the shared writer role gate', () => {
-  const reconciliation = read('src/components/ledger/ReconciliationView.tsx');
+  const reconciliation = read('src/areas/banking/ui/ReconciliationView.tsx');
   assert.match(reconciliation, /const canWrite = hasRoleAtLeast\(useCurrentRole\(\), 'bookkeeper'\)/);
   assert.match(reconciliation, /\{canWrite && viewMode === 'pending' && \(/);
-  const dialog = read('src/components/ledger/BankLineActionDialog.tsx');
+  const dialog = read('src/areas/banking/ui/BankLineActionDialog.tsx');
   assert.match(dialog, /const canWrite = hasRoleAtLeast\(useCurrentRole\(\), 'bookkeeper'\)/);
   assert.match(dialog, /if \(!canWrite\) return null/);
 });
@@ -70,6 +70,6 @@ test('Reports keep document amounts in their own currency and trim search text',
   assert.match(amountsView, /formatCurrency\(bill\.amountCents, bill\.currency \|\| currency\)/);
   const partySearch = read('src/components/reporting/partyTransactionsShared.tsx');
   assert.match(partySearch, /const term = searchTerm\.trim\(\)\.toLowerCase\(\)/);
-  const matches = read('src/components/ledger/BankMatchesPanel.tsx');
+  const matches = read('src/areas/banking/ui/BankMatchesPanel.tsx');
   assert.match(matches, /role="status" aria-label=\{t\('title'\)\} aria-busy="true" className="sr-only"/);
 });

@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchBankLines, type MatchInput, type OpenDocument, type WaitingBankLine } from '../lib/bankLineMatches';
+import { matchBankLines, type MatchInput, type OpenDocument, type WaitingBankLine } from '../areas/banking/domain/bankLineMatches';
 
 const line = (over: Partial<WaitingBankLine> = {}): WaitingBankLine => ({ id: 'l1', date: '2026-12-10', description: 'ACH BLUE HERON CATERING', amountCents: 45000, currency: 'USD', accountId: 'bank', ...over });
 const invoice = (over: Partial<OpenDocument> = {}): OpenDocument => ({ id: 'i1', kind: 'invoice', number: 'INV-1042', partyId: 'c1', partyName: 'Blue Heron Catering LLC', currency: 'USD', dueCents: 45000, date: '2026-12-01', ...over });

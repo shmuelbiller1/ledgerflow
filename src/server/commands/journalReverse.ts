@@ -1,4 +1,4 @@
-import { freeBankLinesOf } from '../services/freedBankLines';
+import { freeBankLinesOf } from '../../areas/banking/server/freedBankLines';
 import { WRITERS } from './types';
 import { id200, optionalText, optionalDict, z } from '../../lib/validation';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
@@ -275,7 +275,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
         user: { uid: user.uid, admin: user.admin },
         wsData,
         accountsMap: accMap
-      }, undefined, t);
+      }, undefined, t, { sameCashAs: origData });
       // Z-12: the corrected entry needs the labels a refusing rule asks for (voiding never does)
       const missing = refusedLabels(validatedReplacement, wsData?.dimensions);
       if (missing.length > 0) throw new LedgerPostingError(400, refusedLabelsMessage(missing));

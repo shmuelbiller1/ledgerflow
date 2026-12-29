@@ -36,12 +36,8 @@ export const COMMAND_INPUT_SCHEMA = {
           "const": 32000
         }
       ]
-    }
+    },
+    "keepChats": COMMAND_SCHEMA_PARTS.part30
   },
-  "required": [
-    "enabled",
-    "compressAfterDays",
-    "budgetTokens"
-  ],
   "additionalProperties": false
 } as const;

@@ -8,6 +8,7 @@ import { isLanguage, localized } from '../locales/config';
 /** Words people type when looking for a setting (BB-09 settings search). */
 const SETTINGS_KEYWORDS_HE: Record<string, string> = {
   developer: menuRows['registry.developer.searchWords'].he,
+  'connect-ai': `${menuRows['registry.connect-ai.label'].he} ${menuRows['registry.connect-ai.searchWords'].he}`,
   branding: 'לוגו צבע מסמכים',
   numbering: 'מספר חשבונית רצף חשבוניות',
   modules: 'להפעיל שכר להדליק מודול תכונות',
@@ -23,6 +24,7 @@ const SETTINGS_KEYWORDS: Record<string, string> = {
   security: 'password two-step 2fa mfa login session delete workspace',
   rule: 'ai copilot assistant',
   developer: 'api keys webhooks integration connected apps connect assistant claude chatgpt gemini freebuff mcp connection key bearer token revoke stop access disconnect',
+  'connect-ai': 'connect your ai artificial intelligence assistant robot chatbot claude chatgpt openai gpt connect connection books',
   import: 'csv excel upload customers vendors items accounts spreadsheet',
   emails: 'email reminders templates thank you dunning overdue receipt',
   branding: 'logo color colour footer terms pdf look address',

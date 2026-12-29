@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IL_OSEK_PATUR_CEILINGS, osekPaturCeilingProblems, type IlOsekPaturCeilingRow } from '../lib/tax/ilOsekPaturThresholds';
+import { IL_OSEK_PATUR_CEILINGS, osekPaturCeilingProblems, type IlOsekPaturCeilingRow } from '../areas/tax/domain/tax/ilOsekPaturThresholds';
 
 test('D-36 il-tax: the exempt-dealer ceiling table names each broken promise', () => {
   assert.deepEqual(osekPaturCeilingProblems(), []);

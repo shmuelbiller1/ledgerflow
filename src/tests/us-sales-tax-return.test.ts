@@ -8,11 +8,11 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { usSalesTaxReturn, type UsSalesDocument } from '../lib/tax/usSalesTaxReturn';
-import { computeSalesTaxByPlace } from '../lib/tax/salesTaxByPlace';
-import { documentEntityLabels } from '../lib/tax/ilVatReturn';
+import { usSalesTaxReturn, type UsSalesDocument } from '../areas/tax/domain/tax/usSalesTaxReturn';
+import { computeSalesTaxByPlace } from '../areas/tax/domain/tax/salesTaxByPlace';
+import { documentEntityLabels } from '../areas/tax/domain/tax/ilVatReturn';
 import { usQuarterJourney } from '../lib/usQuarterJourney';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const profiles: TaxProfiles = {
   books: { place: { country: 'IL' }, registrations: [{ kind: 'vat', number: '514000000', place: { country: 'IL' } }] },

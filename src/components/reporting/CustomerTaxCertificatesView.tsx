@@ -7,14 +7,14 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { collection,getDocs,query,where } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import { getLocalDateISO, formatDate } from '../../lib/utils';
-import { customerTaxCertificates } from '../../lib/customerTaxCertificates';
-import { taxExemptionOf } from '../../lib/taxExemption';
+import { customerTaxCertificates } from '../../areas/tax/domain/customerTaxCertificates';
+import { taxExemptionOf } from '../../areas/tax/domain/taxExemption';
 import {
   certificateTypeName,
   SST_ASSOCIATE_STATES,
   SST_MEMBER_STATES,
   US_EXEMPTION_CERTIFICATE_TYPES,
-} from '../../lib/tax/usExemptionCertificates';
+} from '../../areas/tax/domain/tax/usExemptionCertificates';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { RelatedRecordEditButton } from '../common/RelatedRecordEditButton';

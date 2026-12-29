@@ -1,4 +1,4 @@
-import type { TaxTreatment } from '../lib/taxCodes';
+import type { TaxTreatment } from '../areas/tax/domain/taxCodes';
 import type { ContactNote, ContactPerson } from '../lib/contacts';
 import type { DeliveryMethod } from '../lib/delivery';
 import type { InvoiceApprovalRecord } from '../lib/invoiceApproval';
@@ -134,7 +134,7 @@ export interface Bill {
   lockedAt?: string;
   paymentToken?: string;
   taxInclusive?: boolean;
-  /** Tax-code fields (src/lib/taxCodes.ts): see DocumentTaxFields. */
+  /** Tax-code fields (src/areas/tax/domain/taxCodes.ts): see DocumentTaxFields. */
   taxVersion?: number;
   lineSumCents?: number;
   taxCodeId?: string;
@@ -215,7 +215,7 @@ export interface Invoice {
   depositCents?: number;
   taxInclusive?: boolean;
   /**
-   * Tax-code fields, saved by the invoice form (src/lib/taxCodes.ts documentTotals). With
+   * Tax-code fields, saved by the invoice form (src/areas/tax/domain/taxCodes.ts documentTotals). With
    * taxVersion 2, amountCents is the total owed (after discount, tax included) and
    * taxAmountCents the tax; lineSumCents is the lines as entered.
    */
@@ -317,6 +317,8 @@ export interface Estimate {
     quantity: number;
     unitPriceCents: number;
     amountCents: number;
+    /** CRM labels carried from the deal: section and location */
+    dimensions?: Record<string, string>;
   }>;
   /** CC-03: extras the customer may take, outside the total; the ones taken move to `lines` when the quote is accepted */
   optionalLines?: Estimate['lines'];

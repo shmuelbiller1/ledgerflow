@@ -164,5 +164,18 @@
   "labelFilterTexts.remove": "Quitar la etiqueta {n}",
   "recordPage.copy": "Copiar {value}",
   "recordPage.copied": "Copiado",
+  "attachmentsPanel.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió.",
+  "pdfCleaned.warning": "Por su seguridad, quitamos un programa de este PDF. Un programa oculto en un archivo puede dañar su ordenador o robar datos. Las páginas se ven igual.",
+  "pdfCleaned.takenOut": "Quitamos: {items}.",
+  "pdfCleaned.script": "un script",
+  "pdfCleaned.programStart": "un inicio de programa",
+  "pdfCleaned.formSend": "un formulario que envía datos",
+  "pdfCleaned.startAction": "una acción de inicio",
+  "pdfCleaned.hiddenFile": "un archivo oculto",
+  "pdfCleaned.xfaForm": "un formulario hecho de scripts",
+  "pdfCleaned.something": "algo que podía ejecutarse",
+  "pdfCleaned.listSeparator": ", ",
+  "pdfCleaned.signature": "Este PDF estaba firmado antes de la limpieza. La firma ya no cuenta.",
+  "pdfCleaned.beforeSave": "Si un PDF ejecuta un programa, guardamos una copia limpia y no guardamos el original.",
   "loading": "Cargando…"
 }

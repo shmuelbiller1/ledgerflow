@@ -8,9 +8,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { billEquipmentKind, withEquipment } from '../lib/tax/ilVatEquipment';
-import { buildIlAllocationReport, type IlAllocationInvoiceDoc } from '../lib/tax/ilAllocationReport';
-import type { TaxProfiles } from '../lib/tax/profile';
+import { billEquipmentKind, withEquipment } from '../areas/tax/domain/tax/ilVatEquipment';
+import { buildIlAllocationReport, type IlAllocationInvoiceDoc } from '../areas/tax/domain/tax/ilAllocationReport';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 import type { ChartAccount } from '../types';
 
 const account = (id: string, type: string, name: string, extra: Partial<ChartAccount> = {}) => ({ id, type, name, ...extra }) as ChartAccount;

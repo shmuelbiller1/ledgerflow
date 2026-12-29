@@ -145,6 +145,7 @@
   "attachmentActions.filesAttached": "צורפו {saved} קבצים",
   "attachmentActions.mostFilesOnce": "{maxFilesAtOnce} קבצים לכל היותר בבת אחת",
   "attachmentActions.notAttached": "לא צורפו: {refused}",
+  "attachmentActions.savedNotShown": "הקובץ {name} נשמר, אבל עדיין אי אפשר להציג אותו. טענו מחדש את הדף כדי לפתוח אותו.",
   "attachmentActions.recordWorkspaceChangedBeforeFile": "הרשומה או סביבת העבודה השתנו לפני שהקובץ הזה צורף",
   "commandTransport.commandAvailableOnlyLiveWorkspace": "הפקודה הזו זמינה רק בסביבת עבודה מחוברת.",
   "commandTransportService.contactNotFoundWorkspace": "איש הקשר לא נמצא בסביבת העבודה הזו.",
@@ -566,5 +567,7 @@
   "booksFindings.largePayment": "{payee}: {amount} בתאריך {date}, לעומת {usual} בממוצע לפני כן.",
   "booksFindings.oneAccount": "{percent}% מההוצאות ב-12 החודשים האחרונים הן בחשבון אחד: {name}.",
   "booksFindings.projectNearBudget": "פרויקט {name}: הוצאו {spent} מתוך תקציב של {budget}.",
-  "farFromUsual.reason": "{account}: כאן {amount}, הסכום הרגיל הוא {usual}."
+  "farFromUsual.reason": "{account}: כאן {amount}, הסכום הרגיל הוא {usual}.",
+  "recentRecordLabel.lead": "לידים {id}",
+  "recentRecordLabel.deal": "עסקאות {id}"
 }

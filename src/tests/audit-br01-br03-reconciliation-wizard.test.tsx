@@ -16,7 +16,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import ReconciliationWizard, { type ReconciliationResult } from '../components/ledger/ReconciliationWizard';
+import ReconciliationWizard, { type ReconciliationResult } from '../areas/banking/ui/ReconciliationWizard';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount, makeTransaction } from './fixtures';

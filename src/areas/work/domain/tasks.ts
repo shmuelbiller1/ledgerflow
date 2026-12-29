@@ -40,6 +40,8 @@ export const TASK_RECORD_TYPES: Array<{ value: RecordType; label: string }> = [
   { value: 'transaction', get label() { return recordShared.t('labelRoles.entry'); } },
   { value: 'account', get label() { return recordShared.t('tasks.account'); } },
   { value: 'item', get label() { return recordShared.t('tasks.item'); } },
+  { value: 'lead', get label() { return recordShared.t('tasks.lead'); } },
+  { value: 'deal', get label() { return recordShared.t('tasks.deal'); } },
 ];
 
 export interface TaskInput { title?: unknown; note?: unknown; assignee?: unknown; due?: unknown; record?: unknown }

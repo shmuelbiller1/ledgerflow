@@ -145,5 +145,14 @@
   "openDocuments.invoice": "Factura",
   "openDocuments.bill": "Factura de proveedor",
   "openDocuments.creditNote": "Factura rectificativa",
-  "openDocuments.vendorCredit": "Abono de proveedor"
+  "openDocuments.vendorCredit": "Abono de proveedor",
+  "salesByProduct.title": "Ventas por producto",
+  "salesByProduct.product": "Producto",
+  "salesByProduct.sku": "SKU",
+  "salesByProduct.quantity": "Cantidad",
+  "salesByProduct.invoiceCount": "Facturas",
+  "salesByProduct.grossSalesCents": "Ventas brutas",
+  "salesByProduct.creditNotesCents": "Notas de crédito",
+  "salesByProduct.netSalesCents": "Ventas netas",
+  "salesByProduct.shareBps": "Participación"
 }

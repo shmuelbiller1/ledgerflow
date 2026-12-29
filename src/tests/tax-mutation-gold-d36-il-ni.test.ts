@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {
   IL_SELF_EMPLOYMENT_NI_ROWS, ilSelfEmploymentNiMonthlyAdvanceCents, ilSelfEmploymentNiPeriodSettlementCents, ilSelfEmploymentNiProblems,
   type IlSelfEmploymentNiFigure, type IlSelfEmploymentNiRow,
-} from '../lib/tax/ilSelfEmploymentNationalInsurance';
+} from '../areas/tax/domain/tax/ilSelfEmploymentNationalInsurance';
 
 const figure = (f: IlSelfEmploymentNiFigure | undefined) => f && [f.row.validFrom, f.baseCents, f.reducedBaseCents, f.fullBaseCents, f.niCents, f.healthCents, f.totalCents, f.clampedToMinimum, f.clampedToMaximum];
 

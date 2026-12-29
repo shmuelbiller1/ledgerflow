@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
-import { resolveSellerProfile, type TaxProfiles } from '../lib/tax/profile';
+import { resolveSellerProfile, type TaxProfiles } from '../areas/tax/domain/tax/profile';
 import { exportWorkspaceBackup, restoreWorkspaceBackup } from '../server/services/workspaceRestoreService';
 import { startCompanies, type Companies, type Company } from './helpers/companyJourney';
 

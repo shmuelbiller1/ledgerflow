@@ -29,10 +29,13 @@ for (const width of [1280, 390]) {
     await expect(sections).toBeVisible({ timeout: 30_000 });
     expect(SETTINGS_TABS_REGISTRY.length).toBeGreaterThanOrEqual(25);
 
+    const search = page.getByLabel('Search settings', { exact: true });
     for (const tab of SETTINGS_TABS_REGISTRY) {
+      await search.fill(tab.label.en);
       const button = sections.getByRole('button', { name: tab.label.en, exact: true });
       await button.click();
-      await expect(button).toHaveAttribute('aria-current', 'page');
+      if (width >= 1024) await expect(button).toHaveAttribute('aria-current', 'page');
+      else await expect(page).toHaveURL(new RegExp(`#settings/${tab.id}$`));
       await expect(panel.locator(`[data-settings-section="${tab.id}"]`), `${tab.id}: real section mounted`).toBeVisible();
       await expect(panel.getByText('Loading settings…')).toHaveCount(0);
       await waitForFiniteAnimations(page);

@@ -47,8 +47,10 @@ for (const screen of screens) {
     await page.evaluate(async ({ module, props }) => {
       const { useAuthStore } = await import('/src/stores/useAuthStore.ts');
       const { useDataNeedsStore } = await import('/src/stores/useDataNeedsStore.ts');
+      const { useUIStore } = await import('/src/stores/useUIStore.ts');
       useAuthStore.setState(state => ({ workspaces: state.workspaces.map(w => ({ ...w, setupCompletedAt: '2026-10-01T00:00:00Z' })) }));
       useDataNeedsStore.setState(state => ({ loaded: Object.fromEntries(Object.keys(state.loaded).map(key => [key, false])) }));
+      if (module === '/src/components/platform/Settings.tsx') useUIStore.setState({ activeTab: 'settings', activeSettingsTab: 'appearance' });
       await (window as unknown as { __journeyRender: (mounts: unknown[]) => Promise<void> }).__journeyRender([{ module, props }]);
     }, { module: screen.module, props: screen.props ?? {} });
     await expect(page.locator('#root')).not.toBeEmpty();

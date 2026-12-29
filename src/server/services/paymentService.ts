@@ -5,7 +5,7 @@ import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { createHash } from 'node:crypto';
 import { ledgerWrite } from './ledgerDoor';
 import { deriveScopedOperationKey } from '../utils/idempotency';
-import { isWithholdingAccount } from '../../lib/tax/withholding';
+import { isWithholdingAccount } from '../../areas/tax/domain/tax/withholding';
 import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { writeServerAuditLog } from './auditLogService';
 import { resolveAccountRole, tradeFirst } from '../../lib/accountUtils';

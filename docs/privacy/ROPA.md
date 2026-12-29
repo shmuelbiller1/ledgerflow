@@ -30,6 +30,7 @@ knows the law where you operate. This is a working draft, not legal advice.
 | Error reports | Find and fix bugs | Legitimate interest | Users | Page, browser, error message (no form contents or secrets) | — | US (Supabase) | With the workspace | Secrets stripped before saving |
 | Subscription billing | Charge for LedgerFlow | Contract | Paying users | Email, plan, payment status (card details stay at Stripe) | Stripe | US/EU (Stripe) | As long as tax law requires invoices to be kept | Card data never reaches LedgerFlow |
 | AI features | Read receipts, suggest categories, answer questions | Contract (only when the user uses the feature) | Users, and people named in the sent text or file | Whatever the user sends to the feature | Google (Gemini API) | US (Google) | Not stored by LedgerFlow beyond the answer | Login, workspace check, per-request scope |
+| Flo old chats | Let each person revisit and continue their own questions and answers | Contract | Users | Questions and Flo's answers, secrets removed before saving (names, amounts and dates may appear) | Only the person who wrote them in that workspace; not the books owner or other members | US (Supabase) | 365 days by default; deleted daily and on read; export, account deletion and workspace purge include them | Per-person and per-workspace access checks; person-only server routes and commands; keeping can be turned off |
 
 ## Part 2 — LedgerFlow as processor (for each workspace)
 

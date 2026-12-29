@@ -16,7 +16,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import OrderDeliveryDialog from '../components/sales/OrderDeliveryDialog';
 import LoansView from '../components/finance/LoansView';
-import ReconciliationWizard, { type ReconciliationResult } from '../components/ledger/ReconciliationWizard';
+import ReconciliationWizard, { type ReconciliationResult } from '../areas/banking/ui/ReconciliationWizard';
 import { useOlderEntries } from '../hooks/useOlderEntries';
 import { LOAN_INSTALLMENT_KEY, type Loan } from '../lib/loans';
 import { withOlderEntries } from '../lib/olderEntries';

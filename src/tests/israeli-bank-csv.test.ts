@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isIsraeliSummaryRow, israeliAmountCents, readIsraeliBankCsv } from '../lib/israeliBankCsv';
+import { isIsraeliSummaryRow, israeliAmountCents, readIsraeliBankCsv } from '../areas/banking/domain/israeliBankCsv';
 
 /**
  * E-26 / E-43 worked figures, read off the fixtures by hand:

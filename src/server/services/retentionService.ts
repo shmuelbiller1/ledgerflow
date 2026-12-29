@@ -157,5 +157,12 @@ export async function applyRetention(db: Firestore, now = new Date()): Promise<{
 
 export async function runDailyRetention(): Promise<void> {
   const { getDb } = await import('../db/firestore');
-  await applyRetention(getDb());
+  const db = getDb();
+  await applyRetention(db);
+  // Flo chats are kept 365 days even for someone who never comes back to read them.
+  const pool = (db as { pool?: import('../db/pg/sql').Runner }).pool;
+  if (pool) {
+    const { pruneExpiredConversations } = await import('./conversationStore');
+    await pruneExpiredConversations(pool);
+  }
 }

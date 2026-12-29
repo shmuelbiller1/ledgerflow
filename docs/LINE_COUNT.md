@@ -1,6 +1,9 @@
-# Lines of code, one row per day
+# Lines of code, one row per day (history)
 
-App = src without tests; Tests = unit + browser tests; To-do = items in docs/TRACKER.md (the lead list); AI queues = open numbered tasks in the authoritative per-agent files under docs/coordination/AI-<N>.md. Written by scripts/line-count.sh (daily by GitHub Actions).
+**The live figure is on its own page, renewed after every merge: <https://github.com/shmuelbiller1/ledgerflow/tree/code-count>** (`scripts/code-count.mjs`).
+The rows below are the old count. It also counted comments and empty lines, and ended on 9 December.
+
+App = src without tests; Tests = unit + browser tests; To-do = items in docs/TRACKER.md (the lead list); AI queues = open numbered tasks in the authoritative per-agent files under docs/coordination/AI-<N>.md.
 
 | Date | App | Tests | SQL | Docs | Total | To-do open | To-do done | List 2 open | AI queues (open) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|

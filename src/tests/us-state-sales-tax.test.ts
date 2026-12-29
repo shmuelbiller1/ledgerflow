@@ -16,7 +16,7 @@ import {
   shippingTreatment,
   usShippingIsTaxable,
   usStateSalesTaxRateTable,
-} from '../lib/tax/usStateSalesTax';
+} from '../areas/tax/domain/tax/usStateSalesTax';
 
 const DATE = '2026-10-11';
 
@@ -101,7 +101,7 @@ test('the table plugs into resolveLineTax as RateTable US-<state>', () => {
 });
 
 test('the whole table resolves through resolveLineTax for a Texas permit', async () => {
-  const { resolveLineTax } = await import('../lib/tax/resolveLineTax');
+  const { resolveLineTax } = await import('../areas/tax/domain/tax/resolveLineTax');
   const seller = {
     from: ['books'],
     place: { country: 'US', state: 'TX' },

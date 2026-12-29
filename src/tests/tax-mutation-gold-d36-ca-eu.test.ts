@@ -1,6 +1,6 @@
 /**
- * D-36 step 3: Canada's GST/HST/PST/RST/QST table (src/lib/tax/caSalesTax.ts) and the EU VAT table
- * (src/lib/tax/euVat.ts), for the mutants Stryker left alive: most were the tables' own words (a province's
+ * D-36 step 3: Canada's GST/HST/PST/RST/QST table (src/areas/tax/domain/tax/caSalesTax.ts) and the EU VAT table
+ * (src/areas/tax/domain/tax/euVat.ts), for the mutants Stryker left alive: most were the tables' own words (a province's
  * or country's name, a row's kind, its note or source), the rest the first and last day of a row and the
  * rate-table path for rows passed in. The expected rows are written out here by hand from the tables as
  * reviewed (each row carries its source and the day it was checked), so any change to a rate, a date or a
@@ -8,8 +8,8 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { CA_SALES_TAX, CA_TAX_INDEX, canadaSalesTaxRateTable, canadaVatComponents, type CaSalesTaxRow } from '../lib/tax/caSalesTax';
-import { EU_VAT_INDEX, EU_VAT_RATES, euVatRateTable, euVatReducedFor, euVatReducedRows, euVatStandardRate, euVatStandardRow, type EuVatRow } from '../lib/tax/euVat';
+import { CA_SALES_TAX, CA_TAX_INDEX, canadaSalesTaxRateTable, canadaVatComponents, type CaSalesTaxRow } from '../areas/tax/domain/tax/caSalesTax';
+import { EU_VAT_INDEX, EU_VAT_RATES, euVatRateTable, euVatReducedFor, euVatReducedRows, euVatStandardRate, euVatStandardRow, type EuVatRow } from '../areas/tax/domain/tax/euVat';
 
 const CRA = 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses.html';
 const CRA_RATES = 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate/calculator.html';

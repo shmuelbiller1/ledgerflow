@@ -16,13 +16,13 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filedRegistrationChanges, wholeWorkspaceReturn } from '../lib/tax/filedReturns';
-import { lineFacts, ruleRateTable } from '../lib/tax/ruleRateTable';
-import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../lib/tax/taxSuggestions';
-import { entityFilings, entitySelection, factChangeDates } from '../lib/tax/entityFilings';
-import { CA_FILING_CALENDAR, caFilingCalendarProblems, caFilingRows, type CaFilingBandRow, type CaFilingTax } from '../lib/tax/caFilingCalendar';
-import { UK_FRS_CATEGORIES, UK_VAT_SCHEME_THRESHOLDS, ukFrsCategory, ukSchemeProblems, type UkFrsCategoryRow, type UkSchemeThresholdRow } from '../lib/tax/ukVatSchemes';
-import { euCountry, euReportPeriod, splitMinorUnits } from '../lib/tax/euTradeReports';
+import { filedRegistrationChanges, wholeWorkspaceReturn } from '../areas/tax/domain/tax/filedReturns';
+import { lineFacts, ruleRateTable } from '../areas/tax/domain/tax/ruleRateTable';
+import { suggestTaxCode, unusualTaxCode, type TaxHistoryRow } from '../areas/tax/domain/tax/taxSuggestions';
+import { entityFilings, entitySelection, factChangeDates } from '../areas/tax/domain/tax/entityFilings';
+import { CA_FILING_CALENDAR, caFilingCalendarProblems, caFilingRows, type CaFilingBandRow, type CaFilingTax } from '../areas/tax/domain/tax/caFilingCalendar';
+import { UK_FRS_CATEGORIES, UK_VAT_SCHEME_THRESHOLDS, ukFrsCategory, ukSchemeProblems, type UkFrsCategoryRow, type UkSchemeThresholdRow } from '../areas/tax/domain/tax/ukVatSchemes';
+import { euCountry, euReportPeriod, splitMinorUnits } from '../areas/tax/domain/tax/euTradeReports';
 import type { Fact, FactSources } from '../lib/rules/facts';
 import type { Rule } from '../lib/rules/rules';
 import type { TaxEffect } from '../lib/rules/packs';

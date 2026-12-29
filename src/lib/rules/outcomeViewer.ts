@@ -5,11 +5,11 @@
  * applied, displaced, blocked, and undecided rules alongside official authority sources.
  */
 import { calculateDocumentTax, type DocumentTaxInput } from '../documentMath';
-import { COUNTED_SALES, COUNTED_PURCHASES } from '../taxCodes';
-import { ilVatAreaFacts } from '../tax/ilVat';
-import { documentEntityLabels } from '../tax/ilVatReturn';
-import { placeState, type TaxPlace, type TaxProfiles } from '../tax/profile';
-import { lineTaxCategory } from '../tax/usInvoiceTax';
+import { COUNTED_SALES, COUNTED_PURCHASES } from '../../areas/tax/domain/taxCodes';
+import { ilVatAreaFacts } from '../../areas/tax/domain/tax/ilVat';
+import { documentEntityLabels } from '../../areas/tax/domain/tax/ilVatReturn';
+import { placeState, type TaxPlace, type TaxProfiles } from '../../areas/tax/domain/tax/profile';
+import { lineTaxCategory } from '../../areas/tax/domain/tax/usInvoiceTax';
 import {
   SET_ATTRIBUTES,
   composeFacts,

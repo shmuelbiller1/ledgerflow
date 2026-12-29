@@ -40,14 +40,14 @@ layers, and what depends on what. Build only what these three pull requests need
 Flo answers with our own bricks. The person sees it, can change the settings, and keeps it as a page. It can be opened, changed and removed later, and it
 shows new figures when the books change.
 
-Show it with made-up books of five houses: income, expenses, profit, unpaid contractors, electricity, compared with last year; choose a house and open the
+Show it with made-up books of five shops: income, expenses, profit, unpaid contractors, electricity, compared with last year; choose a shop and open the
 entries behind a figure.
 
-- The houses are values of the label **Property** (the kind of business "Real estate" makes it). Electricity is an account. Not five accounts, not five sets
+- The shops are values of the label **Location**. Electricity is an account. Not five accounts, not five sets
   of books.
 - The books are test data in the repository, made for this. Never put them into anybody's own workspace.
-- Real reports do the arithmetic. Nothing is typed in for the example, and no code is only for houses: show a second business made with the same bricks.
-- Own formulas, trying a higher rent and sheets come in later steps.
+- Real reports do the arithmetic. Nothing is typed in for the example, and no code is only for shops: show a second business made with the same bricks.
+- Own formulas, trying a higher price and sheets come in later steps.
 
 ### 2b. My pages work in guest mode, with made-up books (owner, 28 Dec)
 
@@ -55,9 +55,9 @@ Before the first page, so that the owner and testers can try everything without 
 
 - **Now:** a guest can make and save a page, but every report on it says "This action needs a signed-in workspace" and shows no figures (checked by AI #1 on
   #2009, 1280 and 390 wide).
-- A guest sees real figures from the sample books, can choose a house, compare and open the entries behind a figure. Nothing is sent to a server. Use the report
+- A guest sees real figures from the sample books, can choose a shop, compare and open the entries behind a figure. Nothing is sent to a server. Use the report
   code that exists; the figures equal the normal report. What a guest cannot do says so in plain words. Flo's offer can be tried with a fixed example.
-- **Books to choose from in the sample picker:** *simple* (one small business, few entries), *five houses* (the test data of part 2), and *complex* (several
+- **Books to choose from in the sample picker:** *simple* (one small business, few entries), *five shops* (the test data of part 2), and *complex* (several
   companies or labels, two currencies, split entries, part payments, unpaid bills, two years, at least 5,000 entries). Also *empty*, which exists.
 - They stay in the guest's browser and never go into anybody's own workspace.
 - **Nothing falls apart:** a browser test opens My pages with each of the books on a computer and a phone, in English and Hebrew: no sideways scrolling, nothing
@@ -71,8 +71,29 @@ fair comparison), **What was done** (by whom or which agent, to open and, where 
 - It fills itself from the books: the kind of business, the labels, the parts in use. No invoices means nothing about invoices. Warnings that must be seen
   are never hidden.
 - It works without AI each time it opens.
-- **Before you build it,** put pictures in the pull request: computer, phone and Hebrew; houses, a building company and an accountant; an empty day and a busy
+- **Before you build it,** put pictures in the pull request: computer, phone and Hebrew; shops, a building company and an accountant; an empty day and a busy
   day. Wait for the owner's yes.
+  - **Owner, 28 Dec: yes, make the pictures.** Only pictures for now: a draft pull request that adds them under `docs/verification/images/first-page/` and changes
+    nothing in the app. Use the made-up sample books, show each one at 1280 and 390 wide, English and Hebrew, and say under each what it shows and why. Give two
+    different ideas for the same busy day, so that there is something to choose. The building starts only after a second yes, to the picture.
+  - **What is wrong with the first page today** (owner's comparison, 28 Dec). The pictures must show an answer to each:
+    1. Nothing says what to do next. The first thing on the page is the next step, with its button.
+    2. Four bars stand on top of each other before the page starts, one of them only for Help. Show the page with fewer.
+    3. The same thing stands twice: the name of the books, search, help, the menu, and "New" beside "Add Entry". Once is enough.
+    4. Accountant's words: "Liquid Cash & Bank Funds", "Sparklines", "Double-Entry Balanced", "Past payments are not reconstructed". Say it as a shop owner would.
+    5. "Views" with "Default" badges has the best place. It belongs lower down or in Settings.
+    6. No quick buttons for the things done every day (invoice, bill, money received, receipt). Show a few that fit this business.
+    7. Keep what is good: the four main figures seen at once, and no advertising.
+  - **Which picture (28 Dec):** the owner left the choice to AI #1 and gave the measure: *nothing looks messy, everything is clear, I know what to do and what is
+    going on.* AI #1 chose **idea B with the light top of idea A** (pictures: #2042). Build that:
+    - Order: do this first (one line, one button), needs you, how you stand (four figures in one strip), quick buttons, what was done.
+    - "Needs you" shows at most five, the most urgent first, then "Show all". What stands in "Do this first" is not repeated there. Nothing waiting: one calm line.
+    - One main button on the page; the others are quiet. One accent colour, the colours and parts the app has already, and no new ones. Amber or red only for
+      something late or wrong.
+    - Every line says in plain words what it is, how much, since when, and what the button does. Late means past its due date: count every late bill.
+    - A control that does not exist yet (the question about a split, the check of a rate) is left out until it works. No button that does nothing.
+    - It stands first as **a new page to try**, marked "New: tell us what you think", with one press to go back. Nobody's opening page changes until the
+      owner has tried it and says so.
 - The test: after ten seconds a tester can say how the business stands and what needs them.
 
 **Then stop.** Step 7 starts when the owner says so, with what testers said.

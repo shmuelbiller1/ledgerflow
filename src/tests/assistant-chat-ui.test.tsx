@@ -149,17 +149,22 @@ test('switching workspaces clears messages even if an old turn completes later',
 
 test('a failed sandbox list can be retried and guest sessions cannot make assistant calls', async () => {
   setComponentWorkspace('owner');
-  let calls = 0;
-  globalThis.fetch = (async () => { calls++; return calls === 1
-    ? Response.json({ message: 'Connection refused' }, { status: 503 }) : Response.json({ sandboxes: [] }); }) as typeof fetch;
+  let sandboxCalls = 0;
+  globalThis.fetch = (async (input) => {
+    if (!String(input).endsWith('/sandboxes')) return Response.json({ chats: [], keepChats: true, retentionDays: 365 });
+    sandboxCalls++;
+    return sandboxCalls === 1
+      ? Response.json({ message: 'Connection refused' }, { status: 503 }) : Response.json({ sandboxes: [] });
+  }) as typeof fetch;
   render(<Copilot />);
   assert.match((await screen.findByRole('alert')).textContent || '', /Connection refused/);
   fireEvent.click(screen.getByRole('button', { name: 'Retry loading assistant' }));
   await screen.findByRole('button', { name: 'Start assistant' });
   act(() => useAuthStore.setState({ isGuest: true }));
-  assert.ok(screen.getByText(/Sign in and select a workspace/));
+  assert.ok(screen.getByTestId('flo-guest-example'));
+  assert.ok(screen.getByText('Example with the sample books'));
   assert.equal(screen.queryByRole('button', { name: 'Start assistant' }), null);
-  assert.equal(calls, 2);
+  assert.equal(sandboxCalls, 2);
 });
 
 test('assistant world boundary setting offers world values and saves the selected node', async () => {
@@ -213,9 +218,10 @@ test('a viewer asks read-only questions without opening a sandbox', async () => 
   fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Find customer Acme' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
   await screen.findByText('Live books answer');
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].path, '/api/v1/workspaces/component-workspace/sandboxes/assistant/turn');
-  const { turnId: viewerTurn, ...viewerAsked } = (calls[0].body ?? {}) as { turnId?: string };
+  const turns = calls.filter(call => call.path.endsWith('/assistant/turn'));
+  assert.equal(turns.length, 1);
+  assert.equal(turns[0].path, '/api/v1/workspaces/component-workspace/sandboxes/assistant/turn');
+  const { turnId: viewerTurn, ...viewerAsked } = (turns[0].body ?? {}) as { turnId?: string };
   assert.match(String(viewerTurn), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
   assert.deepEqual(viewerAsked, { question: 'Find customer Acme' });
 });

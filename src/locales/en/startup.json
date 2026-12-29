@@ -57,6 +57,8 @@
   "collections.creditNotes": "credit notes",
   "collections.payments": "payments",
   "collections.estimates": "estimates",
+  "collections.leads": "leads",
+  "collections.deals": "deals",
   "collections.bills": "bills",
   "collections.vendorCredits": "vendor credits",
   "collections.inventory": "items",

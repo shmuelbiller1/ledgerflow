@@ -59,24 +59,60 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {
     await expect(page).toHaveURL(/#tasks$/); await expect(page.getByRole('heading', { name: 'Tasks', exact: true })).toBeVisible();
     await page.goto('/#settings');
     const nav = page.getByRole('navigation', { name: 'Settings sections', exact: true });
-    await expect(nav.getByRole('region')).toHaveCount(5);
-    await expect(nav.getByRole('button')).toHaveCount(35);
-    for (const button of await nav.getByRole('button').all()) expect(Number((await button.boundingBox())!.height.toFixed(3))).toBeGreaterThanOrEqual(44);
-    const appearance = nav.getByRole('button', { name: 'Appearance & Display', exact: true });
+    const groups = nav.locator('details[data-testid^="settings-group-"]');
+    await expect(groups).toHaveCount(5);
+    await expect(nav.locator('[data-setting-id]:visible')).toHaveCount(0);
+    for (const group of await groups.all()) {
+      await expect(group).not.toHaveAttribute('open', '');
+      const summary = group.locator(':scope > summary');
+      await expect(summary.locator('.lucide-chevron-right')).toBeVisible();
+      expect(Number((await summary.boundingBox())!.height.toFixed(3))).toBeGreaterThanOrEqual(44);
+    }
+    const workspace = nav.locator('details[data-testid="settings-group-workspace"]');
+    const workspaceSummary = workspace.locator(':scope > summary');
+    await workspaceSummary.focus(); await workspaceSummary.press('Enter');
+    await expect(workspace).toHaveAttribute('open', '');
+    await expect(workspaceSummary.locator('.lucide-chevron-down')).toBeVisible();
+    const appearance = workspace.locator('[data-setting-id="appearance"]');
+    await expect(appearance).toBeVisible();
     await appearance.focus(); await appearance.press('Enter');
-    await expect(appearance).toHaveAttribute('aria-current', 'page');
+    await expect(page).toHaveURL(/#settings\/appearance$/);
     const heading = page.getByRole('heading', { name: 'Text Sizing & Font Scale', exact: true });
     await expect(heading).toBeVisible();
     await heading.evaluate(element => { element.setAttribute('data-preserved-draft', 'same-mounted-page'); });
+    if (width >= 1024) {
+      for (const group of await groups.all()) {
+        const open = await group.getAttribute('data-testid') === 'settings-group-workspace';
+        if (open) await expect(group).toHaveAttribute('open', '');
+        else await expect(group).not.toHaveAttribute('open', '');
+      }
+      await expect(nav.locator('[data-setting-id]:visible')).toHaveCount(8, 'only the page\'s own group is open');
+    } else {
+      await expect(nav).toHaveCount(0, 'a phone shows the one page, not the group list');
+    }
     const search = page.getByLabel('Search settings', { exact: true });
     await search.fill('tax');
-    await expect(nav.getByRole('button', { name: 'Tax profiles', exact: true })).toBeVisible();
-    await expect(nav.getByRole('button', { name: 'Appearance & Display', exact: true })).toHaveCount(0);
+    const results = page.getByRole('navigation', { name: 'Settings sections', exact: true });
+    await expect(results.locator('[data-setting-id="tax-profiles"]')).toBeVisible();
+    await expect(results.locator('[data-setting-id="appearance"]')).toHaveCount(0);
     await expect(heading).toHaveAttribute('data-preserved-draft', 'same-mounted-page');
-    await search.fill('אין התאמה xyz'); await expect(nav.getByRole('status')).toContainText('No settings match');
+    await search.fill('אין התאמה xyz'); await expect(results.getByRole('status')).toContainText('No settings match');
     await expect(heading).toHaveAttribute('data-preserved-draft', 'same-mounted-page');
-    await nav.getByRole('button', { name: 'Clear search', exact: true }).click();
-    await expect(search).toHaveValue(''); await expect(nav.getByRole('button')).toHaveCount(35);
+    await results.getByRole('button', { name: 'Clear search', exact: true }).click();
+    await expect(search).toHaveValue('');
+    await expect(heading).toHaveAttribute('data-preserved-draft', 'same-mounted-page');
+    if (width >= 1024) await expect(groups).toHaveCount(5);
+    else await expect(page.getByRole('navigation', { name: 'Settings sections', exact: true })).toHaveCount(0);
+    const back = page.getByTestId('settings-back');
+    await back.focus(); await back.press('Enter');
+    await expect(page).toHaveURL(/#settings$/);
+    await expect(page.getByRole('region', { name: /settings$/i })).toHaveCount(0);
+    await expect(groups).toHaveCount(5);
+    for (const group of await groups.all()) await expect(group).not.toHaveAttribute('open', '');
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeFocused();
+    await search.fill('price list import');
+    await expect(nav.locator('[data-setting-id="price-list-import"]')).toBeVisible();
+    await expect(nav.locator('[data-setting-id="appearance"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

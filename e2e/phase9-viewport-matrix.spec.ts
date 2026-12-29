@@ -43,6 +43,7 @@ const SCREENS: Phase9Screen[] = [
     setup: async (_page, main) => { await main.getByRole('button', { name: 'Customers', exact: true }).click(); },
   },
   { id: 'estimates', url: '/#estimates' },
+  { id: 'crm', url: '/#crm' },
   { id: 'purchases-bills', url: '/#purchases' },
   {
     id: 'purchases-vendors', url: '/#purchases',

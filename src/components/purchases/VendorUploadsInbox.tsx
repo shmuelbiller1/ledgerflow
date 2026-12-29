@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { commonWords } from '../../locales/areas/common';
+import PdfCleanedNotice from '../../areas/platform/ui/PdfCleanedNotice';
 
 import { Check, Download, Inbox, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -142,6 +143,8 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                   {row.note && <span><bdi>{row.note}</bdi></span>}
                 </p>
               )}
+              {row.pdfLocked && <p role="status" className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{t('vendorUploads.lockedPdfWarning')}</p>}
+              {row.pdfCleaned && <PdfCleanedNotice mark={row} />}
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={() => void download(row)} className="btn-tonal"
                   aria-label={`${purchasesText('vendorUploads.download', 'Download')} ${row.fileName}`}>

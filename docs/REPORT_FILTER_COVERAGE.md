@@ -20,7 +20,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | `cash-flow-statement` | `startDate`, `endDate`, `labels` | period | cash | activity | n/a | ✅ and, or, not, beneath (*), split lines |
 | `depreciation-ledger` | `startDate`, `endDate` | period | accrual | activity-and-balance | included | ⛔ refused |
 | `expenses-by-vendor` | `startDate`, `endDate`, `labels` | period | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |
-| `general-ledger` | `startDate`, `endDate`, `accountId`, `labels` | period | accrual | activity-and-balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines |
+| `general-ledger` | `startDate`, `endDate`, `accountId`, `basis`, `labels` | period | accrual, cash | activity-and-balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines |
 | `inventory-valuation` | `asOfDate` | as-of | accrual | balance | included | ⛔ refused |
 | `month-end-checklist` | `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |
 | `open-bills` | `asOfDate`, `labels` | as-of | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |

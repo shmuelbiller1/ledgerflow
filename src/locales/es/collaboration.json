@@ -11,6 +11,8 @@
   "recordChoices.entry": "Asiento {date} · {description}",
   "recordChoices.invoice": "Factura {number} · {customerName} · {amount}",
   "recordChoices.item": "Artículo {name}",
+  "recordChoices.lead": "Cliente potencial {name}",
+  "recordChoices.deal": "Oportunidad {title}",
   "stageChip.noStage": "Sin etapa",
   "stageChip.stage": "Etapa de {label}",
   "stageStore.sampleCompanyClosed": "La empresa de ejemplo está cerrada.",

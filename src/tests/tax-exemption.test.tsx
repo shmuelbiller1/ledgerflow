@@ -7,7 +7,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { exemptionOn, taxExemptionOf } from '../lib/taxExemption';
+import { exemptionOn, taxExemptionOf } from '../areas/tax/domain/taxExemption';
 import PartyModal, { type PartyFields } from '../components/common/PartyModal';
 import TaxExemptionNotice from '../components/sales/TaxExemptionNotice';
 import { setComponentWorkspace } from './helpers/componentFixtures';

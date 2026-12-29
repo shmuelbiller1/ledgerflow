@@ -1,8 +1,8 @@
 {
   "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
-  "registryCount": 275,
-  "admittedCount": 155,
-  "deniedCount": 120,
+  "registryCount": 288,
+  "admittedCount": 163,
+  "deniedCount": 125,
   "groups": [
     {
       "classification": "protected-account-security",
@@ -52,9 +52,11 @@
       "classification": "protected-audit-memory",
       "reason": "Do not admit: audit-log integrity, assistant memory, or service/accounting compute metering.",
       "commands": [
+        "assistant.deletechat",
         "assistant.forgetmemory",
         "assistant.forgetremembered",
         "assistant.makerule",
+        "assistant.renamechat",
         "assistant.setmemory",
         "auditlog.append",
         "billing.recordcompute"
@@ -64,6 +66,8 @@
       "classification": "protected-destructive",
       "reason": "Do not admit: destructive deletion, restoration or retention of a whole book, period unlocking/relocking, or outright record/file deletion.",
       "commands": [
+        "crm.dealremove",
+        "crm.leadremove",
         "document.remove",
         "period.relock",
         "period.unlock",
@@ -147,7 +151,8 @@
       "commands": [
         "numbering.update",
         "tax.file",
-        "workspace.nextnumber"
+        "workspace.nextnumber",
+        "workspace.setupplan"
       ]
     },
     {

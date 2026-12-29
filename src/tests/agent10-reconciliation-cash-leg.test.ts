@@ -11,7 +11,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { cashLegForBankLine, cashLegFromLegs, cashLegsOf } from '../lib/reconciliationSuggestions';
+import { cashLegForBankLine, cashLegFromLegs, cashLegsOf } from '../areas/banking/domain/reconciliationSuggestions';
 
 const cash = new Set(['bank1010', 'bank1020']);
 const withdrawal = { accountId: 'bank1010', amountCents: -141600 };
