@@ -3,6 +3,8 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import OwnPagesView from '../components/reporting/OwnPagesView';
+import VendorRecordPage from '../components/purchases/VendorRecordPage';
+import { runGuestReport } from '../areas/reports/ui/guestReport';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -13,7 +15,11 @@ import { firstPagePeriods } from '../areas/reports/domain/personalPages/firstPag
 import { addDaysYMD } from '../lib/calendarDate';
 import { workspaceToday } from '../lib/utils';
 import { endGuestDatabase, initializeGuestDatabase, startGuestDatabase } from '../lib/db/guestDatabase';
-import { loadGuestSampleBook } from '../areas/reports/domain/personalPages/guestSampleBooks';
+import { buildGuestSampleBook, loadGuestSampleBook } from '../areas/reports/domain/personalPages/guestSampleBooks';
+import { loadAreaText } from '../locales/load';
+import { setChosenLanguage } from '../locales/table';
+import heOwnPages from '../locales/he/own-pages.json' with { type: 'json' };
+import esOwnPages from '../locales/es/own-pages.json' with { type: 'json' };
 
 const today = workspaceToday();
 const dates = firstPagePeriods(today, 1);
@@ -314,6 +320,89 @@ test('a guest opens the first page with the made-up sample books; nothing leaves
     assert.ok(screen.getByText(/Not possible here/));
     assert.ok(screen.getByText(/keep no history of who did what/));
     assert.equal(fetched, 0, 'no request leaves the browser');
+  } finally {
+    endGuestDatabase();
+  }
+});
+
+test('the guest sample offer button reads Try a sample offer in Hebrew and Spanish', async () => {
+  for (const [language, expected] of [['he', 'נסו הצעה לדוגמה'], ['es', 'Probar una oferta de ejemplo']] as const) {
+    await loadAreaText(language, 'own-pages');
+    setChosenLanguage(language);
+    useUIStore.setState({ language });
+    startGuestDatabase();
+    try {
+      initializeGuestDatabase({ workspaces: { guest: { id: 'guest', name: 'old', currency: 'USD' } }, chartAccounts: {}, transactions: {}, dimensionNodes: {}, payments: {}, paymentAllocations: {} });
+      useAuthStore.setState({ user: null, isGuest: true, currentWorkspaceId: 'guest', workspaces: [{ id: 'guest', name: 'Simple sample business', currency: 'USD', dimensions: [] }] } as never);
+      loadGuestSampleBook('simple');
+      render(<OwnPagesView />);
+      const offer = screen.getByTestId('guest-sample-offer');
+      await waitFor(() => assert.ok(within(offer).getByRole('button', { name: expected })), { timeout: 10000 });
+    } finally {
+      cleanup();
+      endGuestDatabase();
+      setChosenLanguage('en');
+      useUIStore.setState({ language: 'en' });
+    }
+  }
+});
+
+test('each guest sample offer shows and saves its page title in Hebrew and Spanish', async () => {
+  for (const [language, rows] of [['he', heOwnPages], ['es', esOwnPages]] as const) {
+    try {
+      await loadAreaText(language, 'own-pages');
+      setChosenLanguage(language);
+      useUIStore.setState({ language });
+      for (const kind of ['simple', 'five-shops', 'complex'] as const) {
+        startGuestDatabase();
+        try {
+          initializeGuestDatabase({ workspaces: { guest: { id: 'guest', name: 'old', currency: 'USD' } }, chartAccounts: {}, transactions: {}, dimensionNodes: {}, payments: {}, paymentAllocations: {} });
+          const book = buildGuestSampleBook(kind, today);
+          useAuthStore.setState({ user: null, isGuest: true, currentWorkspaceId: 'guest', workspaces: [{ id: 'guest', name: book.name, currency: 'USD', dimensions: book.dimensions }] } as never);
+          loadGuestSampleBook(kind, today);
+          globalThis.fetch = (async () => { throw new Error('a guest sample offer must not call the server'); }) as typeof fetch;
+          render(<OwnPagesView />);
+          const offer = await screen.findByTestId('guest-sample-offer', {}, { timeout: 15000 });
+          await waitFor(() => assert.ok(within(offer).getByRole('button', { name: rows.guestOfferTry })), { timeout: 15000 });
+          fireEvent.click(within(offer).getByRole('button', { name: rows.guestOfferTry }));
+          const expected = kind === 'five-shops' ? rows.fiveShopsPageName : rows.samplePageName;
+          const title = await screen.findByLabelText(rows.offerName) as HTMLInputElement;
+          assert.equal(title.value, expected, `${language}/${kind}: preview title follows the language`);
+          fireEvent.click(screen.getByRole('button', { name: rows.offerKeep }));
+          await waitFor(() => assert.ok(screen.getByRole('heading', { name: expected })), { timeout: 10000 });
+          const stored = Object.keys(localStorage).filter(key => key.includes('own-pages')).map(key => localStorage.getItem(key) ?? '').join(' ');
+          assert.ok(stored.includes(expected), `${language}/${kind}: saved title follows the language`);
+        } finally {
+          cleanup();
+          localStorage.clear();
+          endGuestDatabase();
+        }
+      }
+    } finally {
+      setChosenLanguage('en');
+      useUIStore.setState({ language: 'en' });
+    }
+  }
+});
+
+test('five-shops guest vendor page shows the $250 part payment and keeps the payable total matching', async () => {
+  startGuestDatabase();
+  try {
+    initializeGuestDatabase({ workspaces: { guest: { id: 'guest', name: 'old', currency: 'USD' } }, chartAccounts: {}, transactions: {}, dimensionNodes: {}, payments: {}, paymentAllocations: {} });
+    useAuthStore.setState({ user: null, isGuest: true, currentWorkspaceId: 'guest', workspaces: [{ id: 'guest', name: 'Five shops', currency: 'USD', dimensions: [{ id: 'location', name: 'Location', role: 'informational' }] }] } as never);
+    loadGuestSampleBook('five-shops', today);
+    globalThis.fetch = (async () => { throw new Error('a guest vendor page must not call the server'); }) as typeof fetch;
+    render(<VendorRecordPage vendorId="vendor-contractor" onBack={() => {}} />);
+    await waitFor(() => assert.ok(screen.getByText('Oakview Contractors')));
+    await waitFor(() => assert.ok(screen.getByText(/Payments Made \(1\)/i)));
+    assert.match(screen.getByText('Total Disbursements').parentElement?.textContent ?? '', /\$250\.00/, 'the paid card shows the $250 part payment');
+    assert.ok(screen.getByText('-$250.00'), 'the payment row shows the $250 part payment');
+    const aging = await runGuestReport(`/api/v1/reports/registry/ap-aging-summary?workspaceId=guest&asOfDate=${today}`);
+    const agingTotal = aging.rows.filter(row => row.id.startsWith('party:')).reduce((sum, row) => sum + Number(row.cells.totalCents ?? 0), 0);
+    const sheet = await runGuestReport(`/api/v1/reports/registry/balance-sheet?workspaceId=guest&endDate=${today}`);
+    const ap = Number(sheet.rows.find(row => row.id === 'acc:shop-ap')?.cells.balanceCents ?? NaN);
+    assert.equal(agingTotal, 218_000, 'the two open contractor bills total $2,180');
+    assert.equal(Math.abs(ap), agingTotal, 'accounts payable on the balance sheet still equals the open bills');
   } finally {
     endGuestDatabase();
   }
