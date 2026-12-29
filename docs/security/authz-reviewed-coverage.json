@@ -24315,7 +24315,7 @@
     },
     {
       "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.get '/:payRunId/payslips/:employeeId'#1",
-      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
+      "fingerprint": "3185391cb6b68d706d10758967251dc1833560799ffc60a54f0be95a90aaeb8d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24328,7 +24328,7 @@
       "tests": [
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
-      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
+      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution. SF-46: when the payslip PDF cannot be made, the server logs the cause and the 500 answer holds only the plain message, no raw error text.",
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
