@@ -1,21 +1,21 @@
 import crypto from 'node:crypto';
 import type { Firestore } from '../../../server/db/firestore';
-import { assertStorableUpload, StoredFileRefused } from '../../../server/services/storedFileCheck';
 import { isMailConfigured, sendMail } from '../../../server/services/mailer';
 import { logEmailEvent } from '../../../server/services/documentEmailService';
 import {
-  EmailInboxError, activeResendInboundClient, isProviderGone, isStorageFull, saveInboundDocument,
+  EmailInboxError, REFUSAL_MESSAGES, activeResendInboundClient, assessAttachmentBytes, isProviderGone, isStorageFull, keepInboundAttachment, saveInboundDocument,
 } from './emailInboxProvider';
 import type {
-  ResendAttachmentRef, ResendInboundClient, ResendReceivedEmail, SaveInboundDocument,
+  EmailAttachmentRecord, ResendInboundClient, ResendReceivedEmail, SaveInboundDocument,
 } from './emailInboxProvider';
+
+export type { EmailAttachmentRecord };
 
 export { EmailInboxError, setResendInboundClientForTests } from './emailInboxProvider';
 export type { ResendAttachmentRef, ResendInboundClient, ResendReceivedEmail, SaveInboundDocument } from './emailInboxProvider';
 import {
-  ancestorIdsOf, authFromResend, authWarningsOf, claimsKnownIdentity, decideAttachment, hasProviderAuth,
+  ancestorIdsOf, authFromResend, authWarningsOf, claimsKnownIdentity, hasProviderAuth,
   mentionsBankDetails, normalizeMessageId, parseAuthResults, parseReferences, replySubjectOf,
-  sniffAttachmentMime, MAX_ATTACHMENT_BYTES,
   type KnownIdentityClaims, type SenderAuthResults,
 } from '../domain/emailThreading';
 import { emailHtmlDocument, extractEmailLinks, sanitizeEmailHtml } from '../domain/emailHtml';
@@ -78,24 +78,6 @@ export interface EmailAddressRecord {
   updatedAt: string;
 }
 
-export interface EmailAttachmentRecord {
-  id: string;
-  filename: string;
-  mimeType: string;
-  sizeBytes: number;
-  /**
-   * `with_message`: a small inline picture (a signature logo) kept on the message itself, never a document.
-   * `not_fetched`: the sender did not pass the identity checks, so the bytes were never downloaded; only a
-   * person pressing Fetch goes and gets them (then the same storage check decides, and a refusal is final).
-   */
-  status: 'saved' | 'refused' | 'with_message' | 'not_fetched';
-  documentId?: string;
-  /** Inline pictures only, bounded by MAX_INLINE_ATTACHMENT_BYTES — stored on the record, never served as a page. */
-  dataUri?: string;
-  refusal?: string;
-  refusalMessage?: string;
-}
-
 export interface EmailMessageRecord {
   id: string;
   workspaceId: string;
@@ -141,26 +123,12 @@ export interface EmailConversationRecord {
   linkedBillId: string | null;
 }
 
-const REFUSAL_MESSAGES: Record<string, string> = {
-  too_many_files: 'Only the first 10 files of one email are kept; this one was not kept.',
-  too_large: 'This file is larger than the 5.9 MB the inbox keeps; it was not kept.',
-  html_or_svg_never_kept: 'HTML and SVG files are never kept or previewed.',
-  type_not_kept: 'Only PDFs and pictures are kept from email.',
-  refused_by_storage_check: 'This file was refused by the document safety check and was not kept.',
-  download_failed: 'This file could not be downloaded from the mail provider and was not kept.',
-  storage_full: 'This file could not be kept because the workspace storage is full. The email itself is saved; free space, then fetch the file again from here.',
-  no_longer_available: 'The mail provider no longer has this file, so it cannot be fetched again.',
-  not_fetched: 'Not kept yet: the sender did not pass the identity checks, so this file was never downloaded. Fetch it only if you expect it.',
-};
-
 /**
  * A safety limit, not a plan feature: one address taking more than this many emails in an hour is
  * recorded (subject-less stub, reason kept) but not read in — so a flood cannot fill the inbox or
  * switch Resend's route off. Counted in the database on every delivery.
  */
 export const MAX_MESSAGES_PER_ADDRESS_PER_HOUR = 60;
-/** Inline signature pictures stay with the message up to this size; bigger inline files follow the normal path. */
-const MAX_INLINE_ATTACHMENT_BYTES = 64_000;
 
 // ------------------------------------------------------------------ the address
 
@@ -316,116 +284,6 @@ async function findConversationForAncestors(db: Firestore, workspaceId: string, 
     if (hit?.conversationId) return hit.conversationId;
   }
   return null;
-}
-
-type AttachmentAssessment =
-  | { keep: true; mimeType: string }
-  | { keep: false; refusal: string; refusalMessage: string; mimeType: string };
-
-/**
- * The bytes decision — the one shared stored-file check (SF-47), never a first-bytes guess of our own:
- * it reads the whole file (the end of a PDF or picture with another file behind it, scripts and hidden
- * files inside a PDF, programs, disk images and archives by their real contents, whatever the name or
- * declared type claims). A PDF the check had to clean — a script, a program start or a hidden file was
- * taken out — is refused here rather than kept cleaned: these bytes came from a stranger's email, not
- * from the person's own hands. The sniffed type only labels a file the check has passed, and the
- * pdf/pictures-only housekeeping rule of the inbox is applied to that label.
- */
-function assessAttachmentBytes(input: { bytes: Buffer; filename: string; declaredMimeType: string }): AttachmentAssessment {
-  const sniffed = sniffAttachmentMime(input.bytes);
-  const mimeType = sniffed || input.declaredMimeType;
-  if (input.bytes.length === 0) {
-    return { keep: false, refusal: 'refused_by_storage_check', refusalMessage: 'This file is empty, so it was not kept.', mimeType };
-  }
-  if (input.bytes.length > MAX_ATTACHMENT_BYTES) {
-    return { keep: false, refusal: 'too_large', refusalMessage: REFUSAL_MESSAGES.too_large, mimeType };
-  }
-  const declared = input.declaredMimeType;
-  const fileUrl = `data:${declared || sniffed || 'application/octet-stream'};base64,${input.bytes.toString('base64')}`;
-  let check;
-  try {
-    check = assertStorableUpload({ name: input.filename, fileUrl, mimeType: declared || null });
-  } catch (err) {
-    if (err instanceof StoredFileRefused) {
-      return { keep: false, refusal: 'refused_by_storage_check', refusalMessage: err.message, mimeType };
-    }
-    throw err;
-  }
-  if (check.pdfCleaned) {
-    return {
-      keep: false, refusal: 'refused_by_storage_check', mimeType: 'application/pdf',
-      refusalMessage: 'This PDF ran a script or carried a hidden file inside it, so no copy was kept. Ask the sender to send a plain PDF instead.',
-    };
-  }
-  if (!sniffed) {
-    return { keep: false, refusal: 'type_not_kept', refusalMessage: REFUSAL_MESSAGES.type_not_kept, mimeType: declared };
-  }
-  return { keep: true, mimeType: sniffed };
-}
-
-/**
- * Keeps one attachment of an incoming mail — or records exactly why it was refused. Bytes come only
- * from the Resend client (never from a URL an email supplied), and the shared stored-file check in
- * `assessAttachmentBytes` decides on the real contents. A kept file goes through `document.save` like
- * a file a person uploads by hand, and then waits in Documents for a person. Small inline pictures
- * (signature logos) stay with the message. Mail whose sender failed the identity checks (or pretends
- * to be known) never downloads a byte on its own: the file is recorded by name as `not_fetched`, and
- * only a person's Fetch runs the same assessment later. A refusal here never fails the message.
- */
-async function keepInboundAttachment(input: {
-  client: ResendInboundClient;
-  saveDocument: SaveInboundDocument;
-  workspaceId: string;
-  ownerUid: string;
-  emailId: string;
-  ref: ResendAttachmentRef;
-  index: number;
-  suspicious: boolean;
-}): Promise<EmailAttachmentRecord> {
-  const { client, saveDocument, workspaceId, ownerUid, emailId, ref, index } = input;
-  const filename = (ref.filename || `attachment-${index + 1}`).slice(0, 200);
-  const declaredSize = typeof ref.size === 'number' && Number.isFinite(ref.size) ? ref.size : undefined;
-  const base: EmailAttachmentRecord = { id: ref.id || newId('ematt'), filename, mimeType: '', sizeBytes: declaredSize ?? 0, status: 'refused' };
-  // Housekeeping on the declared facts alone (how many files, how big, plainly-not-kept types) —
-  // the bytes themselves are decided only by the shared check below.
-  const meta = decideAttachment({ filename, declaredType: ref.contentType, sizeBytes: declaredSize, index });
-  if (!meta.keep) {
-    return { ...base, mimeType: meta.mimeType, refusal: meta.refusal, refusalMessage: REFUSAL_MESSAGES[meta.refusal ?? 'type_not_kept'] };
-  }
-  if (input.suspicious) {
-    return { ...base, mimeType: meta.mimeType, status: 'not_fetched', refusal: 'not_fetched', refusalMessage: REFUSAL_MESSAGES.not_fetched };
-  }
-  let bytes: Buffer;
-  try {
-    bytes = await client.fetchAttachmentBytes(emailId, ref);
-  } catch (err) {
-    if (isProviderGone(err)) {
-      return { ...base, mimeType: meta.mimeType, refusal: 'no_longer_available', refusalMessage: REFUSAL_MESSAGES.no_longer_available };
-    }
-    return { ...base, mimeType: meta.mimeType, refusal: 'download_failed', refusalMessage: REFUSAL_MESSAGES.download_failed };
-  }
-  const assessed = assessAttachmentBytes({ bytes, filename, declaredMimeType: meta.mimeType });
-  if (!assessed.keep) {
-    return { ...base, mimeType: assessed.mimeType, sizeBytes: bytes.length, refusal: assessed.refusal, refusalMessage: assessed.refusalMessage };
-  }
-  const inline = ref.contentDisposition?.trim().toLowerCase() === 'inline' || Boolean(ref.contentId?.trim());
-  if (inline && assessed.mimeType.startsWith('image/') && bytes.length <= MAX_INLINE_ATTACHMENT_BYTES) {
-    return { ...base, mimeType: assessed.mimeType, sizeBytes: bytes.length, status: 'with_message', dataUri: `data:${assessed.mimeType};base64,${bytes.toString('base64')}` };
-  }
-  try {
-    if (!ownerUid) throw new Error('The workspace has no owner to file documents under');
-    const fileUrl = `data:${assessed.mimeType};base64,${bytes.toString('base64')}`;
-    const documentId = await saveDocument({
-      workspaceId, ownerUid, name: filename, fileUrl, mimeType: assessed.mimeType, sizeBytes: bytes.length,
-      operationId: `eml_${sha256(`${workspaceId}\u001f${emailId}\u001f${ref.id}`).slice(0, 40)}`,
-    });
-    return { ...base, mimeType: assessed.mimeType, sizeBytes: bytes.length, status: 'saved', documentId };
-  } catch (err) {
-    if (isStorageFull(err)) {
-      return { ...base, mimeType: assessed.mimeType, sizeBytes: bytes.length, refusal: 'storage_full', refusalMessage: REFUSAL_MESSAGES.storage_full };
-    }
-    return { ...base, mimeType: assessed.mimeType, sizeBytes: bytes.length, refusal: 'download_failed', refusalMessage: REFUSAL_MESSAGES.download_failed };
-  }
 }
 
 /**
@@ -670,6 +528,7 @@ export async function linkConversation(
   for (const [field, collection, label] of LINK_TARGETS) {
     if (!(field in links)) continue;
     const value = links[field];
+    if (value === undefined) continue; // the route sends every field; absent means "not part of this change"
     if (value === null || value === '') {
       next[field] = null;
       continue;

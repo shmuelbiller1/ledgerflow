@@ -85,5 +85,9 @@
   "fetchFile": "Fetch this file",
   "inboxHeading": "Inbox",
   "suspiciousHeading": "Suspicious",
-  "suspiciousNote": "Mail whose sender failed the identity checks, or that claims to be from you, your team or a known supplier without passing. Files are not kept until you fetch them yourself."
+  "suspiciousNote": "Mail whose sender failed the identity checks, or that claims to be from you, your team or a known supplier without passing. Files are not kept until you fetch them yourself.",
+  "saving": "Saving…",
+  "fetchingFile": "Fetching…",
+  "copyLoading": "Copying…",
+  "draftBillCreating": "Making draft bill…"
 }

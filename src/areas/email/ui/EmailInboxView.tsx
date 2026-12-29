@@ -99,7 +99,6 @@ export default function EmailInboxView() {
     setDetail(null);
   }
   const [busy, setBusy] = useState(false);
-  const listRef = useRef<HTMLDivElement>(null);
 
   const base = `/api/v1/workspaces/${enc(workspaceId)}/email-inbox`;
 
@@ -182,16 +181,6 @@ export default function EmailInboxView() {
     catch { toast.error(t('addressFailed')); }
   };
 
-  const onListKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    const items = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('[data-email-conversation]') ?? []);
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    if (index < 0) return;
-    event.preventDefault();
-    const next = event.key === 'ArrowDown' ? Math.min(items.length - 1, index + 1) : Math.max(0, index - 1);
-    items[next]?.focus();
-  };
-
   const configured = address !== 'failed' && address !== null ? address.configuration.domain && address.configuration.webhookSecret : false;
 
   const conversationRows = conversations && conversations !== 'failed' ? conversations : [];
@@ -233,7 +222,7 @@ export default function EmailInboxView() {
               <p className="flex flex-wrap items-center gap-2">
                 <code className="rounded bg-[var(--soft)] px-2 py-1 text-sm text-[var(--text)]" dir="ltr">{address.address}</code>
                 <button type="button" className="btn-quiet" onClick={copyAddress} disabled={busy}>
-                  <Copy className="w-4 h-4" aria-hidden="true" /> {t('copyAddress')}
+                  <Copy className="w-4 h-4" aria-hidden="true" /> {busy ? t('copyLoading') : t('copyAddress')}
                 </button>
               </p>
               {!address.enabled ? <p role="status" className="text-sm text-[var(--neg)]">{t('addressOff')}</p> : null}
@@ -242,11 +231,11 @@ export default function EmailInboxView() {
         {isOwner ? (
           <div className="flex flex-wrap items-end gap-2">
             <button type="button" className="btn-quiet" disabled={busy || !configured} onClick={() => void changeAddress()}>
-              {address !== 'failed' && address?.address ? t('replaceAddress') : t('createAddress')}
+              {busy ? t('saving') : address !== 'failed' && address?.address ? t('replaceAddress') : t('createAddress')}
             </button>
             {address !== 'failed' && address?.address ? (
               <button type="button" className="btn-quiet" disabled={busy} onClick={() => void setEnabled(!address.enabled)}>
-                {address.enabled ? t('turnOff') : t('turnOn')}
+                {busy ? t('saving') : address.enabled ? t('turnOff') : t('turnOn')}
               </button>
             ) : null}
             <label className="text-sm text-[var(--muted)]">
@@ -255,7 +244,7 @@ export default function EmailInboxView() {
                 className="input-field rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-sm text-[var(--text)]" dir="ltr" />
             </label>
             <button type="button" className="btn-quiet" disabled={busy || !configured || !customName.trim()} onClick={() => void changeAddress(customName.trim())}>
-              {t('customAddressApply')}
+              {busy ? t('saving') : t('customAddressApply')}
             </button>
           </div>
         ) : <p className="text-xs text-[var(--muted)]">{t('ownerOnlyAddress')}</p>}
@@ -268,9 +257,7 @@ export default function EmailInboxView() {
             : conversations === 'failed' ? null
             : conversations.length === 0 ? <p className="text-sm text-[var(--muted)]">{t('noConversations')}</p>
             : (
-              <>
-              {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- arrow keys move between the native buttons inside */}
-              <div ref={listRef} onKeyDown={onListKeyDown} className="space-y-3">
+              <div className="space-y-3">
                 {inboxConversations.length || !suspiciousConversations.length ? (
                   <div className="space-y-2">
                     <h3 className="text-sm font-bold text-[var(--text)]">{t('inboxHeading')}</h3>
@@ -287,7 +274,6 @@ export default function EmailInboxView() {
                   </div>
                 ) : null}
               </div>
-              </>
             )}
         </section>
 
@@ -396,7 +382,7 @@ function ConversationDetail({ base, workspaceId, currency, initial, messages, re
           <LinkSelect label={t('linkInvoice')} noneLabel={t('linkNone')} value={links.invoiceId} options={invoiceOptions} onChange={v => setLinks(s => ({ ...s, invoiceId: v }))} />
           <LinkSelect label={t('linkBill')} noneLabel={t('linkNone')} value={links.billId} options={billOptions} onChange={v => setLinks(s => ({ ...s, billId: v }))} />
         </div>
-        <button type="button" className="btn-quiet" disabled={savingLinks} onClick={() => void saveLinks()}>{t('linkSave')}</button>
+        <button type="button" className="btn-quiet" disabled={savingLinks} onClick={() => void saveLinks()}>{savingLinks ? t('saving') : t('linkSave')}</button>
       </section>
 
       {messages.map(message => (
@@ -585,7 +571,7 @@ function MessageCard({ base, workspaceId, currency, message, conversation, onOpe
                   <>
                     <span role="status" className="text-[var(--neg)]"> — {t('fileRefusal.not_fetched')}</span>{' '}
                     <button type="button" className="btn-quiet" disabled={refetchingId === attachment.id} onClick={() => void refetch(attachment)}>
-                      <Download className="w-4 h-4" aria-hidden="true" /> {t('fetchFile')}
+                      <Download className="w-4 h-4" aria-hidden="true" /> {refetchingId === attachment.id ? t('fetchingFile') : t('fetchFile')}
                     </button>
                   </>
                 ) : (
@@ -595,7 +581,7 @@ function MessageCard({ base, workspaceId, currency, message, conversation, onOpe
                       <>
                         {' '}
                         <button type="button" className="btn-quiet" disabled={refetchingId === attachment.id} onClick={() => void refetch(attachment)}>
-                          <Download className="w-4 h-4" aria-hidden="true" /> {t('tryAgainFile')}
+                          <Download className="w-4 h-4" aria-hidden="true" /> {refetchingId === attachment.id ? t('fetchingFile') : t('tryAgainFile')}
                         </button>
                       </>
                     ) : null}
@@ -685,7 +671,7 @@ function DraftBillForm({ workspaceId, currency, attachment, message, conversatio
           className="input-field rounded border border-[var(--line)] bg-[var(--surface)] px-1 py-1 text-sm text-[var(--text)]" />
       </label>
       <button type="button" className="btn-quiet" disabled={busy || !currency} onClick={() => void makeDraft()}>
-        {t('draftBillButton')}
+        {busy ? t('draftBillCreating') : t('draftBillButton')}
       </button>
     </span>
   );

@@ -85,5 +85,9 @@
   "fetchFile": "Traer este archivo",
   "inboxHeading": "Bandeja de entrada",
   "suspiciousHeading": "Sospechosos",
-  "suspiciousNote": "Correo cuyo remitente no superó las comprobaciones de identidad, o que dice venir de ti, de tu equipo o de un proveedor conocido sin superarlas. Los archivos no se guardan hasta que los traes tú."
+  "suspiciousNote": "Correo cuyo remitente no superó las comprobaciones de identidad, o que dice venir de ti, de tu equipo o de un proveedor conocido sin superarlas. Los archivos no se guardan hasta que los traes tú.",
+  "saving": "Guardando…",
+  "fetchingFile": "Trayendo…",
+  "copyLoading": "Copiando…",
+  "draftBillCreating": "Creando borrador de factura de proveedor…"
 }
