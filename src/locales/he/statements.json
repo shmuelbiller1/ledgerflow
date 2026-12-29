@@ -289,5 +289,9 @@
   "profitAndLossView.profitLoss": "רווח והפסד",
   "pivotSheet.setWorkspaceCurrencyFirst": "הגדירו את מטבע סביבת העבודה לפני בניית הדוח או המסמך: הסכומים נשמרים במטבע הזה.",
   "pivotSheetView.eachLineStillCountsOnce": "כל שורה עדיין נספרת פעם אחת בסיכומים.",
-  "pivotSheetView.addLowerLevelsIntoOnes": "הוספת הרמות הנמוכות לרמות שמעליהן"
+  "pivotSheetView.addLowerLevelsIntoOnes": "הוספת הרמות הנמוכות לרמות שמעליהן",
+  "balanceSheetReport.retainedEarningsBeforeThisYear": "עודפים שנצברו (לפני השנה הזו)",
+  "balanceSheetReport.retainedEarningsBeforeThisYearSub": "הרווח של שנים קודמות, שנשאר בהון העצמי",
+  "balanceSheetReport.netIncomeThisYear": "רווח נקי (השנה הזו)",
+  "balanceSheetReport.netIncomeThisYearSub": "רווח והפסד של שנת הכספים הזו"
 }

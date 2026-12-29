@@ -63,3 +63,22 @@ export function labelOpeningOf(opening: BalancesAsOf, dimensionId: string, value
   const mine = values && Object.keys(values).find(same);
   return { value: (mine !== undefined ? values![mine] : {}) as OpeningCents, notLabelled: unlabelled.cents, notLabelledLines: unlabelled.lines };
 }
+
+/**
+ * TB-6 (#2086): the profit made inside the fiscal year that holds `endDate` — the same figure the profit and loss of
+ * that year shows — from the balances the reports read (the newest year-end snapshot and the entries after it).
+ *
+ * `balancesAsOf` carries the cumulative profit through a day, so the year's part is the difference between the two
+ * ends of the year. The snapshot path of the balance sheet needs it this way: there the entries of `endDate` alone
+ * are read, so the year cannot be summed from them. `null` when the two dates do not describe a year.
+ */
+export async function profitThisFiscalYear(
+  db: Firestore, workspaceId: string, endDate: string, fiscalYearStart: string,
+): Promise<number | null> {
+  if (!DATE.test(endDate) || !DATE.test(fiscalYearStart) || fiscalYearStart > endDate) return null;
+  const [before, through] = await Promise.all([
+    balancesAsOf(db, workspaceId, dayBefore(fiscalYearStart)),
+    balancesAsOf(db, workspaceId, endDate),
+  ]);
+  return through.retainedEarnings - before.retainedEarnings;
+}

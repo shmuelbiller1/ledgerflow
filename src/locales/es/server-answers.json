@@ -3382,5 +3382,7 @@
   "partnerFileUpload.placeExpiredOrUsed": "Este lugar de carga ha caducado o ya se usó. Pide uno nuevo",
   "partnerFileUpload.booksUnavailable": "Estos libros no están disponibles",
   "partnerFileUpload.auditHandedIn": "{clientName} entregó un archivo",
-  "agentRoutes.fileTooLargeOrUnreadable": "El archivo es demasiado grande o no se pudo leer. Un archivo puede contener hasta 4.4 MB"
+  "agentRoutes.fileTooLargeOrUnreadable": "El archivo es demasiado grande o no se pudo leer. Un archivo puede contener hasta 4.4 MB",
+  "paymentService.moneySideNeverExpenseAccount": "«{cashAccountId}» es una cuenta de gasto: el lado del dinero de un pago va en una cuenta bancaria, de efectivo, de tarjeta o de préstamo",
+  "paymentService.moneySideNeverIncomeAccount": "«{cashAccountId}» es una cuenta de ingresos: el lado del dinero de un pago va en una cuenta bancaria, de efectivo, de tarjeta o de préstamo"
 }

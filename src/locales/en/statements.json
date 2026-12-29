@@ -289,5 +289,9 @@
   "profitAndLossView.profitLoss": "Profit & Loss",
   "pivotSheet.setWorkspaceCurrencyFirst": "Set the workspace currency before this report or document is built: its amounts are kept in it.",
   "pivotSheetView.eachLineStillCountsOnce": "Each line still counts once in the totals.",
-  "pivotSheetView.addLowerLevelsIntoOnes": "Add lower levels into the ones above"
+  "pivotSheetView.addLowerLevelsIntoOnes": "Add lower levels into the ones above",
+  "balanceSheetReport.retainedEarningsBeforeThisYear": "Retained Earnings (Before This Year)",
+  "balanceSheetReport.retainedEarningsBeforeThisYearSub": "Profit of earlier years, kept in equity",
+  "balanceSheetReport.netIncomeThisYear": "Net Income (This Year)",
+  "balanceSheetReport.netIncomeThisYearSub": "Profit and loss of this fiscal year"
 }

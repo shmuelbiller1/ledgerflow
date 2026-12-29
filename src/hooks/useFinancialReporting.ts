@@ -18,6 +18,15 @@ export interface ServerBalanceSheetData {
   totalLiabilities: number;
   totalEquity: number;
   netIncome: number;
+  /**
+   * TB-6 (#2086): the profit of the years before this one, kept in equity as Retained Earnings, and the profit of
+   * the fiscal year that holds the date — the figure the profit and loss of that year shows. Together they are
+   * `netIncome`. Absent when the answer could not tell the two apart (cash basis, or a one-day read).
+   */
+  retainedEarnings?: number;
+  netIncomeThisYear?: number;
+  /** TB-6: the first day of the fiscal year the line between the two was drawn at */
+  fiscalYearStart?: string;
   totalClaims: number;
   isBalanced: boolean;
   orphanedLines?: Array<{ accountId: string; transactionId?: string; date?: string; amountCents: number }>;

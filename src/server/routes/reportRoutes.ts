@@ -12,6 +12,7 @@ import {
   computeProfitAndLoss,
   profitAndLossPeriodEntries,
   computeBalanceSheet,
+  splitBalanceSheetEarnings,
   computeTrialBalance,
   computeCashFlow,
   computeGeneralLedger,
@@ -35,7 +36,8 @@ import { stockMovesReady } from '../services/stockMoveService';
 import { itemDetailsWithPlaces, stockAging, type StockMove } from '../../lib/stockMoves';
 import { openingDebitCents } from '../../lib/accountUtils';
 export { balanceRouter } from './balanceRoutes';
-import { grossOf, labelOpeningOf, openingBefore, openingKey } from '../reports/reportOpening';
+import { grossOf, labelOpeningOf, openingBefore, openingKey, profitThisFiscalYear } from '../reports/reportOpening';
+import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
 import { logApiError } from '../utils/logSafe';
 import { createOperationalReportRouter } from './operationalReportRoutes';
 import { createRegisteredReportRouter } from './registeredReportRoutes';
@@ -111,6 +113,16 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
 
   async function authorizeWorkspace(req: AuthenticatedRequest, workspaceId: string) {
     return scope.authorize(workspaceId, req.user);
+  }
+
+  /**
+   * TB-6 (#2086): the first day of the fiscal year that holds `day`, from the books' own fiscal-year start month.
+   * The balance sheet draws its line between Retained Earnings (before it) and this year's Net Income at it.
+   */
+  function fiscalYearStartOf(ws: Record<string, unknown> | undefined, day: string | undefined): string | undefined {
+    if (!day) return undefined;
+    const month = Number((ws as { fiscalYearStartMonth?: unknown } | undefined)?.fiscalYearStartMonth);
+    return getFiscalYearBounds(day, Number.isInteger(month) && month >= 1 && month <= 12 ? month : 1).startDate;
   }
 
   function bookCurrency(ws: { currency?: string } | undefined): string {
@@ -233,15 +245,19 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       const cached = cacheKey === null ? undefined : REPORT_CACHE.get(cacheKey);
       if (cached && cached.expiry > Date.now()) return res.json(withProvenance(cached.data, cached.at));
       if (!cash && endDate) {
-        const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, endDate, endDate);
+        const { accounts, transactions, baseCurrency, workspaceData } = await getReportContext(authReq, workspaceId, endDate, endDate);
         const opening = await openingBefore(db, workspaceId, accounts, endDate, { gross: true });
         if (opening) {
           const bs = computeBalanceSheet(accounts, transactions, endDate, opening.accounts, baseCurrency);
-          remember(cacheKey, bs, workspaceId);
-          return res.json(withProvenance(bs));
+          // TB-6: only this day's entries are read here, so the year's own profit comes from the balances
+          const fiscalStart = fiscalYearStartOf(workspaceData, endDate);
+          const yearProfit = fiscalStart ? await profitThisFiscalYear(db, workspaceId, endDate, fiscalStart) : null;
+          const answer = yearProfit === null ? bs : { ...bs, ...splitBalanceSheetEarnings(bs.netIncome, yearProfit, fiscalStart) };
+          remember(cacheKey, answer, workspaceId);
+          return res.json(withProvenance(answer));
         }
       }
-      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, undefined, endDate);
+      const { accounts, transactions, baseCurrency, workspaceData } = await getReportContext(authReq, workspaceId, undefined, endDate);
       // N-08: on cash basis, without trade receivables and payables (cashBasis.ts)
       if (cash) {
         const payments = await loadCashBasisPayments(db, workspaceId);
@@ -249,7 +265,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         remember(cacheKey, cashBs, workspaceId);
         return res.json(withProvenance(cashBs));
       }
-      const bs = computeBalanceSheet(accounts, transactions, endDate, undefined, baseCurrency);
+      const bs = computeBalanceSheet(accounts, transactions, endDate, undefined, baseCurrency, fiscalYearStartOf(workspaceData, endDate));
       remember(cacheKey, bs, workspaceId);
       res.json(withProvenance(bs));
     } catch (error) {
