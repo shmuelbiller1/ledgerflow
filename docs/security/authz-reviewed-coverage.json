@@ -24315,7 +24315,7 @@
     },
     {
       "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.get '/:payRunId/payslips/:employeeId'#1",
-      "fingerprint": "3185391cb6b68d706d10758967251dc1833560799ffc60a54f0be95a90aaeb8d",
+      "fingerprint": "e3b3d10d71b64483c7591f1c452c321adc30c9e5ead13e7221808282bee93f33",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
