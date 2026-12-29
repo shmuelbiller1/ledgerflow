@@ -12,13 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (company setup part 1 questions added).
+Last updated: 2026-12-29 (Search palette test date question added).
 
-## 29 Dec — Company setup by an AI (SETUP-FILES-ROUND part 1): what only you can decide
+## 29 Dec — Search palette test date in time zones east of UTC (#2053)
 
-- [ ] **Invoice prefix and default invoice notes.** The setup plan can carry `invoiceSettings.invoicePrefix` and `defaultNotes`, but there is no server command that keeps those fields on the workspace yet, so the save says they were left out. Should setup save them in a new workspace invoice-settings store, or should they stay with the person on the invoice screen? **Safe default used now:** leave prefix and default notes out of the save and name them in "Still to set up"; the logo always stays with the person.
-- [ ] **Tax rates with a source.** A rate the plan carries with `foundIn` (where the person's file or words showed it) is saved as a tax rate after the person's yes; registrations without a number are kept as a note. Should a rate also require a separate tax-confirmation screen before it can be used on documents? **Safe default used now:** the plan review page shows the rate and its `foundIn`, and the owner's or accountant's yes is the confirmation.
-- [ ] **Connected-AI setup review link.** A connected AI prepares a plan and gets a review link (`/?setupReview=<id>`). The workspace still has to be open for the setup window to show that waiting plan. Should the link also open the right workspace after sign-in, or is a link the person opens inside the workspace enough? **Safe default used now:** the link opens the setup window inside the current workspace; no extra sign-in redirect is built.
+- [ ] **Search palette "profit last month" test date.** `src/tests/search-palette-results.test.tsx` line 119 built a local month start and called `.toISOString()`. In a zone east of UTC (Auckland), that moves the date back one day: it expected `2026-10-31` while the app correctly returned `2026-11-01`. I changed only that expected-date expression to use the local calendar date, which the separate search test already expects. **Safe default used now:** keep the corrected date (`2026-11-01` in this case). Tell me if you want a different rule.
 
 ## 28 Dec — Flo old chats: turning keeping off
 
@@ -33,6 +31,12 @@ Last updated: 2026-12-29 (company setup part 1 questions added).
 ## 28 Dec — Connect your AI page: which app steps may be named
 
 - [ ] **ChatGPT and other assistants.** Claude Code and Claude on the web are the only assistants tested by hand (see E09 above). The new **Settings → Connect your AI** page, setup step and help article name Claude in the per-app steps and give a generic path for another assistant; the question still says Claude, ChatGPT or another assistant. Do you want us to add ChatGPT steps after a live check by hand, and update them whenever the app changes? **Safe default used now:** name only Claude in the written steps, mark Claude as checked by hand, and keep the other assistant generic until someone checks it on the day.
+
+## 29 Dec — Company setup by an AI (SETUP-FILES-ROUND part 1): what only you can decide
+
+- [ ] **Invoice prefix and default invoice notes.** The setup plan can carry `invoiceSettings.invoicePrefix` and `defaultNotes`, but there is no server command that keeps those fields on the workspace yet, so the save says they were left out. Should setup save them in a new workspace invoice-settings store, or should they stay with the person on the invoice screen? **Safe default used now:** leave prefix and default notes out of the save and name them in "Still to set up"; the logo always stays with the person.
+- [ ] **Tax rates with a source.** A rate the plan carries with `foundIn` (where the person's file or words showed it) is saved as a tax rate after the person's yes; registrations without a number are kept as a note. Should a rate also require a separate tax-confirmation screen before it can be used on documents? **Safe default used now:** the plan review page shows the rate and its `foundIn`, and the owner's or accountant's yes is the confirmation.
+- [ ] **Connected-AI setup review link.** A connected AI prepares a plan and gets a review link (`/?setupReview=<id>`). The workspace still has to be open for the setup window to show that waiting plan. Should the link also open the right workspace after sign-in, or is a link the person opens inside the workspace enough? **Safe default used now:** the link opens the setup window inside the current workspace; no extra sign-in redirect is built.
 
 ## 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md)
 
@@ -462,3 +466,8 @@ These are built with the default shown. Say so if you want one changed. The full
 ## 28 Dec — Flo chats on legal hold (#2048)
 
 - [ ] **Chats and legal hold:** May a person delete their chats while the books are on legal hold? **Safe default used now:** automatic chat retention is paused while the books are on legal hold, in the daily job and when a person opens the chat list. A person can still delete their own chats or all their chats; what they delete stays deleted.
+
+## 29 Dec — Menu by topic and CRM in the sample books (#2055, guest example #2052)
+
+- [ ] **Topic names and grouping for "Show all tools".** The menu uses nine topics: Every day, Sales, Purchases, Bank, Bookkeeping, Month end, Payroll and loans, Reports, and Settings and help. The same names and groups are used in the menu, the phone's More panel, the page buttons at the top, breadcrumbs and search. **Safe default used now:** keep these nine topics and this grouping as built in #2055. Tell me if you want different names or a tool moved to another topic.
+- [ ] **Sample CRM rows in the "empty" sample book.** The "empty" sample book has no business records, but the three made-up CRM leads and three deals still appear there because sample CRM rows are kept when the sample books change. **Safe default used now:** keep the sample CRM rows in every sample book, including "empty". Tell me if "empty" should show no leads or deals.
