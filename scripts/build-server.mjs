@@ -133,12 +133,14 @@ export function serverBuild({ serverless = false } = {}) {
     platform: 'node',
     target: 'node24',
     format: 'cjs',
-    external: ['pdfkit', 'pg-native'],
+    external: ['pdfkit', 'pg-native', 'exceljs'],
     // fetch-blob brings 121 KB of web streams for a Node without them; Node 24 has them, so its own are named there
     alias: { 'web-streams-polyfill/dist/ponyfill.es2018.js': 'node:stream/web' },
     charset: 'utf8', // a Hebrew letter travels as itself (2 bytes), not as a \u escape (6)
     minifySyntax: true,
     minifyWhitespace: true,
+    minifyIdentifiers: true,
+    keepNames: true,
     define: { __PRODUCTION_BUNDLE__: 'true', ...(serverless ? { __SERVERLESS_BUILD__: 'true' } : {}) },
     plugins: [importsAtStartPlugin({ serverless }), serverAnswerColumnsPlugin()],
   };

@@ -5,19 +5,25 @@
  */
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
+import express from 'express';
+import JSZip from 'jszip';
+import type { AddressInfo } from 'node:net';
 import { MemoryDb } from './helpers/commandTestUtils';
 import type { Firestore } from '../server/db/firestore';
 import type { AgentGrantContext, AgentGrantRecord } from '../server/auth/agentGrant';
 import { runPartnerOperation } from '../server/services/agentPartner';
 import { requireAgentOperation } from '../server/auth/agentGrant';
-import { requestPartnerFileUpload, uploadPartnerFile, findPartnerFile } from '../areas/connect-ai/server/partnerFileUpload';
-import { parseStatementRows } from '../areas/banking/domain/bankStatementFile';
-import { statementLinesFromFile } from '../areas/banking/server/partnerBankImport';
+import { requestPartnerFileUpload, uploadPartnerFile, findPartnerFile } from '../areas/connect-ai/server';
+import { parseStatementRows, MAX_STATEMENT_ROWS } from '../areas/banking/domain/bankStatementFile';
+import { statementLinesFromFile, MAX_XLSX_UNPACKED_BYTES } from '../areas/banking/server/partnerBankImport';
 import { salesByProductReport } from '../areas/reports/server/salesByProductReport';
+import { computeSalesByItem } from '../server/reports/itemReports';
 import { getRegisteredReport } from '../server/services/registeredReportCore';
 import { mcpToolsFor } from '../server/integrations/mcpAdapter';
+import { applyJsonBodyParser } from '../server/http/securityMiddleware';
+import { agentErrorHandler, registerPartnerFileUploadRoutes } from '../server/routes/agentRoutes';
 import {
-  newOperationsFor, PARTNER_BOOK_REPORTS, PARTNER_FILE_UPLOAD_TTL_SECONDS, PARTNER_OPERATION_NAMES,
+  newOperationsFor, PARTNER_BOOK_REPORTS, PARTNER_FILE_UPLOAD_MAX_BYTES, PARTNER_FILE_UPLOAD_TTL_SECONDS, PARTNER_OPERATION_NAMES,
   type PartnerFileUploadPlace, type PartnerOperation,
 } from '../lib/agentPartnerContract';
 
@@ -68,7 +74,8 @@ describe('connected AI file hand-in', () => {
     const { memory, context } = setup();
     const place = await requestPartnerFileUpload(memory, context, { name: 'invoice.csv' }, now);
     assert.match(place.uploadId, /^upl_/);
-    assert.equal(place.maxBytes, 8_000_000);
+    assert.equal(place.maxBytes, PARTNER_FILE_UPLOAD_MAX_BYTES);
+    assert.equal(PARTNER_FILE_UPLOAD_MAX_BYTES, 4_613_734);
     assert.equal(Date.parse(place.expiresAt), now + PARTNER_FILE_UPLOAD_TTL_SECONDS * 1000);
     // A URL or another address is refused: only bytes are taken.
     await assert.rejects(requestPartnerFileUpload(memory, context, { name: 'invoice.pdf', url: 'https://example.com/a.pdf' }, now), (error: unknown) => {
@@ -141,6 +148,106 @@ describe('connected AI file hand-in', () => {
       return true;
     });
     assert.equal(memory.entries('documents').length, 0);
+  });
+
+  test('real HTTP raw upload skips the JSON parser and accepts bytes up to the 4.4 MB cap', async () => {
+    const { memory, context } = setup();
+    const place = await requestPartnerFileUpload(memory, context, { name: 'receipt.png' }, now);
+    const app = express();
+    applyJsonBodyParser(app);
+    const surface = express.Router();
+    registerPartnerFileUploadRoutes(surface, memory, { contextFor: () => context, originFor: () => 'https://app.test' });
+    app.use('/api/v1/agent/v1', surface);
+    app.use(agentErrorHandler);
+    const server = app.listen(0);
+    try {
+      const port = (server.address() as AddressInfo).port;
+      const response = await fetch(`http://127.0.0.1:${port}/api/v1/agent/v1/files/uploads/${place.uploadId}/content`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-File-Name': 'receipt.png' }, body: png,
+      });
+      const text = await response.text();
+      assert.equal(response.status, 201, text);
+      const body = JSON.parse(text) as { fileNumber: string; mimeType: string; duplicate: boolean };
+      assert.equal(body.mimeType, 'image/png');
+      assert.equal(body.duplicate, false);
+      const doc = await findPartnerFile(memory, context, body.fileNumber);
+      assert.equal(doc.mimeType, 'image/png');
+    } finally {
+      await new Promise<void>(resolve => server.close(() => resolve()));
+    }
+  });
+
+  test('a person-uploaded file matched by bytes is accepted, and a stale hash does not hide replaced bytes', async () => {
+    const { memory, context } = setup();
+    memory.seed('documents/person_doc', {
+      id: 'person_doc', workspaceId: ws, uid: personId, name: 'person.csv',
+      fileUrl: `data:text/csv;base64,${csv.toString('base64')}`, mimeType: 'text/csv', sizeBytes: csv.length,
+      source: 'vault', metadata: {},
+    });
+    const place = await requestPartnerFileUpload(memory, context, { name: 'person-again.csv' }, now);
+    const matched = await uploadPartnerFile(memory, context, place.uploadId, csv, { name: 'person-again.csv', now });
+    assert.equal(matched.duplicate, true);
+    assert.equal(matched.fileNumber, 'person_doc');
+    assert.equal((await findPartnerFile(memory, context, 'person_doc')).metadata.partnerUploadMatched, true);
+
+    const csvA = Buffer.from('date,description,amount\n2026-12-03,Stale old bytes,3.00\n', 'utf8');
+    const csvB = Buffer.from('date,description,amount\n2026-12-04,Other,9.99\n', 'utf8');
+    const { createHash } = await import('node:crypto');
+    const staleHash = createHash('sha256').update(csvA).digest('hex');
+    memory.seed('documents/replaced_doc', {
+      id: 'replaced_doc', workspaceId: ws, uid: personId, name: 'replaced.csv',
+      fileUrl: `data:text/csv;base64,${csvB.toString('base64')}`, mimeType: 'text/csv', sizeBytes: csvB.length,
+      source: 'partner-upload', metadata: { contentHash: staleHash },
+    });
+    const freshPlace = await requestPartnerFileUpload(memory, context, { name: 'returned.csv' }, now);
+    const fresh = await uploadPartnerFile(memory, context, freshPlace.uploadId, csvA, { name: 'returned.csv', now });
+    assert.equal(fresh.created, true);
+    assert.notEqual(fresh.fileNumber, 'replaced_doc');
+  });
+
+  test('bank statements: an Excel file that unpacks too large or has too many rows is refused', async () => {
+    const zip = new JSZip();
+    zip.file('xl/worksheets/sheet1.xml', ' '.repeat(MAX_XLSX_UNPACKED_BYTES + 1));
+    const packed = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+    assert.ok(packed.length < 100_000, 'the test file is small in storage');
+    await assert.rejects(statementLinesFromFile({
+      name: 'packed.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      fileUrl: `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${packed.toString('base64')}`,
+    }, 'USD'), /expands to too much data/);
+    const rows = [['Date', 'Description', 'Amount'], ...Array.from({ length: MAX_STATEMENT_ROWS + 1 }, (_, i) => ['2026-12-01', `Row ${i}`, '1.00'])];
+    await assert.rejects(async () => parseStatementRows(rows, 'USD'), /too many rows/);
+  });
+
+  test('sales by product matches sales by item when a credit note has tax', async () => {
+    const db = new MemoryDb();
+    db.seed('inventory/item_a', { id: 'item_a', workspaceId: ws, name: 'Coffee Beans', sku: 'BEAN-1' });
+    const invoice = {
+      id: 'inv_tax', workspaceId: ws, number: 'INV-TAX', status: 'sent', date: '2026-12-05', currency: 'USD',
+      amountCents: 11800, taxAmountCents: 1800, pricesIncludeTax: true,
+      items: [{ id: 'l1', itemId: 'item_a', description: 'Coffee Beans', quantity: 1, rateCents: 11800, amountCents: 11800 }],
+    };
+    const credit = {
+      id: 'cn_tax', workspaceId: ws, invoiceId: 'inv_tax', status: 'applied', date: '2026-12-06', currency: 'USD',
+      amountCents: 5900, taxAmountCents: 900, taxInclusive: true,
+      returnedGoods: [{ invoiceLineId: 'l1', itemId: 'item_a', quantity: 1 }],
+    };
+    db.seed('invoices/inv_tax', invoice);
+    db.seed('creditNotes/cn_tax', credit);
+    const output = await salesByProductReport.compute({
+      db: db as unknown as Firestore,
+      scope: { workspaceId: ws, baseCurrency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1, basis: 'accrual' } as never,
+      workspaceData: {},
+    } as never, { startDate: '2026-12-01', endDate: '2026-12-31' });
+    const byItem = computeSalesByItem({
+      invoices: [invoice as never], creditNotes: [credit as never], items: [{ id: 'item_a', name: 'Coffee Beans', sku: 'BEAN-1', unitCostCents: 0 }],
+      transactions: [], accounts: [], startDate: '2026-12-01', endDate: '2026-12-31', baseCurrency: 'USD',
+    });
+    assert.equal(byItem.totals.salesCents, 5000);
+    assert.equal(output.totals?.netSalesCents, byItem.totals.salesCents);
+    const row = output.rows.map(item => item.cells).find(cell => cell.product === 'Coffee Beans');
+    assert.equal(row?.grossSalesCents, 10000);
+    assert.equal(row?.creditNotesCents, 5000);
+    assert.equal(row?.netSalesCents, 5000);
   });
 
   test('bank statements: CSV rows are read, PDFs and pictures are refused before the bank import', async () => {
@@ -270,6 +377,28 @@ describe('connected AI file hand-in', () => {
       source: 'partner-upload', fileNumber: 'not_a_real_file', sourceRef: { externalId: 'inv-file-3' },
       vendorName: 'Coffee Supplier', date: '2026-12-01', dueDate: '2026-12-31', amountCents: 12500, currency: 'USD',
     }, 'idem-file-0003', now), (error: unknown) => { assert.equal((error as { status?: number }).status, 422); return true; });
+  });
+
+  test('a second bill using B as its main file sees the digest resolved from fileNumber', async () => {
+    const { memory, context } = setup();
+    const csvB = Buffer.from('date,description,amount\n2026-12-08,Other page,7.00\n', 'utf8');
+    const placeA = await requestPartnerFileUpload(memory, context, { name: 'page-a.csv' }, now);
+    const fileA = await uploadPartnerFile(memory, context, placeA.uploadId, csv, { name: 'page-a.csv', now });
+    const placeB = await requestPartnerFileUpload(memory, context, { name: 'page-b.csv' }, now);
+    const fileB = await uploadPartnerFile(memory, context, placeB.uploadId, csvB, { name: 'page-b.csv', now });
+    const { submitPartnerEvidence } = await import('../server/services/agentPartner');
+    const figures = { vendorName: 'Coffee Supplier', invoiceNumber: 'INV-9', date: '2026-12-01', amountCents: 12500, currency: 'USD' };
+    await submitPartnerEvidence(memory, context, {
+      source: 'partner-upload', fileNumber: fileA.fileNumber, sourceRef: { externalId: 'bill-a-main' },
+      moreFiles: [{ externalId: 'page-b', fileNumber: fileB.fileNumber }], ...figures,
+    }, 'idem-bill-a-0001', now);
+    await assert.rejects(submitPartnerEvidence(memory, context, {
+      source: 'partner-upload', fileNumber: fileB.fileNumber, sourceRef: { externalId: 'bill-b-main' }, ...figures,
+    }, 'idem-bill-b-0002', now), (error: unknown) => {
+      assert.equal((error as { status?: number }).status, 409);
+      assert.match((error as { message?: string }).message ?? '', /same bill/i);
+      return true;
+    });
   });
 
   test('a handed-in bank statement goes through journal.bulk and its duplicate-line check', async () => {

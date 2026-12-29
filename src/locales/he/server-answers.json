@@ -3311,6 +3311,8 @@
   "partnerBankImport.noReadableBytes": "לדף החשבון שהוגש אין תוכן קריא",
   "partnerBankImport.tooLarge": "דף החשבון של הבנק גדול מדי לייבוא",
   "partnerBankImport.excelUnreadable": "לא ניתן היה לקרוא את דף החשבון של הבנק מאקסל",
+  "partnerBankImport.excelTooBig": "דף החשבון של הבנק מאקסל מתרחב לנתונים רבים מדי כדי לפתוח",
+  "partnerBankImport.tooManyRows": "בדף החשבון של הבנק יש יותר מדי שורות לייבוא",
   "partnerBankImport.notUtf8": "דף החשבון של הבנק אינו טקסט UTF-8 קריא. יש לשמור אותו כקובץ CSV או .xlsx בקידוד UTF-8",
   "partnerBankImport.unreadable": "לא ניתן היה לקרוא את דף החשבון של הבנק",
   "partnerBankImport.needFileNumberAndAccount": "יש לתת את ה-fileNumber של דף החשבון שהוגש ואת מזהה חשבון הבנק",
@@ -3324,9 +3326,9 @@
   "partnerFileUpload.tooManyOpenPlaces": "לחיבור הזה כבר יש מספיק מקומות העלאה פתוחים. יש להשתמש באחד או להמתין כמה דקות",
   "partnerFileUpload.askForPlaceFirst": "יש לבקש מקום העלאה קודם באמצעות files.upload",
   "partnerFileUpload.sendBytesBody": "יש לשלוח את תוכן הקובץ כגוף הבקשה",
-  "partnerFileUpload.tooLargeMax": "קובץ יכול להכיל לכל היותר {partnerFileUploadMaxBytes} MB",
+  "partnerFileUpload.tooLargeMax": "קובץ יכול להכיל לכל היותר 4.4 MB",
   "partnerFileUpload.placeExpiredOrUsed": "מקום ההעלאה הזה פג תוקף או שכבר נעשה בו שימוש. יש לבקש מקום חדש",
   "partnerFileUpload.booksUnavailable": "הספרים האלה אינם זמינים",
   "partnerFileUpload.auditHandedIn": "{clientName} הגיש קובץ",
-  "agentRoutes.fileTooLargeOrUnreadable": "הקובץ גדול מדי או שלא ניתן היה לקרות אותו. קובץ אחד יכול להכיל עד 8 MB"
+  "agentRoutes.fileTooLargeOrUnreadable": "הקובץ גדול מדי או שלא ניתן היה לקרות אותו. קובץ אחד יכול להכיל עד 4.4 MB"
 }

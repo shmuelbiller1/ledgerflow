@@ -27,7 +27,7 @@ import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { partnerRunInput, savePartnerRun } from '../services/agentRunsOfApps';
 import { partnerReportToSupport, partnerSupportReportInput } from '../services/agentSupportReports';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
-import { requestPartnerFileUpload } from '../../areas/connect-ai/server/partnerFileUpload';
+import { requestPartnerFileUpload } from '../../areas/connect-ai/server';
 import { importPartnerBankStatement } from '../../areas/banking/server/partnerBankImport';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { PARTNER_API_BASE, PARTNER_CONTRACT_VERSION, PARTNER_MCP_TOOL_NAMES, PARTNER_REPORTS, type PartnerBookRead, type PartnerReportName } from '../../lib/agentPartnerContract';
@@ -181,10 +181,11 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
   });
   if (allowed('files.upload')) tools.push({
     name: 'ledgerflow_file_upload_place',
-    description: 'Ask for a one-time place to hand in a real file: PDF, photo, CSV or Excel. The place works once, for a few minutes, for this connection and these books only. It answers uploadUrl and instructions to send the raw bytes (POST, Authorization: Bearer <your token>, Content-Type and X-File-Name) and then returns a fileNumber. Use the fileNumber with ledgerflow_submit_evidence, drafts (bill, invoice, setup plan) or ledgerflow_import_bank_statement. On the person’s computer, open only a folder the person allowed, hand in only what is new, and remember what was already done so the same file is not sent twice. Never ask for, read or send passwords of other sites (email, bank, supplier portals) to LedgerFlow. The server never fetches an address you name. LedgerFlow’s own AI does not read a handed-in file unless the person asks; no AI credits are used. Same checks as a person’s upload: type from bytes, cleaned PDF copies, plan size and storage limits, and the same file is one document.',
+    description: 'Ask for a one-time place to hand in a real file: PDF, photo, CSV or Excel, up to 4.4 MB. The place works once, for a few minutes, for this connection and these books only. It answers uploadUrl and instructions to send the raw bytes (POST, Authorization: Bearer <your token>, Content-Type and X-File-Name) and then returns a fileNumber. Use the fileNumber with ledgerflow_submit_evidence, drafts (bill, invoice, setup plan) or ledgerflow_import_bank_statement. On the person’s computer, open only a folder the person allowed, hand in only what is new, and remember what was already done so the same file is not sent twice. Never ask for, read or send passwords of other sites (email, bank, supplier portals) to LedgerFlow. The server never fetches an address you name. LedgerFlow’s own AI does not read a handed-in file unless the person asks; no AI credits are used. Same checks as a person’s upload: type from bytes, cleaned PDF copies, plan size and storage limits, and the same file is one document.',
     inputSchema: fileUploadPlaceToolSchema as unknown as Tool['inputSchema'],
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-  }, {
+  });
+  if (allowed('bank.import')) tools.push({
     name: 'ledgerflow_import_bank_statement',
     description: 'Import a bank statement file already handed in (fileNumber from ledgerflow_file_upload_place) into a bank or cash account. It goes through the existing bank import and its check for lines that are already in the books: lines already there are skipped, not doubled. The file must be CSV or Excel (.xlsx); a PDF or picture is refused here. No AI credits are used.',
     inputSchema: bankImportToolSchema as unknown as Tool['inputSchema'],

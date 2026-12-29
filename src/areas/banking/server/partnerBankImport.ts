@@ -8,8 +8,9 @@ import { z } from 'zod';
 import type { Firestore } from '../../../server/db/firestore';
 import { AgentGrantRefused, grantMeetsTwoStep, type AgentGrantContext } from '../../../server/auth/agentGrant';
 import { LEDGER_WRITER_ROLES } from '../../../server/middleware/requireLedgerWriter';
-import { findPartnerFile, decodeStoredBytes } from '../../connect-ai/server/partnerFileUpload';
-import { parseStatementRows } from '../domain/bankStatementFile';
+import { findPartnerFile, decodeStoredBytes } from '../../connect-ai/server';
+import { PARTNER_FILE_UPLOAD_MAX_BYTES } from '../../../lib/agentPartnerContract';
+import { parseStatementRows, MAX_STATEMENT_ROWS } from '../domain/bankStatementFile';
 import { assertReadableText } from '../domain/bankCsvRows';
 import { parseCsvChecked } from '../../../lib/csv';
 import { statementIdentities } from '../../../lib/statementLines';
@@ -56,7 +57,33 @@ function cellText(value: unknown): string {
   return String(value);
 }
 
+export const MAX_XLSX_UNPACKED_BYTES = 30 * 1024 * 1024;
+
+/** Sum of every central-directory entry's unpacked size, before ExcelJS inflates anything. */
+function xlsxUnpackedBytes(bytes: Buffer): number {
+  for (let eocd = bytes.length - 22; eocd >= Math.max(0, bytes.length - 65_557); eocd--) {
+    if (bytes.readUInt32LE(eocd) !== 0x06054b50) continue;
+    const count = bytes.readUInt16LE(eocd + 10);
+    let offset = bytes.readUInt32LE(eocd + 16);
+    let total = 0;
+    for (let i = 0; i < count; i++) {
+      if (offset + 46 > bytes.length || bytes.readUInt32LE(offset) !== 0x02014b50) return Number.POSITIVE_INFINITY;
+      const size = bytes.readUInt32LE(offset + 24);
+      if (size === 0xffffffff) return Number.POSITIVE_INFINITY;
+      total += size;
+      if (total > MAX_XLSX_UNPACKED_BYTES) return total;
+      const nameLength = bytes.readUInt16LE(offset + 28);
+      const extraLength = bytes.readUInt16LE(offset + 30);
+      const commentLength = bytes.readUInt16LE(offset + 32);
+      offset += 46 + nameLength + extraLength + commentLength;
+    }
+    return total;
+  }
+  return 0;
+}
+
 async function excelRows(bytes: Buffer): Promise<string[][]> {
+  if (xlsxUnpackedBytes(bytes) > MAX_XLSX_UNPACKED_BYTES) throw new Error('The Excel bank statement expands to too much data to open.');
   const ExcelJS = await import('exceljs') as unknown as {
     Workbook?: new () => { worksheets: Array<{ eachRow: (cb: (row: { values?: unknown[] }) => void) => void }> };
     default?: { Workbook: new () => { worksheets: Array<{ eachRow: (cb: (row: { values?: unknown[] }) => void) => void }> } };
@@ -70,6 +97,7 @@ async function excelRows(bytes: Buffer): Promise<string[][]> {
   if (!sheet) return [];
   const rows: string[][] = [];
   sheet.eachRow(row => {
+    if (rows.length >= MAX_STATEMENT_ROWS) throw new Error('The bank statement has too many rows to import.');
     const values = Array.isArray(row.values) ? row.values.slice(1) : [];
     rows.push(values.map(cellText));
   });
@@ -92,14 +120,14 @@ export async function statementLinesFromFile(file: { name: string; mimeType?: st
   }
   const bytes = decodeStoredBytes(file.fileUrl);
   if (!bytes.length) throw new AgentGrantRefused('The handed-in statement has no readable bytes.', 422, 'INVALID_INPUT');
-  if (bytes.length > 8_000_000) throw new AgentGrantRefused('The bank statement is too large to import.', 413, 'INVALID_INPUT');
+  if (bytes.length > PARTNER_FILE_UPLOAD_MAX_BYTES) throw new AgentGrantRefused('The bank statement is too large to import.', 413, 'INVALID_INPUT');
   if (isXlsx) {
-    let rows: string[][];
-    try { rows = await excelRows(bytes); }
-    catch (error) {
+    try {
+      return parseStatementRows(await excelRows(bytes), currency);
+    } catch (error) {
+      if (error instanceof AgentGrantRefused) throw error;
       throw new AgentGrantRefused(error instanceof Error ? error.message : 'The Excel bank statement could not be read.', 422, 'INVALID_INPUT');
     }
-    return parseStatementRows(rows, currency);
   }
   let text: string;
   try {

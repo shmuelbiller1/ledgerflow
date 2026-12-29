@@ -35,7 +35,7 @@ import { learnedDifferences } from './rememberedDecisions';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
 import { personOnlyFor } from '../../areas/assistant/domain/personOnly';
-import { findPartnerFile } from '../../areas/connect-ai/server/partnerFileUpload';
+import { findPartnerFile } from '../../areas/connect-ai/server';
 import { fieldsOfKind, kindIn, neededByKind } from '../../areas/assistant/domain/recordKinds';
 import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerTryOutView, PartnerWorkKind } from '../../lib/agentPartnerContract';
 

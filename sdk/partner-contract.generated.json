@@ -127,7 +127,7 @@
       "method": "POST",
       "path": "/files/uploads",
       "write": true,
-      "description": "Ask for a one-time place to send a real file (PDF, photo, CSV or Excel) into the books; the place works once, for a few minutes, for this connection and these books only. The server never fetches a URL."
+      "description": "Ask for a one-time place to send a real file (PDF, photo, CSV or Excel, up to 4.4 MB) into the books; the place works once, for a few minutes, for this connection and these books only. The server never fetches a URL."
     },
     {
       "name": "bank.import",

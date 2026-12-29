@@ -7,11 +7,11 @@ import type { CreditNote, Invoice } from '../../../types';
 import { defineReport, dayParam, inOptionalDateRange, loadWorkspaceCollection, reportCol } from '../../../server/services/registeredReportCore';
 import { registeredReportsRows } from '../../../locales/both/registered-reports';
 import { INVOICE_IS_ISSUED, toBaseCents } from '../../../server/reports/partyReports';
-import { invoiceLineNets } from '../../../server/reports/itemReports';
+import { calculateDocumentNet, CREDIT_NOTE_IS_ISSUED, invoiceLineNets } from '../../../server/reports/itemReports';
 import { effectiveDocDate } from './reportLabels';
 import { isOpeningBalanceDocument } from '../../../lib/partyOpeningBalance';
 import { plainWords } from '../../../lib/setupPlan';
-import { splitMinorUnits } from '../../tax/domain/tax/euTradeReports';
+import { splitMinorUnits } from '../../tax/public';
 
 interface ProductRow {
   key: string;
@@ -107,18 +107,17 @@ export const salesByProductReport = defineReport({
       }
     }
 
-    const allocate = (total: number, weights: number[]): number[] => {
-      if (total === 0) return weights.map(() => 0);
-      const positive = weights.map(weight => (Number.isFinite(weight) && weight > 0 ? weight : 0));
-      if (positive.some(weight => weight > 0)) return splitMinorUnits(total, positive);
-      return splitMinorUnits(total, weights.map(() => 1));
-    };
-
     for (const credit of creditNotes) {
-      if (credit.status === 'void' || credit.status === 'draft') continue;
+      if (!CREDIT_NOTE_IS_ISSUED.has(credit.status)) continue;
       if (!inOptionalDateRange(effectiveDocDate(credit), startDate, endDate)) continue;
       if (isOpeningBalanceDocument(credit)) continue;
-      const netBase = toBaseCents(credit.amountCents || 0, credit.exchangeRate, credit.currency, baseCurrency);
+      const netDoc = calculateDocumentNet({
+        amountCents: credit.amountCents,
+        taxAmountCents: credit.taxAmountCents,
+        taxInclusive: credit.taxInclusive,
+        taxVersion: credit.taxVersion,
+      });
+      const netBase = toBaseCents(netDoc, credit.exchangeRate, credit.currency, baseCurrency);
       const invoice = credit.invoiceId ? invoiceById.get(credit.invoiceId) : undefined;
       const invoiceLines = invoice?.items || [];
       const lineById = new Map(invoiceLines.map(line => [line.id, line]));
@@ -128,26 +127,31 @@ export const salesByProductReport = defineReport({
           const matched = lineById.get(goods.invoiceLineId);
           const quantity = Number(goods.quantity) || 0;
           const rate = Number((matched as { rateCents?: number } | undefined)?.rateCents) || 0;
-          return rate > 0 && quantity > 0 ? rate * quantity : (quantity > 0 ? quantity : 1);
+          return rate > 0 && quantity > 0 ? rate * quantity : (quantity > 0 ? quantity : 0);
         });
-        const shares = allocate(netBase, weights);
+        const shares = weights.some(weight => weight > 0) ? splitMinorUnits(netBase, weights) : [];
         returned.forEach((goods, index) => {
           const matched = lineById.get(goods.invoiceLineId);
           const product = productOf(goods.itemId || matched?.itemId, matched?.description);
           const row = ensure(product.key, product.name, product.sku);
           row.quantity -= Number.isFinite(goods.quantity) ? goods.quantity : 0;
-          row.credits += shares[index] || 0;
+          if (shares.length > 0) row.credits += shares[index] || 0;
         });
+        if (shares.length === 0 && netBase !== 0) ensure('line:unallocated credits', 'Unallocated credits', '').credits += netBase;
         continue;
       }
       if (invoiceLines.length > 0 && invoice) {
-        const weights = invoiceLineNets(invoice, baseCurrency).map(value => Math.max(0, value));
-        const shares = allocate(netBase, weights);
-        invoiceLines.forEach((line, index) => {
-          const product = productOf(line.itemId, line.description);
-          const row = ensure(product.key, product.name, product.sku);
-          row.credits += shares[index] || 0;
-        });
+        const weights = invoiceLines.map(line => Number(line.amountCents) || 0);
+        if (weights.some(weight => weight > 0)) {
+          const shares = splitMinorUnits(netBase, weights);
+          invoiceLines.forEach((line, index) => {
+            const product = productOf(line.itemId, line.description);
+            const row = ensure(product.key, product.name, product.sku);
+            row.credits += shares[index] || 0;
+          });
+        } else if (netBase !== 0) {
+          ensure('line:unallocated credits', 'Unallocated credits', '').credits += netBase;
+        }
         continue;
       }
       const row = ensure('line:unallocated credits', 'Unallocated credits', '');

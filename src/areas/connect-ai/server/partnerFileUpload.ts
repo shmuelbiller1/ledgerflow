@@ -124,7 +124,8 @@ export async function findPartnerFile(db: Firestore, context: AgentGrantContext,
   }
   const snap = await db.collection('documents').doc(id).get();
   const data = snap.data() as PartnerFileDocument | undefined;
-  if (!snap.exists || !data || data.workspaceId !== context.workspaceId || data.source !== 'partner-upload') {
+  const accepted = data?.source === 'partner-upload' || data?.metadata?.partnerUploadMatched === true;
+  if (!snap.exists || !data || data.workspaceId !== context.workspaceId || !accepted) {
     throw new AgentGrantRefused('That file number is not a file handed in to these books. Ask for an upload place and send the file first.', 422, 'INVALID_INPUT', { fileNumber: id });
   }
   return { ...data, id };
@@ -207,7 +208,7 @@ export async function uploadPartnerFile(
   if (!id) throw new AgentGrantRefused('Ask for an upload place first with files.upload.', 400, 'INVALID_INPUT');
   if (!bytes || bytes.length === 0) throw new AgentGrantRefused('Send the file bytes as the request body.', 400, 'INVALID_INPUT');
   if (bytes.length > PARTNER_FILE_UPLOAD_MAX_BYTES) {
-    throw new AgentGrantRefused(`A file may hold at most ${Math.round(PARTNER_FILE_UPLOAD_MAX_BYTES / (1024 * 1024))} MB.`, 413, 'INVALID_INPUT');
+    throw new AgentGrantRefused('A file may hold at most 4.4 MB.', 413, 'INVALID_INPUT');
   }
   const live = (await db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id).get()).data() as AgentGrantRecord | undefined;
   if (!live || live.workspaceId !== context.workspaceId) throw new AgentGrantRefused('This grant no longer exists', 401, 'AGENT_GRANT_NOT_FOUND');
@@ -251,16 +252,29 @@ export async function uploadPartnerFile(
     // Reads first, writes after: workspace, an existing document of the same bytes, then the plan's storage total.
     const wsData = (await tx.get(db.collection('workspaces').doc(context.workspaceId))).data() as Record<string, unknown> | undefined;
     if (!wsData) throw new AgentGrantRefused('These books are not available', 404, 'NOT_FOUND');
-    const sameBytes = await tx.get(db.collection('documents').where('workspaceId', '==', context.workspaceId).where('metadata.contentHash', '==', contentHash));
-    const existing = sameBytes.docs.map(doc => ({ id: doc.id, ...(doc.data() as Record<string, unknown>) }) as Record<string, unknown> & { id: string })
-      .find(doc => typeof doc.fileUrl === 'string');
+    const storedHashMatches = (data: Record<string, unknown>) => {
+      const stored = decodeStoredBytes(data.fileUrl);
+      return stored.length > 0 && sha256(stored) === contentHash;
+    };
+    const hashed = await tx.get(db.collection('documents').where('workspaceId', '==', context.workspaceId).where('metadata.contentHash', '==', contentHash));
+    const byBytes = (docs: typeof hashed.docs) => docs.map(doc => ({ id: doc.id, ref: doc.ref, data: doc.data() as Record<string, unknown> }))
+      .find(doc => storedHashMatches(doc.data));
+    let existing = byBytes(hashed.docs);
+    if (!existing) {
+      const allDocs = await tx.get(db.collection('documents').where('workspaceId', '==', context.workspaceId));
+      existing = byBytes(allDocs.docs);
+    }
     const keptPlaces = (grant.fileUploads ?? []).filter(row => row.id !== id && !row.usedAt && Date.parse(row.expiresAt) > now);
     if (existing) {
-      // Same bytes known again: the same document, never a second one.
+      // Same bytes known again: the same document, never a second one. A person's upload is accepted as handed in once matched.
+      const existingMeta = existing.data.metadata && typeof existing.data.metadata === 'object' ? existing.data.metadata as Record<string, unknown> : {};
+      if (existing.data.source !== 'partner-upload' || existingMeta.contentHash !== contentHash || existingMeta.partnerUploadMatched !== true) {
+        tx.update(existing.ref, { metadata: { ...existingMeta, contentHash, partnerUploadMatched: true } });
+      }
       tx.set(grantRef, { ...grant, fileUploads: keptPlaces }, { merge: false });
       return {
-        fileNumber: existing.id, name: String(existing.name ?? storedName), mimeType: String(existing.mimeType ?? mimeType),
-        sizeBytes: Number(existing.sizeBytes ?? sizeBytes), contentHash, duplicate: true, created: false, uploadedAt: at,
+        fileNumber: existing.id, name: String(existing.data.name ?? storedName), mimeType: String(existing.data.mimeType ?? mimeType),
+        sizeBytes: Number(existing.data.sizeBytes ?? sizeBytes), contentHash, duplicate: true, created: false, uploadedAt: at,
       };
     }
     const measuredBytes = storedFileBytes({ fileUrl: storedUrl, sizeBytes });

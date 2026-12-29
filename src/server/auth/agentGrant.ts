@@ -28,12 +28,14 @@ import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerFileUploadPlace, type PartnerWorkKind,
   PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
-  newOperationsFor, type PartnerAbilityChoices, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
+  type PartnerAbilityChoices, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
   type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerRun, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
 import { automationStopped, type RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
+import { agentClientIdFor, emptyUsage, grantEffectiveStatus, publicGrantView } from './agentGrantViews';
+export { agentClientIdFor, emptyUsage, grantEffectiveStatus, publicGrantView } from './agentGrantViews';
 import type { RecordingGroup } from '../../lib/recordingRules';
 export const AGENT_CLIENTS_COLLECTION = 'agentClients';
 export const AGENT_EVIDENCE_COLLECTION = 'agentEvidence';
@@ -275,39 +277,6 @@ export const agentConsentSchema = z.object({
 });
 export type AgentConsentInput = z.infer<typeof agentConsentSchema>;
 
-export const emptyUsage = (now: Date): AgentGrantUsage => ({ day: now.toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 });
-
-export function grantEffectiveStatus(grant: AgentGrantRecord, now = Date.now()): 'active' | 'revoked' | 'expired' {
-  if (grant.revokedAt || grant.status === 'revoked') return 'revoked';
-  if (grant.status === 'expired' || Date.parse(grant.expiresAt) <= now) return 'expired';
-  return 'active';
-}
-
-export function publicGrantView(grant: AgentGrantRecord, now = Date.now()): PartnerGrantPublic {
-  return {
-    id: grant.id, clientId: grant.clientId, clientName: grant.clientName, clientVersion: grant.clientVersion,
-    personId: grant.personId, workspaceId: grant.workspaceId, operations: grant.operations, ...(grant.work ? { work: grant.work } : {}), fields: grant.fields,
-    newOperations: newOperationsFor(grant), addSafe: grant.addSafe === true,
-    sources: grant.sources, purpose: grant.purpose, budget: grant.budget, status: grantEffectiveStatus(grant, now),
-    policyVersion: grant.policyVersion, oauthFlow: grant.oauthFlow, expiresAt: grant.expiresAt,
-    createdAt: grant.createdAt, updatedAt: grant.updatedAt, revokedAt: grant.revokedAt ?? null,
-    lastAccessAt: grant.lastAccessAt ?? null, lastError: grant.lastError ?? null,
-    usage: grant.usage ?? emptyUsage(new Date(now)), schedules: grant.schedules ?? [],
-    recording: { recordAlone: grant.recordAlone ?? null, throughApp: grant.throughApp ?? null, ...(grant.recordingGroups ? { groups: grant.recordingGroups } : {}) },
-    workRequests: (grant.workRequests ?? []).map(record => ({
-      id: record.id, kind: record.kind, status: record.status, evidenceId: record.evidenceId,
-      ...(record.proposalId ? { proposalId: record.proposalId } : {}), ...(record.sandboxId ? { sandboxId: record.sandboxId } : {}),
-      ...(record.reviewUrl ? { reviewUrl: record.reviewUrl } : {}), ...(record.note ? { note: record.note } : {}),
-      ...(record.scheduleId ? { scheduleId: record.scheduleId } : {}), createdAt: record.createdAt, updatedAt: record.updatedAt,
-    })),
-    runs: (grant.runs ?? []).map(({ run, title, state, steps, updatedAt }) => ({ run, title, state, done: steps.filter(step => step.done).length, steps: steps.length, updatedAt })),
-    tokenVersion: grant.tokenVersion,
-  };
-}
-
-const idPart = (value: string) => Buffer.from(value, 'utf8').toString('base64url');
-export const agentClientIdFor = (workspaceId: string, clientId: string) =>
-  `client_${idPart(`${workspaceId}\u001f${clientId}`)}`;
 
 type FindIn = (collection: string) => Promise<Record<string, unknown> | undefined>;
 

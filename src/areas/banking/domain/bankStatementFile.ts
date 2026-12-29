@@ -33,7 +33,10 @@ export function statementColumns(header: readonly string[]): BankCsvMapping | nu
 }
 
 /** Rows of a table (a header row first) to statement lines in the statement currency. All rows or an Error. */
+export const MAX_STATEMENT_ROWS = 20_000;
+
 export function parseStatementRows(rows: readonly (readonly unknown[])[], currency: string): BankCsvRow[] {
+  if (rows.length > MAX_STATEMENT_ROWS + 1) throw new Error('The bank statement has too many rows to import.');
   const table = rows.map(row => row.map(cell => String(cell ?? '').trim())).filter(row => row.some(cell => cell !== ''));
   if (table.length === 0) throw new Error('The bank statement file is empty.');
   const mapping = statementColumns(table[0]);

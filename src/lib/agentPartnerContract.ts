@@ -40,7 +40,7 @@ export const PARTNER_OPERATIONS = [
   { name: 'work.request', version: 1, method: 'POST', path: '/work-requests', write: true, description: 'Ask the consenting person to review evidence or prepare a draft bill; never decides it.' },
   { name: 'support.report', version: 1, method: 'POST', path: '/support-reports', write: true, description: 'Tell support that something is wrong, missing or unclear. Opens a support ticket the person can see; changes nothing in the books.' },
   { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence, work requests and proposal links.' },
-  { name: 'files.upload', version: 1, method: 'POST', path: '/files/uploads', write: true, description: 'Ask for a one-time place to send a real file (PDF, photo, CSV or Excel) into the books; the place works once, for a few minutes, for this connection and these books only. The server never fetches a URL.' },
+  { name: 'files.upload', version: 1, method: 'POST', path: '/files/uploads', write: true, description: 'Ask for a one-time place to send a real file (PDF, photo, CSV or Excel, up to 4.4 MB) into the books; the place works once, for a few minutes, for this connection and these books only. The server never fetches a URL.' },
   { name: 'bank.import', version: 1, method: 'POST', path: '/bank-import', write: true, description: 'Import a handed-in bank statement file through the existing bank import and its check for lines already in the books.' },
 ] as const;
 
@@ -207,7 +207,7 @@ export const PARTNER_EVIDENCE_RETENTION_DAYS = 90;
 export const PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE = 120;
 /** A place a connected app sends one real file to: it works once, for a few minutes. */
 export const PARTNER_FILE_UPLOAD_TTL_SECONDS = 5 * 60;
-export const PARTNER_FILE_UPLOAD_MAX_BYTES = 8_000_000;
+export const PARTNER_FILE_UPLOAD_MAX_BYTES = 4_613_734;
 export const PARTNER_FILE_UPLOAD_ACTIVE_MAX = 10;
 export const PARTNER_MAX_WORK_REQUESTS = 100;
 /** E17: an app asks its questions together. All of them are one status row with this id. */

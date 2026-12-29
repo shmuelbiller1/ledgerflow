@@ -13,7 +13,7 @@ import {
   AGENT_EVIDENCE_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, grantMeetsTwoStep, requireAgentOperation, type AgentGrantContext,
 } from '../auth/agentGrant';
 import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
-import { findPartnerFile } from '../../areas/connect-ai/server/partnerFileUpload';
+import { findPartnerFile } from '../../areas/connect-ai/server';
 import {
   PARTNER_API_BASE, PARTNER_EVIDENCE_RETENTION_DAYS, PARTNER_SOURCE_PATTERN, type PartnerEvidenceInput,
 } from '../../lib/agentPartnerContract';
@@ -243,6 +243,7 @@ export async function submitPartnerEvidence(
     }
     mainFileHash = hash;
     input.fileNumber = mainFileNumber;
+    input.sourceRef.contentHash = hash;
   }
   if (input.moreFiles?.length) {
     input.moreFiles = await Promise.all(input.moreFiles.map(async file => {

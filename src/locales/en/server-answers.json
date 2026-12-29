@@ -3311,6 +3311,8 @@
   "partnerBankImport.noReadableBytes": "The handed-in statement has no readable bytes",
   "partnerBankImport.tooLarge": "The bank statement is too large to import",
   "partnerBankImport.excelUnreadable": "The Excel bank statement could not be read",
+  "partnerBankImport.excelTooBig": "The Excel bank statement expands to too much data to open",
+  "partnerBankImport.tooManyRows": "The bank statement has too many rows to import",
   "partnerBankImport.notUtf8": "The bank statement is not readable UTF-8 text. Save it as a UTF-8 CSV or .xlsx file",
   "partnerBankImport.unreadable": "The bank statement could not be read",
   "partnerBankImport.needFileNumberAndAccount": "Give the fileNumber of the handed-in statement and the bank account id",
@@ -3324,9 +3326,9 @@
   "partnerFileUpload.tooManyOpenPlaces": "This connection already has enough open upload places. Use one, or wait a few minutes",
   "partnerFileUpload.askForPlaceFirst": "Ask for an upload place first with files.upload",
   "partnerFileUpload.sendBytesBody": "Send the file bytes as the request body",
-  "partnerFileUpload.tooLargeMax": "A file may hold at most {partnerFileUploadMaxBytes} MB",
+  "partnerFileUpload.tooLargeMax": "A file may hold at most 4.4 MB",
   "partnerFileUpload.placeExpiredOrUsed": "This upload place has expired or was already used. Ask for a new one",
   "partnerFileUpload.booksUnavailable": "These books are not available",
   "partnerFileUpload.auditHandedIn": "{clientName} handed in a file",
-  "agentRoutes.fileTooLargeOrUnreadable": "The file is too large or could not be read. One file may hold up to 8 MB"
+  "agentRoutes.fileTooLargeOrUnreadable": "The file is too large or could not be read. One file may hold up to 4.4 MB"
 }
