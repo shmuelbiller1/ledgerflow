@@ -75,5 +75,5 @@ export async function openByDocument(ctx: ReportComputeContext, side: 'ar' | 'ap
   const names = new Map(parties.map(p => [p.id, p.name || p.id]));
   /** The customer (supplier) as recorded, else as the document names it. */
   const partyName = (id: string, doc: Record<string, unknown>) => names.get(id) || String(doc[isAr ? 'customerName' : 'vendorName'] || doc.entityName || id);
-  return { asOfIso, labels, documents, credits, partyName };
+  return { asOfIso, labels, documents, credits, partyName, hasDocuments: docs.length > 0 };
 }

@@ -20,13 +20,14 @@ import { db } from '../../firebase';
 import { doc, getDoc } from '../../lib/db/firestore';
 import type { Bill, Vendor } from '../../types';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
-import { formatCurrency, safeConfirm } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { undoSpreadRequest } from '../../services/spreadActions';
 import SpreadBillDialog from './SpreadBillDialog';
 import PaymentRunDialog from './PaymentRunDialog';
 import ExpenseClaims, { type NewClaim } from './ExpenseClaims';
 import { claimBill, claimDecision, claimOf } from '../../lib/expenseClaims';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { isOpenBill } from '../../lib/txFilters';
 import BillModal from './BillModal';
 import ManyBillsDialog from '../../areas/purchases/ui/ManyBillsDialog';
 import VendorModal from './VendorModal';
@@ -93,6 +94,10 @@ export default function Purchases() {
   const canEditContacts = currentRole !== 'viewer';
   const openRecord = useUIStore(s => s.openRecord);
   const clearFocusRecord = useUIStore(s => s.clearFocusRecord);
+  const listSortRequest = useUIStore(s => s.listSortRequest);
+  const clearListSortRequest = useUIStore(s => s.clearListSortRequest);
+  const oldestDueFirst = listSortRequest?.tab === 'purchases' && listSortRequest.columnId === 'dueDate' && listSortRequest.direction === 'asc';
+  const lateOnly = listSortRequest?.tab === 'purchases' && Boolean(listSortRequest.lateOnly);
   const [activeSubTab, setActiveSubTab] = useState<'bills' | 'vendors'>('bills');
   const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
   const detailOpenerId = useDetailReturnFocus(selectedVendorId);
@@ -149,12 +154,19 @@ export default function Purchases() {
   const showVendorUploads = Boolean(inboxActor?.uid) && !inboxGuest && Boolean(pdfWorkspaceId)
     && (currentRole === 'owner' || currentRole === 'accountant' || currentRole === 'bookkeeper');
   const filteredBills = useMemo(() => {
-    return bills.filter(b => {
+    const today = getLocalDateISO();
+    const late = lateOnly
+      ? bills.filter(b => isOpenBill(b) && calculateAmountDue(b) > 0 && String(b.dueDate || b.date || '').slice(0, 10) < today)
+      : bills;
+    const list = late.filter(b => {
       if (heldOnly && !isHeld(b)) return false;
       const matchText = `${b.vendorName || ''} ${b.number || ''} ${ownFieldText(b)}`.toLowerCase();
       return matchText.includes(searchTerm.toLowerCase());
     });
-  }, [bills, searchTerm, heldOnly, isHeld]);
+    return oldestDueFirst
+      ? [...list].sort((a, b) => String(a.dueDate || a.date || '9999').localeCompare(String(b.dueDate || b.date || '9999')) || String(a.date ?? '').localeCompare(String(b.date ?? '')) || a.id.localeCompare(b.id))
+      : list;
+  }, [bills, searchTerm, heldOnly, isHeld, oldestDueFirst, lateOnly]);
 
   const [billLimit, setBillLimit] = useState(100);
   /**
@@ -537,6 +549,13 @@ export default function Purchases() {
 
       <div className="bg-[var(--panel)] rounded-xl border border-[var(--line)] p-3 sm:p-4 overflow-hidden">
         {activeSubTab === 'bills' ? (
+          <>
+          {lateOnly && (
+            <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
+              <span>{purchasesText('filter.lateOnly', 'Showing late bills only')}</span>
+              <button type="button" onClick={clearListSortRequest} className="btn-tonal min-h-11 px-3 py-2 text-xs font-semibold">{purchasesText('filter.showAll', 'Show all')}</button>
+            </div>
+          )}
           <TanStackDataGrid
             caption={purchasesText('tab.bills', 'Bills')}
             data={visibleBills}
@@ -551,6 +570,7 @@ export default function Purchases() {
             manualFilter
             searchPlaceholder={t('purchases.searchBills')}
             pageSize={billLimit}
+            initialSorting={oldestDueFirst ? [{ id: 'dueDate', desc: false }] : undefined}
             hidePaginationOnSinglePage
             columnScope="purchase-bills"
             columnLabel={t('purchases.bills2')}
@@ -622,6 +642,7 @@ export default function Purchases() {
               />
             )}
           />
+          </>
         ) : (
           <div className="space-y-3">
             {vendors.length > 0 && (
