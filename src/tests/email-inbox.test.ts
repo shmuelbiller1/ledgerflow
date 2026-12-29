@@ -212,3 +212,34 @@ test('impostor claims: a known name or domain without a pass is pretending; a pa
   assert.equal(claim('Someone', 'someone@gmail.com', failed), false, 'the known freemail address itself');
   assert.equal(claim('', 'random@northpaper.example.test', unverified), true, 'the supplier domain alone, no name needed');
 });
+
+test('the tokenizer escapes unknown tags as text and keeps allow-listed markup', () => {
+  const cleaned = sanitizeEmailHtml('<foo onclick="x()">bar</foo><custom-el a="1">t</custom-el><p class="keep" onclick="x()">hi</p>');
+  assert.ok(cleaned.includes('&lt;foo'), cleaned);
+  assert.ok(cleaned.includes('&lt;/foo&gt;'), cleaned);
+  assert.ok(cleaned.includes('&lt;custom-el'), cleaned);
+  assert.ok(cleaned.includes('<p class="keep">hi</p>'), cleaned);
+  assert.ok(!cleaned.includes('onclick="x()"><p'), cleaned);
+});
+
+test('an entity-hidden scheme is still an active address', () => {
+  const cleaned = sanitizeEmailHtml('<a href="javascript&#58;alert(1)">x</a> <a href="&#106;avascript:alert(1)">y</a>');
+  assert.ok(cleaned.includes('href="#"'), cleaned);
+  assert.ok(!cleaned.includes('javascript:'), cleaned);
+});
+
+test('unterminated tags and comments cannot smuggle markup through', () => {
+  const cleaned = sanitizeEmailHtml('<p>ok</p><div class="x <script>alert(1)</script>');
+  assert.ok(!/<script/i.test(cleaned), cleaned);
+  const commented = sanitizeEmailHtml('<p>a</p><!-- never closed <script>alert(1)');
+  assert.equal(commented, '<p>a</p>');
+});
+
+test('cleaning stays linear on hostile input (no rescanning per tag)', () => {
+  const adversarial = '<script'.repeat(30_000) + '<div'.repeat(30_000) + '<'.repeat(60_000) + '<!--'.repeat(15_000);
+  const started = Date.now();
+  const cleaned = sanitizeEmailHtml(adversarial);
+  const elapsed = Date.now() - started;
+  assert.ok(elapsed < 1_000, `cleaning ${adversarial.length} hostile chars took ${elapsed}ms`);
+  assert.ok(!/<script/i.test(cleaned), 'no script tag survives');
+});

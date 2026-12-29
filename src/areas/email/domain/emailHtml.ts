@@ -3,28 +3,61 @@
  * sandboxed iframe with its own CSP meta tag (see `emailHtmlDocument`), but cleaning is a second wall:
  * scripts, forms, event handlers and `javascript:` addresses never reach the stored row at all.
  *
- * This is a small allowlist-minded cleaner, not a browser DOM. Anything it cannot classify as text is
- * dropped, and every pass repeats until the string stops changing, so nested leftovers cannot re-form.
+ * This is a small single-pass tokenizer, not a browser DOM: it walks the mail once, keeps an allow
+ * list of tags and attributes, drops the content of dangerous elements, and shows every other tag as
+ * the text it was written as. One pass keeps the work linear however hostile the nesting is.
  * External pictures are off by default: their addresses are kept in a `data-lf-src` attribute the server
  * separately controls, so a person pressing "show pictures" never makes the client fetch sender URLs on
  * its own say-so beyond that one press.
  */
 
-const DROP_WITH_CONTENT = [
-  'script', 'style', 'iframe', 'object', 'embed', 'form', 'applet', 'frame', 'frameset',
-  'svg', 'math', 'video', 'audio', 'source', 'track', 'base', 'link', 'meta', 'title', 'noscript', 'template',
-] as const;
+const DROP_WITH_CONTENT = new Set([
+  'script', 'style', 'iframe', 'object', 'form', 'applet', 'frame', 'frameset',
+  'svg', 'math', 'video', 'audio', 'title', 'noscript', 'template',
+]);
+/** Dropped tags that hold no content to skip: void elements. */
+const DROP_TAG_ONLY = new Set(['embed', 'source', 'track', 'base', 'link', 'meta']);
 
-const URL_ATTRIBUTES = ['href', 'src', 'xlink:href', 'action', 'formaction', 'poster', 'background', 'dynsrc', 'lowsrc'] as const;
+/** Tags whose markup survives cleaning. Every other tag is shown as the text it was written as. */
+const ALLOWED_TAGS = new Set([
+  'a', 'abbr', 'address', 'article', 'b', 'blockquote', 'br', 'caption', 'center', 'cite', 'code',
+  'col', 'colgroup', 'dd', 'div', 'dl', 'dt', 'em', 'figcaption', 'figure', 'font', 'footer',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'i', 'img', 'li', 'main', 'ol', 'p', 'pre',
+  'q', 's', 'section', 'small', 'span', 'strong', 'sub', 'sup', 'table', 'tbody', 'td', 'tfoot',
+  'th', 'thead', 'tr', 'u', 'ul',
+]);
+
+const NUMERIC_ATTRIBUTES = new Set(['width', 'height', 'colspan', 'rowspan', 'border', 'cellpadding', 'cellspacing']);
+const GLOBAL_ATTRIBUTES = new Set(['class', 'title', 'dir', 'style']);
+const ALIGN_TAGS = new Set(['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'table', 'tr', 'td', 'th', 'img', 'caption']);
+const TAG_ATTRIBUTES: Record<string, ReadonlySet<string>> = {
+  img: new Set(['alt', 'width', 'height']),
+  td: new Set(['colspan', 'rowspan', 'valign', 'width', 'bgcolor']),
+  th: new Set(['colspan', 'rowspan', 'valign', 'width', 'bgcolor']),
+  tr: new Set(['valign', 'bgcolor']),
+  table: new Set(['width', 'border', 'cellpadding', 'cellspacing', 'bgcolor']),
+  font: new Set(['color', 'size', 'face']),
+  col: new Set(['width']),
+  colgroup: new Set(['width']),
+};
 
 function escapeAttribute(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function unescapeAttribute(value: string): string {
+  // Numeric references too, so a scheme hidden as &#58; is seen as the colon it is (&#39; included).
+  const numeric = (digits: string, radix: number) => {
+    const code = parseInt(digits, radix);
+    return Number.isFinite(code) && code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
+      ? String.fromCodePoint(code)
+      : '\uFFFD';
+  };
   return value
     .replace(/&quot;/g, '"')
-    .replace(/&#0*39;|&apos;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_whole, digits: string) => numeric(digits, 10))
+    .replace(/&#x([0-9a-f]+);/gi, (_whole, digits: string) => numeric(digits, 16))
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&');
@@ -59,63 +92,187 @@ function isActiveUrl(value: string): boolean {
   return scheme === 'data' && !isPictureUrl(value);
 }
 
-export function sanitizeEmailHtml(html: string, options: { allowExternalImages: boolean } = { allowExternalImages: false }): string {
-  let out = html;
+/** Text outside a tag: only the angle brackets need showing as text; entities stay as the sender wrote them. */
+function escapeTextRun(value: string): string {
+  return value.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 
-  let before = '';
-  while (before !== out) {
-    before = out;
-    // Comments and CDATA go too — inside the loop, because removing one can join the pieces of the next.
-    // A leftover opener with no close is shown as text, so no comment start can survive at all.
-    out = out.replace(/<!--[\s\S]*?-->/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '')
-      .replace(/<!--/g, '&lt;!--').replace(/<!\[CDATA\[/g, '&lt;![CDATA[');
-    for (const tag of DROP_WITH_CONTENT) {
-      out = out.replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}\\s*>`, 'gi'), '');
-      out = out.replace(new RegExp(`<${tag}\\b[^>]*>`, 'gi'), '');
-      out = out.replace(new RegExp(`<\\/${tag}\\s*>`, 'gi'), '');
+/**
+ * One `style` value, declaration by declaration: a declaration carrying a script-era trick (`expression`,
+ * a `javascript:` address, a `url(...)` to anywhere but a kept-in picture source) is dropped whole, and
+ * the harmless declarations are kept. The value is re-quoted by the caller, never spliced raw.
+ */
+function cleanStyleValue(value: string, allowExternalImages: boolean): string {
+  const kept: string[] = [];
+  for (const declaration of value.split(';')) {
+    const colon = declaration.indexOf(':');
+    if (colon < 1) continue;
+    const property = declaration.slice(0, colon).trim().toLowerCase();
+    const val = declaration.slice(colon + 1).trim();
+    if (!/^[a-z][a-z0-9-]*$/.test(property) || property === 'behavior' || property === '-moz-binding') continue;
+    const lowerVal = val.toLowerCase();
+    if (lowerVal.includes('expression') || lowerVal.includes('javascript') || lowerVal.includes('<')) continue;
+    const urlAt = lowerVal.indexOf('url(');
+    if (urlAt >= 0) {
+      let target = val.slice(urlAt + 4).trim();
+      if (target.startsWith('"') || target.startsWith("'")) target = target.slice(1);
+      const stop = target.search(/[\s)"']/);
+      if (stop >= 0) target = target.slice(0, stop);
+      const dataRaster = urlScheme(target) === 'data' && isPictureUrl(target);
+      if (!dataRaster && !(allowExternalImages && isPictureUrl(target))) continue;
     }
+    kept.push(`${property}:${val}`);
   }
+  return kept.join(';');
+}
 
-  // Event handlers and javascript: addresses, attribute by attribute.
-  out = out.replace(/[\s/]on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-  for (const attr of URL_ATTRIBUTES) {
-    const pattern = new RegExp(`[\\s/]${attr.replace(':', '\\s*:?\\s*')}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'gi');
-    out = out.replace(pattern, (whole, dq: string | undefined, sq: string | undefined, bare: string | undefined) => {
-      const value = dq ?? sq ?? bare ?? '';
-      if (attr === 'src' || attr === 'background' || attr === 'dynsrc' || attr === 'lowsrc') {
-        if (isActiveUrl(value)) return '';
-        if (isPictureUrl(value)) {
-          if (options.allowExternalImages) return whole;
-          return ` data-lf-src="${escapeAttribute(value.trim())}"`;
-        }
-        return '';
+function attributeAllowed(tag: string, name: string): boolean {
+  if (GLOBAL_ATTRIBUTES.has(name)) return true;
+  if (name === 'align') return ALIGN_TAGS.has(tag);
+  return TAG_ATTRIBUTES[tag]?.has(name) ?? false;
+}
+
+/** The attributes of one kept tag, rebuilt from the allow list — handlers and unlisted names never survive. */
+function keptAttributes(tag: string, attributes: ReadonlyMap<string, string>, allowExternalImages: boolean): string {
+  let out = '';
+  let pictureEmitted = false;
+  const push = (name: string, value: string) => { out += ` ${name}="${escapeAttribute(value)}"`; };
+  for (const [name, raw] of attributes) {
+    const value = unescapeAttribute(raw);
+    if (name === 'style') {
+      const cleaned = cleanStyleValue(value, allowExternalImages);
+      if (cleaned) push('style', cleaned);
+      continue;
+    }
+    if (tag === 'a' && name === 'href') {
+      push('href', isActiveUrl(value) ? '#' : value);
+      continue;
+    }
+    if (tag === 'img' && (name === 'src' || name === 'data-lf-src')) {
+      if (!pictureEmitted && isPictureUrl(value)) {
+        push(allowExternalImages ? 'src' : 'data-lf-src', value);
+        pictureEmitted = true;
       }
-      return isActiveUrl(value) ? ` ${attr}="#"` : whole;
-    });
+      continue;
+    }
+    if (!attributeAllowed(tag, name)) continue;
+    if (NUMERIC_ATTRIBUTES.has(name) && !/^\d{1,4}%?$/.test(value.trim())) continue;
+    push(name, value);
   }
+  return out;
+}
 
-  // Inline styles may still carry url(...) pictures or script-era tricks; keep the harmless declarations.
-  out = out.replace(/[\s/]style\s*=\s*("[^"]*"|'[^']*')/gi, (whole) => {
-    const quote = whole.includes('"') ? '"' : "'";
-    const inner = whole.slice(whole.indexOf(quote) + 1, whole.lastIndexOf(quote));
-    const cleaned = inner
-      .replace(/url\(\s*['"]?(?!(?:https?:|data:image\/))[^'")]*['"]?\s*\)/gi, 'url()')
-      .replace(/expression\s*\([^)]*\)/gi, '')
-      .replace(/javascript\s*:/gi, '')
-      .replace(/-moz-boundary|behavior\s*:[^;]*/gi, '');
-    return cleaned === inner ? whole : ` style=${quote}${cleaned}${quote}`;
-  });
-  // A style attribute whose value contains a quote-break is rebuilt by the match above; drop any leftover url( that is remote when images are off.
-  if (!options.allowExternalImages) {
-    out = out.replace(/url\(\s*['"]?(?:https?:)[^'")]*['"]?\s*\)/gi, 'url()');
+interface ParsedTag {
+  name: string;
+  closing: boolean;
+  /** Raw attribute values by lower-cased name; the first occurrence wins, as in a browser. */
+  attributes: Map<string, string>;
+  /** Index just past the closing `>` of the tag. */
+  end: number;
+}
+
+const isTagNameChar = (ch: string): boolean => (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch === '-';
+const isSpace = (ch: string): boolean => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f';
+
+/** The tag starting at `lt` (html[lt] is '<'), or null when the '<' is ordinary text or the tag never closes. */
+function parseTagAt(html: string, lt: number): ParsedTag | null {
+  const n = html.length;
+  let j = lt + 1;
+  let closing = false;
+  if (html[j] === '/') { closing = true; j++; }
+  const first = html[j] ?? '';
+  if (!((first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z'))) return null;
+  const nameStart = j;
+  while (j < n && isTagNameChar(html[j]!)) j++;
+  const name = html.slice(nameStart, j).toLowerCase();
+  const attributes = new Map<string, string>();
+  for (;;) {
+    while (j < n && (isSpace(html[j]!) || html[j] === '/')) j++;
+    if (j >= n) return null;
+    // A '<' inside a tag means this was never a tag (or the mail is hostile): abandon it as text, so a
+    // run of '<' characters cannot make each attempt rescan to the end of the mail.
+    if (html[j] === '<') return null;
+    if (html[j] === '>') return { name, closing, attributes, end: j + 1 };
+    const attrStart = j;
+    while (j < n && !isSpace(html[j]!) && html[j] !== '=' && html[j] !== '>' && html[j] !== '/' && html[j] !== '<') j++;
+    const attrName = html.slice(attrStart, j).toLowerCase();
+    while (j < n && isSpace(html[j]!)) j++;
+    let value = '';
+    if (html[j] === '=') {
+      j++;
+      while (j < n && isSpace(html[j]!)) j++;
+      const quote = html[j];
+      if (quote === '"' || quote === "'") {
+        const valueStart = ++j;
+        while (j < n && html[j] !== quote) j++;
+        if (j >= n) return null;
+        value = html.slice(valueStart, j);
+        j++;
+      } else {
+        const valueStart = j;
+        while (j < n && !isSpace(html[j]!) && html[j] !== '>') j++;
+        value = html.slice(valueStart, j);
+      }
+    }
+    if (attrName && !attributes.has(attrName)) attributes.set(attrName, value);
   }
+}
 
-  // Stored placeholders: a picture address kept for the later, deliberate press must not look like a source.
-  out = out.replace(/\sdata-lf-src\s*=\s*(?:"([^"]*)"|'([^']*)')/gi, (_whole, dq: string | undefined, sq: string | undefined) => {
-    const value = unescapeAttribute(dq ?? sq ?? '');
-    if (!isPictureUrl(value)) return '';
-    return options.allowExternalImages ? ` src="${escapeAttribute(value)}"` : ` data-lf-src="${escapeAttribute(value)}"`;
-  });
+export function sanitizeEmailHtml(html: string, options: { allowExternalImages: boolean } = { allowExternalImages: false }): string {
+  const n = html.length;
+  const lower = html.toLowerCase();
+  let out = '';
+  let i = 0;
+  while (i < n) {
+    const lt = html.indexOf('<', i);
+    if (lt < 0) { out += escapeTextRun(html.slice(i)); break; }
+    if (lt > i) out += escapeTextRun(html.slice(i, lt));
+    if (html.startsWith('<!--', lt)) {
+      const close = html.indexOf('-->', lt + 4);
+      i = close < 0 ? n : close + 3;
+      continue;
+    }
+    if (html.startsWith('<![CDATA[', lt)) {
+      const close = html.indexOf(']]>', lt + 9);
+      i = close < 0 ? n : close + 3;
+      continue;
+    }
+    if (html.startsWith('<!', lt) || html.startsWith('<?', lt)) {
+      const close = html.indexOf('>', lt + 2);
+      i = close < 0 ? n : close + 1;
+      continue;
+    }
+    const tag = parseTagAt(html, lt);
+    if (!tag) { out += '&lt;'; i = lt + 1; continue; }
+    i = tag.end;
+    if (tag.closing) {
+      if (DROP_WITH_CONTENT.has(tag.name) || DROP_TAG_ONLY.has(tag.name)) continue;
+      out += ALLOWED_TAGS.has(tag.name) ? `</${tag.name}>` : escapeTextRun(html.slice(lt, tag.end));
+      continue;
+    }
+    if (DROP_TAG_ONLY.has(tag.name)) continue;
+    if (DROP_WITH_CONTENT.has(tag.name)) {
+      // Skip the element's content without classifying it, to its matching close (or the end of the mail).
+      const needle = `</${tag.name}`;
+      let searchFrom = tag.end;
+      i = n;
+      for (;;) {
+        const at = lower.indexOf(needle, searchFrom);
+        if (at < 0) break;
+        const after = lower[at + needle.length];
+        if (after !== undefined && isTagNameChar(after)) { searchFrom = at + needle.length; continue; }
+        const gt = html.indexOf('>', at);
+        i = gt < 0 ? n : gt + 1;
+        break;
+      }
+      continue;
+    }
+    if (!ALLOWED_TAGS.has(tag.name)) {
+      out += escapeTextRun(html.slice(lt, tag.end));
+      continue;
+    }
+    out += `<${tag.name}${keptAttributes(tag.name, tag.attributes, options.allowExternalImages)}>`;
+  }
   return out;
 }
 
