@@ -87,6 +87,10 @@ export default function ConnectedAppsPanel() {
   const [grants, setGrants] = useState<PartnerGrantPublic[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
+  const busyRef = useRef(false);
+  const begin = (action: string) => { busyRef.current = true; setBusy(true); setBusyAction(action); };
+  const end = () => { busyRef.current = false; setBusy(false); setBusyAction(''); };
   const [error, setError] = useState('');
   const [clientId, setClientId] = useState('partner-sample');
   const [clientName, setClientName] = useState('Partner Sample');
@@ -144,11 +148,11 @@ export default function ConnectedAppsPanel() {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!workspaceId || !userId || busy) return;
+    if (!workspaceId || !userId || busyRef.current) return;
     const scopeWorkspaceId = workspaceId;
     const scopeUserId = userId;
     const seq = requestSeq.current;
-    setBusy(true);
+    begin('create');
     setError('');
     try {
       const body = await runCommand<ConsentResponse>({
@@ -172,24 +176,24 @@ export default function ConnectedAppsPanel() {
       const message = err instanceof Error ? err.message : t('connectedAppsPanel.consentCouldNotBeSaved');
       setError(message);
       toast.error(message);
-    } finally { setBusy(false); }
+    } finally { end(); }
   };
 
   const toggleSchedule = async (grantId: string, scheduleId: string, enabled: boolean) => {
-    if (!workspaceId || !userId) return;
-    setBusy(true);
+    if (!workspaceId || !userId || busyRef.current) return;
+    begin(`schedule:${grantId}:${scheduleId}:toggle`);
     try {
       await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/schedules/${scheduleId}`, method: 'PATCH', body: { enabled } });
       toast.success(t(enabled ? 'connectedAppsPanel.scheduleResumed' : 'connectedAppsPanel.schedulePaused'));
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('connectedAppsPanel.scheduleNotUpdated'));
-    } finally { setBusy(false); }
+    } finally { end(); }
   };
 
   const removeSchedule = async (grantId: string, scheduleId: string): Promise<{ ok: boolean }> => {
-    if (!workspaceId || !userId) return { ok: false };
-    setBusy(true);
+    if (!workspaceId || !userId || busyRef.current) return { ok: false };
+    begin(`schedule:${grantId}:${scheduleId}:delete`);
     try {
       await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/schedules/${scheduleId}`, method: 'DELETE' });
       toast.success(t('connectedAppsPanel.scheduleDeleted'));
@@ -198,15 +202,15 @@ export default function ConnectedAppsPanel() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('connectedAppsPanel.scheduleNotDeleted'));
       return { ok: false };
-    } finally { setBusy(false); }
+    } finally { end(); }
   };
 
   const revoke = async (grantId: string) => {
-    if (!workspaceId || !userId) return;
+    if (!workspaceId || !userId || busyRef.current) return;
     const scopeWorkspaceId = workspaceId;
     const scopeUserId = userId;
     const seq = requestSeq.current;
-    setBusy(true);
+    begin(`revoke:${grantId}`);
     try {
       await runCommand({ path: `/api/v1/workspaces/${scopeWorkspaceId}/connected-apps/${grantId}`, method: 'DELETE' });
       if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
@@ -217,7 +221,7 @@ export default function ConnectedAppsPanel() {
     } catch (err) {
       if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
       toast.error(err instanceof Error ? err.message : t('connectedAppsPanel.connectedAppCouldNotBe'));
-    } finally { setBusy(false); }
+    } finally { end(); }
   };
 
   return (
@@ -270,13 +274,17 @@ export default function ConnectedAppsPanel() {
                 {grant.schedules?.length > 0 && (
                   <div className="space-y-1 pt-1">
                     <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.schedules', { count: grant.schedules.length })}</p>
-                    {grant.schedules.map(schedule => (
-                      <div key={schedule.id} className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-                        <span className="font-mono">{t(schedule.enabled ? 'connectedAppsPanel.scheduleActive' : 'connectedAppsPanel.schedulePausedNext', { kind: schedule.kind, frequency: schedule.frequency, time: schedule.timeUtc, next: new Date(schedule.nextRunAt).toLocaleString(screenLocale()) })}</span>
-                        <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busy || undefined} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{busy ? commonWords.t('working') : t(schedule.enabled ? 'connectedAppsPanel.pause' : 'connectedAppsPanel.resume')}</button>
-                        <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busy || undefined} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>{busy ? commonWords.t('deleting') : t('connectedAppsPanel.delete')}</button>
-                      </div>
-                    ))}
+                    {grant.schedules.map(schedule => {
+                      const toggleKey = `schedule:${grant.id}:${schedule.id}:toggle`;
+                      const removeKey = `schedule:${grant.id}:${schedule.id}:delete`;
+                      return (
+                        <div key={schedule.id} className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+                          <span className="font-mono">{t(schedule.enabled ? 'connectedAppsPanel.scheduleActive' : 'connectedAppsPanel.schedulePausedNext', { kind: schedule.kind, frequency: schedule.frequency, time: schedule.timeUtc, next: new Date(schedule.nextRunAt).toLocaleString(screenLocale()) })}</span>
+                          <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busyAction === toggleKey || undefined} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{busyAction === toggleKey ? commonWords.t('working') : t(schedule.enabled ? 'connectedAppsPanel.pause' : 'connectedAppsPanel.resume')}</button>
+                          <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busyAction === removeKey || undefined} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>{busyAction === removeKey ? commonWords.t('deleting') : t('connectedAppsPanel.delete')}</button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
                 {grant.oauthFlow === 'connection_key' ? <p className="text-xs font-bold text-[var(--text)]">{words('key.kind')}</p> : <RecordingRow grant={grant} workspaceId={workspaceId ?? ''} home={home} busy={busy} onSaved={load} />}
@@ -289,9 +297,9 @@ export default function ConnectedAppsPanel() {
                   </div>
                 )}
               </div>
-              <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busy || undefined} onClick={() => void revoke(grant.id)}
+              <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busyAction === `revoke:${grant.id}` || undefined} onClick={() => void revoke(grant.id)}
                 className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2 text-[var(--neg)] disabled:opacity-50">
-                <Trash2 size={14} /> {busy ? commonWords.t('deleting') : grant.status === 'revoked' ? t('connectedAppsPanel.revoked') : t('connectedAppsPanel.revoke')}
+                <Trash2 size={14} /> {busyAction === `revoke:${grant.id}` ? commonWords.t('deleting') : grant.status === 'revoked' ? t('connectedAppsPanel.revoked') : t('connectedAppsPanel.revoke')}
               </button>
             </div>
           </article>
@@ -354,8 +362,8 @@ export default function ConnectedAppsPanel() {
             {operations.includes('drafts.prepare') && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
             <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.appOnlyDoesWhatTicked')}</p>
           </fieldset>
-          <button type="submit" disabled={busy || !workspaceId} aria-busy={busy || undefined} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
-            {busy ? t('aISettings.saving') : t('connectedAppsPanel.giveConsent')}
+          <button type="submit" disabled={busy || !workspaceId} aria-busy={busyAction === 'create' || undefined} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
+            {busyAction === 'create' ? t('aISettings.saving') : t('connectedAppsPanel.giveConsent')}
           </button>
         </form>
       </ExpandableSection>
