@@ -113,6 +113,7 @@
   "setup.ai.taxNumber": "מספר מס {number}",
   "setup.ai.opening": "יתרות פתיחה ({count})",
   "setup.ai.repairs": "תיקוני תוויות ({count})",
+  "setup.ai.repairsNotDone": "תיקוני התוויות עדיין לא בוצעו.",
   "setup.ai.repairsChange": "{count} רשומות משתנות",
   "setup.ai.repairsClosed": "{count} רשומות בחודשים סגורים נשארות בלי שינוי",
   "setup.ai.repair.merge": "מיזוג",

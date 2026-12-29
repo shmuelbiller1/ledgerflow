@@ -113,6 +113,7 @@
   "setup.ai.taxNumber": "Tax number {number}",
   "setup.ai.opening": "Opening balances ({count})",
   "setup.ai.repairs": "Label repairs ({count})",
+  "setup.ai.repairsNotDone": "Label repairs are not done yet.",
   "setup.ai.repairsChange": "{count} entries change",
   "setup.ai.repairsClosed": "{count} closed-month entries stay unchanged",
   "setup.ai.repair.merge": "Merge",

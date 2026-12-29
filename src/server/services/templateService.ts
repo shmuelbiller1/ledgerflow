@@ -75,11 +75,21 @@ export async function applyTemplateInTransaction(db: Firestore, t: Transaction, 
   const existing = (await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs;
   const hasTransactions = !(await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId).limit(1))).empty;
 
-  const replaced = hasTransactions ? [] : existing.filter(d => d.data().isSystem !== true);
+  const normal = (value: unknown) => String(value || '').trim().toLowerCase();
+  const side = (type: unknown) => (type === 'income' ? 'revenue' : type === 'cost_of_goods' ? 'expense' : type);
+  const matched = new Set<string>();
+  const candidates = hasTransactions ? prepared.accounts : prepared.accounts.filter(a => {
+    const found = existing.find(d => d.data().isSystem !== true && !matched.has(d.id)
+      && normal(d.data().name) === normal(a.name) && side(d.data().type) === side(a.type));
+    if (!found) return true;
+    matched.add(found.id);
+    return false;
+  });
+  const replaced = hasTransactions ? [] : existing.filter(d => d.data().isSystem !== true && !matched.has(d.id));
   const kept = existing.filter(d => !replaced.includes(d)).map(d => d.data());
   const codes = new Set(kept.map(a => a.code).filter(Boolean));
   const names = new Set(kept.map(a => String(a.name || '').trim().toLowerCase()));
-  const toCreate = prepared.accounts.filter(a => {
+  const toCreate = candidates.filter(a => {
     const duplicate = (a.code && codes.has(a.code)) || names.has(String(a.name).trim().toLowerCase());
     if (!duplicate) {
       if (a.code) codes.add(a.code);

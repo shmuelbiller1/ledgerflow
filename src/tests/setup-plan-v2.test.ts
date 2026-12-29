@@ -481,6 +481,52 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.deepEqual(tax.books?.place, { country: 'US', state: 'TX', city: 'Austin', postalCode: '78701' });
   });
 
+  test('approving a plan with label repairs saves none and says they are not done yet', async () => {
+    const db = fresh();
+    const plan = planOf({
+      labels: [label('branch', 'Branch', 'Which branch earned it?', [{ code: 'N', name: 'North' }, { code: 'S', name: 'South' }])],
+      labelRepairs: [{ label: 'branch', action: 'merge', from: 'N', into: 'S', reason: 'one branch' }],
+    });
+    db.seed(`dimensionNodes/${ws}_branch_N`, { id: `${ws}_branch_N`, workspaceId: ws, dimensionId: 'branch', description: 'North', status: 'active', aliases: [] });
+    db.seed(`dimensionNodes/${ws}_branch_S`, { id: `${ws}_branch_S`, workspaceId: ws, dimensionId: 'branch', description: 'South', status: 'active', aliases: [] });
+    db.seed('transactions/t-repair', {
+      id: 't-repair', workspaceId: ws, uid: owner, date: '2026-12-01', status: 'posted', type: 'actual', currency: 'USD',
+      lines: [{ id: 'l1', accountId: 'a', amountCents: 100, dimensions: { branch: 'N' } }, { id: 'l2', accountId: 'b', amountCents: -100 }],
+    });
+    const saved = await saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan });
+    assert.equal(saved.repairs, 0);
+    assert.equal(saved.repairsNotDone, 1);
+    assert.ok(saved.leftOut.some(line => /not done yet/.test(line)));
+    assert.equal(db.read(`dimensionNodes/${ws}_branch_N`)?.status, 'active', 'the source value is not archived');
+    const lines = db.read('transactions/t-repair')?.lines as Array<{ dimensions?: Record<string, string> }>;
+    assert.equal(lines[0].dimensions?.branch, 'N', 'the entry is not changed');
+  });
+
+  test('a revised plan keeps accounts that have not changed', async () => {
+    const db = fresh();
+    await saveSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws, actor: { uid: owner }, plan: planOf({ business: { currency: 'USD', name: 'First Books' } }),
+    });
+    const before = new Map(db.entries('chartAccounts').map(e => [String(e.data.name), e.id]));
+    const revised = planOf({
+      business: { currency: 'USD', name: 'Revised Books' },
+      accounts: [...accounts, { code: '6000', name: 'Utilities', type: 'expense' as const }],
+    });
+    const saved = await saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: revised });
+    assert.equal(saved.alreadySaved, false);
+    const after = new Map(db.entries('chartAccounts').map(e => [String(e.data.name), e.id]));
+    for (const [name, id] of before) assert.equal(after.get(name), id, `${name} keeps its id`);
+    assert.ok(after.has('Utilities'), 'the new account is added');
+  });
+
+  test('approving a plan marks setup complete so the first-run screen does not come back', async () => {
+    const db = fresh();
+    const waiting = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, plan: planOf() });
+    assert.equal(db.read(`workspaces/${ws}`)?.setupCompletedAt, undefined);
+    await approvePendingSetupPlan(db as unknown as Firestore, { uid: owner }, ws, waiting.id);
+    assert.ok(db.read(`workspaces/${ws}`)?.setupCompletedAt, 'the saved setup is complete');
+  });
+
   test('values keep their details once, and the first save fills the labels tree only from the plan', () => {
     const plan = fullPlan();
     const { nodes } = valuesToSave(plan, []);

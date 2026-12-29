@@ -11,7 +11,7 @@ import { SETUP_INSTRUCTIONS } from "../domain/setupInstructions";
 import { accountsToSend, axesWithPlan, nodeDetailsOf, valuesToSave, type SavedAccount } from "../domain/setupPlanSaveHelpers";
 import { DEFAULT_WORKSPACE_DIMENSIONS } from "../../../lib/dimensionUtils";
 import { entityProfilesRevision, type EntityProfile, type EntityProfiles } from "../../../lib/entityProfiles";
-import { applyLabelRepairs, previewLabelRepairs, type LabelRepair, type LabelRepairPreview } from "./setupLabelRepairs";
+import { previewLabelRepairs, type LabelRepair, type LabelRepairPreview } from "./setupLabelRepairs";
 import type { DimensionDefinition, DimensionNode } from "../../../types";
 import { getLocalDateISO } from "../../../lib/calendarDate";
 const SAVE_COLLECTION = "setupPlanSaves";
@@ -27,6 +27,7 @@ export interface SetupSaveResult {
   profiles: number;
   modules: number;
   repairs: number;
+  repairsNotDone?: number;
   alreadySaved: boolean;
   steps: string[];
   preview?: ReturnType<typeof setupPlanPreviewShape>;
@@ -459,7 +460,6 @@ export async function saveSetupPlan(
   let openingBalancesSaved = 0,
     profilesSaved = 0,
     modulesSaved = 0,
-    repairsSaved = 0,
     rulesSaved = 0,
     valuesSaved = 0;
   let accountId = new Map<string, string>();
@@ -473,12 +473,13 @@ export async function saveSetupPlan(
       effectivePlan = withOpeningEquity(plan, accounts);
       const booksCurrency = String(workspace.currency || "").toUpperCase();
       const plannedCurrency = (!entries && effectivePlan.business.currency) || booksCurrency;
-      const send = accountsToSend(
-        effectivePlan,
-        accounts.filter((a) => entries || a.isSystem === true),
-        plannedCurrency,
-      );
-      if (send.length) await callCommand(db, input.actor.uid, input.workspaceId, "workspace.applytemplate", { accounts: send }, `setup-accounts-${hash}`);
+      const staying = accounts.filter((a) => entries || a.isSystem === true);
+      const missing = accountsToSend(effectivePlan, entries ? staying : accounts, plannedCurrency);
+      if (missing.length) {
+        // On empty books a template still carries the whole plan, but keeps existing accounts that did not change.
+        const send = entries ? missing : accountsToSend(effectivePlan, staying, plannedCurrency);
+        await callCommand(db, input.actor.uid, input.workspaceId, "workspace.applytemplate", { accounts: send }, `setup-accounts-${hash}`);
+      }
       accountId = accountMap(effectivePlan, await readAccounts(db, input.workspaceId));
       if (effectivePlan.accounts.some((a) => !accountId.has(a.code))) leftOut.push("Some accounts were in use and stayed.");
       await markStep("accounts");
@@ -717,21 +718,13 @@ export async function saveSetupPlan(
       await markStep("opening");
     }
 
-    if (!steps.repairs) {
-      if (plan.labelRepairs?.length) {
-        const labels = await readLabels(db, input.workspaceId, workspace);
-        valueCodes = valueCodeMap(plan, labels.nodes);
-        const done = await applyLabelRepairs(db, {
-          workspaceId: input.workspaceId,
-          uid: input.actor.uid,
-          ...(input.actor.email ? { email: input.actor.email } : {}),
-          repairs: plan.labelRepairs as LabelRepair[],
-          codeOf: valueCodes,
-        });
-        repairsSaved = done.repairs.length;
-        if (done.closedEntries) leftOut.push(`${done.closedEntries} closed-month entries untouched.`);
-      }
-      await markStep("repairs");
+    if (plan.labelRepairs?.length) {
+      leftOut.push(`Label repairs are not done yet (${plan.labelRepairs.length}).`);
+    }
+
+    if (!steps.complete) {
+      await callCommand(db, input.actor.uid, input.workspaceId, "workspace.setupcomplete", {}, `setup-complete-${hash}`);
+      await markStep("complete");
     }
 
     const result: SetupSaveResult = {
@@ -744,7 +737,8 @@ export async function saveSetupPlan(
       openingBalances: openingBalancesSaved,
       profiles: profilesSaved,
       modules: modulesSaved,
-      repairs: repairsSaved,
+      repairs: 0,
+      ...(plan.labelRepairs?.length ? { repairsNotDone: plan.labelRepairs.length } : {}),
       alreadySaved: false,
       steps: Object.keys(steps),
     };

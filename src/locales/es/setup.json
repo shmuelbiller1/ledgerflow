@@ -113,6 +113,7 @@
   "setup.ai.taxNumber": "Número de impuesto {number}",
   "setup.ai.opening": "Saldos de apertura ({count})",
   "setup.ai.repairs": "Reparaciones de etiquetas ({count})",
+  "setup.ai.repairsNotDone": "Las reparaciones de etiquetas aún no se han hecho.",
   "setup.ai.repairsChange": "{count} asientos cambian",
   "setup.ai.repairsClosed": "{count} asientos de meses cerrados quedan sin cambio",
   "setup.ai.repair.merge": "Fusionar",

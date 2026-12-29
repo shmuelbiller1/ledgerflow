@@ -98,10 +98,11 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
     if (!plan) return;
     onStarted();
     // one server save, with one yes; the same function Flo and a connected AI's approved plan use
-    const done = await runCommand<{ accounts: number; labels: number; values: number; rules: number; notSaved: number }>({
+    const done = await runCommand<{ accounts: number; labels: number; values: number; rules: number; notSaved: number; repairsNotDone?: number }>({
       path: pendingId ? `${path}/pending/${encodeURIComponent(pendingId)}/approve` : `${path}/save`, method: 'POST', ...(pendingId ? {} : { body: { plan } }),
     });
     toast.success(setupTextWith('setup.ai.saved', language, { accounts: done.accounts, labels: done.labels, values: done.values, rules: done.rules }));
+    if (done.repairsNotDone) toast.warning(t('setup.ai.repairsNotDone'));
     if (done.notSaved) toast.warning(setupTextWith('setup.ai.notSaved', language, { count: done.notSaved }));
     await onSaved();
   });
