@@ -135,6 +135,26 @@ Wording is yours, so nothing changes until you answer.
 
 *Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
 
+## 27 Dec — Email inbox (K-35): decisions the owner has not made yet
+
+The inbox is built with these defaults; say the word and any of them changes. Nothing here blocks the work.
+
+- [ ] **How long is received email kept?** *Default chosen: until the workspace is deleted — no automatic purge in this build.*
+  Say a period (for example 13 months, or 7 years to match the books) and a purge job will be added.
+- [ ] **Limits per plan?** *Default chosen: the same for every plan — up to 10 files per email, each up to 5.9 MB, PDFs and
+  pictures only; kept files count toward the plan's normal document storage. HTML and SVG are refused, and a file over the
+  limit is refused with a message the reader can see.* Say if a plan should get more, less, or none.
+- [ ] **Price?** *Default chosen: no separate price. Receiving uses the existing Resend account; sending replies uses the
+  existing mail setup.*
+- [ ] **Flood limit.** *Default chosen: one address may deliver at most 60 emails in an hour (a technical safety limit,
+  counted in the database). Past that, deliveries are recorded with the reason but not read in, so nobody can fill the
+  inbox by knowing the address. Say a different number and it changes in one place.*
+- [ ] **Who may read the inbox besides owner, accountant and bookkeeper?** *Default chosen: nobody. A viewer gets nothing,
+  and the address itself can be changed only by the owner.* Say if a named role should be added.
+- [ ] **Live setup (needs you, when ready):** point the receiving subdomain's mail routing at Resend receiving, then set
+  `RESEND_INBOUND_DOMAIN` and `RESEND_INBOUND_WEBHOOK_SECRET` (the "email received" webhook) in Vercel. Until then the
+  inbox screen stays off and says so. The migration `20261229010000_email_inbox.sql` applies only after its PR merges.
+
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
 Both work today as the default says. If you answer yes, it becomes a choice for each business.
