@@ -3424,5 +3424,6 @@
   "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again",
   "documentPostService.changeTotalPaidOrPartiallyPaid": "Cannot change the total of a paid or partially paid {collection}. Void or unapply payments, credits, or write-offs first",
   "documentPostService.changeDepositPaidOrPartiallyPaid": "Cannot change the deposit of a paid or partially paid {collection}. Void or unapply payments, credits, or write-offs first",
-  "sellerBillingRunService.workspaceAtRest": "Workspace is at rest"
+  "sellerBillingRunService.workspaceAtRest": "Workspace is at rest",
+  "attachments.pendingVendorUpload": "This file is waiting in the vendor upload inbox. Accept or reject the upload first"
 }

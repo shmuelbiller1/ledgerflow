@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type { Firestore } from '../db/firestore';
+import { booksAtRest } from '../../lib/scheduledWork';
 
 /**
  * G-17 (#1207) vendor portal links: a vendor sends bills through a private link the workspace gave them
@@ -75,5 +76,8 @@ export async function findLiveVendorLink(db: Firestore, token: string, now: Date
   // record is gone (contactMergeService deletes it), so its old links stop working (audit of #1279)
   const vendor = (await db.collection('vendors').doc(link.vendorId).get()).data();
   if (!vendor || vendor.workspaceId !== link.workspaceId || vendor.status === 'blocked') return null;
+  // inactive workspaces (frozen, pending deletion, moved, or gone) accept no outside vendor uploads
+  const workspace = (await db.collection('workspaces').doc(link.workspaceId).get()).data();
+  if (!workspace || booksAtRest(workspace)) return null;
   return link;
 }

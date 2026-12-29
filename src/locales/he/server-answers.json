@@ -3424,5 +3424,6 @@
   "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב",
   "documentPostService.changeTotalPaidOrPartiallyPaid": "לא ניתן לשנות את הסכום הכולל של {collection} ששולם או שולם חלקית. בטלו או הסירו קודם תשלומים, זיכויים או מחיקות",
   "documentPostService.changeDepositPaidOrPartiallyPaid": "לא ניתן לשנות את המקדמה של {collection} ששולם או שולם חלקית. בטלו או הסירו קודם תשלומים, זיכויים או מחיקות",
-  "sellerBillingRunService.workspaceAtRest": "הספרים במצב מנוחה"
+  "sellerBillingRunService.workspaceAtRest": "הספרים במצב מנוחה",
+  "attachments.pendingVendorUpload": "הקובץ הזה ממתין בתיבת העלאות הספקים. קודם יש לאשר או לדחות את ההעלאה"
 }

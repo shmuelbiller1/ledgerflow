@@ -3424,5 +3424,6 @@
   "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo",
   "documentPostService.changeTotalPaidOrPartiallyPaid": "No se puede cambiar el total de un {collection} pagado o pagado parcialmente. Anula o desaplica primero los pagos, créditos o cancelaciones",
   "documentPostService.changeDepositPaidOrPartiallyPaid": "No se puede cambiar el depósito de un {collection} pagado o pagado parcialmente. Anula o desaplica primero los pagos, créditos o cancelaciones",
-  "sellerBillingRunService.workspaceAtRest": "El espacio de trabajo está inactivo"
+  "sellerBillingRunService.workspaceAtRest": "El espacio de trabajo está inactivo",
+  "attachments.pendingVendorUpload": "Este archivo está esperando en la bandeja de subidas de proveedores. Acepta o rechaza primero la subida"
 }
