@@ -98,7 +98,8 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     throw new EmailSendError(409, invoice.status === 'draft' ? 'Save the invoice as final (not a draft) before sending it' : `The invoice is ${invoice.status}`);
   }
 
-  const customer = invoice.customerId ? (await db.collection('customers').doc(String(invoice.customerId)).get()).data() : undefined;
+  const customerSnap = invoice.customerId ? (await db.collection('customers').doc(String(invoice.customerId)).get()).data() : undefined;
+  const customer = customerSnap && customerSnap.workspaceId === input.workspaceId ? customerSnap : undefined;
   const to = String(input.to || customer?.email || '').trim().toLowerCase();
   if (!isEmailShape(to)) throw new EmailSendError(400, 'The customer has no valid email address');
   if (await isSuppressed(db, to)) throw new EmailSendError(409, `${to} bounced or reported an earlier email as spam; update the customer's email address`);
@@ -377,7 +378,8 @@ async function sendReceipt(
 ): Promise<string> {
   const invoice = (await db.collection('invoices').doc(invoiceId).get()).data();
   if (!invoice || invoice.workspaceId !== workspaceId) return 'no invoice';
-  const customer = invoice.customerId ? (await db.collection('customers').doc(String(invoice.customerId)).get()).data() : undefined;
+  const customerSnap = invoice.customerId ? (await db.collection('customers').doc(String(invoice.customerId)).get()).data() : undefined;
+  const customer = customerSnap && customerSnap.workspaceId === workspaceId ? customerSnap : undefined;
   const to = String(customer?.email || '').trim().toLowerCase();
   if (!isEmailShape(to)) return 'no email';
   if (await isSuppressed(db, to)) return 'suppressed';
