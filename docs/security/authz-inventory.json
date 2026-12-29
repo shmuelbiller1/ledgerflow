@@ -22278,7 +22278,7 @@
       "kind": "express-route",
       "source": "src/areas/payroll/routes/payRunRoutes.ts",
       "operation": "payRunRouter.get '/:payRunId/payslips/:employeeId'",
-      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
+      "fingerprint": "3185391cb6b68d706d10758967251dc1833560799ffc60a54f0be95a90aaeb8d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
