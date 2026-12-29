@@ -66,6 +66,8 @@ export const setupPlanSchema = z.object({
   owners: z.array(z.object({ company: words(200), owner: words(200), percent: z.number().min(0).max(100) })).max(100),
   whatGoesWhere: z.array(z.object({ when: words(300), account: z.string().trim().max(40), labels: labelValues, note: why })).max(40),
   questions: z.array(z.object({ ask: words(400), assumed: z.string().trim().max(400).nullish() })).max(12),
+  /** Files handed in through a connected AI (a file number from files.upload) that the plan is based on. */
+  files: z.array(z.object({ fileNumber: z.string().trim().min(1).max(200), what: words(300).nullish() })).max(50).nullish(),
 });
 export type SetupPlan = z.output<typeof setupPlanSchema>;
 export type SetupLabel = SetupPlan['labels'][number];
@@ -95,6 +97,7 @@ export function setupPlanProblems(plan: SetupPlan, oldAccounts: readonly OldAcco
   const accounts = new Map(plan.accounts.map(a => [a.code, a]));
   const labels = new Map(plan.labels.map(l => [l.id, l]));
   for (const id of twice(plan.labels.map(l => l.id))) problems.push(`Label id "${id}" is used twice.`);
+  for (const fileNumber of twice((plan.files ?? []).map(file => file.fileNumber))) problems.push(`The file number "${fileNumber}" is named twice.`);
   for (const name of twice(plan.labels.map(l => plainWords(l.name)))) problems.push(`Two labels are called "${name}".`);
   for (const c of twice(plan.accounts.map(a => a.code))) problems.push(`Account code ${c} is used twice.`);
   for (const name of twice(plan.accounts.map(a => plainWords(a.name)))) problems.push(`Two accounts are called "${name}". Keep one; a label tells the parts of the business apart.`);

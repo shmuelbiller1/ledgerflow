@@ -15,13 +15,14 @@ import { z } from 'zod';
 import { authenticate } from '../http/serverKit';
 import { requestUser } from '../auth/requestUser';
 import type { ServerContext } from '../http/serverKit';
+import type { Firestore } from '../db/firestore';
 import { requireWorkspaceRole } from './workspaceRoutes';
 import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { getDb } from '../db/firestore';
 import {
   AgentGrantRefused, agentConsentSchema, agentGrantContext, consentAgentGrant, createAgentAuthenticate,
   exchangeAgentGrantCode, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
-  type AgentRequest,
+  type AgentGrantContext, type AgentRequest,
 } from '../auth/agentGrant';
 import { connectionKeyRequest, createConnectionKey } from '../auth/connectionKey';
 import { signedInWithin } from '../utils/commandExecutor';
@@ -53,8 +54,10 @@ import { registerConnectAiRoutes } from '../../areas/connect-ai/server/connectAi
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { createMcpHandler } from '../integrations/mcpAdapter';
+import { requestPartnerFileUpload, uploadPartnerFile } from '../../areas/connect-ai/server';
+import { importPartnerBankStatement } from '../../areas/banking/server/partnerBankImport';
 import {
-  AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_API_BASE, PARTNER_AUTHORIZATION_SERVER_METADATA_PATH, PARTNER_CONTRACT_VERSION,
+  AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_API_BASE, PARTNER_AUTHORIZATION_SERVER_METADATA_PATH, PARTNER_CONTRACT_VERSION, PARTNER_FILE_UPLOAD_MAX_BYTES,
   PARTNER_BOOK_READS, PARTNER_OAUTH_CLIENT_INFO_ENDPOINT, PARTNER_OAUTH_REGISTER_ENDPOINT, PARTNER_PROTECTED_RESOURCE_METADATA_PATH,
   PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORT_NAMES, PARTNER_SUPPORTED_CONTRACT_VERSIONS,
   type PartnerBookRead,
@@ -147,6 +150,62 @@ const statusQuerySchema = z.object({
 }).strict();
 
 const schedulePatchSchema = z.object({ enabled: z.boolean() }).strict();
+
+export interface PartnerFileUploadRouteOptions {
+  contextFor: (req: express.Request) => AgentGrantContext;
+  originFor: (req: express.Request) => string;
+}
+
+/** The hand-in routes, exported so the HTTP body-parser skip is tested over a real server. */
+export function registerPartnerFileUploadRoutes(surface: express.Router, db: Firestore, options: PartnerFileUploadRouteOptions): void {
+  surface.post('/files/uploads', async (req, res) => {
+    const context = options.contextFor(req);
+    const result = await runPartnerOperation(db, context, 'files.upload', () => requestPartnerFileUpload(db, context, req.body));
+    const origin = options.originFor(req);
+    res.status(201).json({
+      status: 'success', ...result,
+      uploadUrl: `${origin}${PARTNER_API_BASE}${result.uploadPath.slice(PARTNER_API_BASE.length)}`,
+      correlationId: correlationFor(req),
+    });
+  });
+
+  const rawFileBody = express.raw({ type: () => true, limit: PARTNER_FILE_UPLOAD_MAX_BYTES });
+  surface.post('/files/uploads/:uploadId/content', (req, res, next) => {
+    rawFileBody(req, res, (error?: unknown) => {
+      if (error) {
+        next(new AgentGrantRefused('The file is too large or could not be read. One file may hold up to 4.4 MB.', 413, 'INVALID_INPUT'));
+        return;
+      }
+      next();
+    });
+  }, async (req, res) => {
+    const context = options.contextFor(req);
+    const headerName = req.headers['x-file-name'];
+    const rawName = Array.isArray(headerName) ? headerName[0] : headerName;
+    let name: string | undefined;
+    if (typeof rawName === 'string' && rawName.trim()) {
+      try { name = decodeURIComponent(rawName); } catch { name = rawName; }
+    }
+    if (!name && typeof req.query.name === 'string') name = req.query.name;
+    const headerType = req.headers['x-file-type'];
+    const contentType = req.headers['content-type'];
+    const typeHeader = (Array.isArray(headerType) ? headerType[0] : headerType) || contentType || '';
+    const mimeType = typeHeader && !/^application\/octet-stream$/i.test(typeHeader) && !/^application\/json\b/i.test(typeHeader)
+      ? typeHeader.split(';')[0] : undefined;
+    const bytes = Buffer.isBuffer(req.body) ? req.body : undefined;
+    const result = await runPartnerOperation(db, context, 'files.upload', () => uploadPartnerFile(db, context, String(req.params.uploadId || ''), bytes, {
+      ...(name ? { name } : {}), ...(mimeType ? { mimeType } : {}),
+    }), { budgetKind: 'evidence' });
+    res.status(201).json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
+  surface.post('/bank-import', async (req, res) => {
+    const context = options.contextFor(req);
+    const key = req.headers['idempotency-key'];
+    const result = await runPartnerOperation(db, context, 'bank.import', () => importPartnerBankStatement(db, context, req.body, key));
+    res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+}
 
 export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext): void {
   const db = getDb();
@@ -324,7 +383,10 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   surface.post('/evidence', async (req, res) => {
     const context = agentGrantContext(req);
     const key = req.headers['idempotency-key'];
-    const result = await runPartnerOperation(db, context, 'evidence.submit', async () => submitPartnerEvidence(db, context, req.body, key), { budgetKind: 'evidence' });
+    const body = req.body as { fileNumber?: unknown; sourceRef?: { fileNumber?: unknown } } | undefined;
+    const namedFile = Boolean(body?.fileNumber || body?.sourceRef?.fileNumber);
+    // A handed-in file already counted as the paper when its bytes arrived; naming it is one request.
+    const result = await runPartnerOperation(db, context, 'evidence.submit', async () => submitPartnerEvidence(db, context, req.body, key), namedFile ? { budgetKind: 'request' } : { budgetKind: 'evidence' });
     res.status(result.created ? 201 : 200).json({
       status: 'success', evidenceId: result.evidence.id, duplicateStatus: result.duplicateStatus,
       duplicateOfId: result.evidence.duplicateOfId ?? null, statusUrl: result.statusUrl,
@@ -388,6 +450,9 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     const view = await runPartnerOperation(db, context, 'status.read', async () => partnerGetStatus(db, context, id, Date.now()));
     res.json({ ok: true, ...view, correlationId: correlationFor(req) });
   });
+
+  // ── Handing real files in: ask for a one-time place, send the bytes there, get a file number ─────
+  registerPartnerFileUploadRoutes(surface, db, { contextFor: agentGrantContext, originFor: getTrustedAppUrl });
 
   surface.all('/mcp', mcpHandler);
 
