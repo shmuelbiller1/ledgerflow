@@ -119,7 +119,7 @@ export function decodeStoredBytes(fileUrl: unknown): Buffer {
 /** A file number resolves only to a file handed in to these books through a connected app. */
 export async function findPartnerFile(db: Firestore, context: AgentGrantContext, fileNumber: unknown): Promise<PartnerFileDocument> {
   const id = typeof fileNumber === 'string' ? fileNumber.trim() : '';
-  if (!id || id.length > 200 || /[\/\s]/.test(id)) {
+  if (!id || id.length > 200 || /[\s/]/.test(id)) {
     throw new AgentGrantRefused('That is not a file number from files.upload.', 422, 'INVALID_INPUT', { fileNumber: fileNumber ?? null });
   }
   const snap = await db.collection('documents').doc(id).get();

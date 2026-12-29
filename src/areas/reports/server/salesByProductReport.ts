@@ -5,6 +5,7 @@
 import { z } from '../../../lib/validation';
 import type { CreditNote, Invoice } from '../../../types';
 import { defineReport, dayParam, inOptionalDateRange, loadWorkspaceCollection, reportCol } from '../../../server/services/registeredReportCore';
+import { registeredReportsRows } from '../../../locales/both/registered-reports';
 import { INVOICE_IS_ISSUED, toBaseCents } from '../../../server/reports/partyReports';
 import { invoiceLineNets } from '../../../server/reports/itemReports';
 import { effectiveDocDate } from './reportLabels';
@@ -25,11 +26,27 @@ interface ProductRow {
 const keyOf = (itemId: string | undefined, description: string | undefined): string =>
   (itemId ? `item:${itemId}` : `line:${plainWords(description || '') || 'no product'}`);
 
+type Words = { en: string; he: string; es: string };
+const wordsOf = (row: string): Words => {
+  const { en, he, es } = (registeredReportsRows as Record<string, Words>)[`salesByProduct.${row}`];
+  return { en, he, es };
+};
+
+const title = wordsOf('title');
+const productCol = wordsOf('product');
+const skuCol = wordsOf('sku');
+const quantityCol = wordsOf('quantity');
+const invoiceCountCol = wordsOf('invoiceCount');
+const grossSalesCol = wordsOf('grossSalesCents');
+const creditNotesCol = wordsOf('creditNotesCents');
+const netSalesCol = wordsOf('netSalesCents');
+const shareCol = wordsOf('shareBps');
+
 export const salesByProductReport = defineReport({
   id: 'sales-by-product',
-  title: 'Sales by Product',
-  titleHe: 'מכירות לפי מוצר',
-  titleEs: 'Ventas por producto',
+  title: title.en,
+  titleHe: title.he,
+  titleEs: title.es,
   category: 'receivables',
   description: 'Issued invoice line sales, quantities and credit notes in workspace base currency, grouped by product (inventory item or line description), with share of net sales.',
   paramsSchema: z.object({ startDate: dayParam.optional(), endDate: dayParam.optional() }).strict()
@@ -39,14 +56,14 @@ export const salesByProductReport = defineReport({
     notes: 'Issued invoices and credit notes dated in the period, converted per document. A line with no inventory item is grouped by its description; credits are spread over returned goods, or over the invoice lines when the credit names none.',
   },
   columns: [
-    reportCol('product', 'Product', 'מוצר', 'text', 'left', 'Producto'),
-    reportCol('sku', 'SKU', 'מק״ט', 'text', 'left', 'SKU'),
-    reportCol('quantity', 'Quantity', 'כמות', 'text', 'right', 'Cantidad'),
-    reportCol('invoiceCount', 'Invoices', 'חשבוניות', 'integer', 'right', 'Facturas'),
-    reportCol('grossSalesCents', 'Gross sales', 'מכירות ברוטו', 'money_cents', 'right', 'Ventas brutas'),
-    reportCol('creditNotesCents', 'Credit notes', 'חשבוניות זיכוי', 'money_cents', 'right', 'Notas de crédito'),
-    reportCol('netSalesCents', 'Net sales', 'מכירות נטו', 'money_cents', 'right', 'Ventas netas'),
-    reportCol('shareBps', 'Share', 'חלק', 'percent_bps', 'right', 'Participación'),
+    reportCol('product', productCol.en, productCol.he, 'text', 'left', productCol.es),
+    reportCol('sku', skuCol.en, skuCol.he, 'text', 'left', skuCol.es),
+    reportCol('quantity', quantityCol.en, quantityCol.he, 'text', 'right', quantityCol.es),
+    reportCol('invoiceCount', invoiceCountCol.en, invoiceCountCol.he, 'integer', 'right', invoiceCountCol.es),
+    reportCol('grossSalesCents', grossSalesCol.en, grossSalesCol.he, 'money_cents', 'right', grossSalesCol.es),
+    reportCol('creditNotesCents', creditNotesCol.en, creditNotesCol.he, 'money_cents', 'right', creditNotesCol.es),
+    reportCol('netSalesCents', netSalesCol.en, netSalesCol.he, 'money_cents', 'right', netSalesCol.es),
+    reportCol('shareBps', shareCol.en, shareCol.he, 'percent_bps', 'right', shareCol.es),
   ],
   emptyMessage: 'No issued customer invoices or credit notes in the selected period.',
   async compute(ctx, { startDate, endDate }) {

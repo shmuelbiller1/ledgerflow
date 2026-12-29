@@ -121,7 +121,7 @@ export async function importPartnerBankStatement(
   context: AgentGrantContext,
   rawInput: unknown,
   idempotencyKeyHeader: unknown,
-  now = Date.now(),
+  _now = Date.now(),
 ): Promise<PartnerBankImportResult> {
   const parsed = partnerBankImportSchema.safeParse(rawInput ?? {});
   if (!parsed.success) {
