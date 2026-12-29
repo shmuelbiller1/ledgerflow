@@ -90,3 +90,63 @@ test('a setupReview link opens the waiting plan on books that are already set up
   assert.equal(screen.queryByRole('region', { name: 'Dashboard widgets' }), null);
   await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Use this plan' })));
 });
+
+test('approving a setupReview plan on set-up books returns to the dashboard', async () => {
+  const ws = setComponentWorkspace();
+  useAuthStore.getState().setWorkspaces([{ ...ws, setupCompletedAt: '2026-10-11T12:00:00Z', currency: 'USD' }]);
+  useLedgerStore.setState({ transactions: [], accounts: [] });
+  useDataNeedsStore.getState().resetLoaded(ws.id);
+  const plan = { business: { currency: 'USD', summary: 'Waiting plan on existing books.' }, labels: [], accounts: [], oldAccounts: [], rules: [], owners: [], whatGoesWhere: [], questions: [] };
+  let approved = false;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes('/setup-plan/pending/p1/approve') && init?.method === 'POST') {
+      approved = true;
+      return new Response(JSON.stringify({ status: 'success', accounts: 0, labels: 0, values: 0, rules: 0, notSaved: 0 }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (url.includes('/setup-plan/pending/p1')) {
+      return new Response(JSON.stringify({ status: 'success', pending: { id: 'p1', plan } }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return new Response(JSON.stringify(url.includes('/rest/v1/') ? [] : { banks: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  window.history.replaceState({}, '', '/?setupReview=p1');
+  render(<Dashboard />);
+  await act(async () => { useDataNeedsStore.getState().markLoaded('transactions'); useDataNeedsStore.getState().markLoaded('accounts'); });
+  assert.ok(await screen.findByRole('heading', { name: 'Let Flo set up your books' }));
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Use this plan' })));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use this plan' })); });
+  await waitFor(() => assert.ok(screen.getByRole('region', { name: 'Dashboard widgets' })));
+  assert.equal(approved, true);
+  assert.equal(screen.queryByRole('heading', { name: 'Let Flo set up your books' }), null);
+  assert.equal(new URL(window.location.href).searchParams.has('setupReview'), false);
+});
+
+test('back from a setupReview link returns to the dashboard without approving', async () => {
+  const ws = setComponentWorkspace();
+  useAuthStore.getState().setWorkspaces([{ ...ws, setupCompletedAt: '2026-10-11T12:00:00Z', currency: 'USD' }]);
+  useLedgerStore.setState({ transactions: [], accounts: [] });
+  useDataNeedsStore.getState().resetLoaded(ws.id);
+  const plan = { business: { currency: 'USD', summary: 'Waiting plan on existing books.' }, labels: [], accounts: [], oldAccounts: [], rules: [], owners: [], whatGoesWhere: [], questions: [] };
+  let approved = false;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes('/setup-plan/pending/p1/approve') && init?.method === 'POST') {
+      approved = true;
+      return new Response(JSON.stringify({ status: 'success', accounts: 0, labels: 0, values: 0, rules: 0, notSaved: 0 }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (url.includes('/setup-plan/pending/p1')) {
+      return new Response(JSON.stringify({ status: 'success', pending: { id: 'p1', plan } }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return new Response(JSON.stringify(url.includes('/rest/v1/') ? [] : { banks: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  window.history.replaceState({}, '', '/?setupReview=p1');
+  render(<Dashboard />);
+  await act(async () => { useDataNeedsStore.getState().markLoaded('transactions'); useDataNeedsStore.getState().markLoaded('accounts'); });
+  assert.ok(await screen.findByRole('heading', { name: 'Let Flo set up your books' }));
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Use this plan' })));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Back' })); });
+  await waitFor(() => assert.ok(screen.getByRole('region', { name: 'Dashboard widgets' })));
+  assert.equal(approved, false);
+  assert.equal(screen.queryByRole('heading', { name: 'Let Flo set up your books' }), null);
+  assert.equal(new URL(window.location.href).searchParams.has('setupReview'), false);
+});
