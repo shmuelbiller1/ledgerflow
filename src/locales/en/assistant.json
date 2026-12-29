@@ -460,5 +460,11 @@
   "How much is in the bank account today?": "How much is in the bank account today?",
   "How much do customers owe in total?": "How much do customers owe in total?",
   "What is my profit so far this year?": "What is my profit so far this year?",
-  "What is my inventory worth?": "What is my inventory worth?"
+  "What is my inventory worth?": "What is my inventory worth?",
+  "More assistant options": "More assistant options",
+  "How Flo works": "How Flo works",
+  "Conversation": "Conversation",
+  "Choose a file": "Choose a file",
+  "Flo reads the document into your question so you can check it before sending.": "Flo reads the document into your question so you can check it before sending.",
+  "The file is sent to the AI provider to be read; nothing is saved until you accept a drafted change.": "The file is sent to the AI provider to be read; nothing is saved until you accept a drafted change."
 }

@@ -460,5 +460,11 @@
   "How much is in the bank account today?": "¿Cuánto hay en la cuenta bancaria hoy?",
   "How much do customers owe in total?": "¿Cuánto deben los clientes en total?",
   "What is my profit so far this year?": "¿Cuál es mi beneficio en lo que va de año?",
-  "What is my inventory worth?": "¿Cuánto vale mi inventario?"
+  "What is my inventory worth?": "¿Cuánto vale mi inventario?",
+  "More assistant options": "Más opciones del asistente",
+  "How Flo works": "Cómo funciona Flo",
+  "Conversation": "Conversación",
+  "Choose a file": "Elegir archivo",
+  "Flo reads the document into your question so you can check it before sending.": "Flo lee el documento dentro de tu pregunta para que puedas comprobarlo antes de enviar.",
+  "The file is sent to the AI provider to be read; nothing is saved until you accept a drafted change.": "El archivo se envía al proveedor de IA para que lo lea; no se guarda nada hasta que aceptes un cambio del borrador."
 }

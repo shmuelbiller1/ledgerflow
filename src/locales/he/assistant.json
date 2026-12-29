@@ -460,5 +460,11 @@
   "How much is in the bank account today?": "כמה יש בחשבון הבנק היום?",
   "How much do customers owe in total?": "כמה לקוחות חייבים לי בסך הכול?",
   "What is my profit so far this year?": "מה הרווח שלי מתחילת השנה?",
-  "What is my inventory worth?": "מה שווי המלאי שלי?"
+  "What is my inventory worth?": "מה שווי המלאי שלי?",
+  "More assistant options": "אפשרויות נוספות לעוזר",
+  "How Flo works": "איך Flo עובד",
+  "Conversation": "שיחה",
+  "Choose a file": "בחירת קובץ",
+  "Flo reads the document into your question so you can check it before sending.": "Flo קורא את המסמך לתוך השאלה כדי שתוכלו לבדוק אותה לפני השליחה.",
+  "The file is sent to the AI provider to be read; nothing is saved until you accept a drafted change.": "הקובץ נשלח לספק ה-AI לקריאה; דבר אינו נשמר עד שתאשרו שינוי שנוסח."
 }

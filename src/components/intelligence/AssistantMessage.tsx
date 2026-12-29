@@ -174,7 +174,7 @@ const PAGE_EXAMPLES: Array<{ tabs: string[]; examples: AssistantString[] }> = [
 ];
 
 /** The empty chat: one calm box, with questions that fit the page the person is on. */
-export function AssistantWelcome({ onPick, compact = false }: { onPick: (question: string) => void; canDraft?: boolean; compact?: boolean }) {
+export function AssistantWelcome({ onPick, compact = false }: { onPick: (question: string) => void; compact?: boolean }) {
   const t = useAssistantText();
   const activeTab = useUIStore(s => s.activeTab);
   const activeReportTab = useUIStore(s => s.activeReportTab);
@@ -185,7 +185,7 @@ export function AssistantWelcome({ onPick, compact = false }: { onPick: (questio
   const examples = [...new Set(pageExamples)].map(example => t(example));
   return <div className={`rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-sm ${compact ? 'p-4' : 'p-5 text-sm'}`}>
     <h2 className={`font-semibold leading-tight text-[var(--text)] ${compact ? 'text-xl sm:text-2xl' : 'text-2xl'}`}>{t('Ask anything about your books')}</h2>
-    <p className={`mt-2 text-[var(--muted)] ${compact ? 'text-xs' : ''}`}>{t('Every answer shows where it came from:')} <strong>{t('From your books')}</strong> {t('means calculated exactly with no AI;')} <strong>{t('AI answer')}</strong> {t('means an AI model wrote it, so check important figures.')}</p>
+    {!compact && <p className="mt-2 text-[var(--muted)]">{t('Every answer shows where it came from:')} <strong>{t('From your books')}</strong> {t('means calculated exactly with no AI;')} <strong>{t('AI answer')}</strong> {t('means an AI model wrote it, so check important figures.')}</p>}
     <p className={`${compact ? 'mt-3' : 'mt-4'} text-xs font-semibold uppercase tracking-wide text-[var(--muted)]`}>{t('Try asking')}</p>
     <ul className={compact ? 'mt-1.5 grid grid-cols-2 gap-2' : 'mt-2 flex flex-wrap gap-2'}>
       {examples.map(example => <li key={example}><button type="button" onClick={() => onPick(example)}

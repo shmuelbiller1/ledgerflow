@@ -2,7 +2,7 @@ import './helpers/dom';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import FloatingAssistant from '../components/intelligence/FloatingAssistant';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useUIStore } from '../stores/useUIStore';
@@ -72,4 +72,47 @@ test('the empty chat shows the large question box and examples that fit the page
   useUIStore.setState({ language: 'es' });
   await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'Pregunta lo que quieras sobre tus libros' })));
   assert.ok(screen.getByRole('button', { name: '¿Qué facturas están vencidas?' }));
+});
+
+test('the panel keeps its options, small print and file notice hidden until asked', async () => {
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async () => Response.json({ sandboxes: [] })) as typeof fetch;
+  useUIStore.setState({ activeTab: 'dashboard', language: 'en' });
+  render(<FloatingAssistant />);
+  fireEvent.click(screen.getByRole('button', { name: 'Ask Flo' }));
+  const panel = screen.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  await waitFor(() => assert.equal(within(panel).queryByText('Loading assistant…'), null));
+
+  // One calm line for the explanation; the three notes sit behind "How Flo works".
+  const how = within(panel).getByText('How Flo works');
+  assert.equal(how.closest('details')?.open, false);
+  assert.equal(within(panel).queryByRole('button', { name: 'Flo settings' }), null);
+  assert.equal(within(panel).queryByRole('button', { name: 'Start assistant' }), null);
+
+  // The question box is one box: the field, paper clip, voice icon, and Send.
+  const field = within(panel).getByLabelText('Your question');
+  const box = field.parentElement!;
+  assert.ok(within(box).getByRole('button', { name: 'Attach a receipt or bill' }));
+  assert.ok(within(box).getByRole('button', { name: 'Send question' }));
+
+  // The page-sharing line starts off and sits outside the box.
+  const share = within(panel).getByLabelText('Share page text with the assistant') as HTMLInputElement;
+  assert.equal(share.checked, false);
+  assert.equal(box.contains(share), false);
+
+  // The file sentence appears when the paper clip is pressed, before a file is chosen.
+  assert.equal(within(panel).queryByLabelText('Choose a file'), null);
+  const attach = within(panel).getByRole('button', { name: 'Attach a receipt or bill' });
+  assert.equal(attach.getAttribute('aria-expanded'), 'false');
+  fireEvent.click(attach);
+  assert.equal(attach.getAttribute('aria-expanded'), 'true');
+  assert.match(within(panel).getByTestId('attach-notice').textContent || '', /The file is sent to the AI provider/);
+  assert.ok(within(panel).getByLabelText('Choose a file'));
+
+  // The four panel actions live behind one "…" menu.
+  fireEvent.click(within(panel).getByRole('button', { name: 'More assistant options' }));
+  assert.ok(within(panel).getByRole('button', { name: 'Flo settings' }));
+  assert.ok(within(panel).getByRole('link', { name: 'Assistant drafts' }));
+  assert.ok(within(panel).getByRole('button', { name: 'Start assistant' }));
+  assert.ok(within(panel).getByRole('button', { name: 'Refresh drafts' }));
 });
