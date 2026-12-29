@@ -26860,7 +26860,7 @@
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
       "operation": "emailWebhookRouter.post '/'",
-      "fingerprint": "03cc42dfb1773eef56adb4889d4f274a68580a8e88a065f94c9e838499c3e88a",
+      "fingerprint": "9f6288b3754c43bedf331975c9b69c2bc980c0181c23d450019d0649e0c197ae",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
