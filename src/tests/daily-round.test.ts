@@ -64,6 +64,27 @@ test('the chosen wall-clock time follows the books time zone, days and daylight 
   assert.deepEqual([...DAILY_ROUND_DEFAULT_DAYS], [1, 2, 3, 4, 5]);
 });
 
+test('nonexistent spring-forward times run at the next valid local instant and repeated fall-back times run once', () => {
+  const spring = { time: '02:30', days: [0], timezone: 'America/New_York', at: '2027-03-10T00:00:00Z' };
+  const springNext = nextDailyRoundAt(new Date('2027-03-14T00:00:00Z'), spring);
+  assert.equal(springNext?.slot, '2027-03-14');
+  assert.equal(springNext?.dueAt.toISOString(), '2027-03-14T07:00:00.000Z', '02:30 does not exist, so the round runs at 03:00 local');
+  assert.equal(nextDailyRoundAt(new Date('2027-03-14T07:00:00Z'), spring)?.slot, '2027-03-21');
+  const springRecent = mostRecentDailyRoundSlot(new Date('2027-03-14T07:30:00Z'), spring);
+  assert.equal(springRecent?.slot, '2027-03-14');
+  assert.equal(springRecent?.dueAt.toISOString(), '2027-03-14T07:00:00.000Z');
+  assert.equal(mostRecentDailyRoundSlot(new Date('2027-03-14T06:59:59Z'), spring), null, 'never before the selected time');
+
+  const fall = { time: '01:30', days: [0], timezone: 'America/New_York', at: '2027-10-01T00:00:00Z' };
+  const fallNext = nextDailyRoundAt(new Date('2027-11-07T00:00:00Z'), fall);
+  assert.equal(fallNext?.slot, '2027-11-07');
+  assert.equal(fallNext?.dueAt.toISOString(), '2027-11-07T05:30:00.000Z', 'the first 01:30, before the clocks repeat');
+  assert.equal(nextDailyRoundAt(new Date('2027-11-07T05:30:00Z'), fall)?.slot, '2027-11-14');
+  const fallRecent = mostRecentDailyRoundSlot(new Date('2027-11-07T06:45:00Z'), fall);
+  assert.equal(fallRecent?.slot, '2027-11-07');
+  assert.equal(fallRecent?.dueAt.toISOString(), '2027-11-07T05:30:00.000Z');
+});
+
 test('a connected-AI round works with no AI provider and moves no credits or allowance', async () => {
   const savedKeys = { gemini: process.env.GEMINI_API_KEY, google: process.env.GOOGLE_API_KEY, openai: process.env.OPENAI_API_KEY };
   delete process.env.GEMINI_API_KEY; delete process.env.GOOGLE_API_KEY; delete process.env.OPENAI_API_KEY;

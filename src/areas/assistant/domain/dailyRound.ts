@@ -102,18 +102,35 @@ function localParts(instant: Date, timezone: string) {
   return { year: value('year'), month: value('month'), day: value('day'), hour: value('hour'), minute: value('minute'), second: value('second') };
 }
 
-/** The instant of a wall-clock time in a time zone (the same algorithm the calendar helpers use). */
+const localEpoch = (parts: ReturnType<typeof localParts>) => Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+
+/**
+ * The instant of a wall-clock time in a time zone. A repeated fall-back time uses its first
+ * occurrence. A nonexistent spring-forward time runs at the next valid local instant (the
+ * transition moment), never earlier than the chosen time.
+ */
 export function timezoneInstant(day: string, time: string, timezone: string): Date {
   const wanted = Date.parse(`${day}T${time}:00Z`);
-  let guess = wanted;
-  for (let i = 0; i < 4; i++) {
-    const actual = localParts(new Date(guess), timezone);
-    const seen = Date.parse(`${actual.year}-${String(actual.month).padStart(2, '0')}-${String(actual.day).padStart(2, '0')}T${String(actual.hour).padStart(2, '0')}:${String(actual.minute).padStart(2, '0')}:${String(actual.second).padStart(2, '0')}Z`);
-    const diff = wanted - seen;
-    if (!diff) break;
-    guess += diff;
+  if (!Number.isFinite(wanted)) return new Date(Number.NaN);
+  const offsets = new Set<number>();
+  for (const hours of [-48, -24, 0, 24, 48]) {
+    const probe = wanted + hours * 3_600_000;
+    offsets.add(localEpoch(localParts(new Date(probe), timezone)) - probe);
   }
-  return new Date(guess);
+  const candidates = [...offsets].map(offset => wanted - offset);
+  const localAt = (instant: number) => localEpoch(localParts(new Date(instant), timezone));
+  const valid = candidates.filter(instant => localAt(instant) === wanted);
+  if (valid.length) return new Date(Math.min(...valid));
+  const before = candidates.filter(instant => localAt(instant) < wanted).sort((a, b) => a - b);
+  const after = candidates.filter(instant => localAt(instant) >= wanted).sort((a, b) => a - b);
+  let low = before[before.length - 1] ?? Math.min(...candidates) - 3_600_000;
+  let high = after[0] ?? Math.max(...candidates) + 3_600_000;
+  while (high - low > 1000) {
+    const mid = Math.floor((low + high) / 2000) * 1000;
+    if (localAt(mid) >= wanted) high = mid;
+    else low = mid;
+  }
+  return new Date(high);
 }
 
 export function localTimeInTimezone(instant: Date, timezone: string): string {
