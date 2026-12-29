@@ -310,7 +310,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   // Stripe sends the person back to the page they left from (Settings → Get paid online).
   // A report/settings link with a subpage in the hash wins over that default.
   activeSettingsTab: initialHash.tab === 'settings' && initialHashSub ? initialHashSub
-    : (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stripe') ? 'online-payments' : 'billing'),
+    : (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stripe') ? 'online-payments' : ''),
   activeReportTab: initialHash.tab === 'reports' && initialHashSub ? initialHashSub : 'pnl',
   groupSummaryRequest: null,
   reportPeriodRequest: null,
@@ -355,7 +355,11 @@ export const useUIStore = create<UIState>((set, get) => ({
   reportPreferencesStatus: 'device',
   reportPreferencesDeviceError: false,
   goToPage: (page, sort) => {
-    if (typeof window !== 'undefined' && window.location.hash !== `#${page.tab}`) window.location.hash = page.tab;
+    // leaving a half-filled form asks first, as switching tabs does
+    const hash = page.tab === 'settings'
+      ? (page.sub ? `settings/${encodeURIComponent(page.sub)}` : 'settings')
+      : page.tab;
+    if (typeof window !== 'undefined' && window.location.hash !== `#${hash}`) window.location.hash = hash;
     const sortTab = page.tab === 'sales' || page.tab === 'purchases' ? page.tab : null;
     set({
       activeTab: page.tab as AppTab,
@@ -363,7 +367,7 @@ export const useUIStore = create<UIState>((set, get) => ({
       newRecord: null,
       listSortRequest: sort && sortTab ? { tab: sortTab, columnId: sort.columnId, direction: sort.direction, ...(sort.lateOnly ? { lateOnly: true } : {}), at: Date.now() } : null,
       ...(page.tab === 'reports' && page.sub ? { activeReportTab: page.sub } : {}),
-      ...(page.tab === 'settings' && page.sub ? { activeSettingsTab: page.sub } : {}),
+      ...(page.tab === 'settings' ? { activeSettingsTab: page.sub ?? '' } : {}),
     });
   },
   clearListSortRequest: () => set({ listSortRequest: null }),
@@ -463,7 +467,17 @@ export const useUIStore = create<UIState>((set, get) => ({
   },
 
   setActiveIntelChannel: (activeIntelChannel) => set({ activeIntelChannel }),
-  setActiveSettingsTab: (activeSettingsTab) => set({ activeSettingsTab }),
+  setActiveSettingsTab: (activeSettingsTab) => {
+    // another settings page, or back to the list: an unsaved form asks first
+    if (get().activeSettingsTab && activeSettingsTab !== get().activeSettingsTab && !confirmUnsavedLeave()) return;
+    set({ activeSettingsTab });
+    if (typeof window !== 'undefined' && get().activeTab === 'settings') {
+      const next = activeSettingsTab ? `#settings/${encodeURIComponent(activeSettingsTab)}` : '#settings';
+      // pushState keeps opening a setting same-document. In production WebKit, CSP upgrade-insecure-requests
+      // upgrades a click-triggered location.hash assignment into a full HTTPS navigation, which reloads Settings.
+      if (window.location.hash !== next) window.history.pushState(null, '', next);
+    }
+  },
   setActiveReportTab: (activeReportTab) => set({ activeReportTab }),
   openGroupSummary: (period) => set({ groupSummaryRequest: period, activeReportTab: 'group-summary', activeTab: 'reports' }),
   takeGroupSummaryRequest: () => { const request = get().groupSummaryRequest; if (request) set({ groupSummaryRequest: null }); return request; },
@@ -512,17 +526,23 @@ export const useUIStore = create<UIState>((set, get) => ({
     }
     
     if (typeof window !== 'undefined') {
-      window.location.hash = s.activeTab;
+      window.location.hash = s.activeTab === 'settings' && s.activeSettingsTab
+        ? `settings/${encodeURIComponent(s.activeSettingsTab)}`
+        : s.activeTab;
     }
     
     return s;
   }),
   setActiveTab: (activeTab) => {
-    if (activeTab !== get().activeTab && !confirmUnsavedLeave()) return;
+    const closesSettingsPage = activeTab === 'settings' && get().activeTab === 'settings' && Boolean(get().activeSettingsTab);
+    if ((activeTab !== get().activeTab || closesSettingsPage) && !confirmUnsavedLeave()) return;
     if (typeof window !== 'undefined' && window.location.hash !== `#${activeTab}`) {
       window.location.hash = activeTab;
     }
-    set({ activeTab, focusRecord: null, newRecord: null, listSortRequest: null });
+    set({
+      activeTab, focusRecord: null, newRecord: null, listSortRequest: null,
+      ...(activeTab === 'settings' ? { activeSettingsTab: '' } : {}),
+    });
   },
   toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
   setSidebarOpen: (isSidebarOpen) => set({ isSidebarOpen }),
@@ -637,6 +657,13 @@ export const useUIStore = create<UIState>((set, get) => ({
   })
 }));
 
+/** A button that jumps to a settings page: an unsaved form asks first. (Search and links keep goToPage.) */
+export function openSettingsPage(sub: string): void {
+  const state = useUIStore.getState();
+  if ((state.activeTab !== 'settings' || sub !== state.activeSettingsTab) && !confirmUnsavedLeave()) return;
+  state.goToPage({ tab: 'settings', sub });
+}
+
 if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => {
     const hash = window.location.hash;
@@ -644,9 +671,17 @@ if (typeof window !== 'undefined') {
     const state = useUIStore.getState();
     const parts = hash.replace(/^#/, '').split('/');
     const sub = (tab === 'reports' || tab === 'settings') && parts.length === 2 && parts[0] === tab && !parts[1].includes('=') ? (() => { try { return decodeURIComponent(parts[1]); } catch { return ''; } })() : '';
-    const subState = sub ? (tab === 'reports' ? { activeReportTab: sub } : { activeSettingsTab: sub }) : {};
+    const subState = tab === 'settings' ? { activeSettingsTab: sub } : (sub ? { activeReportTab: sub } : {});
+    const settingsChanged = tab === 'settings' && state.activeSettingsTab !== sub;
+    // Back and forward leave a settings page too: ask, and keep the page and its address on "no"
+    if (state.activeTab === 'settings' && state.activeSettingsTab && (tab !== 'settings' || settingsChanged) && !confirmUnsavedLeave()) {
+      window.history.pushState(null, '', `#settings/${encodeURIComponent(state.activeSettingsTab)}`);
+      return;
+    }
     if (tab && (state.activeTab !== tab || record || create || state.newRecord || state.focusRecord || sub)) {
       useUIStore.setState({ activeTab: tab as AppTab, focusRecord: record || null, newRecord: create || null, ...subState });
+    } else if (settingsChanged) {
+      useUIStore.setState({ activeSettingsTab: sub });
     }
   });
 

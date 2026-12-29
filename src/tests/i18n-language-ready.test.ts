@@ -34,8 +34,8 @@ test('a made-up test language fills the same table and is read by the same code'
 });
 
 test('a third language is read through a real screen table, not only the raw table', () => {
-  registerAreaText('es', 'screen-settings', { 'settings.title': 'Ajustes' });
   assert.equal(partText(SETTINGS_TEXT, 'es', 'settings.title', 'Settings'), 'Ajustes');
+  registerAreaText('es', 'screen-settings', { 'settings.description': '' });
   assert.equal(partText(SETTINGS_TEXT, 'es', 'settings.description', 'Description'), 'Manage your workspace, appearance, backups and integrations.', 'a blank row falls back to English');
 });
 
