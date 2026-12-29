@@ -194,13 +194,17 @@ interface UIState {
   recordRecentReport: (reportId: string) => void;
   reportPreferencesStatus: ReportPreferencesSyncStatus;
   reportPreferencesDeviceError: boolean;
-  goToPage: (page: PinnedPage) => void;
+  /** A normal list opened with a chosen order, and optionally only late documents. */
+  listSortRequest: { tab: 'sales' | 'purchases'; columnId: string; direction: 'asc' | 'desc'; lateOnly?: boolean; at: number } | null;
+  goToPage: (page: PinnedPage, sort?: { columnId: string; direction: 'asc' | 'desc'; lateOnly?: boolean }) => void;
+  clearListSortRequest: () => void;
 }
 
 export const useUIStore = create<UIState>((set, get) => ({
   activeTab: (initialHash.tab || 'dashboard') as AppTab,
   focusRecord: initialHash.record || null,
   shownRecord: null,
+  listSortRequest: null,
   newRecord: initialHash.create || null,
   openNewRecord: (type) => {
     // pushState avoids a delayed hashchange re-delivering a consumed creation request.
@@ -336,16 +340,19 @@ export const useUIStore = create<UIState>((set, get) => ({
   }),
   reportPreferencesStatus: 'device',
   reportPreferencesDeviceError: false,
-  goToPage: (page) => {
+  goToPage: (page, sort) => {
     if (typeof window !== 'undefined' && window.location.hash !== `#${page.tab}`) window.location.hash = page.tab;
+    const sortTab = page.tab === 'sales' || page.tab === 'purchases' ? page.tab : null;
     set({
       activeTab: page.tab as AppTab,
       focusRecord: null,
       newRecord: null,
+      listSortRequest: sort && sortTab ? { tab: sortTab, columnId: sort.columnId, direction: sort.direction, ...(sort.lateOnly ? { lateOnly: true } : {}), at: Date.now() } : null,
       ...(page.tab === 'reports' && page.sub ? { activeReportTab: page.sub } : {}),
       ...(page.tab === 'settings' && page.sub ? { activeSettingsTab: page.sub } : {}),
     });
   },
+  clearListSortRequest: () => set({ listSortRequest: null }),
   speedDials: (() => {
     try {
       const saved = typeof window !== 'undefined' ? localStorage.getItem('lf_speed_dials') : null;
@@ -501,7 +508,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     if (typeof window !== 'undefined' && window.location.hash !== `#${activeTab}`) {
       window.location.hash = activeTab;
     }
-    set({ activeTab, focusRecord: null, newRecord: null });
+    set({ activeTab, focusRecord: null, newRecord: null, listSortRequest: null });
   },
   toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
   setSidebarOpen: (isSidebarOpen) => set({ isSidebarOpen }),

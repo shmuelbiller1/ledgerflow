@@ -28,6 +28,7 @@ const SCAN_ROOTS = ['src'];
 const ALLOWED_STORAGE_FILES = new Set([
   'src/components/layout/SnapReceiptDialog.tsx', // Scoped replay IDs and attempt timing only; no receipt contents.
   'src/components/intelligence/FloatingAssistant.tsx', // how far the Ask Flo button was moved up, in px
+  'src/components/intelligence/Copilot.tsx', // per-person "chats notice seen" UI flag only; no chat text, secrets or identifiers beyond key scope
   'src/components/Dashboard.tsx', // dashboard widget/layout preference keys
   'src/areas/work/ui/TimeTimer.tsx', // timer state
   'src/areas/connect-ai/ui/connectAi.ts', // dismissal flag for the Connect your AI reminder (UI preference only)
@@ -61,6 +62,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/lib/recoveryCodesReminder.ts', // a per-account "codes shown, not confirmed" flag; never the codes
   'src/lib/feedbackTriage.ts', // per-workspace feedback tag state
   'src/lib/firstMonthChecklist.ts', // per-person checklist state
+  'src/areas/reports/ui/firstPageTrial.ts', // per-tab flag that the trial first page is open; UI state only, no figures
   'src/lib/firstWeekChecklist.ts', // per-person checklist state
   'src/lib/layoutSync.ts', // sync helper over the layoutPreferences registry keys
   'src/lib/ledgerBackupHealth.ts', // last-backup timestamp per workspace

@@ -20,6 +20,8 @@ export interface FloTurnDeps {
   onReconnecting?: () => void;
   /** The last messages on screen, so Flo can follow the thread when memory is off (never stored). */
   recent?: ReadonlyArray<ScreenMessage>;
+  /** Continue one older chat of this person in this workspace. Left out, the server starts a new chat. */
+  chatId?: string;
 }
 
 /** How often, and how many times while the tab is active, the reply is asked for (about four minutes). */
@@ -42,7 +44,7 @@ export async function sendFloTurn<T>(path: string, question: string, deps: FloTu
   const active = deps.active ?? browserActive;
   const turnId = (deps.newId ?? (() => crypto.randomUUID()))();
   try {
-    return await run<T>({ path, method: 'POST', body: { question, turnId, ...(deps.recent?.length ? { recent: deps.recent } : {}) } });
+    return await run<T>({ path, method: 'POST', body: { question, turnId, ...(deps.recent?.length ? { recent: deps.recent } : {}), ...(deps.chatId ? { chatId: deps.chatId } : {}) } });
   } catch (error) {
     if (!isDroppedConnection(error)) throw error;
     deps.onReconnecting?.();

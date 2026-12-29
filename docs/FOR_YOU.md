@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-28 (search owner questions added).
+Last updated: 2026-12-28 (Flo old-chat keeping, search and Connect your AI questions added).
+
+## 28 Dec — Flo old chats: turning keeping off
+
+- [ ] **When a person turns off keeping new Flo chats, are the old chats deleted too?** The switch stops new saves only; old chats stay so the person can open or export them. They can still delete one chat from the list or delete all in Flo settings, and deleting the workspace or account deletes them. **Safe default used now:** keep old chats when keeping is turned off; nothing new is saved, and the person chooses whether to delete the old chats.
 
 ## 28 Dec — Search: who sees pay/bank details and scanned text (search words and facts)
 
@@ -169,6 +173,7 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 - [x] `supabase/migrations/20261228030000_ai_cost_traces_admin_only.sql` (from #2027) applied to the live database on 28 Dec. Members of a business can no longer read the real AI cost, also not from the database.
 - [x] `supabase/migrations/20261228040000_crm_leads_and_deals.sql` (from #2031) applied to the live database on 28 Dec. Leads and deals can be saved in real books.
 - [x] `supabase/migrations/20261228060000_search_trigram_indexes.sql` (from #2026) applied to the live database on 28 Dec, and checked there: all 19 tables have the search text and its index. Search in real books finds words and amounts; no amount changed.
+- [x] `supabase/migrations/20261228070000_connect_ai_events.sql` (from #2043) applied to the live database on 28 Dec, and checked there: the table exists, only the server can read or write it, and it holds nothing from the books. Connect your AI now counts how many people open the page, start and finish.
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
@@ -447,3 +452,7 @@ These are built with the default shown. Say so if you want one changed. The full
 - The byte checks run on uploaded files (`data:` addresses). A stored `https://` link cannot be read without fetching it, so a link named `.pdf` is kept by its name and declared type; say if you want links refused or fetched.
 - Pictures are checked for a sound start, a complete end and no extra bytes behind them, except the small tails that Samsung (`SEFT`) and Pixel (`ftyp`) phones add. They are not saved again as a new picture, because the server has no image encoder; say if you want one added.
 - Owner decision (28 Dec 2026): a locked PDF (`/Encrypt` in the trailer or the cross-reference stream dictionary, read by the server) is kept with a warning instead of being refused: “This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.” The server saves the mark (`pdfLocked: true`) in the document row JSON; the browser never sets it. The warning shows in the Vault list and preview, the files panel list and preview, and the supplier and receipt-follow-up review lists and preview. Everything visible without opening the lock is still checked: the start, the true end, a file behind it, the text outside packed parts and the names in it. A script or program start found there is still refused.
+
+## 28 Dec — Flo chats on legal hold (#2048)
+
+- [ ] **Chats and legal hold:** May a person delete their chats while the books are on legal hold? **Safe default used now:** automatic chat retention is paused while the books are on legal hold, in the daily job and when a person opens the chat list. A person can still delete their own chats or all their chats; what they delete stays deleted.

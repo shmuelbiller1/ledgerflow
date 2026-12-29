@@ -42,7 +42,7 @@ function openDocumentsReport(side: 'ar' | 'ap') {
     ]),
     emptyMessage: isAr ? 'No open customer receivables.' : 'No open vendor payables.',
     async compute(ctx, params) {
-      const { asOfIso, labels, documents, credits, partyName } = await openByDocument(ctx, side, params);
+      const { asOfIso, labels, documents, credits, partyName, hasDocuments } = await openByDocument(ctx, side, params);
       const kind = wordsOf(isAr ? 'invoice' : 'bill'), creditKind = wordsOf(isAr ? 'creditNote' : 'vendorCredit');
       const open = documents.map(open => {
         const { doc, date, partyId, parts, openCents } = open;
@@ -63,7 +63,7 @@ function openDocumentsReport(side: 'ar' | 'ap') {
       return {
         rows,
         totals: { party: 'Total', lateCents, openCents },
-        metadata: { asOfDate: asOfIso, documentCount: open.length, creditCount: unused.length, lateCents, openCents },
+        metadata: { asOfDate: asOfIso, documentCount: open.length, creditCount: unused.length, lateCents, openCents, hasDocuments },
         scope: { period: { asOfDate: asOfIso, endDate: asOfIso }, ...(labels ? { labelFilter: { ...activityNote(labels), note: `Only the part of each open document where ${labels.description}, as it stood on ${asOfIso}.` } } : {}) },
       };
     },

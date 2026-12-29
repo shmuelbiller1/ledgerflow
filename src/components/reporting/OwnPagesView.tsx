@@ -14,6 +14,9 @@ import { useOwnPageWords } from './ownPages/useOwnPageWords';
 import { ownPagesWords } from '../../locales/areas/own-pages';
 import { useArea } from '../../locales/useArea';
 import { FIVE_SHOPS_PAGE } from '../../areas/reports/domain/personalPages/fiveShops';
+import FirstPageView from '../../areas/reports/ui/FirstPageView';
+import { firstPageWords } from '../../locales/areas/first-page';
+import { firstPageTrialOpen, setFirstPageTrialOpen } from '../../areas/reports/ui/firstPageTrial';
 
 const quiet = 'btn-tonal inline-flex min-h-11 items-center gap-1 px-3 text-sm';
 
@@ -49,7 +52,13 @@ export default function OwnPagesView() {
 function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }: { pages: OwnPage[]; recipes: PageRecipe[]; newer: string[]; save: ReturnType<typeof useOwnPages>['save']; remove: ReturnType<typeof useOwnPages>['remove']; workspaceId: string }) {
   const { t } = useOwnPageWords();
   const pageWords = useArea(ownPagesWords);
+  const firstWords = useArea(firstPageWords);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
+  const [showFirst, setShowFirst] = useState(firstPageTrialOpen);
+  const openFirst = (on: boolean) => {
+    setShowFirst(on);
+    setFirstPageTrialOpen(on);
+  };
   const [showOffer, setShowOffer] = useState(false);
   useLedgerCollections('vendors', 'accounts');
   const nodes = useValuesWithProjects(true);
@@ -103,13 +112,18 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
   };
   const start = () => { setError(''); setEditing({ page: { name: '', parts: [{ report: 'profit-and-loss', period: 'this-month', compare: 'lastYear', labels: '' }] } }); };
 
+  if (showFirst) return <FirstPageView onBack={() => openFirst(false)} />;
   if (editing) return <OwnPageEditor page={editing.page} error={error} onSave={next => { keep(next, editing.replaces); }} onCancel={() => { setEditing(null); setError(''); }} />;
   return (
     <section aria-labelledby="own-pages-title" className="space-y-4">
-      <p data-print-hide className="flex flex-wrap items-center gap-2 text-sm text-[var(--muted)]">
-        <span>{pageWords('newFeedback')}</span>
-        <button type="button" onClick={() => window.dispatchEvent(new Event('ledgerflow:feedback'))} className="min-h-11 underline">{pageWords('feedback')}</button>
-      </p>
+      <div data-print-hide className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3" data-testid="first-page-try">
+        <div className="min-w-0 space-y-1">
+          <button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:feedback'))} className="min-h-11 text-sm underline">{pageWords('newFeedback')}</button>
+          <p className="font-semibold">{firstWords('tryTitle')}</p>
+          <p className="text-sm text-[var(--muted)]">{firstWords('tryHelp')}</p>
+        </div>
+        <button type="button" onClick={() => openFirst(true)} className="btn-tonal min-h-11 shrink-0 px-4 text-sm">{firstWords('tryIt')}</button>
+      </div>
       <div data-print-hide className="flex flex-wrap items-center gap-2">
         {!linked && pages.length > 1 && <label className="text-sm font-semibold">{t('ownPages.page')}{' '}
           <select className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" value={page?.name ?? ''} onChange={e => { setChosen(e.target.value); setPicks({}); setNotice(''); }}>

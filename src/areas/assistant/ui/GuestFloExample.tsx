@@ -38,16 +38,16 @@ export function GuestFloExample({ preservePage = false }: { preservePage?: boole
     <div className={`rounded-2xl border border-dashed border-[var(--line)] bg-[var(--panel)] ${compact ? 'p-2' : 'p-4'}`}>
       <div className="flex flex-wrap items-center gap-2">
         <span data-testid="flo-guest-example-mark"
-          className={`inline-flex items-center gap-1.5 rounded-full border border-[var(--brass-line)] bg-[var(--brass-soft)] font-semibold text-[var(--brass-text)] ${compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'}`}>
+          className={`inline-flex items-center gap-1.5 rounded-full border border-[var(--brass-line)] bg-[var(--brass-soft)] font-semibold text-[var(--brass-text)] ${compact ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs'}`}>
           <Sparkles aria-hidden="true" size={14} /> {t('Example')}
         </span>
-        <span className={`font-semibold uppercase tracking-wide text-[var(--muted)] ${compact ? 'text-[11px]' : 'text-xs'}`}>{t('Example with the sample books')}</span>
+        <span className={`font-semibold uppercase tracking-wide text-[var(--muted)] ${compact ? 'text-xs' : 'text-xs'}`}>{t('Example with the sample books')}</span>
       </div>
       <h1 id={`${id}-title`} className={compact ? 'sr-only' : 'mt-2 text-2xl font-bold text-[var(--text)]'}>{t('Flo · your AI assistant')}</h1>
       <p className={`text-[var(--text)] ${compact ? 'mt-1 text-xs leading-snug' : 'mt-2 text-sm'}`}>{t('This is a written example with the sample books. No AI is used, and nothing is sent to a server.')}</p>
       <div className={`flex flex-wrap items-center gap-2 ${compact ? 'mt-1.5' : 'mt-3'}`}>
         <p className={`text-[var(--muted)] ${compact ? 'text-xs' : 'text-sm'}`}>{t('Sign in to ask about your own books.')}</p>
-        <button type="button" onClick={signIn} className="btn-primary min-h-11 rounded-lg px-4 text-sm font-semibold">{t('Sign in')}</button>
+        <button type="button" onClick={signIn} className="btn-primary">{t('Sign in')}</button>
       </div>
     </div>
 
@@ -62,14 +62,14 @@ export function GuestFloExample({ preservePage = false }: { preservePage?: boole
         <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-[var(--brass-soft)] font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] ${compact ? 'mt-0.5 h-7 w-7 text-xs' : 'mt-1 h-8 w-8 text-sm'}`}>{ASSISTANT_NAME[0]}</span>
         <div className={`min-w-0 max-w-[90%] rounded-2xl rounded-es-sm border border-[var(--line)] bg-[var(--surface)] shadow-sm ${compact ? 'px-2.5 py-1.5' : 'px-4 py-3'}`}>
           <div className={`flex flex-wrap items-center gap-2 ${compact ? 'mb-0.5' : 'mb-1'}`}>
-            <p className={`font-semibold text-[var(--muted)] ${compact ? 'text-[11px]' : 'text-xs'}`}>{ASSISTANT_NAME}</p>
-            <span className={`rounded-full border border-[var(--brass-line)] bg-[var(--brass-soft)] font-semibold text-[var(--brass-text)] ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'}`}>{t('Example')}</span>
+            <p className={`font-semibold text-[var(--muted)] ${compact ? 'text-xs' : 'text-xs'}`}>{ASSISTANT_NAME}</p>
+            <span className={`rounded-full border border-[var(--brass-line)] bg-[var(--brass-soft)] font-semibold text-[var(--brass-text)] ${compact ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-0.5 text-xs'}`}>{t('Example')}</span>
           </div>
           <p className={`break-words text-[var(--text)] ${compact ? 'text-xs leading-snug' : 'text-sm leading-relaxed'}`}>
             {beforeTotal}<Money cents={TOTAL_OWED_CENTS} />{beforeCustomer}
             <bdi lang="en">{TOP_CUSTOMER}</bdi>{beforeLargest}<Money cents={TOP_CUSTOMER_CENTS} />{afterLargest}
           </p>
-          <p className={`text-[var(--muted)] ${compact ? 'mt-0.5 text-[11px] leading-snug' : 'mt-2 text-xs'}`}>{t('Example only. No AI was used. Nothing was sent to a server.')}</p>
+          <p className={`text-[var(--muted)] ${compact ? 'mt-0.5 text-xs leading-snug' : 'mt-2 text-xs'}`}>{t('Example only. No AI was used. Nothing was sent to a server.')}</p>
         </div>
       </div>
     </div>
@@ -78,7 +78,7 @@ export function GuestFloExample({ preservePage = false }: { preservePage?: boole
       className={`rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-sm ${compact ? 'p-2' : 'p-4'}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 id={`${id}-draft-title`} className={`font-bold text-[var(--text)] ${compact ? 'text-sm' : 'text-base'}`}>{t('Prepared draft')}</h2>
-        <span className={`rounded-full border border-[var(--warn)]/40 bg-[var(--warn)]/10 font-semibold text-[var(--text)] ${compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'}`}>{t('Example only — cannot be recorded')}</span>
+        <span className={`rounded-full border border-[var(--warn)]/40 bg-[var(--warn)]/10 font-semibold text-[var(--text)] ${compact ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs'}`}>{t('Example only — cannot be recorded')}</span>
       </div>
       <p className={`text-[var(--text)] ${compact ? 'mt-0.5 text-xs' : 'mt-1 text-sm'}`}>
         {beforeDraftCustomer}<bdi lang="en">{TOP_CUSTOMER}</bdi>{afterDraftCustomer}
@@ -87,7 +87,7 @@ export function GuestFloExample({ preservePage = false }: { preservePage?: boole
         {DRAFT_LINES.map(line => <li key={line.description} className={`flex items-start justify-between gap-3 ${compact ? 'py-1 text-xs' : 'py-2 text-sm'}`}>
           <span className="min-w-0 text-[var(--text)]">
             <bdi lang="en">{line.description}</bdi>
-            <span className={`block text-[var(--muted)] ${compact ? 'text-[11px]' : 'text-xs'}`}>{line.quantity} × <Money cents={line.rateCents} /></span>
+            <span className={`block text-[var(--muted)] ${compact ? 'text-xs' : 'text-xs'}`}>{line.quantity} × <Money cents={line.rateCents} /></span>
           </span>
           <span className="shrink-0 font-mono tabular-nums text-[var(--text)]"><Money cents={line.amountCents} /></span>
         </li>)}
@@ -98,8 +98,8 @@ export function GuestFloExample({ preservePage = false }: { preservePage?: boole
       </p>
       <div className={`flex flex-wrap items-center gap-2 ${compact ? 'mt-1.5' : 'mt-3'}`}>
         <button type="button" disabled aria-describedby={`${id}-draft-note`}
-          className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold opacity-50">{t('Accept')}</button>
-        <p id={`${id}-draft-note`} className={`text-[var(--muted)] ${compact ? 'text-[11px] leading-snug' : 'text-xs'}`}>{t('This draft is an example. It cannot be recorded in the sample books.')}</p>
+          className="btn-tonal">{t('Accept')}</button>
+        <p id={`${id}-draft-note`} className={`text-[var(--muted)] ${compact ? 'text-xs leading-snug' : 'text-xs'}`}>{t('This draft is an example. It cannot be recorded in the sample books.')}</p>
       </div>
     </section>
   </section>;
