@@ -3307,5 +3307,17 @@
   "setup.sendPlanSave": "Send a setup plan to save",
   "setup.noPendingSetup": "No such setup plan is waiting for approval",
   "setup.alreadyApproved": "This setup plan was already approved",
-  "setup.sendPlanPrepare": "Send a setup plan to prepare"
+  "setup.sendPlanPrepare": "Send a setup plan to prepare",
+  "setupPlanSave.unknownCommand": "Unknown command {name}",
+  "setupPlanSave.noReceivableAccount": "No account for invoices (receivable)",
+  "setupPlanSave.noPayableAccount": "No account for bills (payable)",
+  "setupPlanSave.noChart": "No chart of accounts yet",
+  "setupPlanSave.noLabels": "No labels chosen yet",
+  "setupPlanSave.notComplete": "Setup is not complete yet",
+  "setupPlanSave.noPendingPlan": "No setup plan is waiting",
+  "setupPlanSave.onlyOwners": "Only an owner or accountant can set up books",
+  "setupPlanSave.planProblems": "The plan has problems",
+  "setupPlanSave.anotherSaving": "Another setup is saving now",
+  "setupLabelRepairs.onlyOwners": "Only owners and accountants repair labels",
+  "setupLabelRepairs.done": "Repaired {repairs} label(s), {entriesChange} entries changed"
 }

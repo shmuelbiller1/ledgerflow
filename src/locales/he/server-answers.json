@@ -3307,5 +3307,17 @@
   "setup.sendPlanSave": "שלחו תוכנית הקמה לשמירה",
   "setup.noPendingSetup": "אין תוכנית הקמה כזו שממתינה לאישור",
   "setup.alreadyApproved": "תוכנית ההקמה הזו כבר אושרה",
-  "setup.sendPlanPrepare": "שלחו תוכנית הקמה להכנה"
+  "setup.sendPlanPrepare": "שלחו תוכנית הקמה להכנה",
+  "setupPlanSave.unknownCommand": "פקודה לא ידועה {name}",
+  "setupPlanSave.noReceivableAccount": "אין חשבון לחייבים (חשבונות לקבל)",
+  "setupPlanSave.noPayableAccount": "אין חשבון לזכאים (חשבונות לשלם)",
+  "setupPlanSave.noChart": "אין עדיין מערך חשבונות",
+  "setupPlanSave.noLabels": "עדיין לא נבחרו תוויות",
+  "setupPlanSave.notComplete": "ההקמה עדיין לא הושלמה",
+  "setupPlanSave.noPendingPlan": "אין תוכנית הקמה שממתינה",
+  "setupPlanSave.onlyOwners": "רק בעלים או רואה חשבון יכולים להקים ספרים",
+  "setupPlanSave.planProblems": "בתוכנית יש בעיות",
+  "setupPlanSave.anotherSaving": "הקמה אחרת נשמרת כעת",
+  "setupLabelRepairs.onlyOwners": "רק בעלים ורואי חשבון מתקנים תוויות",
+  "setupLabelRepairs.done": "תוקנו {repairs} תוויות, {entriesChange} פקודות השתנו"
 }
