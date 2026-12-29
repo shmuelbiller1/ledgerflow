@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 
 import { HttpError } from '../auth/requestUser';
 import type { Transaction } from '../db/firestore';
+import type { ChartAccount } from '../../types';
 import { accountParentProblem, type AccountGroupMember } from '../../lib/accountGroups';
 import { ACCOUNT_KINDS, kindIsFixed, kindsForType, type AccountKind } from '../../areas/accounting/domain/accountKind';
 import { archiveMoneyProblem, receivableKindProblem } from '../../areas/accounting/domain/accountGuards';
@@ -121,7 +122,7 @@ async function assertParentFits(ctx: CommandContext, tx: Transaction, input: Pic
 async function accountBalanceAt(ctx: CommandContext, id: string, existing: AccountRow): Promise<number> {
   const today = todayIn(typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : undefined);
   const balances = await balancesAsOf(ctx.db, ctx.workspaceId, today);
-  return openingDebitCents(existing as ChartAccount) + (balances.accounts[id] || 0);
+  return openingDebitCents(existing as unknown as ChartAccount) + (balances.accounts[id] || 0);
 }
 
 /**
@@ -130,14 +131,17 @@ async function accountBalanceAt(ctx: CommandContext, id: string, existing: Accou
  * chart order, so the answer does not depend on the order the rows came back in).
  */
 async function openInvoicesOn(ctx: CommandContext, tx: Transaction, id: string, existing: AccountRow): Promise<number> {
-  if (resolveAccountRole(existing as ChartAccount) !== 'ar') return 0;
+  if (resolveAccountRole(existing as unknown as ChartAccount) !== 'ar') return 0;
   const rows = (await tx.get(ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId)))
-    .docs.map(doc => ({ ...(doc.data() as Record<string, unknown>), id: doc.id }));
+    .docs.map(doc => ({ ...(doc.data() as Record<string, unknown>), id: doc.id })) as Array<Record<string, unknown>>;
   if (!rows.length) return 0;
   const chart = (await tx.get(ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId)))
     .docs.map(doc => ({ ...(doc.data() as AccountRow), id: doc.id }));
   const mapping = (ctx.workspace.defaultAccountMappings as { ar?: unknown } | undefined)?.ar;
-  const chartAr = inChartOrder(chart.filter(account => resolveAccountRole(account as ChartAccount) === 'ar'))[0]?.id;
+  const receivables = chart
+    .filter(account => resolveAccountRole(account as unknown as ChartAccount) === 'ar')
+    .map(account => ({ id: String(account.id || ''), code: String((account as Record<string, unknown>).code || '') }));
+  const chartAr = inChartOrder(receivables)[0]?.id;
   const mapped = typeof mapping === 'string' && mapping ? mapping : undefined;
   return rows.filter(invoice => isOpenInvoice(invoice as { status?: string })
     && ((invoice.arAccountId as string | undefined) || mapped || chartAr) === id).length;
@@ -170,7 +174,7 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
       if (fields.subtype) assertKindFits(fields.subtype, existing);
       // TB-13: what customers owe cannot change what it is while invoices stand on it
       const problem = receivableKindProblem(
-        { ...existing, id, name: String(existing.name || id), type: String(existing.type || '') },
+        { ...existing, id, name: String(existing.name || id) } as unknown as ChartAccount,
         fields.subtype,
         await openInvoicesOn(ctx, tx, id, existing),
       );
@@ -205,7 +209,7 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
       // TB-13: archiving is hiding the account from the pickers; a cash account that still holds money is not hidden
       if (fields.archived) {
         const problem = archiveMoneyProblem(
-          { ...existing, id, name: String(existing.name || id), type: String(existing.type || '') },
+          { ...existing, id, name: String(existing.name || id) } as unknown as ChartAccount,
           await accountBalanceAt(ctx, id, existing),
           booksCurrency(ctx.workspace),
         );
