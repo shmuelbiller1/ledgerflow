@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DailyRoundSetting from '../areas/assistant/ui/DailyRoundSetting';
-import { FloDailyRoundOffer } from '../components/intelligence/FloDailyRoundOffer';
+import { FloDailyRoundOffer } from '../areas/assistant/ui/FloDailyRoundOffer';
 import { useAuthStore } from '../stores/useAuthStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { DAILY_ROUND, scheduledWorkOn } from '../lib/scheduledWork';

@@ -17,7 +17,7 @@ import { FloFeedbackDialog } from './FloFeedbackDialog';
 import type { DailyRoundOffer, MemoryOffer } from '../../lib/floTurn';
 import type { PageRecipe } from '../../lib/ownPages';
 import { FloOwnPageOffer } from '../../areas/reports/ui/FloOwnPageOffer';
-import { FloDailyRoundOffer } from './FloDailyRoundOffer';
+import { FloDailyRoundOffer } from '../../areas/assistant/ui/FloDailyRoundOffer';
 
 export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer; ownPage?: PageRecipe; dailyRoundOffer?: DailyRoundOffer; /** shown only on messages loaded from an old saved chat */ createdAt?: string }
 

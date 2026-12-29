@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { runCommand } from '../../lib/runCommand';
-import { useArea } from '../../locales/useArea';
-import { scheduledWork } from '../../locales/areas/scheduled-work';
-import type { DailyRoundOffer } from '../../lib/floTurn';
+import { runCommand } from '../../../lib/runCommand';
+import { useArea } from '../../../locales/useArea';
+import { scheduledWork } from '../../../locales/areas/scheduled-work';
+import type { DailyRoundOffer } from '../../../lib/floTurn';
 
 /**
  * Flo's daily-round offer: the cost is said on the card, and the round starts only when the person
