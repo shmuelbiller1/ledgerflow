@@ -3,7 +3,6 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { pageLabel } from '../../config/pageLabels';
 import { currentPage } from '../../lib/pinnedPages';
-import { topicLabelForTab } from '../../ui/toolTopics';
 import { areaForPage, featureAreaLabel } from '../../lib/featureCatalog';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { useArea } from '../../locales/useArea';
@@ -17,7 +16,7 @@ export default function Breadcrumbs() {
   const activeSettingsTab = useUIStore(s => s.activeSettingsTab);
   const workspaceName = useAuthStore(s => s.getCurrentWorkspace()?.name || '');
   const page = currentPage({ activeTab, activeReportTab, activeSettingsTab });
-  const area = topicLabelForTab(page.tab, language) || featureAreaLabel(areaForPage(page), language);
+  const area = featureAreaLabel(areaForPage(page), language);
   const label = pageLabel(page, language);
   // Main screens keep the page heading itself; the breadcrumb path is for report and settings subpages.
   if (!page.sub) return null;

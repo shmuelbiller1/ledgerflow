@@ -382,7 +382,9 @@ export const guestCommandTransport = new GuestCommandTransport({
     if (!title) throw new Error('Say what the deal is.');
     const cents = Number(deal.expectedAmountCents || 0);
     if (!Number.isSafeInteger(cents) || cents < 0) throw new Error('Use a whole amount of money, zero or more.');
-    const currency = String(deal.currency || 'USD').trim().toUpperCase();
+    const workspace = await localGet('workspaces', ctx.workspaceId);
+    const bookCurrency = String(workspace?.currency || ctx.homeCurrency || '').trim().toUpperCase();
+    const currency = String(deal.currency || bookCurrency).trim().toUpperCase();
     const stage = String(deal.stage || 'new');
     const lostReason = String(deal.lostReason || '').trim();
     if (stage === 'lost' && !lostReason) throw new Error('Say why the deal was lost.');

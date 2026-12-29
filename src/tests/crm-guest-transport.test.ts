@@ -3,7 +3,8 @@ import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useAuthStore } from '../stores/useAuthStore';
 import { loadGuestCompany } from '../lib/guestCompany';
-import { endGuestDatabase, guestRows, guestSession } from '../lib/db/guestDatabase';
+import { endGuestDatabase, guestRows, guestSession, writeGuestBatch } from '../lib/db/guestDatabase';
+import { runNamedCommand } from '../lib/commandByName';
 
 const initial = useAuthStore.getState();
 afterEach(() => {
@@ -43,6 +44,35 @@ test('guest CRM refuses to remove a stage that still holds open deals, then save
   const saved = await guestCommandTransport.execute('crm.stages', { stages: nextStages }, ctx());
   assert.deepEqual(saved.stages, nextStages);
   assert.equal(guestRows('deals').some(row => row.id === dealId), false);
+});
+
+test('guest CRM deal uses the sample books currency when no currency is sent', async () => {
+  sample();
+  const workspace = guestRows('workspaces')[0]!;
+  writeGuestBatch([{ op: 'update', table: 'workspaces', id: workspace.id, data: { currency: 'EUR', defaultCurrency: 'EUR' } }], guestSession()!);
+  const { guestCommandTransport } = await import('../services/commandTransportService');
+  const created = await guestCommandTransport.execute('crm.dealcreate', {
+    deal: { title: 'Book currency deal', expectedAmountCents: 2500, expectedCloseDate: '2027-01-31' },
+  }, ctx());
+  assert.equal((created.deal as { currency: string }).currency, 'EUR');
+});
+
+test('runNamedCommand uses the guest transport for sample commands without fetch', async () => {
+  sample();
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => { calls++; throw new Error('fetch must not be called for the sample company'); }) as typeof fetch;
+  try {
+    const result = await runNamedCommand<{ deal: { id: string; title: string; currency: string } }>('crm.dealcreate', {
+      deal: { title: 'Named guest deal', expectedAmountCents: 900, expectedCloseDate: '2027-03-31' },
+    }, { workspaceId: 'guest', operationId: 'named-guest-deal' });
+    assert.equal(result.deal.title, 'Named guest deal');
+    assert.equal(result.deal.currency, String(guestRows('workspaces')[0]?.data.currency || ''));
+    assert.equal(guestRows('deals').some(row => row.data.title === 'Named guest deal'), true);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('guest CRM repeats a lead or deal create with the same operationId as one save', async () => {
