@@ -495,7 +495,7 @@ export async function saveSetupPlan(
       const plannedCurrency = (!entries && effectivePlan.business.currency) || booksCurrency;
       const staying = accounts.filter((a) => entries || a.isSystem === true);
       const missing = accountsToSend(effectivePlan, entries ? staying : accounts, plannedCurrency);
-      // On empty books a template carries the whole plan, so kept accounts get the planned code, category and kind.
+      // On empty books a template carries the whole plan, so kept accounts get the planned fields and lose any planned field the template leaves out.
       const send = entries ? missing : accountsToSend(effectivePlan, staying, plannedCurrency);
       if (send.length) {
         await callCommand(db, input.actor.uid, input.workspaceId, "workspace.applytemplate", { accounts: send }, `setup-accounts-${hash}`);
@@ -666,6 +666,7 @@ export async function saveSetupPlan(
         if (tax.ratePercent == null || !tax.foundIn?.trim()) continue;
         const rateId = `setup-tax-${hashOf([input.workspaceId, tax.country, tax.kind, tax.ratePercent]).slice(0, 16)}`;
         const exists = (await db.collection("taxRates").doc(rateId).get()).exists;
+        const name = `${tax.country}${tax.kind.replace("_", " ")}${tax.ratePercent}%`.slice(0, 120);
         await callCommand(
           db,
           input.actor.uid,
@@ -676,8 +677,10 @@ export async function saveSetupPlan(
             id: rateId,
             ...(exists ? {} : { create: true }),
             data: {
-              name: `${tax.country}${tax.kind.replace("_", " ")}${tax.ratePercent}%`.slice(0, 120),
-              rate: tax.ratePercent,
+              name,
+              // TaxManager saves parts as percentages and the legacy rate as the fraction they add up to.
+              rate: Math.round(tax.ratePercent * 1000) / 100000,
+              components: [{ name, rate: tax.ratePercent }],
               type: "Sales",
               appliesTo: "both",
               jurisdiction: tax.country,

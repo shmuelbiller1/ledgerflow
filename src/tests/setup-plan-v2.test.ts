@@ -18,6 +18,7 @@ import { approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveS
 import type { Firestore } from '../server/db/firestore';
 import { setupPlanCommandInput } from '../areas/setup/server/setupPlanCommand';
 import { newOperationsFor, PARTNER_OPERATION_RISK } from '../lib/agentPartnerContract';
+import { computeTax, taxCodeFromRate } from '../areas/tax/domain/taxCodes';
 
 const accounts = [
   { code: '1100', name: 'Customers', type: 'asset' as const, kind: 'receivable' as const },
@@ -546,6 +547,51 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     const after = new Map(db.entries('chartAccounts').map(e => [String(e.data.name), e.id]));
     for (const [name, id] of before) assert.equal(after.get(name), id, `${name} keeps its id`);
     assert.ok(after.has('Utilities'), 'the new account is added');
+  });
+
+  test('an account matched by name on empty books clears omitted planned fields, including an old foreign currency', async () => {
+    for (const business of [{}, { currency: 'USD' }]) {
+      const db = fresh();
+      const arId = `${ws}_ar`;
+      db.seed(`chartAccounts/${arId}`, {
+        id: arId, workspaceId: ws, uid: owner, name: 'Customers', code: '9000', type: 'asset', category: 'Old Receivables',
+        currency: 'EUR', description: 'old', taxCategory: 'old tax', isContra: true, role: 'old', classification: 'old', subtype: 'old',
+        balanceCents: 0, isArchived: false,
+      });
+      db.seed(`chartAccounts/${ws}_ap`, { id: `${ws}_ap`, workspaceId: ws, uid: owner, name: 'Suppliers', code: '8000', type: 'liability', category: 'Old Payables', balanceCents: 0, isArchived: false });
+      await saveSetupPlan(db as unknown as Firestore, {
+        workspaceId: ws, actor: { uid: owner },
+        plan: planOf({ business, accounts }),
+      });
+      const account = db.read(`chartAccounts/${arId}`);
+      assert.ok(account, 'the matched receivable keeps its id');
+      assert.equal(account.code, '1100', 'the planned code is applied');
+      assert.equal(account.category, 'Receivables', 'the planned kind is applied');
+      for (const field of ['currency', 'description', 'taxCategory', 'isContra', 'role', 'classification', 'subtype']) {
+        assert.equal(field in account, false, `${field} left from the old account is cleared`);
+      }
+    }
+  });
+
+  test('a saved setup tax rate uses the tax screen units, so 0.5%, 1% and 17% charge the right tax', async () => {
+    const db = fresh();
+    const rates = [0.5, 1, 17];
+    await saveSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws, actor: { uid: owner },
+      plan: planOf({
+        taxSettings: rates.map(ratePercent => ({ country: 'US', kind: 'sales_tax', ratePercent, foundIn: 'old tax return' })),
+      }),
+    });
+    const saved = db.entries('taxRates').map(e => ({ id: e.id, ...e.data })) as Array<{
+      id: string; name: string; rate?: number; components?: Array<{ name: string; rate: number }>;
+    }>;
+    assert.equal(saved.length, 3);
+    for (const [ratePercent, expectedTaxCents] of [[0.5, 50], [1, 100], [17, 1700]] as const) {
+      const record = saved.find(r => r.name === `USsales tax${ratePercent}%`);
+      assert.ok(record, `saved ${ratePercent}% rate`);
+      const tax = computeTax(10_000, taxCodeFromRate(record));
+      assert.equal(tax.taxCents, expectedTaxCents, `${ratePercent}% of 100.00`);
+    }
   });
 
   test('an account matched by name on empty books keeps its id and gets the planned code and category', async () => {

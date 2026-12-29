@@ -105,7 +105,7 @@ export async function applyTemplateInTransaction(db: Firestore, t: Transaction, 
   for (const [id, fields] of matchedUpdates) {
     const row = existing.find(d => d.id === id)!;
     const update: DocumentData = { ...fields };
-    for (const field of ['category', 'subtype', 'role'] as const) {
+    for (const field of ACCOUNT_FIELDS) {
       if (!(field in fields)) update[field] = FieldValue.delete();
     }
     t.update(row.ref, update);
