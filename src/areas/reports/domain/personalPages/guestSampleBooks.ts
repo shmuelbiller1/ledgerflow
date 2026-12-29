@@ -39,6 +39,38 @@ function tx(id: string, date: string, description: string, currency: string, lin
   } as unknown as Transaction;
 }
 
+/**
+ * The payment record behind a sample entry that paid an invoice or a bill. Without it the customer's or vendor's page shows
+ * nothing paid although the ledger and the document say otherwise. The amount, date and bank account come from the entry.
+ * The document is marked as settled by that record, as posting a payment does, so no report counts the amount twice.
+ */
+function paymentRecords(
+  transactions: Transaction[],
+  paid: Array<[entryId: string, document: Invoice | Bill]>,
+): Array<Record<string, unknown>> {
+  return paid.map(([entryId, document], index) => {
+    const entry = transactions.find(row => row.id === entryId)!;
+    const bill = 'vendorId' in document;
+    // the bank line: money out for a bill, in for an invoice
+    const bank = entry.lines.find(line => (bill ? line.amountCents < 0 : line.amountCents > 0) && line.accountId.endsWith('-bank'))!;
+    const amountCents = Math.abs(bank.amountCents);
+    Object.assign(document, { settledByRecordsCents: amountCents });
+    const id = `${entryId}-record`;
+    // the payment record settles the document, not the entry itself: cash basis must not count both
+    Object.assign(entry, { metadata: { ...(entry.metadata || {}), type: 'payment-posting', paymentId: id } });
+    return {
+      id, uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, number: `PMT-${index + 1}`,
+      direction: bill ? 'made' : 'received',
+      contactId: bill ? document.vendorId : document.customerId,
+      contactName: bill ? document.vendorName : document.customerName,
+      date: entry.date, paymentDate: entry.date, amountCents, currency: entry.currency, exchangeRate: 1,
+      method: 'bank_transfer', depositAccountId: bank.accountId, ledgerTransactionId: entry.id,
+      allocations: [{ documentId: document.id, documentType: bill ? 'bill' : 'invoice', amountCents }],
+      unappliedCents: 0, status: 'posted',
+    };
+  });
+}
+
 function simpleBook(today: string): GuestSampleBookData {
   const year = Number(today.slice(0, 4));
   const lastYear = year - 1;
@@ -66,14 +98,15 @@ function simpleBook(today: string): GuestSampleBookData {
       { accountId: 'simple-bank', amountCents: 180_000 }, { accountId: 'simple-income', amountCents: -180_000 },
     ]),
   ];
+  const invoice = { id: 'simple-invoice', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, number: 'S-001', customerId: 'simple-customer', customerName: 'Sample Client', date: `${lastYear}-02-10`, dueDate: `${lastYear}-03-12`, status: 'paid', amountCents: 250_000, amountPaidCents: 250_000, currency: 'USD', items: [] } as unknown as Invoice;
   return {
     name: 'Simple sample business', currency: 'USD', dimensions: [],
     tables: {
       chartAccounts: accounts as unknown as Array<Record<string, unknown>>, transactions: transactions as unknown as Array<Record<string, unknown>>,
       customers: [{ id: 'simple-customer', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, name: 'Sample Client', status: 'active' }],
       vendors: [{ id: 'simple-vendor', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, name: 'Sample Supplier', status: 'active' }],
-      invoices: [{ id: 'simple-invoice', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, number: 'S-001', customerId: 'simple-customer', customerName: 'Sample Client', date: `${lastYear}-02-10`, dueDate: `${lastYear}-03-12`, status: 'paid', amountCents: 250_000, amountPaidCents: 250_000, currency: 'USD', items: [] } as unknown as Record<string, unknown>],
-      bills: [], payments: [], paymentAllocations: [], dimensionNodes: [], projects: [],
+      invoices: [invoice as unknown as Record<string, unknown>],
+      bills: [], payments: paymentRecords(transactions, [['simple-2', invoice]]), paymentAllocations: [], dimensionNodes: [], projects: [],
     },
   };
 }
@@ -196,7 +229,10 @@ function complexBook(today: string): GuestSampleBookData {
       dimensionNodes: dimensionNodes as unknown as Array<Record<string, unknown>>,
       customers: customers as unknown as Array<Record<string, unknown>>, vendors: vendors as unknown as Array<Record<string, unknown>>,
       invoices: invoices as unknown as Array<Record<string, unknown>>, bills: bills as unknown as Array<Record<string, unknown>>,
-      payments: [], paymentAllocations: [], projects: [],
+      paymentAllocations: [], projects: [],
+      payments: paymentRecords(transactions, [
+        ['cx-inv-1-paid', invoices[0]!], ['cx-inv-2-paid', invoices[1]!], ['cx-bill-1-paid', bills[0]!], ['cx-bill-2-paid', bills[1]!],
+      ]),
     },
   };
 }

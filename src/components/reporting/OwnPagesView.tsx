@@ -59,7 +59,7 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
   const vendors = useLedgerStore(s => s.vendors);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const nodes = useValuesWithProjects(true);
-  const offer = isGuest ? guestOfferRecipe({ accounts: accounts || [], vendors: vendors || [], dimensions: workspace?.dimensions || [], nodes }) : null;
+  const offer = isGuest ? guestOfferRecipe({ accounts: accounts || [], vendors: vendors || [], dimensions: workspace?.dimensions || [], nodes }, pageWords) : null;
   const [offered, setOffered] = useState(() => ownPageFromLink(window.location.search));
   const [chosen, setChosen] = useState('');
   const [picks, setPicks] = useState<Record<string, string>>({});

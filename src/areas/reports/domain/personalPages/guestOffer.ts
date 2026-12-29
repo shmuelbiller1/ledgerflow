@@ -3,8 +3,15 @@
  * can keep it; an empty book has no page to offer.
  */
 import { reportFilterLabels } from '../../../../lib/dimensionUtils';
-import { FIVE_SHOPS_PAGE } from './fiveShops';
+import { fiveShopsPage } from './fiveShops';
 import { brickProblem, checkRecipe, type PageRecipe, type RecipeBrick, type RecipeContext } from './recipe';
+
+export type GuestOfferWord = 'fiveShopsPageName' | 'fiveShopsShop' | 'fiveShopsWhen' | 'fiveShopsCompare' | 'samplePageName';
+
+const ENGLISH: Record<GuestOfferWord, string> = {
+  fiveShopsPageName: 'My shops', fiveShopsShop: 'Shop', fiveShopsWhen: 'When', fiveShopsCompare: 'Compare with',
+  samplePageName: 'My sample page',
+};
 
 export interface GuestOfferBooks {
   accounts: ReadonlyArray<{ id: string; type?: string | null; category?: string | null }>;
@@ -37,9 +44,12 @@ const checked = (candidate: unknown, context: RecipeContext): PageRecipe | null 
 };
 
 /** A page that fits the open sample book, or null when the book has no account a page can show. */
-export function guestOfferRecipe(books: GuestOfferBooks): PageRecipe | null {
+export function guestOfferRecipe(books: GuestOfferBooks, word: (id: GuestOfferWord) => string = id => ENGLISH[id]): PageRecipe | null {
   const context = contextOf(books);
-  const fiveShops = checked({ ...FIVE_SHOPS_PAGE, id: 'page-guest-offer', layer: 'person' }, context);
+  const page = fiveShopsPage({
+    name: word('fiveShopsPageName'), shop: word('fiveShopsShop'), when: word('fiveShopsWhen'), compare: word('fiveShopsCompare'),
+  });
+  const fiveShops = checked({ ...page, id: 'page-guest-offer', layer: 'person' }, context);
   if (fiveShops) return fiveShops;
 
   const income = books.accounts.find(a => a.type === 'income' || a.type === 'revenue' || a.category === 'Income' || a.category === 'Revenue' || a.category === 'Sales');
@@ -50,5 +60,5 @@ export function guestOfferRecipe(books: GuestOfferBooks): PageRecipe | null {
   if (income) bricks.push({ id: 'income', kind: 'report', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: income.id });
   if (expense) bricks.push({ id: 'costs', kind: 'report', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: expense.id });
   bricks.push({ id: 'profit', kind: 'report', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear' });
-  return checked({ id: 'page-guest-offer', name: 'My sample page', layer: 'person', choices: [], bricks }, context);
+  return checked({ id: 'page-guest-offer', name: word('samplePageName').trim() || ENGLISH.samplePageName, layer: 'person', choices: [], bricks }, context);
 }

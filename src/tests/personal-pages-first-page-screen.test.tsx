@@ -15,9 +15,11 @@ import { firstPagePeriods } from '../areas/reports/domain/personalPages/firstPag
 import { addDaysYMD } from '../lib/calendarDate';
 import { workspaceToday } from '../lib/utils';
 import { endGuestDatabase, initializeGuestDatabase, startGuestDatabase } from '../lib/db/guestDatabase';
-import { loadGuestSampleBook } from '../areas/reports/domain/personalPages/guestSampleBooks';
+import { buildGuestSampleBook, loadGuestSampleBook } from '../areas/reports/domain/personalPages/guestSampleBooks';
 import { loadAreaText } from '../locales/load';
 import { setChosenLanguage } from '../locales/table';
+import heOwnPages from '../locales/he/own-pages.json' with { type: 'json' };
+import esOwnPages from '../locales/es/own-pages.json' with { type: 'json' };
 
 const today = workspaceToday();
 const dates = firstPagePeriods(today, 1);
@@ -339,6 +341,44 @@ test('the guest sample offer button reads Try a sample offer in Hebrew and Spani
     } finally {
       cleanup();
       endGuestDatabase();
+      setChosenLanguage('en');
+      useUIStore.setState({ language: 'en' });
+    }
+  }
+});
+
+test('each guest sample offer shows and saves its page title in Hebrew and Spanish', async () => {
+  for (const [language, rows] of [['he', heOwnPages], ['es', esOwnPages]] as const) {
+    try {
+      await loadAreaText(language, 'own-pages');
+      setChosenLanguage(language);
+      useUIStore.setState({ language });
+      for (const kind of ['simple', 'five-shops', 'complex'] as const) {
+        startGuestDatabase();
+        try {
+          initializeGuestDatabase({ workspaces: { guest: { id: 'guest', name: 'old', currency: 'USD' } }, chartAccounts: {}, transactions: {}, dimensionNodes: {}, payments: {}, paymentAllocations: {} });
+          const book = buildGuestSampleBook(kind, today);
+          useAuthStore.setState({ user: null, isGuest: true, currentWorkspaceId: 'guest', workspaces: [{ id: 'guest', name: book.name, currency: 'USD', dimensions: book.dimensions }] } as never);
+          loadGuestSampleBook(kind, today);
+          globalThis.fetch = (async () => { throw new Error('a guest sample offer must not call the server'); }) as typeof fetch;
+          render(<OwnPagesView />);
+          const offer = await screen.findByTestId('guest-sample-offer', {}, { timeout: 15000 });
+          await waitFor(() => assert.ok(within(offer).getByRole('button', { name: rows.guestOfferTry })), { timeout: 15000 });
+          fireEvent.click(within(offer).getByRole('button', { name: rows.guestOfferTry }));
+          const expected = kind === 'five-shops' ? rows.fiveShopsPageName : rows.samplePageName;
+          const title = await screen.findByLabelText(rows.offerName) as HTMLInputElement;
+          assert.equal(title.value, expected, `${language}/${kind}: preview title follows the language`);
+          fireEvent.click(screen.getByRole('button', { name: rows.offerKeep }));
+          await waitFor(() => assert.ok(screen.getByRole('heading', { name: expected })), { timeout: 10000 });
+          const stored = Object.keys(localStorage).filter(key => key.includes('own-pages')).map(key => localStorage.getItem(key) ?? '').join(' ');
+          assert.ok(stored.includes(expected), `${language}/${kind}: saved title follows the language`);
+        } finally {
+          cleanup();
+          localStorage.clear();
+          endGuestDatabase();
+        }
+      }
+    } finally {
       setChosenLanguage('en');
       useUIStore.setState({ language: 'en' });
     }
