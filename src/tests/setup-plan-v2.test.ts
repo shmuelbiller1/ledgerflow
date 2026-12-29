@@ -548,6 +548,30 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.ok(after.has('Utilities'), 'the new account is added');
   });
 
+  test('an account matched by name on empty books keeps its id and gets the planned code and category', async () => {
+    const db = fresh();
+    const arId = `${ws}_ar`, apId = `${ws}_ap`;
+    db.seed(`chartAccounts/${arId}`, { id: arId, workspaceId: ws, uid: owner, name: 'Customers', code: '9000', type: 'asset', category: 'Old Receivables', balanceCents: 0, isArchived: false });
+    db.seed(`chartAccounts/${apId}`, { id: apId, workspaceId: ws, uid: owner, name: 'Suppliers', code: '8000', type: 'liability', category: 'Old Payables', balanceCents: 0, isArchived: false });
+    const saved = await saveSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws, actor: { uid: owner },
+      plan: planOf({ accounts: [
+        { code: '1100', name: 'Customers', type: 'asset', kind: 'receivable' },
+        { code: '2000', name: 'Suppliers', type: 'liability', kind: 'payable' },
+      ] }),
+    });
+    assert.equal(saved.accounts, 2);
+    const account = db.read(`chartAccounts/${arId}`);
+    assert.ok(account, 'the matched receivable keeps its id');
+    assert.equal(account.code, '1100', 'the planned code is applied');
+    assert.equal(account.category, 'Receivables', 'the planned receivable category is applied');
+    const payable = db.read(`chartAccounts/${apId}`);
+    assert.ok(payable, 'the matched payable keeps its id');
+    assert.equal(payable.code, '2000');
+    assert.equal(payable.category, 'Payables');
+    assert.equal(db.entries('chartAccounts').length, 2, 'no duplicate account is added');
+  });
+
   test('approving a plan marks setup complete so the first-run screen does not come back', async () => {
     const db = fresh();
     const waiting = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, plan: planOf() });

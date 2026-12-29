@@ -495,9 +495,9 @@ export async function saveSetupPlan(
       const plannedCurrency = (!entries && effectivePlan.business.currency) || booksCurrency;
       const staying = accounts.filter((a) => entries || a.isSystem === true);
       const missing = accountsToSend(effectivePlan, entries ? staying : accounts, plannedCurrency);
-      if (missing.length) {
-        // On empty books a template still carries the whole plan, but keeps existing accounts that did not change.
-        const send = entries ? missing : accountsToSend(effectivePlan, staying, plannedCurrency);
+      // On empty books a template carries the whole plan, so kept accounts get the planned code, category and kind.
+      const send = entries ? missing : accountsToSend(effectivePlan, staying, plannedCurrency);
+      if (send.length) {
         await callCommand(db, input.actor.uid, input.workspaceId, "workspace.applytemplate", { accounts: send }, `setup-accounts-${hash}`);
       }
       accountId = accountMap(effectivePlan, await readAccounts(db, input.workspaceId));

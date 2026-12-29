@@ -128,7 +128,8 @@ export async function partnerOverview(db: Firestore, context: AgentGrantContext,
   // read again: this request itself was just counted
   const live = (await db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id).get()).data() as AgentGrantRecord | undefined;
   const books = context.operations.includes('books.read') ? await booksShape(db, context, now) : undefined;
-  const setup = context.operations.includes('setup.prepare') ? await readSetupState(db, context.workspaceId) : undefined;
+  const setup = context.operations.includes('setup.prepare') && !configuredAssistantWorldScope(context.workspace)
+    ? await readSetupState(db, context.workspaceId) : undefined;
   return {
     // first: some assistants read only the beginning of a long answer
     model: partnerModel(context, books),
