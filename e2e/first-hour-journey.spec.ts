@@ -140,7 +140,11 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
     expect((await server.all('invoices'))[0].status).toBe('paid');
     await server.refresh(page);
 
-    await tabTo(page, button('Reports', width === 390 ? page.getByRole('navigation', { name: 'Phone navigation' }) : daily));
+    if (width === 390) await press(button('Open navigation menu'));
+    const find = nav.getByLabel('Find a tool');
+    await typeIn(find, 'Reports');
+    const reportsButton = nav.getByRole('navigation', { name: 'All tools', exact: true }).getByRole('button', { name: 'Reports', exact: true });
+    await tabTo(page, reportsButton);
     const [pnl] = await Promise.all([
       page.waitForResponse(res => new URL(res.url()).pathname === '/api/v1/reports/profit-and-loss' && res.request().method() === 'GET'),
       page.keyboard.press('Enter'),

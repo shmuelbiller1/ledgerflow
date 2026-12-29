@@ -1,28 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { settleAnimations } from './support/a11yGate';
+import { openTool } from './support/openTool';
 
 /**
  * Money dialogs with a keyboard and a screen reader (E-08…E-20): each opens as a dialog named by
  * its title, focus is inside, axe finds nothing (contrast has its own test), Escape closes it.
  */
 async function open(page: Page, group: string, screen: string) {
-  const g = page.getByRole('button', { name: group, exact: true }).first();
-  if (await g.isVisible()) await g.click();
-  const target = page.getByRole('button', { name: screen, exact: true }).first();
-  if (!await target.isVisible()) {
-    const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
-    const find = nav.getByLabel('Find a tool');
-    if (!await find.isVisible().catch(() => false)) {
-      const expand = nav.getByRole('button', { name: 'Show all tools', exact: true });
-      if (await expand.isVisible().catch(() => false)) await expand.click();
-      else {
-        const openMenu = page.getByRole('button', { name: 'Open navigation menu', exact: true });
-        if (await openMenu.isVisible().catch(() => false)) await openMenu.click();
-      }
-    }
-    await find.fill(screen);
-  }
+  await openTool(page, group);
   await page.getByRole('button', { name: screen, exact: true }).first().click();
 }
 
@@ -150,7 +136,7 @@ test.describe('Dialogs', () => {
   }
 
   test('a fading window gives focus back to the button that opened it after Escape', async ({ page }) => {
-    const opener = page.getByRole('button', { name: 'Sales', exact: true }).first();
+    const opener = page.getByRole('button', { name: 'Overview', exact: true }).first();
     await opener.focus();
     await expect(opener).toBeFocused();
     await page.keyboard.press('Control+/'); // mod+/ opens the keyboard shortcuts list

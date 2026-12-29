@@ -103,7 +103,7 @@ for (const company of COMPANIES) test(`${company.name}: set up, invoice for one 
     // ---- 4. The profit, on screen for the company and from the same server for each place.
     const [answer] = await Promise.all([
       page.waitForResponse(res => new URL(res.url()).pathname === '/api/v1/reports/profit-and-loss'),
-      daily.getByRole('button', { name: 'Reports', exact: true }).click(),
+      openTool(page, 'Reports'),
     ]);
     expect(await answer.json()).toMatchObject({ income: { total: company.minor }, netIncome: company.minor });
     await expect(main.getByText(company.shown, { exact: true }).first()).toBeVisible();
