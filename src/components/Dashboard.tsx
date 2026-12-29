@@ -71,6 +71,10 @@ export default function Dashboard() {
   const [checklistVisible, setChecklistVisible] = useState(true);
   const setupStarted = Boolean(currentWorkspaceId && setupStartedFor === currentWorkspaceId);
   const setupClosed = Boolean(currentWorkspaceId && setupClosedFor === currentWorkspaceId);
+  const [setupReview] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('setupReview')?.trim() || null;
+  });
 
   // Never interpret a cleared cache or an old workspace's ready flags as a new set of books.
   // Wait for the actual workspace and both core snapshots before choosing the first-run screen.
@@ -88,8 +92,8 @@ export default function Dashboard() {
       : <LoadingState what={dashText('dashboard.whatBooks', 'your books')} rows={12} />;
   }
 
-  if ((needsSetup || setupStarted) && !setupClosed) {
-    return <SetupWizard key={currentWorkspaceId} onStarted={() => setSetupStartedFor(currentWorkspaceId)} onDone={() => setSetupClosedFor(currentWorkspaceId)} />;
+  if (setupReview || ((needsSetup || setupStarted) && !setupClosed)) {
+    return <SetupWizard key={currentWorkspaceId} reviewOnly={Boolean(setupReview)} onStarted={() => setSetupStartedFor(currentWorkspaceId)} onDone={() => setSetupClosedFor(currentWorkspaceId)} />;
   }
 
   // Only guest/demo books show the generic welcome screen. Signed-in workspaces use

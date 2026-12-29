@@ -5,6 +5,7 @@
 import { optionalBool, z } from "../../../lib/validation";
 import { setupOldAccountsSchema, setupPlanSchema, setupSampleLinesSchema, type OldAccount } from "../../../lib/setupPlan";
 import { ACCOUNTANTS, type CommandDefinition } from "../../../server/commands/types";
+import { CommandRefusal } from "../../../server/utils/commandExecutor";
 import { setupPlanPreviewShape, saveSetupPlan } from "./setupPlanSave";
 
 export const setupPlanCommandInput = z
@@ -21,8 +22,14 @@ type SetupPlanInput = z.output<typeof setupPlanCommandInput>;
 export const setupPlanCommand: CommandDefinition<typeof setupPlanCommandInput, Record<string, unknown>> = {
   name: "workspace.setupplan",
   apiKeyScope: "write:workspaces",
+  peopleOnly: true,
   input: setupPlanCommandInput,
   roles: ACCOUNTANTS,
+  async authorizeInput(ctx) {
+    const user = ctx.user;
+    if (user.usedApiKeyId || user.developerWorkspaceId || user.assistantSandboxId || user.agentGrantId)
+      throw new CommandRefusal("Only a signed-in person can set up books", 403, "PERSON_ONLY");
+  },
   async handler(ctx, _tx, input: SetupPlanInput) {
     const preview = setupPlanPreviewShape(input.plan, input.sampleLines ?? [], (input.oldAccounts ?? []) as OldAccount[]);
     if (preview.ready)

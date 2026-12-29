@@ -2,7 +2,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Dashboard from '../components/Dashboard';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
@@ -15,7 +15,7 @@ beforeEach(() => {
   globalThis.fetch = (async input => new Response(JSON.stringify(String(input).includes('/rest/v1/') ? [] : { banks: [] }), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch;
 });
 // Close the database client opened by the screen so the test process can finish.
-afterEach(async () => { cleanup(); globalThis.fetch = realFetch; getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
+afterEach(async () => { cleanup(); globalThis.fetch = realFetch; window.history.replaceState({}, '', '/'); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
 test('first-run decision waits for both collections from the current workspace', async () => {
   const ws = setComponentWorkspace();
@@ -67,4 +67,26 @@ test('a failed core collection shows a working retry rather than guessing new bo
   assert.equal(screen.queryByText('Set up your books'), null);
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   assert.equal(useDataNeedsStore.getState().failed.transactions, undefined);
+});
+
+test('a setupReview link opens the waiting plan on books that are already set up', async () => {
+  const ws = setComponentWorkspace();
+  useAuthStore.getState().setWorkspaces([{ ...ws, setupCompletedAt: '2026-10-11T12:00:00Z', currency: 'USD' }]);
+  useLedgerStore.setState({ transactions: [], accounts: [] });
+  useDataNeedsStore.getState().resetLoaded(ws.id);
+  const plan = { business: { currency: 'USD', summary: 'Waiting plan on existing books.' }, labels: [], accounts: [], oldAccounts: [], rules: [], owners: [], whatGoesWhere: [], questions: [] };
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes('/setup-plan/pending/p1')) {
+      return new Response(JSON.stringify({ status: 'success', pending: { id: 'p1', plan } }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return new Response(JSON.stringify(url.includes('/rest/v1/') ? [] : { banks: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  window.history.replaceState({}, '', '/?setupReview=p1');
+  render(<Dashboard />);
+  await act(async () => { useDataNeedsStore.getState().markLoaded('transactions'); useDataNeedsStore.getState().markLoaded('accounts'); });
+  assert.ok(await screen.findByRole('heading', { name: 'Let Flo set up your books' }));
+  assert.ok(await screen.findByText('Waiting plan on existing books.'));
+  assert.equal(screen.queryByRole('region', { name: 'Dashboard widgets' }), null);
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Use this plan' })));
 });

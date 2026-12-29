@@ -7,6 +7,24 @@ import { formatMoney } from '../../lib/moneyFormat';
 
 const TYPES = ['asset', 'liability', 'equity', 'revenue', 'expense'] as const;
 
+interface AddressLike {
+  line1?: string | null; line2?: string | null; city?: string | null;
+  region?: string | null; postalCode?: string | null; country?: string | null;
+}
+const addressLine = (address: AddressLike | null | undefined): string =>
+  address ? [address.line1, address.line2, address.city, address.region, address.postalCode, address.country]
+    .filter((part): part is string => typeof part === 'string' && part.trim().length > 0).map(part => part.trim()).join(', ') : '';
+
+interface RepairPreviewRow {
+  label: string; action: string; from: string; into?: string; parent?: string;
+  entriesChange: number; closedEntries: number;
+}
+interface RepairPreview {
+  repairs: RepairPreviewRow[];
+  entriesChange: number;
+  closedEntries: number;
+}
+
 /** The values of a label, each under its parent. */
 function Values({ values, parent = null }: { values: SetupLabel['values']; parent?: string | null }) {
   const here = values.filter(v => (v.parent || null) === parent);
@@ -21,19 +39,26 @@ function Values({ values, parent = null }: { values: SetupLabel['values']; paren
 interface Props {
   plan: SetupPlan;
   language: UiLanguage;
+  currency: string;
+  repairPreview?: RepairPreview | null;
   answers: Record<string, string>;
   onAnswer: (question: string, answer: string) => void;
 }
 
 /** Everything the plan would save, in plain words, and what Flo still wants to know. */
-export default function SetupPlanView({ plan: proposed, language, answers, onAnswer }: Props) {
+export default function SetupPlanView({ plan: proposed, language, currency, repairPreview, answers, onAnswer }: Props) {
   const id = useId();
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
   const count = (key: Parameters<typeof setupText>[0], n: number) => setupTextWith(key, language, { count: n });
   const { plan, left } = usableSetupPlan(proposed);
   const tryLines = setupPlanTry(plan);
   const report = setupReportByLabel(plan);
+  const moneyCurrency = plan.business.currency || currency;
   const accountName = (code: string) => plan.accounts.find(a => a.code === code)?.name ?? code;
+  const valueName = (labelId: string, valueCode: string) => {
+    const label = plan.labels.find(l => l.id === labelId);
+    return label?.values.find(v => v.code === valueCode)?.name ?? valueCode;
+  };
   const place = (row: { account: string; labels?: Record<string, string> | null }) => [accountName(row.account), ...Object.entries(row.labels ?? {}).map(([label, value]) => {
     const found = plan.labels.find(l => l.id === label);
     return `${found?.name ?? label}: ${found?.values.find(v => v.code === value)?.name ?? value}`;
@@ -43,12 +68,145 @@ export default function SetupPlanView({ plan: proposed, language, answers, onAns
       {items.map(r => <div key={r.key}><dt dir="auto">{r.from}</dt><dd dir="auto" className="ps-4 text-[var(--muted)]">{r.to}{r.note ? ` (${r.note})` : ''}</dd></div>)}
     </dl>
   );
+  const b = plan.business;
+  const detailRows: Array<[string, string]> = [];
+  const addDetail = (label: string, value: string | null | undefined) => { if (value && value.trim()) detailRows.push([label, value.trim()]); };
+  addDetail(t('setup.field.name'), b.name);
+  addDetail(t('setup.ai.legalName'), b.legalName);
+  addDetail(t('setup.field.currency'), b.currency);
+  addDetail(t('setup.ai.country'), b.country);
+  addDetail(t('setup.ai.accountingBasis'), b.accountingBasis ? t(`setup.ai.basis.${b.accountingBasis}`) : null);
+  addDetail(t('setup.field.timezone'), b.timezone);
+  addDetail(t('setup.field.fiscal'), b.fiscalYearStartMonth ? String(b.fiscalYearStartMonth) : null);
+  const businessTypes = b.businessTypes?.length ? b.businessTypes : b.businessType ? [b.businessType] : [];
+  addDetail(t('setup.ai.businessTypes'), businessTypes.join(', '));
+  const termDays = b.paymentTermDays?.length ? b.paymentTermDays : b.invoiceSettings?.paymentTermDays;
+  addDetail(t('setup.ai.paymentTerms'), termDays?.length ? termDays.join(', ') : null);
+  addDetail(t('setup.ai.modules'), plan.modules?.length ? plan.modules.join(', ') : null);
+  addDetail(t('setup.ai.address'), addressLine(b.address));
+  const taxes = plan.taxSettings ?? [];
+  const opening = plan.openingBalances;
+  const planRepairs = plan.labelRepairs ?? [];
+  const shared = (plan.sharedCosts ?? []).filter(cost => (cost.how === 'equal' || cost.how === 'fixed') && cost.shares?.length);
+  const valueDetails = plan.labels.flatMap(label => label.values.flatMap(value => {
+    const lines: string[] = [];
+    if (value.legalName) lines.push(setupTextWith('setup.ai.valueLegalName', language, { value: value.legalName }));
+    const address = addressLine(value.address);
+    if (address) lines.push(setupTextWith('setup.ai.valueAddress', language, { value: address }));
+    for (const tax of value.taxIds ?? []) lines.push(setupTextWith('setup.ai.valueTaxId', language, { value: `${tax.country} ${tax.kind} ${tax.value}` }));
+    if (value.currency) lines.push(setupTextWith('setup.ai.valueCurrency', language, { value: value.currency }));
+    for (const [key, paper] of Object.entries(value.paper ?? {}) as Array<[string, string | null | undefined]>) {
+      if (typeof paper === 'string' && paper.trim()) lines.push(setupTextWith('setup.ai.valuePaper', language, { key, value: paper }));
+    }
+    return lines.length ? [{ key: `${label.id}/${value.code}`, name: `${label.name}: ${value.name}`, lines }] : [];
+  }));
 
   return (
     <div className="space-y-4">
       <h3 className="font-semibold">{t('setup.ai.planHeading')}</h3>
       {plan.business.summary && <p dir="auto" className="text-sm">{plan.business.summary}</p>}
       {left > 0 && <p role="alert" className="text-sm">{count('setup.ai.leftOut', left)}</p>}
+
+      {(detailRows.length > 0 || taxes.length > 0 || opening?.lines.length || planRepairs.length || shared.length || valueDetails.length > 0) && (
+        <section className="space-y-3 rounded-lg border border-[var(--line)] p-3" aria-labelledby={`${id}-details`}>
+          <h4 id={`${id}-details`} className="micro-label">{t('setup.ai.details')}</h4>
+          {detailRows.length > 0 && (
+            <dl className="space-y-1 text-sm">
+              {detailRows.map(([label, value]) => (
+                <div key={label}><dt className="text-[var(--muted)]">{label}</dt><dd dir="auto" className="ps-4"><bdi>{value}</bdi></dd></div>
+              ))}
+            </dl>
+          )}
+          {taxes.length > 0 && (
+            <div className="space-y-1">
+              <h5 className="text-sm font-semibold">{t('setup.ai.taxSettings')}</h5>
+              <ul className="space-y-1 text-sm">
+                {taxes.map(tax => (
+                  <li key={`${tax.country}-${tax.kind}-${tax.number ?? ''}-${tax.ratePercent ?? ''}-${tax.foundIn ?? ''}`} dir="auto">
+                    <bdi>{tax.country} {tax.kind}</bdi>
+                    {tax.ratePercent != null && <> · {setupTextWith('setup.ai.rate', language, { rate: tax.ratePercent })}</>}
+                    {tax.number && <> · {setupTextWith('setup.ai.taxNumber', language, { number: tax.number })}</>}
+                    {tax.foundIn && <> · <bdi>{tax.foundIn}</bdi></>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {opening?.lines.length ? (
+            <div className="space-y-1">
+              <h5 className="text-sm font-semibold">{count('setup.ai.opening', opening.lines.length)}</h5>
+              <p className="text-xs text-[var(--muted)]">{opening.date}</p>
+              <dl className="space-y-1 text-sm">
+                {opening.lines.map(line => (
+                  <div key={line.account} className="flex flex-wrap justify-between gap-2">
+                    <dt dir="auto"><bdi>{accountName(line.account)}</bdi></dt>
+                    <dd dir="auto">{formatMoney(line.amountCents, moneyCurrency)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ) : null}
+          {planRepairs.length > 0 && (
+            <div className="space-y-1">
+              <h5 className="text-sm font-semibold">{count('setup.ai.repairs', planRepairs.length)}</h5>
+              <ul className="space-y-2 text-sm">
+                {planRepairs.map(repair => {
+                  const preview = repairPreview?.repairs.find(row => row.label === repair.label && row.action === repair.action && row.from === repair.from);
+                  return (
+                    <li key={`${repair.label}-${repair.action}-${repair.from}-${repair.into ?? repair.parent ?? ''}`} dir="auto">
+                      <p>
+                        {t(`setup.ai.repair.${repair.action}`)} · <bdi>{repair.label}</bdi>: <bdi>{valueName(repair.label, repair.from)}</bdi>
+                        {repair.into && <> {setupTextWith('setup.ai.repairInto', language, { value: valueName(repair.label, repair.into) })}</>}
+                        {repair.parent && <> {setupTextWith('setup.ai.repairUnder', language, { value: valueName(repair.label, repair.parent) })}</>}
+                      </p>
+                      {preview && (
+                        <p className="text-xs text-[var(--muted)]">
+                          {count('setup.ai.repairsChange', preview.entriesChange)}
+                          {preview.closedEntries > 0 && <> · {count('setup.ai.repairsClosed', preview.closedEntries)}</>}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+          {shared.length > 0 && (
+            <div className="space-y-1">
+              <h5 className="text-sm font-semibold">{count('setup.ai.sharedCosts', shared.length)}</h5>
+              <ul className="space-y-2 text-sm">
+                {shared.map(cost => (
+                  <li key={cost.match} dir="auto">
+                    <p><bdi>{cost.match}</bdi> · {cost.how === 'equal' ? t('setup.ai.how.equal') : cost.how === 'fixed' ? t('setup.ai.how.fixed') : ''}</p>
+                    <ul className="ps-4 text-xs text-[var(--muted)]">
+                      {(cost.shares ?? []).map(share => (
+                        <li key={`${share.account ?? ''}-${share.percent}-${JSON.stringify(share.labels ?? {})}`}>
+                          {share.percent}% {share.account ? accountName(share.account) : ''}{share.labels && Object.keys(share.labels).length ? ` · ${place({ account: share.account ?? '', labels: share.labels }).replace(/^[^·]*·\s*/, '')}` : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {valueDetails.length > 0 && (
+            <div className="space-y-1">
+              <h5 className="text-sm font-semibold">{t('setup.ai.valueDetails')}</h5>
+              <ul className="space-y-2 text-sm">
+                {valueDetails.map(detail => (
+                  <li key={detail.key} dir="auto">
+                    <p className="font-semibold"><bdi>{detail.name}</bdi></p>
+                    <ul className="ps-4 text-xs text-[var(--muted)]">
+                      {detail.lines.map(line => <li key={line}><bdi>{line}</bdi></li>)}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="space-y-2" aria-labelledby={`${id}-labels`}>
         <h4 id={`${id}-labels`} className="micro-label">{t('setup.ai.labels')}</h4>
@@ -88,7 +246,7 @@ export default function SetupPlanView({ plan: proposed, language, answers, onAns
         {report.byLabel.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm">
             {report.byLabel.map(row => (
-              <li key={`${row.label}/${row.value}`} dir="auto">{row.labelName}: {row.valueName} — {formatMoney(row.netCents, plan.business.currency)}</li>
+              <li key={`${row.label}/${row.value}`} dir="auto">{row.labelName}: {row.valueName} — {formatMoney(row.netCents, moneyCurrency)}</li>
             ))}
           </ul>
         )}

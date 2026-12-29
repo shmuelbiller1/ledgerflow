@@ -52,9 +52,11 @@ interface Props {
   onStarted: () => void;
   /** Finished or skipped. */
   onDone: () => void;
+  /** Opened from a `?setupReview=` link on books that already exist: show only the waiting plan. */
+  reviewOnly?: boolean;
 }
 
-export default function SetupWizard({ onStarted, onDone }: Props) {
+export default function SetupWizard({ onStarted, onDone, reviewOnly = false }: Props) {
   // AI12-N10-01 (#838): the wizard speaks the language chosen in Accessibility & language.
   const language = useUiLanguage();
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
@@ -102,6 +104,23 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
     return (
       <main lang={language} dir={directionOf(language)} className="flex-1 flex items-center justify-center p-6 text-[var(--text)]">
         <p className="max-w-md text-center text-[var(--muted)]">{t('setup.notSetUp')}</p>
+      </main>
+    );
+  }
+  if (reviewOnly) {
+    return (
+      <main lang={language} dir={directionOf(language)} className="flex-1 p-4 sm:p-8 text-[var(--text)]">
+        <div className="max-w-2xl mx-auto">
+          <SetupWithFlo workspaceId={workspace.id} currency={workspace.currency || currency} hasAccounts={accounts.length > 0} language={language}
+            onStarted={() => {}} onSaved={async () => {
+              if (typeof window !== 'undefined') {
+                const url = new URL(window.location.href);
+                url.searchParams.delete('setupReview');
+                window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+              }
+              onDone();
+            }} />
+        </div>
       </main>
     );
   }

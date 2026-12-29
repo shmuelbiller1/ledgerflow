@@ -1,7 +1,7 @@
 import express from 'express';
 import { trimmedNonempty, z } from '../../lib/validation';
 import { markupFor } from '../../lib/aiCredits';
-import { setupOldAccountsSchema, setupPlanSchema, setupSampleLinesSchema, type OldAccount } from '../../lib/setupPlan';
+import { setupOldAccountsSchema, setupPlanSchema, setupSampleLinesSchema, type OldAccount, type SetupPlan } from '../../lib/setupPlan';
 import { SETUP_INSTRUCTIONS } from '../../areas/setup/domain/setupInstructions';
 import { getDb, type Firestore } from '../db/firestore';
 import { requestUser } from '../auth/requestUser';
@@ -42,6 +42,11 @@ const saveBody = z.object({
   idempotencyKey: trimmedNonempty.max(120).optional(),
 }).strict();
 const pendingBody = z.object({ plan: setupPlanSchema, sampleLines: setupSampleLinesSchema, oldAccounts: setupOldAccountsSchema }).strict();
+
+async function repairPreviewFor(live: Firestore, workspaceId: string, uid: string, plan: SetupPlan) {
+  if (!plan.labelRepairs?.length) return undefined;
+  return previewLabelRepairs(live, { workspaceId, uid, repairs: plan.labelRepairs as LabelRepair[] });
+}
 
 async function setupPerson(live: Firestore, req: express.Request) {
   const user = requestUser(req), workspaceId = String((req.params as Record<string, string>).workspaceId ?? '');
@@ -87,12 +92,9 @@ export function createSetupPlanRouter(live: Firestore = getDb(), client: () => M
   router.post('/check', guarded(async (req, res) => {
     const parsed = checkBody.safeParse(req.body);
     if (!parsed.success) throw new CommandRefusal('Send a setup plan to check', 400, 'INVALID_INPUT');
-    const { workspaceId } = await setupPerson(live, req);
+    const { user, workspaceId } = await setupPerson(live, req);
     const preview = setupPlanPreviewShape(parsed.data.plan, parsed.data.sampleLines ?? [], parsed.data.oldAccounts ?? []);
-    let repairPreview;
-    if (parsed.data.plan.labelRepairs?.length) {
-      repairPreview = await previewLabelRepairs(live, { workspaceId, uid: String((req as express.Request & { user?: { uid?: string } }).user?.uid), repairs: parsed.data.plan.labelRepairs as LabelRepair[] });
-    }
+    const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, parsed.data.plan);
     res.json({ status: 'success', ...preview, ...(repairPreview ? { repairPreview } : {}), creditsLeft: null });
   }));
 
@@ -119,14 +121,15 @@ export function createSetupPlanRouter(live: Firestore = getDb(), client: () => M
 
   /** One waiting plan with its whole preview, for the review page that asks for the person's yes. */
   router.get('/pending/:pendingId', guarded(async (req, res) => {
-    await setupPerson(live, req);
-    const workspaceId = String((req.params as Record<string, string>).workspaceId ?? '');
+    const { user, workspaceId } = await setupPerson(live, req);
     const pendingId = String((req.params as Record<string, string>).pendingId ?? '');
-    const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<{ id: string; approvedAt?: string }> } | undefined;
+    const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<{ id: string; approvedAt?: string; plan: SetupPlan; preview?: Record<string, unknown> }> } | undefined;
     const pending = (doc?.pending ?? []).find(p => p.id === pendingId);
     if (!pending) throw new CommandRefusal('No such setup plan is waiting for approval', 404, 'NOT_FOUND');
     if (pending.approvedAt) throw new CommandRefusal('This setup plan was already approved', 409, 'ALREADY_APPROVED');
-    res.json({ status: 'success', pending });
+    const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, pending.plan);
+    const preview = { ...pending.preview, ...(repairPreview ? { repairPreview } : {}) };
+    res.json({ status: 'success', pending: { ...pending, preview, ...(repairPreview ? { repairPreview } : {}) } });
   }));
 
   /** A person with a connected AI can also check and prepare a pending plan on the same server. */
@@ -176,7 +179,9 @@ export function createSetupPlanRouter(live: Firestore = getDb(), client: () => M
       }, { thinking: chosen.thinking, until: began + chosen.seconds * 1000 });
       await settle(Boolean(result.plan));
       if (!result.plan) throw new CommandRefusal('No usable plan came back. Nothing was charged. Please try again.', 503, 'SETUP_NO_PLAN');
-      res.json({ status: 'success', plan: result.plan, creditsLeft: setupCreditsLeft(await setupCreditsUsed(live, user.uid)) });
+      const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, result.plan);
+      const preview = { ...setupPlanPreviewShape(result.plan), ...(repairPreview ? { repairPreview } : {}) };
+      res.json({ status: 'success', plan: result.plan, preview, ...(repairPreview ? { repairPreview } : {}), creditsLeft: setupCreditsLeft(await setupCreditsUsed(live, user.uid)) });
     } catch (error) {
       if (error instanceof CommandRefusal) throw error;
       await settle(false);

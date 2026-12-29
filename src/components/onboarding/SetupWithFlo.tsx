@@ -11,6 +11,7 @@ import type { UiLanguage } from '../../lib/i18n/uiLanguage';
 import { runCommand } from '../../lib/runCommand';
 import type { SetupFile } from '../../lib/setupFiles';
 import type { SetupPlan } from '../../lib/setupPlanApply';
+import type { LabelRepairPreview } from '../../areas/setup/server/setupLabelRepairs';
 import FileField from '../ui/FileField';
 import SetupPlanView from './SetupPlanView';
 
@@ -27,7 +28,7 @@ interface Props {
 }
 
 /** AI-assisted setup: the person tells about the business, reviews Flo's plan, answers its questions and only then saves it. */
-export default function SetupWithFlo({ workspaceId, hasAccounts, language, onStarted, onSaved }: Props) {
+export default function SetupWithFlo({ workspaceId, currency, hasAccounts, language, onStarted, onSaved }: Props) {
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
   const id = useId();
   const path = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/setup-plan`;
@@ -37,6 +38,7 @@ export default function SetupWithFlo({ workspaceId, hasAccounts, language, onSta
   const [story, setStory] = useState('');
   const [files, setFiles] = useState<SetupFile[]>([]);
   const [plan, setPlan] = useState<SetupPlan | null>(null);
+  const [repairPreview, setRepairPreview] = useState<LabelRepairPreview | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   /** answers already sent, so a later plan does not forget them */
   const [answered, setAnswered] = useState<Array<{ ask: string; answer: string }>>([]);
@@ -50,8 +52,8 @@ export default function SetupWithFlo({ workspaceId, hasAccounts, language, onSta
     // A plan a connected AI prepared waits here for the owner's or accountant's yes; the same save runs after it.
     const waiting = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('setupReview') : null;
     if (waiting) {
-      runCommand<{ pending: { id: string; plan: SetupPlan } }>({ path: `${path}/pending/${encodeURIComponent(waiting)}`, method: 'GET' })
-        .then(r => { if (here && r?.pending) { setPendingId(r.pending.id); setPlan(r.pending.plan); setCredits(0); } })
+      runCommand<{ pending: { id: string; plan: SetupPlan; repairPreview?: LabelRepairPreview; preview?: { repairPreview?: LabelRepairPreview } } }>({ path: `${path}/pending/${encodeURIComponent(waiting)}`, method: 'GET' })
+        .then(r => { if (here && r?.pending) { setPendingId(r.pending.id); setPlan(r.pending.plan); setRepairPreview(r.pending.repairPreview ?? r.pending.preview?.repairPreview ?? null); setCredits(0); } })
         .catch(() => undefined);
       return () => { here = false; };
     }
@@ -88,8 +90,8 @@ export default function SetupWithFlo({ workspaceId, hasAccounts, language, onSta
   const ask = () => attempt('plan', async () => {
     const fresh = Object.entries(answers).flatMap(([question, answer]) => (answer.trim() ? [{ ask: question, answer: answer.trim() }] : []));
     const all = [...answered, ...fresh].slice(-12);
-    const result = await runCommand<{ plan: SetupPlan; creditsLeft: number }>({ path, method: 'POST', timeoutMs: (seconds + 15) * 1000, body: { story: story.trim(), files, answers: all, ...(plan ? { previous: plan } : {}) } });
-    setPlan(result.plan); setCredits(result.creditsLeft); setAnswered(all); setAnswers({});
+    const result = await runCommand<{ plan: SetupPlan; creditsLeft: number; repairPreview?: LabelRepairPreview; preview?: { repairPreview?: LabelRepairPreview } }>({ path, method: 'POST', timeoutMs: (seconds + 15) * 1000, body: { story: story.trim(), files, answers: all, ...(plan ? { previous: plan } : {}) } });
+    setPlan(result.plan); setRepairPreview(result.repairPreview ?? result.preview?.repairPreview ?? null); setCredits(result.creditsLeft); setAnswered(all); setAnswers({});
   });
 
   const save = () => attempt('save', async () => {
@@ -104,7 +106,7 @@ export default function SetupWithFlo({ workspaceId, hasAccounts, language, onSta
     await onSaved();
   });
 
-  const startOver = () => { setPlan(null); setPendingId(null); setAnswers({}); setAnswered([]); };
+  const startOver = () => { setPlan(null); setRepairPreview(null); setPendingId(null); setAnswers({}); setAnswered([]); };
   const creditLine = <p className="text-xs text-[var(--muted)]">{setupTextWith('setup.ai.credit', language, { left: credits, total: SETUP_AI_CREDITS })}</p>;
 
   return (
@@ -141,7 +143,7 @@ export default function SetupWithFlo({ workspaceId, hasAccounts, language, onSta
           </>
         ) : (
           <>
-            <SetupPlanView plan={plan} language={language} answers={answers} onAnswer={(question, answer) => setAnswers(all => ({ ...all, [question]: answer }))} />
+            <SetupPlanView plan={plan} language={language} currency={currency} repairPreview={repairPreview} answers={answers} onAnswer={(question, answer) => setAnswers(all => ({ ...all, [question]: answer }))} />
             {hasAccounts && <p className="text-sm">{t('setup.ai.replaces')}</p>}
             {creditLine}
             <div className="flex flex-wrap gap-2">

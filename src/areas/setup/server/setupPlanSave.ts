@@ -11,7 +11,7 @@ import { SETUP_INSTRUCTIONS } from "../domain/setupInstructions";
 import { accountsToSend, axesWithPlan, nodeDetailsOf, valuesToSave, type SavedAccount } from "../domain/setupPlanSaveHelpers";
 import { DEFAULT_WORKSPACE_DIMENSIONS } from "../../../lib/dimensionUtils";
 import { entityProfilesRevision, type EntityProfile, type EntityProfiles } from "../../../lib/entityProfiles";
-import { applyLabelRepairs, type LabelRepair } from "./setupLabelRepairs";
+import { applyLabelRepairs, previewLabelRepairs, type LabelRepair, type LabelRepairPreview } from "./setupLabelRepairs";
 import type { DimensionDefinition, DimensionNode } from "../../../types";
 import { getLocalDateISO } from "../../../lib/calendarDate";
 const SAVE_COLLECTION = "setupPlanSaves";
@@ -31,11 +31,12 @@ export interface SetupSaveResult {
   steps: string[];
   preview?: ReturnType<typeof setupPlanPreviewShape>;
 }
+export type SetupPlanPreview = ReturnType<typeof setupPlanPreviewShape> & { repairPreview?: LabelRepairPreview };
 export interface PendingSetupPlan {
   id: string;
   plan: SetupPlan;
   problems: string[];
-  preview: ReturnType<typeof setupPlanPreviewShape>;
+  preview: SetupPlanPreview;
   createdAt: string;
   createdBy: string;
   clientName?: string;
@@ -309,11 +310,14 @@ export async function preparePendingSetupPlan(
 ): Promise<{
   id: string;
   problems: string[];
-  preview: ReturnType<typeof setupPlanPreviewShape>;
+  preview: SetupPlanPreview;
   pending: true;
   reviewUrl: string;
 }> {
-  const preview = setupPlanPreviewShape(input.plan, input.sampleLines ?? [], input.oldAccounts ?? []);
+  const repairPreview = input.plan.labelRepairs?.length
+    ? await previewLabelRepairs(db, { workspaceId: input.workspaceId, uid: input.uid, repairs: input.plan.labelRepairs as LabelRepair[] })
+    : undefined;
+  const preview: SetupPlanPreview = { ...setupPlanPreviewShape(input.plan, input.sampleLines ?? [], input.oldAccounts ?? []), ...(repairPreview ? { repairPreview } : {}) };
   const createdAt = new Date().toISOString();
   // the same plan replaces its one waiting proposal, so two tries or two sends never leave two setups
   const id = `setup-${hashOf([input.workspaceId, input.plan, input.oldAccounts ?? []]).slice(0, 12)}`;
@@ -328,9 +332,19 @@ export async function preparePendingSetupPlan(
     ...(input.sampleLines?.length ? { sampleLines: [...input.sampleLines] } : {}),
     ...(input.oldAccounts?.length ? { oldAccounts: input.oldAccounts } : {}),
   };
-  const cur = (await saveRef(db, input.workspaceId).get()).data() as SaveDoc | undefined;
-  await patchSave(db, input.workspaceId, {
-    pending: [...(cur?.pending ?? []).filter((p) => p.id !== id), pending].slice(-5),
+  const ref = saveRef(db, input.workspaceId);
+  await db.runTransaction(async (tx) => {
+    const cur = (await tx.get(ref)).data() as SaveDoc | undefined;
+    tx.set(
+      ref,
+      {
+        ...(cur ?? {}),
+        workspaceId: input.workspaceId,
+        pending: [...(cur?.pending ?? []).filter((p) => p.id !== id), pending].slice(-5),
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: false },
+    );
   });
   return {
     id,
@@ -353,9 +367,19 @@ export async function approvePendingSetupPlan(db: Firestore, actor: { uid: strin
     ...(pending.sampleLines?.length ? { sampleLines: pending.sampleLines } : {}),
     ...(pending.oldAccounts?.length ? { oldAccounts: pending.oldAccounts } : {}),
   });
-  const nowDoc = (await saveRef(db, workspaceId).get()).data() as SaveDoc | undefined;
-  await patchSave(db, workspaceId, {
-    pending: (nowDoc?.pending ?? []).map((p) => (p.id === pendingId ? { ...p, approvedAt: new Date().toISOString(), result } : p)),
+  const ref = saveRef(db, workspaceId);
+  await db.runTransaction(async (tx) => {
+    const nowDoc = (await tx.get(ref)).data() as SaveDoc | undefined;
+    tx.set(
+      ref,
+      {
+        ...(nowDoc ?? {}),
+        workspaceId,
+        pending: (nowDoc?.pending ?? []).map((p) => (p.id === pendingId ? { ...p, approvedAt: new Date().toISOString(), result } : p)),
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: false },
+    );
   });
   return result;
 }
@@ -394,8 +418,7 @@ export async function saveSetupPlan(
       if (cur?.status === "done" && cur.planHash === hash && cur.result) return { cached: cur.result };
       const at = new Date().toISOString();
       const fresh = cur?.lockedAt && Date.now() - Date.parse(cur.lockedAt) < LOCK_MS;
-      if (fresh && cur?.lockedBy && cur.lockedBy !== lockOwner) return { busy: true };
-      if (fresh && cur?.lockedBy === lockOwner && cur.status === "in_progress" && cur.lockedAt && Date.now() - Date.parse(cur.lockedAt) < 10_000) return { busy: true };
+      if (fresh && cur?.lockedBy) return { busy: true };
       const steps = cur?.planHash === hash ? (cur.steps ?? {}) : {};
       tx.set(
         ref,

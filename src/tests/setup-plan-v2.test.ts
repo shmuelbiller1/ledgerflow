@@ -12,7 +12,7 @@ import { accountsToSend, axesWithPlan, valuesToSave } from '../areas/setup/domai
 import { setupText } from '../lib/i18n/setupTranslations';
 import { SerialDb, runnerDependencies } from './helpers/commandTestUtils';
 import { commandRegistry } from '../server/commands/defaultRegistry';
-import { runRegisteredCommand } from '../server/utils/commandExecutor';
+import { CommandRefusal, runRegisteredCommand } from '../server/utils/commandExecutor';
 import { syntheticReq } from '../server/services/agentRunWorkerSupport';
 import { approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape } from '../areas/setup/server/setupPlanSave';
 import type { Firestore } from '../server/db/firestore';
@@ -355,12 +355,68 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.equal((db.read(`workspaces/${ws}`)?.currency ?? 'USD'), 'USD', 'home currency does not change after entries/setup');
   });
 
-  test('an old connection does not get setup by itself: setup.prepare is explicit and asks first', () => {
+  test('an old connection is offered setup.prepare, stays off until asked, and is not told again once seen', () => {
     assert.equal(PARTNER_OPERATION_RISK['setup.prepare'], 'asks');
     const oldApp = { operations: ['capabilities.read', 'reports.read', 'books.read', 'drafts.prepare', 'status.read'] as const, oauthFlow: 'oauth' };
-    assert.ok(!newOperationsFor({ ...oldApp, operations: [...oldApp.operations] }).includes('setup.prepare'), 'old connections do not get setup by themselves');
+    assert.ok(newOperationsFor({ ...oldApp, operations: [...oldApp.operations] }).includes('setup.prepare'), 'old connections are offered the new permission');
+    assert.equal(PARTNER_OPERATION_RISK['setup.prepare'], 'asks', 'it is not switched on by itself');
     const newApp = { operations: ['capabilities.read', 'reports.read', 'setup.prepare'] as const, seenOperations: ['capabilities.read', 'reports.read', 'setup.prepare'] as const, oauthFlow: 'oauth' };
     assert.equal(newOperationsFor({ ...newApp, operations: [...newApp.operations] }).includes('setup.prepare'), false);
+  });
+
+  test('the setup plan command refuses API keys and agent grants, and a slow save keeps the lock for the same person', async () => {
+    const input = setupPlanCommandInput.parse({ plan: fullPlan() });
+    const definition = commandRegistry.get('workspace.setupplan')!;
+    const db = fresh();
+    const runAs = (opId: string, user: Record<string, unknown>) => {
+      const req = syntheticReq(owner, opId, input);
+      (req as unknown as { user: Record<string, unknown> }).user = user;
+      return runRegisteredCommand(req, { definition, workspaceId: ws, input }, runnerDependencies(db));
+    };
+    const viaKey = await runAs('flo-key', { uid: owner, usedApiKeyId: 'lf_key' });
+    assert.equal(viaKey.ok, false);
+    if (!viaKey.ok) assert.equal(viaKey.code, 'PERSON_ONLY');
+    const viaGrant = await runAs('flo-grant', { uid: owner, agentGrantId: 'grant-1', agentGrantVersion: 1 });
+    assert.equal(viaGrant.ok, false);
+    if (!viaGrant.ok) assert.equal(viaGrant.code, 'PERSON_ONLY');
+    assert.equal(db.entries('chartAccounts').length, 0, 'refused callers save nothing');
+
+    db.seed(`setupPlanSaves/${ws}`, {
+      workspaceId: ws, status: 'in_progress', lockedBy: `uid:${owner}`,
+      lockedAt: new Date(Date.now() - 30_000).toISOString(), planHash: 'another-plan', steps: {},
+    });
+    await assert.rejects(
+      saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: fullPlan() }),
+      (error: unknown) => error instanceof CommandRefusal && error.code === 'SETUP_IN_PROGRESS',
+    );
+    assert.equal(db.entries('chartAccounts').length, 0, 'the second save did not start while the first still holds the lock');
+  });
+
+  test('a pending plan preview counts label repairs and keeps a waiting plan added by another writer', async () => {
+    const db = fresh();
+    const plan = fullPlan();
+    plan.labelRepairs = [{ label: 'branch', action: 'merge', from: 'N', into: 'S', reason: 'one shop' }];
+    db.seed(`dimensionNodes/${ws}_branch_N`, { id: 'N', workspaceId: ws, dimensionId: 'branch', description: 'North', status: 'active' });
+    db.seed(`dimensionNodes/${ws}_branch_S`, { id: 'S', workspaceId: ws, dimensionId: 'branch', description: 'South', status: 'active' });
+    db.seed(`transactions/t1`, { id: 't1', workspaceId: ws, date: '2026-12-01', status: 'posted', lines: [{ dimensions: { branch: 'N' } }] });
+    const existingPlan = planOf();
+    const existing = {
+      id: 'existing-plan', plan: existingPlan, problems: [], preview: setupPlanPreviewShape(existingPlan),
+      createdAt: new Date().toISOString(), createdBy: owner,
+    };
+    let injected = false;
+    db.beforeTransaction = () => {
+      if (injected) return;
+      injected = true;
+      const current = db.read(`setupPlanSaves/${ws}`) ?? { workspaceId: ws };
+      db.seed(`setupPlanSaves/${ws}`, { ...current, pending: [existing] });
+    };
+    const prepared = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, plan });
+    const stored = db.read(`setupPlanSaves/${ws}`) as { pending?: Array<{ id: string; preview?: { repairPreview?: { repairs: Array<{ entriesChange: number }> } } }> };
+    assert.ok(stored.pending?.some(p => p.id === 'existing-plan'), 'a waiting plan added by another writer is kept');
+    const mine = stored.pending?.find(p => p.id === prepared.id);
+    assert.equal(prepared.preview.repairPreview?.repairs[0]?.entriesChange, 1);
+    assert.equal(mine?.preview?.repairPreview?.repairs[0]?.entriesChange, 1, 'the stored pending preview has the repair count too');
   });
 
   test('values keep their details once, and the first save fills the labels tree only from the plan', () => {

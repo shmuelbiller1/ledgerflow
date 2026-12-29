@@ -17,7 +17,7 @@ const BEFORE: PartnerOperation[] = ['capabilities.read', 'reports.read', 'status
 
 test('only what changes nothing in the books and shows nothing of them is called safe', () => {
   assert.deepEqual(PARTNER_OPERATION_NAMES.filter(name => PARTNER_OPERATION_RISK[name] === 'safe'), ['capabilities.read', 'support.report', 'status.read']);
-  assert.deepEqual(newOperationsFor({ operations: BEFORE, oauthFlow: 'authorization_code_pkce' }), ['support.report'], 'connected before that box existed');
+  assert.deepEqual(newOperationsFor({ operations: BEFORE, oauthFlow: 'authorization_code_pkce' }), ['setup.prepare', 'support.report'], 'connected before these existed: offered, off until asked');
   assert.deepEqual(newOperationsFor({ operations: BEFORE, seenOperations: [...PARTNER_OPERATION_NAMES], oauthFlow: 'authorization_code_pkce' }), [], 'left out on purpose');
   assert.equal(newOperationsFor({ operations: [], seenOperations: [], oauthFlow: 'connection_key' }).includes('drafts.record'), false);
 });
