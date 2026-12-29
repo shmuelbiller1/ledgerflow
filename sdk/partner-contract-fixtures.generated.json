@@ -186,7 +186,7 @@
               "method": "POST",
               "path": "/setup",
               "write": true,
-              "description": "Read what books are set up and what is missing, get the one setup instruction text, check and try a setup plan, and leave it for an owner or accountant to approve. Never saves by itself: setup always waits for a person’s yes."
+              "description": "Read what books are set up and what is missing, get the one setup instruction text, check and try a setup plan, and leave it for an owner or accountant to approve. A waiting plan carries the person’s answers back to the same connection, and a revised plan sent with pendingId replaces that same setup. Never saves by itself: setup always waits for a person’s yes."
             },
             {
               "name": "work.request",
