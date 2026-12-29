@@ -37,7 +37,7 @@ export default function PdfCleanedNotice({ mark, className = '', onDownload, dow
         <p className="font-normal">{t('pdfCleaned.stayed')}</p>
         {mark.pdfCleanedSigned && <p className="font-normal">{t('pdfCleaned.signature')}</p>}
         {onDownload && (
-          <button type="button" onClick={onDownload} className="mt-1 inline-flex min-h-9 items-center rounded-md border border-[var(--warn-line)] px-2.5 text-xs font-semibold underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+          <button type="button" onClick={onDownload} className="mt-1 inline-flex min-h-9 items-center rounded-md border border-[var(--warn-line)] px-2.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
             {downloadName ? t('pdfCleaned.downloadNamed', { name: downloadName }) : t('pdfCleaned.download')}
           </button>
         )}

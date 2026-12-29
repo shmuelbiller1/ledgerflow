@@ -33668,19 +33668,6 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "outbound-call-candidate:src/services/attachmentActions.ts:fetch#1",
-      "kind": "outbound-call-candidate",
-      "source": "src/services/attachmentActions.ts",
-      "operation": "fetch",
-      "fingerprint": "8dd2feaf8cd75295dc5c1ba64b7cc003c7ad1877343d38e334c673157f9ec758",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/attachments/${encodeURIComponent(attachmentId)}/cleaned-copy`",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
       "id": "outbound-call-candidate:src/services/documentDownloads.ts:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/services/documentDownloads.ts",
