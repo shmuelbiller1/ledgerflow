@@ -3382,5 +3382,7 @@
   "partnerFileUpload.placeExpiredOrUsed": "מקום ההעלאה הזה פג תוקף או שכבר נעשה בו שימוש. יש לבקש מקום חדש",
   "partnerFileUpload.booksUnavailable": "הספרים האלה אינם זמינים",
   "partnerFileUpload.auditHandedIn": "{clientName} הגיש קובץ",
-  "agentRoutes.fileTooLargeOrUnreadable": "הקובץ גדול מדי או שלא ניתן היה לקרות אותו. קובץ אחד יכול להכיל עד 4.4 MB"
+  "agentRoutes.fileTooLargeOrUnreadable": "הקובץ גדול מדי או שלא ניתן היה לקרות אותו. קובץ אחד יכול להכיל עד 4.4 MB",
+  "paymentService.moneySideNeverExpenseAccount": "„{cashAccountId}“ הוא חשבון הוצאה: הצד הכספי של תשלום נרשם בחשבון בנק, מזומן, כרטיס או הלוואה",
+  "paymentService.moneySideNeverIncomeAccount": "„{cashAccountId}“ הוא חשבון הכנסה: הצד הכספי של תשלום נרשם בחשבון בנק, מזומן, כרטיס או הלוואה"
 }

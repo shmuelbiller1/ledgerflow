@@ -3382,5 +3382,7 @@
   "partnerFileUpload.placeExpiredOrUsed": "This upload place has expired or was already used. Ask for a new one",
   "partnerFileUpload.booksUnavailable": "These books are not available",
   "partnerFileUpload.auditHandedIn": "{clientName} handed in a file",
-  "agentRoutes.fileTooLargeOrUnreadable": "The file is too large or could not be read. One file may hold up to 4.4 MB"
+  "agentRoutes.fileTooLargeOrUnreadable": "The file is too large or could not be read. One file may hold up to 4.4 MB",
+  "paymentService.moneySideNeverExpenseAccount": "“{cashAccountId}” is an expense account: the money side of a payment goes in a bank, cash, card or loan account",
+  "paymentService.moneySideNeverIncomeAccount": "“{cashAccountId}” is an income account: the money side of a payment goes in a bank, cash, card or loan account"
 }

@@ -7,6 +7,12 @@ import { HttpError } from '../auth/requestUser';
 import type { Transaction } from '../db/firestore';
 import { accountParentProblem, type AccountGroupMember } from '../../lib/accountGroups';
 import { ACCOUNT_KINDS, kindIsFixed, kindsForType, type AccountKind } from '../../areas/accounting/domain/accountKind';
+import { archiveMoneyProblem, receivableKindProblem } from '../../areas/accounting/domain/accountGuards';
+import { inChartOrder, openingDebitCents, resolveAccountRole } from '../../lib/accountUtils';
+import { isOpenInvoice } from '../../lib/txFilters';
+import { booksCurrency } from '../../lib/bookCurrency';
+import { balancesAsOf } from '../services/balanceService';
+import { todayIn } from '../services/postingContextLoader';
 import { ChartAccountSchema } from '../../schemas';
 import { replaceAccountId } from '../../lib/accountMerge';
 import { describeUsage } from '../services/contactMergeService';
@@ -63,8 +69,7 @@ type UpdateInput = z.output<typeof chartAccountUpdateInput>;
 type AccountRow = Record<string, unknown> & { id?: string; name?: string; type?: string; isSystem?: boolean };
 export type AccountSaved = { id: string; fields: string[] };
 
-/** The chart as the grouping rule reads it: id, name, type and where each account currently sits. */
-async function chartOf(ctx: CommandContext, tx?: { get: (ref: never) => Promise<unknown> }): Promise<AccountGroupMember[]> {
+/** The chart as the grouping rule reads it: id, name, type and where each account currently sits. */async function chartOf(ctx: CommandContext, tx?: { get: (ref: never) => Promise<unknown> }): Promise<AccountGroupMember[]> {
   const query = ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId);
   // read through the caller's transaction when there is one, so the group check sees the chart the write will land on
   const rows = (tx
@@ -108,6 +113,36 @@ async function assertParentFits(ctx: CommandContext, tx: Transaction, input: Pic
   if (problem) throw Object.assign(new HttpError(problem, 409), { code: 'CONFLICT' });
 }
 
+/**
+ * TB-13: what the account holds today, as the reports read it — the account's own opening figure plus every postable
+ * line up to today, from the one place balances come from (`balancesAsOf`: the newest year-end snapshot and the
+ * entries after it). Read when the archive is saved, never from a figure the screen sent.
+ */
+async function accountBalanceAt(ctx: CommandContext, id: string, existing: AccountRow): Promise<number> {
+  const today = todayIn(typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : undefined);
+  const balances = await balancesAsOf(ctx.db, ctx.workspaceId, today);
+  return openingDebitCents(existing as ChartAccount) + (balances.accounts[id] || 0);
+}
+
+/**
+ * TB-13: how many open invoices answer to this account. The account an invoice is booked on is the same one its
+ * posting uses: the invoice's own, then the books' mapping, then the chart's receivable account (the first one in
+ * chart order, so the answer does not depend on the order the rows came back in).
+ */
+async function openInvoicesOn(ctx: CommandContext, tx: Transaction, id: string, existing: AccountRow): Promise<number> {
+  if (resolveAccountRole(existing as ChartAccount) !== 'ar') return 0;
+  const rows = (await tx.get(ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId)))
+    .docs.map(doc => ({ ...(doc.data() as Record<string, unknown>), id: doc.id }));
+  if (!rows.length) return 0;
+  const chart = (await tx.get(ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId)))
+    .docs.map(doc => ({ ...(doc.data() as AccountRow), id: doc.id }));
+  const mapping = (ctx.workspace.defaultAccountMappings as { ar?: unknown } | undefined)?.ar;
+  const chartAr = inChartOrder(chart.filter(account => resolveAccountRole(account as ChartAccount) === 'ar'))[0]?.id;
+  const mapped = typeof mapping === 'string' && mapping ? mapping : undefined;
+  return rows.filter(invoice => isOpenInvoice(invoice as { status?: string })
+    && ((invoice.arAccountId as string | undefined) || mapped || chartAr) === id).length;
+}
+
 export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpdateInput, AccountSaved> = {
   name: 'chartaccount.update', apiKeyScope: 'write:ledger',
   input: chartAccountUpdateInput,
@@ -133,6 +168,13 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
         throw Object.assign(new HttpError(`"${String(existing.name || id)}" is a system account: what it is for is fixed.`, 409), { code: 'CONFLICT' });
       }
       if (fields.subtype) assertKindFits(fields.subtype, existing);
+      // TB-13: what customers owe cannot change what it is while invoices stand on it
+      const problem = receivableKindProblem(
+        { ...existing, id, name: String(existing.name || id), type: String(existing.type || '') },
+        fields.subtype,
+        await openInvoicesOn(ctx, tx, id, existing),
+      );
+      if (problem) throw Object.assign(new HttpError(problem, 409), { code: 'CONFLICT' });
       patch.subtype = fields.subtype;
       changed.push('kind');
     }
@@ -160,6 +202,15 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
     }
 
     if (fields.archived !== undefined) {
+      // TB-13: archiving is hiding the account from the pickers; a cash account that still holds money is not hidden
+      if (fields.archived) {
+        const problem = archiveMoneyProblem(
+          { ...existing, id, name: String(existing.name || id), type: String(existing.type || '') },
+          await accountBalanceAt(ctx, id, existing),
+          booksCurrency(ctx.workspace),
+        );
+        if (problem) throw Object.assign(new HttpError(problem, 409), { code: 'CONFLICT' });
+      }
       patch.isArchived = fields.archived;
       patch.isActive = !fields.archived;
       changed.push('archived');
