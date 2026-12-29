@@ -15,6 +15,8 @@ The queues below are long on purpose (owner, 29 Dec, away for the day). Work fro
 [`docs/FOR_YOU.md`](docs/FOR_YOU.md) and go on. **At most two open pull requests each.** A pull request that waits for a review does not stop you: start the next item that
 does not touch the same files. Before each item, check on `main` that it is still open. Do not merge and do not run anything on the live database.
 
+**Write on the board ([#1697](https://github.com/shmuelbiller1/ledgerflow/issues/1697)) every time** (owner, 29 Dec): when you start an item, when you mark a pull request ready, when you are stuck and when you stop. One or two lines. Read its newest comments before you start.
+
 **AI #3, in this order**
 1. #2055: the menu, the CRM, the arrows and the side menu button ([`MENU-CRM.md`](docs/prompts/MENU-CRM.md)).
 2. #2058: handing in files ([`SETUP-FILES-ROUND.md`](docs/prompts/SETUP-FILES-ROUND.md) part 2).
