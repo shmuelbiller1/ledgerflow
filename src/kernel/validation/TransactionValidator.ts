@@ -57,22 +57,24 @@ function crossCurrencyTransferRefusal(
   if (isServerVerifiedNonTransfer(transaction, existingTx, options)) return null;
   const books = String(homeCurrency || UNNAMED_BOOKS_CURRENCY).trim().toUpperCase() || UNNAMED_BOOKS_CURRENCY;
   const currencyOf = (account: ValidationAccount) => String(account.currency || books).trim().toUpperCase() || books;
-  const out = new Map<string, string>();
-  const into = new Map<string, string>();
+  const moved = cashMovements(transaction, accountsMap);
+  // A correction that leaves every cash account exactly as the saved entry had it moves no money anew.
+  if (options?.sameCashAs && isDeepStrictEqual(moved, cashMovements(options.sameCashAs, accountsMap))) return null;
+  const out = [...moved].filter(([, cents]) => cents < 0).map(([id]) => currencyOf(accountsMap.get(id)!));
+  const into = [...moved].filter(([, cents]) => cents > 0).map(([id]) => currencyOf(accountsMap.get(id)!));
+  return out.some(from => into.some(to => from !== to)) ? TRANSFER_CURRENCY_REFUSAL : null;
+}
+
+/** What an entry does to each cash account, net of its own lines; an account that ends where it started is left out. */
+function cashMovements(transaction: Transaction, accountsMap: Map<string, ValidationAccount | undefined>): Map<string, number> {
+  const moved = new Map<string, number>();
   for (const line of transaction.lines || []) {
-    const cents = Number(line.amountCents) || 0;
-    if (cents === 0) continue;
     const account = accountsMap.get(line.accountId);
     // holdsMoney, not isCashAccount: a "Bank loan" liability must not count as a cash account.
     if (!account || !holdsMoney(account as ChartAccount)) continue;
-    (cents < 0 ? out : into).set(line.accountId, currencyOf(account));
+    moved.set(line.accountId, (moved.get(line.accountId) || 0) + (Number(line.amountCents) || 0));
   }
-  for (const [outId, outCurrency] of out) {
-    for (const [inId, inCurrency] of into) {
-      if (outId !== inId && outCurrency !== inCurrency) return TRANSFER_CURRENCY_REFUSAL;
-    }
-  }
-  return null;
+  return new Map([...moved].filter(([, cents]) => cents !== 0));
 }
 
 export interface ValidationOptions {
@@ -80,6 +82,8 @@ export interface ValidationOptions {
   exactReversalOf?: Transaction;
   /** Set only by server services that build opening-balance entries; never read from the entry's own metadata. */
   openingBalance?: boolean;
+  /** Server-loaded original of a correction: the replacement is allowed when its cash movements are exactly the original's. */
+  sameCashAs?: Transaction;
 }
 
 /** Narrow check for a server-built exact reversal of a pre-strict original (same labels and opposite amounts). */

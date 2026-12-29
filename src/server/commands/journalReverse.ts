@@ -275,7 +275,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
         user: { uid: user.uid, admin: user.admin },
         wsData,
         accountsMap: accMap
-      }, undefined, t, origData.metadata?.type === OPENING_BALANCE_TYPE ? { openingBalance: true } : undefined);
+      }, undefined, t, { sameCashAs: origData });
       // Z-12: the corrected entry needs the labels a refusing rule asks for (voiding never does)
       const missing = refusedLabels(validatedReplacement, wsData?.dimensions);
       if (missing.length > 0) throw new LedgerPostingError(400, refusedLabelsMessage(missing));

@@ -291,4 +291,27 @@ describe('Banking', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
       assert.equal((await db.collection('transactions').doc(txId).get()).exists, false, `${label}: no entry is saved`);
     }
   });
+
+  test('#1762 review: a replacement cannot add a cross-currency transfer through a forged opening balance; netted lines are not one', async () => {
+    const eurBank = id('replace_eur_bank'), equity = id('replace_equity'), forgedId = id('forged_opening');
+    await db.collection('chartAccounts').doc(eurBank).set({ workspaceId: ws, name: 'Replace EUR Bank', type: 'asset', category: 'Cash', code: '1013', currency: 'EUR' });
+    await db.collection('chartAccounts').doc(equity).set({ workspaceId: ws, name: 'Replace Equity', type: 'equity', category: 'Equity', code: '3901', currency: 'USD' });
+    await db.collection('transactions').doc(forgedId).set({
+      id: forgedId, workspaceId: ws, uid: 'owner-1', date: '2026-06-19', description: 'Says opening balance', totalAmountCents: 3000,
+      currency: 'USD', status: 'completed', type: 'actual', metadata: { type: 'opening-balance' },
+      lines: [{ accountId: id('bank'), amountCents: 3000 }, { accountId: equity, amountCents: -3000 }],
+    });
+    const refused = await post('owner-1', `/${forgedId}/reverse`, { reversalDate: '2026-06-20', reason: 'Replace', replacement: {
+      date: '2026-06-20', description: 'Hidden transfer', totalAmountCents: 3000, currency: 'USD', status: 'completed', type: 'actual',
+      lines: [{ accountId: id('bank'), amountCents: -3000 }, { accountId: eurBank, amountCents: 3000 }],
+    } });
+    assert.equal(refused.status, 400, JSON.stringify(refused.body));
+    assert.match(JSON.stringify(refused.body), /different currencies/);
+    const netted = await post('owner-1', '', { transaction: {
+      id: id('netted_lines'), workspaceId: ws, date: '2026-06-20', description: 'Money leaves one bank; the EUR bank lines cancel', totalAmountCents: 9000,
+      currency: 'USD', status: 'completed', type: 'journal',
+      lines: [{ accountId: id('bank'), amountCents: -4000 }, { accountId: equity, amountCents: 4000 }, { accountId: eurBank, amountCents: 5000 }, { accountId: eurBank, amountCents: -5000 }],
+    } });
+    assert.ok(netted.status < 300, JSON.stringify(netted.body));
+  });
 });
