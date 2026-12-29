@@ -26,6 +26,20 @@ Today (`src/components/layout/AllToolsMenu.tsx`) it is one list of 44 tools. The
   (making an estimate or invoice) says so before the person presses.
 - The empty page says "Leads and deals. Expected money is not real money..." twice and shows a large empty box above the empty columns. Once, and no box.
 
+## Arrows: one rule everywhere (owner, 29 Dec)
+
+**Closed shows ›, open shows ⌄.** Today it is the other way round for the owner: closed shows ⌄ and open shows ⌃. In Hebrew, closed points to the left.
+Change the shared `ExpandableSection` first (about 60 screens use it), then find the other open-and-close arrows (`<details>`, `ChevronDown`, `ChevronUp`)
+and make them the same or move them to the shared part. A drop-down picker that opens a list over the page keeps its ⌄. A test keeps the rule. In the menu PR (#2055).
+
+## Settings by category (owner, 29 Dec: "a lot of setting options is not good")
+
+The next pull request after the menu. Today all groups lie open at once, about 45 choices above the page that was picked.
+- Opening Settings shows only the **groups, closed** (Workspace, Accounting, Documents and sales, Automation, Data and developer), each with › and one short line of what is in it.
+- Choosing a setting shows **that page alone**, at the top, with a way back. On a computer the groups may stand beside it as a narrow list, only its own group open.
+- Split a group that holds more than eight. Put rarely used choices under "More" inside their group. Search finds every setting.
+- Nothing is removed, and old links still open the same page.
+
 ## Done when
 
 Pictures of the menu (closed and open) and of the CRM with sample deals at both widths; a browser test opens and closes topics with the keyboard and
