@@ -26,7 +26,7 @@ import {
   mentionsBankDetails, normalizeMessageId, parseAuthResults, parseReferences, replySubjectOf,
   type SenderAuthResults,
 } from '../domain/emailThreading';
-import { emailHtmlDocument, extractEmailLinks, sanitizeEmailHtml } from '../domain/emailHtml';
+import { emailHtmlDocument, extractEmailLinks, sanitizeEmailHtml, stripEmailTags } from '../domain/emailHtml';
 
 /**
  * The email inbox (K-35): one receiving address per workspace, mail fetched from Resend after its signed
@@ -48,26 +48,6 @@ const MAX_TEXT_CHARS = 256_000;
 
 const sha256 = (value: string) => crypto.createHash('sha256').update(value, 'utf8').digest('hex');
 const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().replace(/-/g, '')}`;
-
-/**
- * Cleaned HTML as plain words for the bank-details scan: each tag becomes one space, found by hand
- * rather than by pattern — a regex over stranger mail is a super-linear backtracking risk on a `<`
- * with no close (Sonar). An unclosed `<` (and an empty `<>`, which the pattern never matched) stays
- * as written, exactly as the pattern this replaces behaved.
- */
-function stripTags(html: string): string {
-  let out = '';
-  let i = 0;
-  while (i < html.length) {
-    const lt = html.indexOf('<', i);
-    if (lt < 0) { out += html.slice(i); break; }
-    const gt = html.indexOf('>', lt + 1);
-    if (gt <= lt + 1) { out += html.slice(i, lt + 1); i = lt + 1; continue; }
-    out += `${html.slice(i, lt)} `;
-    i = gt + 1;
-  }
-  return out;
-}
 
 /** One allowance reservation per reply intent: written with the intent in the same commit, reconciled
  *  into the send's own log row when the provider confirms, marked failed on a definite refusal. */
@@ -369,7 +349,7 @@ async function ingestForWorkspace(
     if (impostor) warnings.unshift('sender_impostor');
     const suspicious = impostor || warnings.includes('sender_auth_failed');
     const senderUnverified = warnings.length > 0;
-    const htmlText = stripTags(htmlBody);
+    const htmlText = stripEmailTags(htmlBody);
     if (mentionsBankDetails(`${subject}\n${textBody}\n${htmlText}`)) warnings.push('bank_details_mentioned');
     if (existingConversationId && senderUnverified) warnings.push('unverified_joined_conversation');
     const links = extractEmailLinks(htmlBody);

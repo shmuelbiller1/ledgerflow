@@ -328,3 +328,23 @@ export function extractEmailLinks(sanitizedHtml: string, cap = MAX_EMAIL_LINKS):
   }
   return links;
 }
+
+/**
+ * Cleaned HTML as plain words for the bank-details scan: each tag becomes one space, found by hand
+ * rather than by pattern — a regex over stranger mail is a super-linear backtracking risk on a `<`
+ * with no close (Sonar). An unclosed `<` (and an empty `<>`, which the pattern never matched) stays
+ * as written, exactly as the pattern this replaces behaved.
+ */
+export function stripEmailTags(html: string): string {
+  let out = '';
+  let i = 0;
+  while (i < html.length) {
+    const lt = html.indexOf('<', i);
+    if (lt < 0) { out += html.slice(i); break; }
+    const gt = html.indexOf('>', lt + 1);
+    if (gt <= lt + 1) { out += html.slice(i, lt + 1); i = lt + 1; continue; }
+    out += `${html.slice(i, lt)} `;
+    i = gt + 1;
+  }
+  return out;
+}
