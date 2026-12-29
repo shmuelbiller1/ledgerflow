@@ -5,6 +5,7 @@ import { buildSmtpMessage, sendViaSmtp, smtpSettingsFromEnv, smtpSettingsPresent
 import { businessMailIdentity, parseMailbox, replyToFromWorkspace } from '../areas/platform/domain/emailIdentity';
 import { checkEmailDns, deliveryFailureKind, lastEmailFailures, plainDeliveryFailure } from '../areas/platform/server/emailSending';
 import { securityEmailBody } from '../areas/platform/server/securityEmail';
+import { sendGridFrom } from '../server/services/mailer';
 import { MemoryDb } from './helpers/commandTestUtils';
 
 test('email sending: SMTP settings accept only port 587 or 465 and require host, user and password', () => {
@@ -94,6 +95,14 @@ test('email sending: a server on port 587 without STARTTLS is refused before any
   }
 });
 
+test('email sending: SendGrid splits a display-name sender into email and name', () => {
+  assert.deepEqual(sendGridFrom('"Alder & Birch Joinery Ltd" <no-reply@example.com>'), {
+    email: 'no-reply@example.com',
+    name: 'Alder & Birch Joinery Ltd',
+  });
+  assert.deepEqual(sendGridFrom('no-reply@example.com'), { email: 'no-reply@example.com' });
+});
+
 test('email sending: domain checks read SPF, DKIM and DMARC from DNS', async () => {
   const records: Record<string, string[][]> = {
     'example.com': [['v=spf1 include:amazonses.com ~all']],
@@ -111,6 +120,20 @@ test('email sending: domain checks read SPF, DKIM and DMARC from DNS', async () 
   assert.equal(missing.dmarc.passes, false);
   assert.match(missing.spf.detail, /No SPF/);
   assert.match(missing.dkim.detail, /resend/);
+});
+
+test('email sending: SPF on the Resend envelope-sender subdomain passes the check', async () => {
+  const records: Record<string, string[][]> = {
+    'send.example.com': [['v=spf1 include:amazonses.com ~all']],
+    'resend._domainkey.example.com': [['v=DKIM1; k=rsa; p=TESTKEY']],
+    '_dmarc.example.com': [['v=DMARC1; p=quarantine']],
+  };
+  const asked: string[] = [];
+  const resolveTxt = async (host: string) => { asked.push(host); return records[host] || []; };
+  const report = await checkEmailDns('example.com', { resolveTxt, provider: 'resend', env: {} });
+  assert.ok(asked.includes('send.example.com'), 'the envelope-sender domain is queried');
+  assert.equal(report.spf.passes, true);
+  assert.match(report.spf.detail, /send\.example\.com/);
 });
 
 test('email sending: security news has no links and never asks for a password', () => {

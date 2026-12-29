@@ -101,13 +101,21 @@ export async function checkEmailDns(
   const domain = domainInput.trim().toLowerCase();
   const resolveTxt = options.resolveTxt || (dnsResolveTxt as ResolveTxt);
   const env = options.env || process.env;
-  const [domainRecords, dmarcRecords] = await Promise.all([
-    readTxt(domain, resolveTxt),
+  // Resend verifies the envelope sender at send.<domain>, so SPF may live there instead of the visible From domain.
+  const spfHosts = [domain, `send.${domain}`];
+  const [spfTxt, dmarcRecords] = await Promise.all([
+    Promise.all(spfHosts.map(host => readTxt(host, resolveTxt))),
     readTxt(`_dmarc.${domain}`, resolveTxt),
   ]);
-  const spfRecord = domainRecords.find(record => /^v=spf1(?:\s|$)/i.test(record));
-  const spf: DnsCheck = spfRecord
-    ? { passes: true, detail: 'An SPF record was found.', record: spfRecord.slice(0, 200) }
+  const spfMatch = spfHosts
+    .map((host, index) => ({ host, record: spfTxt[index].find(record => /^v=spf1(?:\s|$)/i.test(record)) }))
+    .find(item => item.record);
+  const spf: DnsCheck = spfMatch?.record
+    ? {
+        passes: true,
+        detail: spfMatch.host === domain ? 'An SPF record was found.' : `An SPF record was found for ${spfMatch.host}.`,
+        record: spfMatch.record.slice(0, 200),
+      }
     : { passes: false, detail: 'No SPF record was found for the sender domain.' };
 
   const dmarcRecord = dmarcRecords.find(record => /^v=DMARC1(?:\s|;|$)/i.test(record));

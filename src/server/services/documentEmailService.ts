@@ -103,6 +103,26 @@ export async function logEmailEvent(db: Firestore, event: DocumentData, id = db.
   return ref.id;
 }
 
+/** A delivery report already recorded for a message: a bounce wins over a delivery report. */
+function invoiceReportState(rows: Array<Record<string, unknown>>): { state: 'arrived' | 'bounced'; at: string } | undefined {
+  const terminal = rows.filter(row => row.event === 'bounced' || row.event === 'complaint');
+  const delivered = rows.filter(row => row.event === 'delivered');
+  const chosen = terminal.length ? terminal : delivered;
+  if (!chosen.length) return undefined;
+  const latest = chosen.reduce((a, b) => String(b.timestamp || '') > String(a.timestamp || '') ? b : a);
+  return { state: terminal.length ? 'bounced' : 'arrived', at: String(latest.timestamp || '') || new Date().toISOString() };
+}
+
+/** Reconcile a report that arrived while the send was being committed, so a late replay is not lost. */
+async function reconcileInvoiceEmailReport(db: Firestore, workspaceId: string, invoiceId: string, messageId: string): Promise<void> {
+  const snap = await db.collection('emailEvents')
+    .where('messageId', '==', messageId)
+    .where('event', 'in', ['delivered', 'bounced', 'complaint'])
+    .get();
+  const report = invoiceReportState(snap.docs.map(doc => doc.data() as Record<string, unknown>));
+  if (report) await recordInvoiceEmailState(db, workspaceId, invoiceId, report.state, report.at, messageId);
+}
+
 export interface EmailInvoiceInput {
   workspaceId: string;
   uid: string;
@@ -297,7 +317,17 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     const fresh = (await tx.get(invoiceRef)).data();
     if (!fresh) return;
     const kept = (fresh.metadata ?? {}) as Record<string, unknown>;
-    const sentNow = { ...metadata, sendCount: (Number(kept.sendCount) || 0) + 1, ...(input.template === 'reminder' ? { lastReminderAt: now, remindersSent: (Number(kept.remindersSent) || 0) + 1 } : {}) };
+    const reportRows = result.messageId
+      ? (await tx.get(db.collection('emailEvents').where('messageId', '==', result.messageId).where('event', 'in', ['delivered', 'bounced', 'complaint']))).docs
+        .map(doc => doc.data() as Record<string, unknown>)
+      : [];
+    const report = invoiceReportState(reportRows);
+    const sentNow = {
+      ...metadata,
+      ...(report ? { emailState: report.state, emailStateAt: report.at } : {}),
+      sendCount: (Number(kept.sendCount) || 0) + 1,
+      ...(input.template === 'reminder' ? { lastReminderAt: now, remindersSent: (Number(kept.remindersSent) || 0) + 1 } : {}),
+    };
     tx.update(invoiceRef, {
       // pending/approved → sent (all are issued, already in the books); other statuses stay
       ...(fresh.status === 'pending' || fresh.status === 'approved' ? { status: 'sent' } : {}),
@@ -308,6 +338,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       updatedAt: now,
     });
   });
+  if (result.messageId) await reconcileInvoiceEmailReport(db, input.workspaceId, input.invoiceId, result.messageId);
   if (input.template === 'invoice') {
     await notify(db, {
       workspaceId: input.workspaceId, workspace, kind: 'invoice.sent',

@@ -3,6 +3,7 @@ import { guardEffect } from './sandboxEffects';
 import { safeFetch } from '../utils/safeFetch';
 import { trimSpacesBeforeNewlines } from '../../lib/textShape';
 import { sendViaSmtp, smtpConfigured, smtpSettingsFromEnv, SmtpError } from '../../areas/platform/server/smtpClient';
+import { parseMailbox } from '../../areas/platform/domain/emailIdentity';
 
 /**
  * The one place that talks to the email provider (Resend, Postmark, SendGrid or SMTP, whichever
@@ -89,6 +90,13 @@ export function htmlToText(html: string): string {
 
 const base64 = (content: string | Buffer) => (Buffer.isBuffer(content) ? content.toString('base64') : content);
 
+/** SendGrid requires a bare address in `from.email`; a display name goes in `from.name`. */
+export function sendGridFrom(from: string): { email: string; name?: string } {
+  const parsed = parseMailbox(from);
+  if (!parsed) return { email: from.trim() };
+  return { email: parsed.address, ...(parsed.name ? { name: parsed.name } : {}) };
+}
+
 export async function sendMail(input: MailMessage): Promise<MailResult> {
   guardEffect({ kind: 'email', action: 'send', target: input.to });
   const message = { ...input, from: input.from || process.env.EMAIL_FROM || `no-reply@${BRAND.domain}`, text: input.text || htmlToText(input.html) };
@@ -134,7 +142,7 @@ export async function sendMail(input: MailMessage): Promise<MailResult> {
       headers: { Authorization: `Bearer ${process.env.SENDGRID_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         personalizations: [{ to: [{ email: message.to }] }],
-        from: { email: message.from },
+        from: sendGridFrom(message.from),
         ...(message.replyTo ? { reply_to: { email: message.replyTo } } : {}),
         subject: message.subject,
         content: [{ type: 'text/plain', value: message.text }, { type: 'text/html', value: message.html }],
