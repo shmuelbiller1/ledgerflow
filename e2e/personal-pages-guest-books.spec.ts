@@ -75,15 +75,19 @@ for (const kind of BOOKS) {
         page.on('pageerror', error => pageErrors.push(String(error)));
         await page.goto('/?report=my-pages#reports');
         const offer = page.locator('[data-testid="guest-sample-offer"]');
+        if (kind === 'empty') {
+          await expect(offer).toHaveCount(0);
+          await expectNothingBroken(page);
+          expect(pageErrors, 'no uncaught page error while opening the guest page').toEqual([]);
+          return;
+        }
         await expect(offer).toBeVisible({ timeout: 30_000 });
         await expectNothingBroken(page);
         await offer.locator('button').click();
         await page.locator('.btn-primary').filter({ hasNot: page.locator('[disabled]') }).first().click();
         await expectNothingBroken(page, true);
         // the kept example page shows its figures without asking the server
-        if (kind !== 'empty') {
-          await expect(page.locator('#main-content')).toContainText(/[0-9]/);
-        }
+        await expect(page.locator('#main-content')).toContainText(/[0-9]/);
         if (kind === 'five-shops') {
           const main = page.locator('#main-content');
           const longName = language === 'he'
@@ -93,7 +97,8 @@ for (const kind of BOOKS) {
           await main.getByLabel(language === 'he' ? 'שם הדף' : 'Name of the page').fill(longName);
           await main.getByRole('button', { name: language === 'he' ? 'שמירת הדף' : 'Save page' }).click();
           await expect(main.getByText(longName).first()).toBeVisible();
-          await main.locator('select[aria-label="Shop"]').selectOption('birch');
+          const shopLabel = language === 'he' ? 'חנות' : 'Shop';
+          await main.locator(`select[aria-label="${shopLabel}"]`).selectOption('birch');
           await expect(main.getByText(/26,950/).first()).toBeVisible();
           await expectNothingBroken(page, true);
           await main.locator('[data-testid="own-page-part"] button[aria-label]').first().click();
