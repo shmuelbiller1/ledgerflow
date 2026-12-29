@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { SecurityService } from '../../services/securityService';
+import { booksAtRest } from '../../lib/scheduledWork';
 import type { Firestore, Transaction } from '../db/firestore';
 import { logger } from '../utils/logger';
 import type { DomainEventEnvelope, DomainEventType } from './domainEvents';
@@ -586,8 +587,23 @@ export async function sweepPendingOutboxEvents(
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
     .slice(0, limit);
 
+  const resting = new Map<string, boolean>();
+  const workspaceAtRest = async (workspaceId: string): Promise<boolean> => {
+    if (!workspaceId) return false;
+    const cached = resting.get(workspaceId);
+    if (cached !== undefined) return cached;
+    const ws = (await db.collection('workspaces').doc(workspaceId).get()).data();
+    const isResting = booksAtRest(ws);
+    resting.set(workspaceId, isResting);
+    return isResting;
+  };
+
   const summary: OutboxSweepSummary = { scanned: ordered.length, delivered: 0, retried: 0, deadLettered: 0, skipped: 0 };
   for (const record of ordered) {
+    if (await workspaceAtRest(record.workspaceId)) {
+      summary.skipped++;
+      continue;
+    }
     const outcome = await dispatchOutboxEventById(db, record.id, options);
     if (outcome === 'delivered') summary.delivered++;
     else if (outcome === 'retry') summary.retried++;

@@ -3423,5 +3423,6 @@
   "emailInbox.replySendUnconfirmed": "We could not confirm whether that reply was sent. Pressing Send again will not send it twice",
   "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again",
   "documentPostService.changeTotalPaidOrPartiallyPaid": "Cannot change the total of a paid or partially paid {collection}. Void or unapply payments, credits, or write-offs first",
-  "documentPostService.changeDepositPaidOrPartiallyPaid": "Cannot change the deposit of a paid or partially paid {collection}. Void or unapply payments, credits, or write-offs first"
+  "documentPostService.changeDepositPaidOrPartiallyPaid": "Cannot change the deposit of a paid or partially paid {collection}. Void or unapply payments, credits, or write-offs first",
+  "sellerBillingRunService.workspaceAtRest": "Workspace is at rest"
 }
