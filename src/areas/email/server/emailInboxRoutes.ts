@@ -88,8 +88,12 @@ emailInboxRouter.patch('/address', async (req, res) => {
 emailInboxRouter.get('/conversations', async (req, res) => {
   try {
     const limit = Number(req.query.limit ?? 50);
-    const conversations = await listConversations(getDb(), actor(req).workspaceId, Number.isFinite(limit) ? limit : 50);
-    res.json({ status: 'success', conversations });
+    const before = typeof req.query.before === 'string' && req.query.before ? req.query.before : undefined;
+    const page = await listConversations(getDb(), actor(req).workspaceId, {
+      limit: Number.isFinite(limit) ? limit : 50,
+      ...(before ? { before } : {}),
+    });
+    res.json({ status: 'success', ...page });
   } catch (err) { sendError(res, err); }
 });
 
@@ -97,7 +101,8 @@ emailInboxRouter.get('/conversations/:conversationId', async (req, res) => {
   try {
     const { workspaceId } = actor(req);
     const id = String((req.params as Record<string, string>).conversationId);
-    res.json({ status: 'success', ...(await getConversation(getDb(), workspaceId, id)) });
+    const before = typeof req.query.before === 'string' && req.query.before ? req.query.before : undefined;
+    res.json({ status: 'success', ...(await getConversation(getDb(), workspaceId, id, before ? { before } : {})) });
   } catch (err) { sendError(res, err); }
 });
 
@@ -125,12 +130,13 @@ emailInboxRouter.patch('/conversations/:conversationId/links', async (req, res) 
     const body = linkBody.parse(req.body);
     const { workspaceId } = actor(req);
     const id = String((req.params as Record<string, string>).conversationId);
-    const conversation = await linkConversation(getDb(), workspaceId, id, {
-      linkedCustomerId: body.customerId ?? undefined,
-      linkedVendorId: body.vendorId ?? undefined,
-      linkedInvoiceId: body.invoiceId ?? undefined,
-      linkedBillId: body.billId ?? undefined,
-    });
+    // Explicit nulls pass through (they mean "clear this link"); only omitted fields stay out of the change.
+    const links: Parameters<typeof linkConversation>[3] = {};
+    if (body.customerId !== undefined) links.linkedCustomerId = body.customerId;
+    if (body.vendorId !== undefined) links.linkedVendorId = body.vendorId;
+    if (body.invoiceId !== undefined) links.linkedInvoiceId = body.invoiceId;
+    if (body.billId !== undefined) links.linkedBillId = body.billId;
+    const conversation = await linkConversation(getDb(), workspaceId, id, links);
     res.json({ status: 'success', conversation });
   } catch (err) { sendError(res, err); }
 });

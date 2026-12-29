@@ -115,12 +115,103 @@ export function isStorageFull(err: unknown): boolean {
   return /storage|quota|capacity/i.test(text);
 }
 
+/**
+ * Resend's received-email JSON, as documented, onto the shape the inbox works with. The provider speaks
+ * snake_case (`received_for`, `message_id`, attachment `content_type`/`content_disposition`/`content_id`);
+ * reading its answer as if it were already ours silently dropped forwarded mail (the workspace address sits
+ * in `received_for`, not in To) and lost attachment facts. Fields already in our shape pass through, so the
+ * adapter is safe on either.
+ */
+export function normalizeResendReceivedEmail(raw: unknown): ResendReceivedEmail {
+  const r = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+  const str = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined);
+  const list = (value: unknown): string[] => (Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : typeof value === 'string' && value ? [value] : []);
+  const attachments = Array.isArray(r.attachments)
+    ? r.attachments.flatMap(item => {
+      if (!item || typeof item !== 'object') return [];
+      const x = item as Record<string, unknown>;
+      const id = str(x.id) ?? '';
+      if (!id) return [];
+      return [{
+        id,
+        filename: str(x.filename) ?? '',
+        contentType: str(x.content_type) ?? str(x.contentType),
+        size: typeof x.size === 'number' ? x.size : undefined,
+        downloadUrl: str(x.download_url) ?? str(x.downloadUrl),
+        contentDisposition: str(x.content_disposition) ?? str(x.contentDisposition),
+        contentId: str(x.content_id) ?? str(x.contentId),
+        downloadable: typeof x.downloadable === 'boolean' ? x.downloadable : undefined,
+      }];
+    })
+    : undefined;
+  const authentication = r.authentication && typeof r.authentication === 'object'
+    ? (() => {
+      const a = r.authentication as Record<string, unknown>;
+      const verdict = { spf: str(a.spf), dkim: str(a.dkim), dmarc: str(a.dmarc) };
+      return verdict.spf || verdict.dkim || verdict.dmarc ? verdict : null;
+    })()
+    : null;
+  const replyTo = [...list(r.reply_to), ...list(r.replyTo)];
+  return {
+    id: str(r.id) ?? '',
+    from: (r.from as ResendReceivedEmail['from']) ?? '',
+    to: list(r.to),
+    cc: list(r.cc),
+    bcc: list(r.bcc),
+    receivedFor: [...new Set([...list(r.received_for), ...list(r.receivedFor)])],
+    replyTo: replyTo.length ? replyTo : undefined,
+    subject: str(r.subject),
+    text: str(r.text),
+    html: str(r.html),
+    headers: r.headers && typeof r.headers === 'object' ? r.headers as Record<string, string> : undefined,
+    messageId: str(r.message_id) ?? str(r.messageId),
+    authentication,
+    attachments,
+    createdAt: str(r.created_at) ?? str(r.createdAt),
+  };
+}
+
+/** One header out of a provider header map, case-insensitively; '' when absent. */
+export function headerOf(headers: Record<string, string> | undefined, name: string): string {
+  if (!headers) return '';
+  const wanted = name.toLowerCase();
+  for (const [key, value] of Object.entries(headers)) if (key.toLowerCase() === wanted) return String(value ?? '');
+  return '';
+}
+
+/** The `Name <address>` (or bare) sender strings Resend hands back, read without a backtracking regex. */
+export function parseSender(from: ResendReceivedEmail['from']): { address: string; name: string } {
+  if (typeof from === 'string') {
+    // The first '<' with a '>' after it and something between them — scanned, not matched, so a long
+    // run of '<' characters cannot make the finder try every alignment.
+    let searchFrom = 0;
+    for (;;) {
+      const open = from.indexOf('<', searchFrom);
+      if (open < 0) break;
+      const close = from.indexOf('>', open + 1);
+      if (close < 0) break;
+      if (close > open + 1) {
+        return { address: from.slice(open + 1, close).trim().toLowerCase(), name: from.slice(0, open).trim() };
+      }
+      searchFrom = close + 1;
+    }
+    return { address: from.trim().toLowerCase(), name: '' };
+  }
+  return { address: (from?.address ?? '').trim().toLowerCase(), name: (from?.name ?? '').trim() };
+}
+
+/** Addresses out of provider recipient fields (strings or sender objects), blanks dropped. */
+export function addressesOf(values: unknown): string[] {
+  return (Array.isArray(values) ? values : values ? [values] : [])
+    .map(value => parseSender(value as never).address).filter(Boolean);
+}
+
 const defaultResendClient: ResendInboundClient = {
   async fetchReceived(emailId) {
     // html_format=cid keeps inline pictures as references instead of base64-swollen data URIs in the stored HTML.
     const res = await resendFetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}?html_format=cid`);
     if (!res.ok) throw new Error(`Resend answering the received-email lookup failed (${res.status})`);
-    return (await res.json()) as ResendReceivedEmail;
+    return normalizeResendReceivedEmail(await res.json());
   },
   async fetchAttachmentBytes(emailId, attachment) {
     // The received-email object carries attachment metadata only. The bytes live behind a short-lived

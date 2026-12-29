@@ -1,12 +1,15 @@
 import crypto from 'node:crypto';
 import type { Firestore } from '../../../server/db/firestore';
-import { isMailConfigured, sendMail } from '../../../server/services/mailer';
+import { MailRejected, isMailConfigured, sendMail } from '../../../server/services/mailer';
 import { logEmailEvent } from '../../../server/services/documentEmailService';
+import { redactForLogs } from '../../../lib/logRedaction';
 import {
-  EmailInboxError, REFUSAL_MESSAGES, activeResendInboundClient, assessAttachmentBytes, isProviderGone, isStorageFull, keepInboundAttachment, saveInboundDocument,
+  EmailInboxError, REFUSAL_MESSAGES, activeResendInboundClient, addressesOf, assessAttachmentBytes, headerOf,
+  isProviderGone, isStorageFull, keepInboundAttachment, parseSender, saveInboundDocument,
 } from './emailInboxProvider';
+import { knownIdentityClaims } from './emailInboxIdentity';
 import type {
-  EmailAttachmentRecord, ResendInboundClient, ResendReceivedEmail, SaveInboundDocument,
+  EmailAttachmentRecord, ResendInboundClient, SaveInboundDocument,
 } from './emailInboxProvider';
 
 export type { EmailAttachmentRecord };
@@ -16,7 +19,7 @@ export type { ResendAttachmentRef, ResendInboundClient, ResendReceivedEmail, Sav
 import {
   ancestorIdsOf, authFromResend, authWarningsOf, claimsKnownIdentity, hasProviderAuth,
   mentionsBankDetails, normalizeMessageId, parseAuthResults, parseReferences, replySubjectOf,
-  type KnownIdentityClaims, type SenderAuthResults,
+  type SenderAuthResults,
 } from '../domain/emailThreading';
 import { emailHtmlDocument, extractEmailLinks, sanitizeEmailHtml } from '../domain/emailHtml';
 
@@ -116,6 +119,8 @@ export interface EmailConversationRecord {
   createdAt: string;
   /** True while the newest inbound mail failed the sender checks (or pretends to be known): the thread stands in Suspicious. */
   suspicious?: boolean;
+  /** A reply whose sending was not confirmed: its key is replayed on the next press, never sent twice. */
+  replyIntent?: { key: string; textHash: string; uid: string; createdAt: string } | null;
   /** The CRM-ready party link (K-35): a customer id in this workspace, or null. */
   linkedCustomerId: string | null;
   linkedVendorId: string | null;
@@ -218,36 +223,6 @@ export type InboundOutcome =
   | { kind: 'in_flight'; messageId: string }
   | { kind: 'ignored'; reason: string };
 
-function headerOf(headers: Record<string, string> | undefined, name: string): string {
-  if (!headers) return '';
-  const wanted = name.toLowerCase();
-  for (const [key, value] of Object.entries(headers)) if (key.toLowerCase() === wanted) return String(value ?? '');
-  return '';
-}
-
-function parseSender(from: ResendReceivedEmail['from']): { address: string; name: string } {
-  if (typeof from === 'string') {
-    // The first '<' with a '>' after it and something between them — scanned, not matched, so a long
-    // run of '<' characters cannot make the finder try every alignment.
-    let searchFrom = 0;
-    for (;;) {
-      const open = from.indexOf('<', searchFrom);
-      if (open < 0) break;
-      const close = from.indexOf('>', open + 1);
-      if (close < 0) break;
-      if (close > open + 1) {
-        return { address: from.slice(open + 1, close).trim().toLowerCase(), name: from.slice(0, open).trim() };
-      }
-      searchFrom = close + 1;
-    }
-    return { address: from.trim().toLowerCase(), name: '' };
-  }
-  return { address: (from?.address ?? '').trim().toLowerCase(), name: (from?.name ?? '').trim() };
-}
-
-const addressesOf = (values: unknown): string[] => (Array.isArray(values) ? values : values ? [values] : [])
-  .map(value => parseSender(value as never).address).filter(Boolean);
-
 async function claimMessage(
   db: Firestore,
   seed: Pick<EmailMessageRecord, 'id' | 'workspaceId' | 'resendEmailId' | 'receivedAt'>,
@@ -277,12 +252,35 @@ async function claimMessage(
   });
 }
 
-async function finalizeMessage(db: Firestore, message: EmailMessageRecord, leaseToken: string, ok: boolean): Promise<boolean> {
+/**
+ * A delivery is finished only when the message and its conversation land together: one transaction,
+ * so a failed conversation write can never leave the mail marked processed and invisible (a redelivery
+ * then reclaims the claim instead of deduplicating into nothing). `conversation` is null for recorded
+ * stubs — recipient mismatch and the flood limit — which belong to no thread.
+ */
+async function finalizeInboundMessage(
+  db: Firestore,
+  message: EmailMessageRecord,
+  leaseToken: string,
+  conversation: EmailConversationRecord | null,
+): Promise<boolean> {
   return db.runTransaction(async tx => {
+    // Every read before every write, as the transaction layer requires.
     const ref = db.collection(MESSAGES).doc(message.id);
     const current = (await tx.get(ref)).data() as EmailMessageRecord | undefined;
     if (!current || current.status !== 'processing' || current.leaseToken !== leaseToken) return false;
-    tx.set(ref, { ...message, status: ok ? 'processed' : 'failed', leaseToken: null, processingStartedAt: null });
+    const convRef = conversation ? db.collection(CONVERSATIONS).doc(conversation.id) : null;
+    const existing = convRef ? (await tx.get(convRef)).data() as EmailConversationRecord | undefined : undefined;
+    if (conversation && existing && existing.workspaceId !== message.workspaceId) {
+      throw new Error('Conversation belongs to another workspace');
+    }
+    tx.set(ref, { ...message, status: 'processed', leaseToken: null, processingStartedAt: null });
+    if (conversation && convRef) {
+      tx.set(convRef, existing ? {
+        ...existing, snippet: conversation.snippet, lastFrom: conversation.lastFrom,
+        lastMessageAt: conversation.lastMessageAt, suspicious: conversation.suspicious,
+      } : conversation);
+    }
     return true;
   });
 }
@@ -294,52 +292,6 @@ async function findConversationForAncestors(db: Firestore, workspaceId: string, 
     if (hit?.conversationId) return hit.conversationId;
   }
   return null;
-}
-
-/**
- * Who this workspace knows as its own, for the impostor check: the business's name, its people's
- * addresses (and names where a profile carries them), and its suppliers' names, addresses and contact
- * people. Best-effort by design — a missing list only loses the plain impostor warning, never the mail.
- */
-async function knownIdentityClaims(
-  db: Firestore,
-  workspaceId: string,
-  workspace: { uid?: unknown; name?: unknown; members?: unknown } | undefined,
-): Promise<KnownIdentityClaims> {
-  const names: string[] = [];
-  const addresses: string[] = [];
-  const addName = (value: unknown) => { if (typeof value === 'string' && value.trim()) names.push(value.trim()); };
-  const addAddress = (value: unknown) => { if (typeof value === 'string' && value.trim()) addresses.push(value.trim().toLowerCase()); };
-  addName(workspace?.name);
-  const memberIds = new Set<string>();
-  if (typeof workspace?.uid === 'string' && workspace.uid) memberIds.add(workspace.uid);
-  if (Array.isArray(workspace?.members)) {
-    for (const member of workspace.members) if (typeof member === 'string' && member) memberIds.add(member);
-  }
-  for (const uid of [...memberIds].slice(0, 100)) {
-    try {
-      const person = (await db.collection('users').doc(uid).get()).data() as Record<string, unknown> | undefined;
-      addAddress(person?.email);
-      addName(person?.displayName);
-      addName(person?.name);
-    } catch { /* best-effort list */ }
-  }
-  try {
-    const vendors = await db.collection('vendors').where('workspaceId', '==', workspaceId).limit(500).get();
-    for (const doc of vendors.docs) {
-      const vendor = doc.data() as Record<string, unknown>;
-      addName(vendor.name);
-      addAddress(vendor.email);
-      if (Array.isArray(vendor.contacts)) {
-        for (const contact of vendor.contacts.slice(0, 20)) {
-          const person = contact as Record<string, unknown>;
-          addAddress(person.email);
-          addName(person.name);
-        }
-      }
-    }
-  } catch { /* best-effort list */ }
-  return { names, addresses };
 }
 
 export async function handleResendInboundEvent(
@@ -355,50 +307,90 @@ export async function handleResendInboundEvent(
   const recipients = [...addressesOf(data?.to), ...addressesOf(data?.received_for)];
   if (!emailId || recipients.length === 0) return { kind: 'ignored', reason: 'malformed_notice' };
 
-  let resolved: { workspaceId: string; record: EmailAddressRecord } | null = null;
+  // Every addressed workspace takes its own copy: one mail to two businesses is delivered to both, each
+  // under its own per-workspace claim, so a replay deduplicates per workspace instead of the second
+  // recipient silently never receiving anything.
+  const resolvedByWorkspace = new Map<string, { workspaceId: string; record: EmailAddressRecord }>();
   for (const recipient of recipients) {
-    resolved = await resolveRecipientWorkspace(db, recipient);
-    if (resolved) break;
+    const resolved = await resolveRecipientWorkspace(db, recipient);
+    if (resolved) resolvedByWorkspace.set(resolved.workspaceId, resolved);
   }
-  if (!resolved) return { kind: 'ignored', reason: 'unknown_recipient' };
+  if (resolvedByWorkspace.size === 0) return { kind: 'ignored', reason: 'unknown_recipient' };
+
+  const outcomes: InboundOutcome[] = [];
+  for (const resolved of resolvedByWorkspace.values()) {
+    outcomes.push(await ingestForWorkspace(db, resolved, emailId, deps, nowFn));
+  }
+  // Any in-flight copy asks Resend to retry the whole delivery; stored copies deduplicate on the retry.
+  const inFlight = outcomes.find(outcome => outcome.kind === 'in_flight');
+  if (inFlight) return inFlight;
+  return outcomes.find(outcome => outcome.kind === 'stored')
+    ?? outcomes.find(outcome => outcome.kind === 'deduplicated')
+    ?? outcomes[0];
+}
+
+/**
+ * Claim stamps never repeat within the process and never go backwards, so flood admission ranks
+ * deliveries in arrival order even when several land inside the same millisecond (the id breaks any
+ * remaining tie between processes).
+ */
+let lastClaimStampMs = 0;
+function claimTimestamp(nowFn: () => Date): string {
+  const ms = Math.max(nowFn().getTime(), lastClaimStampMs + 1);
+  lastClaimStampMs = ms;
+  return new Date(ms).toISOString();
+}
+
+/** One workspace's copy of a delivery: claim, read from Resend, judge, keep — under that workspace only. */
+async function ingestForWorkspace(
+  db: Firestore,
+  resolved: { workspaceId: string; record: EmailAddressRecord },
+  emailId: string,
+  deps: { client?: ResendInboundClient; saveDocument?: SaveInboundDocument; floodLimitPerHour?: number },
+  nowFn: () => Date,
+): Promise<InboundOutcome> {
   const { workspaceId } = resolved;
   const ourAddress = `${resolved.record.localPart}@${resolved.record.domain}`;
 
   const messageId = `em_${sha256(`${workspaceId}\u001f${emailId}`).slice(0, 40)}`;
-  const claim = await claimMessage(db, { id: messageId, workspaceId, resendEmailId: emailId, receivedAt: nowFn().toISOString() }, nowFn());
+  const claimedAt = claimTimestamp(nowFn);
+  const claim = await claimMessage(db, { id: messageId, workspaceId, resendEmailId: emailId, receivedAt: claimedAt }, nowFn());
   if (claim.kind !== 'claimed') return { kind: claim.kind === 'already_processed' ? 'deduplicated' : 'in_flight', messageId };
   const leaseToken = claim.leaseToken;
 
   const client = activeResendInboundClient(deps.client);
   const saveDocument = deps.saveDocument ?? saveInboundDocument;
+  const stubMessage = (): EmailMessageRecord => ({
+    id: messageId, workspaceId, conversationId: '', direction: 'in', status: 'processed', resendEmailId: emailId,
+    messageIdHeader: '', inReplyTo: '', references: [], from: { address: '', name: '' }, to: [], cc: [],
+    subject: '', textBody: '', htmlBody: '', receivedAt: nowFn().toISOString(),
+    auth: { spf: 'unknown', dkim: 'unknown', dmarc: 'unknown' }, warnings: [], links: [], attachments: [],
+  });
   try {
     const fetched = await client.fetchReceived(emailId);
     const fetchedRecipients = [...addressesOf(fetched.to), ...addressesOf(fetched.cc), ...addressesOf(fetched.bcc), ...addressesOf(fetched.receivedFor)];
     if (fetchedRecipients.length > 0 && !fetchedRecipients.includes(ourAddress)) {
       // The notice named our address but the fetched mail does not: trust neither, keep nothing.
-      await finalizeMessage(db, {
-        id: messageId, workspaceId, conversationId: '', direction: 'in', status: 'processed', resendEmailId: emailId,
-        messageIdHeader: '', inReplyTo: '', references: [], from: { address: '', name: '' }, to: [], cc: [],
-        subject: '', textBody: '', htmlBody: '', receivedAt: nowFn().toISOString(),
-        auth: { spf: 'unknown', dkim: 'unknown', dmarc: 'unknown' }, warnings: ['recipient_mismatch'], links: [], attachments: [],
-      }, leaseToken, true).catch(() => undefined);
+      await finalizeInboundMessage(db, { ...stubMessage(), warnings: ['recipient_mismatch'] }, leaseToken, null).catch(() => undefined);
       return { kind: 'ignored', reason: 'recipient_mismatch' };
     }
 
     // One address may not flood a business: past the hourly safety limit the delivery is recorded
     // (a stub carrying the reason) and answered 2xx, so Resend neither retries it nor switches the route off.
+    // Admission is by rank, not by head-count: of everything in the hour, the first `floodLimit`
+    // deliveries by (receivedAt, id) are read in. Two deliveries racing for the last slot both see the
+    // full hour, but the later-ranked one alone stands down — the earlier is kept, never both discarded.
     const floodLimit = deps.floodLimitPerHour ?? MAX_MESSAGES_PER_ADDRESS_PER_HOUR;
     if (floodLimit > 0) {
       const cutoffIso = new Date(nowFn().getTime() - 3_600_000).toISOString();
       const recent = await db.collection(MESSAGES).where('workspaceId', '==', workspaceId)
-        .where('receivedAt', '>=', cutoffIso).limit(floodLimit + 1).get();
-      if (recent.docs.length > floodLimit) {
-        await finalizeMessage(db, {
-          id: messageId, workspaceId, conversationId: '', direction: 'in', status: 'processed', resendEmailId: emailId,
-          messageIdHeader: '', inReplyTo: '', references: [], from: { address: '', name: '' }, to: [], cc: [],
-          subject: '', textBody: '', htmlBody: '', receivedAt: nowFn().toISOString(),
-          auth: { spf: 'unknown', dkim: 'unknown', dmarc: 'unknown' }, warnings: ['flood_limited'], links: [], attachments: [],
-        }, leaseToken, true).catch(() => undefined);
+        .where('receivedAt', '>=', cutoffIso).orderBy('receivedAt', 'asc').limit(floodLimit + 2).get();
+      const ahead = recent.docs.filter(doc => {
+        const row = doc.data() as EmailMessageRecord;
+        return row.id !== messageId && (row.receivedAt < claimedAt || (row.receivedAt === claimedAt && row.id < messageId));
+      }).length;
+      if (ahead >= floodLimit) {
+        await finalizeInboundMessage(db, { ...stubMessage(), warnings: ['flood_limited'] }, leaseToken, null).catch(() => undefined);
         return { kind: 'ignored', reason: 'flood_limited' };
       }
     }
@@ -450,11 +442,8 @@ export async function handleResendInboundEvent(
       from, to: addressesOf(fetched.to), cc: addressesOf(fetched.cc),
       subject, textBody, htmlBody, receivedAt, auth, warnings, links, attachments,
     };
-    const finalized = await finalizeMessage(db, message, leaseToken, true);
-    if (!finalized) return { kind: 'in_flight', messageId };
-
     const snippetSource = textBody.replace(/\s+/g, ' ').trim();
-    const baseConversation: EmailConversationRecord = {
+    const conversation: EmailConversationRecord = {
       id: conversationId, workspaceId, subject, suspicious,
       snippet: snippetSource.slice(0, 160),
       lastFrom: from.address || from.name,
@@ -462,17 +451,10 @@ export async function handleResendInboundEvent(
       createdAt: receivedAt,
       linkedCustomerId: null, linkedVendorId: null, linkedInvoiceId: null, linkedBillId: null,
     };
-    await db.runTransaction(async tx => {
-      const ref = db.collection(CONVERSATIONS).doc(conversationId);
-      const current = (await tx.get(ref)).data() as EmailConversationRecord | undefined;
-      if (!current) {
-        tx.set(ref, baseConversation);
-      } else if (current.workspaceId !== workspaceId) {
-        throw new Error('Conversation belongs to another workspace');
-      } else {
-        tx.set(ref, { ...current, snippet: baseConversation.snippet, lastFrom: baseConversation.lastFrom, lastMessageAt: receivedAt, suspicious });
-      }
-    });
+    // Message and conversation commit together (see finalizeInboundMessage) — either both are
+    // visible, or the claim stays reclaimable and the redelivery can take the mail again.
+    const finalized = await finalizeInboundMessage(db, message, leaseToken, conversation);
+    if (!finalized) return { kind: 'in_flight', messageId };
     return { kind: 'stored', messageId, conversationId };
   } catch (err) {
     // A failed take is retryable: mark the claim failed (reclaimable at once) and let the route answer 500.
@@ -489,12 +471,30 @@ export async function handleResendInboundEvent(
 
 // ------------------------------------------------------------------ reading, linking, replying
 
-export async function listConversations(db: Firestore, workspaceId: string, limit = 50): Promise<EmailConversationRecord[]> {
-  const snap = await db.collection(CONVERSATIONS).where('workspaceId', '==', workspaceId)
-    .orderBy('lastMessageAt', 'desc').limit(Math.min(Math.max(limit, 1), 100)).get();
-  return snap.docs
+export interface ConversationPage {
+  conversations: EmailConversationRecord[];
+  /** Pass as `before` for the next older screenful; null when the oldest mail is already showing. */
+  nextBefore: string | null;
+}
+
+/** Newest first, one screenful at a time; `before` (a row's lastMessageAt) reaches the older threads. */
+export async function listConversations(
+  db: Firestore,
+  workspaceId: string,
+  options: { limit?: number; before?: string } = {},
+): Promise<ConversationPage> {
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 100);
+  let query = db.collection(CONVERSATIONS).where('workspaceId', '==', workspaceId);
+  if (options.before) query = query.where('lastMessageAt', '<', options.before);
+  const snap = await query.orderBy('lastMessageAt', 'desc').limit(limit + 1).get();
+  const rows = snap.docs
     .map(doc => doc.data() as EmailConversationRecord)
     .filter(row => row.workspaceId === workspaceId);
+  const conversations = rows.slice(0, limit);
+  return {
+    conversations,
+    nextBefore: rows.length > limit ? conversations[conversations.length - 1]?.lastMessageAt ?? null : null,
+  };
 }
 
 async function conversationRow(db: Firestore, workspaceId: string, conversationId: string): Promise<EmailConversationRecord> {
@@ -503,13 +503,41 @@ async function conversationRow(db: Firestore, workspaceId: string, conversationI
   return row;
 }
 
-export async function getConversation(db: Firestore, workspaceId: string, conversationId: string) {
+/** The newest inbound mail with a usable sender address, whatever page of the thread is showing. */
+async function latestInboundMessage(db: Firestore, workspaceId: string, conversationId: string): Promise<EmailMessageRecord | null> {
+  const snap = await db.collection(MESSAGES).where('workspaceId', '==', workspaceId)
+    .where('conversationId', '==', conversationId).where('direction', '==', 'in')
+    .orderBy('receivedAt', 'desc').limit(5).get();
+  return snap.docs.map(doc => doc.data() as EmailMessageRecord)
+    .find(row => row.workspaceId === workspaceId && row.status === 'processed' && row.from.address) ?? null;
+}
+
+/**
+ * One screenful of a thread, oldest first for reading; `before` (a message's receivedAt) walks to the
+ * older screenfuls, so a thread of any length stays reachable and the reply target below never depends
+ * on which page happens to be loaded. `canReplyAddress` is that target's address, or null.
+ */
+export async function getConversation(
+  db: Firestore,
+  workspaceId: string,
+  conversationId: string,
+  options: { before?: string; limit?: number } = {},
+) {
   const conversation = await conversationRow(db, workspaceId, conversationId);
-  const snap = await db.collection(MESSAGES).where('workspaceId', '==', workspaceId).where('conversationId', '==', conversationId)
-    .orderBy('receivedAt', 'asc').limit(200).get();
-  const messages = snap.docs.map(doc => doc.data() as EmailMessageRecord)
+  const limit = Math.min(Math.max(options.limit ?? 200, 1), 200);
+  let query = db.collection(MESSAGES).where('workspaceId', '==', workspaceId).where('conversationId', '==', conversationId);
+  if (options.before) query = query.where('receivedAt', '<', options.before);
+  const snap = await query.orderBy('receivedAt', 'desc').limit(limit + 1).get();
+  const rows = snap.docs.map(doc => doc.data() as EmailMessageRecord)
     .filter(row => row.workspaceId === workspaceId && row.status === 'processed');
-  return { conversation, messages };
+  const page = rows.slice(0, limit);
+  const latestInbound = await latestInboundMessage(db, workspaceId, conversationId);
+  return {
+    conversation,
+    messages: [...page].reverse(),
+    nextBefore: rows.length > limit ? page[page.length - 1]?.receivedAt ?? null : null,
+    canReplyAddress: latestInbound?.from.address ?? null,
+  };
 }
 
 export async function getMessageHtmlDocument(db: Firestore, workspaceId: string, messageId: string, allowExternalImages: boolean): Promise<string> {
@@ -554,16 +582,23 @@ export async function linkConversation(
 }
 
 /**
- * The one send path: a person pressed Send in the inbox screen. Thread headers point at the last inbound
- * message; the outbound copy joins the same conversation, and when the conversation is linked to an invoice
- * or bill the send also lands in that record's existing email log, so the reply shows there.
+ * The one send path: a person pressed Send in the inbox screen. Thread headers point at the latest
+ * inbound message (asked for directly, so a thread longer than one screenful still replies to its
+ * newest sender); the outbound copy joins the same conversation, and when the conversation is linked
+ * to an invoice or bill the send also lands in that record's existing email log, so the reply shows there.
+ *
+ * Sending is intent-first: a key for this exact text is stored on the conversation before the provider
+ * is called, and the provider is asked to honour it. If its answer is lost — or our own writes fail
+ * after it accepted — the next press replays the same key and gets the original send back instead of a
+ * second copy. A definite refusal (the provider said no) clears the intent; an unconfirmed outcome
+ * keeps it and says so, which is what makes the retry safe.
  */
 export async function replyToConversation(
   db: Firestore,
   input: { workspaceId: string; uid: string; conversationId: string; text: string; subject?: string },
 ): Promise<EmailMessageRecord> {
-  const { conversation, messages } = await getConversation(db, input.workspaceId, input.conversationId);
-  const lastInbound = [...messages].reverse().find(row => row.direction === 'in' && row.from.address);
+  const conversation = await conversationRow(db, input.workspaceId, input.conversationId);
+  const lastInbound = await latestInboundMessage(db, input.workspaceId, input.conversationId);
   if (!lastInbound) throw new EmailInboxError(409, 'There is no inbound email in this conversation to reply to.', 'NOTHING_TO_REPLY_TO');
   if (!isMailConfigured()) {
     throw new EmailInboxError(503, 'Sending email is not set up on this server yet.', 'EMAIL_NOT_CONFIGURED');
@@ -581,15 +616,47 @@ export async function replyToConversation(
   if (parentId) headers['In-Reply-To'] = `<${parentId}>`;
   if (references.length) headers.References = references.map(id => `<${id}>`).join(' ');
 
-  const result = await sendMail({
-    from: fromAddress,
-    to: lastInbound.from.address,
-    subject,
-    html: `<p>${input.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</p>`,
-    text: input.text,
-    replyTo: replyToAddress,
-    headers,
+  const textHash = sha256(`${input.text}\u001f${subject}\u001f${lastInbound.from.address}`);
+  const intent = await db.runTransaction(async tx => {
+    const ref = db.collection(CONVERSATIONS).doc(conversation.id);
+    const current = (await tx.get(ref)).data() as EmailConversationRecord | undefined;
+    if (!current || current.workspaceId !== input.workspaceId) {
+      throw new EmailInboxError(404, 'That conversation is not in this workspace.', 'NOT_FOUND');
+    }
+    const existing = current.replyIntent;
+    if (existing && existing.textHash === textHash && existing.uid === input.uid) {
+      return { key: existing.key, base: current };
+    }
+    const fresh = { key: newId('emreply'), textHash, uid: input.uid, createdAt: new Date().toISOString() };
+    tx.set(ref, { ...current, replyIntent: fresh });
+    return { key: fresh.key, base: current };
   });
+
+  let result: Awaited<ReturnType<typeof sendMail>>;
+  try {
+    result = await sendMail({
+      from: fromAddress,
+      to: lastInbound.from.address,
+      subject,
+      html: `<p>${input.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</p>`,
+      text: input.text,
+      replyTo: replyToAddress,
+      headers,
+      idempotencyKey: intent.key,
+    });
+  } catch (err) {
+    if (err instanceof MailRejected && err.notSent) {
+      // The provider definitely did not take it: clear the intent so an edited retry starts fresh.
+      await db.runTransaction(async tx => {
+        const ref = db.collection(CONVERSATIONS).doc(conversation.id);
+        const current = (await tx.get(ref)).data() as EmailConversationRecord | undefined;
+        if (current?.replyIntent?.key === intent.key) tx.set(ref, { ...current, replyIntent: null });
+      }).catch(() => undefined);
+      throw new EmailInboxError(502, 'The mail provider refused to send that reply. Edit it and try again.', 'REPLY_REFUSED');
+    }
+    // Unconfirmed: the provider may well have taken it. The intent stays, so the next press replays its key.
+    throw new EmailInboxError(502, 'We could not confirm whether that reply was sent. Pressing Send again will not send it twice.', 'REPLY_SEND_UNKNOWN');
+  }
 
   const receivedAt = new Date().toISOString();
   const outbound: EmailMessageRecord = {
@@ -602,17 +669,25 @@ export async function replyToConversation(
     sentByUid: input.uid, providerMessageId: result.messageId,
     auth: { spf: 'unknown', dkim: 'unknown', dmarc: 'unknown' }, warnings: [], links: [], attachments: [],
   };
-  await db.collection(MESSAGES).doc(outbound.id).set(outbound);
-  await db.collection(CONVERSATIONS).doc(conversation.id).set({ ...conversation, lastMessageAt: receivedAt });
+  // The outbound copy and the cleared intent land together: a failure here leaves the intent in place,
+  // so the retry replays the provider key and arrives at this same store step, not at a second send.
+  await db.runTransaction(async tx => {
+    const ref = db.collection(CONVERSATIONS).doc(conversation.id);
+    const current = (await tx.get(ref)).data() as EmailConversationRecord | undefined;
+    tx.set(db.collection(MESSAGES).doc(outbound.id), outbound);
+    tx.set(ref, { ...(current ?? intent.base), lastMessageAt: receivedAt, replyIntent: null });
+  });
 
-  const linked = conversation.linkedInvoiceId
-    ? { documentType: 'invoice', documentId: conversation.linkedInvoiceId }
-    : conversation.linkedBillId ? { documentType: 'bill', documentId: conversation.linkedBillId } : null;
+  const linked = intent.base.linkedInvoiceId
+    ? { documentType: 'invoice', documentId: intent.base.linkedInvoiceId }
+    : intent.base.linkedBillId ? { documentType: 'bill', documentId: intent.base.linkedBillId } : null;
   if (linked && result.messageId) {
+    // The reply is sent and stored; a failed log write must not tell the person it failed (their retry
+    // would then be a second send) — it is reported to the server log instead.
     await logEmailEvent(db, {
       event: 'sent', workspaceId: input.workspaceId, ...linked,
       recipient: lastInbound.from.address, messageId: result.messageId, subject,
-    });
+    }).catch(err => console.error('[Email inbox reply log]', redactForLogs(err instanceof Error ? err.message : String(err))));
   }
   return outbound;
 }
@@ -646,9 +721,16 @@ export async function refetchAttachment(
   const emailId = row.resendEmailId ?? '';
   if (!emailId) throw new EmailInboxError(409, 'This email cannot be fetched from the mail provider again.', 'NOT_REFETCHABLE');
 
+  // Merge into the row as it stands now, inside a transaction: two people fetching two files of the
+  // same message at once must not erase each other's result with a stale whole-row write.
   const persist = async (next: EmailAttachmentRecord): Promise<EmailAttachmentRecord> => {
-    const attachments = row.attachments.map(candidate => (candidate.id === attachment.id ? next : candidate));
-    await db.collection(MESSAGES).doc(messageId).set({ ...row, attachments });
+    await db.runTransaction(async tx => {
+      const ref = db.collection(MESSAGES).doc(messageId);
+      const current = (await tx.get(ref)).data() as EmailMessageRecord | undefined;
+      if (!current) throw new EmailInboxError(404, 'That message is not in this workspace.', 'NOT_FOUND');
+      const attachments = (current.attachments ?? []).map(candidate => (candidate.id === attachment.id ? next : candidate));
+      tx.set(ref, { ...current, attachments });
+    });
     return next;
   };
 

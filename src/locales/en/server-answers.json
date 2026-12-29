@@ -3416,5 +3416,7 @@
   "emailInbox.fileDoesNotNeedFetchingAgain": "This file does not need fetching again",
   "emailInbox.emailCannotBeFetchedAgain": "This email cannot be fetched from the mail provider again",
   "emailInbox.fileCouldNotBeFetchedNow": "The file could not be fetched from the mail provider just now; try again later",
-  "emailInbox.fileCouldNotBeKeptNow": "The file could not be kept just now; try again later"
+  "emailInbox.fileCouldNotBeKeptNow": "The file could not be kept just now; try again later",
+  "emailInbox.replySendUnconfirmed": "We could not confirm whether that reply was sent. Pressing Send again will not send it twice",
+  "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again"
 }
