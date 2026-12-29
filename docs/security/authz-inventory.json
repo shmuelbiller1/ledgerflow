@@ -17184,7 +17184,7 @@
       "kind": "command",
       "operation": "autorule.recordalone",
       "source": "src/server/commands/ruleRecording.ts",
-      "fingerprint": "abc1462b702f2254b07d54051ef777005f9c792b7d6ab99aaf83b7c0277d5aaf",
+      "fingerprint": "ec2ad0ef6ff56f89a7e01515b5c53dd5a501f4f626e17d2c04c8671ba112429a",
       "policy": "command-workspace",
       "details": {
         "roles": [
