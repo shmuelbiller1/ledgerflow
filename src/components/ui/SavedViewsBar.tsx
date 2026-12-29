@@ -4,8 +4,9 @@ import { useSavedViewMetrics } from '../../hooks/useSavedViewMetrics';
 import { formatCurrency, cn } from '../../lib/utils';
 import { 
   Wallet, TrendingUp, TrendingDown, Tag, Clock, ShieldAlert, 
-  Building, FolderKanban, DollarSign, Sparkles, Filter, Plus, Star, SlidersHorizontal, ChevronDown, ChevronUp
+  Building, FolderKanban, DollarSign, Sparkles, Filter, Plus, Star, SlidersHorizontal
 } from 'lucide-react';
+import { DisclosureChevron } from './ExpandableSection';
 import { screenLazy as lazy } from '../../lib/screenLazy';
 import { LazyOverlayBoundary } from './LazyOverlayBoundary';
 import { focusOnMount } from '../../lib/focusOnMount';
@@ -109,7 +110,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
               aria-controls={chipsId}
               className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
             >
-              {viewsExpanded ? <ChevronUp aria-hidden="true" size={14} /> : <ChevronDown aria-hidden="true" size={14} />}
+              <DisclosureChevron open={viewsExpanded} size={14} />
               {viewsExpanded ? t('savedViewsBar.hideViews') : t('savedViewsBar.showViews', { count: displayViews.length })}
             </button>
           </div>

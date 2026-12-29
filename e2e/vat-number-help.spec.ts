@@ -12,7 +12,6 @@ for (const width of [1280, 390]) {
       }, theme);
       await page.goto('/#settings');
       await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`));
-      await expect(page.getByRole('button', { name: 'Tax profiles', exact: true })).toBeVisible();
       // Synthetic owner cache tests screen behavior only, not authenticated persistence.
       await page.evaluate(async () => {
         const resource = performance.getEntriesByType('resource').map(entry => entry.name)
@@ -26,6 +25,10 @@ for (const width of [1280, 390]) {
             ] } } }],
         });
       });
+      const accounting = page.locator('details[data-testid="settings-group-accounting"]');
+      await accounting.locator(':scope > summary').click();
+      await expect(accounting).toHaveAttribute('open', '');
+      await expect(page.getByRole('button', { name: 'Tax profiles', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Tax profiles', exact: true }).click();
       await page.getByRole('button', { name: 'Edit this profile', exact: true }).click();
       const summary = page.getByText('EU / UK VAT number format', { exact: true });

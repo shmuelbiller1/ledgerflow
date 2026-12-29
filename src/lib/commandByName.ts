@@ -1,4 +1,5 @@
 import { runCommand, ServerCommandError } from './runCommand';
+import { guestSession, SAMPLE_UID } from './db/guestDatabase';
 import { startupWords } from '../locales/areas/startup';
 
 /**
@@ -29,6 +30,21 @@ export async function runNamedCommand<T = unknown>(
   const { COMMAND_MANIFEST } = await import('../generated/commands');
   const entry = COMMAND_MANIFEST.find(command => command.name === name);
   if (!entry) throw new Error(startupWords.t('commandByName.notRegisteredCommand', { name }));
+  // The sample company is browser-local: its commands go through the guest transport, never fetch.
+  if (options.workspaceId && guestSession()) {
+    const [{ getWorkspaceCommandTransport }, { useLedgerStore }] = await Promise.all([
+      import('../services/commandTransportService'),
+      import('../stores/useLedgerStore'),
+    ]);
+    const transport = getWorkspaceCommandTransport(options.workspaceId, guestSession());
+    if (transport.kind === 'guest') {
+      return await transport.execute(name, input, {
+        workspaceId: options.workspaceId, actorUid: SAMPLE_UID, sampleSession: guestSession(),
+        homeCurrency: useLedgerStore.getState().baseCurrency,
+        ...(options.operationId ? { operationId: options.operationId } : {}),
+      }) as T;
+    }
+  }
   const answer = await runCommand<{ data?: T }>({
     path: entry.runPath,
     method: 'POST',

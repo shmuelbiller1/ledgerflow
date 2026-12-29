@@ -91,35 +91,34 @@ describe('Server schemas keep every field the app saves', () => {
 });
 
 describe('Allowed fields match the app model', () => {
-  const sql = migrationsSql();
-  test('every document table in public.lf_rules has an explicit allowed_keys allowlist (F-03)', () => {
-    const missing = documentTables(sql).filter(t => !ruleArrays(t, sql).hasExplicitAllowlist);
+  test('every model field matches the database allowlist, and server-only fields cannot be changed', () => {
+    const sql = migrationsSql();
+    const ruleCache = new Map<string, ReturnType<typeof ruleArrays>>();
+    const rulesFor = (table: string) => {
+      let rules = ruleCache.get(table);
+      if (!rules) { rules = ruleArrays(table, sql); ruleCache.set(table, rules); }
+      return rules;
+    };
+    const missing = documentTables(sql).filter(t => !rulesFor(t).hasExplicitAllowlist);
     assert.deepEqual(missing, [], `Tables in lf_rules missing allowed_keys: ${missing.join(', ')}`);
-  });
-  for (const table of SERVER_ONLY_TABLES) {
-    test(`${table}: a browser may not write it, and may save no field of it`, () => {
+    for (const table of SERVER_ONLY_TABLES) {
       const revoked = sql.lastIndexOf(`revoke insert, update, delete on public."${table}" from authenticated;`);
       assert.ok(revoked >= 0, 'the right to write is taken away');
       const later = sql.slice(revoked);
       assert.doesNotMatch(later, new RegExp(`grant [^;]*(insert|update|delete|all)[^;]* on (table )?public\\."${table}"`, 'i'), 'and never given back');
       const rules = [...later.matchAll(new RegExp(`update public\\.lf_rules\\s+set([^;]*?)where table_name = '${table}';`, 'g'))].map(m => m[1]).filter(set => set.includes('allowed_keys'));
       assert.ok(rules.length && rules.every(set => /allowed_keys = '\{\}'/.test(set)), 'no field is allowed');
-    });
-  }
-  for (const [table, [model, serverOnly]] of Object.entries(TABLES)) {
-    test(`${table}: every ${model} field can be saved`, () => {
-      const { allowed } = ruleArrays(table, sql);
+    }
+    for (const [table, [model, serverOnly]] of Object.entries(TABLES)) {
+      const { allowed, immutable } = rulesFor(table);
       assert.ok(allowed.length > 0, `no allowed list found for ${table}`);
-      const missing = interfaceFields(model).filter(f => !allowed.includes(f) && !serverOnly.includes(f));
-      assert.deepEqual(missing, [], `${table} refuses these ${model} fields: ${missing.join(', ')}`);
-    });
-    if (serverOnly.length === 0) continue;
-    test(`${table}: a field only the server writes does not block user saves, and users cannot change it`, () => {
-      const { allowed, immutable } = ruleArrays(table, sql);
+      const missingFields = interfaceFields(model).filter(f => !allowed.includes(f) && !serverOnly.includes(f));
+      assert.deepEqual(missingFields, [], `${table} refuses these ${model} fields: ${missingFields.join(', ')}`);
+      if (serverOnly.length === 0) continue;
       const notAllowed = serverOnly.filter(f => !allowed.includes(f));
       assert.deepEqual(notAllowed, [], `${table}: once the server writes one of these, every user save is refused: ${notAllowed.join(', ')}`);
       const changeable = serverOnly.filter(f => !immutable.includes(f));
       assert.deepEqual(changeable, [], `${table}: users could change these server-only fields: ${changeable.join(', ')}`);
-    });
-  }
+    }
+  });
 });

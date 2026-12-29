@@ -33,6 +33,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   const t = useArea(crmWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace()) as unknown as Record<string, unknown> | undefined;
   const workspaceId = String(workspace?.id || '');
+  const guest = useAuthStore(s => s.isGuest && !s.user);
   useLedgerCollections('customers', 'deals', 'leads');
   const storeDeal = useLedgerStore(s => s.deals.find(deal => deal.id === dealId));
   const customers = useLedgerStore(s => s.customers);
@@ -60,7 +61,19 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   const people = detail?.people || [];
   const dimensions = useMemo(() => (Array.isArray(workspace?.dimensions) ? (workspace.dimensions as Array<Record<string, unknown>>) : []).filter(dim => typeof dim.id === 'string' && nodes.some(node => node.dimensionId === dim.id && node.status !== 'archived')), [workspace, nodes]);
 
-  const fetchDetail = useCallback(async () => runCommand<Detail>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/crm/deals/${encodeURIComponent(dealId)}`, method: 'GET' }), [workspaceId, dealId]);
+  const fetchDetail = useCallback(async (): Promise<Detail> => {
+    if (guest) {
+      const state = useLedgerStore.getState();
+      const current = state.deals.find(entry => entry.id === dealId);
+      if (!current) throw new Error(t('loading'));
+      return {
+        deal: current, lead: state.leads.find(entry => entry.id === current.leadId) || null,
+        estimates: [], invoices: [], tasks: [], history: [],
+        people: [{ uid: current.ownerUid, name: t('owner') }],
+      };
+    }
+    return runCommand<Detail>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/crm/deals/${encodeURIComponent(dealId)}`, method: 'GET' });
+  }, [workspaceId, dealId, guest, t]);
   const load = useCallback(async () => {
     try {
       const data = await fetchDetail();
@@ -132,6 +145,7 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
   };
 
   const makeDocument = async (kind: 'estimate' | 'invoice') => {
+    if (guest) { toast.error(t('needsWorkspace')); return; }
     setBusy(kind);
     try {
       while (pendingSaves.current.size > 0) {
@@ -262,9 +276,12 @@ export default function DealPage({ dealId, onBack, canWrite }: { dealId: string;
             })}
           </fieldset>}
           {canWrite && (
-            <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy !== ''} aria-busy={busy === 'estimate' || undefined} onClick={() => void makeDocument('estimate')} className="btn-tonal">{busy === 'estimate' ? t('creatingEstimate') : t('makeEstimate')}</button>
-              <button type="button" disabled={busy !== ''} aria-busy={busy === 'invoice' || undefined} onClick={() => void makeDocument('invoice')} className="btn-tonal">{busy === 'invoice' ? t('creatingInvoice') : t('makeInvoice')}</button>
+            <div className="space-y-2">
+              {guest && <p id="deal-needs-workspace" className="text-xs text-[var(--muted)]">{t('needsWorkspace')}</p>}
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={busy !== '' || guest} aria-busy={busy === 'estimate' || undefined} aria-describedby={guest ? 'deal-needs-workspace' : undefined} onClick={() => void makeDocument('estimate')} className="btn-tonal">{busy === 'estimate' ? t('creatingEstimate') : t('makeEstimate')}</button>
+                <button type="button" disabled={busy !== '' || guest} aria-busy={busy === 'invoice' || undefined} aria-describedby={guest ? 'deal-needs-workspace' : undefined} onClick={() => void makeDocument('invoice')} className="btn-tonal">{busy === 'invoice' ? t('creatingInvoice') : t('makeInvoice')}</button>
+              </div>
             </div>
           )}
           {made && (

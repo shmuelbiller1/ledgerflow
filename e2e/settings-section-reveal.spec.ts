@@ -25,16 +25,16 @@ test.describe('issue #274: a Settings section chosen from the shortcut grid is r
 
       const grid = page.getByRole('navigation', { name: 'Settings sections' });
       await expect(grid).toBeVisible({ timeout: 60_000 });
-      // before anyone touches the grid the panel (whichever one is open) is below the fold — the state
-      // #274 reported: the buttons changed the selection while the content stayed off screen
-      const openPanel = page.locator('#settings-panel');
-      await expect(openPanel).toBeVisible();
-      expect(await openPanel.evaluate(node => node.getBoundingClientRect().top)).toBeGreaterThan(viewport.height);
-      // a section far down the grid, so the reveal is what puts the panel on screen
-      const choose = grid.getByRole('button', { name: 'Developer' });
+      // Opening Settings shows only the closed groups: no setting page is mounted yet.
+      await expect(page.locator('#settings-panel')).toHaveCount(0);
+      // A section in the last group, reached by opening its group first.
+      const data = grid.locator('details[data-testid="settings-group-data"]');
+      await data.locator(':scope > summary').click();
+      const choose = data.locator('[data-setting-id="developer"]');
+      await expect(choose).toBeVisible();
       await choose.scrollIntoViewIfNeeded();
       await choose.click();
-      await expect(choose).toHaveAttribute('aria-current', 'page');
+      if (viewport.width >= 1024) await expect(choose).toHaveAttribute('aria-current', 'page');
 
       const panel = page.getByRole('region', { name: 'Developer settings' });
       await expect(panel).toBeVisible();

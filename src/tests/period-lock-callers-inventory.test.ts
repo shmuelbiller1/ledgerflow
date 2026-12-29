@@ -48,6 +48,7 @@ const INVENTORY: Record<string, string[]> = {
     'src/server/db/firestore.ts',
     'src/server/services/accountMergeService.ts',
     'src/areas/assets/server/assetDisposalService.ts',
+    'src/areas/setup/server/setupLabelRepairs.ts',
     'src/areas/assets/server/assetTransferService.ts',
     'src/areas/stock/server/consignmentMoveService.ts',
     'src/server/services/creditService.ts',

@@ -91,7 +91,11 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
     'freezeReviewManifest', 'approveManifestGroup', 'freezeNamedWorkspaceManifests', 'approveNamedWorkspaceManifests',
     'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome',
     'recordConnectAiEvent',
-    'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused', 'materializeStagedRun']);
+    'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused', 'materializeStagedRun',
+    // Setup part 1: the one server save and its pending-plan door. They run every book change through the ordinary
+    // commands under the caller's own role, remember finished steps and write only the private setupPlanSaves row;
+    // the route itself chooses no account, rule or entry. See src/areas/setup/server/setupPlanSave.ts.
+    'saveSetupPlan', 'preparePendingSetupPlan', 'approvePendingSetupPlan']);
   const visit = (child: ts.Node) => {
     if (ts.isCallExpression(child) && commandRunners.has(callName(child) || '')) found = true;
     if (!found) ts.forEachChild(child, visit);
@@ -117,6 +121,10 @@ export interface PostRouteException {
 }
 
 export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
+  {
+    file: 'src/server/routes/setupPlanRoutes.ts', route: '/check',
+    why: 'Checks and tries a setup plan and previews label repairs in memory: problems, where real lines would go and one report cut by the labels. It saves nothing; the one server save runs only after the person says yes on /save or /pending/:pendingId/approve.',
+  },
   {
     file: 'src/server/routes/setupPlanRoutes.ts',
     route: '/',
@@ -148,6 +156,13 @@ export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
     route: '/books/:read',
     why: 'An outside assistant reads the books its owner opened to it (#1470 E11). It is posted because a filter list '
       + 'does not fit in a link. It answers records with the private numbers hidden; no book record is written.',
+  },
+  {
+    file: 'src/server/routes/agentRoutes.ts',
+    route: '/books/tools/:tool',
+    why: 'The six explain-the-books read tools: an outside assistant asks for an explanation, comparison, document trace, '
+      + 'books health check, cash forecast or bank-line suggestions. It is posted because account and label lists do not '
+      + 'fit in a link. Every tool runs under the books.read grant through the shared read checks and writes nothing.',
   },
   {
     file: 'src/server/routes/agentRoutes.ts',
@@ -287,6 +302,18 @@ export const PROVIDER_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
     file: 'src/server/routes/authRoutes.ts',
     route: '/api/v1/auth/password-sign-in',
     why: 'S-13 (#945) provider password-grant session start: exchanges credentials with Supabase GoTrue without accepting caller-supplied UIDs, records server-verified failed_login audit events for burst alerting, and never writes any workspace or book record.',
+  },
+  {
+    file: 'src/server/routes/agentRoutes.ts', route: '/files/uploads',
+    why: 'Connected-app hand-in place: returns a one-time upload path and stores no file or book record. It is an external app handshake; the file bytes themselves are taken only by the content route below.',
+  },
+  {
+    file: 'src/server/routes/agentRoutes.ts', route: '/files/uploads/:uploadId/content',
+    why: 'Connected-app raw file hand-in: the route must parse raw bytes itself with the 4.4 MB cap, then the service stores one document and checks plan storage and duplicates. A JSON command cannot own the raw-body boundary.',
+  },
+  {
+    file: 'src/server/routes/agentRoutes.ts', route: '/bank-import',
+    why: 'Connected-app bank statement hand-in: reads the already-uploaded statement and runs the existing bank import command (journal.bulk) for each line with its duplicate checks. The outer call is a provider-facing wrapper, not a second book write.',
   },
 ];
 

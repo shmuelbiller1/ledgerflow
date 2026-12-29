@@ -27,8 +27,10 @@ import {
   labelsParam,
   listRegisteredReportsMetadata,
   loadWorkspaceAccountsAndTransactions,
+  registerPartnerReport,
   registerReport,
   reportParameterNames,
+  getPartnerReport,
   reportColsFromRows,
   ReportRegistryError,
   type RegisteredReportDefinition,
@@ -52,6 +54,7 @@ import { openBillsReport, openInvoicesReport } from '../../areas/reports/server/
 import { booksOverviewReport } from '../../areas/reports/server/booksOverview';
 import { monthEndChecklistReport } from './registeredCloseReports';
 import { depreciationLedgerReport, profitabilityReport, vendor1099Report, vendorWithholdingReport } from '../../areas/reports/server/analysisReports';
+import { salesByProductReport } from '../../areas/reports/server/salesByProductReport';
 
 export {
   apAgingSummaryReport,
@@ -64,10 +67,13 @@ export {
   inventoryValuationReport,
   listRegisteredReportsMetadata,
   paymentLedgerReport,
+  registerPartnerReport,
   registerReport,
   reportParameterNames,
+  getPartnerReport,
   ReportRegistryError,
   salesByCustomerReport,
+  salesByProductReport,
   taxSummaryReport,
   type RegisteredReportDefinition,
   type ReportComputationResult,
@@ -429,6 +435,7 @@ registerReport(arAgingSummaryReport);
 registerReport(apAgingSummaryReport);
 registerReport(generalLedgerReport);
 registerReport(salesByCustomerReport);
+registerPartnerReport(salesByProductReport);
 registerReport(expensesByVendorReport);
 registerReport(budgetVsActualReport);
 registerReport(taxSummaryReport);
@@ -451,8 +458,10 @@ export async function executeRegisteredReport(
   rawParams: Record<string, unknown> = {},
   options: { now?: () => Date } = {},
 ): Promise<ReportOutput> {
-  const def = getRegisteredReport(reportId);
-  if (!def) throw new ReportRegistryError(404, 'REPORT_NOT_FOUND', `Unknown registered report: ${reportId}`);
+  const globalDef = getRegisteredReport(reportId);
+  const partnerDef = globalDef ? undefined : getPartnerReport(reportId);
+  const def = globalDef ?? partnerDef;
+  if (!def || (partnerDef && !(user as { agentGrantId?: string }).agentGrantId)) throw new ReportRegistryError(404, 'REPORT_NOT_FOUND', `Unknown registered report: ${reportId}`);
 
   const { data: wsData } = await readScope.authorize(workspaceId, user);
   const parsed = def.paramsSchema.safeParse(rawParams);
