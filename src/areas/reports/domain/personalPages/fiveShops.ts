@@ -230,20 +230,28 @@ export function fiveShopsBooks(currency: string, workspaceId = 'five-shops', wit
 }
 
 /** The page Flo offers for the shops: electricity, income and profit (compared with last year) and unpaid contractors. */
-export const FIVE_SHOPS_PAGE = {
-  name: 'My shops',
-  choices: [
-    { id: 'shop', name: 'Shop', value: 'alder', sets: 'label', label: 'location' },
-    { id: 'when', name: 'When', values: ['this-year', 'this-month', 'last-year'], value: 'this-year', sets: 'period' },
-    { id: 'against', name: 'Compare with', values: ['none', 'previous', 'lastYear'], value: 'lastYear', sets: 'compare' },
-  ],
-  bricks: [
-    { id: 'electricity', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: 'shop-electricity', listensTo: ['shop', 'when', 'against'] },
-    { id: 'income', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: 'shop-income', listensTo: ['shop', 'when', 'against'] },
-    { id: 'profit', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', listensTo: ['shop', 'when', 'against'] },
-    { id: 'bills', report: 'ap-aging-summary', period: 'this-year', vendor: 'vendor-contractor', listensTo: ['when'] },
-  ],
-} as const;
+export function fiveShopsPage(labels: { name?: string; shop?: string; when?: string; compare?: string } = {}) {
+  const name = labels.name?.trim() || 'My shops';
+  const shop = labels.shop?.trim() || 'Shop';
+  const when = labels.when?.trim() || 'When';
+  const compare = labels.compare?.trim() || 'Compare with';
+  return {
+    name,
+    choices: [
+      { id: 'shop', name: shop, value: 'alder', sets: 'label' as const, label: 'location' },
+      { id: 'when', name: when, values: ['this-year', 'this-month', 'last-year'], value: 'this-year', sets: 'period' as const },
+      { id: 'against', name: compare, values: ['none', 'previous', 'lastYear'], value: 'lastYear', sets: 'compare' as const },
+    ],
+    bricks: [
+      { id: 'electricity', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: 'shop-electricity', listensTo: ['shop', 'when', 'against'] },
+      { id: 'income', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: 'shop-income', listensTo: ['shop', 'when', 'against'] },
+      { id: 'profit', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', listensTo: ['shop', 'when', 'against'] },
+      { id: 'bills', report: 'ap-aging-summary', period: 'this-year', vendor: 'vendor-contractor', listensTo: ['when'] },
+    ],
+  } as const;
+}
+
+export const FIVE_SHOPS_PAGE = fiveShopsPage();
 
 /** The same page for the second business, with Project in place of Location. */
 export const PROJECT_PAGE = {

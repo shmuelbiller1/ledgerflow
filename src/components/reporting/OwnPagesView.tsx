@@ -13,7 +13,7 @@ import { useValuesWithProjects } from '../../areas/reports/ui/useLabelValues';
 import { useOwnPageWords } from './ownPages/useOwnPageWords';
 import { ownPagesWords } from '../../locales/areas/own-pages';
 import { useArea } from '../../locales/useArea';
-import { FIVE_SHOPS_PAGE } from '../../areas/reports/domain/personalPages/fiveShops';
+import { fiveShopsPage } from '../../areas/reports/domain/personalPages/fiveShops';
 import FirstPageView from '../../areas/reports/ui/FirstPageView';
 import { firstPageWords } from '../../locales/areas/first-page';
 import { firstPageTrialOpen, setFirstPageTrialOpen } from '../../areas/reports/ui/firstPageTrial';
@@ -21,8 +21,12 @@ import { firstPageTrialOpen, setFirstPageTrialOpen } from '../../areas/reports/u
 const quiet = 'btn-tonal inline-flex min-h-11 items-center gap-1 px-3 text-sm';
 
 /** A fixed example offer for guest mode, where Flo's live offer tool is not available. */
-function guestOfferRecipe(): PageRecipe {
-  const checked = checkRecipe({ ...FIVE_SHOPS_PAGE, id: 'page-guest-offer', layer: 'person' });
+function guestOfferRecipe(pageWords: typeof ownPagesWords.t): PageRecipe {
+  const sample = fiveShopsPage({
+    name: pageWords('fiveShopsPageName'), shop: pageWords('fiveShopsShop'),
+    when: pageWords('fiveShopsWhen'), compare: pageWords('fiveShopsCompare'),
+  });
+  const checked = checkRecipe({ ...sample, id: 'page-guest-offer', layer: 'person' });
   if (!checked) throw new Error('The sample offer recipe is invalid.');
   return checked;
 }
@@ -153,7 +157,7 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
       {isGuest && <div className="space-y-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm" data-testid="guest-sample-offer">
         <p className="text-[var(--muted)]">{pageWords('guestOfferHelp')}</p>
         <button type="button" className="btn-tonal" onClick={() => setShowOffer(true)}>{pageWords('guestOfferTry')}</button>
-        {showOffer && <FloOwnPageOffer recipe={guestOfferRecipe()} workspaceId={workspaceId} />}
+        {showOffer && <FloOwnPageOffer recipe={guestOfferRecipe(pageWords)} workspaceId={workspaceId} />}
       </div>}
       {newer.length > 0 && <div role="note" className="space-y-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm">
         <p>{pageWords('newerReadOnly')}</p>

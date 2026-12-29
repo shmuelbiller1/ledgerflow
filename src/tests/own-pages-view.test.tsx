@@ -6,10 +6,16 @@ import OwnPagesView from '../components/reporting/OwnPagesView';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { ownPageLink } from '../lib/ownPages';
+import { useUIStore } from '../stores/useUIStore';
+import { registerAreaText, setChosenLanguage } from '../locales/table';
+import heOwnPages from '../locales/he/own-pages.json' with { type: 'json' };
+import esOwnPages from '../locales/es/own-pages.json' with { type: 'json' };
 
+registerAreaText('he', 'own-pages', heOwnPages);
+registerAreaText('es', 'own-pages', esOwnPages);
 const realFetch = globalThis.fetch;
 const authBefore = useAuthStore.getState();
-afterEach(() => { cleanup(); globalThis.fetch = realFetch; localStorage.clear(); window.history.pushState({}, '', '/'); useAuthStore.setState(authBefore, true); });
+afterEach(() => { cleanup(); globalThis.fetch = realFetch; localStorage.clear(); window.history.pushState({}, '', '/'); useAuthStore.setState(authBefore, true); setChosenLanguage('en'); useUIStore.setState({ language: 'en' }); });
 
 const answers: string[] = [];
 function books() {
@@ -94,6 +100,23 @@ test('a page from a newer version is shown for reading only and is kept when ano
   assert.ok(stored.pages.some(p => JSON.stringify(p) === JSON.stringify(future)), 'the newer page is not rewritten');
   assert.ok(stored.pages.some(p => JSON.stringify(p).includes('Fresh')), 'the new page is kept beside it');
 });
+
+for (const [language, rows] of [['he', heOwnPages], ['es', esOwnPages]] as const) {
+  test(`the guest sample offer follows the screen language (${language})`, async () => {
+    books();
+    const workspace = useAuthStore.getState().workspaces[0];
+    useAuthStore.setState({ isGuest: true, user: null, workspaces: [{ ...workspace, dimensions: [{ id: 'location', name: 'Location', role: 'informational' }] } as never] });
+    useUIStore.setState({ language });
+    setChosenLanguage(language);
+    render(<OwnPagesView />);
+    fireEvent.click(screen.getByRole('button', { name: rows.guestOfferTry }));
+    const name = await screen.findByLabelText(rows.offerName) as HTMLInputElement;
+    assert.equal(name.value, rows.fiveShopsPageName);
+    for (const choice of [rows.fiveShopsShop, rows.fiveShopsWhen, rows.fiveShopsCompare]) {
+      assert.ok(screen.getByRole('combobox', { name: `${rows.offerChoice} ${choice}` }), `choice ${choice} follows the language`);
+    }
+  });
+}
 
 test('a report that cannot do what a page asks says "Not possible here" with the reason and asks the server nothing', async () => {
   books();
