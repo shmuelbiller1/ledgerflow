@@ -23,10 +23,6 @@ export const COMMAND_INPUT_SCHEMA = {
     "parentId": COMMAND_SCHEMA_PARTS.part149,
     "asOfDate": COMMAND_SCHEMA_PARTS.part57
   },
-  "required": [
-    "code",
-    "name",
-    "type"
-  ],
+  "required": COMMAND_SCHEMA_PARTS.part_a043307d85239fc5e4f108547b0c9e1685ba3a3bd9a656b3bb30d210f533cbe4,
   "additionalProperties": false
 } as const;

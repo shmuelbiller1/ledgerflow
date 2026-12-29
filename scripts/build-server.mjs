@@ -53,7 +53,7 @@ const IN_ALL = ['en', 'he', 'es'];
 const ALSO_READ = {
   'server-answers': ['he'],
   notices: ['he'], modules: ['en'], 'report-shared': ['en'], 'tax-words': ['en'], emails: IN_ALL, documents: IN_ALL, extensions: IN_ALL,
-  'registered-reports': IN_ALL, 'tax-both': IN_ALL, 'flo-quality-shared': IN_ALL, 'setup-files': IN_ALL,
+  'registered-reports': IN_ALL, 'tax-both': IN_ALL, 'flo-quality-shared': IN_ALL, 'setup-files': IN_ALL, 'setup-instructions': IN_ALL, 'action-words': IN_ALL,
 };
 const COLUMNS = Object.fromEntries([...new Set([...SERVER_ANSWER_AREAS, ...Object.keys(ALSO_READ)])]
   .map(area => [area, [...(SERVER_ANSWER_AREAS.includes(area) ? ['en', 'es'] : []), ...(ALSO_READ[area] ?? [])]]));
@@ -72,6 +72,26 @@ export function packWordTables(columns) {
   }));
 }
 
+/** Base91 text in 91 safe ASCII characters: 13 bits in 2 characters, smaller than base64 in the bundle. */
+const B91 = String.fromCharCode(...Array.from({ length: 94 }, (_, i) => i + 33).filter(c => ![34, 39, 92].includes(c)));
+export function b91Encode(buf) {
+  let b = 0, n = 0, v = -1, out = '';
+  for (const byte of buf) {
+    b |= byte << n;
+    n += 8;
+    if (n > 13) {
+      v = b & 8191;
+      if (v > 88) { b >>>= 13; n -= 13; } else { v = b & 16383; b >>>= 14; n -= 14; }
+      out += B91[v % 91] + B91[Math.floor(v / 91)];
+    }
+  }
+  if (n) {
+    out += B91[b % 91];
+    if (n > 1 || b > 90) out += B91[Math.floor(b / 91)];
+  }
+  return out;
+}
+const B91_DECODE = `(s,A='${B91}')=>{const m=[];for(let i=0;i<A.length;i++)m[A.charCodeAt(i)]=i;const o=Buffer.alloc(s.length);let v=-1,b=0,n=0,p=0;for(const c of s){const d=m[c.charCodeAt(0)];if(v<0)v=d;else{v+=d*91;b|=v<<n;n+=(v&8191)>88?13:14;while(n>7){o[p++]=b&255;b>>>=8;n-=8;}v=-1;}}if(v>=0)o[p++]=(b|(v<<n))&255;return o.subarray(0,p);}`;
 /** Runs in the built server, so it is plain code without anything from here. */
 export function unpackWordTables(packed) {
   return Object.fromEntries(Object.entries(packed).map(([area, [names, languages, nameless]]) =>
@@ -110,21 +130,25 @@ function serverAnswerColumnsPlugin() {
           };
           columns[area] = Object.fromEntries(languages.map(language => [language, read(language)]));
         }
-        const compressed = zlib.brotliCompressSync(Buffer.from(JSON.stringify(packWordTables(columns))), {
+        const raw = zlib.brotliCompressSync(Buffer.from(JSON.stringify(packWordTables(columns))), {
           params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },
-        }).toString('base64');
+        });
+        const framed = Buffer.alloc(4 + raw.length);
+        framed.writeUInt32BE(raw.length, 0);
+        raw.copy(framed, 4);
+        const compressed = b91Encode(framed);
         return {
-          contents: `import { brotliDecompressSync } from 'node:zlib';\nexport const SERVER_ANSWER_COLUMNS = (${unpackWordTables})(JSON.parse(brotliDecompressSync(Buffer.from(${JSON.stringify(compressed)}, 'base64')).toString('utf8')));`,
+          contents: `import { brotliDecompressSync } from 'node:zlib';const d=${B91_DECODE};const b=d(${JSON.stringify(compressed)});export const SERVER_ANSWER_COLUMNS = (${unpackWordTables})(JSON.parse(brotliDecompressSync(b.subarray(4,4+b.readUInt32BE(0))).toString('utf8')));`,
           loader: 'js',
         };
       });
       // Hebrew notices are server-only (email text). Ship them compressed like the answer columns.
       build.onLoad({ filter: /[\\/]src[\\/]locales[\\/]he[\\/]notices\.json$/ }, args => {
-        const compressed = zlib.brotliCompressSync(fs.readFileSync(args.path), {
+        const compressed = b91Encode(zlib.brotliCompressSync(fs.readFileSync(args.path), {
           params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },
-        }).toString('base64');
+        }));
         return {
-          contents: `import { brotliDecompressSync } from 'node:zlib';\nexport default JSON.parse(brotliDecompressSync(Buffer.from(${JSON.stringify(compressed)}, 'base64')).toString('utf8'));`,
+          contents: `import { brotliDecompressSync } from 'node:zlib';const b=${B91_DECODE}(${JSON.stringify(compressed)});export default JSON.parse(brotliDecompressSync(b).toString('utf8'));`,
           loader: 'js',
         };
       });

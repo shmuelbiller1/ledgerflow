@@ -122,4 +122,3 @@ describe('Allowed fields match the app model', () => {
     }
   });
 });
-

@@ -98,6 +98,14 @@
       "description": "Record work this grant prepared, in two steps: prepare, then record that same work by its number. Only when the owner turned on recording what you approve in this app, inside the owner’s limits, and marked through the connection. If anything changed in between it is refused and shown again."
     },
     {
+      "name": "setup.prepare",
+      "version": 1,
+      "method": "POST",
+      "path": "/setup",
+      "write": true,
+      "description": "Read what books are set up and what is missing, get the one setup instruction text, check and try a setup plan, and leave it for an owner or accountant to approve. Never saves by itself: setup always waits for a person’s yes."
+    },
+    {
       "name": "work.request",
       "version": 1,
       "method": "POST",
@@ -149,6 +157,7 @@
     "bills.propose",
     "drafts.prepare",
     "drafts.record",
+    "setup.prepare",
     "work.request",
     "support.report",
     "files.upload",
@@ -384,6 +393,8 @@
       "ledgerflow_list_status",
       "ledgerflow_get_status",
       "ledgerflow_save_progress",
+      "ledgerflow_setup_read",
+      "ledgerflow_setup_prepare",
       "ledgerflow_file_upload_place",
       "ledgerflow_import_bank_statement"
     ]

@@ -3,40 +3,46 @@
 One page. Read it, then your own list, then start. Look up the rest when your task touches it (section 5).
 The goal and the launch steps: [issue #1514](https://github.com/shmuelbiller1/ledgerflow/issues/1514).
 
-## Now (owner, 28 Dec 2026): this order wins over every older order
+## Now (owner, 29 Dec 2026, evening): the plan for 30 December to 3 January. This order wins over every older order
 
-**Goal:** an AI does 99% of the bookkeeping; the person sees it, understands it and decides the rest.
+The lists are long on purpose. Work from the top, do not stop to ask: take the safe default, write the question in
+[`docs/FOR_YOU.md`](docs/FOR_YOU.md) and go on. **At most two pull requests marked ready, and no new one while four of yours are open.**
+A pull request that waits for a review does not stop you: start the next item that does not touch the same files. Before each item,
+check on `main` that it is still open. Do not merge and do not run anything on the live database.
 
-**What comes first, everywhere:** (1) wrong money, security or lost data; (2) your open pull request; (3) company setup by an AI, labels first;
-(4) the screens calm and easy; (5) handing in files, then the daily round; (6) everything else.
-Connections follow [`docs/PLAN.md`](docs/PLAN.md) §24: nothing connects real customer data before the owner has chosen the provider.
+**Finish before you start (owner, 29 Dec).** Do not open a new pull request while you have an open one that is not ready to merge. Ready
+means: not a draft, every check green on the newest head, no conflict, every review point fixed or answered. A draft you will not finish now:
+close it and say so on the board. Only exception: the money items of #2086 (AI #21, AI #22). **AI #3 has nine open: get them ready one or two
+at a time, oldest first, before any new work, MENU-B included.**
 
-The queues below are long on purpose (owner, 29 Dec, away for the day). Work from the top, do not stop to ask: take the safe default, write the question in
-[`docs/FOR_YOU.md`](docs/FOR_YOU.md) and go on. **At most two open pull requests each.** A pull request that waits for a review does not stop you: start the next item that
-does not touch the same files. Before each item, check on `main` that it is still open. Do not merge and do not run anything on the live database.
+**First, every day, everyone:** your open pull requests. Read the review comments under them (an audit of 29 Dec added new ones),
+fix what is real, answer what is not, bring in `main` only for a conflict.
 
 **Write on the board ([#1697](https://github.com/shmuelbiller1/ledgerflow/issues/1697)) every time** (owner, 29 Dec): when you start an item, when you mark a pull request ready, when you are stuck and when you stop. One or two lines. Read its newest comments before you start.
 
 **AI #3, in this order**
-1. #2055: the menu, the CRM, the arrows and the side menu button ([`MENU-CRM.md`](docs/prompts/MENU-CRM.md)).
-2. #2058: handing in files ([`SETUP-FILES-ROUND.md`](docs/prompts/SETUP-FILES-ROUND.md) part 2).
-3. Settings by category (`MENU-CRM.md`, "Settings by category").
-4. #1958: the tools that explain the books to connected apps (join `main`, fix what is red, add none).
-5. The daily round (`SETUP-FILES-ROUND.md` part 3). A pull request of its own.
-6. Sending email ([`SEARCH-CONNECT-EMAIL.md`](docs/prompts/SEARCH-CONNECT-EMAIL.md), the email part), tried with test mail.
-7. #1952: Hebrew wording. Join `main`, repair what the review named, or say what you drop.
-8. The open lines of [#1620](https://github.com/shmuelbiller1/ledgerflow/issues/1620), oldest first, several in one pull request.
+1. Finish what is open: #2068, #2071, then #2074, #2075, #2076, #2077, #2082, one or two at a time. #2075 takes a new migration timestamp (#1965 had `20261229010000` first).
+1b. COPY-REPORTS (`AI-3.md`): bug reports can be copied, one or all.
+2. MENU-B, the side menu ([`AI-3.md`](docs/coordination/AI-3.md), with the drawing). Then its second part: clickable things that look like plain words.
+3. CONNECTED-APPS, then DASHBOARD (`AI-3.md`, with the drawings; approved by the owner). Then FILTERS: the design note first. While it waits for the owner's yes, go on.
+4. The P0 lines OPEN-002 to OPEN-008 of [`docs/OPEN.md`](docs/OPEN.md) (estimates in Sales, buttons, editable fields, feedback picker): check each in today's screens; tick what is done, fix what is not.
+5. #1952: Hebrew wording. Join `main`, repair what the review named, or say what you drop.
+6. The open lines of [#1620](https://github.com/shmuelbiller1/ledgerflow/issues/1620), oldest first, several in one pull request.
 
 **AI #21, in this order**
-1. #2056: company setup by an AI, labels first (`SETUP-FILES-ROUND.md` part 1).
-2. **Serious money faults** from [`docs/OPEN.md`](docs/OPEN.md): LB-01, LB-02, LB-19, BUG-13, UF3, BUG-25. First check each in today's code; fixed means tick it at its
-   source with the proof. A pull request of its own for money, each with a test that fails without the change.
-3. #1965: the email inbox, with the six protections of the review. Test mail only.
-4. The connection trial (`docs/PLAN.md` §24 step 4): what can be done without keys, as a short comparison of Composio and Nango from their own pages; no new
-   provider code and no real data.
-5. #1762: refuse transfers between bank accounts in different currencies (join `main`, repair what the review named).
-6. The remaining P0 and P1 lines of `docs/OPEN.md`, checked the same way as in 2.
-7. The test month (`SETUP-FILES-ROUND.md` part 4) with invented books: count and report. Repairs in their own pull requests.
+1. #2079, the card fee: the two bank-payment points (notes on #2072).
+1b. **#2086, the owner's test-book faults**: TB-1 to TB-3 first, then TB-4 and TB-5.
+2. **The test month** ([`SETUP-FILES-ROUND.md`](docs/prompts/SETUP-FILES-ROUND.md) part 4) with invented books, the owner's main goal: an outside AI does a
+   company's set-up and a month of bookkeeping. Count every step that still needs a person and report the list; then fix the largest
+   gaps, one pull request each.
+3. Company set-up, what is left: SF-69 to SF-73 of #1620 and the label repairs (their own pull request).
+4. Serious money faults from `docs/OPEN.md`: LB-01, LB-02, LB-19, BUG-13, UF3, BUG-25, then the other P0 and P1 lines. First check
+   each in today's code; fixed means tick it at its source with the proof. A pull request of its own for money, each with a test that
+   fails without the change.
+5. Later, only when the rest is done: the connection trial (`docs/PLAN.md` §24 step 4), a short comparison of Composio and Nango from
+   their own pages; no new provider code and no real data.
+
+**The email inbox agent (#1965):** the new audit point, then stay with that pull request until it merges. Then stop and say so on the board.
 
 **AI #1:** reviews and merges; database updates after a merge, when the owner says so.
 

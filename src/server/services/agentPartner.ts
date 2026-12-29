@@ -23,7 +23,7 @@ import {
   type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { parseIdempotencyKey, requirePartnerWriter, type AgentEvidenceRecord } from './agentPartnerEvidence';
-import { executeAgentRead } from './agentOperations';
+import { configuredAssistantWorldScope, executeAgentRead } from './agentOperations';
 import { partnerBookReports, partnerReader } from './agentBooks';
 import { cutLongNumbers } from './partnerRecordView';
 import { tellWaiting } from './agentWaiting';
@@ -154,6 +154,9 @@ export async function runPartnerOperation<T>(
   // Re-check live grant state before any work: a request that started before revocation must stop.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   requireAgentOperation(context, operation);
+  if (operation === 'setup.prepare' && configuredAssistantWorldScope(context.workspace)) {
+    throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so setup is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
+  }
   await consumeAgentGrantBudget(db, { grantId: context.grant.id, workspaceId: context.workspaceId, kind: options.budgetKind ?? 'request', now });
   // Refusals are recorded once at the request boundary (HTTP error handler or MCP tool handler).
   return fn();

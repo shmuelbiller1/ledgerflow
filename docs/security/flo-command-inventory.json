@@ -1,8 +1,8 @@
 {
   "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
-  "registryCount": 287,
+  "registryCount": 288,
   "admittedCount": 163,
-  "deniedCount": 124,
+  "deniedCount": 125,
   "groups": [
     {
       "classification": "protected-account-security",
@@ -151,7 +151,8 @@
       "commands": [
         "numbering.update",
         "tax.file",
-        "workspace.nextnumber"
+        "workspace.nextnumber",
+        "workspace.setupplan"
       ]
     },
     {
