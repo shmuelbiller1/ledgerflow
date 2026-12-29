@@ -6,13 +6,16 @@ import { runRegisteredCommand } from "../../../server/utils/commandExecutor";
 import { CommandRefusal } from "../../../server/utils/commandExecutor";
 import { syntheticReq } from "../../../server/services/agentRunWorkerSupport";
 import { roleInWorkspace } from "../../../server/middleware/requireLedgerWriter";
-import { plainWords, setupPlanProblems, usableSetupPlan, setupPlanTry, setupReportByLabel, type OldAccount, type SetupPlan } from "../../../lib/setupPlan";
-import { SETUP_INSTRUCTIONS } from "../domain/setupInstructions";
+import { plainWords, setupPlanProblems, usableSetupPlan, type OldAccount, type SetupPlan } from "../../../lib/setupPlan";
 import { accountsToSend, axesWithPlan, nodeDetailsOf, valuesToSave, type SavedAccount } from "../domain/setupPlanSaveHelpers";
-import { DEFAULT_WORKSPACE_DIMENSIONS } from "../../../lib/dimensionUtils";
 import { entityProfilesRevision, type EntityProfile, type EntityProfiles } from "../../../lib/entityProfiles";
-import { previewLabelRepairs, type LabelRepair, type LabelRepairPreview } from "./setupLabelRepairs";
-import type { DimensionDefinition, DimensionNode } from "../../../types";
+import type { DimensionNode } from "../../../types";
+import type { SetupPlanPreview } from "./setupPlanPreview";
+import { readLabels } from "./setupReadState";
+export { setupPlanPreviewShape } from "./setupPlanPreview";
+export type { SetupPlanPreview } from "./setupPlanPreview";
+export { readSetupState } from "./setupReadState";
+export { answerPendingSetupPlan, preparePendingSetupPlan, setupAnswerSchema, setupAnswersSchema, type SetupAnswer } from "./setupPendingPlans";
 import { getLocalDateISO } from "../../../lib/calendarDate";
 import { bookCurrencyFrom } from "../../../lib/bookCurrency";
 import { OPENING_BALANCE_TYPE } from "../../../lib/openingBalances";
@@ -32,9 +35,8 @@ export interface SetupSaveResult {
   repairsNotDone?: number;
   alreadySaved: boolean;
   steps: string[];
-  preview?: ReturnType<typeof setupPlanPreviewShape>;
+  preview?: SetupPlanPreview;
 }
-export type SetupPlanPreview = ReturnType<typeof setupPlanPreviewShape> & { repairPreview?: LabelRepairPreview };
 export interface PendingSetupPlan {
   id: string;
   plan: SetupPlan;
@@ -43,10 +45,15 @@ export interface PendingSetupPlan {
   createdAt: string;
   createdBy: string;
   clientName?: string;
+  grantId?: string;
   approvedAt?: string;
   result?: SetupSaveResult;
   sampleLines?: string[];
   oldAccounts?: OldAccount[];
+  answers?: Array<{ ask: string; answer: string }>;
+  answersAt?: string;
+  answersBy?: string;
+  revisedAt?: string;
 }
 interface SaveDoc {
   workspaceId?: string;
@@ -114,13 +121,6 @@ async function freshState(db: Firestore, workspaceId: string) {
 async function readAccounts(db: Firestore, workspaceId: string): Promise<SavedAccount[]> {
   const snap = await db.collection("chartAccounts").where("workspaceId", "==", workspaceId).get();
   return snap.docs.map((d) => ({ ...(d.data() as SavedAccount), id: d.id }));
-}
-
-async function readLabels(db: Firestore, workspaceId: string, workspace: Record<string, unknown>): Promise<{ axes: DimensionDefinition[]; nodes: DimensionNode[] }> {
-  const snap = await db.collection("dimensionNodes").where("workspaceId", "==", workspaceId).get();
-  const nodes = snap.docs.map((d) => d.data() as unknown as DimensionNode);
-  const axes = Array.isArray(workspace.dimensions) && workspace.dimensions.length ? (workspace.dimensions as DimensionDefinition[]) : DEFAULT_WORKSPACE_DIMENSIONS;
-  return { axes, nodes };
 }
 
 function valueCodeMap(plan: SetupPlan, nodes: readonly DimensionNode[]): Map<string, string> {
@@ -239,127 +239,6 @@ function taxProfileForPlan(plan: SetupPlan): Record<string, unknown> | null {
   });
   if (registrations.length) books.registrations = registrations;
   return Object.keys(books).length ? books : null;
-}
-
-export function setupPlanPreviewShape(plan: SetupPlan, sampleLines: readonly string[] = [], oldAccounts: readonly OldAccount[] = []) {
-  const problems = setupPlanProblems(plan, oldAccounts);
-  const { plan: usable, left } = usableSetupPlan(plan);
-  return {
-    problems,
-    left,
-    ready: problems.length === 0,
-    tryLines: setupPlanTry(plan, sampleLines),
-    report: setupReportByLabel(plan),
-    instructions: SETUP_INSTRUCTIONS,
-    questions: plan.questions.slice(0, 5),
-    stillToSetUp: plan.stillToSetUp ?? [],
-    labelRepairs: plan.labelRepairs?.length ? { previewOnly: true, repairs: plan.labelRepairs } : undefined,
-    usable,
-  };
-}
-
-/** What is set up already, and what is still missing: what a connected AI reads first and the review page shows. */
-export async function readSetupState(db: Firestore, workspaceId: string): Promise<Record<string, unknown>> {
-  const workspace = (await db.collection("workspaces").doc(workspaceId).get()).data() as Record<string, unknown> | undefined;
-  if (!workspace) throw new CommandRefusal("Workspace not found", 404, "NOT_FOUND");
-  const [entries, accountsSnap, labels] = await Promise.all([
-    db.collection("transactions").where("workspaceId", "==", workspaceId).limit(1).get(),
-    db.collection("chartAccounts").where("workspaceId", "==", workspaceId).get(),
-    readLabels(db, workspaceId, workspace),
-  ]);
-  const accounts = accountsSnap.docs.map((d) => ({
-    ...(d.data() as SavedAccount & { kind?: string }),
-    id: d.id,
-  }));
-  const saveDoc = (await db.collection(SAVE_COLLECTION).doc(workspaceId).get()).data() as SaveDoc | undefined;
-  const pending = (saveDoc?.pending ?? [])
-    .filter((p) => !p.approvedAt)
-    .map((p) => ({
-      id: p.id,
-      createdAt: p.createdAt,
-      createdBy: p.createdBy,
-      ...(p.clientName ? { clientName: p.clientName } : {}),
-      problems: p.problems,
-    }));
-  const missing: string[] = [];
-  if (!accounts.some((a) => ["receivable", "Receivables"].includes(String(a.category ?? "")) && side(a.type) === "asset")) missing.push("No account for invoices (receivable).");
-  if (!accounts.some((a) => ["payable", "Payables"].includes(String(a.category ?? "")) && side(a.type) === "liability")) missing.push("No account for bills (payable).");
-  if (!accounts.length) missing.push("No chart of accounts yet.");
-  if (!(labels.axes ?? []).some((a) => a.id !== "category")) missing.push("No labels chosen yet.");
-  if (!workspace.setupCompletedAt) missing.push("Setup is not complete yet.");
-  return {
-    name: workspace.name ?? "",
-    currency: workspace.currency ?? null,
-    timezone: workspace.timezone ?? null,
-    setupCompleted: Boolean(workspace.setupCompletedAt),
-    hasEntries: !entries.empty,
-    accounts: accounts.length,
-    labels: labels.axes.filter((a) => a.id !== "category").map((a) => a.id),
-    values: labels.nodes.length,
-    missing,
-    pending,
-    instructions: SETUP_INSTRUCTIONS,
-    saved: saveDoc?.status === "done" ? saveDoc.result : undefined,
-  };
-}
-
-/** Turn a plan into a pending proposal from a connected AI; the owner or accountant still has to say yes. */
-export async function preparePendingSetupPlan(
-  db: Firestore,
-  input: {
-    workspaceId: string;
-    uid: string;
-    clientName?: string;
-    plan: SetupPlan;
-    sampleLines?: string[];
-    oldAccounts?: OldAccount[];
-  },
-): Promise<{
-  id: string;
-  problems: string[];
-  preview: SetupPlanPreview;
-  pending: true;
-  reviewUrl: string;
-}> {
-  const repairPreview = input.plan.labelRepairs?.length
-    ? await previewLabelRepairs(db, { workspaceId: input.workspaceId, uid: input.uid, repairs: input.plan.labelRepairs as LabelRepair[] })
-    : undefined;
-  const preview: SetupPlanPreview = { ...setupPlanPreviewShape(input.plan, input.sampleLines ?? [], input.oldAccounts ?? []), ...(repairPreview ? { repairPreview } : {}) };
-  const createdAt = new Date().toISOString();
-  // the same plan replaces its one waiting proposal, so two tries or two sends never leave two setups
-  const id = `setup-${hashOf([input.workspaceId, input.plan, input.oldAccounts ?? []]).slice(0, 12)}`;
-  const pending: PendingSetupPlan = {
-    id,
-    plan: input.plan,
-    problems: preview.problems,
-    preview,
-    createdAt,
-    createdBy: input.uid,
-    ...(input.clientName ? { clientName: input.clientName } : {}),
-    ...(input.sampleLines?.length ? { sampleLines: [...input.sampleLines] } : {}),
-    ...(input.oldAccounts?.length ? { oldAccounts: input.oldAccounts } : {}),
-  };
-  const ref = saveRef(db, input.workspaceId);
-  await db.runTransaction(async (tx) => {
-    const cur = (await tx.get(ref)).data() as SaveDoc | undefined;
-    tx.set(
-      ref,
-      {
-        ...(cur ?? {}),
-        workspaceId: input.workspaceId,
-        pending: [...(cur?.pending ?? []).filter((p) => p.id !== id), pending].slice(-5),
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: false },
-    );
-  });
-  return {
-    id,
-    problems: preview.problems,
-    preview,
-    pending: true,
-    reviewUrl: "/?setupReview=" + encodeURIComponent(id) + "&workspaceId=" + encodeURIComponent(input.workspaceId),
-  };
 }
 
 /** The owner or accountant approves a connected AI's pending plan; that yes calls the same one save. */

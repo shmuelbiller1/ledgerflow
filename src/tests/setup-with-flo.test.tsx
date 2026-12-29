@@ -112,6 +112,32 @@ describe('Let Flo set up your books', () => {
     assert.ok(screen.getByText(/Currency: JPY/));
   });
 
+  test('a connected AI pending plan shows Plan again with my answers and sends them to the server, not to Flo', async () => {
+    const calls: Array<{ url: string; method: string; body?: unknown }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, method: init?.method ?? 'GET', ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
+      if (url.endsWith('/setup-plan/pending/p3')) {
+        return new Response(JSON.stringify({ status: 'success', pending: { id: 'p3', plan, connectedAi: true, clientName: 'Outside AI' } }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({ status: 'success', id: 'p3', answers: [{ ask: 'Who owns the stand?', answer: 'My sister' }], pending: true }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as typeof fetch;
+    window.history.replaceState({}, '', '/?setupReview=p3&workspaceId=w1');
+    render(<SetupWithFlo workspaceId="w1" currency="USD" hasAccounts={false} language="en" onStarted={() => {}} onSaved={async () => {}} />);
+    await screen.findByText('Two shops and a stand.');
+    const again = await screen.findByRole('button', { name: 'Plan again with my answers' }) as HTMLButtonElement;
+    assert.equal(again.disabled, true, 'nothing answered yet');
+    fireEvent.change(screen.getByLabelText('Who owns the stand?'), { target: { value: 'My sister' } });
+    await act(async () => { fireEvent.click(again); });
+    await waitFor(() => assert.equal(calls.some(c => c.method === 'POST'), true));
+    const post = calls.find(c => c.method === 'POST')!;
+    assert.match(post.url, /\/api\/v1\/workspaces\/w1\/setup-plan\/pending\/p3\/answers$/);
+    assert.deepEqual(post.body, { answers: [{ ask: 'Who owns the stand?', answer: 'My sister' }] }, 'only answers go to the server');
+    assert.equal(calls.some(c => c.method === 'POST' && c !== post), false, 'no Flo model call and no browser-to-AI call');
+    await waitFor(() => assert.match(screen.getByRole('status').textContent || '', /answers were sent/i));
+    assert.equal((screen.getByRole('button', { name: 'Plan again with my answers' }) as HTMLButtonElement).disabled, true, 'one request per re-plan');
+  });
+
   test('a plan without a currency shows amounts in the books currency', async () => {
     const noCurrencyPlan = {
       business: { summary: 'Yen books.' },

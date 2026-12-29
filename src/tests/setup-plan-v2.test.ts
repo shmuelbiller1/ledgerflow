@@ -14,7 +14,7 @@ import { SerialDb, runnerDependencies } from './helpers/commandTestUtils';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { CommandRefusal, runRegisteredCommand } from '../server/utils/commandExecutor';
 import { syntheticReq } from '../server/services/agentRunWorkerSupport';
-import { approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape } from '../areas/setup/server/setupPlanSave';
+import { answerPendingSetupPlan, approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape } from '../areas/setup/server/setupPlanSave';
 import type { Firestore } from '../server/db/firestore';
 import { setupPlanCommandInput } from '../areas/setup/server/setupPlanCommand';
 import { newOperationsFor, PARTNER_OPERATION_RISK } from '../lib/agentPartnerContract';
@@ -450,6 +450,40 @@ describe('one server save: connected AI first, Flo and the setup window use the 
       (error: unknown) => error instanceof CommandRefusal && error.code === 'SETUP_IN_PROGRESS',
     );
     assert.equal(db.entries('chartAccounts').length, 0, 'the second save did not start while the first still holds the lock');
+  });
+
+  test('review answers go back to the same connected AI and replace its one waiting plan without credits', async () => {
+    const db = fresh();
+    const waitingPlan = planOf({ questions: [{ ask: 'Who owns the van?', assumed: 'You do' }] });
+    const first = await preparePendingSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', plan: waitingPlan,
+    });
+    const answered = await answerPendingSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws, pendingId: first.id, uid: owner, answers: [{ ask: 'Who owns the van?', answer: 'My sister' }],
+    });
+    assert.equal(answered.id, first.id, 'answers stay on the same waiting setup');
+    const sameGrant = await readSetupState(db as unknown as Firestore, ws, { grantId: 'grant-ai' }) as { pending: Array<{ id: string; answers?: Array<{ ask: string; answer: string }> }> };
+    assert.deepEqual(sameGrant.pending[0].answers, [{ ask: 'Who owns the van?', answer: 'My sister' }], 'the same connected AI reads the answers');
+    const otherGrant = await readSetupState(db as unknown as Firestore, ws, { grantId: 'grant-other' }) as { pending: Array<{ id: string; answers?: unknown }> };
+    assert.equal(otherGrant.pending[0].answers, undefined, 'another connection does not read the answers');
+    const revisedPlan = planOf({ business: { currency: 'USD', summary: 'Sister owns the van' } });
+    await assert.rejects(
+      preparePendingSetupPlan(db as unknown as Firestore, {
+        workspaceId: ws, uid: owner, clientName: 'Other AI', grantId: 'grant-other', pendingId: first.id, plan: revisedPlan,
+      }),
+      (error: unknown) => error instanceof CommandRefusal && error.code === 'GRANT_MISMATCH',
+    );
+    const revised = await preparePendingSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', pendingId: first.id, plan: revisedPlan,
+    });
+    assert.equal(revised.id, first.id, 'the revised plan belongs to the same pending setup');
+    const stored = db.read(`setupPlanSaves/${ws}`) as { pending?: Array<{ id: string; plan: SetupPlan; answers?: unknown }> };
+    assert.equal(stored.pending?.length, 1);
+    assert.equal(stored.pending?.[0].id, first.id);
+    assert.equal(stored.pending?.[0].plan.business.summary, 'Sister owns the van');
+    assert.equal(stored.pending?.[0].answers, undefined, 'the answers are used once');
+    assert.equal(db.entries('chartAccounts').length, 0, 'nothing is saved before the person says yes');
+    assert.equal(db.entries('billingLedgerTraces').length, 0, 'no AI credits move');
   });
 
   test('a pending plan preview counts label repairs and keeps a waiting plan added by another writer', async () => {

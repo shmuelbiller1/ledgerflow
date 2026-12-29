@@ -42,8 +42,10 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
   const [answers, setAnswers] = useState<Record<string, string>>({});
   /** answers already sent, so a later plan does not forget them */
   const [answered, setAnswered] = useState<Array<{ ask: string; answer: string }>>([]);
-  const [busy, setBusy] = useState<'plan' | 'save' | null>(null);
+  const [busy, setBusy] = useState<'plan' | 'save' | 'answers' | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [connectedAi, setConnectedAi] = useState(false);
+  const [answersSent, setAnswersSent] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const busyRef = useRef(false);
 
@@ -53,8 +55,8 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
     // A plan a connected AI prepared waits here for the owner's or accountant's yes; the same save runs after it.
     const waiting = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('setupReview') : null;
     if (waiting) {
-      runCommand<{ pending: { id: string; plan: SetupPlan; repairPreview?: LabelRepairPreview; preview?: { repairPreview?: LabelRepairPreview } } }>({ path: `${path}/pending/${encodeURIComponent(waiting)}`, method: 'GET' })
-        .then(r => { if (here && r?.pending) { setPendingId(r.pending.id); setPlan(r.pending.plan); setRepairPreview(r.pending.repairPreview ?? r.pending.preview?.repairPreview ?? null); setCredits(0); } })
+      runCommand<{ pending: { id: string; plan: SetupPlan; connectedAi?: boolean; clientName?: string; grantId?: string; repairPreview?: LabelRepairPreview; preview?: { repairPreview?: LabelRepairPreview } } }>({ path: `${path}/pending/${encodeURIComponent(waiting)}`, method: 'GET' })
+        .then(r => { if (here && r?.pending) { setPendingId(r.pending.id); setPlan(r.pending.plan); setRepairPreview(r.pending.repairPreview ?? r.pending.preview?.repairPreview ?? null); setConnectedAi(Boolean(r.pending.connectedAi || r.pending.clientName || r.pending.grantId)); setCredits(0); } })
         .catch(error => {
           if (!here) return;
           const status = error && typeof error === 'object' && 'status' in error ? Number((error as { status?: unknown }).status) : 0;
@@ -82,12 +84,12 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
   }
   if (credits === null || (credits < 1 && !plan)) return null;
 
-  const attempt = async (what: 'plan' | 'save', action: () => Promise<void>) => {
+  const attempt = async (what: 'plan' | 'save' | 'answers', action: () => Promise<void>) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(what);
     try { await action(); } catch (err) {
-      const described = describeError(err, what === 'save' ? 'update' : 'load', language);
+      const described = describeError(err, what === 'save' || what === 'answers' ? 'update' : 'load', language);
       toast.error(described.title, { description: described.remedy });
     } finally { busyRef.current = false; setBusy(null); }
   };
@@ -112,6 +114,19 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
     setPlan(result.plan); setRepairPreview(result.repairPreview ?? result.preview?.repairPreview ?? null); setCredits(result.creditsLeft); setAnswered(all); setAnswers({});
   });
 
+  const sendAnswers = () => attempt('answers', async () => {
+    if (!pendingId || !plan) return;
+    const list = plan.questions.flatMap(q => {
+      const answer = (answers[q.ask] ?? '').trim();
+      return answer ? [{ ask: q.ask, answer }] : [];
+    });
+    if (!list.length) return;
+    await runCommand<{ id: string; answers: Array<{ ask: string; answer: string }>; pending: true }>({
+      path: `${path}/pending/${encodeURIComponent(pendingId)}/answers`, method: 'POST', body: { answers: list },
+    });
+    setAnswersSent(true);
+  });
+
   const save = () => attempt('save', async () => {
     if (!plan) return;
     onStarted();
@@ -125,7 +140,7 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
     await onSaved();
   });
 
-  const startOver = () => { setPlan(null); setRepairPreview(null); setPendingId(null); setAnswers({}); setAnswered([]); };
+  const startOver = () => { setPlan(null); setRepairPreview(null); setPendingId(null); setConnectedAi(false); setAnswersSent(false); setAnswers({}); setAnswered([]); };
   const creditLine = <p className="text-xs text-[var(--muted)]">{setupTextWith('setup.ai.credit', language, { left: credits, total: SETUP_AI_CREDITS })}</p>;
 
   return (
@@ -167,12 +182,12 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
             {creditLine}
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={save} disabled={busy !== null} aria-busy={busy !== null || undefined}>{busy === 'save' ? t('setup.saving') : t('setup.ai.use')}</button>
-              {credits >= 1 && plan.questions.length > 0 && <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !Object.values(answers).some(a => a.trim())} aria-busy={busy !== null || undefined}>{busy === 'plan' ? setupTextWith('setup.ai.working', language, { count: Math.max(1, Math.round(seconds / 60)) }) : t('setup.ai.again')}</button>}
+              {(credits >= 1 || connectedAi) && plan.questions.length > 0 && <button type="button" className="btn-tonal min-h-11" onClick={connectedAi ? sendAnswers : ask} disabled={busy !== null || answersSent || !Object.values(answers).some(a => a.trim())} aria-busy={busy !== null || undefined}>{busy === 'plan' ? setupTextWith('setup.ai.working', language, { count: Math.max(1, Math.round(seconds / 60)) }) : busy === 'answers' ? t('setup.ai.sendingAnswers') : t('setup.ai.again')}</button>}
               <button type="button" className="btn-tonal min-h-11" onClick={startOver} disabled={busy !== null} aria-busy={busy !== null || undefined} title={busy !== null ? commonWords.t('loading') : undefined}>{t('setup.ai.startOver')}</button>
             </div>
           </>
         )}
-        <p role="status" className="text-sm">{busy === 'plan' ? setupTextWith('setup.ai.working', language, { count: Math.max(1, Math.round(seconds / 60)) }) : ''}</p>
+        <p role="status" className="text-sm">{busy === 'plan' ? setupTextWith('setup.ai.working', language, { count: Math.max(1, Math.round(seconds / 60)) }) : busy === 'answers' ? t('setup.ai.sendingAnswers') : connectedAi && answersSent ? t('setup.ai.answersSent') : ''}</p>
       </div>
     </section>
   );
