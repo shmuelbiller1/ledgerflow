@@ -106,8 +106,10 @@ export async function runRoundForWorkspace(
     return { status: 'skipped', reason: 'no_actor', message: 'Nobody who can run the round is available for these books.' };
   }
 
+  // An assistant round follows the same company limit as every other assistant read.
+  const worldScope = trigger === 'connected-ai' || trigger === 'flo' ? configuredAssistantWorldScope(loaded) : undefined;
   const claimed = await claimRound(db, workspaceId, {
-    trigger, actorUid, now,
+    trigger, actorUid, now, worldScope,
     schedule: schedule && { ...schedule, timezone: booksTimezone(loaded as { timezone?: unknown }) },
   });
   if (claimed.kind === 'skipped') return { status: 'skipped', reason: claimed.reason, message: claimed.message };
@@ -115,8 +117,6 @@ export async function runRoundForWorkspace(
 
   let current = claimed.current;
   const timezone = booksTimezone(loaded as { timezone?: unknown });
-  // An assistant round follows the same company limit as every other assistant read.
-  const worldScope = trigger === 'connected-ai' || trigger === 'flo' ? configuredAssistantWorldScope(loaded) : undefined;
   for (const step of DAILY_ROUND_STEPS) {
     if (current.steps[step]) continue;
     const latest = await readWorkspace(db, workspaceId);
@@ -183,11 +183,11 @@ async function claimRound(
   db: Firestore,
   workspaceId: string,
   input: {
-    trigger: DailyRoundTrigger; actorUid: string; now: Date;
+    trigger: DailyRoundTrigger; actorUid: string; now: Date; worldScope?: string;
     schedule: { time: string; days: number[]; timezone: string; byUid: string; at: string } | null;
   },
 ): Promise<ClaimResult> {
-  const { trigger, actorUid, now, schedule } = input;
+  const { trigger, actorUid, now, schedule, worldScope } = input;
   const nowIso = now.toISOString();
   return db.runTransaction(async tx => {
     const ref = db.collection('workspaces').doc(workspaceId);
@@ -199,6 +199,8 @@ async function claimRound(
     const state = storedState(workspace);
     const openCurrent = state.current;
     if (openCurrent && !allStepsDone(openCurrent)) {
+      // A company-limited assistant never resumes a round built for another company or with no limit.
+      if (worldScope && openCurrent.companyScope !== worldScope) return { kind: 'skipped', reason: 'busy', message: 'Another round is already in progress.' };
       const running = openCurrent.leaseUntil && !openCurrent.pausedAt && Date.parse(openCurrent.leaseUntil) > now.getTime();
       if (running) return { kind: 'skipped', reason: 'busy', message: 'This round is already running.' };
       const { pausedAt: _paused, ...rest } = openCurrent;
@@ -209,6 +211,7 @@ async function claimRound(
     }
     const doneCurrent = state.current;
     if (doneCurrent && allStepsDone(doneCurrent)) {
+      if (worldScope && doneCurrent.companyScope !== worldScope) return { kind: 'skipped', reason: 'busy', message: 'Another round is already in progress.' };
       const current: DailyRoundCurrent = { ...doneCurrent, leaseUntil: new Date(now.getTime() + LEASE_MS).toISOString() };
       const next = { ...state, current };
       tx.update(ref, { scheduledWorkflows: withState(workspace, next) });
@@ -244,6 +247,7 @@ async function claimRound(
     const current: DailyRoundCurrent = {
       roundId: `${trigger}:${slot}:${crypto.randomUUID().slice(0, 8)}`, slot, trigger, startedAt: nowIso,
       actorUid, since, steps: {}, leaseUntil: new Date(now.getTime() + LEASE_MS).toISOString(),
+      ...(worldScope ? { companyScope: worldScope } : {}),
     };
     tx.update(ref, { scheduledWorkflows: withState(workspace, { ...state, current }) });
     return { kind: 'ready', current, resumed: false };
@@ -295,12 +299,19 @@ async function executeStep(
   ctx: StepContext,
 ): Promise<StepData> {
   switch (step) {
-    case 'fetch': return fetchStep(db, workspaceId, ctx);
-    case 'readFiles': return readFilesStep(db, workspaceId, ctx);
+    // These three steps read or act across the whole workspace, so a company-limited assistant skips them.
+    case 'fetch': return ctx.worldScope
+      ? { data: { sources: 0, fetched: 0, skipped: 'assistant_world_scope' }, failures: [] }
+      : fetchStep(db, workspaceId, ctx);
+    case 'readFiles': return ctx.worldScope
+      ? { data: { files: 0, started: 0, prepared: 0, questions: [], more: false, skipped: 'assistant_world_scope' }, failures: [] }
+      : readFilesStep(db, workspaceId, ctx);
     case 'match': return matchStep(db, workspaceId, workspace, ctx.worldScope);
     case 'record': return recordStep(db, workspaceId, workspace, ctx.worldScope);
     case 'prepare': return prepareStep(db, workspaceId, workspace, ctx.worldScope);
-    case 'monthEnd': return monthEndStep(db, workspaceId, workspace, ctx);
+    case 'monthEnd': return ctx.worldScope
+      ? { data: { month: '', left: 0, ready: false, closed: true, questions: [], skipped: 'assistant_world_scope' }, failures: [] }
+      : monthEndStep(db, workspaceId, workspace, ctx);
   }
 }
 

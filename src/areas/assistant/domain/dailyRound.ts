@@ -40,6 +40,8 @@ export interface DailyRoundCurrent {
   steps: Partial<Record<DailyRoundStepName, DailyRoundStepResult>>;
   pausedAt?: string;
   leaseUntil?: string;
+  /** the company a company-limited assistant started this round for; never resume another scope */
+  companyScope?: string;
 }
 
 export interface DailyRoundSummary {

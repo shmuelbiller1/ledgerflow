@@ -55,25 +55,29 @@ describe('Daily round partner scope', { skip: !hasDb && 'needs LF_TEST_DATABASE_
     await db.terminate().catch(() => {});
   });
 
-  test('the daily round needs books.read over HTTP and MCP and leaks no bank line without it', async () => {
+  async function connect(clientId: string, operations: string[]): Promise<string> {
     const { verifier, challenge } = pkce();
     const consent = await api(base, 'POST', `/api/v1/workspaces/${ws}/connected-apps`, ownerToken, {
-      clientId: 'round-read-app', clientName: 'round-read-app app', clientVersion: '1.0.0',
+      clientId, clientName: `${clientId} app`, clientVersion: '1.0.0',
       purpose: 'Accounts payable assistant', fields: ['totals'], sources: ['partner-upload'],
-      expiresInDays: 30, codeChallenge: challenge, codeChallengeMethod: 'S256', operations: ['drafts.prepare'],
+      expiresInDays: 30, codeChallenge: challenge, codeChallengeMethod: 'S256', operations,
     });
     assert.equal(consent.status, 201, consent.text);
     const body = consent.json as { grant: { id: string }; authorizationCode: string };
     const tokenResponse = await fetch(`${base}/api/v1/agent/v1/oauth/token`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        grant_type: 'authorization_code', grant_id: body.grant.id, client_id: 'round-read-app',
+        grant_type: 'authorization_code', grant_id: body.grant.id, client_id: clientId,
         code: body.authorizationCode, code_verifier: verifier,
       }),
     });
     const tokenText = await tokenResponse.text();
     assert.equal(tokenResponse.status, 200, tokenText);
-    const token = (JSON.parse(tokenText) as { access_token: string }).access_token;
+    return (JSON.parse(tokenText) as { access_token: string }).access_token;
+  }
+
+  test('the daily round needs books.read over HTTP and MCP and leaks no bank line without it', async () => {
+    const token = await connect('round-read-app', ['drafts.prepare']);
     const lineId = `${ws}_round_line`;
     await db.collection('bankLines').doc(lineId).set({
       id: lineId, workspaceId: ws, date: '2026-12-28', description: 'SECRET BANK LINE', status: 'pending',
@@ -92,6 +96,34 @@ describe('Daily round partner scope', { skip: !hasDb && 'needs LF_TEST_DATABASE_
       assert.equal(state?.dailyRoundState?.current, undefined, 'no round started without the read permission');
     } finally {
       await db.collection('bankLines').doc(lineId).delete();
+    }
+  });
+
+  test('a partner with permission cannot read the round of a company outside its scope', async () => {
+    const token = await connect('round-company-app', ['drafts.prepare', 'books.read']);
+    await db.collection('workspaces').doc(ws).update({
+      assistantWorldScope: 'world-north', dimensions: [{ id: 'world', name: 'Company', isWorld: true }],
+    });
+    const northId = `${ws}_round_north`;
+    const southId = `${ws}_round_south`;
+    const baseLine = (id: string, description: string, world: string, amountCents: number) => ({
+      id, workspaceId: ws, date: '2026-12-28', description, status: 'pending',
+      amountCents, currency: 'USD', accountId: `${ws}_cash`, dimensions: { world },
+    });
+    await db.collection('bankLines').doc(northId).set(baseLine(northId, 'NORTH CO PRIVATE PAYMENT', 'world-north', -1000));
+    await db.collection('bankLines').doc(southId).set(baseLine(southId, 'SOUTH CO SECRET PAYMENT', 'world-south', -2000));
+    try {
+      const round = await api(base, 'POST', '/api/v1/agent/v1/daily-round', token);
+      assert.equal(round.status, 200, round.text);
+      assert.match(round.text, /NORTH CO PRIVATE PAYMENT/);
+      assert.doesNotMatch(round.text, /SOUTH CO SECRET PAYMENT/);
+      const response = await api(base, 'POST', '/api/v1/agent/v1/mcp', token, { jsonrpc: '2.0', id: 'round-company', method: 'tools/call', params: { name: 'ledgerflow_daily_round', arguments: {} } }, { Accept: 'application/json, text/event-stream' });
+      assert.equal(response.status, 200, response.text);
+      assert.match(response.text, /NORTH CO PRIVATE PAYMENT/);
+      assert.doesNotMatch(response.text, /SOUTH CO SECRET PAYMENT/);
+    } finally {
+      await db.collection('bankLines').doc(northId).delete();
+      await db.collection('bankLines').doc(southId).delete();
     }
   });
 });

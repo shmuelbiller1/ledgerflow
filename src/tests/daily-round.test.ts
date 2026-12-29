@@ -277,6 +277,32 @@ test('an assistant round with a company scope sees only that company\'s bank lin
   assert.doesNotMatch(text, /SOUTH CO PAYMENT/);
   assert.equal(outcome.summary.steps.match?.data.waiting, 1);
   assert.equal(outcome.summary.steps.match?.data.ask, 1);
+  assert.equal(outcome.summary.steps.fetch?.data.skipped, 'assistant_world_scope', 'workspace-wide steps are skipped for a company-limited assistant');
+  assert.equal(outcome.summary.steps.readFiles?.data.skipped, 'assistant_world_scope');
+  assert.equal(outcome.summary.steps.monthEnd?.data.skipped, 'assistant_world_scope');
+});
+
+test('a company-scoped assistant round does not resume a round built without that scope', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, {
+    timezone: 'UTC', currency: 'USD', lockedUntilDate: '9999-12-31', assistantWorldScope: 'north',
+    scheduledWorkflows: {
+      dailyRoundState: {
+        current: {
+          roundId: 'connected-ai:2026-12-29:unscoped', slot: '2026-12-29', trigger: 'connected-ai',
+          startedAt: '2026-12-29T08:00:00.000Z', since: '2026-12-28T09:00:00.000Z', actorUid: owner.uid,
+          pausedAt: '2026-12-29T08:01:00.000Z',
+          steps: { prepare: { at: '2026-12-29T08:00:10.000Z', ok: true, data: { questions: [{ id: 'bank:south', question: 'SOUTH CO SECRET', proposedAnswer: 'Ask.' }], prepared: 1, failures: [] } } },
+        },
+      },
+    },
+  });
+  const outcome = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T09:00:00Z'),
+  });
+  assert.equal(outcome.status, 'skipped');
+  if (outcome.status === 'skipped') assert.equal(outcome.reason, 'busy');
+  assert.doesNotMatch(JSON.stringify(outcome), /SOUTH CO SECRET/);
 });
 
 test('more than fifty eligible files stop at fifty, report more, and do not advance the round watermark', async () => {
