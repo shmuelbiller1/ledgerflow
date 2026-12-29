@@ -619,6 +619,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/agent/v1/setup"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agent/v1/setup"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/agent/v1/status"
     },
     {
@@ -2188,6 +2196,38 @@
     {
       "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/setup-plan/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/setup-plan/check"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/setup-plan/instructions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/setup-plan/pending"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/setup-plan/pending"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/setup-plan/pending/:pendingId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/setup-plan/pending/:pendingId/approve"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/setup-plan/save"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/setup-plan/state"
     },
     {
       "method": "GET",
@@ -10274,6 +10314,33 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_setupplan#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_workspace_setupplan",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "741cf7a41a2f0a0e6f00d81d16b0a6e1527f20abedeef9f1841443bd1e13b7ec",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "workspace.setupplan",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_standardcosting#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_standardcosting",
@@ -14430,11 +14497,37 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/defaultRegistry.ts:workspace.setupplan#1",
+      "kind": "command",
+      "operation": "workspace.setupplan",
+      "source": "src/server/commands/defaultRegistry.ts",
+      "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionaxes#1",
       "kind": "command",
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "3ffdbc4651620ef3b75df2a3cbd88f6829d7ea11a31e513b3c26c51646ed2d38",
+      "fingerprint": "36ee7780913ed4d416da33820654f16f44492d213a1390056cd047161c1de709",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14460,7 +14553,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "3ffdbc4651620ef3b75df2a3cbd88f6829d7ea11a31e513b3c26c51646ed2d38",
+      "fingerprint": "36ee7780913ed4d416da33820654f16f44492d213a1390056cd047161c1de709",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14487,7 +14580,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "3ffdbc4651620ef3b75df2a3cbd88f6829d7ea11a31e513b3c26c51646ed2d38",
+      "fingerprint": "36ee7780913ed4d416da33820654f16f44492d213a1390056cd047161c1de709",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14514,7 +14607,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "3ffdbc4651620ef3b75df2a3cbd88f6829d7ea11a31e513b3c26c51646ed2d38",
+      "fingerprint": "36ee7780913ed4d416da33820654f16f44492d213a1390056cd047161c1de709",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24486,6 +24579,23 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.get '/setup'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.get '/setup'",
+      "fingerprint": "7dc42462ac9bf9399e6bfc7886c4d16d09b8fae7c5e7a6ca69faca1d2deaa057",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/setup'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/agentRoutes.ts:surface.get '/status'#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
@@ -24767,6 +24877,23 @@
       "details": {
         "method": "POST",
         "pathExpression": "'/runs'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/setup'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/setup'",
+      "fingerprint": "d2438d444e0a157ce431c1c66208be6b7db9af5de32817cf0646013260944962",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/setup'",
         "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -30224,18 +30351,170 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.get '/instructions'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "router.get '/instructions'",
+      "fingerprint": "1c61593653466f3d24081e8bdea58d3bc761a90642bfbfac90b14e7877f5df28",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/instructions'",
+        "middleware": [
+          "guarded(async (req, res) => { await setupPerson(live, req); res.json({ status: 'success', instructions: SETUP_INSTRUCTIONS }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.get '/pending'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "router.get '/pending'",
+      "fingerprint": "d5f4058591eb875285f75028299a671ac5ebc5d90115aa9ebd8693e9a52048e7",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/pending'",
+        "middleware": [
+          "guarded(async (req, res) => { await setupPerson(live, req); const workspaceId = String((req.params as Record<string, string>).workspaceId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: unknown[] } | undefined; res.json({ status: 'success', pending: (doc?.pending ?? []).filter(p => !(p as { approvedAt?: string }).approvedAt) }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.get '/pending/:pendingId'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "router.get '/pending/:pendingId'",
+      "fingerprint": "a4ca50fc5b2b425feefacc95d501bd1e81e22882cf0c9b51e79f0ea332c0a742",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/pending/:pendingId'",
+        "middleware": [
+          "guarded(async (req, res) => { const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<{ id: string; approvedAt?: string; plan: SetupPlan; preview?: Record<string, unknown> }> } | undefined; const pending = (doc?.pending ?? []).find(p => p.id === pendingId); if (!pending) throw new CommandRefusal('No such setup plan is waiting for approval', 404, 'NOT_FOUND'); if (pending.approvedAt) throw new CommandRefusal('This setup plan was already approved', 409, 'ALREADY_APPROVED'); const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, pending.plan); const preview = { ...pending.preview, ...(repairPreview ? { repairPreview } : {}) }; res.json({ status: 'success', pending: { ...pending, preview, ...(repairPreview ? { repairPreview } : {}) } }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.get '/state'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "router.get '/state'",
+      "fingerprint": "ec00fb75cf5ed2c1b0737397f3b54212715e3dce496580e9ab28297dda9d5b0e",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/state'",
+        "middleware": [
+          "guarded(async (req, res) => { const { workspaceId } = await setupPerson(live, req); res.json({ status: 'success', ...await readSetupState(live, workspaceId), instructions: SETUP_INSTRUCTIONS }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.post '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.post '/'",
-      "fingerprint": "d0dc94115ed5a034742b3f799d4fed38224886e6c6d7e2143d2067a841c0c740",
+      "fingerprint": "b5ab5f9db0938082fcd39a00dfd23250fb060bf5a09b69edee95547149a89003",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/'",
         "middleware": [
           "rateLimit",
-          "guarded(async (req, res) => { const began = performance.now(); const parsed = setupBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Tell about your business in up to 8,000 characters, with up to six text files', 400, 'INVALID_INPUT'); const { user, workspaceId, workspace } = await setupPerson(live, req); const chosen = setupModel(), model = client(); if (workspace.aiAnswers === 'off') throw new CommandRefusal('AI is turned off for these books in Settings', 403, 'AI_OFF'); if (!chosen || !model) throw new CommandRefusal('Setup with AI is not available now. You can set up the books yourself.', 503, 'SETUP_AI_UNAVAILABLE'); const hold = await reserveSetupCredit(live, workspaceId, user.uid); if (hold === 'too-many-failed') throw new CommandRefusal('Making a plan failed several times today. Try again tomorrow, or set up the books yourself.', 429, 'SETUP_FAILED_TOO_OFTEN'); if (hold === 'credit-used') throw new CommandRefusal('Your free setup credit is used up. You can finish the setup yourself, or ask Flo.', 402, 'SETUP_CREDIT_USED'); const { story, files, answers, previous } = parsed.data; const traces: AiCallTrace[] = []; const settle = (ok: boolean) => { const ms = performance.now() - began; return recordAssistantTurn(live, workspaceId, user.uid, turnMetric({ path: 'model', traces, toolsOffered: 0, toolsCalled: [], answerMs: ms, totalMs: ms, ok }), hold.id, markupFor(workspace), undefined, traces); }; try { const result = await planBusinessSetup(withBusyRetry(tracedClient(model, traces))!, chosen.model, { story: [story, ...(answers.length ? ['', 'My answers to your questions:', ...answers.map(a => `- ${a.ask}\\n ${a.answer}`)] : []), ...(previous ? ['', 'Your plan before these answers. Keep what is still right:', JSON.stringify(previous)] : [])].join('\\n'), files, today: new Date().toISOString().slice(0, 10), }, { thinking: chosen.thinking, until: began + chosen.seconds * 1000 }); await settle(Boolean(result.plan)); if (!result.plan) throw new CommandRefusal('No usable plan came back. Nothing was charged. Please try again.', 503, 'SETUP_NO_PLAN'); res.json({ status: 'success', plan: result.plan, creditsLeft: setupCreditsLeft(await setupCreditsUsed(live, user.uid)) }); } catch (error) { if (error instanceof CommandRefusal) throw error; await settle(false); throw new CommandRefusal('The plan could not be made in time. Nothing was charged. Please try again, or with less text.', 503, 'SETUP_NO_PLAN'); } })"
+          "guarded(async (req, res) => { const began = performance.now(); const parsed = setupBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Tell about your business in up to 8,000 characters, with up to six text files', 400, 'INVALID_INPUT'); const { user, workspaceId, workspace } = await setupPerson(live, req); const chosen = setupModel(), model = client(); if (workspace.aiAnswers === 'off') throw new CommandRefusal('AI is turned off for these books in Settings', 403, 'AI_OFF'); if (!chosen || !model) throw new CommandRefusal('Setup with AI is not available now. You can set up the books yourself.', 503, 'SETUP_AI_UNAVAILABLE'); const hold = await reserveSetupCredit(live, workspaceId, user.uid); if (hold === 'too-many-failed') throw new CommandRefusal('Making a plan failed several times today. Try again tomorrow, or set up the books yourself.', 429, 'SETUP_FAILED_TOO_OFTEN'); if (hold === 'credit-used') throw new CommandRefusal('Your free setup credit is used up. You can finish the setup yourself, or ask Flo.', 402, 'SETUP_CREDIT_USED'); const { story, files, answers, previous } = parsed.data; const traces: AiCallTrace[] = []; const settle = (ok: boolean) => { const ms = performance.now() - began; return recordAssistantTurn(live, workspaceId, user.uid, turnMetric({ path: 'model', traces, toolsOffered: 0, toolsCalled: [], answerMs: ms, totalMs: ms, ok }), hold.id, markupFor(workspace), undefined, traces); }; try { const result = await planBusinessSetup(withBusyRetry(tracedClient(model, traces))!, chosen.model, { story: [story, ...(answers.length ? ['', 'My answers to your questions:', ...answers.map(a => `- ${a.ask}\\n ${a.answer}`)] : []), ...(previous ? ['', 'Your plan before these answers. Keep what is still right:', JSON.stringify(previous)] : [])].join('\\n'), files, today: new Date().toISOString().slice(0, 10), }, { thinking: chosen.thinking, until: began + chosen.seconds * 1000 }); await settle(Boolean(result.plan)); if (!result.plan) throw new CommandRefusal('No usable plan came back. Nothing was charged. Please try again.', 503, 'SETUP_NO_PLAN'); const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, result.plan); const preview = { ...setupPlanPreviewShape(result.plan), ...(repairPreview ? { repairPreview } : {}) }; res.json({ status: 'success', plan: result.plan, preview, ...(repairPreview ? { repairPreview } : {}), creditsLeft: setupCreditsLeft(await setupCreditsUsed(live, user.uid)) }); } catch (error) { if (error instanceof CommandRefusal) throw error; await settle(false); throw new CommandRefusal('The plan could not be made in time. Nothing was charged. Please try again, or with less text.', 503, 'SETUP_NO_PLAN'); } })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.post '/check'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "router.post '/check'",
+      "fingerprint": "0c769f7cd66e2833f78571013ea3735c6cad7da39c282d3c38e66596a0a583dd",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/check'",
+        "middleware": [
+          "guarded(async (req, res) => { const parsed = checkBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send a setup plan to check', 400, 'INVALID_INPUT'); const { user, workspaceId } = await setupPerson(live, req); const preview = setupPlanPreviewShape(parsed.data.plan, parsed.data.sampleLines ?? [], parsed.data.oldAccounts ?? []); const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, parsed.data.plan); res.json({ status: 'success', ...preview, ...(repairPreview ? { repairPreview } : {}), creditsLeft: null }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.post '/pending'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "router.post '/pending'",
+      "fingerprint": "ab73c5cfb567f0c5c47fc401fe1796f3d4436c0e8997ee9b7ccd93d59e5a645d",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/pending'",
+        "middleware": [
+          "guarded(async (req, res) => { const parsed = pendingBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send a setup plan to prepare', 400, 'INVALID_INPUT'); const { user, workspaceId } = await setupPerson(live, req); const result = await preparePendingSetupPlan(live, { workspaceId, uid: user.uid, plan: parsed.data.plan, ...(parsed.data.sampleLines?.length ? { sampleLines: parsed.data.sampleLines } : {}), ...(parsed.data.oldAccounts?.length ? { oldAccounts: parsed.data.oldAccounts as OldAccount[] } : {}), }); res.status(201).json({ status: 'success', ...result }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.post '/pending/:pendingId/approve'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "router.post '/pending/:pendingId/approve'",
+      "fingerprint": "f02214da9fd643df0248543049b6d46a0f208a2a6467321857e3d8324fd628f6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/pending/:pendingId/approve'",
+        "middleware": [
+          "guarded(async (req, res) => { const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const result = await approvePendingSetupPlan(live, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, workspaceId, pendingId); res.json({ status: 'success', ...result }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.post '/save'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "router.post '/save'",
+      "fingerprint": "13241f3580ea2a2d0a7b21321b6e2c8dd33fd336db6c9cd7e19eb6c486b7c675",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/save'",
+        "middleware": [
+          "guarded(async (req, res) => { const parsed = saveBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send a setup plan to save', 400, 'INVALID_INPUT'); const { user, workspaceId } = await setupPerson(live, req); const result = await saveSetupPlan(live, { workspaceId, actor: { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, plan: parsed.data.plan, ...(parsed.data.oldAccounts?.length ? { oldAccounts: parsed.data.oldAccounts as OldAccount[] } : {}), ...(parsed.data.sampleLines?.length ? { sampleLines: parsed.data.sampleLines } : {}), }); res.json({ status: 'success', ...result }); })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",

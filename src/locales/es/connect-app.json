@@ -24,6 +24,7 @@
   "op.bills.propose": "Preparar un borrador de factura de proveedor para que lo revises",
   "op.drafts.prepare": "Preparar facturas, asientos, pagos y otros trabajos como borradores para que los revises",
   "op.drafts.record": "Registrar el trabajo que ha preparado, solo si lo activas abajo con un importe",
+  "op.setup.prepare": "Ayudar a configurar los libros, las etiquetas y los datos de la empresa: leer lo que falta y preparar un plan para que lo apruebes",
   "op.work.request": "Pedirte que revises algo, una vez o según un calendario",
   "op.support.report": "Avisar a nuestro soporte cuando algo no funciona o falta. Ves cada aviso en Soporte",
   "op.status.read": "Ver qué ha pasado con lo que ha entregado",
