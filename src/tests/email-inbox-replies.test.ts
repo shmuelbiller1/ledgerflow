@@ -14,7 +14,7 @@ import {
   EmailInboxError, getConversation, handleResendInboundEvent, linkConversation, replyToConversation, setEmailAddress,
   type EmailConversationRecord,
 } from '../areas/email/server/emailInboxService';
-import { ADDRESS, PASS_AUTH, WS, harness, notice, seedConversation, type Harness } from './helpers/emailInboxHarness';
+import { ADDRESS, PASS_AUTH, WS, harness, notice, seedConversation, seedMessage, type Harness } from './helpers/emailInboxHarness';
 
 after(() => {
   delete process.env.RESEND_INBOUND_DOMAIN;
@@ -192,4 +192,86 @@ test('saving links while a reply is in flight keeps the reply intent', async () 
   const [linked] = await Promise.all([linking, recordIntent]);
   assert.equal(linked.linkedInvoiceId, 'inv-1');
   assert.equal(linked.replyIntent?.key, intent.key, 'the in-flight reply intent survived the link save');
+});
+
+test('two fresh replies racing at the cap: the reservation admits only one', async () => {
+  const serial = new SerialDb();
+  const db = serial as unknown as Harness['db'];
+  await db.collection('workspaces').doc(WS).set({ id: WS, uid: 'owner-1', currency: 'USD', plan: 'free', roles: {}, members: ['owner-1'] });
+  await setEmailAddress(db, { workspaceId: WS, uid: 'owner-1', localPart: 'billing42' });
+  for (const [convId, header] of [['emconv-race-a', 'race-a@x.test'], ['emconv-race-b', 'race-b@x.test']] as const) {
+    const conv = seedConversation({ id: convId });
+    await db.collection('emailConversations').doc(conv.id).set(conv);
+    const msg = seedMessage({ id: `em-${convId}`, conversationId: conv.id, messageIdHeader: header, from: { address: 'a@x.test', name: '' } });
+    await db.collection('emailMessages').doc(msg.id).set(msg);
+  }
+  await seedSentEvents(db, 49);
+
+  let calls = 0;
+  let releaseFirst: () => void = () => undefined;
+  const firstGate = new Promise<void>(resolve => { releaseFirst = resolve; });
+  let firstEntered: () => void = () => undefined;
+  const inFlight = new Promise<void>(resolve => { firstEntered = resolve; });
+  setMailTransportForTests(async () => {
+    calls++;
+    if (calls === 1) { firstEntered(); await firstGate; }
+    return { delivered: true, provider: 'test', messageId: `provider-${calls}` };
+  });
+
+  const first = replyToConversation(db, { workspaceId: WS, uid: 'owner-1', conversationId: 'emconv-race-a', text: 'Reply A.' });
+  await inFlight; // A's intent and allowance reservation committed; the provider has not answered
+  await assert.rejects(
+    replyToConversation(db, { workspaceId: WS, uid: 'owner-1', conversationId: 'emconv-race-b', text: 'Reply B.' }),
+    (err: unknown) => err instanceof EmailInboxError && err.status === 402 && err.code === 'EMAIL_CAPACITY_EXCEEDED',
+  );
+  releaseFirst();
+  await first;
+  assert.equal(calls, 1, 'only the admitted reply reached the provider');
+  const sentRows = serial.entries('emailEvents').filter(e => e.data.event === 'sent' && e.data.workspaceId === WS);
+  assert.equal(sentRows.length, 50, '49 seeded plus the one reconciled reservation, never 51');
+  const convB = (await db.collection('emailConversations').doc('emconv-race-b').get()).data() as EmailConversationRecord;
+  assert.equal(convB.replyIntent ?? null, null, 'the refused reply left no intent behind');
+});
+
+test("one person's completed send does not clear another's pending retry intent", async () => {
+  const h = await harness();
+  h.received.set('e1', {
+    id: 'e1', from: 'A <a@x.test>', to: [ADDRESS], subject: 'Question', text: 'hi',
+    headers: { 'message-id': '<mq-two-senders@x.test>', 'authentication-results': PASS_AUTH },
+  });
+  const stored = await handleResendInboundEvent(h.db, notice('e1'), { client: h.client, saveDocument: h.saveDocument });
+  assert.equal(stored.kind, 'stored');
+  if (stored.kind !== 'stored') return;
+
+  const keys: Array<string | undefined> = [];
+  let calls = 0;
+  let releaseA: () => void = () => undefined;
+  const gateA = new Promise<void>(resolve => { releaseA = resolve; });
+  let aEntered: () => void = () => undefined;
+  const inFlightA = new Promise<void>(resolve => { aEntered = resolve; });
+  setMailTransportForTests(async message => {
+    calls++;
+    keys.push(message.idempotencyKey);
+    if (calls === 1) { aEntered(); await gateA; return { delivered: true, provider: 'test', messageId: 'provider-a' }; }
+    if (calls === 2) throw new Error('answer lost');
+    return { delivered: true, provider: 'test', messageId: 'provider-b-retry' };
+  });
+
+  const sendA = replyToConversation(h.db, { workspaceId: WS, uid: 'owner-1', conversationId: stored.conversationId, text: 'Answer from A.' });
+  await inFlightA; // A's intent recorded, its provider answer still pending
+  await assert.rejects(
+    replyToConversation(h.db, { workspaceId: WS, uid: 'owner-2', conversationId: stored.conversationId, text: 'Answer from B.' }),
+    (err: unknown) => err instanceof EmailInboxError && err.code === 'REPLY_SEND_UNKNOWN',
+  );
+  releaseA();
+  await sendA; // A lands — but B's newer intent must survive for its safe retry
+  const mid = (await h.db.collection('emailConversations').doc(stored.conversationId).get()).data() as EmailConversationRecord;
+  assert.equal(mid.replyIntent?.key, keys[1], "B's pending intent survived A's completion");
+
+  await replyToConversation(h.db, { workspaceId: WS, uid: 'owner-2', conversationId: stored.conversationId, text: 'Answer from B.' });
+  assert.equal(keys[2], keys[1], "B's retry replayed its original provider key");
+  const { messages } = await getConversation(h.db, WS, stored.conversationId);
+  assert.equal(messages.filter(m => m.direction === 'out').length, 2, 'one outbound copy per person, no duplicates');
+  const sentRows = (await h.db.collection('emailEvents').where('workspaceId', '==', WS).where('event', '==', 'sent').get()).docs;
+  assert.equal(sentRows.length, 2, 'one metered row per send: reservations reconciled, none duplicated');
 });

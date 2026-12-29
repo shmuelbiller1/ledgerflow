@@ -69,6 +69,10 @@ function stripTags(html: string): string {
   return out;
 }
 
+/** One allowance reservation per reply intent: written with the intent in the same commit, reconciled
+ *  into the send's own log row when the provider confirms, marked failed on a definite refusal. */
+const reservationIdOf = (intentKey: string) => `emlres_${sha256(intentKey).slice(0, 40)}`;
+
 // ------------------------------------------------------------------ records
 
 export interface EmailMessageRecord {
@@ -597,7 +601,7 @@ export async function linkConversation(
  * the conversation has one, so the reply shows there too.
  *
  * Sending is intent-first: a key for this exact text is stored on the conversation before the provider
- * is called, and the provider is asked to honour it. If its answer is lost — or our own writes fail
+ * is called (with its monthly-allowance reservation in the same commit), and the provider is asked to honour it. If its answer is lost — or our own writes fail
  * after it accepted — the next press replays the same key and gets the original send back instead of a
  * second copy. A definite refusal (the provider said no) clears the intent; an unconfirmed outcome
  * keeps it and says so, which is what makes the retry safe.
@@ -650,6 +654,15 @@ export async function replyToConversation(
     }
     const fresh = { key: newId('emreply'), textHash, uid: input.uid, createdAt: new Date().toISOString() };
     tx.set(ref, { ...current, replyIntent: fresh });
+    // Reserve this send against the monthly allowance in the same commit: the reservation already
+    // counts as a sent email, so a second fresh reply racing this one sees the cap reached instead
+    // of both passing the check above and overshooting (the provider answer is still pending).
+    // Confirmation reconciles this row into the send's log entry; a definite refusal marks it failed.
+    const reservationId = reservationIdOf(fresh.key);
+    tx.set(db.collection('emailEvents').doc(reservationId), {
+      id: reservationId, event: 'sent', workspaceId: input.workspaceId, intentKey: fresh.key,
+      recipient: recipient.toLowerCase(), messageId: null, subject, timestamp: new Date().toISOString(),
+    });
     return { key: fresh.key, base: current };
   });
 
@@ -671,7 +684,11 @@ export async function replyToConversation(
       await db.runTransaction(async tx => {
         const ref = db.collection(CONVERSATIONS).doc(conversation.id);
         const current = (await tx.get(ref)).data() as EmailConversationRecord | undefined;
+        const reservationRef = db.collection('emailEvents').doc(reservationIdOf(intent.key));
+        const reservation = (await tx.get(reservationRef)).data() as { event?: string } | undefined;
         if (current?.replyIntent?.key === intent.key) tx.set(ref, { ...current, replyIntent: null });
+        // The provider definitely did not send: give the reserved allowance back.
+        if (reservation?.event === 'sent') tx.set(reservationRef, { id: reservationRef.id, ...reservation, event: 'failed' });
       }).catch(() => undefined);
       throw new EmailInboxError(502, 'The mail provider refused to send that reply. Edit it and try again.', 'REPLY_REFUSED');
     }
@@ -700,7 +717,13 @@ export async function replyToConversation(
     const ref = db.collection(CONVERSATIONS).doc(conversation.id);
     const current = (await tx.get(ref)).data() as EmailConversationRecord | undefined;
     tx.set(db.collection(MESSAGES).doc(outbound.id), outbound);
-    tx.set(ref, { ...(current ?? intent.base), lastMessageAt: receivedAt, sortKey: conversationSortKey({ lastMessageAt: receivedAt, id: conversation.id }), replyIntent: null });
+    // Clear only this send's own intent: another person's different reply may have replaced it while
+    // ours was in flight and be waiting on its safe retry — erasing that intent would hand the retry
+    // a fresh provider key and could deliver their reply twice.
+    tx.set(ref, {
+      ...(current ?? intent.base), lastMessageAt: receivedAt, sortKey: conversationSortKey({ lastMessageAt: receivedAt, id: conversation.id }),
+      replyIntent: current && current.replyIntent?.key !== intent.key ? current.replyIntent : null,
+    });
   });
 
   const linked = intent.base.linkedInvoiceId
@@ -710,10 +733,12 @@ export async function replyToConversation(
   // ones by workspace alone — so the monthly allowance counts inbox replies too, not just document
   // mail. The reply is sent and stored; a failed log write must not tell the person it failed
   // (their retry would then be a second send) — it is reported to the server log instead.
+  // Reconciled onto the reservation row written with the intent: one emailEvents row per send,
+  // counting against the allowance from the moment the send was admitted.
   await logEmailEvent(db, {
     event: 'sent', workspaceId: input.workspaceId, ...(linked ?? {}),
-    recipient, messageId: result.messageId || null, subject,
-  }).catch(err => console.error('[Email inbox reply log]', redactForLogs(err instanceof Error ? err.message : String(err))));
+    recipient, messageId: result.messageId || null, subject, intentKey: intent.key,
+  }, reservationIdOf(intent.key)).catch(err => console.error('[Email inbox reply log]', redactForLogs(err instanceof Error ? err.message : String(err))));
   return outbound;
 }
 

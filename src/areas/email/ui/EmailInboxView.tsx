@@ -82,10 +82,14 @@ export default function EmailInboxView() {
   // Each open or refresh takes the next number; a slower earlier answer must never overwrite a later pick.
   const detailSeqRef = useRef(0);
   useEffect(() => { workspaceIdRef.current = workspaceId; }, [workspaceId]);
+  // The selected conversation, mirrored for callbacks captured by an earlier thread's screen: a reply
+  // or link save finishing late must never refresh over the thread opened since.
+  const openedIdRef = useRef<string | null>(null);
 
   const [address, setAddress] = useState<AddressView | 'failed' | null>(null);
   const [conversations, setConversations] = useState<ConversationView[] | 'failed' | null>(null);
   const [openedId, setOpenedId] = useState<string | null>(null);
+  useEffect(() => { openedIdRef.current = openedId; }, [openedId]);
   const [detail, setDetail] = useState<{ conversation: ConversationView; messages: MessageView[]; nextBefore: string | null; canReplyAddress: string | null } | 'failed' | null>(null);
   const [listNextBefore, setListNextBefore] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -145,7 +149,7 @@ export default function EmailInboxView() {
     // and neither must a slower answer for a conversation the person has already moved past.
     if (requestedWorkspaceId !== workspaceIdRef.current) return;
     const seq = ++detailSeqRef.current;
-    setOpenedId(id); setDetail(null);
+    setOpenedId(id); openedIdRef.current = id; setDetail(null);
     try {
       const data = await runCommand<{ conversation: ConversationView; messages: MessageView[]; nextBefore?: string | null; canReplyAddress?: string | null }>({ path: `${base}/conversations/${enc(id)}`, method: 'GET' });
       if (seq !== detailSeqRef.current || requestedWorkspaceId !== workspaceIdRef.current) return;
@@ -165,10 +169,13 @@ export default function EmailInboxView() {
   const refreshConversation = useCallback(async (id: string) => {
     const requestedWorkspaceId = workspaceId;
     if (requestedWorkspaceId !== workspaceIdRef.current) return;
+    // A callback retained by a thread the person has since left must not even start a refresh: its
+    // answer would replace the open thread (draft included) while the selection still names the new one.
+    if (openedIdRef.current !== id) return;
     const seq = ++detailSeqRef.current;
     try {
       const data = await runCommand<{ conversation: ConversationView; messages: MessageView[]; nextBefore?: string | null; canReplyAddress?: string | null }>({ path: `${base}/conversations/${enc(id)}`, method: 'GET' });
-      if (seq !== detailSeqRef.current || requestedWorkspaceId !== workspaceIdRef.current) return;
+      if (seq !== detailSeqRef.current || requestedWorkspaceId !== workspaceIdRef.current || openedIdRef.current !== id) return;
       setDetail({
         conversation: data.conversation,
         messages: data.messages,
@@ -532,12 +539,17 @@ function MessageCard({ base, workspaceId, currency, message, conversation, onOpe
   const [html, setHtml] = useState<string | null>(null);
   const [htmlFailed, setHtmlFailed] = useState(false);
 
+  // Each HTML load takes the next number; a slower earlier answer (pictures just enabled) must never
+  // overwrite a newer one (pictures just hidden) — the screen would say blocked while fetching openly.
+  const htmlSeqRef = useRef(0);
   const loadHtml = useCallback(async (images: boolean) => {
+    const seq = ++htmlSeqRef.current;
     setHtmlFailed(false);
     try {
       const data = await runCommand<{ html: string }>({ path: `${base}/messages/${enc(message.id)}/html${images ? '?images=1' : ''}`, method: 'GET' });
+      if (seq !== htmlSeqRef.current) return;
       setHtml(data.html);
-    } catch { setHtmlFailed(true); }
+    } catch { if (seq === htmlSeqRef.current) setHtmlFailed(true); }
   }, [base, message.id]);
 
   const showHtml = () => { setMode('html'); if (html === null) void loadHtml(withImages); };

@@ -110,6 +110,23 @@ test('email inbox: see the fake PDF email, make a draft bill from it, and reply'
   await expect(frame).toHaveAttribute('sandbox', '');
   await expect(page.getByText(/Pictures are blocked/)).toBeVisible();
 
+  // Rapid show-then-hide: the slower images-enabled answer must never overwrite the newer hidden
+  // state (the screen would say pictures are blocked while the frame fetches them openly).
+  await page.route('**/messages/*/html**', async route => {
+    const withImages = route.request().url().includes('images=1');
+    if (withImages) await new Promise(resolve => setTimeout(resolve, 1_200));
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      json: { status: 'success', html: withImages ? '<p><img src="https://tracker.example.test/p.png"></p>' : '<p><img data-lf-src="kept"></p>' },
+    });
+  });
+  await page.getByRole('button', { name: /Show pictures/i }).click();
+  await page.getByRole('button', { name: /Hide pictures/i }).click();
+  await expect(page.getByText(/Pictures are blocked/)).toBeVisible();
+  await page.waitForTimeout(1_500); // the slow images-enabled answer lands by now — discarded
+  expect(await page.locator('iframe').getAttribute('srcdoc') ?? '').not.toContain('tracker.example.test');
+  await expect(page.getByText(/Pictures are blocked/)).toBeVisible();
+
   // Saving unrelated metadata refreshes the thread behind the scenes; the reply being written
   // must still be there afterwards, untouched.
   await page.getByPlaceholder('Write your reply…').fill('Draft in progress');
