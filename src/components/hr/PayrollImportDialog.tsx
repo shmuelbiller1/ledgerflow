@@ -14,6 +14,7 @@ import {
 } from '../../areas/payroll/domain/payrollProviderImport';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface PayrollImportDialogProps {
   workspaceId: string;
@@ -161,7 +162,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
           )}
 
           {problems.length > 0 && csv && (
-            <ul role="alert" className="text-xs text-[var(--neg)] space-y-1 list-disc pl-5">{problems.map(p => <li key={p}>{p}</li>)}</ul>
+            <ul role="alert" className="text-xs text-[var(--neg)] space-y-1 list-disc pl-5">{problems.map(p => <li key={p}>{serverAnswer(p)}</li>)}</ul>
           )}
           {serverProblems.length > 0 && (
             <ul role="alert" className="text-xs text-[var(--neg)] space-y-1 list-disc pl-5" data-testid="payroll-import-refused">{serverProblems.map(p => <li key={p}>{p}</li>)}</ul>

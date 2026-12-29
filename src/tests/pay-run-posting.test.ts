@@ -95,6 +95,37 @@ describe('Payslip (U-01)', () => {
     const text = pdfTextRuns(await generatePayslipPdf(layout)).join(' ');
     for (const word of ['Payslip', 'Ann', 'Lee', '2026-10-31', '3,900.00', 'Medicare']) assert.ok(text.includes(word), word);
   });
+
+  test('SF-46: a failed payslip PDF hides the cause from the answer and logs it on the server', async (t) => {
+    const express = (await import('express')).default;
+    const { payRunRouter } = await import('../areas/payroll/routes/payRunRoutes');
+    const { Firestore } = await import('../server/db/pgFirestore');
+    const { logger } = await import('../server/utils/logger');
+    const cause = 'pg: relation "payRuns" does not exist';
+    const originalCollection = Firestore.prototype.collection;
+    Firestore.prototype.collection = function (this: Firestore, name: string) {
+      if (name === 'payRuns') throw new Error(cause);
+      return originalCollection.call(this, name);
+    } as typeof Firestore.prototype.collection;
+    const logged = t.mock.method(logger, 'error', () => {});
+    const app = express();
+    app.use('/api/v1/workspaces/:workspaceId/pay-runs', payRunRouter);
+    const server = app.listen(0);
+    try {
+      const port = (server.address() as AddressInfo).port;
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1/workspaces/ws_1/pay-runs/pr_1/payslips/emp_1`);
+      const body = await res.json() as Record<string, unknown>;
+      assert.equal(res.status, 500);
+      assert.deepEqual(body, { status: 'error', message: 'The payslip could not be made' });
+      assert.equal(JSON.stringify(body).includes(cause), false, 'the answer does not carry the raw error');
+      assert.equal(logged.mock.callCount(), 1);
+      const fields = logged.mock.calls[0]?.arguments[1] as { error?: string };
+      assert.match(fields?.error ?? '', /relation "payRuns" does not exist/);
+    } finally {
+      Firestore.prototype.collection = originalCollection;
+      await new Promise<void>(resolve => server.close(() => resolve()));
+    }
+  });
 });
 
 const url = process.env.LF_TEST_DATABASE_URL;
