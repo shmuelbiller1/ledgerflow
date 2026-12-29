@@ -3421,5 +3421,7 @@
   "emailInbox.fileCouldNotBeFetchedNow": "El archivo no se pudo traer del proveedor de correo ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.fileCouldNotBeKeptNow": "El archivo no se pudo guardar ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.replySendUnconfirmed": "No se pudo confirmar si aquella respuesta se envió. Pulsar Enviar de nuevo no la enviará dos veces",
-  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo"
+  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo",
+  "documentPostService.changeTotalPaidOrPartiallyPaid": "No se puede cambiar el total de un {collection} pagado o pagado parcialmente. Anula o desaplica primero los pagos, créditos o cancelaciones",
+  "documentPostService.changeDepositPaidOrPartiallyPaid": "No se puede cambiar el depósito de un {collection} pagado o pagado parcialmente. Anula o desaplica primero los pagos, créditos o cancelaciones"
 }

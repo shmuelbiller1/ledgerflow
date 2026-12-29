@@ -42,3 +42,84 @@ test('document posting cannot set a payment-derived status or manufacture paymen
   assert.equal(db.read('bills/bill-sent')?.amountPaidCents, 0);
   assert.equal(db.entries('transactions').length, 0, 'refused saves post no ledger entries');
 });
+
+test('changing the total or deposit of a paid or partially paid invoice or bill is refused while non-total edits stay allowed (USD & JPY)', async () => {
+  for (const [ws, currency, total, partial, higher] of [
+    ['ws-usd', 'USD', 10_000, 6_000, 15_000],
+    ['ws-jpy', 'JPY', 10_000, 6_000, 15_000],
+  ] as const) {
+    const db = new MemoryDb();
+    seedWorkspace(db, ws, { currency });
+    db.seed(`chartAccounts/${ws}_ar`, { id: `${ws}_ar`, workspaceId: ws, code: '1100', name: 'Accounts Receivable', type: 'asset', category: 'Receivables', isActive: true });
+    db.seed(`chartAccounts/${ws}_ap`, { id: `${ws}_ap`, workspaceId: ws, code: '2000', name: 'Accounts Payable', type: 'liability', category: 'Payables', isActive: true });
+    db.seed(`chartAccounts/${ws}_rev`, { id: `${ws}_rev`, workspaceId: ws, code: '4000', name: 'Sales Revenue', type: 'income', category: 'Revenue', isActive: true });
+    db.seed(`chartAccounts/${ws}_exp`, { id: `${ws}_exp`, workspaceId: ws, code: '6000', name: 'Operating Expense', type: 'expense', category: 'Expense', isActive: true });
+    db.seed(`chartAccounts/${ws}_cash`, { id: `${ws}_cash`, workspaceId: ws, code: '1000', name: 'Cash', type: 'asset', category: 'Cash', isActive: true });
+
+    const user = { uid: owner.uid, email: owner.email };
+    db.seed('invoices/inv-paid', {
+      id: 'inv-paid', workspaceId: ws, number: 'INV-P1', customerId: 'c1', customerName: 'Acme',
+      status: 'paid', amountCents: total, amountPaidCents: total, settledByRecordsCents: total,
+      currency, date: '2026-10-01', items: [],
+    });
+    db.seed('invoices/inv-part', {
+      id: 'inv-part', workspaceId: ws, number: 'INV-P2', customerId: 'c1', customerName: 'Acme',
+      status: 'partially_paid', amountCents: total, amountPaidCents: partial, settledByRecordsCents: partial,
+      currency, date: '2026-10-01', items: [],
+    });
+    db.seed('bills/bill-paid', {
+      id: 'bill-paid', workspaceId: ws, number: 'B-P1', vendorId: 'v1', vendorName: 'Paper Co',
+      status: 'paid', amountCents: total, amountPaidCents: total, settledByRecordsCents: total,
+      currency, date: '2026-10-01', splits: [],
+    });
+    db.seed('bills/bill-part', {
+      id: 'bill-part', workspaceId: ws, number: 'B-P2', vendorId: 'v1', vendorName: 'Paper Co',
+      status: 'partially_paid', amountCents: total, amountPaidCents: partial, settledByRecordsCents: partial,
+      currency, date: '2026-10-01', splits: [],
+    });
+    db.seed('invoices/inv-legacy-paid', {
+      id: 'inv-legacy-paid', workspaceId: ws, number: 'INV-LP', customerId: 'c1', customerName: 'Acme',
+      status: 'paid', amountCents: total, currency, date: '2026-10-01', items: [],
+    });
+
+    // Raising total on paid invoice/bill (would leave status='paid' despite unpaid balance)
+    await assert.rejects(
+      prepareDocumentPost(db as unknown as Firestore, user, { collection: 'invoices', docId: 'inv-paid', workspaceId: ws, action: 'update', data: { amountCents: higher } }),
+      refused, `${currency} paid invoice total increase must be refused`,
+    );
+    await assert.rejects(
+      prepareDocumentPost(db as unknown as Firestore, user, { collection: 'bills', docId: 'bill-paid', workspaceId: ws, action: 'update', data: { amountCents: higher } }),
+      refused, `${currency} paid bill total increase must be refused`,
+    );
+    // Lowering total on partially paid invoice/bill down to settled amount (would leave status='partially_paid' despite 0 due)
+    await assert.rejects(
+      prepareDocumentPost(db as unknown as Firestore, user, { collection: 'invoices', docId: 'inv-part', workspaceId: ws, action: 'update', data: { amountCents: partial } }),
+      refused, `${currency} partially paid invoice total decrease to settled must be refused`,
+    );
+    await assert.rejects(
+      prepareDocumentPost(db as unknown as Firestore, user, { collection: 'bills', docId: 'bill-part', workspaceId: ws, action: 'update', data: { amountCents: partial } }),
+      refused, `${currency} partially paid bill total decrease to settled must be refused`,
+    );
+    // Raising total on partially paid invoice/bill and changing deposit or legacy paid total
+    await assert.rejects(
+      prepareDocumentPost(db as unknown as Firestore, user, { collection: 'invoices', docId: 'inv-part', workspaceId: ws, action: 'update', data: { amountCents: higher } }),
+      refused, `${currency} partially paid invoice total increase must be refused`,
+    );
+    await assert.rejects(
+      prepareDocumentPost(db as unknown as Firestore, user, { collection: 'invoices', docId: 'inv-part', workspaceId: ws, action: 'update', data: { depositCents: 1_000 } }),
+      refused, `${currency} partially paid invoice deposit change must be refused`,
+    );
+    await assert.rejects(
+      prepareDocumentPost(db as unknown as Firestore, user, { collection: 'invoices', docId: 'inv-legacy-paid', workspaceId: ws, action: 'update', data: { amountCents: higher } }),
+      refused, `${currency} legacy paid invoice total change must be refused`,
+    );
+
+    // Non-total edits (even when echoing the unchanged amountCents) remain allowed
+    const noteEdit = await prepareDocumentPost(db as unknown as Firestore, user, {
+      collection: 'invoices', docId: 'inv-paid', workspaceId: ws, action: 'update',
+      data: { amountCents: total, notes: 'Archived receipt' },
+    });
+    assert.equal(noteEdit.document.status, 'paid');
+    assert.equal(noteEdit.document.notes, 'Archived receipt');
+  }
+});

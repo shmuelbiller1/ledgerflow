@@ -333,16 +333,27 @@ function assertDocumentMutationAllowed(
   if (action === 'update' && existing) {
     const settled = asNonNegativeNumber(existing.settledByRecordsCents);
     const writtenOff = asNonNegativeNumber(existing.writtenOffCents);
-    if (settled > 0 || writtenOff > 0) {
+    const paidAmount = asNonNegativeNumber(existing.amountPaidCents);
+    const existingStatus = typeof existing.status === 'string' ? existing.status : '';
+    const isPaymentManaged = PAYMENT_MANAGED_STATUSES.has(existingStatus);
+    if (settled > 0 || writtenOff > 0 || paidAmount > 0 || isPaymentManaged) {
       if (typeof incoming.status === 'string' && UNPOSTED_DOCUMENT_STATUSES.has(incoming.status)) {
         throw new BulkRefusal(409, { error: `Cannot change a settled or written-off ${NAMES[collection]} to ${incoming.status}.` });
       }
       if (typeof incoming.amountPaidCents === 'number' && incoming.amountPaidCents < settled) {
         throw new BulkRefusal(409, { error: `The amount paid, ${formatMoney(incoming.amountPaidCents, currency)}, cannot be less than the ${formatMoney(settled, currency)} already recorded.` });
       }
-      // A write-off is already counted in settledByRecordsCents (badDebtService), so it is not added again.
-      if (typeof incoming.amountCents === 'number' && incoming.amountCents < settled) {
-        throw new BulkRefusal(409, { error: `The total cannot be less than the ${formatMoney(settled, currency)} already paid, credited or written off.` });
+      const existingTotal = asNonNegativeNumber(existing.amountCents);
+      if (typeof incoming.amountCents === 'number' && incoming.amountCents !== existingTotal) {
+        // A write-off is already counted in settledByRecordsCents (badDebtService), so it is not added again.
+        if (settled > 0 && incoming.amountCents < settled) {
+          throw new BulkRefusal(409, { error: `The total cannot be less than the ${formatMoney(settled, currency)} already paid, credited or written off.` });
+        }
+        throw new BulkRefusal(409, { error: `Cannot change the total of a paid or partially paid ${NAMES[collection]}. Void or unapply payments, credits, or write-offs first.` });
+      }
+      const existingDeposit = asNonNegativeNumber(existing.depositCents);
+      if (typeof incoming.depositCents === 'number' && incoming.depositCents !== existingDeposit) {
+        throw new BulkRefusal(409, { error: `Cannot change the deposit of a paid or partially paid ${NAMES[collection]}. Void or unapply payments, credits, or write-offs first.` });
       }
     }
   }
