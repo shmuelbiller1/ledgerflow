@@ -3361,5 +3361,17 @@
   "partnerFileUpload.placeExpiredOrUsed": "This upload place has expired or was already used. Ask for a new one",
   "partnerFileUpload.booksUnavailable": "These books are not available",
   "partnerFileUpload.auditHandedIn": "{clientName} handed in a file",
-  "agentRoutes.fileTooLargeOrUnreadable": "The file is too large or could not be read. One file may hold up to 4.4 MB"
+  "agentRoutes.fileTooLargeOrUnreadable": "The file is too large or could not be read. One file may hold up to 4.4 MB",
+  "dailyRound.booksDoNotExist": "These books do not exist",
+  "dailyRound.booksAtRest": "These books are at rest",
+  "dailyRound.off": "The daily round is off",
+  "dailyRound.notOwner": "The person who turned the round on is no longer an owner",
+  "dailyRound.noActor": "Nobody who can run the round is available for these books",
+  "dailyRound.busy": "Another worker finished this round first",
+  "dailyRound.alreadyRunning": "This round is already running",
+  "dailyRound.slotAlreadyRan": "This slot already ran",
+  "dailyRound.notDue": "No round is due",
+  "dailyRound.needsValidTimeDay": "The daily round needs a valid time and at least one day",
+  "dailyRound.needsTimeDays": "The daily round needs its time and days; no other work takes them",
+  "dailyRound.offerWriterOnly": "The daily round can only be offered to a person who can change these books"
 }

@@ -3361,5 +3361,17 @@
   "partnerFileUpload.placeExpiredOrUsed": "Este lugar de carga ha caducado o ya se usó. Pide uno nuevo",
   "partnerFileUpload.booksUnavailable": "Estos libros no están disponibles",
   "partnerFileUpload.auditHandedIn": "{clientName} entregó un archivo",
-  "agentRoutes.fileTooLargeOrUnreadable": "El archivo es demasiado grande o no se pudo leer. Un archivo puede contener hasta 4.4 MB"
+  "agentRoutes.fileTooLargeOrUnreadable": "El archivo es demasiado grande o no se pudo leer. Un archivo puede contener hasta 4.4 MB",
+  "dailyRound.booksDoNotExist": "Estos libros no existen",
+  "dailyRound.booksAtRest": "Estos libros están en reposo",
+  "dailyRound.off": "La ronda diaria está desactivada",
+  "dailyRound.notOwner": "La persona que activó la ronda ya no es propietaria",
+  "dailyRound.noActor": "No hay nadie disponible para ejecutar la ronda en estos libros",
+  "dailyRound.busy": "Otro trabajador terminó esta ronda primero",
+  "dailyRound.alreadyRunning": "Esta ronda ya se está ejecutando",
+  "dailyRound.slotAlreadyRan": "Esta franja ya se ejecutó",
+  "dailyRound.notDue": "No hay ninguna ronda pendiente",
+  "dailyRound.needsValidTimeDay": "La ronda diaria necesita una hora válida y al menos un día",
+  "dailyRound.needsTimeDays": "La ronda diaria necesita su hora y sus días; ningún otro trabajo los usa",
+  "dailyRound.offerWriterOnly": "La ronda diaria solo puede ofrecerse a una persona que pueda cambiar estos libros"
 }

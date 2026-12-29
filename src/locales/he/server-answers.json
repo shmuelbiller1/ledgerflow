@@ -3361,5 +3361,17 @@
   "partnerFileUpload.placeExpiredOrUsed": "מקום ההעלאה הזה פג תוקף או שכבר נעשה בו שימוש. יש לבקש מקום חדש",
   "partnerFileUpload.booksUnavailable": "הספרים האלה אינם זמינים",
   "partnerFileUpload.auditHandedIn": "{clientName} הגיש קובץ",
-  "agentRoutes.fileTooLargeOrUnreadable": "הקובץ גדול מדי או שלא ניתן היה לקרות אותו. קובץ אחד יכול להכיל עד 4.4 MB"
+  "agentRoutes.fileTooLargeOrUnreadable": "הקובץ גדול מדי או שלא ניתן היה לקרות אותו. קובץ אחד יכול להכיל עד 4.4 MB",
+  "dailyRound.booksDoNotExist": "הספרים האלה לא קיימים",
+  "dailyRound.booksAtRest": "הספרים האלה במצב מנוחה",
+  "dailyRound.off": "הסבב היומי כבוי",
+  "dailyRound.notOwner": "מי שהפעיל את הסבב אינו בעלים יותר",
+  "dailyRound.noActor": "אין מי שיכול להריץ את הסבב בספרים האלה",
+  "dailyRound.busy": "עובד אחר סיים את הסבב הזה קודם",
+  "dailyRound.alreadyRunning": "הסבב הזה כבר רץ",
+  "dailyRound.slotAlreadyRan": "המשבצת הזו כבר רצה",
+  "dailyRound.notDue": "אין סבב שמגיע עכשיו",
+  "dailyRound.needsValidTimeDay": "הסבב היומי צריך שעה תקינה ולפחות יום אחד",
+  "dailyRound.needsTimeDays": "הסבב היומי צריך את השעה והימים שלו; שום עבודה אחרת לא לוקחת אותם",
+  "dailyRound.offerWriterOnly": "סבב יומי יכול להיות מוצע רק למי שיכול לשנות את הספרים האלה"
 }

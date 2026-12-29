@@ -126,7 +126,7 @@ export default function DailyRoundSetting() {
             <input
               id="daily-round-time" type="time" value={time} disabled={!isOwner || saving}
               onChange={event => setTime(event.target.value)}
-              className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]"
+              className="input-field w-auto"
             />
           </div>
           <div>
@@ -136,9 +136,7 @@ export default function DailyRoundSetting() {
                 <button
                   key={day} type="button" aria-pressed={days.includes(day)} disabled={!isOwner || saving}
                   onClick={() => toggleDay(day)}
-                  className={`rounded-md border px-2 py-1 text-xs ${days.includes(day)
-                    ? 'border-[var(--accent)] bg-[var(--accent)]/10 font-bold text-[var(--text)]'
-                    : 'border-[var(--line)] text-[var(--muted)]'}`}
+                  className={`option-state rounded-md border px-2 py-1 text-xs ${days.includes(day) ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}
                 >
                   {t(`round.day.${day}`)}
                 </button>

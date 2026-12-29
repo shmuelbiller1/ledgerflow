@@ -24392,7 +24392,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "app.post '/api/v1/workspaces/:workspaceId/daily-round/run'",
-      "fingerprint": "50089d218467133086f66e3410db18853365a490cd23e7412dfdd7c9f8c62fbc",
+      "fingerprint": "e59db484e0a40f6ba648d0e9ae66e692103a7a94b1ec6ed26fcc2a97ada19815",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

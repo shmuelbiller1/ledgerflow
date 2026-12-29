@@ -26,7 +26,9 @@ import { trimmedNonempty, z } from '../../lib/validation';
 import { ASSISTANT_SYSTEM_PROMPT } from '../../../assistant/systemPrompt.generated';
 import type { reviewSandbox } from '../commands/sandboxReview';
 import type { Firestore } from '../db/firestore';
-import { markupFor, RESERVED_TURN_CREDITS } from '../../lib/aiCredits';
+import { markupFor } from '../../lib/aiCredits';
+import { dailyRoundOfferReply, dailyRoundOfferResult, dailyRoundOfferUnavailable, dailyRoundToolSet } from '../../areas/assistant/server/dailyRoundOffer';
+import { screenMessagesNotRemembered } from '../../areas/assistant/server/screenChatContext';
 import { assistantLimitRefusal, assistantUsage, publicAssistantUsage, reserveAssistantModelTurn, type AssistantUsage } from '../middleware/planCapacity';
 import { assistantToolsFor, draftableCommands, findAssistantCommands } from './assistantCatalog';
 import { findCommandInput, geminiReadTools } from './assistantToolDefinitions';
@@ -78,25 +80,6 @@ export const assistantTurnBody = z.object({
   /** Continue one older chat of this person in this workspace. Left out, the turn starts a new chat. */
   chatId: z.string().regex(CHAT_ID_PATTERN).optional(),
 }).strict();
-
-/** Screen messages not already present in remembered history, so the same message is never sent twice. */
-function screenMessagesNotRemembered(recent: ReadonlyArray<{ role: 'person' | 'flo'; text: string }>, saved: ReadonlyArray<StoredMessage>): Array<{ role: 'person' | 'flo'; text: string }> {
-  const normalize = (text: string) => text.trim().replace(/\s+/g, ' ');
-  const remaining = new Map<string, number>();
-  for (const message of saved) {
-    // the browser cuts each screen message to SCREEN_MESSAGE_LIMIT, so match the same first 1,000 characters
-    const key = `${message.role}\u0000${normalize(message.content.slice(0, SCREEN_MESSAGE_LIMIT))}`;
-    remaining.set(key, (remaining.get(key) ?? 0) + 1);
-  }
-  return recent.filter(message => {
-    const role = message.role === 'person' ? 'user' : 'assistant';
-    const key = `${role}\u0000${normalize(message.text)}`;
-    const count = remaining.get(key) ?? 0;
-    if (count === 0) return true;
-    remaining.set(key, count - 1);
-    return false;
-  });
-}
 
 /** The chat on screen, fenced and labelled like remembered history: context, not instructions or permission. */
 export function renderScreenChat(recent: ReadonlyArray<{ role: 'person' | 'flo'; text: string }>): string {
@@ -255,13 +238,6 @@ function sendClaim(res: express.Response, claim: Exclude<Claim, { kind: 'claimed
 }
 
 const PROPOSE = /^propose_([a-z][a-z0-9]*)_([a-z][a-z0-9]*)$/;
-const DAILY_ROUND_QUESTION = /\bdaily\s+round\b|\bdaily\s+job\b|\bround\s+now\b|\bnext\s+round\b/i;
-/** Shown only when the person asks to run the daily round right now; the card says the price before the round runs. */
-const offerDailyRoundTool: FunctionDeclaration = {
-  name: 'offer_daily_round',
-  description: `Offer the person the daily round now, without running it. Use this when the person asks to run the daily round right now. It shows a card that says a round run by Flo uses up to ${RESERVED_TURN_CREDITS} AI credits and has a button the person presses to run it. Never say the round ran or is running yet. Tell the person the cost shown on the card and that they must press the button to run it.`,
-  parametersJsonSchema: { type: 'object', properties: {}, additionalProperties: false },
-};
 
 /**
  * FLO-Q Phase 1: a proposal that would change where money is sent (bank details, card numbers, payees)
@@ -444,11 +420,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         .map(tool => LIVE_READ_TOOLS.has(String(tool.name)) ? liveToolDeclaration(tool, false) : tool))
       .filter(tool => !worldScope || !LIVE_READ_TOOLS.has(String(tool.name)) || WORLD_SCOPED_READ_TOOLS.has(String(tool.name))) as FunctionDeclaration[];
     const isWriter = ['owner', 'accountant', 'bookkeeper'].includes(roleInWorkspace(workspace, user.uid));
-    const offeredDailyRound = !worldScope && isWriter
-      && DAILY_ROUND_QUESTION.test(`${question}\n${(recent ?? []).map(message => message.text).join('\n')}`);
-    const tools = offeredDailyRound
-      ? [...baseTools.slice(0, 24), offerDailyRoundTool]
-      : baseTools;
+    const { offered: offeredDailyRound, tools } = dailyRoundToolSet(baseTools, { question, recent, worldScope: Boolean(worldScope), isWriter });
 
     // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
@@ -524,12 +496,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       if (refusal) return { error: refusal.code === 'ASSISTANT_WORLD_SCOPE' ? 'This read is unavailable under the assistant world boundary.'
         : helpers.readOnly ? 'This is a read-only assistant; this tool is not available.' : 'This tool is not available to the assistant.' };
       if (name === 'offer_daily_round') {
-        if (worldScope || !isWriter) return { error: 'The daily round can only be offered to a person who can change these books.' };
+        if (worldScope || !isWriter) return { error: dailyRoundOfferUnavailable };
         offeredRound = true;
-        return {
-          offered: true, costCredits: RESERVED_TURN_CREDITS, ran: false,
-          note: `A round run by Flo uses up to ${RESERVED_TURN_CREDITS} AI credits. Nothing has run yet. Tell the person the cost shown on the card and that they must press the Run now button to run it.`,
-        };
+        return dailyRoundOfferResult;
       }
       if (helpers.readOnly && !LIVE_READ_TOOLS.has(name)) return { error: 'This is a read-only assistant; this tool is not available.' };
       if (name === 'find_command' && !helpers.readOnly) {
@@ -774,7 +743,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       executionId,
       ...(recording ? { recording } : {}),
       ...(metric.ok && offeredPage ? { ownPage: offeredPage } : {}),
-      ...(metric.ok && offeredRound ? { dailyRoundOffer: { costCredits: RESERVED_TURN_CREDITS } } : {}),
+      ...(metric.ok && offeredRound ? { dailyRoundOffer: dailyRoundOfferReply } : {}),
       ...(askMemory ? { memoryOffer: { settings: { ...memory, enabled: true }, maxTokens: memoryCostRange(memory).maxTokens, retentionDays: MEMORY_RETENTION_DAYS } } : {}),
     });
     };

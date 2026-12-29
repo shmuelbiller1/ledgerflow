@@ -159,7 +159,9 @@ export async function runRoundForWorkspace(
         message: summary.message,
         eventKey: `dailyRound:${summary.roundId}`,
       });
-    } catch (error) {
+    }
+    // best-effort notice: the round is complete; a notice failure is logged and must not fail it.
+    catch (error) {
       console.error(`[dailyRound] notice failed for ${workspaceId}: ${messageOf(error)}`);
     }
   }
