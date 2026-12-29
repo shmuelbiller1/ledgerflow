@@ -1623,6 +1623,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/attachments/:attachmentId/cleaned-copy"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/audit-chain/verify"
     },
     {
@@ -25251,6 +25255,23 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/attachmentRoutes.ts:attachmentRouter.get '/:attachmentId/cleaned-copy'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/attachmentRoutes.ts",
+      "operation": "attachmentRouter.get '/:attachmentId/cleaned-copy'",
+      "fingerprint": "b23046a59056b18cde12eb822c78cbea19093a8055a37297eb91d1f79d33b8a6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:attachmentId/cleaned-copy'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/authRoutes.ts:app.delete \"/api/v1/auth/delete-account\"#1",
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
@@ -33351,6 +33372,19 @@
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "pinnedRequestOptions(target, method, headers)",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/services/attachmentActions.ts:fetch#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/services/attachmentActions.ts",
+      "operation": "fetch",
+      "fingerprint": "8dd2feaf8cd75295dc5c1ba64b7cc003c7ad1877343d38e334c673157f9ec758",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/attachments/${encodeURIComponent(attachmentId)}/cleaned-copy`",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"

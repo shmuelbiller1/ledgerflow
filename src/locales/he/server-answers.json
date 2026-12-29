@@ -86,6 +86,8 @@
   "attachments.journalEntryWorkspace": "פקודת היומן הזו אינה בסביבת העבודה הזו",
   "attachments.linkedRecordWorkspace": "הרשומה המקושרת אינה בסביבת העבודה הזו",
   "attachments.documentSelectedWorkspace": "המסמך הזה אינו בסביבת העבודה שנבחרה",
+  "attachments.noCleanedCopy": "לקובץ הזה אין עותק מנוקה",
+  "attachments.cleanedCopyCouldNotBeDownloaded": "לא ניתן היה להוריד את העותק המנוקה",
   "attachments.ownerAccountantMoveReplaceAnotherMembers": "רק בעלים או רואה חשבון יכולים להעביר או להחליף מסמך של חבר אחר",
   "attachments.fileWorkspaceAlreadyRemoved": "הקובץ הזה אינו בסביבת העבודה הזו (אולי כבר הוסר?)",
   "attachments.fileRemoveOwnScreen": "זה לא קובץ; יש להסיר אותו מהמסך שלו",

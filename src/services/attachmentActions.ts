@@ -1,11 +1,12 @@
 import { collection, doc, getDoc, getDocs, query, where } from '../lib/db/firestore';
 import { toast } from 'sonner';
 import { saveDocument } from '../lib/recordWrites';
-import { db } from '../firebase';
+import { db, getIdToken } from '../firebase';
 import { getSupabase } from '../lib/db/client';
 import { runCommand } from '../lib/runCommand';
 import { type Attachment, type AttachmentCollection, type AttachmentTarget, MAX_FILES_AT_ONCE, attachmentProblem, attachmentRecord, attachmentsOf } from '../lib/attachments';
 import { shellWords } from '../locales/areas/shell-words';
+import { serverAnswer } from '../locales/serverAnswer';
 
 /** The file as a data address ("data:application/pdf;base64,…"), the way the Vault keeps files. */
 export function readAsDataUrl(file: File): Promise<string> {
@@ -205,6 +206,27 @@ export async function removeAttachment(workspaceId: string, attachmentId: string
     path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/attachments/${encodeURIComponent(attachmentId)}`,
     method: 'DELETE',
   });
+}
+
+/** SF-49: download the cleaned copy of a stored PDF through the workspace-checked route. */
+export async function downloadCleanedCopy(workspaceId: string, attachmentId: string, fileName?: string): Promise<void> {
+  const token = await getIdToken().catch(() => null);
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/attachments/${encodeURIComponent(attachmentId)}/cleaned-copy`, { headers });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({})) as { message?: string };
+    throw new Error(serverAnswer(data.message) || shellWords.t('attachmentActions.cleanedCopyCouldNotBeDownloaded'));
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName ? (/\\.pdf$/i.test(fileName) ? fileName.replace(/\\.pdf$/i, '-cleaned.pdf') : `${fileName}-cleaned.pdf`) : 'cleaned.pdf';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /** One line saying what happened, for a toast. */

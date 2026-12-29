@@ -17,8 +17,13 @@ export interface PdfCleanedMark {
   pdfCleanedSigned?: boolean;
 }
 
-/** The server-read warning for a cleaned PDF: what was taken out, and that a signature no longer counts. */
-export default function PdfCleanedNotice({ mark, className = '' }: { mark: PdfCleanedMark; className?: string }) {
+/** The server-read warning for a cleaned PDF: what was taken out, what stayed, and that a signature no longer counts. */
+export default function PdfCleanedNotice({ mark, className = '', onDownload, downloadName }: {
+  mark: PdfCleanedMark;
+  className?: string;
+  onDownload?: () => void;
+  downloadName?: string;
+}) {
   const t = useArea(commonWords);
   if (!mark.pdfCleaned) return null;
   const items = [...new Set((mark.pdfCleanedItems ?? []).map(item => t(ITEM_KEYS[item] ?? 'pdfCleaned.something' as const)))]
@@ -29,7 +34,13 @@ export default function PdfCleanedNotice({ mark, className = '' }: { mark: PdfCl
       <div className="min-w-0 space-y-1">
         <p>{t('pdfCleaned.warning')}</p>
         {items && <p className="font-normal">{t('pdfCleaned.takenOut', { items })}</p>}
+        <p className="font-normal">{t('pdfCleaned.stayed')}</p>
         {mark.pdfCleanedSigned && <p className="font-normal">{t('pdfCleaned.signature')}</p>}
+        {onDownload && (
+          <button type="button" onClick={onDownload} className="mt-1 inline-flex min-h-9 items-center rounded-md border border-[var(--warn-line)] px-2.5 text-xs font-semibold underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+            {downloadName ? t('pdfCleaned.downloadNamed', { name: downloadName }) : t('pdfCleaned.download')}
+          </button>
+        )}
       </div>
     </div>
   );

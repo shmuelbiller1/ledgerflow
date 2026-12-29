@@ -15,6 +15,7 @@ import {
   PDFRawStream, PDFRef, PDFStream, decodePDFRawStream,
 } from './storedFilePdfObjects';
 import { pdfBodyIsPlainXml } from './storedFilePdfText';
+import { PdfXrefLimitError, readXrefFreeObjects } from './storedFilePdfCleanXref';
 
 export type PdfCleanedItem = 'script' | 'program-start' | 'form-send' | 'start-action' | 'hidden-file' | 'xfa-form';
 
@@ -185,7 +186,7 @@ function captureTrailer(context: PDFContext, dict: PDFDict): void {
   if (encrypt && encrypt !== PDFNull) context.trailerInfo.Encrypt = encrypt;
 }
 
-function parseObjStm(context: PDFContext, stream: PDFRawStream, limits: PdfCleanLimits, started: number): void {
+function parseObjStm(context: PDFContext, stream: PDFRawStream, limits: PdfCleanLimits, started: number, freeObjects: Set<number>): void {
   const first = stream.dict.get(PDFName.of('First'));
   const count = stream.dict.get(PDFName.of('N'));
   if (!(first instanceof PDFNumber) || !(count instanceof PDFNumber)) throw new PdfCleanError('damaged');
@@ -218,7 +219,7 @@ function parseObjStm(context: PDFContext, stream: PDFRawStream, limits: PdfClean
     if (item.offset < 0 || firstOffset + item.offset >= decoded.length) throw new PdfCleanError('damaged');
     bytes.moveTo(firstOffset + item.offset);
     const object = objectParser.parseObject();
-    context.assign(PDFRef.of(item.objectNumber, 0), object);
+    context.assign(PDFRef.of(item.objectNumber, 0), freeObjects.has(item.objectNumber) ? PDFNull : object);
   }
 }
 
@@ -244,6 +245,13 @@ function endsObject(bytes: Uint8Array, endstreamAt: number): boolean {
 
 function readPdfContext(bytes: Uint8Array, limits: PdfCleanLimits, started: number): PDFContext {
   const context = PDFContext.create();
+  let freeObjects: Set<number>;
+  try {
+    freeObjects = readXrefFreeObjects(bytes, started + limits.maxMs);
+  } catch (err) {
+    if (err instanceof PdfXrefLimitError) throw new PdfCleanError('limit');
+    throw new PdfCleanError('damaged');
+  }
   let values = 0;
   context.beforeValue = () => {
     if (++values > limits.maxValues) throw new PdfCleanError('limit');
@@ -332,12 +340,14 @@ function readPdfContext(bytes: Uint8Array, limits: PdfCleanLimits, started: numb
       } else {
         parser.keyword('endobj');
       }
-      if (object instanceof PDFRawStream) {
+      if (freeObjects.has(ref.objectNumber)) {
+        context.assign(ref, PDFNull);
+      } else if (object instanceof PDFRawStream) {
         const type = nameOf(object.dict, 'Type');
         if (type === 'XRef') captureTrailer(context, object.dict);
         else if (type === 'ObjStm') {
           if (context.enumerateIndirectObjects().length + 1 > limits.maxObjects) throw new PdfCleanError('limit');
-          parseObjStm(context, object, limits, started);
+          parseObjStm(context, object, limits, started, freeObjects);
         } else context.assign(ref, object);
       } else {
         context.assign(ref, object);
@@ -600,6 +610,8 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
           for (const [entryKey, entryValue] of [...ef.entries()]) {
             const real = entryValue instanceof PDFRef ? context.lookup(entryValue) : entryValue;
             if (entryValue instanceof PDFRef && !real) throw new PdfCleanError('damaged');
+            // SF-66: an entry that points at a free (empty) object is already gone, not a hidden file to report.
+            if (real === PDFNull) { ef.delete(entryKey); continue; }
             if (real instanceof PDFStream && isXmlSubtype(nameOf(real.dict, 'Subtype')) && isPlainXmlStream(real, limits)) {
               keepsXml = true;
               continue;

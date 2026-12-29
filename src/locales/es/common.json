@@ -177,5 +177,8 @@
   "pdfCleaned.listSeparator": ", ",
   "pdfCleaned.signature": "Este PDF estaba firmado antes de la limpieza. La firma ya no cuenta.",
   "pdfCleaned.beforeSave": "Si un PDF ejecuta un programa, guardamos una copia limpia y no guardamos el original.",
+  "pdfCleaned.stayed": "Lo que se quedó: las páginas y su texto, imágenes y fuentes.",
+  "pdfCleaned.download": "Descargar la copia limpia",
+  "pdfCleaned.downloadNamed": "Descargar la copia limpia de {name}",
   "loading": "Cargando…"
 }

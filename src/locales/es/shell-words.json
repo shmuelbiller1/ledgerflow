@@ -146,6 +146,7 @@
   "attachmentActions.mostFilesOnce": "como máximo {maxFilesAtOnce} archivos a la vez",
   "attachmentActions.notAttached": "No adjuntos: {refused}",
   "attachmentActions.savedNotShown": "{name} está guardado, pero todavía no se puede mostrar. Vuelve a cargar la página para abrirlo.",
+  "attachmentActions.cleanedCopyCouldNotBeDownloaded": "No se pudo descargar la copia limpia",
   "attachmentActions.recordWorkspaceChangedBeforeFile": "El registro o el espacio de trabajo cambió antes de adjuntar este archivo",
   "commandTransport.commandAvailableOnlyLiveWorkspace": "Este comando solo está disponible en un espacio de trabajo activo.",
   "commandTransportService.contactNotFoundWorkspace": "No se encontró el contacto en este espacio de trabajo.",
