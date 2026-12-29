@@ -291,7 +291,8 @@ function limitedDecoded(res: http.IncomingMessage, maxResponseBytes: number): Re
     },
   });
   source.on('error', err => limiter.destroy(err));
-  limiter.on('error', () => source.destroy());
+  // destroying the decoder alone leaves the reply it reads from open, so close that too
+  limiter.on('error', () => { source.destroy(); res.destroy(); });
   limiter.on('close', () => source.destroy());
   source.pipe(limiter);
   return limiter;
