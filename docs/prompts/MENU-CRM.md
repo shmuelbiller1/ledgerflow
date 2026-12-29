@@ -26,6 +26,11 @@ Today (`src/components/layout/AllToolsMenu.tsx`) it is one list of 44 tools. The
   (making an estimate or invoice) says so before the person presses.
 - The empty page says "Leads and deals. Expected money is not real money..." twice and shows a large empty box above the empty columns. Once, and no box.
 
+## The side menu can be closed on a computer (owner, 29 Dec)
+
+A narrow menu of icons exists (`isSidebarOpen`), but a computer has no button to get there. Add one clear button to close and open the side menu, remembered
+on this device, with a name for screen readers, on the correct side in Hebrew. The page takes the freed room. In the menu PR (#2055).
+
 ## Arrows: one rule everywhere (owner, 29 Dec)
 
 **Closed shows ›, open shows ⌄.** Today it is the other way round for the owner: closed shows ⌄ and open shows ⌃. In Hebrew, closed points to the left.
