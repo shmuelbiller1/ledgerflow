@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Firestore } from "../../../server/db/firestore";
+import type { Firestore, Transaction as DbTransaction } from "../../../server/db/firestore";
 import { CommandRefusal } from "../../../server/utils/commandExecutor";
 import { z } from "../../../lib/validation";
 import type { OldAccount, SetupPlan } from "../../../lib/setupPlan";
@@ -116,6 +116,7 @@ export async function preparePendingSetupPlan(
 export async function answerPendingSetupPlan(
   db: Firestore,
   input: { workspaceId: string; pendingId: string; uid: string; answers: SetupAnswer[] },
+  outerTx?: DbTransaction,
 ): Promise<{ id: string; answers: SetupAnswer[]; pending: true }> {
   const parsed = setupAnswersSchema.safeParse(input.answers);
   if (!parsed.success) throw new CommandRefusal("Send answers to the questions in this plan", 400, "INVALID_INPUT");
@@ -125,7 +126,7 @@ export async function answerPendingSetupPlan(
   }
   const ref = saveRef(db, input.workspaceId);
   const at = new Date().toISOString();
-  await db.runTransaction(async (tx) => {
+  const writeAnswers = async (tx: DbTransaction) => {
     const cur = (await tx.get(ref)).data() as SaveDoc | undefined;
     const pending = cur?.pending?.find((p) => p.id === input.pendingId);
     if (!pending) throw new CommandRefusal("No such setup plan is waiting for approval", 404, "NOT_FOUND");
@@ -136,6 +137,8 @@ export async function answerPendingSetupPlan(
     if (answers.some((a) => !allowed.has(a.ask))) throw new CommandRefusal("Answer only the questions in this plan", 400, "INVALID_INPUT");
     const rows = (cur?.pending ?? []).map((p) => (p.id === input.pendingId ? { ...p, answers, answersAt: at, answersBy: input.uid } : p));
     tx.set(ref, { ...(cur ?? {}), workspaceId: input.workspaceId, pending: rows, updatedAt: at }, { merge: false });
-  });
+  };
+  if (outerTx) await writeAnswers(outerTx);
+  else await db.runTransaction(writeAnswers);
   return { id: input.pendingId, answers, pending: true };
 }

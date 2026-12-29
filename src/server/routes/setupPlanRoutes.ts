@@ -11,10 +11,12 @@ import { tracedClient, withBusyRetry, type AiCallTrace } from '../services/aiGat
 import { routedSetupModelClient, setupModel } from '../services/assistantModels';
 import { recordAssistantTurn, turnMetric, type ModelClient } from '../services/assistantTurn';
 import { planBusinessSetup } from '../services/businessSetup';
-import { answerPendingSetupPlan, approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape, setupAnswersSchema } from '../../areas/setup/server/setupPlanSave';
+import { approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape, setupAnswersSchema } from '../../areas/setup/server/setupPlanSave';
+import { setupPlanAnswersCommand } from '../../areas/setup/server/setupPlanAnswersCommand';
 import { previewLabelRepairs, type LabelRepair } from '../../areas/setup/server/setupLabelRepairs';
 import { reserveSetupCredit, setupCreditsLeft, setupCreditsUsed } from '../services/setupCredit';
-import { errorOutcome, CommandRefusal } from '../utils/commandExecutor';
+import { errorOutcome, executeCommand, CommandRefusal } from '../utils/commandExecutor';
+import type { CommandExecutionOutcome } from '../commands/types';
 
 /**
  * AI-assisted setup of new books: `GET` says whether it is offered and what is left of the person's setup credit; `POST` turns
@@ -43,6 +45,11 @@ const saveBody = z.object({
 }).strict();
 const pendingBody = z.object({ plan: setupPlanSchema, sampleLines: setupSampleLinesSchema, oldAccounts: setupOldAccountsSchema }).strict();
 const answersBody = z.object({ answers: setupAnswersSchema }).strict();
+
+function setupAnswerResponse(outcome: CommandExecutionOutcome): { status: number; body: unknown } {
+  if (outcome.ok) return { status: 200, body: { status: 'success', ...(outcome.data as Record<string, unknown>) } };
+  return { status: outcome.status, body: { status: 'error', message: outcome.message, ...(outcome.code ? { code: outcome.code } : {}) } };
+}
 
 async function repairPreviewFor(live: Firestore, workspaceId: string, uid: string, plan: SetupPlan) {
   if (!plan.labelRepairs?.length) return undefined;
@@ -138,14 +145,18 @@ export function createSetupPlanRouter(live: Firestore = getDb(), client: () => M
     res.json({ status: 'success', pending: { ...visible, connectedAi: Boolean(grantId), preview, ...(repairPreview ? { repairPreview } : {}) } });
   }));
 
-  /** The person's answers to a connected AI's waiting plan: stored on that same plan for the same connected AI to revise, with no model call or AI credit. */
+  /** The person's answers to a connected AI's waiting plan: stored on that same plan by the registered command, with no model call or AI credit. */
   router.post('/pending/:pendingId/answers', guarded(async (req, res) => {
     const parsed = answersBody.safeParse(req.body);
     if (!parsed.success) throw new CommandRefusal('Send answers to the questions in this plan', 400, 'INVALID_INPUT');
-    const { user, workspaceId } = await setupPerson(live, req);
+    const { workspaceId } = await setupPerson(live, req);
     const pendingId = String((req.params as Record<string, string>).pendingId ?? '');
-    const result = await answerPendingSetupPlan(live, { workspaceId, pendingId, uid: user.uid, answers: parsed.data.answers });
-    res.json({ status: 'success', ...result });
+    await executeCommand(req, res, {
+      definition: setupPlanAnswersCommand,
+      workspaceId,
+      input: { pendingId, answers: parsed.data.answers },
+      formatResponse: setupAnswerResponse,
+    }, { getDb: () => live });
   }));
 
   /** A person with a connected AI can also check and prepare a pending plan on the same server. */

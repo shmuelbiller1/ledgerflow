@@ -10333,6 +10333,33 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_setupplananswers#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_workspace_setupplananswers",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "741cf7a41a2f0a0e6f00d81d16b0a6e1527f20abedeef9f1841443bd1e13b7ec",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "workspace.setupplananswers",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_standardcosting#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_standardcosting",
@@ -14492,6 +14519,32 @@
       "id": "command:src/server/commands/defaultRegistry.ts:workspace.setupplan#1",
       "kind": "command",
       "operation": "workspace.setupplan",
+      "source": "src/server/commands/defaultRegistry.ts",
+      "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/defaultRegistry.ts:workspace.setupplananswers#1",
+      "kind": "command",
+      "operation": "workspace.setupplananswers",
       "source": "src/server/commands/defaultRegistry.ts",
       "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
       "policy": "command-workspace",
@@ -30428,15 +30481,17 @@
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.post '/pending/:pendingId/answers'",
-      "fingerprint": "db45b34e3c4fc97fcd937fb378f6925474edcfe48b1739effbf4f5dac6f0886d",
+      "fingerprint": "2ab3c142cf19f1be89e974cc371a24dd89adf50339d53b1551a1e86b7dd0be4c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/pending/:pendingId/answers'",
         "middleware": [
-          "guarded(async (req, res) => { const parsed = answersBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send answers to the questions in this plan', 400, 'INVALID_INPUT'); const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const result = await answerPendingSetupPlan(live, { workspaceId, pendingId, uid: user.uid, answers: parsed.data.answers }); res.json({ status: 'success', ...result }); })"
+          "guarded(async (req, res) => { const parsed = answersBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send answers to the questions in this plan', 400, 'INVALID_INPUT'); const { workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); await executeCommand(req, res, { definition: setupPlanAnswersCommand, workspaceId, input: { pendingId, answers: parsed.data.answers }, formatResponse: setupAnswerResponse, }, { getDb: () => live }); })"
         ],
-        "guardCallCandidates": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
