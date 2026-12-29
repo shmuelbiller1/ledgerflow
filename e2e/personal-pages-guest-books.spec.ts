@@ -75,15 +75,19 @@ for (const kind of BOOKS) {
         page.on('pageerror', error => pageErrors.push(String(error)));
         await page.goto('/?report=my-pages#reports');
         const offer = page.locator('[data-testid="guest-sample-offer"]');
+        if (kind === 'empty') {
+          await expect(offer).toHaveCount(0);
+          await expectNothingBroken(page);
+          expect(pageErrors, 'no uncaught page error while opening the guest page').toEqual([]);
+          return;
+        }
         await expect(offer).toBeVisible({ timeout: 30_000 });
         await expectNothingBroken(page);
         await offer.locator('button').click();
         await page.locator('.btn-primary').filter({ hasNot: page.locator('[disabled]') }).first().click();
         await expectNothingBroken(page, true);
         // the kept example page shows its figures without asking the server
-        if (kind !== 'empty') {
-          await expect(page.locator('#main-content')).toContainText(/[0-9]/);
-        }
+        await expect(page.locator('#main-content')).toContainText(/[0-9]/);
         if (kind === 'five-shops') {
           const main = page.locator('#main-content');
           const longName = language === 'he'

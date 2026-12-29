@@ -183,15 +183,15 @@ export function fiveShopsBooks(currency: string, workspaceId = 'five-shops', wit
   transactions.push(entry(workspaceId, 'fh-bill-1', `${lastYear}-04-20`, 'Contractor bill', currency, [
     { accountId: 'shop-repairs', amountCents: 148_000, description: 'Contractor bill' },
     { accountId: 'shop-ap', amountCents: -148_000 },
-  ]));
+  ], { type: 'bill-accrual', billId: 'bill-contractor-1', vendorId: vendor.id }));
   transactions.push(entry(workspaceId, 'fh-bill-2', `${lastYear}-09-08`, 'Contractor bill part paid', currency, [
     { accountId: 'shop-repairs', amountCents: 95_000, description: 'Contractor bill' },
     { accountId: 'shop-ap', amountCents: -95_000 },
-  ]));
+  ], { type: 'bill-accrual', billId: 'bill-contractor-2', vendorId: vendor.id }));
   transactions.push(entry(workspaceId, 'fh-bill-2-payment', `${lastYear}-09-20`, 'Contractor bill payment', currency, [
     { accountId: 'shop-ap', amountCents: 25_000 },
     { accountId: 'shop-bank', amountCents: -25_000 },
-  ]));
+  ], { type: 'bill-payment', billId: 'bill-contractor-2', vendorId: vendor.id }));
 
   const secondId = 'second-business';
   const secondTx: Transaction[] = [];

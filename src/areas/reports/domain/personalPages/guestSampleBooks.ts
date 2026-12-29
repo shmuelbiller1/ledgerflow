@@ -172,18 +172,18 @@ function complexBook(today: string): GuestSampleBookData {
     { id: 'cx-bill-3', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, vendorId: vendors[2].id, vendorName: vendors[2].name, number: 'CB-003', date: `${lastYear}-10-15`, dueDate: `${lastYear}-11-15`, status: 'unpaid', currency: 'USD', exchangeRate: 1, amountCents: 75_000, taxAmountCents: 0, amountPaidCents: 0, settledByRecordsCents: 0 },
   ] as unknown as Bill[];
   // The invoices and bills are in the ledger too, so the aging lists and the balance sheet agree.
-  const post = (id: string, date: string, description: string, lines: Array<{ accountId: string; amountCents: number }>) =>
-    transactions.push(tx(id, date, description, 'USD', lines, 1, { type: 'actual' }));
-  post('cx-inv-1-post', `${lastYear}-02-01`, 'Invoice CX-001', [{ accountId: 'cx-ar', amountCents: 220_000 }, { accountId: 'cx-income', amountCents: -220_000 }]);
-  post('cx-inv-1-paid', `${lastYear}-03-01`, 'Payment CX-001', [{ accountId: 'cx-bank', amountCents: 220_000 }, { accountId: 'cx-ar', amountCents: -220_000 }]);
-  post('cx-inv-2-post', `${lastYear}-06-01`, 'Invoice CX-002', [{ accountId: 'cx-ar', amountCents: 180_000 }, { accountId: 'cx-income', amountCents: -180_000 }]);
-  post('cx-inv-2-paid', `${lastYear}-07-01`, 'Part payment CX-002', [{ accountId: 'cx-bank', amountCents: 90_000 }, { accountId: 'cx-ar', amountCents: -90_000 }]);
-  post('cx-inv-3-post', `${lastYear}-10-01`, 'Invoice CX-003', [{ accountId: 'cx-ar', amountCents: 150_000 }, { accountId: 'cx-income', amountCents: -150_000 }]);
-  post('cx-bill-1-post', `${lastYear}-02-15`, 'Bill CB-001', [{ accountId: 'cx-costs', amountCents: 90_000 }, { accountId: 'cx-ap', amountCents: -90_000 }]);
-  post('cx-bill-1-paid', `${lastYear}-03-15`, 'Payment CB-001', [{ accountId: 'cx-ap', amountCents: 90_000 }, { accountId: 'cx-bank', amountCents: -90_000 }]);
-  post('cx-bill-2-post', `${lastYear}-05-15`, 'Bill CB-002', [{ accountId: 'cx-costs', amountCents: 120_000 }, { accountId: 'cx-ap', amountCents: -120_000 }]);
-  post('cx-bill-2-paid', `${lastYear}-06-15`, 'Part payment CB-002', [{ accountId: 'cx-ap', amountCents: 50_000 }, { accountId: 'cx-bank', amountCents: -50_000 }]);
-  post('cx-bill-3-post', `${lastYear}-10-15`, 'Bill CB-003', [{ accountId: 'cx-costs', amountCents: 75_000 }, { accountId: 'cx-ap', amountCents: -75_000 }]);
+  const post = (id: string, date: string, description: string, lines: Array<{ accountId: string; amountCents: number }>, metadata: Record<string, unknown>) =>
+    transactions.push(tx(id, date, description, 'USD', lines, 1, metadata));
+  post('cx-inv-1-post', `${lastYear}-02-01`, 'Invoice CX-001', [{ accountId: 'cx-ar', amountCents: 220_000 }, { accountId: 'cx-income', amountCents: -220_000 }], { type: 'invoice-accrual', invoiceId: 'cx-inv-1', customerId: 'cx-customer-1' });
+  post('cx-inv-1-paid', `${lastYear}-03-01`, 'Payment CX-001', [{ accountId: 'cx-bank', amountCents: 220_000 }, { accountId: 'cx-ar', amountCents: -220_000 }], { type: 'invoice-payment', invoiceId: 'cx-inv-1', customerId: 'cx-customer-1' });
+  post('cx-inv-2-post', `${lastYear}-06-01`, 'Invoice CX-002', [{ accountId: 'cx-ar', amountCents: 180_000 }, { accountId: 'cx-income', amountCents: -180_000 }], { type: 'invoice-accrual', invoiceId: 'cx-inv-2', customerId: 'cx-customer-2' });
+  post('cx-inv-2-paid', `${lastYear}-07-01`, 'Part payment CX-002', [{ accountId: 'cx-bank', amountCents: 90_000 }, { accountId: 'cx-ar', amountCents: -90_000 }], { type: 'invoice-payment', invoiceId: 'cx-inv-2', customerId: 'cx-customer-2' });
+  post('cx-inv-3-post', `${lastYear}-10-01`, 'Invoice CX-003', [{ accountId: 'cx-ar', amountCents: 150_000 }, { accountId: 'cx-income', amountCents: -150_000 }], { type: 'invoice-accrual', invoiceId: 'cx-inv-3', customerId: 'cx-customer-3' });
+  post('cx-bill-1-post', `${lastYear}-02-15`, 'Bill CB-001', [{ accountId: 'cx-costs', amountCents: 90_000 }, { accountId: 'cx-ap', amountCents: -90_000 }], { type: 'bill-accrual', billId: 'cx-bill-1', vendorId: 'cx-vendor-1' });
+  post('cx-bill-1-paid', `${lastYear}-03-15`, 'Payment CB-001', [{ accountId: 'cx-ap', amountCents: 90_000 }, { accountId: 'cx-bank', amountCents: -90_000 }], { type: 'bill-payment', billId: 'cx-bill-1', vendorId: 'cx-vendor-1' });
+  post('cx-bill-2-post', `${lastYear}-05-15`, 'Bill CB-002', [{ accountId: 'cx-costs', amountCents: 120_000 }, { accountId: 'cx-ap', amountCents: -120_000 }], { type: 'bill-accrual', billId: 'cx-bill-2', vendorId: 'cx-vendor-2' });
+  post('cx-bill-2-paid', `${lastYear}-06-15`, 'Part payment CB-002', [{ accountId: 'cx-ap', amountCents: 50_000 }, { accountId: 'cx-bank', amountCents: -50_000 }], { type: 'bill-payment', billId: 'cx-bill-2', vendorId: 'cx-vendor-2' });
+  post('cx-bill-3-post', `${lastYear}-10-15`, 'Bill CB-003', [{ accountId: 'cx-costs', amountCents: 75_000 }, { accountId: 'cx-ap', amountCents: -75_000 }], { type: 'bill-accrual', billId: 'cx-bill-3', vendorId: 'cx-vendor-3' });
   return {
     name: 'Complex sample business', currency: 'USD',
     dimensions: [
