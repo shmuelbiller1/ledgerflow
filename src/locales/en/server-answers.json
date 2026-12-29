@@ -3379,5 +3379,7 @@
   "partnerFileUpload.placeExpiredOrUsed": "This upload place has expired or was already used. Ask for a new one",
   "partnerFileUpload.booksUnavailable": "These books are not available",
   "partnerFileUpload.auditHandedIn": "{clientName} handed in a file",
-  "agentRoutes.fileTooLargeOrUnreadable": "The file is too large or could not be read. One file may hold up to 4.4 MB"
+  "agentRoutes.fileTooLargeOrUnreadable": "The file is too large or could not be read. One file may hold up to 4.4 MB",
+  "storedFileCheck.sf50PdfTooDeep": "This PDF has too many nested dictionaries to check, so it was refused. Export it again as a plain PDF and re-attach it",
+  "storedFileCheck.sf52SaysAddressNot": "The file address says it is {label} but its contents are not. Export it again and re-attach it"
 }
