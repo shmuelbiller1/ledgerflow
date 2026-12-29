@@ -10,7 +10,7 @@ export interface ToolTopic {
 }
 
 export const TOOL_TOPICS: readonly ToolTopic[] = [
-  { id: 'everyDay', tabs: ['dashboard', 'inbox', 'practice', 'copilot', 'tasks'] },
+  { id: 'everyDay', tabs: ['dashboard', 'inbox', 'email-inbox', 'practice', 'copilot', 'tasks'] },
   { id: 'sales', tabs: ['sales', 'estimates', 'crm', 'payments'] },
   { id: 'purchases', tabs: ['purchases', 'purchase-orders', 'inventory'] },
   { id: 'bank', tabs: ['banking', 'reconciliation'] },

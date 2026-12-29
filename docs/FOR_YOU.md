@@ -14,6 +14,12 @@ removed from this list.
 
 Last updated: 2026-12-29 (Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+## 29 Dec — database updates for the email inbox (#1965): applied
+
+`20261229010000_email_inbox` and `20261229020000_email_address_aliases` were applied to the live database after the merge and checked:
+four new tables, row security on, no browser access. Nothing existing changed. Receiving email stays off until
+`RESEND_INBOUND_WEBHOOK_SECRET` is set.
+
 ## 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573)
 
 - [ ] **Which exchange rate should a transfer between two currencies use, who pays the fee, and where does the exchange gain or loss go?** Today a transfer that touches two cash accounts in different currencies is refused, with a message in the person's language, and no entry is saved. No rate, fee, gain or loss is guessed. **Safe default used now:** refuse the transfer until you answer.
@@ -134,6 +140,26 @@ Wording is yours, so nothing changes until you answer.
 - [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
 
 *Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
+
+## 27 Dec — Email inbox (K-35): decisions the owner has not made yet
+
+The inbox is built with these defaults; say the word and any of them changes. Nothing here blocks the work.
+
+- [ ] **How long is received email kept?** *Default chosen: until the workspace is deleted — no automatic purge in this build.*
+  Say a period (for example 13 months, or 7 years to match the books) and a purge job will be added.
+- [ ] **Limits per plan?** *Default chosen: the same for every plan — up to 10 files per email, each up to 5.9 MB, PDFs and
+  pictures only; kept files count toward the plan's normal document storage. HTML and SVG are refused, and a file over the
+  limit is refused with a message the reader can see.* Say if a plan should get more, less, or none.
+- [ ] **Price?** *Default chosen: no separate price. Receiving uses the existing Resend account; sending replies uses the
+  existing mail setup.*
+- [ ] **Flood limit.** *Default chosen: one address may deliver at most 60 emails in an hour (a technical safety limit,
+  counted in the database). Past that, deliveries are recorded with the reason but not read in, so nobody can fill the
+  inbox by knowing the address. Say a different number and it changes in one place.*
+- [ ] **Who may read the inbox besides owner, accountant and bookkeeper?** *Default chosen: nobody. A viewer gets nothing,
+  and the address itself can be changed only by the owner.* Say if a named role should be added.
+- [ ] **Live setup (needs you, when ready):** point the receiving subdomain's mail routing at Resend receiving, then set
+  `RESEND_INBOUND_DOMAIN` and `RESEND_INBOUND_WEBHOOK_SECRET` (the "email received" webhook) in Vercel. Until then the
+  inbox screen stays off and says so. The migration `20261229010000_email_inbox.sql` applies only after its PR merges.
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
