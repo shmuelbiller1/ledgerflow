@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Settings by category visual baseline question added).
+Last updated: 2026-12-29 (Search in Russian, Arabic and Japanese existing-row question added).
+
+## 29 Dec — Search in Russian, Arabic and Japanese (#1620 SF-57)
+
+- [ ] **Existing records keep their old search text until their next save.** The new fold applies to every new or saved row. The migration does not rewrite all 19 tables because that would lock them; rows saved before it keep the old search text until they are saved again. Should a separate quiet-window update rewrite existing rows once? **Safe default used now:** no bulk rewrite; rows pick up the new fold when they are next saved. Tell me to schedule a one-time rewrite if live books contain non-Latin text.
 
 ## 29 Dec — Settings by category: visual-regression baselines
 
