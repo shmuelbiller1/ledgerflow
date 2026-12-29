@@ -16,6 +16,12 @@ Never how money is calculated: report that under Messages for AI #4.
   - Closed (narrow) menu: all icons centred in one straight line (today the "all tools" icon sits to the left).
   - Keep keyboard use, reordering, permissions and module gates, Hebrew (right to left) and the phone sheet working.
   - **After it merges, a second PR:** the same problem elsewhere — things that can be clicked but look like plain words. List the places in the PR body first.
+- [ ] **FILTERS — the person chooses what the big numbers show, and Flo can change it (owner, 29 Dec). After MENU-B.** First a short design note (`docs/design/`) for AI #1 and the owner; build after the yes.
+  - Today a saved view filters only the list of entries. Pressing one on the dashboard changes no number there.
+  - The person sets the dashboard's filter (dates, a saved view, labels, accounts) on a settings page of its own; the big numbers and charts then follow it.
+  - The dashboard always says what is shown ("Showing: … · Change · Reset"), with one press back to everything.
+  - The note must say, for each number (cash, owed to you, you owe, profit), what each kind of filter means for it. A figure a filter cannot honestly narrow says so instead of showing a wrong number. Guest and signed-in figures agree. `AGENTS.md` "Money and currency" applies.
+  - Flo can set, change and clear filters and saved views on every screen that has them ("show only expenses over 500", "back to normal"). It changes only what is shown, never the books, says what it changed and offers undo.
 1. Plain words and first impressions: **N-3, N-11, N-12, N-13**.
 2. Ease of use: **EU-E2, EU-E4, EU-E9, EU-B5, EU-C1, EU-C2, EU-A3, EU-A4, EU-X1**.
 3. Screens, reports and settings (the old Codex list): **C-46, C-50, C-51, C-52, C-55, C-56, C-60, C-64, C-66, C-69,
