@@ -11,8 +11,17 @@ async function open(page: Page, group: string, screen: string) {
   if (await g.isVisible()) await g.click();
   const target = page.getByRole('button', { name: screen, exact: true }).first();
   if (!await target.isVisible()) {
-    await page.getByText('Show all tools', { exact: true }).click();
-    await page.getByLabel('Find a tool').fill(screen);
+    const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
+    const find = nav.getByLabel('Find a tool');
+    if (!await find.isVisible().catch(() => false)) {
+      const expand = nav.getByRole('button', { name: 'Show all tools', exact: true });
+      if (await expand.isVisible().catch(() => false)) await expand.click();
+      else {
+        const openMenu = page.getByRole('button', { name: 'Open navigation menu', exact: true });
+        if (await openMenu.isVisible().catch(() => false)) await openMenu.click();
+      }
+    }
+    await find.fill(screen);
   }
   await page.getByRole('button', { name: screen, exact: true }).first().click();
 }

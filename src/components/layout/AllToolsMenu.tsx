@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { APP_TABS, isTabVisible } from '../../config/registry';
 import { cn } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -14,7 +14,7 @@ import { featureCatalog, featureAreaLabel, areaForPage, featureIdForPage } from 
 import { searchFeatures } from '../../lib/featureSearch';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { useArea } from '../../locales/useArea';
-import { TOOL_TOPICS, topicForTab, topicLabel, type ToolTopic, type ToolTopicId } from '../../ui/toolTopics';
+import { TOOL_TOPICS, TOPIC_ICONS, topicForTab, topicLabel, type ToolTopic, type ToolTopicId } from '../../ui/toolTopics';
 
 /** The product's own order of every tool; each person may drag the list into their own. */
 const ALL_TOOL_IDS = APP_TABS.map(tab => tab.id);
@@ -42,28 +42,37 @@ function ToolTopicSection({ topic, tabs, open, onOpenChange, activeTab, onSelect
   onStatus: (status: string) => void;
 }) {
   const ids = tabs.map(tab => tab.id);
+  const Icon = TOPIC_ICONS[topic.id];
   const reorder = useDragReorder({
     ids, labelFor: labelOf, onMove: order.move,
     onStep: (id, delta) => order.step(id, delta, ids),
   });
   useEffect(() => { onStatus(reorder.status); }, [reorder.status, onStatus]);
-  return <ExpandableSection title={topicLabel(topic.id, language)} open={open} onOpenChange={onOpenChange}
-    className="rounded-lg bg-transparent" bodyClassName="px-2 pb-2 pt-1">
-    <ul className="space-y-1">
+  return <ExpandableSection
+    title={<span className="flex min-w-0 items-center gap-2.5"><Icon aria-hidden="true" size={18} className="shrink-0 text-[var(--muted)]" /><span className="truncate">{topicLabel(topic.id, language)}</span></span>}
+    open={open} onOpenChange={onOpenChange}
+    className={cn('overflow-hidden', open ? 'border-[var(--line)] bg-[var(--surface)] shadow-sm' : 'border-transparent bg-transparent')}
+    summaryClassName={cn('px-3', open && 'rounded-b-none')}
+    bodyClassName="border-t border-[var(--line)] px-0 py-0">
+    <ul className="divide-y divide-[var(--line)]">
       {tabs.map(tab => {
         const isActive = activeTab === tab.id;
+        const TabIcon = tab.icon;
         return <li key={tab.id}>
-          <button type="button" {...reorder.itemProps(tab.id)} aria-current={isActive ? 'page' : undefined}
-            className={cn('option-state w-full min-h-11 rounded-lg border px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus)]', isActive ? '' : 'border-transparent hover:bg-[var(--elevated)]')}
-            onClick={() => onSelect(tab.id)}>{tab.label[language] || tab.label.en}</button>
+          <button type="button" {...reorder.itemProps(tab.id)} aria-current={isActive ? 'page' : undefined} title={tab.label[language] || tab.label.en}
+            className={cn('option-state w-full min-h-11 flex items-center gap-2.5 rounded-lg border border-transparent px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus)]', isActive ? '' : 'hover:bg-[var(--elevated)]')}
+            onClick={() => onSelect(tab.id)}>
+            {TabIcon && <TabIcon aria-hidden="true" size={16} className="shrink-0 text-[var(--muted)]" />}
+            <span className="truncate">{tab.label[language] || tab.label.en}</span>
+          </button>
         </li>;
       })}
     </ul>
   </ExpandableSection>;
 }
 
-/** A discovery path, independent of business recommendations and Pro mode. Permission/module gates remain. */
-export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: string) => void; /** the page that is open, so its button shows it */ activeTab?: string }) {
+/** The one categorized menu. It lists every permitted tool and keeps the person's own order. */
+export default function AllToolsMenu({ onSelect, activeTab, topSlot }: { onSelect: (id: string) => void; /** the page that is open, so its button shows it */ activeTab?: string; topSlot?: ReactNode }) {
   const w = useArea(layoutWords);
   const [query, setQuery] = useState('');
   const t = useArea(featureSearch);
@@ -122,40 +131,41 @@ export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: s
       document.getElementById('main-content')?.focus();
     }
   };
-  return <ExpandableSection title={t('search.showAll')}
-    className="rounded-lg border-x-0 border-b-0 bg-transparent"
-    bodyClassName="border-t border-[var(--line)] px-0 pb-2 pt-2">
-    <div className="space-y-2">
-      <label className="block text-xs px-1">{w('allToolsMenu.findTool')}
-        <input type="search" className="input-field mt-1 w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('search.placeholder')} />
-      </label>
-      <div role="navigation" aria-label={w('allToolsMenu.allTools')} className="space-y-2">
-        {query.trim() ? (
-          <div className="space-y-1">
-            {tools.map(tab => {
-              const isActive = activeTab === tab.id;
-              const heading = areaHeading(tab.id);
-              return <div key={tab.id}>
-                <p className="px-2 pt-2 text-xs font-semibold text-[var(--muted)]">{heading}</p>
-                <button type="button" {...searchReorder.itemProps(tab.id)} aria-current={isActive ? 'page' : undefined}
-                  className={cn('option-state w-full min-h-11 rounded-lg border px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus)]', isActive ? '' : 'border-transparent hover:bg-[var(--elevated)]')}
-                  onClick={() => onSelect(tab.id)}>{tab.label[language] || tab.label.en}</button>
-              </div>;
-            })}
-          </div>
-        ) : topicSections.map(({ topic, tabs }) =>
-          <ToolTopicSection key={topic.id} topic={topic} tabs={tabs} open={openTopics.has(topic.id)}
-            onOpenChange={open => changeTopic(topic.id, open)} activeTab={activeTab} onSelect={onSelect}
-            order={order} labelOf={labelOf} language={language} onStatus={setTopicStatus} />,
-        )}
-      </div>
-      <ButtonOrderNote listName={w('allToolsMenu.allTools2')} isCustom={order.isCustom} onReset={order.reset}
-        status={query.trim() ? searchReorder.status : topicStatus} storageError={order.storageError} />
-      {!tools.length && !query.trim() && <p role="status" className="text-xs px-1">{t('search.noToolsMatched')}</p>}
-      {query.trim() && <section aria-label={t('search.group')} className="pt-1">
-        <p className="px-2 pb-1 text-xs font-semibold text-[var(--muted)]">{t('search.group')}</p>
-        <FeatureSearchResults query={query} language={language} onDone={finishSearch} compact emptyText={t('search.noToolsMatched')} />
-      </section>}
+  return <div className="space-y-2">
+    <label className="block text-xs px-1">{w('allToolsMenu.findTool')}
+      <input type="search" className="input-field mt-1 w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('search.placeholder')} />
+    </label>
+    {topSlot}
+    <div role="navigation" aria-label={w('allToolsMenu.allTools')} className="space-y-2">
+      {query.trim() ? (
+        <div className="space-y-1">
+          {tools.map(tab => {
+            const isActive = activeTab === tab.id;
+            const heading = areaHeading(tab.id);
+            const TabIcon = tab.icon;
+            return <div key={tab.id}>
+              <p className="px-2 pt-2 text-xs font-semibold text-[var(--muted)]">{heading}</p>
+              <button type="button" {...searchReorder.itemProps(tab.id)} aria-current={isActive ? 'page' : undefined} title={tab.label[language] || tab.label.en}
+                className={cn('option-state w-full min-h-11 flex items-center gap-2.5 rounded-lg border border-transparent px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus)]', isActive ? '' : 'hover:bg-[var(--elevated)]')}
+                onClick={() => onSelect(tab.id)}>
+                {TabIcon && <TabIcon aria-hidden="true" size={16} className="shrink-0 text-[var(--muted)]" />}
+                <span className="truncate">{tab.label[language] || tab.label.en}</span>
+              </button>
+            </div>;
+          })}
+        </div>
+      ) : topicSections.map(({ topic, tabs }) =>
+        <ToolTopicSection key={topic.id} topic={topic} tabs={tabs} open={openTopics.has(topic.id)}
+          onOpenChange={open => changeTopic(topic.id, open)} activeTab={activeTab} onSelect={onSelect}
+          order={order} labelOf={labelOf} language={language} onStatus={setTopicStatus} />,
+      )}
     </div>
-  </ExpandableSection>;
+    <ButtonOrderNote listName={w('allToolsMenu.allTools2')} isCustom={order.isCustom} onReset={order.reset}
+      status={query.trim() ? searchReorder.status : topicStatus} storageError={order.storageError} />
+    {!tools.length && !query.trim() && <p role="status" className="text-xs px-1">{t('search.noToolsMatched')}</p>}
+    {query.trim() && <section aria-label={t('search.group')} className="pt-1">
+      <p className="px-2 pb-1 text-xs font-semibold text-[var(--muted)]">{t('search.group')}</p>
+      <FeatureSearchResults query={query} language={language} onDone={finishSearch} compact emptyText={t('search.noToolsMatched')} />
+    </section>}
+  </div>;
 }

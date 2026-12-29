@@ -16,6 +16,7 @@ import { OPTIONAL_COLUMNS } from '../../lib/transactionColumns';
 import { columnLabel } from '../../lib/columnLayout';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { layoutWords as layoutArea } from '../../locales/areas/layout';
 
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
@@ -39,6 +40,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
 
  const [moreOpen, setMoreOpen] = useState(false);
  const journalText = useScreenText(JOURNAL_TOOLBAR_TEXT);
+ const layout = useArea(layoutArea);
  const { originText, label: enteredLabel } = useEntryOriginText();
  const bookCurrency = useBookCurrency();
  const canWrite = useCurrentRole() !== 'viewer';
@@ -85,6 +87,10 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
           <span data-testid="matching-records" className="whitespace-nowrap hidden xl:inline">{journalText('journal.entries', 'Entries:')} <span className={cn("font-semibold tabular-nums", stats.discrepancies > 0 ? "text-[var(--neg)]" : "text-[var(--text)]")}>{stats.count.toLocaleString(screenLocale())}</span></span>
           {totalBalancedSum === 0 && transactionsWithBalance.length > 0 && <span data-testid="books-balanced" className="whitespace-nowrap font-semibold text-[var(--pos)]">{journalText('journal.balanced', 'Balanced')}</span>}
         </div>
+        <label className="min-h-11 md:min-h-0 md:h-9 px-2.5 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] shrink-0 cursor-pointer">
+          <input type="checkbox" checked={isProMode} onChange={event => setProMode(event.target.checked)} className="w-3.5 h-3.5" />
+          <span>{layout('sidebar.proMode')}</span>
+        </label>
         <div className="relative shrink-0">
           <button type="button" onClick={() => setActiveFilterColumn(activeFilterColumn === 'visibility' ? null : 'visibility')} aria-expanded={activeFilterColumn === 'visibility'} aria-haspopup="dialog" aria-controls={columnsPanelId} aria-label={journalText('journal.columns', 'Columns')} title={journalText('journal.columns', 'Columns')} className={btn}>
             <Layers aria-hidden="true" size={14} /> <span className="hidden 2xl:inline">{journalText('journal.columns', 'Columns')}</span>
@@ -118,7 +124,6 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
               <div role="separator" className="my-1 border-t border-[var(--line)]" />
               <button type="button" role="menuitemcheckbox" aria-checked={viewMode === 'pivot'} className={`${menuItem} option-state`} onClick={() => setViewMode(viewMode === 'pivot' ? 'grid' : 'pivot')}>{journalText('journal.pivot', 'Pivot table')} {viewMode === 'pivot' && <Check aria-hidden="true" size={14} />}</button>
               <button type="button" role="menuitemcheckbox" aria-checked={isCompactMode} className={`${menuItem} option-state`} onClick={() => setCompactMode(!isCompactMode)}>{journalText('journal.compact', 'Compact rows')} {isCompactMode && <Check aria-hidden="true" size={14} />}</button>
-              <button type="button" role="menuitemcheckbox" aria-checked={isProMode} className={`${menuItem} option-state`} onClick={() => setProMode(!isProMode)}>{journalText('journal.detail', 'More detail per row')} {isProMode && <Check aria-hidden="true" size={14} />}</button>
               <div role="separator" className="my-1 border-t border-[var(--line)]" />
               <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); onAction?.('open-command-center'); }}>{journalText('journal.commandCenter', 'Command center')} <kbd className="text-xs text-[var(--muted)]">{COMMAND_CENTER_KEYS}</kbd></button>
             </div>

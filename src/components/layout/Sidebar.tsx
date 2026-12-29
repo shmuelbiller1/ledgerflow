@@ -21,7 +21,6 @@ const MostUsedGroup = createRetryableLazy(() => import('./MostUsedGroup'));
 const UnfinishedWorkPanel = createRetryableLazy(() => import('./UnfinishedWorkPanel'));
 import { isViewOnlyMember } from '../../lib/guestActor';
 import WorkspaceSwitcher from './WorkspaceSwitcher';
-import ButtonOrderNote from '../ui/ButtonOrderNote';
 import { useButtonOrder } from '../../hooks/useButtonOrder';
 import { useDragReorder } from '../../hooks/useDragReorder';
 
@@ -51,24 +50,22 @@ const SERIES_COLORS = [
   'var(--w-estate)'
 ];
 
-/** The product's own order of the tools Pro mode can recommend; each person may rearrange them. */
-const ADVANCED_TOOL_IDS = APP_TABS.filter(tab => tab.isAdvanced).map(tab => tab.id);
 /** "cost_of_goods" reads as "Cost of goods" in the sidebar (D-92: names people recognise). */
 function accountTypeName(type: string): string {
   const plain = stateWord(type.toLowerCase());
   return plain.charAt(0).toUpperCase() + plain.slice(1);
 }
 
-const Sidebar = React.memo(({ 
-  activeTab, 
-  setActiveTab, 
-  onLogout, 
+const Sidebar = React.memo(({
+  activeTab,
+  setActiveTab,
+  onLogout,
   onLoginPrompt,
   workspaces,
   currentWorkspaceId,
   onSelectWorkspace,
   onNewWorkspace,
-  onAction 
+  onAction
 }: SidebarProps) => {
   const words = useArea(layoutWords);
   const bookCurrency = useBookCurrency();
@@ -79,7 +76,6 @@ const Sidebar = React.memo(({
   useAuthStore(s => s.userProfile);
   const isAdmin = useAuthStore(s => s.isAdmin);
   const viewOnly = useAuthStore(isViewOnlyMember);
-  const realProjects = useLedgerStore(s => s.projects);
   const rawAccounts = useLedgerStore(s => s.accounts);
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
   const accounts = computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
@@ -88,19 +84,13 @@ const Sidebar = React.memo(({
   const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
   const uid = useAuthStore(s => s.user?.uid || 'guest');
   const visibility = { isOwner: isAdmin, isProMode: uiStore.isProMode, developerMode: uiStore.developerMode, modules, businessType };
-  // Each person can drag these buttons into their own order (kept on this device). The order only
-  // sorts: which buttons exist is still decided here, by the same permission and module checks.
+  // The narrow rail keeps the everyday shortcuts in the person's own order. The open menu is one
+  // categorized list and keeps its own order; permission and module checks stay the same.
   const dailyOrder = useButtonOrder('sidebar.daily', DAILY_TOOL_IDS);
-  const recommendedOrder = useButtonOrder('sidebar.recommended', ADVANCED_TOOL_IDS);
-  // The sandbox assistant requires a signed-in person; the sample company can still find its sign-in explanation through All tools.
   const dailyTabs = dailyOrder.orderedIds.flatMap(id => { const tab = APP_TABS.find(t => t.id === id); return tab && !(id === 'copilot' && (isGuest || !user || user.isAnonymous)) && isTabVisible(tab, visibility) ? [tab] : []; });
-  const recommendations = uiStore.isProMode ? recommendedOrder.orderedIds.flatMap(id => { const tab = APP_TABS.find(t => t.id === id); return tab && isTabVisible(tab, visibility) ? [tab] : []; }) : [];
   const dailyLabel = (id: string) => DAILY_TOOL_LABELS[id]?.[uiStore.language] || DAILY_TOOL_LABELS[id]?.en || id;
-  const toolLabel = (id: string) => { const tab = APP_TABS.find(t => t.id === id); return tab?.label[uiStore.language] || tab?.label.en || id; };
   const dailyIds = dailyTabs.map(tab => tab.id);
-  const recommendedIds = recommendations.map(tab => tab.id);
   const dailyReorder = useDragReorder({ ids: dailyIds, labelFor: dailyLabel, onMove: dailyOrder.move, onStep: (id, delta) => dailyOrder.step(id, delta, dailyIds) });
-  const recommendedReorder = useDragReorder({ ids: recommendedIds, labelFor: toolLabel, onMove: recommendedOrder.move, onStep: (id, delta) => recommendedOrder.step(id, delta, recommendedIds) });
   const [hasUnfinished, setHasUnfinished] = React.useState(false);
   React.useEffect(() => {
     const reload = () => setHasUnfinished(loadDrafts(uid, currentWorkspaceId || 'none').length > 0 || listFormDrafts(user?.uid, currentWorkspaceId).length > 0);
@@ -110,24 +100,9 @@ const Sidebar = React.memo(({
     return () => { window.removeEventListener(UNFINISHED_EVENT, reload); window.removeEventListener('storage', reload); };
   }, [uid, user?.uid, currentWorkspaceId]);
 
-  // D-92: the old "Worlds" box mixed two different things. It now says what it shows —
-  // your projects when there are any, otherwise the balance of each account type — and it
-  // explains the figure instead of leaving the reader to guess.
+  // D-92: the old "Worlds" box mixed two different things. The projects list left the menu
+  // (Projects is a tool under Reports); this box now always explains the account-type balances.
   const summary = React.useMemo(() => {
-    if (realProjects && realProjects.length > 0) {
-      return {
-        kind: 'projects' as const,
-        title: words('sidebar.projects'),
-        hint: words('sidebar.budgetYouSetEachProject'),
-        items: realProjects.slice(0, 4).map((project, index) => ({
-          id: project.id,
-          name: project.name,
-          color: (project as typeof project & { color?: string }).color || SERIES_COLORS[index % SERIES_COLORS.length],
-          amount: formatCurrency(project.budgetCents || (project as typeof project & { spentCents?: number }).spentCents || 0, bookCurrency),
-        })),
-      };
-    }
-
     const typeTotals: Record<string, number> = {};
     accounts.forEach(account => {
       const type = account.type.toUpperCase();
@@ -136,7 +111,6 @@ const Sidebar = React.memo(({
 
     if (Object.keys(typeTotals).length > 0) {
       return {
-        kind: 'accountTypes' as const,
         title: words('sidebar.balancesAccountType'),
         hint: words('sidebar.totalEveryAccountEachType'),
         items: Object.entries(typeTotals).slice(0, 4).map(([type, total], index) => ({
@@ -149,12 +123,11 @@ const Sidebar = React.memo(({
     }
 
     return {
-      kind: 'accountTypes' as const,
       title: words('sidebar.balancesAccountType'),
       hint: words('sidebar.totalEveryAccountEachType'),
       items: [{ id: 'main', name: words('sidebar.mainLedger'), color: SERIES_COLORS[0], amount: formatCurrency(0, bookCurrency) }],
     };
-  }, [realProjects, accounts, bookCurrency, words]);
+  }, [accounts, bookCurrency, words]);
 
   React.useEffect(() => {
     if (!uiStore.isSidebarOpen) return;
@@ -172,7 +145,7 @@ const Sidebar = React.memo(({
   }, [uiStore.isSidebarOpen]);
 
   return (
-    <div 
+    <div
       id="app-sidebar"
       role="navigation"
       aria-label={words('sidebar.mainNavigation')}
@@ -207,44 +180,34 @@ const Sidebar = React.memo(({
       </div>
 
       {/* Navigation Groups */}
-      <div role="region" aria-label={words('sidebar.mainNavigation')} tabIndex={0} className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-4 mt-1">
-         <BookmarksGroup expanded={uiStore.isSidebarOpen} />
-         <LazyOverlayBoundary quiet label="Most used"><MostUsedGroup expanded={uiStore.isSidebarOpen} /></LazyOverlayBoundary>
-         <nav aria-label={words('sidebar.dailyTools')} className="space-y-1">
-           {dailyTabs.map(tab => {
-             const Icon = tab.icon;
-             const label = dailyLabel(tab.id);
-             const isActive = activeTab === tab.id;
-             return <button type="button" key={tab.id} aria-label={label} title={label} data-testid={`nav-${tab.id}`} aria-current={isActive ? 'page' : undefined}
-               {...dailyReorder.itemProps(tab.id)}
-               onClick={() => setActiveTab(tab.id)}
-                                className={cn("option-state w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-lg text-[0.8125rem] font-medium border", isActive ? "" : "text-[var(--muted)] border-transparent hover:bg-[var(--elevated)]")}>
-               <Icon aria-hidden="true" size={16} className="shrink-0" />
-               {uiStore.isSidebarOpen && <span>{label}</span>}
-             </button>;
-           })}
-         </nav>
-         {currentWorkspaceId && user && !isGuest && !user.isAnonymous && !viewOnly && <DraftsToReview key={`${user.uid}:${currentWorkspaceId}`} workspaceId={currentWorkspaceId} uid={user.uid}
-           label={toolLabel('sandbox-review')} expanded={uiStore.isSidebarOpen} active={activeTab === 'sandbox-review'} onOpen={() => setActiveTab('sandbox-review')} />}
-         <ButtonOrderNote listName={words('sidebar.dailyTools2')} isCustom={dailyOrder.isCustom} onReset={dailyOrder.reset} status={dailyReorder.status} storageError={dailyOrder.storageError} compact={!uiStore.isSidebarOpen} />
-         {uiStore.isSidebarOpen && <>
-           <label className="flex items-center gap-2 min-h-11 px-2 text-xs"><input type="checkbox" checked={uiStore.isProMode} onChange={event => uiStore.setProMode(event.target.checked)} />{words('sidebar.proMode')}</label>
-           {recommendations.length > 0 && <nav aria-label={words('sidebar.recommendedTools')} className="space-y-1">
-             <p className="text-xs text-[var(--muted)] px-2">{words('sidebar.moreToolsBusiness')}</p>
-             {recommendations.map(tab => {
-               const isActive = activeTab === tab.id;
-               return <button key={tab.id} type="button" {...recommendedReorder.itemProps(tab.id)}
-                                   className={cn("option-state w-full min-h-11 rounded-lg border px-3 text-start text-sm", isActive ? "" : "border-transparent hover:bg-[var(--elevated)]")}
-                 onClick={() => setActiveTab(tab.id)} aria-current={isActive ? 'page' : undefined}>{toolLabel(tab.id)}</button>;
-             })}
-           </nav>}
-           {recommendations.length > 0 && <ButtonOrderNote listName={words('sidebar.recommendedTools2')} isCustom={recommendedOrder.isCustom} onReset={recommendedOrder.reset} status={recommendedReorder.status} storageError={recommendedOrder.storageError} />}
-           <AllToolsMenu key={`all:${uid}:${currentWorkspaceId}`} onSelect={setActiveTab} activeTab={activeTab} />
+      <div role="region" aria-label={words('sidebar.mainNavigation')} tabIndex={0} className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2 mt-1">
+         {uiStore.isSidebarOpen ? <>
+           <AllToolsMenu key={`all:${uid}:${currentWorkspaceId}`} onSelect={setActiveTab} activeTab={activeTab} topSlot={<>
+             <BookmarksGroup expanded />
+             <LazyOverlayBoundary quiet label="Most used"><MostUsedGroup expanded /></LazyOverlayBoundary>
+           </>} />
            {hasUnfinished && <LazyOverlayBoundary quiet key={`unfinished:${uid}:${currentWorkspaceId}`} label="Unfinished work"><UnfinishedWorkPanel /></LazyOverlayBoundary>}
+         </> : <>
+           <BookmarksGroup expanded={false} />
+           <nav aria-label={words('sidebar.dailyTools')} className="space-y-1">
+             {dailyTabs.map(tab => {
+               const Icon = tab.icon;
+               const label = dailyLabel(tab.id);
+               const isActive = activeTab === tab.id;
+               return <button type="button" key={tab.id} aria-label={label} title={label} data-testid={`nav-${tab.id}`} aria-current={isActive ? 'page' : undefined}
+                 {...dailyReorder.itemProps(tab.id)}
+                 onClick={() => setActiveTab(tab.id)}
+                 className={cn("option-state w-full min-h-11 flex items-center justify-center rounded-lg border px-0 py-2 text-[0.8125rem] font-medium", isActive ? "" : "text-[var(--muted)] border-transparent hover:bg-[var(--elevated)]")}>
+                 <Icon aria-hidden="true" size={16} className="shrink-0" />
+               </button>;
+             })}
+           </nav>
+           <button type="button" aria-label={words('allToolsMenu.showAllTools')} title={words('allToolsMenu.showAllTools')} className="min-h-11 w-full flex items-center justify-center rounded-lg" onClick={() => uiStore.setDesktopSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>
          </>}
-         {!uiStore.isSidebarOpen && <button type="button" aria-label={words('allToolsMenu.showAllTools')} title={words('allToolsMenu.showAllTools')} className="min-h-11 w-full rounded-lg" onClick={() => uiStore.setDesktopSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>}
+         {currentWorkspaceId && user && !isGuest && !user.isAnonymous && !viewOnly && <DraftsToReview key={`${user.uid}:${currentWorkspaceId}`} workspaceId={currentWorkspaceId} uid={user.uid}
+           label={APP_TABS.find(tab => tab.id === 'sandbox-review')?.label[uiStore.language] || APP_TABS.find(tab => tab.id === 'sandbox-review')?.label.en || 'sandbox-review'} expanded={uiStore.isSidebarOpen} active={activeTab === 'sandbox-review'} onOpen={() => setActiveTab('sandbox-review' as AppTab)} />}
 
-         {/* D-92: projects or account-type balances, named and explained (the old "Worlds" box) */}
+         {/* D-92: account-type balances, named and explained (the old "Worlds" box); projects stay under Reports */}
          {uiStore.isSidebarOpen && (
            <div className="pt-2 border-t border-[var(--line)]" data-testid="sidebar-balances">
               <h2 className="font-mono text-xs uppercase tracking-widest text-[var(--faint)] px-2 mb-0.5 font-semibold" title={summary.hint}>
@@ -268,16 +231,12 @@ const Sidebar = React.memo(({
               <button
                 type="button"
                 onClick={() => {
-                  if (summary.kind === 'projects') {
-                    setActiveTab('projects' as unknown as string);
-                  } else {
-                    useUIStore.getState().setActiveReportTab('balance-sheet');
-                    setActiveTab('reports' as unknown as string);
-                  }
+                  useUIStore.getState().setActiveReportTab('balance-sheet');
+                  setActiveTab('reports' as unknown as string);
                 }}
                 className="mt-1.5 w-full min-h-11 flex items-center justify-between gap-2 px-3 rounded-md text-xs font-medium text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)] transition-colors"
               >
-                <span>{summary.kind === 'projects' ? words('sidebar.openProjects') : words('sidebar.openBalanceSheet')}</span>
+                <span>{words('sidebar.openBalanceSheet')}</span>
                 <ArrowUpRight size={13} aria-hidden="true" className="shrink-0 text-[var(--faint)]" />
               </button>
            </div>
@@ -315,7 +274,7 @@ const Sidebar = React.memo(({
            <MessageSquare aria-hidden="true" size={16} className="shrink-0 text-[var(--faint)] group-hover:text-[var(--text)] transition-colors" />
            {uiStore.isSidebarOpen && <span>{words('sidebar.sendFeedback')}</span>}
          </button>
-         
+
          {isAdmin && (
            <button
              onClick={() => setActiveTab('system-command-center' as unknown as string)}
@@ -376,4 +335,3 @@ const Sidebar = React.memo(({
 
 Sidebar.displayName = 'Sidebar';
 export default Sidebar;
-

@@ -58,7 +58,6 @@ type JourneyContext = {
   testInfo: TestInfo;
   server: Server;
   main: Locator;
-  daily: Locator;
 };
 
 /** Opens one fresh workspace, runs a journey, and always closes the disposable server. */
@@ -68,9 +67,8 @@ function journey(name: string, body: (context: JourneyContext) => Promise<void>)
     await page.setViewportSize({ width: 1280, height: 900 });
     const server = await openFreshApp(page, WORKSPACE());
     const main = page.locator('#main-content');
-    const daily = page.getByRole('navigation', { name: 'Daily tools' });
     try {
-      await body({ page, testInfo, server, main, daily });
+      await body({ page, testInfo, server, main });
     } finally {
       await server.close();
     }
@@ -96,8 +94,7 @@ async function waitResponse(page: Page, server: Server, method: string, path: st
 
 async function createSentInvoice(page: Page, server: Server, { description = 'Website redesign', amount = '150' } = {}) {
   const main = page.locator('#main-content');
-  const daily = page.getByRole('navigation', { name: 'Daily tools' });
-  await button('Sales', daily).click();
+  await openTool(page, 'Sales');
   await expect(button('Estimates', main)).toBeVisible({ timeout: 15_000 });
   await button('Estimates', main).click();
   await button('New Estimate', main).click();
@@ -155,8 +152,7 @@ async function addQuickEntry(page: Page, server: Server, input: { date: string; 
 
 async function importBankLine(page: Page, server: Server, csv: string, filename = 'bank-april.csv') {
   const main = page.locator('#main-content');
-  const daily = page.getByRole('navigation', { name: 'Daily tools' });
-  await button('Bank', daily).click();
+  await openTool(page, 'Bank');
   await button('Import statement', main).click();
   const importer = page.getByRole('dialog');
   await importer.getByLabel('US bank CSV layout').selectOption('chase-checking');
@@ -165,10 +161,10 @@ async function importBankLine(page: Page, server: Server, csv: string, filename 
   expect(saved.status()).toBe(200);
 }
 
-journey('P4.3 fresh user: estimate → invoice → payment', async ({ page, testInfo, server, main, daily }) => {
+journey('P4.3 fresh user: estimate → invoice → payment', async ({ page, testInfo, server, main }) => {
   expect(await server.all('estimates')).toEqual([]);
   expect(await server.all('invoices')).toEqual([]);
-  await button('Sales', daily).click();
+  await openTool(page, 'Sales');
   await expect(button('Estimates', main)).toBeVisible({ timeout: 15_000 });
   await button('Estimates', main).click();
   await button('New Estimate', main).click();
@@ -263,8 +259,8 @@ journey('P4.3 fresh user: partial payment and bank reconciliation', async ({ pag
   await expect(main.getByText('100% of bank lines matched')).toBeVisible();
 });
 
-journey('P4.3 fresh user: vendor bill with upload and payment', async ({ page, server, main, daily }) => {
-  await button('Purchases', daily).click();
+journey('P4.3 fresh user: vendor bill with upload and payment', async ({ page, server, main }) => {
+  await openTool(page, 'Purchases');
   await button('Record Bill', main).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Record New Bill' })).toBeVisible();
@@ -336,11 +332,11 @@ journey('P4.3 fresh user: correct a posted entry', async ({ page, server, main }
   await expect(main.getByRole('checkbox', { name: 'Select transaction Printer repair (corrected supplier)' })).toBeVisible();
 });
 
-journey('P4.3 fresh user: customer statement shows the open balance', async ({ page, server, main, daily }) => {
+journey('P4.3 fresh user: customer statement shows the open balance', async ({ page, server, main }) => {
   const invoice = await createSentInvoice(page, server);
   await recordPartialPayment(page, server, invoice.id, '100');
 
-  await button('Reports', daily).click();
+  await openTool(page, 'Reports');
   await expect(main.getByRole('heading', { name: 'Reports' })).toBeVisible();
   await main.locator('summary').filter({ hasText: 'Report:' }).click();
   await main.getByLabel('Search reports').fill('Account Statement');

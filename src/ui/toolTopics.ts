@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react';
+import { ArrowUpRight, BarChart3, BookOpen, CalendarDays, Home, Landmark, Settings, ShoppingCart, Wallet } from 'lucide-react';
 import { featureSearch } from '../locales/areas/featureSearch';
 
 /** The one list that says which topic each tool belongs to. Used by the menu, More, page buttons and search. */
@@ -20,6 +22,18 @@ export const TOOL_TOPICS: readonly ToolTopic[] = [
   { id: 'reports', tabs: ['reports', 'charts', 'forecaster', 'budgets', 'projects', 'intelligence'] },
   { id: 'settingsHelp', tabs: ['settings', 'data-health', 'support', 'help', 'glossary', 'vault', 'pricing', 'api-hub', 'system-command-center'] },
 ];
+
+export const TOPIC_ICONS: Record<ToolTopicId, LucideIcon> = {
+  everyDay: Home,
+  sales: ArrowUpRight,
+  purchases: ShoppingCart,
+  bank: Landmark,
+  bookkeeping: BookOpen,
+  monthEnd: CalendarDays,
+  payrollLoans: Wallet,
+  reports: BarChart3,
+  settingsHelp: Settings,
+};
 
 const TOPIC_BY_TAB = new Map<string, ToolTopicId>(TOOL_TOPICS.flatMap(topic => topic.tabs.map(tab => [tab, topic.id] as const)));
 

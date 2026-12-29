@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mountJourney, remountJourney } from './support/journeyFixture';
 import { stockJourneyServer } from './support/stockJourneyServer';
+import { openTool } from './support/openTool';
 
 /**
  * #1319 ANY-4: the main path of each fictional company, on screen, against the real server and an isolated Postgres:
@@ -73,8 +74,7 @@ for (const company of COMPANIES) test(`${company.name}: set up, invoice for one 
     await remountJourney(page, [{ module: '/src/core/layout/RootLayout.tsx', exportName: 'RootLayout' }]);
     const main = page.locator('#main-content'), dialog = page.getByRole('dialog');
     await page.getByRole('button', { name: 'Skip the tour' }).click();
-    const daily = page.getByRole('navigation', { name: 'Daily tools' });
-    await daily.getByRole('button', { name: 'Sales', exact: true }).click();
+    await openTool(page, 'Sales');
     await main.getByRole('button', { name: 'Invoices', exact: true }).click();
     await main.getByRole('button', { name: 'Add Invoice', exact: true }).click();
     await dialog.locator('#inv-customer').fill('Acme');
