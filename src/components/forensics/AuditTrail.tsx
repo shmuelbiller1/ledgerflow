@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useKeptState } from '../../hooks/useKeptState';
 import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
-import { History, Search, Download, User, Activity, ChevronRight, Shield } from 'lucide-react';
+import { History, Search, Download, User, Activity, Shield } from 'lucide-react';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import { cn } from '../../lib/utils';
 import { auditDescription, auditTime } from '../../lib/auditFormat';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -113,7 +114,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                 </p>
               </div>
             </div>
-            <ChevronRight aria-hidden="true" size={18} className={cn("text-[var(--faint)] transition-transform", isExpanded && "rotate-90")} />
+            <DisclosureChevron open={isExpanded} size={18} className="text-[var(--faint)] transition-transform" />
           </div>
         </button>
 

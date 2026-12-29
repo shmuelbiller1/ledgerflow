@@ -85,8 +85,36 @@ test('menu by topic: keyboard, persistence, one heading each, widths, themes and
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(SHOTS, 'crm-1280-light-en.png'), fullPage: true });
 
-  await openSidebar(page);
+  // Desktop menu button: keyboard reachable, named, remembered on this device, and the page takes the freed room.
   const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
+  const closeMenu = page.getByRole('button', { name: 'Close menu', exact: true });
+  await expect(closeMenu).toBeVisible();
+  await expect(closeMenu).toHaveAttribute('aria-expanded', 'true');
+  const main = page.locator('#main-content');
+  const openNavBox = await nav.boundingBox();
+  const openMainBox = await main.boundingBox();
+  await closeMenu.focus();
+  await expect(closeMenu).toBeFocused();
+  await page.keyboard.press('Enter');
+  const openMenu = page.getByRole('button', { name: 'Open menu', exact: true });
+  await expect(openMenu).toBeFocused();
+  await expect(openMenu).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(async () => (await nav.boundingBox())?.width ?? 0).toBeLessThan(100);
+  const closedNavBox = await nav.boundingBox();
+  const closedMainBox = await main.boundingBox();
+  expect(closedNavBox!.width).toBeLessThan(openNavBox!.width - 100);
+  expect(closedMainBox!.width).toBeGreaterThan(openMainBox!.width + 100);
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'CRM' }).getByRole('heading', { name: 'CRM', exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Open menu', exact: true })).toBeVisible();
+  await expect.poll(async () => (await nav.boundingBox())?.width ?? 0).toBeLessThan(100);
+  await page.getByRole('button', { name: 'Open menu', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Close menu', exact: true })).toBeFocused();
+  await expect(nav).toBeVisible();
+  await expect.poll(async () => (await nav.boundingBox())?.width ?? 0).toBeGreaterThan(200);
+
+  await openSidebar(page);
   const showAll = nav.locator('summary').filter({ hasText: 'Show all tools' });
   await expect(showAll).toBeVisible();
   await expect(nav.locator('details').first()).not.toHaveAttribute('open', '');
@@ -163,9 +191,9 @@ test('menu by topic: keyboard, persistence, one heading each, widths, themes and
 
   // Languages and themes: the topic headings translate and nothing overflows sideways.
   const labels = {
-    en: { sales: 'Sales', settings: 'Settings and help' },
-    he: { sales: 'מכירות', settings: 'הגדרות ועזרה' },
-    es: { sales: 'Ventas', settings: 'Configuración y ayuda' },
+    en: { sales: 'Sales', settings: 'Settings and help', showAll: 'Show all tools', closeMenu: 'Close menu' },
+    he: { sales: 'מכירות', settings: 'הגדרות ועזרה', showAll: 'הצג את כל הכלים', closeMenu: 'סגירת תפריט' },
+    es: { sales: 'Ventas', settings: 'Configuración y ayuda', showAll: 'Mostrar todas las herramientas', closeMenu: 'Cerrar menú' },
   } as const;
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -176,14 +204,39 @@ test('menu by topic: keyboard, persistence, one heading each, widths, themes and
           await expect(page.locator('html')).toHaveAttribute('lang', language);
           await expect(page.locator('html')).toHaveAttribute('dir', language === 'he' ? 'rtl' : 'ltr');
           await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /\bdark\b/ : /\blight\b/);
+          await page.evaluate(async (viewportWidth) => {
+            const { useUIStore } = await import('/src/stores/useUIStore.ts');
+            useUIStore.getState().setSidebarOpen(viewportWidth >= 1024);
+          }, width);
+          await page.evaluate(() => document.fonts.ready);
+          await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+          await page.screenshot({ path: path.join(SHOTS, `crm-${width}-${theme}-${language}.png`), fullPage: true });
+
           await page.evaluate(async () => {
             const { useUIStore } = await import('/src/stores/useUIStore.ts');
             useUIStore.getState().setSidebarOpen(true);
           });
+          if (width >= 1024) {
+            await expect(page.getByRole('button', { name: labels[language].closeMenu, exact: true })).toBeVisible();
+          }
           const sheet = page.locator('[data-mobile-sheet]');
+          const outerDetails = sheet.locator('details').first();
+          const outerSummary = outerDetails.locator('summary').first();
+          if ((await outerDetails.getAttribute('open')) !== null) {
+            await outerSummary.click();
+            await expect(outerDetails).not.toHaveAttribute('open', '');
+          }
+          await expect(outerSummary).toContainText(labels[language].showAll);
+          await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+          await page.screenshot({ path: path.join(SHOTS, `menu-closed-${width}-${theme}-${language}.png`), fullPage: true });
+
+          await outerSummary.click();
+          await expect(outerDetails).toHaveAttribute('open', '');
           await expect(sheet.locator('summary').filter({ hasText: labels[language].sales })).toBeVisible();
           await expect(sheet.locator('summary').filter({ hasText: labels[language].settings })).toBeVisible();
+          await outerSummary.locator('..').evaluate(el => el.scrollIntoView({ block: 'start' }));
           await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+          await page.screenshot({ path: path.join(SHOTS, `menu-open-${width}-${theme}-${language}.png`), fullPage: true });
         });
       }
     }

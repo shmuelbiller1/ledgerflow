@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { APP_TABS, isTabVisible } from '../../config/registry';
 import { cn } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -123,9 +122,9 @@ export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: s
       document.getElementById('main-content')?.focus();
     }
   };
-  return <details className="group/showall rounded-lg border-x-0 border-b-0 bg-transparent">
-    <summary className="lf-expandable-summary">{t('search.showAll')}<ChevronDown aria-hidden="true" size={18} className="ms-auto shrink-0 text-[var(--muted)] transition-transform duration-150 group-open/showall:rotate-180" /></summary>
-    <div className="border-t border-[var(--line)] px-0 pb-2 pt-2">
+  return <ExpandableSection title={t('search.showAll')}
+    className="rounded-lg border-x-0 border-b-0 bg-transparent"
+    bodyClassName="border-t border-[var(--line)] px-0 pb-2 pt-2">
     <div className="space-y-2">
       <label className="block text-xs px-1">{w('allToolsMenu.findTool')}
         <input type="search" className="input-field mt-1 w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('search.placeholder')} />
@@ -159,6 +158,5 @@ export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: s
         <FeatureSearchResults query={query} language={language} onDone={finishSearch} compact emptyText={t('search.noToolsMatched')} />
       </section>}
     </div>
-    </div>
-  </details>;
+  </ExpandableSection>;
 }

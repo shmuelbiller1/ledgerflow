@@ -27,6 +27,18 @@ function storedChoice<T extends string>(key: string, allowed: readonly T[], fall
   }
 }
 
+export const SIDEBAR_OPEN_KEY = 'lf_sidebar_open';
+
+/** The saved desktop menu choice, or open when it is missing or storage is blocked. */
+export function storedSidebarOpen(): boolean {
+  try {
+    const value = typeof localStorage !== 'undefined' ? localStorage.getItem(SIDEBAR_OPEN_KEY) : null;
+    return value === null ? true : value !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 /** The saved app language, or English when it is missing or not a language the app knows. */
 function storedLanguage(): Language {
   try {
@@ -152,6 +164,8 @@ interface UIState {
   navigateTool: (id: string) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (val: boolean) => void;
+  /** Change the desktop menu and keep that choice on this device. */
+  setDesktopSidebarOpen: (val: boolean) => void;
   toggleQuietMode: () => void;
   toggleFocusMode: () => void;
   setCompactMode: (val: boolean) => void;
@@ -232,7 +246,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     }
     set({ focusRecord: null });
   },
-  isSidebarOpen: true,
+  isSidebarOpen: typeof window === 'undefined' || window.innerWidth < 1024 ? true : storedSidebarOpen(),
   isCompactMode: false,
   isProMode: false,
   developerMode: (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('lf_developer_mode') === 'true'; } catch { return false; } })(),
@@ -512,6 +526,10 @@ export const useUIStore = create<UIState>((set, get) => ({
   },
   toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
   setSidebarOpen: (isSidebarOpen) => set({ isSidebarOpen }),
+  setDesktopSidebarOpen: (isSidebarOpen) => {
+    try { localStorage.setItem(SIDEBAR_OPEN_KEY, String(isSidebarOpen)); } catch { /* keep the choice for this visit */ }
+    set({ isSidebarOpen });
+  },
   toggleQuietMode: () => set((state) => ({ isQuietMode: !state.isQuietMode })),
   toggleFocusMode: () => set((state) => ({ 
     isFocusMode: !state.isFocusMode,

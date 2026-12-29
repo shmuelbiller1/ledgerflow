@@ -17,7 +17,7 @@ import { motion } from 'motion/react';
 import { useAuthStore } from './stores/useAuthStore';
 import { useCurrentRole } from './hooks/useCurrentRole';
 import { useLedgerStore } from './stores/useLedgerStore';
-import { useUIStore } from './stores/useUIStore';
+import { storedSidebarOpen, useUIStore } from './stores/useUIStore';
 import type { AppTab } from './types';
 import { errorMessage } from './lib/errorRemedies';
 import { shortcutKeyMap } from './config/shortcuts';
@@ -298,7 +298,7 @@ export default function App() {
       if (window.innerWidth < 1024) {
         useUIStore.setState({ isSidebarOpen: false });
       } else {
-        useUIStore.setState({ isSidebarOpen: true });
+        useUIStore.setState({ isSidebarOpen: storedSidebarOpen() });
       }
     };
 
