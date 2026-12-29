@@ -122,7 +122,7 @@ function emptyPdfStreamInfo(): PdfStreamInfo {
 }
 
 function parsePdfArrayNames(
-  text: string, start: number, end: number, info: PdfStreamInfo,
+  text: string, start: number, end: number, info: PdfStreamInfo, depth = 0,
 ): { next: number; names: string[]; unsupported: boolean } {
   let i = start + 1;
   const names: string[] = [];
@@ -135,7 +135,7 @@ function parsePdfArrayNames(
     const read = readPdfNameAt(text, i, end);
     if (read) { names.push(read.name); i = read.next; continue; }
     if (code === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
-      i = parsePdfDictionary(text, i, end, info, 1);
+      i = parsePdfDictionary(text, i, end, info, depth + 1);
       unsupported = true;
       continue;
     }
@@ -181,8 +181,11 @@ function isPdfLockValue(text: string, at: number): boolean {
   return /^(?:<<|\d{1,10}[\s\0]+\d{1,5}[\s\0]+R(?![A-Za-z0-9]))/.test(text.slice(at, at + 64));
 }
 
+const PDF_DICTIONARY_DEPTH_LIMIT = 64;
+
 /** Reads keys and values of one PDF dictionary (and nested dictionaries) with decoded names. */
 function parsePdfDictionary(text: string, start: number, end: number, info: PdfStreamInfo, depth = 0): number {
+  if (depth > PDF_DICTIONARY_DEPTH_LIMIT) throw new StoredFileRefused(PDF_TOO_SLOW_MESSAGE, 'pdf-limit');
   let i = start;
   if (text.charCodeAt(i) !== 0x3c || text.charCodeAt(i + 1) !== 0x3c) return i;
   i += 2;
@@ -200,7 +203,7 @@ function parsePdfDictionary(text: string, start: number, end: number, info: PdfS
       markUnsupportedStreamValue(info, keyName);
       i = parsePdfDictionary(text, i, end, info, depth + 1);
     } else if (code === 0x5b) {
-      const arr = parsePdfArrayNames(text, i, end, info);
+      const arr = parsePdfArrayNames(text, i, end, info, depth);
       i = arr.next;
       if (keyName === 'Filter') {
         setPdfFilterNames(info, arr.names);

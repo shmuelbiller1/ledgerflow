@@ -89,7 +89,7 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
   const [assistantAddress, setAssistantAddress] = useState(defaultAssistantAddress);
 
   useEffect(() => {
-    if (step === 2 && workspace?.id) recordConnectAiSeen(workspace.id, userId);
+    if (step === 2 && workspace?.id) void recordConnectAiSeen(workspace.id, userId);
   }, [step, workspace?.id, userId]);
 
   // as they were when this step opened: a retry after a half-saved step still holds the names that were typed

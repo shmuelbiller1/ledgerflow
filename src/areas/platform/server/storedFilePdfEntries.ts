@@ -388,7 +388,26 @@ export function pdfChunkFileEntryEfRefs(
     const known = outerFileEntryCache.get(dictStart);
     if (known !== undefined) return known;
     const entries = parsePdfRawDict(chunk, dictStart, chunk.length, checkTime);
-    const isFileEntry = entries ? pdfRawDictIsFileEntry(chunk, entries) : false;
+    let isFileEntry = false;
+    if (entries) {
+      if (pdfDictNameValue(chunk, entries, 'Type') === 'Filespec') isFileEntry = true;
+      else {
+        const fileEntries = PDF_FILE_ENTRY_KEYS
+          .map(key => entries.get(key))
+          .filter((entry): entry is { start: number; end: number } => entry !== undefined);
+        const pointsToResource = (entry: { start: number; end: number }): boolean => {
+          const start = skipPdfSpaceAndComments(chunk, entry.start, entry.end);
+          const ref = readPdfRawReference(chunk, start, entry.end);
+          if (ref) return classifyPdfEfReference(rawText, ref, definitionAt, cache, checkTime, false).resource;
+          if (chunk.charCodeAt(start) === 0x3c && chunk.charCodeAt(start + 1) === 0x3c) {
+            const nested = parsePdfRawDict(chunk, start, entry.end, checkTime);
+            return Boolean(nested && pdfRawDictIsResource(chunk, nested, false));
+          }
+          return false;
+        };
+        if (fileEntries.length > 0) isFileEntry = !fileEntries.every(pointsToResource);
+      }
+    }
     outerFileEntryCache.set(dictStart, isFileEntry);
     return isFileEntry;
   };
