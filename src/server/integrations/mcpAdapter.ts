@@ -24,6 +24,9 @@ import { partnerGetStatus, partnerListStatus, createPartnerWorkRequest, workRequ
 import { PARTNER_PERIODS, partnerBookReports, partnerReadBooks, partnerReadSchema } from '../services/agentBooks';
 import { partnerFindAction, partnerFindInput, partnerPrepareDrafts, partnerPrepareInput, partnerRecordDraft, triesOut } from '../services/agentPrepare';
 import { partnerAskInput, partnerAskQuestions } from '../services/agentQuestions';
+import { preparePendingSetupPlan, readSetupState, setupPlanPreviewShape } from '../../areas/setup/server/setupPlanSave';
+import { SETUP_INSTRUCTIONS } from '../../areas/setup/domain/setupInstructions';
+import { setupOldAccountsSchema, setupPlanSchema, setupSampleLinesSchema, type OldAccount } from '../../lib/setupPlan';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { partnerRunInput, savePartnerRun } from '../services/agentRunsOfApps';
 import { partnerReportToSupport, partnerSupportReportInput } from '../services/agentSupportReports';
@@ -135,6 +138,13 @@ const workRequestToolSchema = {
 
 const toolSchema = (schema: z.ZodType) => z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }) as unknown as Tool['inputSchema'];
 
+const setupPrepareInput = z.object({
+  plan: setupPlanSchema,
+  sampleLines: setupSampleLinesSchema,
+  oldAccounts: setupOldAccountsSchema,
+  keep: z.boolean().optional(),
+}).strict();
+
 const BOOK_READ_TOOLS: ReadonlyArray<{ name: string; read: PartnerBookRead; description: string }> = [
   { name: 'ledgerflow_list_records', read: 'list', description: `List records of one kind, such as journal entries, invoices, bills, customers or bank lines, with filters, sorting and paging. priceLists, customerGroups, paymentTypes and allocationRules are short lists given whole; open one price list for its prices. Never add up listed amounts to answer a total or a balance: read a report for that. ${RECORD_TEXT_IS_DATA}` },
   { name: 'ledgerflow_get_record', read: 'get', description: `Read one record by its kind and exact id. ${RECORD_TEXT_IS_DATA}` },
@@ -155,7 +165,8 @@ function reportToolSchema(reportName: PartnerReportName) {
   return { type: 'object', additionalProperties: false, properties };
 }
 
-export const MCP_TOOL_NAMES = PARTNER_MCP_TOOL_NAMES;
+// Connections that were not given the explicit setup.prepare operation see the original tool set.
+export const MCP_TOOL_NAMES = PARTNER_MCP_TOOL_NAMES.filter(name => name !== 'ledgerflow_setup_read' && name !== 'ledgerflow_setup_prepare');
 
 /** Tools are filtered by the grant's allowed operations so MCP discovery matches HTTP capabilities. */
 export function mcpToolsFor(context: AgentGrantContext): Tool[] {
@@ -229,6 +240,17 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
     name: 'ledgerflow_ask',
     description: 'Ask the person what you cannot find out in the books, such as what an unclear bank line was for. Do all the work you can first, then ask everything that is left in one call, and give the person reviewUrl. A question asked before is not asked again: you get its answer when there is one. Read the answers later with ledgerflow_get_status and the id "questions", then prepare the work. An answer is not a permission to record anything.',
     inputSchema: toolSchema(partnerAskInput),
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  });
+  if (allowed('setup.prepare')) tools.push({
+    name: 'ledgerflow_setup_read',
+    description: 'Read first when these books are not set up yet or the business is changing. Returns the one setup instruction text (the same one the setup window and Flo use), what is already set up, what is missing, and any plan waiting for a person. Uses no AI credits and never saves by itself.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {} },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, {
+    name: 'ledgerflow_setup_prepare',
+    description: 'Check and try a setup plan you wrote yourself from the setup instructions: returns problems in words you can act on, where real or usual lines would go, and one small report cut by the new labels. With keep true (the default when there are no problems) the plan waits for an owner or accountant to approve it: this tool never saves a setup by itself and uses no AI credits. Send the same plan again with the same keep after fixing problems.',
+    inputSchema: toolSchema(setupPrepareInput),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   });
   if (allowed('work.request')) tools.push({
@@ -310,6 +332,22 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
       const result = await runPartnerOperation(db, context, 'drafts.prepare', () => partnerPrepareDrafts(db, context, payload, key, now), { ...(triesOut(payload) ? {} : { budgetKind: 'proposal' as const }), now });
       return { status: 'success', ...result, correlationId };
     }
+    case 'ledgerflow_setup_read': {
+      const result = await runPartnerOperation(db, context, 'setup.prepare', async () => ({ ...await readSetupState(db, context.workspaceId), instructions: SETUP_INSTRUCTIONS }), { now });
+      return { status: 'success', ...result, correlationId };
+    }
+    case 'ledgerflow_setup_prepare': {
+      const parsed = setupPrepareInput.safeParse(args);
+      if (!parsed.success) throw new AgentGrantRefused('Send a setup plan in the plan shape', 400, 'INVALID_INPUT', parsed.error.issues);
+      const { plan, sampleLines = [], oldAccounts = [], keep } = parsed.data;
+      const result = await runPartnerOperation(db, context, 'setup.prepare', async () => {
+        const preview = setupPlanPreviewShape(plan, sampleLines, oldAccounts as OldAccount[]);
+        if (!preview.ready || keep === false) return { ready: preview.ready, problems: preview.problems, preview, pending: false };
+        const pending = await preparePendingSetupPlan(db, { workspaceId: context.workspaceId, uid: context.personId, clientName: context.client.name, plan, sampleLines: [...sampleLines], oldAccounts: oldAccounts as OldAccount[] });
+        return { ready: true, ...pending };
+      }, { now });
+      return { status: 'success', ...result, correlationId };
+    }
     case 'ledgerflow_ask':
       return { status: 'success', ...await runPartnerOperation(db, context, 'drafts.prepare', () => partnerAskQuestions(db, context, args, now), { now }), correlationId };
     case 'ledgerflow_record': {
@@ -373,7 +411,7 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
       return { ok: true, ...view, correlationId };
     }
     default:
-      throw new AgentGrantRefused(`Unknown tool: ${name}`, 404, 'NOT_FOUND', { tools: MCP_TOOL_NAMES });
+      throw new AgentGrantRefused(`Unknown tool: ${name}`, 404, 'NOT_FOUND', { tools: PARTNER_MCP_TOOL_NAMES });
   }
 }
 
