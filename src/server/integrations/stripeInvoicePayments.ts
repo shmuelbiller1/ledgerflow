@@ -88,7 +88,7 @@ async function askStripe(stripe: StripeInvoicePaymentClient, row: { type: string
     charge = await stripe.charges.retrieve(chargeId, undefined, { stripeAccount: connectedAccountId });
   }
   const transferId = idOf(charge.source_transfer);
-  const direct = directRow || (row.type === 'payment' && !transferId) || (row.type === 'refund' && !transferId);
+  const direct = directRow || (row.type === 'payment' && !transferId) || (refund && !transferId);
   if (direct) {
     const paymentIntentId = idOf(charge.payment_intent) || null;
     const invoiceCharge = typeof charge.metadata?.invoiceId === 'string' && Boolean(charge.metadata.invoiceId.trim());
