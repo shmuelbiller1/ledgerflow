@@ -19,10 +19,11 @@ interface Props {
   onRenamed: (chat: FloChatSummary) => void;
   onDeleted: (id: string) => void;
   fillHeight?: boolean;
+  showNewChat?: boolean;
 }
 
 /** The Flo window's list of this person's old chats: newest first by day, open, rename, search, delete. */
-export function FloChatHistory({ chats, loading, error, search, activeChatId, disabled, workspaceId, onSearch, onNewChat, onOpen, onRenamed, onDeleted, fillHeight = false }: Props) {
+export function FloChatHistory({ chats, loading, error, search, activeChatId, disabled, workspaceId, onSearch, onNewChat, onOpen, onRenamed, onDeleted, fillHeight = false, showNewChat = true }: Props) {
   const id = useId();
   const t = useAssistantText();
   const language = useUiLanguage();
@@ -69,7 +70,7 @@ export function FloChatHistory({ chats, loading, error, search, activeChatId, di
   return <section aria-labelledby={`${id}-title`} className={`min-w-0 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3${fillHeight ? ' flex min-h-0 flex-1 flex-col' : ''}`}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 id={`${id}-title`} className="text-sm font-bold text-[var(--text)]">{t('Your chats')}</h2>
-      <button type="button" onClick={onNewChat} disabled={disabled} className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50">{t('New chat')}</button>
+      {showNewChat && <button type="button" onClick={onNewChat} disabled={disabled} className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50">{t('New chat')}</button>}
     </div>
     <label htmlFor={`${id}-search`} className="mt-2 block text-sm font-semibold text-[var(--text)]">{t('Search my chats')}</label>
     <input id={`${id}-search`} type="search" value={search} onChange={e => onSearch(e.target.value)} maxLength={200}
@@ -78,7 +79,7 @@ export function FloChatHistory({ chats, loading, error, search, activeChatId, di
     {actionError && <p role="status" className="mt-2 text-sm text-[var(--neg)]">{actionError}</p>}
     {loading && chats === null && <p role="status" className="mt-2 text-sm text-[var(--muted)]">{t('Loading chats…')}</p>}
     {chats !== null && chats.length === 0 && !loading && <p className="mt-2 text-sm text-[var(--muted)]">{search.trim() ? t('No chats match your search.') : t('No saved chats here yet. New chats are kept for 365 days.')}</p>}
-    <div className={`mt-3 space-y-3 overflow-y-auto pe-1 ${fillHeight ? 'max-h-80 min-h-0 flex-1 md:max-h-none' : 'max-h-80'}`} aria-busy={loading}>
+    <div className={`mt-3 space-y-3 overflow-y-auto pe-1 ${fillHeight ? 'min-h-0 flex-1' : 'max-h-80'}`} aria-busy={loading}>
       {groups.map(group => <div key={group.key}>
         <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{assistantDate(group.day, language)}</h3>
         <ul className="mt-1 space-y-1">

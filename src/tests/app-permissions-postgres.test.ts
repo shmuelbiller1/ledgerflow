@@ -17,7 +17,7 @@ const BEFORE: PartnerOperation[] = ['capabilities.read', 'reports.read', 'status
 
 test('only what changes nothing in the books and shows nothing of them is called safe', () => {
   assert.deepEqual(PARTNER_OPERATION_NAMES.filter(name => PARTNER_OPERATION_RISK[name] === 'safe'), ['capabilities.read', 'support.report', 'status.read']);
-  assert.deepEqual(newOperationsFor({ operations: BEFORE, oauthFlow: 'authorization_code_pkce' }), ['setup.prepare', 'support.report'], 'connected before these existed: offered, off until asked');
+  assert.deepEqual(newOperationsFor({ operations: BEFORE, oauthFlow: 'authorization_code_pkce' }), ['setup.prepare', 'support.report', 'files.upload', 'bank.import'], 'connected before these existed: offered, off until asked');
   assert.deepEqual(newOperationsFor({ operations: BEFORE, seenOperations: [...PARTNER_OPERATION_NAMES], oauthFlow: 'authorization_code_pkce' }), [], 'left out on purpose');
   assert.equal(newOperationsFor({ operations: [], seenOperations: [], oauthFlow: 'connection_key' }).includes('drafts.record'), false);
 });
@@ -167,8 +167,8 @@ describe('what a connected app may do', { skip: !process.env.LF_TEST_DATABASE_UR
     assert.deepEqual(await notices(), [{ title: 'Perm App can do something new, if you allow it', tab: 'settings' }]);
     assert.deepEqual((await row()).operations, BEFORE);
     await change({ seen: ['support.report'] }, secondToken);
-    assert.deepEqual(newOperationsFor(await row()), ['setup.prepare', 'support.report'], 'another owner does not answer for the person who connected it');
-    const declined = await change({ seen: ['setup.prepare', 'support.report'] });
+    assert.deepEqual(newOperationsFor(await row()), ['setup.prepare', 'support.report', 'files.upload', 'bank.import'], 'another owner does not answer for the person who connected it');
+    const declined = await change({ seen: ['setup.prepare', 'support.report', 'files.upload', 'bank.import'] });
     assert.deepEqual(grantOf(declined).newOperations, []);
     assert.deepEqual((await row()).operations, BEFORE);
   });

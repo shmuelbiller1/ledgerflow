@@ -139,5 +139,8 @@
   "toMonth": "To month",
   "updated": "Updated",
   "viewDeal": "Open deal",
-  "won": "Won"
+  "won": "Won",
+  "sampleCrmNote": "Sample books: leads and deals stay in this browser. Making an estimate or invoice needs a signed-in workspace.",
+  "needsWorkspace": "Making an estimate or invoice needs a signed-in workspace.",
+  "tasksNeedWorkspace": "Follow-up tasks need a signed-in workspace."
 }

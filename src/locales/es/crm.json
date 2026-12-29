@@ -139,5 +139,8 @@
   "toMonth": "Hasta mes",
   "updated": "Actualizado",
   "viewDeal": "Abrir oportunidad",
-  "won": "Ganada"
+  "won": "Ganada",
+  "sampleCrmNote": "Libros de muestra: los clientes potenciales y las oportunidades se quedan en este navegador. Crear una cotización o factura requiere un espacio de trabajo con sesión iniciada.",
+  "needsWorkspace": "Crear una cotización o factura requiere un espacio de trabajo con sesión iniciada.",
+  "tasksNeedWorkspace": "Las tareas de seguimiento requieren un espacio de trabajo con sesión iniciada."
 }

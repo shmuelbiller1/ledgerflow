@@ -11,14 +11,35 @@ The goal and the launch steps: [issue #1514](https://github.com/shmuelbiller1/le
 (4) the screens calm and easy; (5) handing in files, then the daily round; (6) everything else.
 Connections follow [`docs/PLAN.md`](docs/PLAN.md) §24: nothing connects real customer data before the owner has chosen the provider.
 
-| Who | Now, in this order |
-|---|---|
-| **AI #3** | #2048 old Flo chats → #2050 Flo panel → #2052 guest example → [`MENU-CRM.md`](docs/prompts/MENU-CRM.md) → [`SETUP-FILES-ROUND.md`](docs/prompts/SETUP-FILES-ROUND.md) part 2 → #1958 explain tools → sending email ([`SEARCH-CONNECT-EMAIL.md`](docs/prompts/SEARCH-CONNECT-EMAIL.md)) |
-| **AI #21** | #2047 first page → `SETUP-FILES-ROUND.md` part 1 (company setup) → #1965 email inbox |
-| **AI #4** (when started) | Check every P0 and P1 line of [`docs/OPEN.md`](docs/OPEN.md) against today's code: fixed means tick it at its source with the proof; still wrong means repair it, money first (LB-01, LB-02, LB-19, BUG-13, UF3, BUG-25). Then the P2 lines. |
-| **AI #1** | Reviews and merges; database updates after a merge, when the owner says so. |
+The queues below are long on purpose (owner, 29 Dec, away for the day). Work from the top, do not stop to ask: take the safe default, write the question in
+[`docs/FOR_YOU.md`](docs/FOR_YOU.md) and go on. **At most two open pull requests each.** A pull request that waits for a review does not stop you: start the next item that
+does not touch the same files. Before each item, check on `main` that it is still open. Do not merge and do not run anything on the live database.
 
-**Not assigned, do not start:** #1762 (transfers between currencies) and #1952 (Hebrew wording): both have conflicts and open faults.
+**Write on the board ([#1697](https://github.com/shmuelbiller1/ledgerflow/issues/1697)) every time** (owner, 29 Dec): when you start an item, when you mark a pull request ready, when you are stuck and when you stop. One or two lines. Read its newest comments before you start.
+
+**AI #3, in this order**
+1. #2055: the menu, the CRM, the arrows and the side menu button ([`MENU-CRM.md`](docs/prompts/MENU-CRM.md)).
+2. #2058: handing in files ([`SETUP-FILES-ROUND.md`](docs/prompts/SETUP-FILES-ROUND.md) part 2).
+3. Settings by category (`MENU-CRM.md`, "Settings by category").
+4. #1958: the tools that explain the books to connected apps (join `main`, fix what is red, add none).
+5. The daily round (`SETUP-FILES-ROUND.md` part 3). A pull request of its own.
+6. Sending email ([`SEARCH-CONNECT-EMAIL.md`](docs/prompts/SEARCH-CONNECT-EMAIL.md), the email part), tried with test mail.
+7. #1952: Hebrew wording. Join `main`, repair what the review named, or say what you drop.
+8. The open lines of [#1620](https://github.com/shmuelbiller1/ledgerflow/issues/1620), oldest first, several in one pull request.
+
+**AI #21, in this order**
+1. #2056: company setup by an AI, labels first (`SETUP-FILES-ROUND.md` part 1).
+2. **Serious money faults** from [`docs/OPEN.md`](docs/OPEN.md): LB-01, LB-02, LB-19, BUG-13, UF3, BUG-25. First check each in today's code; fixed means tick it at its
+   source with the proof. A pull request of its own for money, each with a test that fails without the change.
+3. #1965: the email inbox, with the six protections of the review. Test mail only.
+4. The connection trial (`docs/PLAN.md` §24 step 4): what can be done without keys, as a short comparison of Composio and Nango from their own pages; no new
+   provider code and no real data.
+5. #1762: refuse transfers between bank accounts in different currencies (join `main`, repair what the review named).
+6. The remaining P0 and P1 lines of `docs/OPEN.md`, checked the same way as in 2.
+7. The test month (`SETUP-FILES-ROUND.md` part 4) with invented books: count and report. Repairs in their own pull requests.
+
+**AI #1:** reviews and merges; database updates after a merge, when the owner says so.
+
 **Waits for the owner:** name and domain (real banks and email), and the questions in [`docs/FOR_YOU.md`](docs/FOR_YOU.md).
 
 ## 1. Who you are

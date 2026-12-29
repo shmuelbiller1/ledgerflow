@@ -10484,7 +10484,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.remove#1",
-      "fingerprint": "a5aa51b43003e260474f42db527ae235cc73d15983433f00753c691de572b113",
+      "fingerprint": "ea0f4d2754325d77ee01ea070ecd93273dad4db2bd24c8f8a7b4cd84b0f52121",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10510,14 +10510,14 @@
         "src/tests/dr1-document-remove-files-only.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "Re-reviewed after adjacent attachment command changes: authorization remains owner/accountant/bookkeeper/viewer with viewer own-file restriction; command tests and SEC-13(j) preserve signed-out, role, scope and workspace refusals. DR1 verifies non-file documents are refused without deletion; ordinary in-workspace file removal succeeds. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: adjacent attachment size-accounting changed; removal authorization and scope are unchanged.",
+      "assertions": "Re-reviewed after adjacent attachment command changes: authorization remains owner/accountant/bookkeeper/viewer with viewer own-file restriction; command tests and SEC-13(j) preserve signed-out, role, scope and workspace refusals. DR1 verifies non-file documents are refused without deletion; ordinary in-workspace file removal succeeds. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: adjacent attachment size-accounting changed; removal authorization and scope are unchanged. Re-reviewed for connected file hand-in: document.save now clears metadata.contentHash and metadata.partnerUploadMatched when a file is replaced; document.remove behavior is unchanged (the command file shares the fingerprint).",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
       "reviewedFingerprint": "6691308e2e40debe0e3660b8866f16e4da9e95cf57403b2871cbd08ad7b3be4c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.save#1",
-      "fingerprint": "a5aa51b43003e260474f42db527ae235cc73d15983433f00753c691de572b113",
+      "fingerprint": "ea0f4d2754325d77ee01ea070ecd93273dad4db2bd24c8f8a7b4cd84b0f52121",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10543,7 +10543,7 @@
         "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(j) retains owner/accountant/bookkeeper-only authorization and API/workspace scope refusals. OPEN-3126: linkedCollection is an explicit enum allowlist; command tests refuse unknown collections, missing targets, and foreign/missing workspace ownership without writes; DB-enabled SEC-2e exercises invalid collection and missing parent at the persisted command boundary. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: replacement/size edits now store and check the resulting record; caller roles and workspace scope are unchanged.",
+      "assertions": "SEC-13(j) retains owner/accountant/bookkeeper-only authorization and API/workspace scope refusals. OPEN-3126: linkedCollection is an explicit enum allowlist; command tests refuse unknown collections, missing targets, and foreign/missing workspace ownership without writes; DB-enabled SEC-2e exercises invalid collection and missing parent at the persisted command boundary. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: replacement/size edits now store and check the resulting record; caller roles and workspace scope are unchanged. Re-reviewed for connected file hand-in: replacing a file now clears metadata.contentHash and metadata.partnerUploadMatched; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
       "reviewedFingerprint": "6691308e2e40debe0e3660b8866f16e4da9e95cf57403b2871cbd08ad7b3be4c",
       "reviewedPolicy": "command-workspace"
@@ -18800,7 +18800,7 @@
     },
     {
       "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#9",
-      "fingerprint": "9f3904958ab7cd272f6b627346b3f93d7f05f7ba48cf06d386d893df96b3e73a",
+      "fingerprint": "c65899c9e874303c3c3847dbb4f6a56e315ac0a6ac5b804fbc892eb2d909aa35",
       "policy": "route-unreviewed",
       "details": {
         "method": "USE",
@@ -18813,7 +18813,7 @@
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
       ],
-      "assertions": "SEC-13(k): global HTTP hardening mount (app.use (pathless middleware)) in src/server/http/securityMiddleware.ts applies CORS allowlist, Helmet/CSP headers, compression, request-id context, private no-store /api caching, or fail-closed 503 notConfiguredGuard prior to route dispatch; verified end-to-end against createApp() in security-sec13k.",
+      "assertions": "SEC-13(k): global HTTP hardening mount (app.use (pathless middleware)) in src/server/http/securityMiddleware.ts applies CORS allowlist, Helmet/CSP headers, compression, request-id context, private no-store /api caching, or fail-closed 503 notConfiguredGuard prior to route dispatch; verified end-to-end against createApp() in security-sec13k. Re-reviewed for connected file hand-in: the raw-bytes JSON parser bypass now also covers the connected-app file upload route POST /api/v1/agent/v1/files/uploads/:id/content; all other hardening and fail-closed guards are unchanged.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "9f3904958ab7cd272f6b627346b3f93d7f05f7ba48cf06d386d893df96b3e73a",
       "reviewedPolicy": "route-unreviewed"

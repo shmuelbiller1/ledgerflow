@@ -539,6 +539,10 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/agent/v1/bank-import"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/agent/v1/books/:read"
     },
     {
@@ -556,6 +560,14 @@
     {
       "method": "POST",
       "path": "/api/v1/agent/v1/evidence"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agent/v1/files/uploads"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agent/v1/files/uploads/:uploadId/content"
     },
     {
       "method": "_ALL",
@@ -13352,7 +13364,7 @@
       "kind": "command",
       "operation": "document.remove",
       "source": "src/server/commands/attachments.ts",
-      "fingerprint": "a5aa51b43003e260474f42db527ae235cc73d15983433f00753c691de572b113",
+      "fingerprint": "ea0f4d2754325d77ee01ea070ecd93273dad4db2bd24c8f8a7b4cd84b0f52121",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13380,7 +13392,7 @@
       "kind": "command",
       "operation": "document.save",
       "source": "src/server/commands/attachments.ts",
-      "fingerprint": "a5aa51b43003e260474f42db527ae235cc73d15983433f00753c691de572b113",
+      "fingerprint": "ea0f4d2754325d77ee01ea070ecd93273dad4db2bd24c8f8a7b4cd84b0f52121",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20102,7 +20114,7 @@
       "kind": "express-mount",
       "source": "src/server/http/securityMiddleware.ts",
       "operation": "app.use (pathless middleware)",
-      "fingerprint": "9f3904958ab7cd272f6b627346b3f93d7f05f7ba48cf06d386d893df96b3e73a",
+      "fingerprint": "c65899c9e874303c3c3847dbb4f6a56e315ac0a6ac5b804fbc892eb2d909aa35",
       "policy": "route-unreviewed",
       "details": {
         "method": "USE",
@@ -24617,6 +24629,23 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/bank-import'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/bank-import'",
+      "fingerprint": "f5399807613527d90e1dda82551b3f3c944f9e7ddd042e342215332cd5de0658",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/bank-import'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/books/:read'#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
@@ -24672,11 +24701,45 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "surface.post '/evidence'",
-      "fingerprint": "58237c3a1050b59e6de67ec17e98812b61db9184eb02b25a2c484be3abacca8c",
+      "fingerprint": "82b9025cfc883ad19f41214888c797b5538d2ba5a875d33b107a1636bee8ecb2",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/evidence'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/files/uploads'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/files/uploads'",
+      "fingerprint": "0c7e58ee948e36d59ea81fa3062ac09285a05f94caba1ceb5ef18e299e71bbd2",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/files/uploads'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/files/uploads/:uploadId/content'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/files/uploads/:uploadId/content'",
+      "fingerprint": "55dd2ff07690f2de7b2ba085204d11f313ab484e59ca96747fc45ee99d132ca5",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/files/uploads/:uploadId/content'",
         "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -31951,6 +32014,19 @@
       "source": "src/hooks/useEntityOperations.ts",
       "operation": "transport.execute",
       "fingerprint": "5c304b052ae18111c4077f7ea88027a3c22bcca662ff7bc77142387fefb86e5c",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "name",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/lib/commandByName.ts:transport.execute#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/commandByName.ts",
+      "operation": "transport.execute",
+      "fingerprint": "36090b4b8ebde7edcdafaabddd782299d0410cf0ed2dd36edb878700ef1d6430",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "name",

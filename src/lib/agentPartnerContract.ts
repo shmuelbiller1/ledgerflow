@@ -41,6 +41,8 @@ export const PARTNER_OPERATIONS = [
   { name: 'work.request', version: 1, method: 'POST', path: '/work-requests', write: true, description: 'Ask the consenting person to review evidence or prepare a draft bill; never decides it.' },
   { name: 'support.report', version: 1, method: 'POST', path: '/support-reports', write: true, description: 'Tell support that something is wrong, missing or unclear. Opens a support ticket the person can see; changes nothing in the books.' },
   { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence, work requests and proposal links.' },
+  { name: 'files.upload', version: 1, method: 'POST', path: '/files/uploads', write: true, description: 'Ask for a one-time place to send a real file (PDF, photo, CSV or Excel, up to 4.4 MB) into the books; the place works once, for a few minutes, for this connection and these books only. The server never fetches a URL.' },
+  { name: 'bank.import', version: 1, method: 'POST', path: '/bank-import', write: true, description: 'Import a handed-in bank statement file through the existing bank import and its check for lines already in the books.' },
 ] as const;
 
 /** What a connection keeps about its owner's choice of abilities (agentPermissions.ts). */
@@ -75,7 +77,7 @@ export function withNeededOperations(operations: readonly PartnerOperation[]): P
  */
 export const offeredOperations = (registered: readonly PartnerOperation[] | undefined): PartnerOperation[] =>
   registered?.length ? withNeededOperations([...registered, 'support.report']) : [...PARTNER_OPERATION_NAMES];
-export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'drafts.record', 'setup.prepare', 'work.request', 'support.report'];
+export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'drafts.record', 'setup.prepare', 'work.request', 'support.report', 'files.upload', 'bank.import'];
 /**
  * How a new ability reaches an app that is connected already (owner, 25 Dec 2026). `safe` changes nothing in the books and
  * shows nothing new of them: it is added by itself where the owner chose so. Everything else `asks`: it stays off, the owner
@@ -85,6 +87,7 @@ export const PARTNER_OPERATION_RISK: Readonly<Record<PartnerOperation, 'safe' | 
   'capabilities.read': 'safe', 'status.read': 'safe', 'support.report': 'safe',
   'reports.read': 'asks', 'books.read': 'asks', 'evidence.submit': 'asks', 'bills.propose': 'asks',
   'drafts.prepare': 'asks', 'drafts.record': 'asks', 'setup.prepare': 'asks', 'work.request': 'asks',
+  'files.upload': 'asks', 'bank.import': 'asks',
 };
 /** The list every connection was made with before connections remembered what their owner had seen. */
 const SEEN_BEFORE: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'books.read', 'evidence.submit', 'bills.propose',
@@ -120,6 +123,7 @@ export const PARTNER_MCP_TOOL_NAMES = [
   'ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report',
   'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_record', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_report_problem', 'ledgerflow_list_status', 'ledgerflow_get_status', 'ledgerflow_save_progress',
   'ledgerflow_setup_read', 'ledgerflow_setup_prepare',
+  'ledgerflow_file_upload_place', 'ledgerflow_import_bank_statement',
 ] as const;
 
 export const PARTNER_PROHIBITED_OPERATIONS = [
@@ -168,7 +172,7 @@ export type PartnerSavedList = typeof PARTNER_SAVED_LISTS[number];
 export const PARTNER_BOOK_REPORTS = [
   'books-overview',
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary', 'open-invoices', 'open-bills',
-  'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary', 'month-end-checklist',
+  'sales-by-customer', 'sales-by-product', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary', 'month-end-checklist',
   'profitability', 'depreciation-ledger', 'vendor-1099-readiness', 'vendor-withholding', 'contact-statement',
   'by-label', 'balance-sheet-by-label',
 ] as const;
@@ -203,6 +207,10 @@ export const PARTNER_PAGE_SIZE_DEFAULT = 20;
 export const PARTNER_PAGE_SIZE_MAX = 50;
 export const PARTNER_EVIDENCE_RETENTION_DAYS = 90;
 export const PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE = 120;
+/** A place a connected app sends one real file to: it works once, for a few minutes. */
+export const PARTNER_FILE_UPLOAD_TTL_SECONDS = 5 * 60;
+export const PARTNER_FILE_UPLOAD_MAX_BYTES = 4_613_734;
+export const PARTNER_FILE_UPLOAD_ACTIVE_MAX = 10;
 export const PARTNER_MAX_WORK_REQUESTS = 100;
 /** E17: an app asks its questions together. All of them are one status row with this id. */
 export const PARTNER_QUESTIONS_ID = 'questions';
@@ -263,6 +271,18 @@ export interface PartnerWorkRequestView {
   updatedAt: string;
 }
 
+/** One open place on the connection's grant; used or expired places are dropped. */
+export interface PartnerFileUploadPlace {
+  id: string;
+  workspaceId: string;
+  grantId: string;
+  name?: string;
+  mimeType?: string;
+  createdAt: string;
+  expiresAt: string;
+  usedAt?: string;
+}
+
 export interface PartnerGrantPublic {
   id: string;
   clientId: string;
@@ -307,9 +327,13 @@ export interface PartnerEvidenceInput {
     contentHash?: string;
     /** A stable subdocument identity when one file holds more than one bill (for example an invoice and a credit). */
     subdocumentId?: string;
+    /** A file number from files.upload, naming the real file of this evidence in these books. */
+    fileNumber?: string;
   };
+  /** A file number from files.upload for the main file, instead of naming it in sourceRef. */
+  fileNumber?: string;
   /** Other files of the same bill (a second page, a delivery note), so that none of them becomes a bill of its own. */
-  moreFiles?: Array<{ externalId: string; version?: string; contentHash?: string }>;
+  moreFiles?: Array<{ externalId: string; version?: string; contentHash?: string; fileNumber?: string }>;
   vendorName: string;
   invoiceNumber?: string;
   date: string;
@@ -507,7 +531,7 @@ export interface PartnerCapabilities {
   bookReports?: PartnerBookReport[];
   operations: Array<typeof PARTNER_OPERATIONS[number]>;
   /** `pageSizeMax`: rows of the status list; `recordsPerAnswerMax`: records in one list or search */
-  limits: { pageSizeMax: number; recordsPerAnswerMax?: number; maxRequestBytes: number; rateLimitPerMinute: number };
+  limits: { pageSizeMax: number; recordsPerAnswerMax?: number; maxRequestBytes: number; rateLimitPerMinute: number; maxUploadBytes: number; uploadPlaceTtlSeconds: number };
   mcp: { endpoint: string; transport: 'streamable-http'; supportedProtocolVersions: string[]; /** an app keeps a copy of the tools from the day it connected */ ifToolsDiffer?: string };
   prohibited: readonly string[];
   /** what `prohibited` is about: doing it directly, not preparing it */

@@ -18,7 +18,7 @@ for (const theme of ['light', 'dark']) {
       const { useUIStore } = await import(/* @vite-ignore */ modulePath) as typeof import('../src/stores/useUIStore');
       useUIStore.getState().setProMode(true);
     });
-    const modules = page.getByRole('navigation', { name: 'Module pages', exact: true });
+    const modules = page.getByRole('navigation', { name: 'Settings and help', exact: true });
     await expect(modules).toBeVisible();
     const buttons = modules.getByRole('button');
     expect(await buttons.count()).toBeGreaterThan(4);

@@ -11,6 +11,7 @@ import CommandPalette from '../components/layout/CommandPalette';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
+import { calendarDateISO } from '../lib/calendarDate';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetchWithBodies } from './helpers/dom';
 
@@ -116,7 +117,7 @@ test('a figure question opens the report for that period and shows no calculated
   assert.equal(request!.sub, 'pnl');
   assert.equal(new URLSearchParams(window.location.search).get('report'), 'pnl', 'opening a report replaces the older ?report= link');
   assert.equal(new URLSearchParams(window.location.search).get('y'), null, 'older report period params are cleared');
-  assert.equal(request!.startDate, new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toISOString().slice(0, 10));
+  assert.equal(request!.startDate, calendarDateISO(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)));
   assert.equal(useUIStore.getState().activeTab, 'reports');
 });
 

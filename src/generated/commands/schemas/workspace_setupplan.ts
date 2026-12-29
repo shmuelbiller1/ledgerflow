@@ -208,12 +208,7 @@ export const COMMAND_INPUT_SCHEMA = {
                             "supplierNumber": COMMAND_SCHEMA_PARTS.part_8dc4e990dfe58588947c3b3ec034c8c2ce3299553547a5726d2bb2a0e16de16f,
                             "customerNumber": COMMAND_SCHEMA_PARTS.part_8dc4e990dfe58588947c3b3ec034c8c2ce3299553547a5726d2bb2a0e16de16f,
                             "meterNumber": COMMAND_SCHEMA_PARTS.part_8dc4e990dfe58588947c3b3ec034c8c2ce3299553547a5726d2bb2a0e16de16f,
-                            "deliveryAddress": {
-                              "anyOf": [
-                                COMMAND_SCHEMA_PARTS.part_11033dea281281d3b400641b4d2d6edbc95bcddbb9b2a3215d243aaffaace071,
-                                COMMAND_SCHEMA_PARTS.part21
-                              ]
-                            },
+                            "deliveryAddress": COMMAND_SCHEMA_PARTS.part_4690bb4295a0c2803e6aa26284ac38068997efe7002b39cd94d484e5129bb22c,
                             "bankAccount": COMMAND_SCHEMA_PARTS.part_8dc4e990dfe58588947c3b3ec034c8c2ce3299553547a5726d2bb2a0e16de16f,
                             "card": {
                               "anyOf": [
@@ -589,6 +584,25 @@ export const COMMAND_INPUT_SCHEMA = {
               "maxItems": 100,
               "type": "array",
               "items": COMMAND_SCHEMA_PARTS.part_11033dea281281d3b400641b4d2d6edbc95bcddbb9b2a3215d243aaffaace071
+            },
+            COMMAND_SCHEMA_PARTS.part21
+          ]
+        },
+        "files": {
+          "anyOf": [
+            {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "fileNumber": COMMAND_SCHEMA_PARTS.part112,
+                  "what": COMMAND_SCHEMA_PARTS.part_4690bb4295a0c2803e6aa26284ac38068997efe7002b39cd94d484e5129bb22c
+                },
+                "required": [
+                  "fileNumber"
+                ]
+              }
             },
             COMMAND_SCHEMA_PARTS.part21
           ]

@@ -230,6 +230,10 @@ const schemaPart151 = { "workspaceId": schemaPart112 } as const;
 const schemaPart152 = { "connectionId": schemaPart109 } as const;
 const schemaPart_bfb1f42e47132d6ca87cb47317755f62aac2a71637270b744aba26af56127996 = [schemaPart109, schemaPart21] as const;
 const schemaPart_d338f5ab567020afeadb44e1980525bcee4a6bee7d51fdbf1fff8f8f874c95a7 = [schemaPart112, schemaPart21] as const;
+const schemaPart_91fc00f787aedfb21c6702ba425d193e2c29e896e75e7aae9e16f5419db64638 = [
+  schemaPart_11033dea281281d3b400641b4d2d6edbc95bcddbb9b2a3215d243aaffaace071,
+  schemaPart21
+] as const;
 const schemaPart154 = { "command": "workspace.dimensionaxes", "label": "Manage the labels" } as const;
 const schemaPart_6c25b28301b156c6277692f721cc68fc3e7fa5f4fcba3713f0c1cb2ea33354bc = {
   "type": "string",
@@ -272,6 +276,9 @@ const schemaPart_8dc4e990dfe58588947c3b3ec034c8c2ce3299553547a5726d2bb2a0e16de16
 } as const;
 const schemaPart_8c923fd28c9ab369b5130f99f83c2a6bfbae9089a4265100ddd133ddac1786c8 = {
   "anyOf": schemaPart_d338f5ab567020afeadb44e1980525bcee4a6bee7d51fdbf1fff8f8f874c95a7
+} as const;
+const schemaPart_4690bb4295a0c2803e6aa26284ac38068997efe7002b39cd94d484e5129bb22c = {
+  "anyOf": schemaPart_91fc00f787aedfb21c6702ba425d193e2c29e896e75e7aae9e16f5419db64638
 } as const;
 const schemaPart_cffa75863c5d578bf19d6f0fde8b2d7372b3de9dce309cef1594112b67261fc2 = {
   "type": "string",
@@ -1682,6 +1689,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part152: schemaPart152,
   part_bfb1f42e47132d6ca87cb47317755f62aac2a71637270b744aba26af56127996: schemaPart_bfb1f42e47132d6ca87cb47317755f62aac2a71637270b744aba26af56127996,
   part_d338f5ab567020afeadb44e1980525bcee4a6bee7d51fdbf1fff8f8f874c95a7: schemaPart_d338f5ab567020afeadb44e1980525bcee4a6bee7d51fdbf1fff8f8f874c95a7,
+  part_91fc00f787aedfb21c6702ba425d193e2c29e896e75e7aae9e16f5419db64638: schemaPart_91fc00f787aedfb21c6702ba425d193e2c29e896e75e7aae9e16f5419db64638,
   part154: schemaPart154,
   part_6c25b28301b156c6277692f721cc68fc3e7fa5f4fcba3713f0c1cb2ea33354bc: schemaPart_6c25b28301b156c6277692f721cc68fc3e7fa5f4fcba3713f0c1cb2ea33354bc,
   part155: schemaPart155,
@@ -1705,6 +1713,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part_7cdc790e9828bd131b509e6e140195a7ec419d7182b89e733fa03db7f24b9e21: schemaPart_7cdc790e9828bd131b509e6e140195a7ec419d7182b89e733fa03db7f24b9e21,
   part_8dc4e990dfe58588947c3b3ec034c8c2ce3299553547a5726d2bb2a0e16de16f: schemaPart_8dc4e990dfe58588947c3b3ec034c8c2ce3299553547a5726d2bb2a0e16de16f,
   part_8c923fd28c9ab369b5130f99f83c2a6bfbae9089a4265100ddd133ddac1786c8: schemaPart_8c923fd28c9ab369b5130f99f83c2a6bfbae9089a4265100ddd133ddac1786c8,
+  part_4690bb4295a0c2803e6aa26284ac38068997efe7002b39cd94d484e5129bb22c: schemaPart_4690bb4295a0c2803e6aa26284ac38068997efe7002b39cd94d484e5129bb22c,
   part_cffa75863c5d578bf19d6f0fde8b2d7372b3de9dce309cef1594112b67261fc2: schemaPart_cffa75863c5d578bf19d6f0fde8b2d7372b3de9dce309cef1594112b67261fc2,
   part169: schemaPart169,
   part_c144d50cd250f723914d0477fbb7c8ae584ae8abceaf60bbc73e716356e7770e: schemaPart_c144d50cd250f723914d0477fbb7c8ae584ae8abceaf60bbc73e716356e7770e,
