@@ -16161,7 +16161,7 @@
       "kind": "command",
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
-      "fingerprint": "ab445ed45522b905d7819fe05f814b0b19ec971b7fa823d09fe0a24562cc19f4",
+      "fingerprint": "75a43bedf0ea3e52d10c0cb45aef45fc6c71934abea44e9e6fe8478ca5420645",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16242,7 +16242,7 @@
       "kind": "command",
       "operation": "workspace.movecurrency",
       "source": "src/server/commands/moveCurrency.ts",
-      "fingerprint": "be6535882db88c4c8491b0e5a99ce0537d98e7e81792773859000cb3208adeeb",
+      "fingerprint": "f0fa94c8a89194f13eb82bfbbc5b0aaf2dee6b1dbcb2ce6523c5b21647548f3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16267,7 +16267,7 @@
       "kind": "command",
       "operation": "workspace.reopenmoved",
       "source": "src/server/commands/moveCurrency.ts",
-      "fingerprint": "be6535882db88c4c8491b0e5a99ce0537d98e7e81792773859000cb3208adeeb",
+      "fingerprint": "f0fa94c8a89194f13eb82bfbbc5b0aaf2dee6b1dbcb2ce6523c5b21647548f3a",
       "policy": "command-workspace",
       "details": {
         "roles": [

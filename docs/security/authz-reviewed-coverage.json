@@ -13787,7 +13787,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "ab445ed45522b905d7819fe05f814b0b19ec971b7fa823d09fe0a24562cc19f4",
+      "fingerprint": "75a43bedf0ea3e52d10c0cb45aef45fc6c71934abea44e9e6fe8478ca5420645",
       "policy": "command-workspace",
       "details": {
         "roles": [

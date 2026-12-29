@@ -13,7 +13,6 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
-import { OPENING_BALANCE_TYPE } from '../../lib/openingBalances';
 
 export interface ValidationAccount {
   workspaceId?: string;
@@ -35,17 +34,12 @@ export interface ValidationContext {
 
 const TRANSFER_CURRENCY_REFUSAL = 'The two cash accounts use different currencies, so the transfer was refused. No exchange rate is guessed, and nothing was saved.';
 
-/** A saved entry that is being undone, or an opening balance, is not a new transfer. */
-function isOpeningOrUndoSavedEntry(transaction: Transaction, existingTx?: Transaction, options?: ValidationOptions): boolean {
-  const metadata = (transaction.metadata || {}) as Record<string, unknown>;
-  return metadata.type === OPENING_BALANCE_TYPE
-    || transaction.type === 'reversal'
-    || transaction.status === 'void'
-    || existingTx?.status === 'void'
-    || metadata.isReversal === true
-    || Boolean(metadata.reversesTxId)
-    || Boolean(metadata.reversedTransactionId)
-    || Boolean(options?.exactReversalOf);
+/** Only what the server has verified is exempt: an explicit opening-balance call, an exact reversal of the saved original, or voiding a saved entry. */
+function isServerVerifiedNonTransfer(transaction: Transaction, existingTx?: Transaction, options?: ValidationOptions): boolean {
+  if (options?.openingBalance === true) return true;
+  if (options?.exactReversalOf && isExactReversalOf(transaction, options.exactReversalOf)) return true;
+  if (existingTx && transaction.status === 'void') return true;
+  return false;
 }
 
 /**
@@ -60,7 +54,7 @@ function crossCurrencyTransferRefusal(
   existingTx?: Transaction,
   options?: ValidationOptions,
 ): string | null {
-  if (isOpeningOrUndoSavedEntry(transaction, existingTx, options)) return null;
+  if (isServerVerifiedNonTransfer(transaction, existingTx, options)) return null;
   const books = String(homeCurrency || UNNAMED_BOOKS_CURRENCY).trim().toUpperCase() || UNNAMED_BOOKS_CURRENCY;
   const currencyOf = (account: ValidationAccount) => String(account.currency || books).trim().toUpperCase() || books;
   const out = new Map<string, string>();
@@ -82,8 +76,10 @@ function crossCurrencyTransferRefusal(
 }
 
 export interface ValidationOptions {
-  /** Server-verified original for journal.reverse; only an exact opposite line-for-line reversal may skip legacy strict labels. */
+  /** Server-verified original for journal.reverse; only an exact opposite line-for-line reversal may skip legacy strict labels or the transfer refusal. */
   exactReversalOf?: Transaction;
+  /** Set only by server services that build opening-balance entries; never read from the entry's own metadata. */
+  openingBalance?: boolean;
 }
 
 /** Narrow check for a server-built exact reversal of a pre-strict original (same labels and opposite amounts). */

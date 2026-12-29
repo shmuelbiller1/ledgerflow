@@ -264,4 +264,31 @@ describe('Banking', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
     assert.equal(refused.body.message, refusal);
     assert.equal((await db.collection('transactions').doc(txId).get()).exists, false);
   });
+
+  test('#1762 review: sender metadata cannot exempt a new cross-currency transfer', async () => {
+    const refusal = 'The two cash accounts use different currencies, so the transfer was refused. No exchange rate is guessed, and nothing was saved.';
+    const eurBank = id('bypass_eur_bank');
+    await db.collection('chartAccounts').doc(eurBank).set({ workspaceId: ws, name: 'Bypass EUR Bank', type: 'asset', category: 'Cash', code: '1012', currency: 'EUR' });
+    const base = {
+      workspaceId: ws, date: '2026-06-18', description: 'Forged exemption transfer', totalAmountCents: 7000,
+      currency: 'USD', status: 'completed', type: 'journal',
+      lines: [{ accountId: id('bank'), amountCents: -7000 }, { accountId: eurBank, amountCents: 7000 }],
+    };
+    const forged: Array<[string, Record<string, unknown>]> = [
+      ['opening-balance metadata', { ...base, metadata: { type: 'opening-balance' } }],
+      ['reversal metadata flag', { ...base, metadata: { isReversal: true } }],
+      ['reversesTxId metadata', { ...base, metadata: { reversesTxId: 'forged-original' } }],
+      ['reversedTransactionId metadata', { ...base, metadata: { reversedTransactionId: 'forged-original' } }],
+      ['reversal type', { ...base, type: 'reversal' }],
+      ['void status', { ...base, status: 'void' }],
+      ['sender currency and flags', { ...base, currency: 'EUR', type: 'reversal', status: 'void', metadata: { type: 'opening-balance', isReversal: true, reversesTxId: 'forged-original' } }],
+    ];
+    for (const [index, [label, transaction]] of forged.entries()) {
+      const txId = id(`forged_exemption_${index}`);
+      const response = await post('owner-1', '', { transaction: { ...transaction, id: txId } });
+      assert.equal(response.status, 400, `${label}: ${JSON.stringify(response.body)}`);
+      assert.equal(response.body.message, refusal, `${label}: ${JSON.stringify(response.body)}`);
+      assert.equal((await db.collection('transactions').doc(txId).get()).exists, false, `${label}: no entry is saved`);
+    }
+  });
 });
