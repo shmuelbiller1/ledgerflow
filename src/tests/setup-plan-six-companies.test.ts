@@ -216,7 +216,17 @@ const specs: Spec[] = [
 function build(spec: Spec): { plan: SetupPlan; oldFile: OldAccount[] } {
   const accounts = [...BASE_ACCOUNTS, ...(spec.accounts ?? [])];
   const accountOf = new Map(accounts.map(a => [a.code, a]));
-  const oldAccounts = spec.rows.map(r => ({ from: r.from, account: r.account, ...(r.labels ? { labels: r.labels } : {}) }));
+  // An opening balance line cannot keep different label sets merged into one account, so these fixtures keep old-trial-balance labels only where the account has one label set.
+  const labelSetsByAccount = new Map<string, Set<string>>();
+  for (const row of spec.rows) {
+    const sets = labelSetsByAccount.get(row.account) ?? new Set<string>();
+    sets.add(JSON.stringify(row.labels ?? {}));
+    labelSetsByAccount.set(row.account, sets);
+  }
+  const oldAccounts = spec.rows.map(r => ({
+    from: r.from, account: r.account,
+    ...(r.labels && labelSetsByAccount.get(r.account)?.size === 1 ? { labels: r.labels } : {}),
+  }));
   const oldBalances = spec.rows.map(r => ({ from: r.from, amountCents: r.amountCents }));
   const opening = new Map<string, number>();
   for (const row of spec.rows) opening.set(row.account, (opening.get(row.account) ?? 0) + row.amountCents);

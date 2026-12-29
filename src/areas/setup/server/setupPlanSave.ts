@@ -14,6 +14,8 @@ import { entityProfilesRevision, type EntityProfile, type EntityProfiles } from 
 import { previewLabelRepairs, type LabelRepair, type LabelRepairPreview } from "./setupLabelRepairs";
 import type { DimensionDefinition, DimensionNode } from "../../../types";
 import { getLocalDateISO } from "../../../lib/calendarDate";
+import { bookCurrencyFrom } from "../../../lib/bookCurrency";
+import { OPENING_BALANCE_TYPE } from "../../../lib/openingBalances";
 const SAVE_COLLECTION = "setupPlanSaves";
 const LOCK_MS = 120_000;
 export interface SetupSaveResult {
@@ -98,6 +100,10 @@ const accountMap = (plan: SetupPlan, accounts: readonly SavedAccount[]) =>
   );
 async function hasEntries(db: Firestore, workspaceId: string): Promise<boolean> {
   return !(await db.collection("transactions").where("workspaceId", "==", workspaceId).limit(1).get()).empty;
+}
+async function hasOpeningEntry(db: Firestore, workspaceId: string): Promise<boolean> {
+  const snap = await db.collection("transactions").where("workspaceId", "==", workspaceId).where("metadata.type", "==", OPENING_BALANCE_TYPE).limit(1).get();
+  return !snap.empty;
 }
 async function freshState(db: Firestore, workspaceId: string) {
   const workspace = await readWorkspace(db, workspaceId);
@@ -408,6 +414,20 @@ export async function saveSetupPlan(
   if (role !== "owner" && role !== "accountant") throw new CommandRefusal("Only an owner or accountant can set up books", 403, "ROLE_REQUIRED");
   const problems = setupPlanProblems(input.plan, input.oldAccounts ?? []);
   if (problems.length) throw new CommandRefusal("The plan has problems.", 400, "SETUP_PLAN_PROBLEMS", { problems });
+  const plannedCurrency = String(input.plan.business.currency || "").toUpperCase();
+  const booksCurrency = bookCurrencyFrom(workspace);
+  if (
+    input.plan.openingBalances?.lines.length &&
+    plannedCurrency &&
+    booksCurrency &&
+    plannedCurrency !== booksCurrency &&
+    (await hasEntries(db, input.workspaceId)) &&
+    !(await hasOpeningEntry(db, input.workspaceId))
+  ) {
+    throw new CommandRefusal("The plan has problems.", 400, "SETUP_PLAN_PROBLEMS", {
+      problems: [`The opening balances are in ${plannedCurrency}, but the books are in ${booksCurrency}. The books have entries and cannot change currency. Convert the opening balances to ${booksCurrency}, or remove them.`],
+    });
+  }
   const { plan: basePlan, left } = usableSetupPlan(input.plan);
   const plan = basePlan;
   const hash = hashOf(plan);
@@ -519,7 +539,7 @@ export async function saveSetupPlan(
               ...details,
             };
           const changed = Object.entries(patch).some(([k, v]) => JSON.stringify((node as unknown as Record<string, unknown>)[k]) !== JSON.stringify(v));
-          if (changed) await callCommand(db, input.actor.uid, input.workspaceId, "workspace.dimensionnode", { dimensionId: labelId, nodeId: node.id, fields: patch }, `setup-node-${hash}-${labelId}-${node.id}`);
+          if (changed) await callCommand(db, input.actor.uid, input.workspaceId, "workspace.dimensionnode", { dimensionId: labelId, nodeId: node.id, fields: patch }, `setup-node-${hash}-${hashOf([labelId, node.id]).slice(0, 12)}`);
         }
       }
       await markStep("labels");

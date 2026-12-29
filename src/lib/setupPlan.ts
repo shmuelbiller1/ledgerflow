@@ -257,6 +257,23 @@ export function setupPlanProblems(plan: SetupPlan, oldAccounts: readonly OldAcco
       const source = old.from.length === 1 ? `for "${old.from[0]}"` : `for ${old.from.map(name => `"${name}"`).join(', ')}`;
       problems.push(`The opening balance for account ${code} "${account.name}" is ${proposed} minor units, but the old trial balance ${source} is ${old.amountCents} minor units. Make them match before saving.`);
     }
+    const openingAccounts = new Set(opening.lines.map(l => l.account));
+    const balancedOld = new Set((plan.oldBalances ?? []).map(r => plainWords(r.from)));
+    const labelSets = new Map<string, Map<string, string[]>>();
+    for (const row of plan.oldAccounts) {
+      if (!openingAccounts.has(row.account)) continue;
+      if (plan.oldBalances?.length && !balancedOld.has(plainWords(row.from))) continue;
+      const key = JSON.stringify(Object.entries(row.labels ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+      const sets = labelSets.get(row.account) ?? new Map<string, string[]>();
+      sets.set(key, [...(sets.get(key) ?? []), row.from]);
+      labelSets.set(row.account, sets);
+    }
+    for (const [code, sets] of labelSets) {
+      if (sets.size < 2) continue;
+      const account = accounts.get(code);
+      const names = [...sets.values()].flat().map(name => `"${name}"`).join(', ');
+      problems.push(`The opening balances are refused for account ${code}${account ? ` "${account.name}"` : ''}: old accounts ${names} go into it with different labels, and an opening balance line cannot keep their label split. Put each label set on its own account or remove these opening balances.`);
+    }
   }
   for (const cost of plan.sharedCosts ?? []) {
     if (cost.how === 'not_answered' || cost.how == null) continue;

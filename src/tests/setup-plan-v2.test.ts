@@ -556,6 +556,73 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.ok(db.read(`workspaces/${ws}`)?.setupCompletedAt, 'the saved setup is complete');
   });
 
+  test('opening balances in a currency the books cannot change to are refused; empty books still change currency', async () => {
+    const eurPlan = () => planOf({
+      business: { currency: 'EUR' },
+      accounts: [...accounts, { code: '1010', name: 'Bank', type: 'asset', kind: 'bank' }],
+      openingBalances: { date: '2026-01-01', lines: [{ account: '1010', amountCents: 12_345 }] },
+    });
+    const db = fresh();
+    db.seed('transactions/t-existing', { id: 't-existing', workspaceId: ws, date: '2026-01-15', status: 'posted', type: 'actual', currency: 'USD', lines: [] });
+    const before = db.entries('transactions').length;
+    await assert.rejects(
+      saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: eurPlan() }),
+      (error: unknown) => {
+        if (!(error instanceof CommandRefusal) || error.code !== 'SETUP_PLAN_PROBLEMS') return false;
+        const text = JSON.stringify(error.details ?? {});
+        return /opening balances are in EUR/.test(text) && /books are in USD/.test(text);
+      },
+    );
+    assert.equal(db.entries('transactions').length, before, 'no opening entry is posted in the books currency');
+    assert.equal(db.entries('chartAccounts').length, 0, 'the refused plan writes no accounts');
+    const empty = fresh();
+    const saved = await saveSetupPlan(empty as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: eurPlan() });
+    assert.equal(saved.openingBalances, 1);
+    assert.equal(empty.read(`workspaces/${ws}`)?.currency, 'EUR');
+    const opening = empty.entries('transactions').map(e => e.data).find(t => (t.metadata as { type?: string } | undefined)?.type === 'opening-balance');
+    assert.equal(opening?.currency, 'EUR', 'empty books change currency and post the opening entry in it');
+  });
+
+  test('opening balances are refused when merged old accounts carry different labels', async () => {
+    const merged = (first: Record<string, string>, second: Record<string, string>) => planOf({
+      labels: [label('branch', 'Branch', 'Which branch?', [{ code: 'N', name: 'North' }, { code: 'S', name: 'South' }])],
+      accounts: [...accounts, { code: '1010', name: 'Bank', type: 'asset', kind: 'bank' }],
+      oldAccounts: [{ from: 'North bank', account: '1010', labels: first }, { from: 'South bank', account: '1010', labels: second }],
+      oldBalances: [{ from: 'North bank', amountCents: 10_000 }, { from: 'South bank', amountCents: 20_000 }],
+      openingBalances: { date: '2026-01-01', lines: [{ account: '1010', amountCents: 30_000 }] },
+    });
+    const bad = merged({ branch: 'N' }, { branch: 'S' });
+    const problems = setupPlanProblems(bad);
+    assert.ok(problems.some(p => /opening balances are refused for account 1010/.test(p) && /different labels/.test(p) && /North bank/.test(p) && /South bank/.test(p)), problems.join('\n'));
+    const db = fresh();
+    await assert.rejects(
+      saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: bad }),
+      (error: unknown) => error instanceof CommandRefusal && error.code === 'SETUP_PLAN_PROBLEMS',
+    );
+    assert.equal(db.entries('transactions').length, 0, 'the refused plan posts no opening entry');
+    const same = merged({ branch: 'N' }, { branch: 'N' });
+    assert.deepEqual(setupPlanProblems(same), []);
+    const saved = await saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: same });
+    assert.equal(saved.openingBalances, 1);
+    assert.equal(db.entries('transactions').filter(e => (e.data.metadata as { type?: string } | undefined)?.type === 'opening-balance').length, 1, 'one label set still posts its opening entry');
+  });
+
+  test('a revised plan with Hebrew and spaced value codes saves its value details', async () => {
+    const planWith = (personInCharge: string) => planOf({
+      labels: [{
+        id: 'branch', name: 'Branch', role: 'informational', why: 'Which branch?',
+        values: [{ code: 'צפון', name: 'North', personInCharge }, { code: 'south branch', name: 'South', personInCharge }],
+      }],
+    });
+    const db = fresh();
+    await saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: planWith('Dana') });
+    const revised = await saveSetupPlan(db as unknown as Firestore, { workspaceId: ws, actor: { uid: owner }, plan: planWith('Noa') });
+    assert.equal(revised.alreadySaved, false);
+    const nodes = db.entries('dimensionNodes').map(e => e.data as { id?: string; details?: { personInCharge?: string } });
+    assert.ok(nodes.some(n => n.id === 'צפון' && n.details?.personInCharge === 'Noa'), 'the Hebrew value code keeps its revised detail');
+    assert.ok(nodes.some(n => n.id === 'south branch' && n.details?.personInCharge === 'Noa'), 'the spaced value code keeps its revised detail');
+  });
+
   test('values keep their details once, and the first save fills the labels tree only from the plan', () => {
     const plan = fullPlan();
     const { nodes } = valuesToSave(plan, []);
