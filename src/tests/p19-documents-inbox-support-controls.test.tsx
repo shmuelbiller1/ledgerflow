@@ -233,7 +233,7 @@ describe('P1.9 rendering: shared primitives keep their behaviour', () => {
   test('Assistant answer and welcome cards use shared quiet icon buttons and tonal prompts', () => {
     setComponentWorkspace('owner');
     render(<>
-      <AssistantWelcome onPick={() => {}} canDraft={false} />
+      <AssistantWelcome onPick={() => {}} />
       <AssistantMessage workspaceId="w1" message={{
         id: 1, role: 'assistant', text: 'Books say hello', page: undefined,
         executionId: 'run-1',
