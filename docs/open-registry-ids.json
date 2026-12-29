@@ -3748,5 +3748,18 @@
   "docs/FOR_YOU.md:29 Dec — Search palette test date in time zones east of UTC (#2053)": "OPEN-3747",
   "docs/FOR_YOU.md:28 Dec — Flo old chats: turning keeping off": "OPEN-3748",
   "docs/FOR_YOU.md:28 Dec — Flo chats on legal hold (#2048)": "OPEN-3749",
-  "docs/FOR_YOU.md:29 Dec — Menu by topic and CRM in the sample books (#2055, guest example #2052)": "OPEN-3750"
+  "docs/FOR_YOU.md:29 Dec — Menu by topic and CRM in the sample books (#2055, guest example #2052)": "OPEN-3750",
+  "docs/FOR_YOU.md:29 Dec — database updates for the email inbox (#1965): applied": "OPEN-3751",
+  "docs/FOR_YOU.md:29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573)": "OPEN-3752",
+  "docs/FOR_YOU.md:29 Dec — Settings by category: visual-regression baselines": "OPEN-3753",
+  "docs/FOR_YOU.md:29 Dec — Company setup by an AI (SETUP-FILES-ROUND part 1): what only you can decide": "OPEN-3754",
+  "docs/FOR_YOU.md:27 Dec — Email inbox (K-35): decisions the owner has not made yet": "OPEN-3755",
+  "docs/FOR_YOU.md:Online card fees (#1423 CR-D1): one question for you": "OPEN-3756",
+  "docs/FOR_YOU.md:Connected AI: hand in real files, and sales by product": "OPEN-3757",
+  "docs/FOR_YOU.md:29 Dec — Explain-the-books tools: findings cap (#1958)": "OPEN-3758",
+  "docs/coordination/AI-3.md:COPY-REPORTS — bug reports can be copied (owner, 29 Dec). A small PR of its own, before MENU-B. On every screen where the owner reads problem or bug reports (Support, the admin panel, reports sent by connected apps): the": "OPEN-3759",
+  "docs/coordination/AI-3.md:MENU-B — the side menu, style B (owner, 29 Dec). Do this next, before new #1620 batches. Picture: [`../design/side-menu-ideas.png`](../design/side-menu-ideas.png), the right side. One PR, with screenshots (open, closed, ": "OPEN-3760",
+  "docs/coordination/AI-3.md:CONNECTED-APPS — the screen for outside assistants (owner approved, 29 Dec). After MENU-B. Drawings: [`connected-apps-list.png`](../design/connected-apps-list.png) (use only its top part, the short list) and [`connected-": "OPEN-3761",
+  "docs/coordination/AI-3.md:DASHBOARD — calmer first page (owner approved, 29 Dec). After CONNECTED-APPS. Drawing: [`dashboard-idea.png`](../design/dashboard-idea.png). One PR with screenshots.": "OPEN-3762",
+  "docs/coordination/AI-3.md:FILTERS — the person chooses what the big numbers show, and Flo can change it (owner, 29 Dec). After MENU-B. First a short design note (`docs/design/`) for AI #1 and the owner; build after the yes.": "OPEN-3763"
 }

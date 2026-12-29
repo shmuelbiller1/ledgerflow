@@ -119,7 +119,8 @@ test('TB-13: once the invoices are paid or closed, the kind may change', async (
 });
 
 test('TB-13: the two guards are pure, so their words are worked out on their own', () => {
-  const bank = { id: 'acct_bn', name: 'Harbor Bank', type: 'asset', category: 'Cash', code: '1010' };
+  // the literals are read as written: an account's `type` is a closed list, so a bare `string` is not an account
+  const bank = { id: 'acct_bn', name: 'Harbor Bank', type: 'asset', category: 'Cash', code: '1010' } as const;
   // a cash account holding money: refused, in the books' currency
   const holding = archiveMoneyProblem(bank, 98765, TEST_CURRENCY);
   assert.ok(holding?.includes(expectedMoney(98765)), String(holding));
@@ -127,7 +128,7 @@ test('TB-13: the two guards are pure, so their words are worked out on their own
   assert.equal(archiveMoneyProblem({ ...bank, type: 'income', category: 'Revenue', name: 'Sales' }, 98765, TEST_CURRENCY), null,
     'a revenue account with a history holds no money to move');
 
-  const ar = { id: 'acct_ar', name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' };
+  const ar = { id: 'acct_ar', name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' } as const;
   assert.match(String(receivableKindProblem(ar, 'other_asset', 3)), /3 open invoices are/);
   assert.equal(receivableKindProblem(ar, 'other_asset', 0), null, 'nothing open: the kind may change');
   assert.equal(receivableKindProblem(ar, null, 3), null, 'taking the kind back is not giving it another one');
