@@ -29,6 +29,13 @@ test('goToPage keeps the form when the person says no, and leaves when they say 
     useUIStore.getState().setActiveSettingsTab('');
     useUIStore.getState().goToPage({ tab: 'settings', sub: 'billing' });
     assert.equal(useUIStore.getState().activeSettingsTab, 'developer');
+    // choosing Settings again in the menu, and the browser's Back button
+    useUIStore.getState().setActiveTab('settings');
+    assert.equal(useUIStore.getState().activeSettingsTab, 'developer');
+    window.history.replaceState(null, '', '#settings');
+    window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+    assert.equal(useUIStore.getState().activeSettingsTab, 'developer');
+    assert.equal(window.location.hash, '#settings/developer');
     window.confirm = () => true;
     useUIStore.getState().setActiveSettingsTab('');
     assert.equal(useUIStore.getState().activeSettingsTab, '');

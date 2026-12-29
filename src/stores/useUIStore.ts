@@ -536,7 +536,8 @@ export const useUIStore = create<UIState>((set, get) => ({
     return s;
   }),
   setActiveTab: (activeTab) => {
-    if (activeTab !== get().activeTab && !confirmUnsavedLeave()) return;
+    const closesSettingsPage = activeTab === 'settings' && get().activeTab === 'settings' && Boolean(get().activeSettingsTab);
+    if ((activeTab !== get().activeTab || closesSettingsPage) && !confirmUnsavedLeave()) return;
     if (typeof window !== 'undefined' && window.location.hash !== `#${activeTab}`) {
       window.location.hash = activeTab;
     }
@@ -667,6 +668,11 @@ if (typeof window !== 'undefined') {
     const sub = (tab === 'reports' || tab === 'settings') && parts.length === 2 && parts[0] === tab && !parts[1].includes('=') ? (() => { try { return decodeURIComponent(parts[1]); } catch { return ''; } })() : '';
     const subState = tab === 'settings' ? { activeSettingsTab: sub } : (sub ? { activeReportTab: sub } : {});
     const settingsChanged = tab === 'settings' && state.activeSettingsTab !== sub;
+    // Back and forward leave a settings page too: ask, and keep the page and its address on "no"
+    if (state.activeTab === 'settings' && state.activeSettingsTab && (tab !== 'settings' || settingsChanged) && !confirmUnsavedLeave()) {
+      window.history.pushState(null, '', `#settings/${encodeURIComponent(state.activeSettingsTab)}`);
+      return;
+    }
     if (tab && (state.activeTab !== tab || record || create || state.newRecord || state.focusRecord || sub)) {
       useUIStore.setState({ activeTab: tab as AppTab, focusRecord: record || null, newRecord: create || null, ...subState });
     } else if (settingsChanged) {
