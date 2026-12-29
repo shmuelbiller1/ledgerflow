@@ -4,14 +4,13 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import type { RequestUser } from '../server/auth/requestUser';
 import { CommandRegistry } from '../server/commands/registry';
-import { createCommandRouter } from '../server/routes/commandRoutes';
 import { twoPersonCommand, twoStepCommand } from '../server/commands/workspaceHousekeeping';
 import { twoStepPolicyRouter } from '../server/routes/twoStepPolicyRoutes';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { MemoryDb, runnerDependencies, type TestCounters } from './helpers/commandTestUtils';
 import { setRequireTwoStep, setTwoPersonRule } from '../server/services/twoStepPolicyService';
 import { emailInvoice, thankForPayment } from '../server/services/documentEmailService';
-import { prepareDocumentPost, commitPreparedDocumentPost } from '../server/services/documentPostService';
+import { prepareDocumentPost } from '../server/services/documentPostService';
 import { estimateSaveCommand } from '../server/commands/estimates';
 import { recordSaveCommand } from '../server/commands/plainRecords';
 import { createPaymentInTransaction } from '../server/services/paymentService';
@@ -134,7 +133,7 @@ test('security settings: legacy REST routes /two-step and /two-person block API 
 
   const app = express();
   app.use(express.json());
-  let user: RequestUser = {
+  const user: RequestUser = {
     uid: OWNER,
     email: 'owner@example.test',
     developerWorkspaceId: WS_A,
