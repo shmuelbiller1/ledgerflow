@@ -109,7 +109,7 @@ function invoiceReportState(rows: Array<Record<string, unknown>>): { state: 'arr
   const delivered = rows.filter(row => row.event === 'delivered');
   const chosen = terminal.length ? terminal : delivered;
   if (!chosen.length) return undefined;
-  const latest = chosen.reduce((a, b) => String(b.timestamp || '') > String(a.timestamp || '') ? b : a);
+  const latest = chosen.reduce((a, b) => String(b.timestamp || '') > String(a.timestamp || '') ? b : a, chosen[0]);
   return { state: terminal.length ? 'bounced' : 'arrived', at: String(latest.timestamp || '') || new Date().toISOString() };
 }
 

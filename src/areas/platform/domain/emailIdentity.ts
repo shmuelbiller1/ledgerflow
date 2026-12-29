@@ -36,11 +36,14 @@ export function parseMailbox(value: unknown): Mailbox | null {
     const code = ch.charCodeAt(0);
     if (code < 32 || code === 127) return null;
   }
-  const angled = /^(.*?)\s*<([^<>]+)>\s*$/.exec(raw);
-  const address = (angled ? angled[2] : raw).trim();
-  if (!isEmailShape(address) || address.length > 254) return null;
+  const open = raw.lastIndexOf('<');
+  const angled = open >= 0 && raw.endsWith('>') && open < raw.length - 2
+    ? { name: raw.slice(0, open).trim(), address: raw.slice(open + 1, -1).trim() }
+    : null;
+  const address = (angled ? angled.address : raw).trim();
+  if (address.includes('<') || address.includes('>') || !isEmailShape(address) || address.length > 254) return null;
   if (!angled) return { address };
-  const rawName = angled[1].trim();
+  const rawName = angled.name;
   const unquoted = rawName.length >= 2 && rawName.startsWith('"') && rawName.endsWith('"') ? rawName.slice(1, -1) : rawName;
   const name = cleanDisplayName(unquoted);
   return name ? { name, address } : { address };

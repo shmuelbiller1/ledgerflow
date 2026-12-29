@@ -131,7 +131,7 @@ test('email sending: SPF on the Resend envelope-sender subdomain passes the chec
   const asked: string[] = [];
   const resolveTxt = async (host: string) => { asked.push(host); return records[host] || []; };
   const report = await checkEmailDns('example.com', { resolveTxt, provider: 'resend', env: {} });
-  assert.ok(asked.includes('send.example.com'), 'the envelope-sender domain is queried');
+  assert.ok(asked.some(host => new URL(`https://${host}`).hostname === 'send.example.com'), 'the envelope-sender domain is queried');
   assert.equal(report.spf.passes, true);
   assert.match(report.spf.detail, /send\.example\.com/);
 });
