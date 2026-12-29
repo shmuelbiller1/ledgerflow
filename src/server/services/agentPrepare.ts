@@ -20,7 +20,7 @@ import {
 } from '../auth/agentGrant';
 import { reviewSandbox, trySteps } from '../commands/sandboxReview';
 import { isUnresolved } from '../commands/sandboxReviewPlan';
-import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
+import { listOpenSandboxes, stepsOf, waitingDraftsInBooks, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { stepRisk } from '../commands/sandboxStepCommands';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -32,6 +32,7 @@ import { configuredAssistantWorldScope, draftableCommands, findAssistantCommands
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
 import { learnedDifferences } from './rememberedDecisions';
+import { consumePartnerDraft } from '../../areas/connect-ai/server/partnerDraftUsage';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
 import { personOnlyFor } from '../../areas/assistant/domain/personOnly';
@@ -451,6 +452,11 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   await accountsOfSteps(db, context, sent);
   const open = earlier && (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).some(row => row.id === earlier.sandboxId);
   const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personBehindGrant(live), at);
+  // TB-18 (#2086): the draft limits of these books, shared by every connection, spent only by a draft that is really
+  // new (a replay of the same work is answered above without taking a place). The count is the books' own, not this
+  // app's, and the queue that waits for a person is asked first: that is what the review pause is measured by.
+  const waiting = await waitingDraftsInBooks(db.pool, context.workspaceId);
+  await consumePartnerDraft(db, { workspaceId: context.workspaceId, waiting, now });
   const draft = await reserveDraft(db, context, { id, requestHash, sandboxId, createdAt: earlier?.createdAt ?? at });
   let steps: StoredStep[];
   try {
