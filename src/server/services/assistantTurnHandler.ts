@@ -420,7 +420,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         .map(tool => LIVE_READ_TOOLS.has(String(tool.name)) ? liveToolDeclaration(tool, false) : tool))
       .filter(tool => !worldScope || !LIVE_READ_TOOLS.has(String(tool.name)) || WORLD_SCOPED_READ_TOOLS.has(String(tool.name))) as FunctionDeclaration[];
     const isWriter = ['owner', 'accountant', 'bookkeeper'].includes(roleInWorkspace(workspace, user.uid));
-    const { offered: offeredDailyRound, tools } = dailyRoundToolSet(baseTools, { question, recent, worldScope: Boolean(worldScope), isWriter });
+    const { tools } = dailyRoundToolSet(baseTools, { question, recent, worldScope: Boolean(worldScope), isWriter });
 
     // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
