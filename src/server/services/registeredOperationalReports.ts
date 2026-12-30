@@ -64,11 +64,13 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
       reportCol('d61_90Cents', registeredReportsRows['registeredOperationalReports.6190Days'].en, registeredReportsRows['registeredOperationalReports.6190Days'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.6190Days'].es),
       reportCol('d90PlusCents', registeredReportsRows['registeredOperationalReports.90Days'].en, registeredReportsRows['registeredOperationalReports.90Days'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.90Days'].es),
       reportCol('totalCents', registeredReportsRows['registeredOperationalReports.total'].en, registeredReportsRows['registeredOperationalReports.total'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.total'].es),
+      reportCol('paidCents', registeredReportsRows['registeredOperationalReports.paid'].en, registeredReportsRows['registeredOperationalReports.paid'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.paid'].es),
+      reportCol('writtenOffCents', registeredReportsRows['registeredOperationalReports.writtenOff'].en, registeredReportsRows['registeredOperationalReports.writtenOff'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.writtenOff'].es),
     ],
     emptyMessage: isAr ? 'No open customer receivables.' : 'No open vendor payables.',
     async compute(ctx, params) {
-      const { asOfIso, labels, documents, credits, partyName: names } = await openByDocument(ctx, side, params);
-      const zero = () => ({ currentCents: 0, d1_30Cents: 0, d31_60Cents: 0, d61_90Cents: 0, d90PlusCents: 0, totalCents: 0 });
+      const { asOfIso, labels, documents, credits, partyName: names, paidByParty, writtenOffByParty } = await openByDocument(ctx, side, params);
+      const zero = () => ({ currentCents: 0, d1_30Cents: 0, d31_60Cents: 0, d61_90Cents: 0, d90PlusCents: 0, totalCents: 0, paidCents: 0, writtenOffCents: 0 });
       const byParty = new Map<string, ReturnType<typeof zero> & { partyId: string; partyName: string }>();
       const summary = zero();
 
@@ -98,6 +100,19 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
       if (openCreditsCents !== 0) {
         summary.currentCents -= openCreditsCents;
         summary.totalCents -= openCreditsCents;
+      }
+
+      // F-12: paid and written-off parts, also for a customer whose invoices are all settled or written off
+      for (const pid of [...writtenOffByParty.keys()]) {
+        if (byParty.has(pid)) continue;
+        const rec = documents.find(d => d.partyId === pid)?.doc as unknown as Record<string, unknown> | undefined;
+        byParty.set(pid, { partyId: pid, partyName: names(pid, rec || {}), ...zero() });
+      }
+      for (const entry of byParty.values()) {
+        entry.paidCents = paidByParty.get(entry.partyId) ?? 0;
+        entry.writtenOffCents = writtenOffByParty.get(entry.partyId) ?? 0;
+        summary.paidCents += entry.paidCents;
+        summary.writtenOffCents += entry.writtenOffCents;
       }
 
       const partyRows: ReportRow[] = [...byParty.values()]

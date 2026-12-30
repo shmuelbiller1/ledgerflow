@@ -107,6 +107,7 @@
   "publicInvoicePage.loadingInvoice": "Cargando la factura",
   "publicInvoicePage.onlinePaymentIsntSetUp": "El pago en línea no está configurado para esta factura. Paga directamente al negocio con los datos que te ha dado.",
   "publicInvoicePage.paid": "Pagada",
+  "publicInvoicePage.writtenOff": "Dada de baja",
   "publicInvoicePage.paid2": "Pagado: −{amount}",
   "publicInvoicePage.payCard": "Pagar {amount} con tarjeta",
   "publicInvoicePage.paymentError": "Error de pago",

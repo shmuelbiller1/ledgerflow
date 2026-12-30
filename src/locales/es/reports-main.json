@@ -205,6 +205,7 @@
   "r.open-invoices": "Facturas pendientes",
   "r.total-invoiced": "Total facturado",
   "r.total-paid": "Total pagado",
+  "r.written-off": "Dada de baja",
   "r.balance-due": "Saldo pendiente",
   "r.expenses-by-category-caption": "Gastos por categoría",
   "r.search-categories": "Buscar categorías...",

@@ -170,7 +170,7 @@ function sideOf(doc: Invoice | Bill): 'customer' | 'vendor' {
 
 export const emptyAging = (): AgingTotals => ({ current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90plus: 0 });
 
-export interface PartyAgingRow { partyId: string; partyName: string; buckets: AgingTotals; total: number }
+export interface PartyAgingRow { partyId: string; partyName: string; buckets: AgingTotals; total: number; /** F-12: paid and written-off parts of issued documents, kept apart from what is open */ paidCents: number; writtenOffCents: number }
 
 /**
  * One row per customer (or vendor) that owes (or is owed) something, sorted by name.
@@ -193,17 +193,31 @@ export function computePartyAging(
 ): PartyAgingRow[] {
   const partyOf = (d: Invoice | Bill) => (side === 'customer' ? (d as Invoice).customerId : (d as Bill).vendorId);
   const rows = new Map<string, PartyAgingRow>();
-  for (const party of parties) rows.set(party.id, { partyId: party.id, partyName: party.name, buckets: emptyAging(), total: 0 });
+  for (const party of parties) rows.set(party.id, { partyId: party.id, partyName: party.name, buckets: emptyAging(), total: 0, paidCents: 0, writtenOffCents: 0 });
   for (const doc of documents) {
     const row = rows.get(partyOf(doc) || '');
+    const status = String(doc.status || '');
     const owed = settlements
       ? outstandingAsOfCents(doc, settlements, today, baseCurrency, voidDates)
       : outstandingBaseCents(doc, side, baseCurrency);
-    if (!row || owed === 0) continue;
+    if (!row) continue;
+    // F-12: paid, open and written off are kept apart; draft, rejected, void and cancelled are not issued
+    if (!['draft', 'rejected', 'void', 'cancelled'].includes(status)) {
+      const rawWrittenOff = side === 'customer' ? Math.max(0, Number((doc as Invoice).writtenOffCents) || 0) : 0;
+      // on an earlier day, a write-off dated after it had not happened yet
+      const writtenOffAt = String((doc as Invoice).writtenOffAt || '').slice(0, 10);
+      const writtenOff = rawWrittenOff > 0 && (!writtenOffAt || writtenOffAt <= today) ? rawWrittenOff : 0;
+      const paidStored = Math.max(0, Number((doc as { amountPaidCents?: number }).amountPaidCents) || 0);
+      // rows written off before F-12 kept status paid and held the written-off part in amountPaidCents
+      const paid = status === 'written_off' ? paidStored : Math.max(0, paidStored - writtenOff);
+      row.paidCents += toBaseCents(paid, doc.exchangeRate, doc.currency, baseCurrency);
+      row.writtenOffCents += toBaseCents(writtenOff, doc.exchangeRate, doc.currency, baseCurrency);
+    }
+    if (owed === 0) continue;
     for (const part of agingParts(doc, owed, today, baseCurrency)) row.buckets[agingBucket(part.days)] += part.cents;
     row.total += owed;
   }
-  return [...rows.values()].filter(r => r.total !== 0 || Object.values(r.buckets).some(cents => cents !== 0)).sort((a, b) => a.partyName.localeCompare(b.partyName));
+  return [...rows.values()].filter(r => r.total !== 0 || Object.values(r.buckets).some(cents => cents !== 0) || r.writtenOffCents !== 0).sort((a, b) => a.partyName.localeCompare(b.partyName));
 }
 
 export interface OpenDocumentRow { id: string; number: string; partyId: string; partyName: string; date: string; dueDate: string; noDueDate?: true; daysOverdue: number; currency: string; amountCents: number; openBaseCents: number }

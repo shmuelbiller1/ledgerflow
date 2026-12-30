@@ -22,7 +22,9 @@ interface PortalInvoice {
   totalCents: number;
   dueCents: number;
   currency: string;
-  status: 'open' | 'overdue' | 'paid';
+  paidCents?: number;
+  writtenOffCents?: number;
+  status: 'open' | 'overdue' | 'paid' | 'written_off';
   payPath: string;
 }
 
@@ -43,7 +45,7 @@ interface PortalData {
 
 type InvoiceFilter = 'all' | 'due' | 'paid';
 
-const STATUS = { get open() { return publicPagesWords.t('customerPortalPage.open'); }, get overdue() { return publicPagesWords.t('customerPortalPage.overdue'); }, get paid() { return publicPagesWords.t('publicInvoicePage.paid'); } } as const;
+const STATUS = { get open() { return publicPagesWords.t('customerPortalPage.open'); }, get overdue() { return publicPagesWords.t('customerPortalPage.overdue'); }, get paid() { return publicPagesWords.t('publicInvoicePage.paid'); }, get written_off() { return publicPagesWords.t('publicInvoicePage.writtenOff'); } } as const;
 const QUOTE_STATE = { get open() { return publicPagesWords.t('customerPortalPage.open'); }, get expired() { return publicPagesWords.t('customerPortalPage.expired'); }, get signed() { return publicPagesWords.t('customerPortalPage.signed'); }, get closed() { return publicPagesWords.t('customerPortalPage.closed'); } } as const;
 
 export default function CustomerPortalPage() {
@@ -82,7 +84,7 @@ export default function CustomerPortalPage() {
 
   const filteredInvoices = useMemo(() => {
     if (!data) return [];
-    if (filter === 'due') return data.invoices.filter(inv => inv.status !== 'paid');
+    if (filter === 'due') return data.invoices.filter(inv => inv.status !== 'paid' && inv.status !== 'written_off');
     if (filter === 'paid') return data.invoices.filter(inv => inv.status === 'paid');
     return data.invoices;
   }, [data, filter]);
@@ -97,7 +99,7 @@ export default function CustomerPortalPage() {
     [billedInvoices],
   );
   const totalPaidCents = useMemo(
-    () => billedInvoices.reduce((sum, inv) => sum + Math.max(0, inv.totalCents - inv.dueCents), 0),
+    () => billedInvoices.reduce((sum, inv) => sum + (inv.paidCents ?? Math.max(0, inv.totalCents - inv.dueCents - (inv.writtenOffCents || 0))), 0),
     [billedInvoices],
   );
   const otherCurrencies = useMemo(
@@ -150,7 +152,7 @@ export default function CustomerPortalPage() {
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('customerPortalPage.filterInvoices')}>
                 {([
                   ['all', t('customerPortalPage.all', { count: data.invoices.length })],
-                  ['due', t('customerPortalPage.pay', { count: data.invoices.filter(i => i.status !== 'paid').length })],
+                  ['due', t('customerPortalPage.pay', { count: data.invoices.filter(i => i.status !== 'paid' && i.status !== 'written_off').length })],
                   ['paid', t('customerPortalPage.paid', { count: data.invoices.filter(i => i.status === 'paid').length })],
                 ] as const).map(([key, label]) => (
                   <button
@@ -187,10 +189,10 @@ columns={[
 { header: t('freeInvoiceMaker.due'), headClassName: "p-3", className: "p-3 tabular-nums", cell: inv => (formatDate(inv.dueDate)) },
 { header: t('freeInvoiceMaker.total'), headClassName: "p-3 text-right", className: "p-3 text-right tabular-nums", cell: inv => (formatCurrency(inv.totalCents, inv.currency)) },
 { header: t('customerPortalPage.stillDue'), headClassName: "p-3 text-right", className: "p-3 text-right tabular-nums", cell: inv => (formatCurrency(inv.dueCents, inv.currency)) },
-{ header: t('customerPortalPage.status'), headClassName: "p-3", cellProps: inv => ({ "className": `p-3 ${inv.status === 'overdue' ? 'text-[var(--neg)] font-semibold' : inv.status === 'paid' ? 'text-[var(--muted)]' : ''}` }), cell: inv => (STATUS[inv.status]) },
+{ header: t('customerPortalPage.status'), headClassName: "p-3", cellProps: inv => ({ "className": `p-3 ${inv.status === 'overdue' ? 'text-[var(--neg)] font-semibold' : inv.status === 'paid' || inv.status === 'written_off' ? 'text-[var(--muted)]' : ''}` }), cell: inv => (STATUS[inv.status]) },
 { header: <span className="sr-only">{t('customerPortalPage.open')}</span>, headClassName: "p-3", className: "p-3", cell: inv => (inv.payPath && (
                             <a href={inv.payPath} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance single-link whitespace-nowrap">
-                              {inv.status === 'paid' ? t('customerPortalPage.view') : t('customerPortalPage.viewPay')}<span className="sr-only"> {t('customerPortalPage.invoice', { number: inv.number })}</span>
+                              {inv.status === 'paid' || inv.status === 'written_off' ? t('customerPortalPage.view') : t('customerPortalPage.viewPay')}<span className="sr-only"> {t('customerPortalPage.invoice', { number: inv.number })}</span>
                             </a>
                           )) }
 ]}

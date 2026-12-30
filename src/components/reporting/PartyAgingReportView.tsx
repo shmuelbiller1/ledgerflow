@@ -125,6 +125,8 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
     return sum;
   }, emptyAging()), [sortedAndFilteredRows]);
   const grandTotal = useMemo(() => sortedAndFilteredRows.reduce((sum, r) => sum + r.total, 0), [sortedAndFilteredRows]);
+  const paidTotal = useMemo(() => sortedAndFilteredRows.reduce((sum, r) => sum + (r.paidCents || 0), 0), [sortedAndFilteredRows]);
+  const writtenOffTotal = useMemo(() => sortedAndFilteredRows.reduce((sum, r) => sum + (r.writtenOffCents || 0), 0), [sortedAndFilteredRows]);
 
   // Selected party documents for drill down
   const selectedParty = parties.find(p => p.id === selectedPartyId);
@@ -150,10 +152,10 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   const exportToCSV = () => {
     if (partial || !canShowFigures) return;
     const decimal = (minor: number) => currencyChartValue(minor, currency).toFixed(getCurrencyFractionDigits(currency));
-    const headers = [isCustomer ? 'Customer' : 'Vendor', ...AGING_BUCKETS.map(b => b.key === 'current' ? 'Current' : `${b.label} overdue`), 'Total Outstanding'];
+    const headers = [isCustomer ? 'Customer' : 'Vendor', ...AGING_BUCKETS.map(b => b.key === 'current' ? 'Current' : `${b.label} overdue`), 'Total Outstanding', 'Paid', 'Written Off'];
     // RCC-1: the rows are one label's documents while a filter is on, and the file says so
     downloadCsv(`${isCustomer ? 'ar' : 'ap'}_aging_report.csv`, headers,
-      [...sortedAndFilteredRows.map(r => [r.partyName, ...AGING_BUCKETS.map(b => decimal(r.buckets[b.key])), decimal(r.total)]), ...labelFilterCsvRows(headers.length, effectiveFilter, labelDimensions)]);
+      [...sortedAndFilteredRows.map(r => [r.partyName, ...AGING_BUCKETS.map(b => decimal(r.buckets[b.key])), decimal(r.total), decimal(r.paidCents || 0), decimal(r.writtenOffCents || 0)]), ...labelFilterCsvRows(headers.length, effectiveFilter, labelDimensions)]);
     toast.success(t('partyAgingReportView.agingReportExportedSuccessfullyCsv'));
   };
 
@@ -243,7 +245,7 @@ rowProps={row => ({ "id": rowId(row.partyId), "onClick": e => openDrillDown(row.
                     openDrillDown(row.partyId, e.currentTarget);
                   }, "tabIndex": 0, "aria-label": fill(isCustomer ? reportText('r.open-customer-aging', 'Open the customer aging detail for {name}') : reportText('r.open-vendor-aging', 'Open the vendor aging detail for {name}'), { name: row.partyName }) })}
 emptyRow={<tr>
-                  <td data-report-empty-state colSpan={AGING_BUCKETS.length + 3} className="p-8 text-center text-[var(--muted)] dark:text-[var(--faint)]">
+                  <td data-report-empty-state colSpan={AGING_BUCKETS.length + 5} className="p-8 text-center text-[var(--muted)] dark:text-[var(--faint)]">
                     {partial
                       ? (isCustomer ? reportText('r.partial-invoices', 'Loaded invoice history is incomplete. Clear the search, then load full invoice history before treating this report as empty; an open document may be outside the loaded records.') : reportText('r.partial-bills', 'Loaded bill history is incomplete. Clear the search, then load full bill history before treating this report as empty; an open document may be outside the loaded records.'))
                       : (isCustomer ? reportText('r.empty-receivables', 'No outstanding receivables found matching criteria. Clear the search to see every party, or record an open customer invoice in Sales; this report reads saved documents.') : reportText('r.empty-payables', 'No outstanding payables found matching criteria. Clear the search to see every party, or record an open vendor bill in Purchases; this report reads saved documents.'))}
@@ -254,6 +256,8 @@ footer={sortedAndFilteredRows.length > 0 && <><tr className="bg-[var(--surface)]
                   <td className="p-4">{reportText('r.grand-total', 'Grand Total')}</td>
                   {AGING_BUCKETS.map(b => <td key={b.key} className="p-4 text-right font-mono"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(bucketTotals[b.key], currency)}</bdi></td>)}
                   <td className="p-4 text-right font-mono text-lg"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(grandTotal, currency)}</bdi></td>
+                  <td className="p-4 text-right font-mono"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(paidTotal, currency)}</bdi></td>
+                  <td className="p-4 text-right font-mono"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(writtenOffTotal, currency)}</bdi></td>
                   <td></td>
                 </tr></>}
 columns={[
@@ -270,6 +274,8 @@ columns={[
                     {reportText('r.total-outstanding', 'Total Outstanding')}
                     <ArrowUpDown aria-hidden="true" className="w-3 h-3 text-[var(--muted)]" />
                   </span></button>{' '}<span className="hidden print:inline">{reportText('r.total-outstanding', 'Total Outstanding')}</span></>, headClassName: "p-4 text-right cursor-pointer hover:bg-[var(--elevated)] transition-colors", className: "p-4 text-right font-mono font-bold text-[var(--text)]", cell: row => (<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(row.total, currency)}</bdi>) },
+{ header: <span className="block text-end">{reportText('r.total-paid', 'Total Paid')}</span>, headClassName: "p-4 text-right", className: "p-4 text-right font-mono text-[var(--muted)]", cell: row => (<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{row.paidCents ? formatCurrency(row.paidCents, currency) : '-'}</bdi>) },
+{ header: <span className="block text-end">{reportText('r.written-off', 'Written off')}</span>, headClassName: "p-4 text-right", className: "p-4 text-right font-mono text-[var(--warn)]", cell: row => (<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{row.writtenOffCents ? formatCurrency(row.writtenOffCents, currency) : '-'}</bdi>) },
 { header: <span className="sr-only">{reportText('r.actions', 'Actions')}</span>, headClassName: "p-4 w-10", className: "p-4 text-right", cell: row => (<button type="button" aria-label={fill(reportText('r.open-name', 'Open {name}'), { name: row.partyName })} onClick={e => { e.stopPropagation(); openDrillDown(row.partyId, e.currentTarget); }} className="min-h-11 min-w-11 inline-flex items-center justify-center p-1 rounded-md">
                       <ChevronRight aria-hidden="true" className="w-4 h-4 text-[var(--muted)] group-hover:text-[var(--text)] transition-colors" />
                     </button>) }

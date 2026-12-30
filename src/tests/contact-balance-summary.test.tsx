@@ -16,7 +16,7 @@ import ContactBalanceSummaryView from '../components/reporting/ContactBalanceSum
 import { makeBill, makeCustomer, makeInvoice, makeVendor } from './fixtures';
 
 const cust = (customerId: string, name: string, balanceCents: number, email?: string): CustomerBalanceSummaryRow =>
-  ({ customerId, name, email, balanceCents, openInvoicesCount: 1, totalInvoicedCents: balanceCents, totalCreditNotesCents: 0, totalPaidCents: 0 });
+  ({ customerId, name, email, balanceCents, openInvoicesCount: 1, totalInvoicedCents: balanceCents, totalCreditNotesCents: 0, totalPaidCents: 0, totalWrittenOffCents: 0 });
 const vend = (vendorId: string, name: string, balanceCents: number, email?: string): VendorBalanceSummaryRow =>
   ({ vendorId, name, email, balanceCents, openBillsCount: 1, totalBilledCents: balanceCents, totalVendorCreditsCents: 0, totalPaidCents: 0 });
 

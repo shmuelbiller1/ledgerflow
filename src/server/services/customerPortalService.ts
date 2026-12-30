@@ -92,7 +92,7 @@ export async function readPortalLink(db: Firestore, input: Actor): Promise<{ tok
   });
 }
 
-export interface PortalInvoice { number: string; date: string; dueDate: string; totalCents: number; dueCents: number; currency: string; status: 'open' | 'overdue' | 'paid'; payPath: string }
+export interface PortalInvoice { number: string; date: string; dueDate: string; totalCents: number; dueCents: number; paidCents?: number; writtenOffCents?: number; currency: string; status: 'open' | 'overdue' | 'paid' | 'written_off'; payPath: string }
 export interface PortalView { business: string; customer: string; currency: string; owedCents: number; invoices: PortalInvoice[]; /** EU-I2: show "Sent with …" (off when the business turned it off) */ poweredBy: boolean }
 
 const HIDDEN = new Set(['draft', 'void', 'voided', 'cancelled']);
@@ -148,19 +148,28 @@ export async function portalView(db: Firestore, token: string, today: string): P
       ? await ensurePayCode(db, d.id, customer.workspaceId)
       : await linkCodeOf(db, 'invoice', d.id, inv);
     const dueDate = String(inv.dueDate || inv.date || '').slice(0, 10), openDay = openDueDay(inv);
+    // F-12: a written-off invoice is not "paid" and is not owed; its paid part stays apart
+    const writtenOffCents = Math.max(0, Number(inv.writtenOffCents) || 0);
+    const writtenOff = String(inv.status || '') === 'written_off' || writtenOffCents > 0;
+    const totalCents = Number(inv.amountCents) || 0;
+    const storedPaid = Math.max(0, Number(inv.amountPaidCents) || 0);
+    const paidCents = writtenOff
+      ? (String(inv.status || '') === 'written_off' ? storedPaid : Math.max(0, storedPaid - writtenOffCents))
+      : Math.max(0, totalCents - dueCents);
     rows.push({
       number: String(inv.number || ''), date: String(inv.date || '').slice(0, 10), dueDate,
-      totalCents: Number(inv.amountCents) || 0, dueCents, currency: documentCurrency(inv, ws),
-      status: dueCents <= 0 ? 'paid' : openDay && openDay < today ? 'overdue' : 'open',
+      totalCents, dueCents, paidCents, writtenOffCents, currency: documentCurrency(inv, ws),
+      status: writtenOff ? 'written_off' : dueCents <= 0 ? 'paid' : openDay && openDay < today ? 'overdue' : 'open',
       payPath: payToken ? `/i/${payToken}` : '',
     });
   }
-  rows.sort((a, b) => (a.status === 'paid' ? 1 : 0) - (b.status === 'paid' ? 1 : 0) || a.dueDate.localeCompare(b.dueDate) || a.number.localeCompare(b.number));
+  const closed = (r: PortalInvoice) => r.status === 'paid' || r.status === 'written_off';
+  rows.sort((a, b) => Number(closed(a)) - Number(closed(b)) || a.dueDate.localeCompare(b.dueDate) || a.number.localeCompare(b.number));
   const currency = booksCurrency(ws);
   return {
     business: documentCompany(undefined, ws), customer: String(customer.name || ''), currency,
     poweredBy: (ws.branding as { hidePoweredBy?: boolean } | undefined)?.hidePoweredBy !== true,
     owedCents: rows.filter(r => r.currency === currency).reduce((s, r) => s + r.dueCents, 0),
-    invoices: rows.filter(r => r.status !== 'paid' || r.date >= `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`),
+    invoices: rows.filter(r => !closed(r) || r.date >= `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`),
   };
 }

@@ -107,6 +107,7 @@
   "publicInvoicePage.loadingInvoice": "טוען את החשבונית",
   "publicInvoicePage.onlinePaymentIsntSetUp": "תשלום מקוון לא הוגדר לחשבונית הזו. שלמו ישירות לעסק, לפי הפרטים שקיבלתם ממנו.",
   "publicInvoicePage.paid": "שולם",
+  "publicInvoicePage.writtenOff": "נמחק כחוב אבוד",
   "publicInvoicePage.paid2": "שולם: −{amount}",
   "publicInvoicePage.payCard": "תשלום {amount} בכרטיס",
   "publicInvoicePage.paymentError": "שגיאת תשלום",

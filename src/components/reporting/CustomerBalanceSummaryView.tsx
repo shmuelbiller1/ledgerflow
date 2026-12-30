@@ -81,8 +81,8 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
   const handleExportCSV = () => {
     if (!ready || (partial && !serverRows)) return;
     downloadCsv(`customer_balance_summary_${getLocalDateISO()}.csv`,
-      ['Customer Name', 'Email', 'Phone', 'Open Invoices', 'Total Invoiced', 'Total Paid', 'Balance Due'],
-      filteredRows.map(r => [r.name, r.email || '', r.phone || '', r.openInvoicesCount, moneyCell(r.totalInvoicedCents), moneyCell(r.totalPaidCents), moneyCell(r.balanceCents)]));
+      ['Customer Name', 'Email', 'Phone', 'Open Invoices', 'Total Invoiced', 'Total Paid', 'Written Off', 'Balance Due'],
+      filteredRows.map(r => [r.name, r.email || '', r.phone || '', r.openInvoicesCount, moneyCell(r.totalInvoicedCents), moneyCell(r.totalPaidCents), moneyCell(r.totalWrittenOffCents || 0), moneyCell(r.balanceCents)]));
     toast.success(t('customerBalanceSummaryView.customerBalanceSummaryExportedCsv'));
   };
 
@@ -94,6 +94,8 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
       render: (item) => formatCurrency(item.totalInvoicedCents, currency) },
     { key: 'totalPaidCents', header: reportText('r.total-paid', 'Total Paid'), align: 'right',
       render: (item) => partyPaidCell(item.totalPaidCents, currency) },
+    { key: 'totalWrittenOffCents', header: reportText('r.written-off', 'Written off'), align: 'right',
+      render: (item) => formatCurrency(item.totalWrittenOffCents || 0, currency) },
     { key: 'balanceCents', header: reportText('r.balance-due', 'Balance Due'), align: 'right',
       render: (item) => partyBalanceCell(item.balanceCents, currency, 'rose') },
   ];
@@ -120,7 +122,7 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
       columns={columns}
       data={filteredRows}
       emptyMessage={partial && !serverRows ? reportText('r.party-balances-incomplete-empty', 'No matching contacts are in the loaded preview. The list may be incomplete.') : reportText('r.no-customer-records-match', 'No customer records found matching search filter.')}
-      sumKeys={['totalInvoicedCents', 'totalPaidCents', 'balanceCents']}
+      sumKeys={['totalInvoicedCents', 'totalPaidCents', 'totalWrittenOffCents', 'balanceCents']}
       getRowId={(item) => item.customerId}
       cappedCollections={serverRows ? [] : capped}
       cappedWhat={reportText('r.this-customer-balance-summary', 'this customer balance summary')}

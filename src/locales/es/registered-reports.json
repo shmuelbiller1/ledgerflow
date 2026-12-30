@@ -39,6 +39,8 @@
   "registeredOperationalReports.6190Days": "61–90 días",
   "registeredOperationalReports.90Days": "90+ días",
   "registeredOperationalReports.total": "Total",
+  "registeredOperationalReports.paid": "Pagado",
+  "registeredOperationalReports.writtenOff": "Dada de baja",
   "registeredOperationalReports.general-ledger.title": "Libro mayor",
   "registeredOperationalReports.date": "Fecha",
   "registeredOperationalReports.account": "Cuenta",

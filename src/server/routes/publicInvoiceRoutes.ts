@@ -86,9 +86,10 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
     const totalInvoiceAmount = typeof invoice.amountCents === 'number'
       ? invoice.amountCents
       : lineTotal;
-    const amountPaid = typeof invoice.amountPaidCents === 'number' 
-      ? invoice.amountPaidCents 
-      : 0;
+    const writtenOffCents = Math.max(0, Number(invoice.writtenOffCents) || 0);
+    const storedPaid = typeof invoice.amountPaidCents === 'number' ? invoice.amountPaidCents : 0;
+    // F-12: the paid part is the customer's money only; a written-off part is shown apart
+    const amountPaid = String(invoice.status || '') === 'written_off' ? storedPaid : Math.max(0, storedPaid - writtenOffCents);
     // an old invoice that names no currency is in its books'
     const books = await workspaceOf(db, invoice.workspaceId);
     const currency = documentCurrency(invoice, books);
@@ -116,6 +117,7 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
         status: invoice.status,
         amountCents: totalInvoiceAmount,
         amountPaidCents: amountPaid,
+        ...(writtenOffCents > 0 ? { writtenOffCents, writtenOffAt: invoice.writtenOffAt, writeOffReason: invoice.writeOffReason } : {}),
         depositCents: depositAppliedCents(invoice),
         remainingBalanceCents: remainingBalance,
         // CA-30: what the Pay button asks for: a part that was asked for, or what is due without a held-back part

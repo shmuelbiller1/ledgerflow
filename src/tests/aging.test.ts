@@ -88,8 +88,8 @@ describe('aging', () => {
     ];
     const rows = computePartyAging(customers, invoices, 'customer', today, 'USD');
     assert.deepEqual(rows, [
-      { partyId: 'a', partyName: 'Acme', buckets: { current: 50000, d1_30: 0, d31_60: 15000, d61_90: 0, d90plus: 0 }, total: 65000 },
-      { partyId: 'b', partyName: 'Bob', buckets: { current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90plus: 11000 }, total: 11000 },
+      { partyId: 'a', partyName: 'Acme', buckets: { current: 50000, d1_30: 0, d31_60: 15000, d61_90: 0, d90plus: 0 }, total: 65000, paidCents: 5000, writtenOffCents: 0 },
+      { partyId: 'b', partyName: 'Bob', buckets: { current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90plus: 11000 }, total: 11000, paidCents: 0, writtenOffCents: 0 },
     ]);
   });
 

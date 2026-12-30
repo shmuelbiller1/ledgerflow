@@ -39,6 +39,8 @@
   "registeredOperationalReports.6190Days": "61–90 יום",
   "registeredOperationalReports.90Days": "90+ יום",
   "registeredOperationalReports.total": "סה״כ",
+  "registeredOperationalReports.paid": "שולם",
+  "registeredOperationalReports.writtenOff": "נמחק כחוב אבוד",
   "registeredOperationalReports.general-ledger.title": "כרטסת חשבונות (ספר ראשי)",
   "registeredOperationalReports.date": "תאריך",
   "registeredOperationalReports.account": "חשבון",

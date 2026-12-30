@@ -109,6 +109,9 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       const doc = (await effectiveDocument(db, tx, workspaceId, received ? 'invoices' : 'bills', alloc.documentId, overlay)).doc;
       worldSources.push(doc as Record<string, unknown>);
       if (doc.status === 'void' || doc.status === 'draft') throw new PaymentApplyError(409, `Cannot apply a payment to a ${doc.status} document`);
+      if (doc.status === 'written_off' || Number(doc.writtenOffCents) > 0) {
+        throw new PaymentApplyError(409, `${doc.number || alloc.documentId} is written off and cannot take a payment. Reverse the write-off first.`);
+      }
       if (!received && billAwaitsApproval(doc, wsData)) throw new PaymentApplyError(409, BILL_PAID_BEFORE_APPROVAL);
       if (partyId && (received ? doc.customerId : doc.vendorId) !== partyId) throw new PaymentApplyError(400, `${doc.number || alloc.documentId} belongs to another ${received ? 'customer' : 'vendor'}`);
       if (String(doc.currency || baseCurrency) !== paymentCurrency) throw new PaymentApplyError(400, `${doc.number || alloc.documentId} is in another currency than the payment`);

@@ -27,7 +27,7 @@ export interface PostableOptions {
 }
 
 /** Statuses of an invoice or bill that is not owed (cancelled ones too, as the server services treat them). */
-const CLOSED_DOCUMENT_STATUSES = new Set(['paid', 'void', 'draft', 'rejected', 'cancelled']);
+const CLOSED_DOCUMENT_STATUSES = new Set(['paid', 'written_off', 'void', 'draft', 'rejected', 'cancelled']);
 
 /**
  * Predicate to determine if a transaction is postable / active

@@ -34,11 +34,27 @@ export async function openByDocument(ctx: ReportComputeContext, side: 'ar' | 'ap
   const inBooks = (doc: Invoice | Bill | CreditNote | VendorCredit) => toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency);
 
   const documents: OpenDocument[] = [];
+  // F-12: the paid and written-off parts of issued documents, per customer, kept apart from what is open
+  const paidByParty = new Map<string, number>();
+  const writtenOffByParty = new Map<string, number>();
+  const add = (map: Map<string, number>, key: string, cents: number) => { if (cents !== 0) map.set(key, (map.get(key) ?? 0) + cents); };
   for (const doc of docs) {
     const date = effectiveDocDate(doc);
     if (!date) continue;
     const rec = doc as unknown as Record<string, unknown>;
     const partyId = String(rec[isAr ? 'customerId' : 'vendorId'] || 'unassigned');
+    const status = String(doc.status || '');
+    const issued = !['draft', 'rejected', 'void', 'cancelled', 'voided'].includes(status) && date <= asOfIso;
+    if (issued) {
+      const woDate = String((doc as Invoice).writtenOffAt || '').slice(0, 10);
+      const writtenOff = isAr && (!woDate || woDate <= asOfIso) ? Math.max(0, Number((doc as Invoice).writtenOffCents) || 0) : 0;
+      const paidStored = Math.max(0, Number((doc as { amountPaidCents?: number }).amountPaidCents) || 0);
+      const paid = status === 'written_off' ? paidStored : Math.max(0, paidStored - writtenOff);
+      if (!labels) {
+        add(paidByParty, partyId, toBaseCents(paid, doc.exchangeRate, doc.currency, baseCurrency));
+        add(writtenOffByParty, partyId, toBaseCents(writtenOff, doc.exchangeRate, doc.currency, baseCurrency));
+      }
+    }
     const norm = { ...doc, date, ...(isAr ? { customerId: partyId } : { vendorId: partyId }) } as Invoice | Bill;
     const open = outstandingAsOfCents(norm, settlements, asOfIso, baseCurrency, voidDates);
     if (open === 0) continue;
@@ -75,5 +91,5 @@ export async function openByDocument(ctx: ReportComputeContext, side: 'ar' | 'ap
   const names = new Map(parties.map(p => [p.id, p.name || p.id]));
   /** The customer (supplier) as recorded, else as the document names it. */
   const partyName = (id: string, doc: Record<string, unknown>) => names.get(id) || String(doc[isAr ? 'customerName' : 'vendorName'] || doc.entityName || id);
-  return { asOfIso, labels, documents, credits, partyName, hasDocuments: docs.length > 0 };
+  return { asOfIso, labels, documents, credits, partyName, hasDocuments: docs.length > 0, paidByParty, writtenOffByParty };
 }

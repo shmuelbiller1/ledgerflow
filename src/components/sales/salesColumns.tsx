@@ -10,6 +10,7 @@ import type { InvoiceApprovalSettings } from '../../lib/invoiceApproval';
 import { cn, formatCurrency, formatDate, getLocalDateISO, parseLocalDate, safeConfirm } from '../../lib/utils';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { daysOverdue } from '../../lib/aging';
+import { effectiveInvoiceStatus, invoiceWrittenOffCents, isInvoiceWrittenOff } from '../../areas/sales/domain/invoiceState';
 import { estimateDeposits } from '../../lib/advancePayments';
 import { applyEstimateDeposits } from '../../services/depositActions';
 import { spreadProgress } from '../../lib/prepaidSchedule';
@@ -49,9 +50,10 @@ export interface InvoiceColumnDeps {
   onVoidInvoice: (inv: Invoice) => Promise<void>;
 }
 
-function getStatusColor(status: Invoice['status']) {
+function getStatusColor(status: string) {
   switch (status) {
     case 'paid': return 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30';
+    case 'written_off': return 'bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]';
     case 'sent':
     case 'pending':
       return 'bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]';
@@ -150,11 +152,12 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
       header: salesText('table.state', 'State'),
       cell: ({ row }) => {
         const inv = row.original;
-        const statusLabel = salesText(`status.${inv.status}`, inv.status);
+        const state = effectiveInvoiceStatus(inv);
+        const statusLabel = salesText(`status.${state}`, state);
         return (
           <div className="flex flex-col items-center gap-1">
             <div className="flex flex-wrap items-center justify-center gap-1">
-              <span className={cn('px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border shadow-2xs', getStatusColor(inv.status))}>
+              <span className={cn('px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border shadow-2xs', getStatusColor(state))}>
                 {statusLabel}
               </span>
               {Boolean(inv.metadata?.saleReceipt) && (
@@ -162,13 +165,13 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                   {salesText('status.receipt', 'Receipt')}
                 </span>
               )}
-              {(inv.writtenOffCents || 0) > 0 && (
+              {invoiceWrittenOffCents(inv) > 0 && (
                 <span className="text-xs text-[var(--warn)] dark:text-[var(--warn)] font-bold" title={inv.writeOffReason || undefined}>
-                  {salesText('status.writtenOff', 'written off')} {formatCurrency(inv.writtenOffCents || 0, inv.currency || homeCurrency)}
+                  {formatCurrency(invoiceWrittenOffCents(inv), inv.currency || homeCurrency)}{inv.writtenOffAt ? ` · ${formatDate(String(inv.writtenOffAt).slice(0, 10))}` : ''}
                 </span>
               )}
             </div>
-            {inv.viewedAt && inv.status !== 'paid' && (
+            {inv.viewedAt && state !== 'paid' && state !== 'written_off' && (
               <div className="text-center text-xs text-[var(--muted)]" title={inv.lastViewedAt ? (salesWords.t((inv.viewCount || 0) > 1 ? 'salesColumns.lastOpenedTimes' : 'salesColumns.lastOpened', { date: formatDate(inv.lastViewedAt.slice(0, 10)), viewCount: String(inv.viewCount) })) : undefined}>
                 {salesText('status.openedByCustomer', 'Opened by the customer')} {formatDate(inv.viewedAt.slice(0, 10))}
               </div>
@@ -207,13 +210,14 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
         const estId = inv.metadata?.convertedFromEstimateId as string | undefined;
         const deposit = estId ? estimateDeposits(payments || [], estId) : null;
         const due = calculateAmountDue(inv);
+        const writtenOff = isInvoiceWrittenOff(inv);
         const canApplyDeposit = Boolean(
           canEditContacts && deposit && deposit.unappliedCents > 0 && due > 0 &&
-          !['draft', 'void', 'rejected', 'cancelled', 'paid'].includes(String(inv.status)),
+          !['draft', 'void', 'rejected', 'cancelled', 'paid', 'written_off'].includes(String(inv.status)),
         );
         return (
           <div className="flex items-center justify-end gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
-            {canEditContacts && inv.status !== 'void' && (
+            {canEditContacts && inv.status !== 'void' && !writtenOff && (
               <button
                 type="button"
                 onClick={() => onEditInvoice(inv)}
@@ -224,7 +228,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 <Pencil aria-hidden="true" size={15} />
               </button>
             )}
-            {canEditContacts && inv.status !== 'paid' && (
+            {canEditContacts && !writtenOff && inv.status !== 'paid' && (
               <button
                 type="button"
                 onClick={() => onOpenPayment(inv)}
@@ -268,7 +272,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 {salesText('action.spread', 'Spread')}
               </button>
             ))}
-            {canEditContacts && (inv.writtenOffCents || 0) > 0 && (
+            {canEditContacts && writtenOff && (
               <button
                 type="button"
                 onClick={() => onReverseWriteOff(inv)}
@@ -279,7 +283,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 <Undo2 aria-hidden="true" size={15} />
               </button>
             )}
-            {canEditContacts && inv.status !== 'draft' && (inv.status === 'overdue' || (inv.status !== 'paid' && inv.status !== 'void' && daysOverdue(inv, getLocalDateISO()) > 0)) && (
+            {canEditContacts && inv.status !== 'draft' && !writtenOff && (inv.status === 'overdue' || (inv.status !== 'paid' && inv.status !== 'void' && daysOverdue(inv, getLocalDateISO()) > 0)) && (
               <button
                 type="button"
                 onClick={() => onWriteOffInvoice(inv)}
@@ -333,7 +337,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <Copy aria-hidden="true" size={15} />
             </button>
             )}
-            {canEditContacts && (
+            {canEditContacts && !writtenOff && (
             <button
               type="button"
               onClick={async () => {

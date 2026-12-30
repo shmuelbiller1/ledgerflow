@@ -80,7 +80,7 @@
   "sales.status.overdue": "overdue",
   "sales.status.paid": "paid",
   "sales.status.void": "void",
-  "sales.status.written_off": "written_off",
+  "sales.status.written_off": "written off",
   "sales.status.rejected": "rejected",
   "sales.status.cancelled": "cancelled",
   "purchases.title": "Purchases",

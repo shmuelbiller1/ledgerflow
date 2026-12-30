@@ -107,6 +107,7 @@
   "publicInvoicePage.loadingInvoice": "Loading the invoice",
   "publicInvoicePage.onlinePaymentIsntSetUp": "Online payment isn't set up for this invoice. Please pay the business directly, using the details they gave you.",
   "publicInvoicePage.paid": "Paid",
+  "publicInvoicePage.writtenOff": "Written off",
   "publicInvoicePage.paid2": "Paid: −{amount}",
   "publicInvoicePage.payCard": "Pay {amount} by card",
   "publicInvoicePage.paymentError": "Payment error",

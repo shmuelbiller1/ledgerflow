@@ -39,6 +39,8 @@
   "registeredOperationalReports.6190Days": "61–90 Days",
   "registeredOperationalReports.90Days": "90+ Days",
   "registeredOperationalReports.total": "Total",
+  "registeredOperationalReports.paid": "Paid",
+  "registeredOperationalReports.writtenOff": "Written off",
   "registeredOperationalReports.general-ledger.title": "General Ledger",
   "registeredOperationalReports.date": "Date",
   "registeredOperationalReports.account": "Account",

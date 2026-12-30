@@ -93,7 +93,7 @@ export interface DataCheck {
   run: (ctx: CheckContext) => CheckFinding[];
 }
 
-const ISSUED = new Set(['sent', 'pending', 'approved', 'paid', 'partially_paid', 'overdue']);
+const ISSUED = new Set(['sent', 'pending', 'approved', 'paid', 'partially_paid', 'overdue', 'written_off']);
 const label = (doc: { number?: string; id: string }) => doc.number || doc.id;
 /** The one or two details a record is missing, joined as the reader's language joins them. */
 const missingWords = (names: string[]) => (names.length === 2 ? booksShared.t('dataChecks.two', { first: names[0], last: names[1] }) : names.join(', '));
@@ -543,7 +543,8 @@ export const DATA_CHECKS: DataCheck[] = [
       const findings: CheckFinding[] = [];
       const withoutRows: Record<'invoice' | 'bill', string[]> = { invoice: [], bill: [] };
       for (const { d, type } of openDocuments(invoices, bills)) {
-        const paid = Math.round(paidCents(d));
+        // F-12: the settlement rows also cover a write-off, which sits beside the paid part
+        const paid = Math.round(paidCents(d) + (d.status === 'written_off' ? Math.max(0, Number(d.writtenOffCents) || 0) : 0));
         // what was paid with the document has no payment record and so no row: the rows cover the rest
         const withDocument = Math.round(cashPostedWithDocumentCents(d));
         const rowsOnly = sums.get(`${type}|${d.id}`);

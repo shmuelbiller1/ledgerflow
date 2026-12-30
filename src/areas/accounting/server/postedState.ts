@@ -44,7 +44,7 @@ export async function postedWhere(
 }
 
 /** Settlement fields a waiting draft may change; the posted row owns these, the overlay owns the rest. */
-const DOCUMENT_BALANCE_FIELDS = ['amountPaidCents', 'settledByRecordsCents', 'settledByRecordsBaseCents'] as const;
+const DOCUMENT_BALANCE_FIELDS = ['amountPaidCents', 'settledByRecordsCents', 'settledByRecordsBaseCents', 'writtenOffCents', 'writeOffTransactionId', 'writeOffReversalTransactionId', 'writeOffReason', 'writtenOffAt', 'writeOffAccountId', 'writeOffAccountName'] as const;
 const CREDIT_BALANCE_FIELDS = ['remainingCents', 'refundedCents', 'refundTransactionIds'] as const;
 
 /** A live document's posted settlement state with the draft's lifecycle and approval changes, else the draft row. */

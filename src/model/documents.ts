@@ -162,12 +162,15 @@ export interface Invoice {
   settledByRecordsCents?: number;
   /** What those records cleared in the books' currency, each settlement rounded on its own (server-written). */
   settledByRecordsBaseCents?: number;
-  /** Written off as bad debt (src/server/services/badDebtService.ts); counted in amountPaidCents. */
+  /** Written off as bad debt (F-12, src/server/services/badDebtService.ts); paid stays in amountPaidCents, this is the written-off part. */
   writtenOffCents?: number;
   writeOffTransactionId?: string | null;
   writeOffReason?: string | null;
   writtenOffAt?: string;
   writeOffReversalTransactionId?: string;
+  /** The expense account the bad debt was posted to (F-12). */
+  writeOffAccountId?: string | null;
+  writeOffAccountName?: string | null;
   /** Income spread over months (K-16, src/server/services/prepaidService.ts); written by the server. */
   revenueSchedule?: RevenueSchedule;
   exchangeRate?: number;
@@ -180,7 +183,7 @@ export interface Invoice {
   dueDate: string;
   tags?: string[];
   metadata?: EntityMetadata;
-  status: 'pending' | 'paid' | 'partially_paid' | 'overdue' | 'sent' | 'draft' | 'approved' | 'rejected' | 'invoiced' | 'void' | 'cancelled';
+  status: 'pending' | 'paid' | 'partially_paid' | 'overdue' | 'sent' | 'draft' | 'approved' | 'rejected' | 'invoiced' | 'void' | 'cancelled' | 'written_off';
   type?: 'standard' | 'recurring' | 'progress' | 'estimate' | 'quote' | 'change-order' | 'time-materials'; // For advanced billing workflows
   recurringInterval?: 'monthly' | 'weekly' | 'yearly';
   paymentTerms?: string; // 'net_15', 'net_30', 'net_60', 'due_on_receipt', etc.

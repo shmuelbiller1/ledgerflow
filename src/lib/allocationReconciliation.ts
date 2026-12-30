@@ -16,6 +16,7 @@ export interface ReconcilableDocumentLike {
   status?: string;
   amountCents?: number;
   amountPaidCents?: number;
+  writtenOffCents?: number;
   settledByRecordsCents?: number;
   depositCents?: number;
   currency?: string;
@@ -80,7 +81,9 @@ export function reconcileDocumentAllocations(
   const dep = depositAppliedCents(doc);
   const manual = cashPostedWithDocumentCents(doc);
   const paid = Math.max(0, Math.round(doc.amountPaidCents || 0));
-  const effectiveAmountPaidCents = paid > 0 ? paid : doc.status === 'paid' ? Math.max(0, Math.round(doc.amountCents || 0) - dep) : 0;
+  // F-12: a written-off row's write_off row settles the rest beside the paid part
+  const writtenOff = doc.status === 'written_off' ? Math.max(0, Math.round(doc.writtenOffCents || 0)) : 0;
+  const effectiveAmountPaidCents = paid > 0 ? paid + writtenOff : doc.status === 'paid' ? Math.max(0, Math.round(doc.amountCents || 0) - dep) : 0;
   const cachedSettledByRecordsCents = Math.max(0, Math.round(doc.settledByRecordsCents ?? Math.max(0, effectiveAmountPaidCents - manual)));
 
   let ledgerTotalSettledCents = 0;
@@ -95,7 +98,8 @@ export function reconcileDocumentAllocations(
     if (r.kind === 'deposit') ledgerDep += amt;
     else {
       ledgerNonDepositCents += amt;
-      if (r.kind !== 'manual') ledgerRecordsCents += amt;
+      // F-12 write-off rows hold the written-off part apart from settledByRecordsCents; older rows counted it there
+      if (r.kind !== 'manual' && !(r.kind === 'write_off' && doc.status === 'written_off')) ledgerRecordsCents += amt;
     }
   }
 

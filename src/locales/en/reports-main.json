@@ -205,6 +205,7 @@
   "r.open-invoices": "Open Invoices",
   "r.total-invoiced": "Total Invoiced",
   "r.total-paid": "Total Paid",
+  "r.written-off": "Written off",
   "r.balance-due": "Balance Due",
   "r.expenses-by-category-caption": "Expenses by category",
   "r.search-categories": "Search categories...",

@@ -7,7 +7,7 @@ import { partyTitles } from '../../areas/reports/domain/partyOfEntry';
 
 /** Invoice statuses treated as issued for customer balance and party statement reporting. */
 export const INVOICE_IS_ISSUED = new Set<Invoice['status']>([
-  'sent', 'approved', 'invoiced', 'pending', 'overdue', 'partially_paid', 'paid'
+  'sent', 'approved', 'invoiced', 'pending', 'overdue', 'partially_paid', 'paid', 'written_off'
 ]);
 
 /** Bill statuses treated as issued for vendor balance and party statement reporting. */
@@ -80,6 +80,8 @@ export interface CustomerBalanceSummaryRow {
   totalInvoicedCents: number;
   totalCreditNotesCents: number;
   totalPaidCents: number;
+  /** F-12: the part of issued invoices written off as bad debt, kept apart from paid and open. */
+  totalWrittenOffCents: number;
   balanceCents: number;
 }
 
@@ -130,10 +132,15 @@ export function computeCustomerBalanceSummary(
     });
 
     const totalPaidCents = paymentsTaken(custPayments, end, inBooks, settled);
+    // F-12: written off as of the report date (no write-off date on an old row: count it on the invoice's day)
+    const writtenOffOn = (inv: Invoice) => (Number(inv.writtenOffCents) || 0) > 0
+      && (!inv.writtenOffAt || String(inv.writtenOffAt).slice(0, 10) <= end);
+    const totalWrittenOffCents = custInvoices.reduce((sum, inv) => sum + (writtenOffOn(inv)
+      ? toBaseCents(Number(inv.writtenOffCents) || 0, inv.exchangeRate, inv.currency, base) : 0), 0);
 
-    const openInvoicesCount = custInvoices.filter(inv => inv.status !== 'paid').length;
+    const openInvoicesCount = custInvoices.filter(inv => inv.status !== 'paid' && !writtenOffOn(inv)).length;
     // Allow negative balance (credit balances for customers)
-    const balanceCents = totalInvoicedCents - totalCreditNotesCents - totalPaidCents;
+    const balanceCents = totalInvoicedCents - totalCreditNotesCents - totalPaidCents - totalWrittenOffCents;
 
     return {
       customerId: custId,
@@ -144,6 +151,7 @@ export function computeCustomerBalanceSummary(
       totalInvoicedCents,
       totalCreditNotesCents,
       totalPaidCents,
+      totalWrittenOffCents,
       balanceCents
     };
   }).sort((a, b) => b.balanceCents - a.balanceCents);

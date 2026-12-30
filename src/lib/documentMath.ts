@@ -136,10 +136,12 @@ export function openAmountCents(doc: {
   amountCents?: number;
   amountPaidCents?: number;
   depositCents?: number;
+  writtenOffCents?: number;
 }): number {
   const total = Math.max(0, doc.amountCents || 0);
   const paid = Math.max(0, doc.amountPaidCents || 0);
-  return Math.max(0, total - depositAppliedCents(doc) - paid);
+  const writtenOff = Math.max(0, doc.writtenOffCents || 0);
+  return Math.max(0, total - depositAppliedCents(doc) - paid - writtenOff);
 }
 
 /**
@@ -150,6 +152,7 @@ export function calculateAmountDue(doc: {
   amountCents?: number;
   amountPaidCents?: number;
   depositCents?: number;
+  writtenOffCents?: number;
 }): number {
   return openAmountCents(doc);
 }

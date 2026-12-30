@@ -114,6 +114,8 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
   'writeOffReversalTransactionId',
   'writeOffReason',
   'writtenOffAt',
+  'writeOffAccountId',
+  'writeOffAccountName',
   'refundedCents',
   'refundTransactionIds',
   'revenueSchedule',
@@ -123,7 +125,7 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
   'paymentToken',
 ] as const;
 
-const PAYMENT_MANAGED_STATUSES = new Set(['paid', 'partially_paid']);
+const PAYMENT_MANAGED_STATUSES = new Set(['paid', 'partially_paid', 'written_off']);
 
 /** Payment records, not document saves, own both the paid total and payment-derived status. */
 function assertPaymentStateMutationAllowed(
@@ -340,9 +342,12 @@ function assertDocumentMutationAllowed(
       if (typeof incoming.amountPaidCents === 'number' && incoming.amountPaidCents < settled) {
         throw new BulkRefusal(409, { error: `The amount paid, ${formatMoney(incoming.amountPaidCents, currency)}, cannot be less than the ${formatMoney(settled, currency)} already recorded.` });
       }
-      // A write-off is already counted in settledByRecordsCents (badDebtService), so it is not added again.
-      if (typeof incoming.amountCents === 'number' && incoming.amountCents < settled) {
-        throw new BulkRefusal(409, { error: `The total cannot be less than the ${formatMoney(settled, currency)} already paid, credited or written off.` });
+      // F-12: paid plus written off equals the total, so a written-off invoice keeps its total
+      if (writtenOff > 0 && typeof incoming.amountCents === 'number' && incoming.amountCents !== existing.amountCents) {
+        throw new BulkRefusal(409, { error: `This ${NAMES[collection]} is written off. Reverse the write-off before you change its total.` });
+      }
+      if (typeof incoming.amountCents === 'number' && incoming.amountCents < settled + writtenOff) {
+        throw new BulkRefusal(409, { error: `The total cannot be less than the ${formatMoney(settled + writtenOff, currency)} already paid, credited or written off.` });
       }
     }
   }

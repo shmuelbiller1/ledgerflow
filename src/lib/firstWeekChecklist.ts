@@ -47,7 +47,7 @@ export function evaluateFirstWeekChecklist(input: FirstWeekSignals): FirstWeekSt
   });
   const customerAdded = inWorkspace(input.customers).some(customer => customer.status !== 'inactive' && customer.status !== 'blocked');
   const invoiceIssued = inWorkspace(input.invoices).some(invoice =>
-    ['pending', 'approved', 'sent', 'paid', 'partially_paid', 'overdue', 'invoiced'].includes(invoice.status),
+    ['pending', 'approved', 'sent', 'paid', 'partially_paid', 'overdue', 'invoiced', 'written_off'].includes(invoice.status),
   );
   const paymentRecorded = inWorkspace(input.payments).some(payment =>
     payment.direction === 'received' && payment.status === 'posted',

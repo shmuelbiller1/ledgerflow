@@ -42,6 +42,7 @@ import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { serverAnswer } from '../../locales/serverAnswer';
 import { stateWord } from '../../lib/stateWord';
+import { effectiveInvoiceStatus, invoicePaidCents, invoiceWrittenOffCents, isInvoiceWrittenOff } from '../../areas/sales/domain/invoiceState';
 
 interface InvoiceRecordPageProps {
   invoiceId: string;
@@ -248,9 +249,13 @@ export default function InvoiceRecordPage({
   const currency = invoice.currency || homeCurrency;
   const amountDue = openAmountCents(invoice);
   const held = heldBackCents(invoice);
-  const isSettled = invoice.status === 'paid' || amountDue <= 0;
+  const writtenOffCents = invoiceWrittenOffCents(invoice);
+  const isWrittenOff = isInvoiceWrittenOff(invoice);
+  const paidCents = invoicePaidCents(invoice);
+  const effectiveStatus = effectiveInvoiceStatus(invoice);
+  const isSettled = invoice.status === 'paid' || (amountDue <= 0 && !isWrittenOff);
   const isDraft = invoice.status === 'draft';
-  const isClosed = invoice.status === 'void' || invoice.status === 'cancelled' || (invoice.writtenOffCents || 0) > 0;
+  const isClosed = invoice.status === 'void' || invoice.status === 'cancelled' || isWrittenOff;
   const isSentOrOpen = !isDraft && !isClosed;
   const isOverdue = isSentOrOpen && !isSettled && (daysOverdue(invoice, getLocalDateISO()) > 0 || (invoice.status === 'overdue' && askableCents(invoice, getLocalDateISO()) > 0));
   const apprState = approvalStatus(invoice, approvalSettings, homeCurrency);
@@ -327,9 +332,16 @@ export default function InvoiceRecordPage({
     {
       id: 'paid',
       label: words('invoiceRecordPage.paid'),
-      value: formatCurrency(Math.max(0, (invoice.amountCents || 0) - amountDue), currency),
-      tone: (invoice.amountPaidCents || 0) > 0 ? 'positive' : 'default',
+      value: formatCurrency(paidCents, currency),
+      tone: paidCents > 0 ? 'positive' : 'default',
     },
+    ...(writtenOffCents > 0 ? [{
+      id: 'writtenOff',
+      label: words('invoiceRecordPage.writtenOff'),
+      value: formatCurrency(writtenOffCents, currency),
+      tone: 'warning' as const,
+      hint: invoice.writtenOffAt ? words('invoiceRecordPage.writtenOffOn', { date: formatDate(String(invoice.writtenOffAt).slice(0, 10)) }) : undefined,
+    }] : []),
     {
       id: 'due',
       label: words('invoiceRecordPage.stillDue'),
@@ -340,13 +352,13 @@ export default function InvoiceRecordPage({
     {
       id: 'status',
       label: words('invoiceModalOptionsAndFooter.status'),
-      value: stateWord(invoice.status),
-      tone: invoice.status === 'paid' ? 'positive' : isOverdue ? 'danger' : 'default',
+      value: stateWord(effectiveStatus),
+      tone: effectiveStatus === 'paid' ? 'positive' : effectiveStatus === 'written_off' ? 'warning' : isOverdue ? 'danger' : 'default',
     },
     ...(emailStateMetric ? [emailStateMetric] : []),
   ];
 
-  const canEditDue = canEdit && !['paid', 'void'].includes(String(invoice.status)) && !(invoice.writtenOffCents && invoice.writtenOffCents > 0);
+  const canEditDue = canEdit && !['paid', 'void', 'written_off'].includes(String(invoice.status)) && !isWrittenOff;
   const items = Array.isArray(invoice.items) ? invoice.items : [];
   const invoiceNotes = invoice.notes || '';
   // I-23: references and memos this customer's other invoices use, most used first (the workspace's when it has none)
@@ -433,7 +445,7 @@ export default function InvoiceRecordPage({
       }
       badge={
         <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
-          {stateWord(invoice.status)}
+          {stateWord(effectiveStatus)}
         </span>
       }
       steps={isClosed ? undefined : steps}
@@ -452,7 +464,7 @@ export default function InvoiceRecordPage({
       metrics={metrics}
       secondaryActions={
         <>
-          {canEdit && invoice.status !== 'void' && (
+          {canEdit && invoice.status !== 'void' && !isWrittenOff && (
             <button
               type="button"
               onClick={() => onEdit(invoice)}
@@ -498,7 +510,7 @@ export default function InvoiceRecordPage({
               <span>{words('invoiceRecordPage.draftCreditNote')}</span>
             </button>
           )}
-          {canEdit && invoice.status !== 'void' && (
+          {canEdit && invoice.status !== 'void' && !isWrittenOff && (
             <button
               type="button"
               onClick={() => {
@@ -517,6 +529,14 @@ export default function InvoiceRecordPage({
       details={
         <div className="space-y-4">
           <h2 className="text-sm font-bold text-[var(--text)]">{words('invoiceRecordPage.editableDetails')}</h2>
+          {writtenOffCents > 0 && (
+            <div className="p-3 rounded-xl border border-[var(--warn-line)] bg-[var(--warn-soft)] space-y-1 text-xs text-[var(--text)]">
+              <p className="font-bold">{words('invoiceRecordPage.writtenOff')}: {formatCurrency(writtenOffCents, currency)}</p>
+              {invoice.writtenOffAt && <p>{words('invoiceRecordPage.writtenOffOn', { date: formatDate(String(invoice.writtenOffAt).slice(0, 10)) })}</p>}
+              {invoice.writeOffReason && <p><span className="text-[var(--muted)]">{words('invoiceRecordPage.writeOffReason')}: </span>{invoice.writeOffReason}</p>}
+              {invoice.writeOffAccountName && <p><span className="text-[var(--muted)]">{words('invoiceRecordPage.writeOffAccount')}: </span>{invoice.writeOffAccountName}</p>}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
             <div>
               <p className="text-xs text-[var(--muted)] mb-1">{words('invoiceRecordPage.invoiceDate')}</p>
@@ -689,7 +709,7 @@ export default function InvoiceRecordPage({
       <section aria-label={words('invoiceRecordPage.invoiceLines')} className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[var(--text)]">{words('invoiceRecordPage.lines', { count: items.length })}</h2>
-          {canEdit && invoice.status !== 'void' && (
+          {canEdit && invoice.status !== 'void' && !isWrittenOff && (
             <button
               type="button"
               onClick={() => onEdit(invoice)}

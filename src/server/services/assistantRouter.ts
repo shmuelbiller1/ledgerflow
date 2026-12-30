@@ -146,7 +146,10 @@ function money(minor: number, currency: string | null): string | null {
 function describeRecord(x: Record<string, unknown>, collection: string, currency?: string | null): string | null {
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 80) : undefined);
   if (collection === 'invoices') {
-    const parts = [str(x.status) && `status ${str(x.status)}`, str(x.dueDate) && `due ${str(x.dueDate)}`].filter(Boolean);
+    // F-12: a written-off invoice says so, on its date, and never plain "paid"
+    const writtenOff = str(x.status)?.toLowerCase() === 'written_off' || Number(x.writtenOffCents) > 0;
+    const status = writtenOff ? 'written off' : str(x.status);
+    const parts = [status && `status ${status}`, writtenOff && str(x.writtenOffAt) && `written off ${str(x.writtenOffAt)}`, str(x.dueDate) && `due ${str(x.dueDate)}`].filter(Boolean);
     return `Invoice ${str(x.number) ?? str(x.invoiceNumber) ?? str(x.id) ?? '?'}${parts.length ? ` (${parts.join(', ')})` : ''}`;
   }
   if (collection === 'payments') {
@@ -237,7 +240,7 @@ function wordSavedAnswer(route: CodeRoute, result: unknown, currency: string | n
           const status = records.length === 1 && typeof records[0].status === 'string' ? records[0].status.trim().toLowerCase() : '';
           if (!status) return null;
           // a bad-debt write-off also sets status 'paid' (badDebtService.writeOffInvoice): say nothing, the model explains it
-          if (Number(records[0].writtenOffCents) > 0) return null;
+          if (Number(records[0].writtenOffCents) > 0 || status === 'written_off') return null;
           const verdict = status === 'paid' ? 'Yes' : status === 'void' ? 'No — it was voided' : 'No';
           return `${verdict}. ${describeRecord(records[0], 'invoices')}. Source: invoices records.`;
         }

@@ -15,7 +15,8 @@
  * - Write-off: INV-W €300.00 at 1.10, €100.00 paid 10-15 at 1.10 (payment row 110.00), written off 10-25:
  *   `write_off` 200.00, cleared = settled = 220.00 (= the entry's 220.00), FX 0. Reversed 10-28: `reversal`
  *   −200.00 / −220.00 dated 10-28, the original marked reversedBy. Written off again 10-30: a new 200.00 row.
- *   Σ rows = 100.00 + 200.00 − 200.00 + 200.00 = 300.00 = amountPaidCents; Σ write-off rows = 200.00 (one write-off).
+ *   Σ rows = 100.00 + 200.00 − 200.00 + 200.00 = 300.00 = amountPaidCents (100.00) + writtenOffCents (200.00);
+ *   Σ write-off rows = 200.00 (one write-off).
  * - credit-application-fx entries (control line +fx, FX line −fx, base currency, id `cafx-{rowId}`):
  *   A2: DR A/R 1.00 / CR Exchange gain 1.00. A/R for INV-1: DR 1,100.00 (issue) − CR 111.00 (CN-1 issued at 1.11)
  *   + DR 1.00 = 990.00 = (1,000.00 × 1.10) − cleared 110.00, so EG-10 control-balance has no finding; without the
@@ -176,8 +177,20 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     const input = { workspaceId: ws, uid: 'owner-1', invoiceId: id('INV-W'), badDebtAccountId: id('bad') };
     const first = await badDebt.writeOffInvoice(db, { ...input, date: '2026-10-25' });
     assert.equal(first.baseCents, 22000);
+    const firstEntry = (await db.collection('transactions').doc(first.transactionId).get()).data()!;
+    assert.deepEqual((firstEntry.lines as Array<{ accountId: string }>).map(l => l.accountId).sort(), [id('ar'), id('bad')].sort(), 'bad debt and receivables only: cash and bank untouched');
+    const afterFirst = (await db.collection('invoices').doc(id('INV-W')).get()).data()!;
+    assert.equal(afterFirst.status, 'written_off');
+    assert.equal(afterFirst.amountPaidCents, 10000, 'the paid part stays');
+    assert.equal(afterFirst.writtenOffCents, 20000, 'only what was left is written off');
+    assert.equal(afterFirst.writtenOffAt, '2026-10-25');
     await badDebt.reverseWriteOff(db, { ...input, date: '2026-10-28' });
     const second = await badDebt.writeOffInvoice(db, { ...input, date: '2026-10-30' });
+    await assert.rejects(badDebt.writeOffInvoice(db, { ...input, date: '2026-10-31' }), /already written off/i);
+    await assert.rejects(payments.createPaymentAtomic(db, {
+      workspaceId: ws, uid: 'owner-1', paymentDate: '2026-10-31', amountCents: 1000, cashAccountId: id('bank'), customerId: 'acme', entityName: 'acme',
+      allocations: [{ documentId: id('INV-W'), documentType: 'invoice', amountCents: 1000 }],
+    }), /written off/i, 'a written-off invoice cannot take a payment');
     const rows = await all('INV-W');
     assert.deepEqual(rows.map(pick), [
       ['payment', '2026-10-15', 10000, 1.1, 1.1, 11000, 11000, 0],

@@ -205,6 +205,7 @@
   "r.open-invoices": "חשבוניות פתוחות",
   "r.total-invoiced": "סך החשבוניות",
   "r.total-paid": "סך ששולם",
+  "r.written-off": "נמחק כחוב אבוד",
   "r.balance-due": "יתרה לתשלום",
   "r.expenses-by-category-caption": "הוצאות לפי קטגוריה",
   "r.search-categories": "חיפוש קטגוריות...",

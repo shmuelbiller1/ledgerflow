@@ -461,10 +461,15 @@ describe('Bad debt write-off', { skip: !url && 'LF_TEST_DATABASE_URL not set' },
     const [entry] = await ledger();
     assert.deepEqual(entry.lines.map((l: { accountId: string; amountCents: number }) => [l.accountId, l.amountCents]), [[id('bd'), 7700], [id('ar'), -7700]]);
     const inv = await invoice();
-    assert.equal(inv.status, 'paid');
-    assert.equal(inv.amountPaidCents, 10000);
-    assert.equal(inv.settledByRecordsCents, 7000, 'not posted again as cash when the invoice is re-posted');
-    assert.equal((await call('owner-1', '/write-off', {})).status, 409, 'nothing left');
+    assert.equal(inv.status, 'written_off', 'written off is a state of its own, never paid');
+    assert.equal(inv.amountPaidCents, 3000, 'the part paid before the write-off stays');
+    assert.equal(inv.writtenOffCents, 7000, 'only what was left is written off');
+    assert.equal(inv.amountPaidCents + inv.writtenOffCents, 10000, 'paid plus written off equals the total');
+    assert.equal(inv.writtenOffAt, '2026-06-30');
+    assert.equal(inv.writeOffAccountId, id('bd'));
+    const again = await call('owner-1', '/write-off', {});
+    assert.equal(again.status, 409, 'nothing left');
+    assert.match(JSON.stringify(again.body), /already written off/i);
   });
 
   test('the customer pays after all: the write-off is reversed once and the invoice is due again', async () => {

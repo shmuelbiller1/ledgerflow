@@ -9,6 +9,7 @@ import { BRAND_NAME } from '../../config/brand';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
 import { publicPagesWords } from '../../locales/areas/public-pages';
 import { useArea } from '../../locales/useArea';
+import { invoicePaidCents, invoiceWrittenOffCents } from '../../areas/sales/domain/invoiceState';
 import { serverAnswer } from '../../locales/serverAnswer';
 /** The invoice as the public link returns it, with what is still due. */
 /** `payOnline`: the business connected its own Stripe account, so this invoice can be paid online (fail closed). */
@@ -101,13 +102,16 @@ export default function PublicInvoicePage() {
   }
 
   const currency = invoice.currency;
-  const dueCents = invoice.remainingBalanceCents ?? Math.max(0, invoice.amountCents - (invoice.depositCents || 0) - (invoice.amountPaidCents || 0));
+  const writtenOffCents = invoiceWrittenOffCents(invoice);
+  const isWrittenOff = invoice.status === 'written_off' || writtenOffCents > 0;
+  const paidCents = invoicePaidCents(invoice);
+  const dueCents = isWrittenOff ? 0 : invoice.remainingBalanceCents ?? Math.max(0, invoice.amountCents - (invoice.depositCents || 0) - (invoice.amountPaidCents || 0) - writtenOffCents);
   // a part that was asked for, or what is due without what may still be held back; the customer may always pay all
   const nowCents = Math.min(invoice.payNowCents ?? dueCents, dueCents);
   // the asked part may be one that cannot be charged exactly: then the button pays the whole invoice
   const buttonCents = invoice.payPartOnline === false ? dueCents : nowCents;
   const payAll = buttonCents > nowCents;
-  const isPaid = invoice.status === 'paid' || dueCents <= 0;
+  const isPaid = !isWrittenOff && (invoice.status === 'paid' || dueCents <= 0);
 
   return (
     <main className="min-h-screen bg-[var(--surface)] py-12 px-4 sm:px-6 lg:px-8">
@@ -127,7 +131,11 @@ export default function PublicInvoicePage() {
           </div>
           
           <div className="flex gap-3">
-            {isPaid ? (
+            {isWrittenOff ? (
+              <div className="px-4 py-2 bg-[var(--warn-soft)] text-[var(--warn)] rounded-lg flex items-center gap-2 font-medium">
+                {t('publicInvoicePage.writtenOff')}
+              </div>
+            ) : isPaid ? (
               <div className="px-4 py-2 bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg flex items-center gap-2 font-medium">
                 <CheckCircle2 size={18} />
                 {t('publicInvoicePage.paid')}
@@ -181,8 +189,11 @@ export default function PublicInvoicePage() {
                 {(invoice.depositCents || 0) > 0 && (
                   <p className="text-sm text-[var(--muted)] mt-1 tabular-nums">{t('publicInvoicePage.depositReceived', { amount: formatCurrency(invoice.depositCents || 0, currency) })}</p>
                 )}
-                {(invoice.amountPaidCents || 0) > 0 && (
-                  <p className="text-sm text-[var(--muted)] mt-1 tabular-nums">{t('publicInvoicePage.paid2', { amount: formatCurrency(invoice.amountPaidCents || 0, currency) })}</p>
+                {paidCents > 0 && (
+                  <p className="text-sm text-[var(--muted)] mt-1 tabular-nums">{t('publicInvoicePage.paid2', { amount: formatCurrency(paidCents, currency) })}</p>
+                )}
+                {writtenOffCents > 0 && (
+                  <p className="text-sm text-[var(--warn)] mt-1 tabular-nums">{t('publicInvoicePage.writtenOff')}: {formatCurrency(writtenOffCents, currency)}{invoice.writtenOffAt ? ` · ${formatDate(String(invoice.writtenOffAt).slice(0, 10))}` : ''}</p>
                 )}
                 {!isPaid && (
                   <p className="text-sm text-[var(--text)] mt-1 tabular-nums">{t('publicInvoicePage.amountDue', { amount: formatCurrency(dueCents, currency), date: formatDate(invoice.dueDate || '') })}</p>

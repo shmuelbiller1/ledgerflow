@@ -4,7 +4,7 @@ import { X, AlertTriangle } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { Invoice } from '../../types';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { toast } from 'sonner';
@@ -31,9 +31,10 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
   const initialAccountId = defaultBadDebt?.id || '';
   const [badDebtAccountId, setBadDebtAccountId] = useState<string>(initialAccountId);
   const [reason, setReason] = useState('Uncollectible bad debt');
+  const [date, setDate] = useState<string>(getLocalDateISO());
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const dirty = badDebtAccountId !== initialAccountId || reason !== 'Uncollectible bad debt';
+  const dirty = badDebtAccountId !== initialAccountId || reason !== 'Uncollectible bad debt' || date !== getLocalDateISO();
   const guardedClose = useGuardedClose(dirty && !isSubmitting, 'write-off', onClose, isOpen && !!invoice);
   const { dialogProps, titleId } = useDialog(guardedClose, isOpen && !!invoice);
   if (!isOpen || !invoice) return null;
@@ -52,7 +53,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
 
     setIsSubmitting(true);
     try {
-      await runCommand<CommandBody>({ path: `/api/v1/workspaces/${encodeURIComponent(currentWorkspaceId)}/invoices/${encodeURIComponent(invoice.id)}/write-off`, method: 'POST', body: { reason, ...(badDebtAccountId ? { badDebtAccountId } : {}) } });
+      await runCommand<CommandBody>({ path: `/api/v1/workspaces/${encodeURIComponent(currentWorkspaceId)}/invoices/${encodeURIComponent(invoice.id)}/write-off`, method: 'POST', body: { reason, date, ...(badDebtAccountId ? { badDebtAccountId } : {}) } });
       toast.success(t('writeOffModal.writtenOffAsBadDebt', { amount: formatCurrency(remainingCents, invoice.currency) }));
       onClose();
     } catch (err) {
@@ -119,6 +120,21 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
           </div>
 
           <div>
+            <label htmlFor="write-off-date" className="block text-xs font-semibold text-[var(--text)] mb-1">
+              {t('writeOffModal.writeOffDate')}
+            </label>
+            <input
+              id="write-off-date"
+              type="date"
+              value={date}
+              onChange={e => setDate(e.target.value)}
+              required
+              min={String(invoice.date || '').slice(0, 10) || undefined}
+              className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
+            />
+          </div>
+
+          <div>
             <label htmlFor="write-off-reason" className="block text-xs font-semibold text-[var(--text)] mb-1">
               {t('writeOffModal.writeOffReasonNotes')}
             </label>
@@ -146,7 +162,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || !badDebtAccountId}
+              disabled={isSubmitting || !badDebtAccountId || !date}
               className="px-4 py-2 text-sm font-semibold bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] rounded-lg disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]"
             >
               {isSubmitting ? t('writeOffModal.writingOff') : t('writeOffModal.confirmBadDebtWriteOff')}

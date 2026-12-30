@@ -72,7 +72,7 @@ export interface CustomerCreditLimitsInput {
 }
 
 /** The issued statuses: an invoice that is a sale. */
-const ISSUED = new Set(['pending', 'paid', 'partially_paid', 'overdue', 'unpaid', 'sent', 'approved', 'invoiced']);
+const ISSUED = new Set(['pending', 'paid', 'partially_paid', 'overdue', 'unpaid', 'sent', 'approved', 'invoiced', 'written_off']);
 
 /** A whole, non-negative number of minor units, or nothing (a corrupt value is not a limit). */
 export function creditLimitOf(customer: CreditLimitCustomer): number | undefined {

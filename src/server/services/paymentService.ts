@@ -317,6 +317,9 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
       const docData = (await effectiveDocument(db, tx, workspaceId, collName, alloc.documentId, overlayDoc)).doc;
 
       if (docData.status === 'void' || docData.status === 'draft' || docData.status === 'cancelled' || docData.status === 'rejected') throw new PaymentRefusedError(`Cannot record a payment against a ${docData.status} document`);
+      if (docData.status === 'written_off' || Number(docData.writtenOffCents) > 0) {
+        throw new PaymentRefusedError(`${docData.number || alloc.documentId} is written off and cannot take a payment. Reverse the write-off first.`);
+      }
       if (!seenDocumentType) seenDocumentType = alloc.documentType;
       assertPaymentAllocation({ seenDocumentType, customerId, vendorId, documentType: alloc.documentType, docCustomerId: docData.customerId as string, docVendorId: docData.vendorId as string });
       // G-19 (#893): a bill over the approval limit is approved before it is paid, whichever path pays it

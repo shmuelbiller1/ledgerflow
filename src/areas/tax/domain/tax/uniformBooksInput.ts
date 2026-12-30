@@ -104,7 +104,7 @@ export interface UniformBooksResult {
   withholdingFileNo?: string;
 }
 
-const INVOICE_STATUSES = new Set(['pending', 'sent', 'paid', 'partially_paid', 'overdue', 'approved', 'invoiced']);
+const INVOICE_STATUSES = new Set(['pending', 'sent', 'paid', 'partially_paid', 'overdue', 'approved', 'invoiced', 'written_off']);
 const BILL_STATUSES = new Set(['pending', 'approved', 'paid', 'partially_paid', 'overdue', 'unpaid']);
 const CREDIT_STATUSES = new Set(['open', 'applied', 'partially_applied']);
 const PROFIT_AND_LOSS_TYPES = new Set(['income', 'revenue', 'expense', 'cost_of_goods', 'cogs']);
