@@ -180,7 +180,7 @@ const Sidebar = React.memo(({
       </div>
 
       {/* Navigation Groups */}
-      <div role="region" aria-label={words('sidebar.mainNavigation')} tabIndex={0} className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2 mt-1">
+      <div role="region" aria-label={words('sidebar.mainNavigation')} tabIndex={0} className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2 mt-1">{/* NOSONAR: S6845 — focusable scrollable sidebar menu */}
          {uiStore.isSidebarOpen ? <>
            <AllToolsMenu key={`all:${uid}:${currentWorkspaceId}`} onSelect={setActiveTab} activeTab={activeTab} topSlot={<>
              <BookmarksGroup expanded />
