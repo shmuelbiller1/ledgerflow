@@ -298,15 +298,11 @@ function Vault() {
         path: '/api/v1/transactions',
         method: 'POST',
         headers: { 'x-operation-id': receiptOpId },
-        body: { transaction: newTx }
+        body: { transaction: newTx, documentId: selectedDoc.id }
       }) ?? {};
       const createdTxId = resData.transaction?.id || resData.id || receiptOpId;
 
       if (!createdTxId) throw new Error(words('vault.ledgerEntryWasCreatedBut'));
-      await saveDocument(workspaceId || selectedDoc.workspaceId, {
-        id: selectedDoc.id,
-        linkedTransactionId: createdTxId,
-      });
       setDocuments(prev => prev.map(d => d.id === selectedDoc.id ? { ...d, linkedTransactionId: createdTxId } : d));
 
       toast.success(words('vault.ledgerInjectedCryptographicallyLinked'), { id: toastId });

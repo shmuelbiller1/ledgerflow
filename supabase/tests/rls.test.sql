@@ -1204,6 +1204,30 @@ begin
   end if;
 end $a8$;
 
+-- Evidence-link guard: a browser identity cannot set the ledger link on insert or update of its own
+-- attachment, while an ordinary uploaded attachment with tags still passes the field guard.
+do $evidence_link$
+begin
+  perform set_config('request.jwt.claims', '{"role":"authenticated","sub":"u-view"}', true);
+  begin
+    insert into public.documents (id, data)
+    values ('a8-link-refused', '{"workspaceId":"ws1","uid":"u-view","name":"receipt.pdf","fileUrl":"https://example.test/r.pdf","linkedTransactionId":"tx-1"}'::jsonb);
+    raise exception 'FAIL evidence-link-guard: browser inserted an attachment with linkedTransactionId';
+  exception when insufficient_privilege then
+    null;
+  end;
+  insert into public.documents (id, data)
+  values ('a8-plain-tag-allowed', '{"workspaceId":"ws1","uid":"u-view","name":"receipt.pdf","fileUrl":"https://example.test/r.pdf","tags":["Receipt"]}'::jsonb);
+  begin
+    update public.documents set data = data || '{"linkedTransactionId":"tx-1"}'::jsonb where id = 'a8-plain-tag-allowed';
+    raise exception 'FAIL evidence-link-guard: browser updated an attachment linkedTransactionId';
+  exception when insufficient_privilege then
+    null;
+  end;
+  delete from public.documents where id = 'a8-plain-tag-allowed';
+  perform set_config('request.jwt.claims', '', true);
+end $evidence_link$;
+
 -- SBX-1: the browser (even a workspace owner) cannot see or mutate sandbox storage.
 select pg_temp.expect_denied('sandbox metadata read', 'u-owner', $$select * from sandbox.sandboxes$$);
 select pg_temp.expect_denied('sandbox metadata insert', 'u-owner',
