@@ -257,6 +257,7 @@
   "receivePaymentModal.arrivesAsExchangeLossAgainst": "מתקבל כ־{amount}; הפסד מהפרשי שער {amount2} מול שער המסמך ({rate}){value}",
   "receivePaymentModal.arrivesAsNoExchangeDifference": "מתקבל כ־{amount}; אין הפרש שער מול שער המסמך ({rate}){value}",
   "receivePaymentModal.bankTransferWire": "העברה בנקאית",
+  "receivePaymentModal.bankLinePrefill": "התאריך, הסכום והחשבון מולאו לפי שורת הבנק המותאמת. בדקו אותם לפני הרישום.",
   "receivePaymentModal.checkPaymentsListBeforeEntering": "בדקו את רשימת התשלומים לפני שמזינים אותו שוב.",
   "receivePaymentModal.checkPaymentsListIfNot": "בדקו את רשימת התשלומים. אם הוא לא שם, לחצו שוב על \"רישום\": הוא לא יירשם פעמיים.",
   "receivePaymentModal.couldNotLoadSelectedDocument": "לא ניתן היה לטעון את המסמך שנבחר.",
