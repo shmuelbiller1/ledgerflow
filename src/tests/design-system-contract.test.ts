@@ -66,8 +66,9 @@ test('selected states use one balanced treatment: no heavy underline, inset bord
 test('expandable sections share one primitive with a visible chevron and native disclosure', () => {
   assert.match(expandable, /<details/);
   assert.match(expandable, /<summary/);
-  assert.match(expandable, /ChevronDown/);
-  assert.match(expandable, /group-open:rotate-180/);
+  assert.match(expandable, /DisclosureChevron/);
+  assert.match(expandable, /ChevronRight/);
+  assert.match(expandable, /rtl:rotate-180/);
   assert.match(expandable, /lf-expandable-summary/);
   assert.match(expandable, /aria-hidden="true"/);
   assert.match(css, /\.lf-expandable-summary\s*\{[^}]*min-h-11/s);
@@ -78,6 +79,20 @@ test('expandable sections share one primitive with a visible chevron and native 
   assert.ok(checklist.includes('ExpandableSection'), 'first-week checklist uses ExpandableSection');
   assert.ok(widgets.includes('<ExpandableSection title="More"'), 'More uses ExpandableSection');
   assert.ok(widgets.includes('<ExpandableSection title="Customize widgets"'), 'Customize widgets uses ExpandableSection');
+});
+
+test('disclosure arrows share one rule: closed points right (left in Hebrew), open points down', () => {
+  assert.match(expandable, /open\s*\?\s*<ChevronDown[\s\S]*?:\s*<ChevronRight[\s\S]*?rtl:rotate-180/);
+  for (const file of [
+    'src/components/ui/ExpandableSection.tsx', 'src/components/layout/AllToolsMenu.tsx',
+    'src/components/purchases/PurchaseOrdersView.tsx', 'src/components/reporting/StatementChangePanel.tsx',
+    'src/components/common/CommandForm.tsx', 'src/components/ledger/JournalView.tsx',
+    'src/components/ledger/PivotSheetView.tsx', 'src/components/ledger/AccountGroupControls.tsx',
+    'src/components/forensics/AuditTrail.tsx', 'src/components/support/SupportView.tsx',
+    'src/components/ui/SavedViewsBar.tsx', 'src/components/admin/AuditLogViewer.tsx',
+  ]) {
+    assert.match(read(file), /DisclosureChevron|ExpandableSection/, `${file} uses the shared disclosure arrow rule`);
+  }
 });
 
 test('dashboard refresh is one atomic snapshot shared by summary cards and widgets', () => {

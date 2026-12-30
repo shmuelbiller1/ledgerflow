@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UK_VAT_RATES, ukVatStandardRate, ukVatZeroRow, ukVatReducedFor, ukVatRowsOn, ukVatRateTable } from '../lib/tax/ukVat';
+import { UK_VAT_RATES, ukVatStandardRate, ukVatZeroRow, ukVatReducedFor, ukVatRowsOn, ukVatRateTable } from '../areas/tax/domain/tax/ukVat';
 
 test('the standard rate history is dated and hand-checked', () => {
   assert.equal(ukVatStandardRate('2026-10-11'), 0.2);

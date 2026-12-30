@@ -23,7 +23,7 @@ import {
   type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { parseIdempotencyKey, requirePartnerWriter, type AgentEvidenceRecord } from './agentPartnerEvidence';
-import { executeAgentRead } from './agentOperations';
+import { configuredAssistantWorldScope, executeAgentRead } from './agentOperations';
 import { partnerBookReports, partnerReader } from './agentBooks';
 import { cutLongNumbers } from './partnerRecordView';
 import { tellWaiting } from './agentWaiting';
@@ -31,7 +31,7 @@ import { RECORDS_PER_ANSWER_MAX } from './sandboxTools';
 import { figureScopeOf } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
 import {
-  newOperationsFor, PARTNER_BUDGET, PARTNER_CONTRACT_VERSION, PARTNER_MCP_ENDPOINT,
+  newOperationsFor, PARTNER_BUDGET, PARTNER_CONTRACT_VERSION, PARTNER_FILE_UPLOAD_MAX_BYTES, PARTNER_FILE_UPLOAD_TTL_SECONDS, PARTNER_MCP_ENDPOINT,
   PARTNER_OPERATIONS, PARTNER_PAGE_SIZE_DEFAULT, PARTNER_PAGE_SIZE_MAX, PARTNER_POLICY_VERSION,
   PARTNER_PROHIBITED_OPERATIONS, PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORTS, PARTNER_REPORT_NAMES,
   PARTNER_SUPPORTED_CONTRACT_VERSIONS,
@@ -130,6 +130,8 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
     limits: {
       pageSizeMax: PARTNER_PAGE_SIZE_MAX, recordsPerAnswerMax: RECORDS_PER_ANSWER_MAX,
       maxRequestBytes: 1_000_000,
+      maxUploadBytes: PARTNER_FILE_UPLOAD_MAX_BYTES,
+      uploadPlaceTtlSeconds: PARTNER_FILE_UPLOAD_TTL_SECONDS,
       rateLimitPerMinute: Number(process.env.LF_AGENT_RATE_LIMIT_PER_MIN || PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE),
     },
     mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'],
@@ -146,12 +148,16 @@ export async function runPartnerOperation<T>(
   context: AgentGrantContext,
   operation: Parameters<typeof requireAgentOperation>[1],
   fn: () => Promise<T>,
-  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number } = {},
+  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number; requires?: readonly Parameters<typeof requireAgentOperation>[1][] } = {},
 ): Promise<T> {
   const now = options.now ?? Date.now();
   // Re-check live grant state before any work: a request that started before revocation must stop.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   requireAgentOperation(context, operation);
+  for (const extra of options.requires ?? []) requireAgentOperation(context, extra);
+  if (operation === 'setup.prepare' && configuredAssistantWorldScope(context.workspace)) {
+    throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so setup is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
+  }
   await consumeAgentGrantBudget(db, { grantId: context.grant.id, workspaceId: context.workspaceId, kind: options.budgetKind ?? 'request', now });
   // Refusals are recorded once at the request boundary (HTTP error handler or MCP tool handler).
   return fn();
@@ -541,6 +547,7 @@ export async function proposePartnerBill(
           sourceRef, evidenceRef: evidence.id, evidenceId: evidence.id,
           evidenceDocumentId: canonicalDocumentId, evidenceContentHash: documentContentHash,
           evidenceSourceVersion: sourceVersion, ...(subdocument ? { evidenceSubdocumentId: subdocument } : {}),
+          ...(evidence.fileNumber ? { evidenceFileNumber: evidence.fileNumber } : {}),
           ...(evidence.moreFiles?.length ? { evidenceMoreDocumentIds: evidence.moreFiles.map(file => file.canonicalDocumentId) } : {}),
           partnerGrantId: context.grant.id, partnerClientId: context.grant.clientId, partnerSourceVersion: evidence.sourceRef.version ?? null,
         },

@@ -14,7 +14,7 @@ import { composeFacts, type Fact } from '../lib/rules/facts';
 import {
   parseTexasLocalRates, parseCaliforniaLocalRates, parseNewYorkLocalRates,
   parseWashingtonLocalRates, parseColoradoLocalRates,
-} from '../lib/tax/stateLocalRateImporters';
+} from '../areas/tax/domain/tax/stateLocalRateImporters';
 
 const DATE = '2026-10-01';
 

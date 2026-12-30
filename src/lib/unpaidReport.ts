@@ -5,7 +5,7 @@
  * nothing is recorded here.
  */
 import { writtenDay } from './movedReports';
-import { bankStatementDate } from './bankStatementDate';
+import { bankStatementDate } from '../areas/banking/domain/bankStatementDate';
 
 /** Which comes first in 03/04/2026. */
 export type DayOrder = 'month' | 'day';

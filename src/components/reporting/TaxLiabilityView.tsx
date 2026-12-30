@@ -13,18 +13,18 @@ import { buildTaxReturn, returnChanges, taxByRate } from '../../lib/taxReturnDoc
 import type { TaxableDocument } from '../../lib/taxReturnDocs';
 import { calculateDocumentTax } from '../../lib/documentMath';
 import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
-import { TAX_TREATMENTS } from '../../lib/taxCodes';
-import type { TaxReturnBox, TaxTreatment } from '../../lib/taxCodes';
+import { TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
+import type { TaxReturnBox, TaxTreatment } from '../../areas/tax/domain/taxCodes';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { anyCollectionCapped } from '../../lib/ledgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
-import { wholeWorkspaceReturn } from '../../lib/tax/filedReturns';
+import { wholeWorkspaceReturn } from '../../areas/tax/domain/tax/filedReturns';
 import { RowTable } from '../ui/RowTable';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useReportText } from './useReportText';
 import TaxChart from './TaxChart';
-import { vatToPayByMonth } from '../../lib/taxCharts';
+import { vatToPayByMonth } from '../../areas/tax/domain/taxCharts';
 import { useReportLabelFilter } from './ReportLabelFilter';
 import { scopeTaxReturnDocuments } from '../../lib/reportLabelScope';
 import { reportingWords } from '../../locales/areas/reporting';
@@ -202,7 +202,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           <button
             type="button"
             onClick={() => setVersion(v => v + 1)}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] px-4 text-xs font-bold text-[var(--text)] hover:bg-[var(--panel)]"
+            className="btn-tonal inline-flex shrink-0 items-center justify-center text-xs font-bold text-[var(--text)]"
           >
             {reportText('r.try-again', 'Try again')}
           </button>
@@ -232,7 +232,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           <button
             type="button"
             onClick={() => setActiveTab('sales')}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--panel)] px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)]"
+            className="btn-tonal inline-flex shrink-0 items-center justify-center text-xs font-semibold text-[var(--text)]"
           >
             {reportText('r.open-invoices', 'Open Invoices')}
           </button>

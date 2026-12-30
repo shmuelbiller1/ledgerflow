@@ -10,7 +10,7 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { entriesToAgree } from '../lib/bankAgreement';
+import { entriesToAgree } from '../areas/banking/domain/bankAgreement';
 import type { Transaction } from '../types';
 import { dice, playsOf } from './helpers/dice';
 import { reportsAgree } from './helpers/reportsAgree';

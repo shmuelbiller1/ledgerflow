@@ -32,7 +32,7 @@ import ExchangeRateInput from '../common/ExchangeRateInput';
 import { billLimitFor, mayDecideHeldBills } from '../../lib/billApproval';
 import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { addComment } from '../../lib/commentService';
-import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCodes';
+import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { usePartyRanking } from '../../hooks/useBestFirst';

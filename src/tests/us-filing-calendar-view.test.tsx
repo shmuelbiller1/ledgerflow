@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import UsFilingCalendarReportView from '../components/reporting/UsFilingCalendarReportView';
-import { US_FILING_CALENDAR, filingDueDate, filingCalendarProblems } from '../lib/tax/usFilingCalendar';
+import { US_FILING_CALENDAR, filingDueDate, filingCalendarProblems } from '../areas/tax/domain/tax/usFilingCalendar';
 
 afterEach(() => cleanup());
 

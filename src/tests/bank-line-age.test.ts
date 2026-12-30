@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bankLineAgeGroup, bankLineWaitingDate, oldestBankLinesFirst } from '../lib/bankLineAge';
+import { bankLineAgeGroup, bankLineWaitingDate, oldestBankLinesFirst } from '../areas/banking/domain/bankLineAge';
 
 /** the tests pass the zone explicitly so a dev machine's clock zone cannot move a day across a boundary */
 const TZ = 'UTC';

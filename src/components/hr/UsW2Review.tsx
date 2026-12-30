@@ -9,7 +9,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import { downloadCsv } from '../../lib/csvExport';
-import { exactW2Cents, usW2Review, US_W2_REVIEW_YEARS, type W2ReviewEmployee } from '../../lib/tax/usW2Review';
+import { exactW2Cents, usW2Review, US_W2_REVIEW_YEARS, type W2ReviewEmployee } from '../../areas/tax/domain/tax/usW2Review';
 import { formatDecimal } from '../../lib/utils';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
@@ -87,7 +87,7 @@ export function UsW2Review({ payRuns, homeCurrency }: { payRuns: readonly PayRun
         </div>
         <button type="button" aria-expanded={expanded} aria-controls="us-w2-review-body"
           onClick={() => setExpanded(value => !value)}
-          className="btn-tonal px-3 text-xs font-semibold">
+          className="btn-tonal min-h-11 px-3 text-xs font-semibold">
           {expanded ? t('usW2Review.closeW2Worksheet') : t('usW2Review.reviewW2Boxes')}
         </button>
       </div>
@@ -129,7 +129,7 @@ export function UsW2Review({ payRuns, homeCurrency }: { payRuns: readonly PayRun
           <span>{t('usW2Review.iUnderstandContainsReviewedPartial')}</span>
         </label>
         <button type="button" disabled={!canDownload}
-          className="btn-tonal px-3 text-xs font-semibold disabled:opacity-40"
+          className="btn-tonal min-h-11 px-3 text-xs font-semibold disabled:opacity-40"
           onClick={() => { if (canDownload) downloadCsv('w2-review-' + year + '.csv', [...result.headers], result.rows); }}>
           {t('usW2Review.downloadW2ReviewCsv')}
         </button>

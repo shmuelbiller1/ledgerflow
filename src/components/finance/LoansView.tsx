@@ -433,7 +433,7 @@ function LoansView() {
                       ? <span className="text-xs font-semibold text-[var(--pos)] inline-flex items-center gap-1"><BadgeCheck className="w-4 h-4" aria-hidden="true" /> {words('loansView.books')}</span>
                       : older.state === 'complete' && <span className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)] inline-flex items-center gap-1"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> {words('loansView.notBooksYet')}</span>}
                     {!isOpen && (
-                      <button type="button" onClick={() => setOpenLoanId(loan.id)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
+                      <button type="button" onClick={() => setOpenLoanId(loan.id)} className="text-xs font-semibold text-[var(--brass-text)] link-affordance">
                         {words('loansView.openSchedule')}
                       </button>
                     )}
@@ -519,7 +519,7 @@ function LoansView() {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => recordPayment(loan, installment)}
-                                  className="text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50"
+                                  className="text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50"
                                 >
                                   {words('loansView.recordPayment')}
                                 </button>

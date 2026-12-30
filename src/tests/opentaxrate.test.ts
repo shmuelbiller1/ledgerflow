@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addressQuery, lookupAddressRate, openTaxRatePath, parseOpenTaxRate, stateInAddress, type OpenTaxRateGet } from '../server/services/openTaxRate';
+import { addressQuery, lookupAddressRate, openTaxRatePath, parseOpenTaxRate, stateInAddress, type OpenTaxRateGet } from '../areas/tax/server/openTaxRate';
 
 // a real answer from api.opentaxrate.com (29 Nov 2026): 301 W 2nd St, Austin TX 78701
 const austin = { state: 'TX', rate: 0.0825, stateRate: 0.0625, localRate: 0.02, parts: [

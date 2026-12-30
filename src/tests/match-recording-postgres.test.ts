@@ -8,14 +8,14 @@ import { randomUUID } from 'node:crypto';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { Firestore } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
-import { findBankLineMatches } from '../server/services/bankLineMatchService';
+import { findBankLineMatches } from '../areas/banking/server/bankLineMatchService';
 import { mayRecordAlone, recordClearMatches, recordMatchAlone } from '../server/services/matchRecordingService';
 import { paymentVoidCommand } from '../server/commands/payments';
 import { syntheticReq } from '../server/services/agentRunWorkerSupport';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { recordMatchesOn } from '../lib/scheduledWork';
 import { dayRateSource } from '../server/services/dayRateService';
-import { bankLinePayCommand, bankLineSplitCommand } from '../server/commands/reconciliations';
+import { bankLinePayCommand, bankLineSplitCommand } from '../areas/banking/commands/reconciliations';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const TABLES = ['bankLines', 'invoices', 'bills', 'customers', 'vendors', 'chartAccounts', 'banks', 'payments', 'transactions', 'notifications', 'outboxEvents', 'auditLogs'];

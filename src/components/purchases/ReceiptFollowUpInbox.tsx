@@ -15,6 +15,7 @@ import { receiptDocumentMatches, type ReceiptFollowUpResult, type ReceiptFollowU
 import { downloadCsv } from '../../lib/csvExport';
 import { RECEIPT_FOLLOW_UP_CSV_HEADERS, receiptFollowUpCsvFilename, receiptFollowUpCsvRows } from '../../lib/receiptFollowUpCsv';
 import { LoadingState } from '../ui/LoadingState';
+import PdfCleanedNotice from '../../areas/platform/ui/PdfCleanedNotice';
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
@@ -295,6 +296,8 @@ function ReceiptFollowUpDialog({
                             <p className={`mt-1 text-xs font-semibold ${row.bankStatus === 'unmatched' ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]'}`}>
                               {row.bankStatus === 'unmatched' ? t('receiptFollowUpInbox.noBankLineMatched') : t('receiptFollowUpInbox.bankMatchNotChecked')}
                             </p>
+                            {row.pdfLocked && <p role="status" className="mt-1 text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{t('receiptFollowUpInbox.lockedPdfWarning')}</p>}
+                            {row.pdfCleaned && <PdfCleanedNotice mark={row} className="mt-1" />}
                           </div>
                           <button type="button" onClick={event => void openReceipt(row, event.currentTarget)} disabled={openingId === row.attachmentId}
                             className="btn-tonal">
@@ -325,6 +328,8 @@ function ReceiptFollowUpDialog({
                 <h3 id={previewTitleId} className="min-w-0 truncate font-semibold text-[var(--text)]"><bdi>{selected.name}</bdi></h3>
                 <button ref={previewCloseButtonRef} type="button" onClick={() => setSelected(null)} className="btn-quiet btn-icon" aria-label={t('receiptFollowUpInbox.closeReceiptPreview')}><X size={18} aria-hidden="true" /></button>
               </header>
+              {selected.pdfLocked && <p role="status" className="border-b border-[var(--warn-line)] bg-[var(--warn-soft)] p-3 text-sm font-semibold text-[var(--warn)]">{t('receiptFollowUpInbox.lockedPdfWarning')}</p>}
+              {selected.pdfCleaned && <PdfCleanedNotice mark={selected} className="m-3" />}
               <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[var(--panel)] p-3 sm:p-6">
                 {selectedKind === 'image' && previewUrl ? <img src={previewUrl} alt={selected.name} className="max-h-full max-w-full object-contain" referrerPolicy="no-referrer" />
                     : selectedKind === 'pdf' && previewUrl ? <iframe ref={previewFrameRef} src={previewUrl} title={t('receiptFollowUpInbox.preview', { name: selected.name })} sandbox="" tabIndex={-1}

@@ -5,8 +5,8 @@ import { documentDefaultsOf, defaultsMetadata, cleanDocumentDefaults } from '../
 import { useNativeFormErrors } from '../../hooks/useNativeFormErrors';
 import React, { useState } from 'react';
 import { DOCUMENT_LANGUAGE_CHOICES, MAX_CONTACT_TERMS } from '../../lib/documentLanguage';
-import { taxExemptionOf } from '../../lib/taxExemption';
-import { withholdingOf } from '../../lib/tax/withholding';
+import { taxExemptionOf } from '../../areas/tax/domain/taxExemption';
+import { withholdingOf } from '../../areas/tax/domain/tax/withholding';
 import { namedRateId, withholdingRatesOf } from '../../areas/purchases/domain/withholdingRates';
 import { Plus, Trash2, X } from 'lucide-react';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';

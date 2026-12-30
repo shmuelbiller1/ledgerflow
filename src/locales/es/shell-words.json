@@ -145,6 +145,8 @@
   "attachmentActions.filesAttached": "{saved} archivos adjuntos",
   "attachmentActions.mostFilesOnce": "como máximo {maxFilesAtOnce} archivos a la vez",
   "attachmentActions.notAttached": "No adjuntos: {refused}",
+  "attachmentActions.savedNotShown": "{name} está guardado, pero todavía no se puede mostrar. Vuelve a cargar la página para abrirlo.",
+  "attachmentActions.cleanedCopyCouldNotBeDownloaded": "No se pudo descargar la copia limpia",
   "attachmentActions.recordWorkspaceChangedBeforeFile": "El registro o el espacio de trabajo cambió antes de adjuntar este archivo",
   "commandTransport.commandAvailableOnlyLiveWorkspace": "Este comando solo está disponible en un espacio de trabajo activo.",
   "commandTransportService.contactNotFoundWorkspace": "No se encontró el contacto en este espacio de trabajo.",
@@ -566,5 +568,7 @@
   "booksFindings.largePayment": "{payee}: {amount} el {date}, frente a {usual} de media antes.",
   "booksFindings.oneAccount": "El {percent} % de los gastos de los últimos 12 meses están en una cuenta: {name}.",
   "booksFindings.projectNearBudget": "Proyecto {name}: {spent} gastados de un presupuesto de {budget}.",
-  "farFromUsual.reason": "{account}: {amount} aquí; el importe habitual es {usual}."
+  "farFromUsual.reason": "{account}: {amount} aquí; el importe habitual es {usual}.",
+  "recentRecordLabel.lead": "Clientes potenciales {id}",
+  "recentRecordLabel.deal": "Oportunidades {id}"
 }

@@ -155,9 +155,9 @@ export const workspaceMoveCurrencyCommand: CommandDefinition<typeof moveCurrency
     const newId = (oldId: string) => copy.ids.get(oldId) ?? oldId;
     const accounts = copy.rows.filter(row => row.collection === 'chartAccounts').map(row => ({ ...row.data, id: row.id }) as unknown as ChartAccount);
     const equity = accounts.find(account => isOpeningBalanceEquity(account) && !account.isArchived)!;
-    const validation = { workspaceId: id, user: { uid: actor }, wsData: workspace as never, db, accountsMap: new Map(accounts.map(account => [account.id, { workspaceId: id, name: account.name }])) };
-    const certified = async (entry: Record<string, unknown>) => {
-      try { return await TransactionValidator.validateAndPrepare({ ...entry, id: db.collection('transactions').doc().id, workspaceId: id, uid: actor } as never, validation); }
+    const validation = { workspaceId: id, user: { uid: actor }, wsData: workspace as never, db, accountsMap: new Map(accounts.map(account => [account.id, { ...account, workspaceId: id }])) };
+    const certified = async (entry: Record<string, unknown>, openingBalance = false) => {
+      try { return await TransactionValidator.validateAndPrepare({ ...entry, id: db.collection('transactions').doc().id, workspaceId: id, uid: actor } as never, validation, undefined, undefined, openingBalance ? { openingBalance: true } : undefined); }
       catch (error) { throw new CommandRefusal(`The opening entries of the new books could not be made: ${error instanceof Error ? error.message : String(error)}. Nothing was changed.`, 409, 'CONFLICT'); }
     };
 
@@ -166,7 +166,7 @@ export const workspaceMoveCurrencyCommand: CommandDefinition<typeof moveCurrency
       entries.push(await certified({
         date: input.date, description: `Opening balances from ${oldName}`, currency: entry.currency, exchangeRate: entry.exchangeRate, status: 'completed', type: 'actual',
         lines: entry.lines.map(line => ({ ...line, accountId: newId(line.accountId), description: 'Opening balance' })), metadata: { type: OPENING_BALANCE_TYPE },
-      }));
+      }, true));
     }
 
     const byId = new Map(rows.filter(row => row.collection === 'invoices' || row.collection === 'bills').map(row => [`${row.collection}/${row.id}`, row.data]));

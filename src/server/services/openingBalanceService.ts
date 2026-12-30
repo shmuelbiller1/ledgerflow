@@ -114,7 +114,7 @@ export async function recordOpeningBalancesInTransaction(
         id: db.collection('transactions').doc().id, workspaceId: input.workspaceId, uid: input.uid,
         date: input.date, description: 'Opening balances', currency: bookCurrency(workspace), exchangeRate: 1,
         status: 'completed', type: 'actual', lines: entry.lines, metadata: { type: OPENING_BALANCE_TYPE },
-      }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
+      }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t, { openingBalance: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       throw new SetupError(/Period Locked/i.test(message) ? 409 : 400, message);

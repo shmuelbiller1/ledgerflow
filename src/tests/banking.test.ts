@@ -176,4 +176,163 @@ describe('Banking', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
       await db.collection('transactions').doc(`other_${suffix}`).delete();
     }
   });
+
+  test('#1762: a transfer between cash accounts in different currencies is refused and saves no entry', async () => {
+    const refusal = 'The two cash accounts use different currencies, so the transfer was refused. No exchange rate is guessed, and nothing was saved.';
+    await db.collection('chartAccounts').doc(id('eur_bank')).set({ workspaceId: ws, name: 'Euro Bank', type: 'asset', category: 'Cash', code: '1005', currency: 'EUR' });
+    const crossCurrency = {
+      id: id('fx-transfer'), workspaceId: ws, date: '2026-06-15', description: 'USD to EUR transfer', totalAmountCents: 10000,
+      currency: 'USD', status: 'completed', type: 'journal',
+      lines: [{ accountId: id('bank'), amountCents: -10000 }, { accountId: id('eur_bank'), amountCents: 10000 }],
+    };
+    const refused = await post('owner-1', '', { transaction: crossCurrency });
+    assert.equal(refused.status, 400, JSON.stringify(refused.body));
+    assert.equal(refused.body.message, refusal);
+    assert.equal((await db.collection('transactions').doc(id('fx-transfer')).get()).exists, false, 'no entry is saved');
+    const { serverAnswerIn } = await import('../server/services/serverAnswers');
+    assert.equal(serverAnswerIn(refusal, 'es'), 'Las dos cuentas de efectivo usan monedas distintas, por lo que se rechazó la transferencia. No se calcula ningún tipo de cambio y no se guardó nada.');
+    const { serverAnswer, serverAnswersReady } = await import('../locales/serverAnswer');
+    const { setChosenLanguage } = await import('../locales/table');
+    setChosenLanguage('he');
+    try {
+      await serverAnswersReady();
+      assert.equal(serverAnswer(refusal), 'שני חשבונות המזומנים במטבעות שונים, ולכן ההעברה נדחתה. לא מניחים שער חליפין ולא נשמר דבר.');
+    } finally {
+      setChosenLanguage('en');
+    }
+
+    // A same-currency transfer still works, including a legacy account without its own currency field.
+    await db.collection('chartAccounts').doc(id('usd_bank')).set({ workspaceId: ws, name: 'Second USD Bank', type: 'asset', category: 'Cash', code: '1006', currency: 'USD' });
+    const sameCurrency = {
+      id: id('usd-transfer'), workspaceId: ws, date: '2026-06-15', description: 'USD to USD transfer', totalAmountCents: 10000,
+      currency: 'USD', status: 'completed', type: 'journal',
+      lines: [{ accountId: id('bank'), amountCents: -10000 }, { accountId: id('usd_bank'), amountCents: 10000 }],
+    };
+    const saved = await post('owner-1', '', { transaction: sameCurrency });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    assert.equal((await db.collection('transactions').doc(id('usd-transfer')).get()).exists, true);
+  });
+
+  test('#1762 review: opening balances with USD and EUR banks save in the books currency', async () => {
+    const usdBank = id('usd_open_bank'), eurBank = id('eur_open_bank'), equity = id('opening_equity');
+    const account = (docId: string, fields: Record<string, unknown>) => db.collection('chartAccounts').doc(docId).set({ workspaceId: ws, ...fields });
+    await account(usdBank, { name: 'USD Opening Bank', type: 'asset', category: 'Cash', code: '1007', currency: 'USD' });
+    await account(eurBank, { name: 'EUR Opening Bank', type: 'asset', category: 'Cash', code: '1008', currency: 'EUR' });
+    await account(equity, { name: 'Opening Balance Equity', type: 'equity', category: 'Equity', code: '3900', currency: 'USD' });
+    const { recordOpeningBalances } = await import('../server/services/openingBalanceService');
+    const result = await recordOpeningBalances(db as never, {
+      workspaceId: ws, uid: 'owner-1', date: '2026-01-01',
+      balances: [{ accountId: usdBank, amountCents: 250000 }, { accountId: eurBank, amountCents: 100000 }],
+    });
+    assert.ok(result.transactionId, 'the opening entry is saved');
+    const entry = await data('transactions', result.transactionId);
+    assert.equal(entry.currency, 'USD');
+    assert.equal((entry.metadata as { type?: string } | undefined)?.type, 'opening-balance');
+    assert.deepEqual(Object.fromEntries(((entry.lines || []) as Array<{ accountId: string; amountCents: number }>).map(l => [l.accountId, l.amountCents])), {
+      [usdBank]: 250000, [eurBank]: 100000, [equity]: -350000,
+    });
+  });
+
+  test('#1762 review: reversing an old cross-currency entry still saves the reversal', async () => {
+    const oldEurBank = id('old_eur_bank'), oldId = id('old_cross_currency');
+    await db.collection('chartAccounts').doc(oldEurBank).set({ workspaceId: ws, name: 'Old EUR Bank', type: 'asset', category: 'Cash', code: '1009', currency: 'EUR' });
+    await db.collection('transactions').doc(oldId).set({
+      id: oldId, workspaceId: ws, uid: 'owner-1', date: '2026-06-14', description: 'Old USD to EUR transfer', totalAmountCents: 10000,
+      currency: 'USD', status: 'completed', type: 'actual',
+      lines: [{ accountId: id('bank'), amountCents: -10000 }, { accountId: oldEurBank, amountCents: 10000 }],
+    });
+    const res = await post('owner-1', `/${oldId}/reverse`, { reversalDate: '2026-06-16', reason: 'Saved before the currency refusal' });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const reversal = res.body.reversal as { id?: string; lines?: Array<{ accountId: string; amountCents: number }> } | undefined;
+    assert.ok(reversal?.id, 'the reversal is saved');
+    assert.equal((await data('transactions', oldId)).reversalEventId, reversal.id);
+    assert.deepEqual(Object.fromEntries((reversal.lines || []).map(l => [l.accountId, l.amountCents])), {
+      [id('bank')]: 10000, [oldEurBank]: -10000,
+    });
+  });
+
+  test('#1762 review: a new USD to EUR transfer is still refused', async () => {
+    const refusal = 'The two cash accounts use different currencies, so the transfer was refused. No exchange rate is guessed, and nothing was saved.';
+    const eurBank = id('new_eur_bank'), txId = id('new_cross_currency');
+    await db.collection('chartAccounts').doc(eurBank).set({ workspaceId: ws, name: 'New EUR Bank', type: 'asset', category: 'Cash', code: '1011', currency: 'EUR' });
+    const refused = await post('owner-1', '', { transaction: {
+      id: txId, workspaceId: ws, date: '2026-06-17', description: 'New USD to EUR transfer', totalAmountCents: 5000,
+      currency: 'USD', status: 'completed', type: 'journal',
+      lines: [{ accountId: id('bank'), amountCents: -5000 }, { accountId: eurBank, amountCents: 5000 }],
+    } });
+    assert.equal(refused.status, 400, JSON.stringify(refused.body));
+    assert.equal(refused.body.message, refusal);
+    assert.equal((await db.collection('transactions').doc(txId).get()).exists, false);
+  });
+
+  test('#1762 review: sender metadata cannot exempt a new cross-currency transfer', async () => {
+    const refusal = 'The two cash accounts use different currencies, so the transfer was refused. No exchange rate is guessed, and nothing was saved.';
+    const eurBank = id('bypass_eur_bank');
+    await db.collection('chartAccounts').doc(eurBank).set({ workspaceId: ws, name: 'Bypass EUR Bank', type: 'asset', category: 'Cash', code: '1012', currency: 'EUR' });
+    const base = {
+      workspaceId: ws, date: '2026-06-18', description: 'Forged exemption transfer', totalAmountCents: 7000,
+      currency: 'USD', status: 'completed', type: 'journal',
+      lines: [{ accountId: id('bank'), amountCents: -7000 }, { accountId: eurBank, amountCents: 7000 }],
+    };
+    const forged: Array<[string, Record<string, unknown>]> = [
+      ['opening-balance metadata', { ...base, metadata: { type: 'opening-balance' } }],
+      ['reversal metadata flag', { ...base, metadata: { isReversal: true } }],
+      ['reversesTxId metadata', { ...base, metadata: { reversesTxId: 'forged-original' } }],
+      ['reversedTransactionId metadata', { ...base, metadata: { reversedTransactionId: 'forged-original' } }],
+      ['reversal type', { ...base, type: 'reversal' }],
+      ['void status', { ...base, status: 'void' }],
+      ['sender currency and flags', { ...base, currency: 'EUR', type: 'reversal', status: 'void', metadata: { type: 'opening-balance', isReversal: true, reversesTxId: 'forged-original' } }],
+    ];
+    for (const [index, [label, transaction]] of forged.entries()) {
+      const txId = id(`forged_exemption_${index}`);
+      const response = await post('owner-1', '', { transaction: { ...transaction, id: txId } });
+      assert.equal(response.status, 400, `${label}: ${JSON.stringify(response.body)}`);
+      assert.equal(response.body.message, refusal, `${label}: ${JSON.stringify(response.body)}`);
+      assert.equal((await db.collection('transactions').doc(txId).get()).exists, false, `${label}: no entry is saved`);
+    }
+  });
+
+  test('#1762 review: a replacement cannot add a cross-currency transfer through a forged opening balance; netted lines are not one', async () => {
+    const eurBank = id('replace_eur_bank'), equity = id('replace_equity'), forgedId = id('forged_opening');
+    await db.collection('chartAccounts').doc(eurBank).set({ workspaceId: ws, name: 'Replace EUR Bank', type: 'asset', category: 'Cash', code: '1013', currency: 'EUR' });
+    await db.collection('chartAccounts').doc(equity).set({ workspaceId: ws, name: 'Replace Equity', type: 'equity', category: 'Equity', code: '3901', currency: 'USD' });
+    await db.collection('transactions').doc(forgedId).set({
+      id: forgedId, workspaceId: ws, uid: 'owner-1', date: '2026-06-19', description: 'Says opening balance', totalAmountCents: 3000,
+      currency: 'USD', status: 'completed', type: 'actual', metadata: { type: 'opening-balance' },
+      lines: [{ accountId: id('bank'), amountCents: 3000 }, { accountId: equity, amountCents: -3000 }],
+    });
+    const refused = await post('owner-1', `/${forgedId}/reverse`, { reversalDate: '2026-06-20', reason: 'Replace', replacement: {
+      date: '2026-06-20', description: 'Hidden transfer', totalAmountCents: 3000, currency: 'USD', status: 'completed', type: 'actual',
+      lines: [{ accountId: id('bank'), amountCents: -3000 }, { accountId: eurBank, amountCents: 3000 }],
+    } });
+    assert.equal(refused.status, 400, JSON.stringify(refused.body));
+    assert.match(JSON.stringify(refused.body), /different currencies/);
+    const netted = await post('owner-1', '', { transaction: {
+      id: id('netted_lines'), workspaceId: ws, date: '2026-06-20', description: 'Money leaves one bank; the EUR bank lines cancel', totalAmountCents: 9000,
+      currency: 'USD', status: 'completed', type: 'journal',
+      lines: [{ accountId: id('bank'), amountCents: -4000 }, { accountId: equity, amountCents: 4000 }, { accountId: eurBank, amountCents: 5000 }, { accountId: eurBank, amountCents: -5000 }],
+    } });
+    assert.ok(netted.status < 300, JSON.stringify(netted.body));
+  });
+
+  test('#1762 review: the same amounts at another rate are a change; unchanged saved money may be edited; a batch cannot make the transfer', async () => {
+    const { crossCurrencyTransferRefusal } = await import('../kernel/validation/TransactionValidator');
+    const accounts = new Map([
+      ['usd', { type: 'asset', category: 'Cash', name: 'USD Bank', currency: 'USD' }],
+      ['eur', { type: 'asset', category: 'Cash', name: 'EUR Bank', currency: 'EUR' }],
+    ]);
+    const saved = { currency: 'EUR', exchangeRate: 1.1, status: 'completed', lines: [{ accountId: 'usd', amountCents: -10000 }, { accountId: 'eur', amountCents: 10000 }] };
+    const ask = (next: Record<string, unknown>) => crossCurrencyTransferRefusal(next as never, accounts, 'USD', saved as never);
+    assert.equal(ask({ ...saved, status: 'reconciled' }), null, 'matching a bank line changes no money');
+    assert.match(String(ask({ ...saved, exchangeRate: 2.2 })), /different currencies/, 'a new rate moves the books');
+
+    const { batchWrites } = await import('../server/services/ledgerBatchUpdate');
+    const eurBank = id('batch_eur_bank'), other = id('batch_usd_bank'), txId = id('batch_transfer');
+    await db.collection('chartAccounts').doc(eurBank).set({ workspaceId: ws, name: 'Batch EUR Bank', type: 'asset', category: 'Cash', code: '1014', currency: 'EUR' });
+    await db.collection('chartAccounts').doc(other).set({ workspaceId: ws, name: 'Batch USD Bank', type: 'asset', category: 'Cash', code: '1015', currency: 'USD' });
+    const lines = [{ accountId: id('bank'), amountCents: -2000 }, { accountId: other, amountCents: 2000 }];
+    await db.collection('transactions').doc(txId).set({ id: txId, workspaceId: ws, uid: 'owner-1', date: '2026-06-21', description: 'Same currency', totalAmountCents: 2000, currency: 'USD', status: 'draft', type: 'actual', lines });
+    await assert.rejects(batchWrites(db as never, { workspaceId: ws, uid: 'owner-1', admin: false }, [{ id: txId, data: { lines: [lines[0], { accountId: eurBank, amountCents: 2000 }] } }] as never), /different currencies/);
+    assert.deepEqual(((await data('transactions', txId)).lines as Array<{ accountId: string }>).map(l => l.accountId), [id('bank'), other]);
+  });
 });

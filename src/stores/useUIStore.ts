@@ -27,6 +27,18 @@ function storedChoice<T extends string>(key: string, allowed: readonly T[], fall
   }
 }
 
+export const SIDEBAR_OPEN_KEY = 'lf_sidebar_open';
+
+/** The saved desktop menu choice, or open when it is missing or storage is blocked. */
+export function storedSidebarOpen(): boolean {
+  try {
+    const value = typeof localStorage !== 'undefined' ? localStorage.getItem(SIDEBAR_OPEN_KEY) : null;
+    return value === null ? true : value !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 /** The saved app language, or English when it is missing or not a language the app knows. */
 function storedLanguage(): Language {
   try {
@@ -137,9 +149,23 @@ interface UIState {
   groupSummaryRequest: { startDate: string; endDate: string } | null;
   openGroupSummary: (period: { startDate: string; endDate: string }) => void;
   takeGroupSummaryRequest: () => { startDate: string; endDate: string } | null;
+  /** A search figure question opens one report for its own period; the report fetches the figure. */
+  reportPeriodRequest: { sub: string; startDate: string; endDate: string } | null;
+  openReportPeriod: (sub: string, startDate: string, endDate: string) => void;
+  clearReportPeriodRequest: () => void;
+  /** A help result opens the help page on its article. */
+  helpFocus: { articleId?: string; query: string; at: number } | null;
+  openHelpFocus: (focus: { articleId?: string; query: string }) => void;
+  clearHelpFocus: () => void;
+  /** "Nothing found" offers Flo with the same words. */
+  floDraft: { text: string; at: number } | null;
+  askFlo: (text: string) => void;
+  clearFloDraft: () => void;
   navigateTool: (id: string) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (val: boolean) => void;
+  /** Change the desktop menu and keep that choice on this device. */
+  setDesktopSidebarOpen: (val: boolean) => void;
   toggleQuietMode: () => void;
   toggleFocusMode: () => void;
   setCompactMode: (val: boolean) => void;
@@ -182,13 +208,17 @@ interface UIState {
   recordRecentReport: (reportId: string) => void;
   reportPreferencesStatus: ReportPreferencesSyncStatus;
   reportPreferencesDeviceError: boolean;
-  goToPage: (page: PinnedPage) => void;
+  /** A normal list opened with a chosen order, and optionally only late documents. */
+  listSortRequest: { tab: 'sales' | 'purchases'; columnId: string; direction: 'asc' | 'desc'; lateOnly?: boolean; at: number } | null;
+  goToPage: (page: PinnedPage, sort?: { columnId: string; direction: 'asc' | 'desc'; lateOnly?: boolean }) => void;
+  clearListSortRequest: () => void;
 }
 
 export const useUIStore = create<UIState>((set, get) => ({
   activeTab: (initialHash.tab || 'dashboard') as AppTab,
   focusRecord: initialHash.record || null,
   shownRecord: null,
+  listSortRequest: null,
   newRecord: initialHash.create || null,
   openNewRecord: (type) => {
     // pushState avoids a delayed hashchange re-delivering a consumed creation request.
@@ -216,7 +246,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     }
     set({ focusRecord: null });
   },
-  isSidebarOpen: true,
+  isSidebarOpen: typeof window === 'undefined' || window.innerWidth < 1024 ? true : storedSidebarOpen(),
   isCompactMode: false,
   isProMode: false,
   developerMode: (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('lf_developer_mode') === 'true'; } catch { return false; } })(),
@@ -280,9 +310,12 @@ export const useUIStore = create<UIState>((set, get) => ({
   // Stripe sends the person back to the page they left from (Settings → Get paid online).
   // A report/settings link with a subpage in the hash wins over that default.
   activeSettingsTab: initialHash.tab === 'settings' && initialHashSub ? initialHashSub
-    : (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stripe') ? 'online-payments' : 'billing'),
+    : (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stripe') ? 'online-payments' : ''),
   activeReportTab: initialHash.tab === 'reports' && initialHashSub ? initialHashSub : 'pnl',
   groupSummaryRequest: null,
+  reportPeriodRequest: null,
+  helpFocus: null,
+  floDraft: null,
   lexiconOverrides: (() => {
     try {
       const saved = typeof window !== 'undefined' ? localStorage.getItem('lf_lexicon_overrides') : null;
@@ -321,16 +354,23 @@ export const useUIStore = create<UIState>((set, get) => ({
   }),
   reportPreferencesStatus: 'device',
   reportPreferencesDeviceError: false,
-  goToPage: (page) => {
-    if (typeof window !== 'undefined' && window.location.hash !== `#${page.tab}`) window.location.hash = page.tab;
+  goToPage: (page, sort) => {
+    // leaving a half-filled form asks first, as switching tabs does
+    const hash = page.tab === 'settings'
+      ? (page.sub ? `settings/${encodeURIComponent(page.sub)}` : 'settings')
+      : page.tab;
+    if (typeof window !== 'undefined' && window.location.hash !== `#${hash}`) window.location.hash = hash;
+    const sortTab = page.tab === 'sales' || page.tab === 'purchases' ? page.tab : null;
     set({
       activeTab: page.tab as AppTab,
       focusRecord: null,
       newRecord: null,
+      listSortRequest: sort && sortTab ? { tab: sortTab, columnId: sort.columnId, direction: sort.direction, ...(sort.lateOnly ? { lateOnly: true } : {}), at: Date.now() } : null,
       ...(page.tab === 'reports' && page.sub ? { activeReportTab: page.sub } : {}),
-      ...(page.tab === 'settings' && page.sub ? { activeSettingsTab: page.sub } : {}),
+      ...(page.tab === 'settings' ? { activeSettingsTab: page.sub ?? '' } : {}),
     });
   },
+  clearListSortRequest: () => set({ listSortRequest: null }),
   speedDials: (() => {
     try {
       const saved = typeof window !== 'undefined' ? localStorage.getItem('lf_speed_dials') : null;
@@ -427,10 +467,40 @@ export const useUIStore = create<UIState>((set, get) => ({
   },
 
   setActiveIntelChannel: (activeIntelChannel) => set({ activeIntelChannel }),
-  setActiveSettingsTab: (activeSettingsTab) => set({ activeSettingsTab }),
+  setActiveSettingsTab: (activeSettingsTab) => {
+    // another settings page, or back to the list: an unsaved form asks first
+    if (get().activeSettingsTab && activeSettingsTab !== get().activeSettingsTab && !confirmUnsavedLeave()) return;
+    set({ activeSettingsTab });
+    if (typeof window !== 'undefined' && get().activeTab === 'settings') {
+      const next = activeSettingsTab ? `#settings/${encodeURIComponent(activeSettingsTab)}` : '#settings';
+      // pushState keeps opening a setting same-document. In production WebKit, CSP upgrade-insecure-requests
+      // upgrades a click-triggered location.hash assignment into a full HTTPS navigation, which reloads Settings.
+      if (window.location.hash !== next) window.history.pushState(null, '', next);
+    }
+  },
   setActiveReportTab: (activeReportTab) => set({ activeReportTab }),
   openGroupSummary: (period) => set({ groupSummaryRequest: period, activeReportTab: 'group-summary', activeTab: 'reports' }),
   takeGroupSummaryRequest: () => { const request = get().groupSummaryRequest; if (request) set({ groupSummaryRequest: null }); return request; },
+  openReportPeriod: (sub, startDate, endDate) => {
+    if (typeof window !== 'undefined') {
+      if (window.location.hash !== '#reports') window.location.hash = 'reports';
+      // A search result opens its own report, never the older report named in a shared link's ?report=.
+      const url = new URL(window.location.href);
+      url.searchParams.set('report', sub);
+      for (const key of ['y', 't', 'q', 'm', 'cmp', 'start', 'end', 'focus']) url.searchParams.delete(key);
+      const next = `${url.pathname}?${url.searchParams.toString()}${url.hash}`;
+      window.history.replaceState(window.history.state, '', next);
+    }
+    set({ reportPeriodRequest: { sub, startDate, endDate }, activeReportTab: sub, activeTab: 'reports', focusRecord: null });
+  },
+  clearReportPeriodRequest: () => set({ reportPeriodRequest: null }),
+  openHelpFocus: (focus) => {
+    if (typeof window !== 'undefined' && window.location.hash !== '#help') window.location.hash = 'help';
+    set({ helpFocus: { ...focus, at: Date.now() }, activeTab: 'help', focusRecord: null });
+  },
+  clearHelpFocus: () => set({ helpFocus: null }),
+  askFlo: (text) => set({ floDraft: { text, at: Date.now() } }),
+  clearFloDraft: () => set({ floDraft: null }),
   navigateTool: (id: string) => set((state) => {
     // Basic heuristics:
     const s = { ...state, newRecord: null };
@@ -456,20 +526,30 @@ export const useUIStore = create<UIState>((set, get) => ({
     }
     
     if (typeof window !== 'undefined') {
-      window.location.hash = s.activeTab;
+      window.location.hash = s.activeTab === 'settings' && s.activeSettingsTab
+        ? `settings/${encodeURIComponent(s.activeSettingsTab)}`
+        : s.activeTab;
     }
     
     return s;
   }),
   setActiveTab: (activeTab) => {
-    if (activeTab !== get().activeTab && !confirmUnsavedLeave()) return;
+    const closesSettingsPage = activeTab === 'settings' && get().activeTab === 'settings' && Boolean(get().activeSettingsTab);
+    if ((activeTab !== get().activeTab || closesSettingsPage) && !confirmUnsavedLeave()) return;
     if (typeof window !== 'undefined' && window.location.hash !== `#${activeTab}`) {
       window.location.hash = activeTab;
     }
-    set({ activeTab, focusRecord: null, newRecord: null });
+    set({
+      activeTab, focusRecord: null, newRecord: null, listSortRequest: null,
+      ...(activeTab === 'settings' ? { activeSettingsTab: '' } : {}),
+    });
   },
   toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
   setSidebarOpen: (isSidebarOpen) => set({ isSidebarOpen }),
+  setDesktopSidebarOpen: (isSidebarOpen) => {
+    try { localStorage.setItem(SIDEBAR_OPEN_KEY, String(isSidebarOpen)); } catch { /* ignore storage error: keep the choice for this visit */ }
+    set({ isSidebarOpen });
+  },
   toggleQuietMode: () => set((state) => ({ isQuietMode: !state.isQuietMode })),
   toggleFocusMode: () => set((state) => ({ 
     isFocusMode: !state.isFocusMode,
@@ -577,6 +657,13 @@ export const useUIStore = create<UIState>((set, get) => ({
   })
 }));
 
+/** A button that jumps to a settings page: an unsaved form asks first. (Search and links keep goToPage.) */
+export function openSettingsPage(sub: string): void {
+  const state = useUIStore.getState();
+  if ((state.activeTab !== 'settings' || sub !== state.activeSettingsTab) && !confirmUnsavedLeave()) return;
+  state.goToPage({ tab: 'settings', sub });
+}
+
 if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => {
     const hash = window.location.hash;
@@ -584,9 +671,17 @@ if (typeof window !== 'undefined') {
     const state = useUIStore.getState();
     const parts = hash.replace(/^#/, '').split('/');
     const sub = (tab === 'reports' || tab === 'settings') && parts.length === 2 && parts[0] === tab && !parts[1].includes('=') ? (() => { try { return decodeURIComponent(parts[1]); } catch { return ''; } })() : '';
-    const subState = sub ? (tab === 'reports' ? { activeReportTab: sub } : { activeSettingsTab: sub }) : {};
+    const subState = tab === 'settings' ? { activeSettingsTab: sub } : (sub ? { activeReportTab: sub } : {});
+    const settingsChanged = tab === 'settings' && state.activeSettingsTab !== sub;
+    // Back and forward leave a settings page too: ask, and keep the page and its address on "no"
+    if (state.activeTab === 'settings' && state.activeSettingsTab && (tab !== 'settings' || settingsChanged) && !confirmUnsavedLeave()) {
+      window.history.pushState(null, '', `#settings/${encodeURIComponent(state.activeSettingsTab)}`);
+      return;
+    }
     if (tab && (state.activeTab !== tab || record || create || state.newRecord || state.focusRecord || sub)) {
       useUIStore.setState({ activeTab: tab as AppTab, focusRecord: record || null, newRecord: create || null, ...subState });
+    } else if (settingsChanged) {
+      useUIStore.setState({ activeSettingsTab: sub });
     }
   });
 

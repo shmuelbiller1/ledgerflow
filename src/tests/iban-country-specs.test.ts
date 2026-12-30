@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IBAN_COUNTRY_SPECS, ibanCountrySpecProblems, ibanLengthFor, ibanProblem, ibanValidCountry } from '../lib/banking/ibanCountrySpecs';
+import { IBAN_COUNTRY_SPECS, ibanCountrySpecProblems, ibanLengthFor, ibanProblem, ibanValidCountry } from '../areas/banking/domain/ibanCountrySpecs';
 import { validRouting } from '../lib/nacha';
 import { ibanValid } from '../lib/paymentRun';
 

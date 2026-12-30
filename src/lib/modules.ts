@@ -23,7 +23,7 @@ export interface ModuleDefinition {
 }
 
 const CORE_MODULES: ModuleDefinition[] = [
-  { id: 'estimates', get name() { return appShared.t('modules.quotesSalesOrders'); }, get about() { return appShared.t('modules.quotesCustomerAcceptsBecomeOrders'); }, tabs: ['estimates'] },
+  { id: 'estimates', get name() { return appShared.t('modules.quotesSalesOrders'); }, get about() { return appShared.t('modules.quotesCustomerAcceptsBecomeOrders'); }, tabs: ['estimates', 'crm'] },
   { id: 'purchase-orders', get name() { return appShared.t('modules.purchaseOrders'); }, get about() { return appShared.t('modules.ordersVendorsGoodsReceivedThree'); }, tabs: ['purchase-orders'] },
   { id: 'payroll', get name() { return appShared.t('modules.payroll'); }, get about() { return appShared.t('modules.employeesPayRunsPayslipsTime'); }, tabs: ['payroll'] },
   { id: 'fixed-assets', get name() { return appShared.t('modules.fixedAssets'); }, get about() { return appShared.t('modules.assetRegisterDepreciationDisposalTransfers'); }, tabs: ['assets'] },

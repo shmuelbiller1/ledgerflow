@@ -257,6 +257,12 @@ export interface CloudDocument {
   mimeType: string;
   sizeBytes: number;
   linkedTransactionId?: string; linkedCollection?: string; linkedId?: string;
+  /** Server-written: a PDF with `/Encrypt`, kept with a warning the browser only shows. */
+  pdfLocked?: boolean;
+  /** Server-written SF-49 marks: a PDF was cleaned; what was taken out, and whether a signature no longer counts. */
+  pdfCleaned?: boolean;
+  pdfCleanedItems?: string[];
+  pdfCleanedSigned?: boolean;
   source?: string; deleteAfter?: string | null;
   tags?: string[]; metadata?: EntityMetadata;
   createdAt: string;

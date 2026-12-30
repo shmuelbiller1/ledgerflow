@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { auditDbUrl, auditDbValid } from './helpers/auditTestApp';
-import { plaidCalendarDate, plaidRowsAsBankLines, unusablePostedPlaidRows } from '../server/services/plaidIngest';
+import { plaidCalendarDate, plaidRowsAsBankLines, unusablePostedPlaidRows } from '../areas/banking/server/plaidIngest';
 
 const good = { transaction_id: 't1', account_id: 'plaid-chk', date: '2026-02-28', name: 'Ok', amount: 5 };
 
@@ -35,7 +35,7 @@ for (const [label, bad] of [['an impossible date', { date: '2026-02-30' }], ['no
     const { getDb } = await import('../server/db/firestore');
     const { syncOneBank, setPlaidClientForTests } = await import('../server/routes/plaidRoutes');
     const { SecurityService } = await import('../services/securityService');
-    const { PLAID_MALFORMED_ROWS } = await import('../server/services/plaidIngest');
+    const { PLAID_MALFORMED_ROWS } = await import('../areas/banking/server/plaidIngest');
     const db = getDb();
     const ws = `ws_audit_plaidrow_${crypto.randomBytes(5).toString('hex')}`;
     const bankId = `${ws}_bank`;

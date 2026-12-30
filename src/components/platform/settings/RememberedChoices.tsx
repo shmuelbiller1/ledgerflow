@@ -77,11 +77,11 @@ function RememberedChoicesPanel({ workspaceId, uid, available, canForget }: { wo
     <h2 id="remembered-choices-title" className="text-xl font-bold">{t('rememberedChoices.rememberedChoices')}</h2>
     <p className="text-sm text-[var(--muted)]">{t('rememberedChoices.choicesFromEarlierDecisionsCan')}</p>
     {!available || !workspaceId ? <p>{t('rememberedChoices.signSelectWorkspaceSeeRemembered')}</p> : <>
-      {!expanded ? <button type="button" className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold" onClick={() => { setExpanded(true); void load(); }}>{t('rememberedChoices.showRememberedChoices')}</button> : <>
+      {!expanded ? <button type="button" className="btn-tonal font-semibold" onClick={() => { setExpanded(true); void load(); }}>{t('rememberedChoices.showRememberedChoices')}</button> : <>
         {busy && <p role="status">{t('rememberedChoices.working')}</p>}
         {notice && <p role="status">{notice}</p>}
         {error && <p role="alert">{error}</p>}
-        {(!rows || error) && <button type="button" disabled={busy} onClick={() => void load()} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold disabled:opacity-50">{t('rememberedChoices.retryLoadingChoices')}</button>}
+        {(!rows || error) && <button type="button" disabled={busy} onClick={() => void load()} className="btn-tonal font-semibold disabled:opacity-50">{t('rememberedChoices.retryLoadingChoices')}</button>}
         {rows && rows.length === 0 && <p>{t('rememberedChoices.noRememberedChoicesTheseBooks')}</p>}
         {rows && rows.length > 0 && <>
           {!canForget && <p>{t('rememberedChoices.onlyOwnerAccountantBookkeeperCan')}</p>}
@@ -92,7 +92,7 @@ function RememberedChoicesPanel({ workspaceId, uid, available, canForget }: { wo
             <p>{t('rememberedChoices.recordedChoices', { entries: Object.entries(row.choices).map(([value, count]) => `${value} (${count})`).join(', ') || t('rememberedChoices.none') })}</p>
             {canForget && <button type="button" disabled={busy} onClick={() => void forget(row)} aria-label={t('rememberedChoices.forget', { field: row.field, subject: row.subject, command: row.command })} className="min-h-11 rounded-lg border border-[var(--line)] px-3 font-semibold disabled:opacity-50">{t('rememberedChoices.forget2')}</button>}
           </li>)}</ul>
-          {canForget && <button type="button" disabled={busy} onClick={() => void forget()} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold disabled:opacity-50">{t('rememberedChoices.forgetAll')}</button>}
+          {canForget && <button type="button" disabled={busy} onClick={() => void forget()} className="btn-tonal font-semibold disabled:opacity-50">{t('rememberedChoices.forgetAll')}</button>}
         </>}
       </>}
     </>}

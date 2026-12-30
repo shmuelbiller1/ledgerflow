@@ -476,9 +476,16 @@
   "scheduledReportsSettings.youExampleComAccountantExample": "tu@ejemplo.com, contable@ejemplo.com",
   "settings.accounting": "Contabilidad",
   "settings.automation": "Automatización",
-  "settings.dataDeveloper": "Datos y desarrollo",
+  "settings.dataDeveloper": "Datos y desarrollador",
   "settings.documentsSales": "Documentos y ventas",
   "settings.workspace": "Espacio de trabajo",
+  "settings.workspaceAbout": "Tu perfil, equipo, seguridad, plan y atajos.",
+  "settings.accountingAbout": "Plan de cuentas, perfiles fiscales, entidades, monedas y etiquetas.",
+  "settings.documentsSalesAbout": "Facturas, pagos, plantillas, listas de precios, etapas y vendedores.",
+  "settings.automationAbout": "Reglas, correos, horarios, alertas y eventos entrantes.",
+  "settings.dataDeveloperAbout": "Importar, exportar y herramientas para desarrolladores.",
+  "settings.more": "Más",
+  "settings.backToGroups": "Volver a todos los ajustes",
   "shortcutSettings.activeSpeedDials": "Marcaciones rápidas activas",
   "shortcutSettings.addNewSpeedDial": "Añadir marcación rápida",
   "shortcutSettings.alt": "Alt + {key}",
@@ -651,5 +658,8 @@
   "withholdingRates.notSaved": "No se guardaron las retenciones. Inténtelo de nuevo.",
   "emailSettings.saving": "Guardando…",
   "withholdingRates.adding": "Añadiendo…",
-  "withholdingRates.removing": "Quitando {name}…"
+  "withholdingRates.removing": "Quitando {name}…",
+  "brandingSettings.replyToEmail": "Correo para respuestas",
+  "brandingSettings.replyToEmailPlaceholder": "invoices@example.com",
+  "brandingSettings.repliesGoHere": "Las respuestas a facturas y recordatorios van a esta dirección. Déjalo vacío para usar el correo de inicio de sesión del propietario."
 }

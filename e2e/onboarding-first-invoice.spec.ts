@@ -64,6 +64,8 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole('heading', { name: 'Chart of accounts' })).toBeVisible();
     await page.locator('#tpl-retail').check();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Connect your own AI' })).toBeVisible();
+    await page.getByRole('button', { name: 'Not now', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Your books are set up' })).toBeVisible();
     await page.getByRole('button', { name: 'Go to Overview', exact: true }).click();
     await expect.poll(() => captured(page, 'setup-done')).toHaveLength(1);

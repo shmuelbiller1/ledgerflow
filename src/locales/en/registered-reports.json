@@ -44,6 +44,7 @@
   "registeredOperationalReports.account": "Account",
   "registeredOperationalReports.description": "Description",
   "registeredOperationalReports.reference": "Reference",
+  "registeredOperationalReports.openingBalance": "Opening Balance",
   "registeredOperationalReports.debit": "Debit",
   "registeredOperationalReports.credit": "Credit",
   "registeredOperationalReports.runningBalance": "Running Balance",
@@ -145,5 +146,14 @@
   "openDocuments.invoice": "Invoice",
   "openDocuments.bill": "Bill",
   "openDocuments.creditNote": "Credit note",
-  "openDocuments.vendorCredit": "Vendor credit"
+  "openDocuments.vendorCredit": "Vendor credit",
+  "salesByProduct.title": "Sales by Product",
+  "salesByProduct.product": "Product",
+  "salesByProduct.sku": "SKU",
+  "salesByProduct.quantity": "Quantity",
+  "salesByProduct.invoiceCount": "Invoices",
+  "salesByProduct.grossSalesCents": "Gross sales",
+  "salesByProduct.creditNotesCents": "Credit notes",
+  "salesByProduct.netSalesCents": "Net sales",
+  "salesByProduct.shareBps": "Share"
 }

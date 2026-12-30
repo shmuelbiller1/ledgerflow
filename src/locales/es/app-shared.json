@@ -32,6 +32,7 @@
   "bookAlerts.cashAmountMustBePositive": "El importe de efectivo debe ser una cantidad positiva",
   "bookAlerts.now": "ahora",
   "bookAlerts.reminderDayMustBeBetween": "El día del recordatorio debe estar entre 1 y 28",
+  "cashForecast13Week.chooseRealAssessmentDay": "Elige un día de evaluación real.",
   "closingSnapshot.removedAccount": "Cuenta eliminada ({id})",
   "code128.use1PrintableEnglishLetters": "Usa de 1 a {code128MaxLength} letras, cifras o signos de puntuación ingleses imprimibles para una etiqueta Code 128.",
   "commandFormSchema.notRegisteredCommand": "«{command}» no es un comando registrado.",

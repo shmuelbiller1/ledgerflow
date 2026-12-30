@@ -14,8 +14,8 @@ import InvoiceModal from '../components/sales/InvoiceModal';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
-import { saleDestinationSnapshot } from '../lib/tax/usInvoiceTax';
-import { usNexusWatch, type NexusSaleDocument } from '../lib/tax/usNexusWatch';
+import { saleDestinationSnapshot } from '../areas/tax/domain/tax/usInvoiceTax';
+import { usNexusWatch, type NexusSaleDocument } from '../areas/tax/domain/tax/usNexusWatch';
 import type { Invoice, Workspace } from '../types';
 import { makeChartAccount, makeCustomer } from './fixtures';
 

@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canadaCombinedRate, canadaSalesTaxRateTable, canadaVatComponents } from '../lib/tax/caSalesTax';
+import { canadaCombinedRate, canadaSalesTaxRateTable, canadaVatComponents } from '../areas/tax/domain/tax/caSalesTax';
 
 const table = canadaSalesTaxRateTable();
 const at = (province: string, date: string) => table({ country: 'CA', state: province } as never, date);

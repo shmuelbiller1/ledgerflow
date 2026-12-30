@@ -27,8 +27,10 @@ import {
   labelsParam,
   listRegisteredReportsMetadata,
   loadWorkspaceAccountsAndTransactions,
+  registerPartnerReport,
   registerReport,
   reportParameterNames,
+  getPartnerReport,
   reportColsFromRows,
   ReportRegistryError,
   type RegisteredReportDefinition,
@@ -52,6 +54,7 @@ import { openBillsReport, openInvoicesReport } from '../../areas/reports/server/
 import { booksOverviewReport } from '../../areas/reports/server/booksOverview';
 import { monthEndChecklistReport } from './registeredCloseReports';
 import { depreciationLedgerReport, profitabilityReport, vendor1099Report, vendorWithholdingReport } from '../../areas/reports/server/analysisReports';
+import { salesByProductReport } from '../../areas/reports/server/salesByProductReport';
 
 export {
   apAgingSummaryReport,
@@ -64,10 +67,13 @@ export {
   inventoryValuationReport,
   listRegisteredReportsMetadata,
   paymentLedgerReport,
+  registerPartnerReport,
   registerReport,
   reportParameterNames,
+  getPartnerReport,
   ReportRegistryError,
   salesByCustomerReport,
+  salesByProductReport,
   taxSummaryReport,
   type RegisteredReportDefinition,
   type ReportComputationResult,
@@ -121,6 +127,21 @@ const profitAndLossParams = z
     path: ['endDate'],
   });
 
+function periodRatesUsed(entries: readonly { currency?: string; exchangeRate?: number }[], baseCurrency: string) {
+  const base = (baseCurrency || '').toUpperCase();
+  if (!base) return [];
+  const byCurrency = new Map<string, { min: number; max: number }>();
+  for (const entry of entries) {
+    const currency = typeof entry.currency === 'string' ? entry.currency.toUpperCase() : '';
+    const rate = Number(entry.exchangeRate);
+    if (!currency || currency === base || !Number.isFinite(rate) || rate <= 0) continue;
+    const kept = byCurrency.get(currency);
+    if (kept) { kept.min = Math.min(kept.min, rate); kept.max = Math.max(kept.max, rate); }
+    else byCurrency.set(currency, { min: rate, max: rate });
+  }
+  return [...byCurrency.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, range]) => ({ currency, ...range }));
+}
+
 export const profitAndLossReport = defineReport({
   id: 'profit-and-loss',
   title: registeredReportsRows['registeredReportsService.profit-and-loss.title'].en,
@@ -143,6 +164,7 @@ export const profitAndLossReport = defineReport({
     const labelFilter: LabelScopeNote | undefined = labels ? activityNote(labels) : undefined;
     let pl: ReturnType<typeof computeProfitAndLoss>;
     let leftOut = 0;
+    let scopedPeriod: readonly { currency?: string; exchangeRate?: number }[];
 
     if (basis === 'cash') {
       const [{ accounts, transactions }, payments] = await Promise.all([
@@ -153,11 +175,14 @@ export const profitAndLossReport = defineReport({
       leftOut = conv.leftOut;
       // the settlement copies keep their lines' labels (cashBasis.ts), so the filter applies to the paid share
       // only the period's entries are checked against the filter (as /profit-and-loss does)
-      pl = computeProfitAndLoss(accounts, scopeTransactionsToExpression(profitAndLossPeriodEntries(conv.entries, startDate, endDate), labels), startDate, endDate, baseCurrency);
+      scopedPeriod = scopeTransactionsToExpression(profitAndLossPeriodEntries(conv.entries, startDate, endDate), labels);
+      pl = computeProfitAndLoss(accounts, scopedPeriod as typeof conv.entries, startDate, endDate, baseCurrency);
     } else {
       const { accounts, transactions } = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, startDate, endDate);
-      pl = computeProfitAndLoss(accounts, scopeTransactionsToExpression(transactions, labels), startDate, endDate, baseCurrency);
+      scopedPeriod = scopeTransactionsToExpression(transactions, labels);
+      pl = computeProfitAndLoss(accounts, scopedPeriod as typeof transactions, startDate, endDate, baseCurrency);
     }
+    const ratesUsed = periodRatesUsed(scopedPeriod, baseCurrency);
 
     const rows: ReportRow[] = [];
     const pushSec = (sec: string, entries: Record<string, { name: string; code?: string; balance: number }>) => {
@@ -192,6 +217,7 @@ export const profitAndLossReport = defineReport({
         grossProfitCents: pl.grossProfit,
         expenseTotalCents: pl.expense.total,
         netIncomeCents: pl.netIncome,
+        ...(ratesUsed.length ? { ratesUsed } : {}),
         ...(basis === 'cash' ? { leftOut } : {}),
       },
       scope: { basis, period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
@@ -409,6 +435,7 @@ registerReport(arAgingSummaryReport);
 registerReport(apAgingSummaryReport);
 registerReport(generalLedgerReport);
 registerReport(salesByCustomerReport);
+registerPartnerReport(salesByProductReport);
 registerReport(expensesByVendorReport);
 registerReport(budgetVsActualReport);
 registerReport(taxSummaryReport);
@@ -431,8 +458,10 @@ export async function executeRegisteredReport(
   rawParams: Record<string, unknown> = {},
   options: { now?: () => Date } = {},
 ): Promise<ReportOutput> {
-  const def = getRegisteredReport(reportId);
-  if (!def) throw new ReportRegistryError(404, 'REPORT_NOT_FOUND', `Unknown registered report: ${reportId}`);
+  const globalDef = getRegisteredReport(reportId);
+  const partnerDef = globalDef ? undefined : getPartnerReport(reportId);
+  const def = globalDef ?? partnerDef;
+  if (!def || (partnerDef && !(user as { agentGrantId?: string }).agentGrantId)) throw new ReportRegistryError(404, 'REPORT_NOT_FOUND', `Unknown registered report: ${reportId}`);
 
   const { data: wsData } = await readScope.authorize(workspaceId, user);
   const parsed = def.paramsSchema.safeParse(rawParams);

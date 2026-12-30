@@ -6,16 +6,20 @@ import { ASSISTANT_NAME, sourceLabel, type AnswerSource } from '../../config/ass
 import type { FloRecordingReport } from '../../lib/floRecording';
 import { useArea } from '../../locales/useArea';
 import { recordingAloneWords } from '../../locales/areas/recording-alone';
-import { useAssistantText, type AssistantString } from './assistantText';
+import { useAssistantText, assistantDate, type AssistantString } from './assistantText';
 import { answerLinkHash, type AnswerLink } from '../../lib/assistantRecordLinks';
 import type { FigureScope } from '../../lib/figureScope';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { figureScopeText } from './figureScopeText';
 import { openNewTabsIn } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
 import { FloFeedbackDialog } from './FloFeedbackDialog';
-import type { MemoryOffer } from '../../lib/floTurn';
+import type { DailyRoundOffer, MemoryOffer } from '../../lib/floTurn';
+import type { PageRecipe } from '../../lib/ownPages';
+import { FloOwnPageOffer } from '../../areas/reports/ui/FloOwnPageOffer';
+import { FloDailyRoundOffer } from '../../areas/assistant/ui/FloDailyRoundOffer';
 
-export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer }
+export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer; ownPage?: PageRecipe; dailyRoundOffer?: DailyRoundOffer; /** shown only on messages loaded from an old saved chat */ createdAt?: string }
 
 /**
  * A-287: the model's Markdown, rendered safely. Raw HTML in an answer is never rendered (react-markdown drops it
@@ -99,7 +103,10 @@ export function AssistantMessage({ message, question, previousMessages, workspac
   return <div className="flex items-start gap-2.5">
     <span aria-hidden="true" className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brass-soft)] text-sm font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)]">{ASSISTANT_NAME[0]}</span>
     <div className="min-w-0 max-w-[90%] rounded-2xl rounded-es-sm border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-sm">
-      <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
+      <p className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--muted)]">
+        <span>{ASSISTANT_NAME}</span>
+        {message.createdAt && <time dateTime={message.createdAt} className="font-normal">{assistantDate(message.createdAt, language)}</time>}
+      </p>
       <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)] [&_table]:my-2 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto" data-testid="answer-body"
         {...(scrollAnswer ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
         {message.page && <a className="link-affordance" href={`${window.location.pathname}#${message.page}${message.pageSub ? `/${encodeURIComponent(message.pageSub)}` : ''}`} onClick={openHere} onAuxClick={openHere} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}
@@ -126,6 +133,8 @@ export function AssistantMessage({ message, question, previousMessages, workspac
           </button>
         </div>
       </div>
+      {message.ownPage && workspaceId && <FloOwnPageOffer recipe={message.ownPage} workspaceId={workspaceId} />}
+      {message.dailyRoundOffer && workspaceId && <FloDailyRoundOffer offer={message.dailyRoundOffer} workspaceId={workspaceId} />}
       {feedback && message.executionId && workspaceId && <FloFeedbackDialog
         workspaceId={workspaceId} executionId={message.executionId} rating={feedback}
         {...(question ? { question } : {})} {...(previousMessages?.length ? { previousMessages } : {})}
@@ -145,23 +154,47 @@ function FloRecorded({ recorded }: Pick<FloRecordingReport, 'recorded'>) {
   </div>;
 }
 
-/** The empty chat: who the assistant is, how answers are marked, and questions to tap. */
-export function AssistantWelcome({ onPick, canDraft }: { onPick: (question: string) => void; canDraft: boolean }) {
+const PAGE_EXAMPLES: Array<{ tabs: string[]; examples: AssistantString[] }> = [
+  { tabs: ['sales', 'invoices', 'estimates', 'credit-notes', 'crm', 'payments', 'ar-aging'], examples: [
+    'Which invoices are overdue?', 'How many invoices are overdue?', 'Who owes me money?', 'What were my sales this month?',
+  ] },
+  { tabs: ['purchases', 'bills', 'purchase-orders', 'ap-aging'], examples: [
+    'Which bills are due this week?', 'Do I have any overdue bills?', 'How much do I owe my suppliers right now?', 'What were my total expenses this month?',
+  ] },
+  { tabs: ['banking', 'bank', 'cash', 'reconciliation', 'transactions', 'register', 'ledger', 'assets', 'loans', 'petty-cash'], examples: [
+    'What is my cash balance?', 'How much is in the bank account today?', 'Who owes me money?', 'Which bills are due this week?',
+  ] },
+  { tabs: ['reports', 'charts', 'forecaster', 'budgets', 'intelligence'], examples: [
+    'What is my profit so far this year?', 'What were my sales this month?', 'How much do customers owe in total?', 'Why is my profit lower than last month?',
+  ] },
+  { tabs: ['inventory'], examples: [
+    'What is my inventory worth?', 'What were my sales this month?', 'Which bills are due this week?', 'Who owes me money?',
+  ] },
+  { tabs: ['payroll', 'time', 'projects'], examples: [
+    'What were my total expenses this month?', 'What were my sales this month?', 'Who owes me money?', 'What should I do today?',
+  ] },
+  { tabs: ['dashboard', 'overview', 'inbox', 'tasks', 'practice', 'copilot', 'ask'], examples: [
+    'What were my sales this month?', 'What were my total expenses this month?', 'What is my cash balance?', 'Who owes me money?',
+  ] },
+];
+
+/** The empty chat: one calm box, with questions that fit the page the person is on. */
+export function AssistantWelcome({ onPick, compact = false }: { onPick: (question: string) => void; compact?: boolean }) {
   const t = useAssistantText();
-  const examples = ([
-    'What should I do today?',
-    'Who owes me money?',
-    'What is my cash balance?',
-    'Why is my profit lower than last month?',
-    ...(canDraft ? ['Create an invoice for Acme for 2 hours of consulting'] : ['Which bills are due this week?']),
-  ] as AssistantString[]).map(example => t(example));
-  return <div className="rounded-2xl border border-dashed border-[var(--line)] p-4 text-sm">
-    <p className="font-semibold text-[var(--text)]">{t("Hi, I'm Flo. Ask me about your books.")}</p>
-    <p className="mt-1 text-[var(--muted)]">{t('Every answer shows where it came from:')} <strong>{t('From your books')}</strong> {t('means calculated exactly with no AI;')} <strong>{t('AI answer')}</strong> {t('means an AI model wrote it, so check important figures.')}</p>
-    <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{t('Try asking')}</p>
-    <ul className="mt-2 flex flex-wrap gap-2">
+  const activeTab = useUIStore(s => s.activeTab);
+  const activeReportTab = useUIStore(s => s.activeReportTab);
+  const activeSettingsTab = useUIStore(s => s.activeSettingsTab);
+  const sub = activeTab === 'reports' ? activeReportTab : activeTab === 'settings' ? activeSettingsTab : '';
+  const pageExamples = PAGE_EXAMPLES.find(group => group.tabs.includes(activeTab) || group.tabs.includes(sub))?.examples
+    ?? ['What should I do today?', 'Who owes me money?', 'What is my cash balance?', 'Why is my profit lower than last month?'] as AssistantString[];
+  const examples = [...new Set(pageExamples)].map(example => t(example));
+  return <div className={`rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-sm ${compact ? 'p-4' : 'p-5 text-sm'}`}>
+    <h2 className={`font-semibold leading-tight text-[var(--text)] ${compact ? 'text-xl sm:text-2xl' : 'text-2xl'}`}>{t('Ask anything about your books')}</h2>
+    {!compact && <p className="mt-2 text-[var(--muted)]">{t('Every answer shows where it came from:')} <strong>{t('From your books')}</strong> {t('means calculated exactly with no AI;')} <strong>{t('AI answer')}</strong> {t('means an AI model wrote it, so check important figures.')}</p>}
+    <p className={`${compact ? 'mt-3' : 'mt-4'} text-xs font-semibold uppercase tracking-wide text-[var(--muted)]`}>{t('Try asking')}</p>
+    <ul className={compact ? 'mt-1.5 grid grid-cols-2 gap-2' : 'mt-2 flex flex-wrap gap-2'}>
       {examples.map(example => <li key={example}><button type="button" onClick={() => onPick(example)}
-        className="btn-tonal min-h-11 rounded-full px-4 text-start text-sm whitespace-normal">{example}</button></li>)}
+        className={`btn-tonal min-h-11 rounded-lg text-start text-sm whitespace-normal ${compact ? 'w-full px-3 py-1.5' : 'px-4'}`}>{example}</button></li>)}
     </ul>
   </div>;
 }

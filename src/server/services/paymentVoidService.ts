@@ -1,4 +1,4 @@
-import { freeBankLinesOf } from './freedBankLines';
+import { freeBankLinesOf } from '../../areas/banking/server/freedBankLines';
 import { inOneSaving } from '../db/oneSaving';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 /**

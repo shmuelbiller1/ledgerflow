@@ -173,6 +173,7 @@ export default function StagedAttachmentsField({
           />
           {fieldError}
         </label>
+        <p className="text-xs text-[var(--muted)]">{t('pdfCleaned.beforeSave')}</p>
 
         {files.length > 0 && (
           <ul className="space-y-1.5 mt-2" aria-label={t('stagedAttachmentsField.filesKeep', { recordNoun })}>

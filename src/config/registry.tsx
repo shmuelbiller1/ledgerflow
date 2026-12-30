@@ -82,6 +82,7 @@ export const VIEW_COMPONENTS: Record<string, ElementType> = {
   'payments': lazy(() => import('../components/finance/PaymentsView')),
   'tax-liability': lazy(() => import('../components/reporting/TaxLiabilityView')),
   'estimates': lazy(() => import('../components/sales/EstimatesView')),
+  'crm': lazy(() => import('../areas/crm/ui/CrmView')),
   'projects': lazy(() => import('../components/projects/Projects')),
   'reports': lazy(() => import('../components/reporting/Reports')),
   'ledger': lazy(() => import('../components/ledger/TwoLensesLedger')),
@@ -100,6 +101,7 @@ export const VIEW_COMPONENTS: Record<string, ElementType> = {
   'budgets': lazy(() => import('../components/planning/BudgetManager')),
   'time-machine': lazy(() => import('../components/ledger/TimeMachine')),
   'inbox': lazy(() => import('../components/ledger/InboxView')),
+  'email-inbox': lazy(() => import('../areas/email/ui/EmailInboxView')),
   'month-end-close': lazy(() => import('../components/ledger/MonthEndCloseView')),
   'fiscal-periods': lazy(() => import('../components/finance/FiscalPeriodManager')),
   'ask': lazy(() => import('../components/ledger/AskLoop')),
@@ -147,6 +149,7 @@ export { isTabVisible } from './tabVisibility';
 export const APP_TABS: AppTabDefinition[] = withScreenHelp<Omit<AppTabDefinition, 'help'>>([
   { id: 'dashboard', label: menuRows['registry.dashboard.label'], icon: Home, groupId: 'dashboard' },
   { id: 'inbox', label: menuRows['registry.inbox.label'], icon: Inbox, groupId: 'dashboard' },
+  { id: 'email-inbox', label: menuRows['registry.email-inbox.label'], icon: Mail, groupId: 'dashboard' },
   { id: 'practice', label: menuRows['registry.practice.label'], icon: Briefcase, groupId: 'dashboard' },
   { id: 'copilot', label: menuRows['registry.copilot.label'], icon: Sparkles, groupId: 'dashboard' },
 
@@ -169,6 +172,7 @@ export const APP_TABS: AppTabDefinition[] = withScreenHelp<Omit<AppTabDefinition
 
   { id: 'sales', label: menuRows['registry.sales.label'], icon: ArrowUpRight, groupId: 'money_in' },
   { id: 'estimates', label: menuRows['registry.estimates.label'], icon: FileSignature, groupId: 'money_in' },
+  { id: 'crm', label: menuRows['registry.crm.label'], icon: Users, groupId: 'money_in' },
   { id: 'payments', label: menuRows['registry.payments.label'], icon: DollarSign, groupId: 'money_in' },
   { id: 'time', label: menuRows['registry.time.label'], icon: Clock, groupId: 'money_in' },
   
@@ -662,6 +666,7 @@ export const SETTINGS_TABS_REGISTRY = withScreenHelp([
   { id: 'billing', label: menuRows['registry.billing.label'], componentName: 'BillingView', icon: CreditCard },
   { id: 'templates', label: menuRows['registry.templates.label'], componentName: 'TemplatesView', icon: FileText },
   { id: 'security', label: menuRows['registry.security.label'], componentName: 'SecurityView', icon: ShieldCheck },
+  { id: 'connect-ai', label: menuRows['registry.connect-ai.label'], componentName: 'ConnectAiSettingsView', icon: Sparkles },
   { id: 'rule', label: menuRows['registry.rule.label'], componentName: 'AISettingsView', icon: CpuIcon },
   { id: 'developer', label: menuRows['registry.developer.label'], componentName: 'DeveloperView', icon: TerminalIcon },
   { id: 'import', label: menuRows['registry.import.label'], componentName: 'ImportDataView', icon: Upload },
@@ -700,6 +705,7 @@ export const SETTINGS_COMPONENTS: Record<string, ElementType> = {
   'FactsSettingsView': lazy(() => import('../components/platform/settings/FactsSettings')),
   'EntityProfileSettingsView': lazy(() => import('../components/platform/settings/EntityProfileSettings')),
   'SecurityView': lazy(() => import('../components/platform/settings/SecuritySettings')),
+  'ConnectAiSettingsView': lazy(() => import('../areas/connect-ai/ui/ConnectAiSettings')),
   'AISettingsView': lazy(() => import('../components/platform/settings/AISettings')),
   'DeveloperView': lazy(() => import('../components/platform/settings/DeveloperSettings')),
   'ImportDataView': lazy(() => import('../components/platform/settings/ImportSettings')),

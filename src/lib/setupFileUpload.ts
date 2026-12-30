@@ -1,5 +1,5 @@
 /** A file for the AI setup, as text: Excel sheets become one CSV, text must be readable. Loaded when a file is picked. */
-import { assertReadableText } from './bankCsvRows';
+import { assertReadableText } from '../areas/banking/domain/bankCsvRows';
 import { parseExcelToRows } from './excelExport';
 import type { SetupFile } from './setupFiles';
 

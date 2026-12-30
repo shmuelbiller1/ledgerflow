@@ -11,14 +11,16 @@ const preferred = [
   'project.create', 'chartaccount.create', 'inventoryitem.save',
 ];
 
-/** The day plan is offered only for questions about the day; the account-merge and report-schedule previews only for questions about their subject; the other read tools always (Flo agent-first, #1067). */
+/** The day plan is offered only for questions about the day; the account-merge and report-schedule previews only for questions about their subject; a personal page offer only when the question is about a page or a view to keep; the other read tools always (Flo agent-first, #1067). */
 const DAY_QUESTION = /\b(?:today|todays?|this morning|my day|plan|to-?do|where (?:do|should) i start|what should i do|overdue|due this week)\b/i;
 const MERGE_QUESTION = /\b(?:merg\w*|consolidat\w*|combin\w*)\b/i;
 const SCHEDULE_QUESTION = /\b(?:schedul\w*|recurring|report pack|report-pack)\b/i;
+const PAGE_QUESTION = /\b(?:pages?|views?|dashboards?|layouts?|keep this|my pages|personal page)\b|(?:\u05e2\u05de\u05d5\u05d3|\u05ea\u05e6\u05d5\u05d2\u05d4|\u05d3\u05e3)/i;
 export const readToolsFor = (question = '') => geminiReadTools.filter(tool => {
   if (tool.name === 'plan_my_day') return DAY_QUESTION.test(question);
   if (tool.name === 'account_mergepreview') return MERGE_QUESTION.test(question);
   if (tool.name === 'reportschedule_preview') return SCHEDULE_QUESTION.test(question);
+  if (tool.name === 'offer_page') return PAGE_QUESTION.test(question);
   return true;
 });
 

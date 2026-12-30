@@ -1,7 +1,7 @@
 import React from 'react';
 import { Download, Printer } from 'lucide-react';
 import { printElementById } from '../../lib/printRoot';
-import type { TaxProfiles } from '../../lib/tax/profile';
+import type { TaxProfiles } from '../../areas/tax/domain/tax/profile';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import ReportEmptyState from './ReportEmptyState';
 import TaxCapabilityNotice from './TaxCapabilityNotice';
@@ -81,7 +81,7 @@ export default function TaxReportFrame({
             type="button"
             onClick={onExportCsv}
             disabled={!canExportCsv}
-            className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold flex items-center gap-2 disabled:opacity-50"
+            className="btn-tonal text-xs font-bold flex items-center gap-2 disabled:opacity-50"
           >
             <Download aria-hidden="true" size={14} />
             {reportText('action.exportCsv', 'Export CSV')}
@@ -90,7 +90,7 @@ export default function TaxReportFrame({
             type="button"
             onClick={() => printElementById(sheetId)}
             disabled={!canPrint}
-            className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold flex items-center gap-2 disabled:opacity-50"
+            className="btn-tonal text-xs font-bold flex items-center gap-2 disabled:opacity-50"
           >
             <Printer aria-hidden="true" size={14} />
             {reportText('r.trr.print', 'Print')}

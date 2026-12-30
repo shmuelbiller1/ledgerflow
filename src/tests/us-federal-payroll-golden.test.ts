@@ -8,7 +8,7 @@ import {
   getFederalWithholdingTable,
   US_FEDERAL_WITHHOLDING_ANNUAL,
   US_FICA_FUTA_HISTORY,
-} from '../lib/tax/usFederalPayroll';
+} from '../areas/tax/domain/tax/usFederalPayroll';
 
 describe('US Federal Payroll & Pub 15-T Golden Tests (D-15, D-18)', () => {
   it('every withholding and FICA table row carries validFrom and an authoritative IRS source', () => {

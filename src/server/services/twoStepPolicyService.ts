@@ -16,7 +16,7 @@ export class TwoStepPolicyError extends Error {
 }
 
 export async function setRequireTwoStep(db: Firestore, input: { workspaceId: string; uid: string; email?: string; aal?: string; required: boolean }) {
-  if (input.required && input.aal !== 'aal2') {
+  if (input.aal !== 'aal2') {
     throw new TwoStepPolicyError(409, 'Turn on two-step login for your own account first (Settings → Security), then sign in again with a code');
   }
   const result = await db.runTransaction(async t => {
@@ -43,7 +43,10 @@ export async function setRequireTwoStep(db: Firestore, input: { workspaceId: str
  * they prepared. It needs two people who can approve (owners and accountants), or invoices over the
  * limit and pay runs could never be approved. Saved on the workspace (`twoPersonRule`, server-only).
  */
-export async function setTwoPersonRule(db: Firestore, input: { workspaceId: string; uid: string; email?: string; on: boolean }) {
+export async function setTwoPersonRule(db: Firestore, input: { workspaceId: string; uid: string; email?: string; aal?: string; on: boolean }) {
+  if (input.aal !== 'aal2') {
+    throw new TwoStepPolicyError(409, 'Turn on two-step login for your own account first (Settings → Security), then sign in again with a code');
+  }
   return db.runTransaction(async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
     const workspace = (await t.get(ref)).data();

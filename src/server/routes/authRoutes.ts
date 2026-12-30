@@ -15,7 +15,7 @@ import { authAuditRateLimiter, authRateLimiter } from "../middleware/rateLimiter
 import { SharedRateLimiter } from "../middleware/sharedRateLimiter";
 import { listAuthSessions, revokeAuthSession } from "../services/authSessionService";
 import { getWorkspaceMemberSecurity } from "../services/memberSecurityService";
-import { policyAcceptanceRecord } from '../../lib/legal/policy';
+import { policyAcceptanceRecord, type PolicyAcceptance } from '../../lib/legal/policy';
 
 export interface PasswordSignInProviderResult {
   ok: boolean;
@@ -59,9 +59,32 @@ export interface SignUpProviderResult {
   code?: string;
 }
 
-export type SignUpProvider = (email: string, password: string, redirectTo?: string) => Promise<SignUpProviderResult>;
+export type SignUpProvider = (email: string, password: string, redirectTo?: string, policyAcceptance?: PolicyAcceptance) => Promise<SignUpProviderResult>;
 
-async function defaultSignUpProvider(email: string, password: string, redirectTo?: string): Promise<SignUpProviderResult> {
+/** Reads both GoTrue sign-up shapes: a wrapped `user` with a session, or the user object itself when no session is returned. */
+export function signUpProviderResult(ok: boolean, status: number, body: Record<string, unknown>): SignUpProviderResult {
+  const wrapped = body.user && typeof body.user === 'object' ? body.user as Record<string, unknown> : null;
+  const direct = typeof body.id === 'string' && 'email' in body ? body : null;
+  const user = wrapped ?? direct;
+  if (ok && user) {
+    const accessToken = typeof body.access_token === 'string' ? body.access_token : '';
+    const refreshToken = typeof body.refresh_token === 'string' ? body.refresh_token : '';
+    return {
+      ok: true,
+      status,
+      user,
+      ...(accessToken && refreshToken ? { session: { accessToken, refreshToken } } : {}),
+    };
+  }
+  return {
+    ok: false,
+    status,
+    errorMessage: String(body.msg || body.error_description || body.error || 'Could not create the account'),
+    ...(typeof body.error_code === 'string' ? { code: body.error_code } : {}),
+  };
+}
+
+async function defaultSignUpProvider(email: string, password: string, redirectTo?: string, policyAcceptance: PolicyAcceptance = policyAcceptanceRecord('signup')): Promise<SignUpProviderResult> {
   const apikey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || SUPABASE_PROJECT.publishableKey;
   const url = new URL(`${supabaseUrl()}/auth/v1/signup`);
   if (redirectTo) url.searchParams.set('redirect_to', redirectTo);
@@ -69,25 +92,10 @@ async function defaultSignUpProvider(email: string, password: string, redirectTo
     allowedHostnames: [url.hostname],
     method: "POST",
     headers: { "Content-Type": "application/json", apikey, Authorization: `Bearer ${apikey}` },
-    body: JSON.stringify({ email, password, data: { policyAcceptance: policyAcceptanceRecord('signup') } }),
+    body: JSON.stringify({ email, password, data: { policyAcceptance } }),
   });
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (res.ok && body.user && typeof body.user === 'object') {
-    const accessToken = typeof body.access_token === 'string' ? body.access_token : '';
-    const refreshToken = typeof body.refresh_token === 'string' ? body.refresh_token : '';
-    return {
-      ok: true,
-      status: res.status,
-      user: body.user as Record<string, unknown>,
-      ...(accessToken && refreshToken ? { session: { accessToken, refreshToken } } : {}),
-    };
-  }
-  return {
-    ok: false,
-    status: res.status,
-    errorMessage: String(body.msg || body.error_description || body.error || 'Could not create the account'),
-    ...(typeof body.error_code === 'string' ? { code: body.error_code } : {}),
-  };
+  return signUpProviderResult(res.ok, res.status, body);
 }
 
 let signUpProvider: SignUpProvider = defaultSignUpProvider;
@@ -209,6 +217,40 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
     }
   });
 
+  const signUpSlotRef = (db: Firestore) => db.collection('admins').doc('registrationSlots');
+  /** Reserves one account slot in the shared database before the account is made. */
+  const reserveSignUpSlot = async (db: Firestore, limit: number): Promise<boolean> => {
+    const ref = signUpSlotRef(db);
+    let baseline = 0;
+    const current = await ref.get();
+    if (!current.exists || typeof current.data()?.used !== 'number') {
+      baseline = Number((await db.collection('users').count().get()).data().count) || 0;
+    }
+    return db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      const saved = Number(snap.data()?.used);
+      const used = Number.isFinite(saved) && saved >= 0 ? Math.floor(saved) : baseline;
+      if (used >= limit) return false;
+      tx.set(ref, { used: used + 1, updatedAt: new Date().toISOString() });
+      return true;
+    });
+  };
+  /** Gives the slot back only when the provider certainly did not create an account. */
+  const releaseSignUpSlot = async (db: Firestore): Promise<void> => {
+    const ref = signUpSlotRef(db);
+    try {
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        const used = Math.floor(Number(snap.data()?.used));
+        if (Number.isFinite(used) && used > 0) {
+          tx.set(ref, { used: used - 1, updatedAt: new Date().toISOString() });
+        }
+      });
+    } catch {
+      // Keeping the slot is the safe answer when the release cannot be saved.
+    }
+  };
+
   const SignUpBody = z.object({ email: trimmedText.email().max(254), password: nonempty.max(1024) }).strict();
   const signUpLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -229,14 +271,14 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
     }
     const rawLimit = Number(globalAdminConfig.maxRegistrationLimit);
     const limit = Number.isFinite(rawLimit) && rawLimit >= 0 ? Math.floor(rawLimit) : 100;
-    let userCount: number;
+    const db = resolveDb();
+    let reserved: boolean;
     try {
-      const usersSnap = await resolveDb().collection("users").count().get();
-      userCount = Number(usersSnap.data().count) || 0;
+      reserved = await reserveSignUpSlot(db, limit);
     } catch {
       return res.status(503).json({ error: "Sign-up service is temporarily unavailable.", code: "signup-unavailable" });
     }
-    if (userCount >= limit) {
+    if (!reserved) {
       return res.status(403).json({ error: "Registration is closed at the moment.", code: "registration-closed" });
     }
     const origin = req.get('origin');
@@ -251,7 +293,7 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
     }
     let out: SignUpProviderResult;
     try {
-      out = await signUpProvider(email, password, redirectTo);
+      out = await signUpProvider(email, password, redirectTo, policyAcceptanceRecord('signup'));
     } catch {
       return res.status(503).json({ error: "Sign-up service is temporarily unavailable.", code: "signup-unavailable" });
     }
@@ -259,6 +301,7 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
       return res.status(200).json({ status: 'success', user: out.user, ...(out.session ? { session: out.session } : {}) });
     }
     if (out.status === 400 || out.status === 422 || out.status === 429) {
+      await releaseSignUpSlot(db);
       return res.status(out.status).json({ error: out.errorMessage || 'Could not create the account', ...(out.code ? { code: out.code } : {}) });
     }
     return res.status(503).json({ error: "Sign-up service is temporarily unavailable.", code: "signup-unavailable" });
@@ -321,7 +364,7 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
 
   const AuditBody = z
     .object({
-      event: z.enum(["login", "logout", "token_refresh", "failed_login"]),
+      event: z.enum(["login", "logout", "token_refresh", "failed_login", "password_reset"]),
       workspaceId: nonempty.max(128).optional(),
       metadata: z
         .record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()]))

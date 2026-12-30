@@ -13,7 +13,7 @@
   "settings.loading": "Loading settings…",
   "settings.group.workspace": "Workspace",
   "settings.group.accounting": "Accounting",
-  "settings.group.documents": "Documents & sales",
+  "settings.group.documents": "Documents and sales",
   "settings.group.automation": "Automation",
-  "settings.group.data": "Data & developer"
+  "settings.group.data": "Data and developer"
 }

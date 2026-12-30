@@ -31,6 +31,7 @@ export const BrandingSchema = z.object({
   logoDataUrl: z.string().max(Math.ceil(MAX_LOGO_BYTES * 4 / 3) + 40).regex(LOGO_DATA_URL, 'The logo must be a PNG or JPEG image').optional().or(z.literal('')),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #1F6FEB').optional().or(z.literal('')),
   companyName: z.string().max(120).optional(),
+  replyToEmail: z.string().trim().max(254).email('Enter a valid reply-to email address').optional().or(z.literal('')),
   address: z.string().max(300).optional(),
   footer: z.string().max(300).optional(),
   terms: z.object(Object.fromEntries(BRANDED_DOCUMENTS.map(d => [d, z.string().max(2000).optional()])) as Record<BrandedDocument, z.ZodOptional<z.ZodString>>).partial().strict().optional(),

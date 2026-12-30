@@ -1,11 +1,12 @@
 import React, { useId, useState } from 'react';
+
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import InlineEdit from '../../../components/ui/InlineEdit';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { formatDecimal, formatMoney, readAmountCents } from '../../../lib/moneyFormat';
 import { runCommand, writeWasAccepted } from '../../../lib/runCommand';
-import type { TaxProfiles } from '../../../lib/tax/profile';
+import type { TaxProfiles } from '../../tax/domain/tax/profile';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { useAuthStore } from '../../../stores/useAuthStore';

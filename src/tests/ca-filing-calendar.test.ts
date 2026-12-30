@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CA_FILING_CALENDAR, CA_FILING_TAXES, caFilingBandFor, caFilingRows, caFilingCalendarProblems } from '../lib/tax/caFilingCalendar';
+import { CA_FILING_CALENDAR, CA_FILING_TAXES, caFilingBandFor, caFilingRows, caFilingCalendarProblems } from '../areas/tax/domain/tax/caFilingCalendar';
 import { caFilingPack } from '../lib/rules/packs/caFilingPack';
 import { taxRulePackProblems } from '../lib/rules/packs/index';
 

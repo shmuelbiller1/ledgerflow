@@ -1,4 +1,4 @@
-import { useUIStore } from '../../stores/useUIStore';
+import { openSettingsPage } from '../../stores/useUIStore';
 // Keep trial helpers reachable for the structural module guard.
 import { getTrialStatus as _getTrialStatus } from '../../lib/trialManager';
 import React, { useState } from 'react';
@@ -75,7 +75,7 @@ export const PricingPage: React.FC = () => {
               </div>
 
               <button
-                type="button" onClick={() => { useUIStore.getState().setActiveSettingsTab('billing'); useUIStore.getState().setActiveTab('settings'); }}
+                type="button" onClick={() => { openSettingsPage('billing'); }}
                 id={`btn-select-tier-${tier.id}`}
                 className={`min-h-11 w-full py-2.5 rounded-xl text-sm font-semibold transition-all ${
                   tier.recommended

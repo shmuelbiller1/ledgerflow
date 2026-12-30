@@ -2,7 +2,7 @@
 
 **Status: read-only typed classifier; not a document-issuance or Tax Authority integration.**
 
-Use `classifyIsraeliDocument` in `src/lib/tax/israeliDocumentTypes.ts` after the application has evidence of the exact document that was issued. It returns one of four supported document categories with an English/Hebrew display title, or a deliberately unclassified response (`needs-review` or `not-issued`). There is no numbering, assignment, validation of official filing rules, tax computation, posting, or writing.
+Use `classifyIsraeliDocument` in `src/areas/tax/domain/tax/israeliDocumentTypes.ts` after the application has evidence of the exact document that was issued. It returns one of four supported document categories with an English/Hebrew display title, or a deliberately unclassified response (`needs-review` or `not-issued`). There is no numbering, assignment, validation of official filing rules, tax computation, posting, or writing.
 
 ## Why explicit issuance facts are necessary
 

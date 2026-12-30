@@ -49,6 +49,7 @@ const settings = (section: string, label: RegExp, figures: string[] = []): Final
   ready: (main) => main.getByRole('heading', { name: /^Settings$|^הגדרות$/ }),
   figures,
   setup: async (_page, main) => {
+    await main.getByLabel('Search settings', { exact: true }).fill(label.source.replace(/^\^|\$$/g, ''));
     await main.getByRole('button', { name: label }).click();
     await expect(main.locator(`[data-settings-section="${section}"]`)).toBeVisible({ timeout: 15_000 });
   },

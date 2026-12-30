@@ -4,7 +4,7 @@
 
 ## Purpose and API
 
-`src/lib/tax/usTaxIdFormat.ts` provides:
+`src/areas/tax/domain/tax/usTaxIdFormat.ts` provides:
 
 | Helper | Result | Suitable use |
 | --- | --- | --- |

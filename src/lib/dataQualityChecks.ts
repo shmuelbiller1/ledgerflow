@@ -11,10 +11,10 @@ import type { Bill, ChartAccount, Customer, DimensionDefinition, InventoryItem, 
 import type { RecordRef } from './recordLinks';
 import { isBundle } from './itemBundles';
 import { missingLabels, requiredLabelRules, type MissingLabel } from './requiredLabels';
-import { allocationThresholdCents } from './tax/ilAllocation';
-import { threshold1099Row } from './tax/us1099Thresholds';
+import { allocationThresholdCents } from '../areas/tax/domain/tax/ilAllocation';
+import { threshold1099Row } from '../areas/tax/domain/tax/us1099Thresholds';
 import { baseAbsoluteTotal, isPostable } from './txFilters';
-import { maskRecordedTaxId } from './vendorTaxRecords';
+import { maskRecordedTaxId } from '../areas/tax/domain/vendorTaxRecords';
 import { convertMinorUnits } from './currencyMinorUnits';
 import { booksWords } from '../locales/areas/books-words';
 import { booksShared } from '../locales/areas/books-shared';

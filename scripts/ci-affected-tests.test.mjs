@@ -104,23 +104,23 @@ test('the workflow wires selection into the run on yen books and the draft unit 
   assert.match(job('changes'), /continue-on-error: true/);
   assert.match(job('changes'), /unit_selection: \$\{\{ steps\.affected\.outputs\.unit_selection \|\| 'all' \}\}/);
   assert.match(job('changes'), /draft_unit_selection: \$\{\{ steps\.affected\.outputs\.draft_unit_selection \|\| 'all' \}\}/);
-  assert.match(job('changes'), /draft_unit_shard_count: \$\{\{ steps\.affected\.outputs\.draft_unit_shard_count \|\| '4' \}\}/);
+  assert.match(job('changes'), /draft_unit_shard_count: \$\{\{ steps\.affected\.outputs\.draft_unit_shard_count \|\| '5' \}\}/);
   for (const name of ['currencies']) {
     assert.match(job(name), /needs\.changes\.outputs\.unit_selection != 'none'/, name);
     assert.match(job(name), /shard: \$\{\{ fromJSON\(needs\.changes\.outputs\.unit_shards\) \}\}/, name);
     assert.match(job(name), /UNIT_FILES: \$\{\{ needs\.changes\.outputs\.unit_files \}\}/, name);
   }
-  // The unit job uses the draft selection only in the draft tier; ready, push main and full still run all four shards and coverage.
+  // The unit job uses the draft selection only in the draft tier; ready, push main and full still run all five shards and coverage.
   const unit = job('unit');
   assert.match(unit, /tier != 'draft' \|\| needs\.changes\.outputs\.draft_unit_selection != 'none'/);
-  assert.match(unit, /fromJSON\(needs\.changes\.outputs\.tier == 'draft' && needs\.changes\.outputs\.draft_unit_shards \|\| '\[1,2,3,4\]'\)/);
+  assert.match(unit, /fromJSON\(needs\.changes\.outputs\.tier == 'draft' && needs\.changes\.outputs\.draft_unit_shards \|\| '\[1,2,3,4,5\]'\)/);
   assert.match(unit, /DRAFT_UNIT_FILES: \$\{\{ needs\.changes\.outputs\.draft_unit_files \}\}/);
   assert.match(unit, /\[ "\$TIER" = draft \] && \[ "\$DRAFT_UNIT_SELECTION" = some \]/);
   // The shard denominator comes from the list length, in the job name and in TEST_SHARD, and the log says how many files ran.
-  const shardCount = String.raw`\$\{\{ needs\.changes\.outputs\.tier == 'draft' && needs\.changes\.outputs\.draft_unit_shard_count \|\| 4 \}\}`;
+  const shardCount = String.raw`\$\{\{ needs\.changes\.outputs\.tier == 'draft' && needs\.changes\.outputs\.draft_unit_shard_count \|\| 5 \}\}`;
   assert.match(unit, new RegExp(String.raw`name: Unit tests \$\{\{ needs\.changes\.outputs\.tier == 'draft' && '\(draft\) ' \|\| '' \}\}\$\{\{ matrix\.shard \}\}/` + shardCount));
   assert.match(unit, new RegExp(String.raw`TEST_SHARD: \$\{\{ matrix\.shard \}\}/` + shardCount));
-  assert.doesNotMatch(unit, /matrix\.shard \}\}\/4/, 'no hard-coded /4 in the unit job');
+  assert.doesNotMatch(unit, /matrix\.shard \}\}\/5/, 'no hard-coded /5 in the unit job');
   assert.match(unit, /echo "ran \$count of \$total files \(shard \$TEST_SHARD\)"/);
   for (const name of ['validate', 'build']) assert.doesNotMatch(job(name), /unit_files|unit_selection|draft_unit/, `${name} always runs everything`);
 });
@@ -155,8 +155,8 @@ test('the draft tier adds whole-code guards and tests that name a changed file, 
   const many = Array.from({ length: ONE_SHARD_MAX + 1 }, (_, i) => `t${i}`);
   assert.equal(draftOutputLines({ selection: 'some', tests: many })[2], 'draft_unit_shards=[1,2]');
   assert.equal(draftOutputLines({ selection: 'some', tests: many })[3], 'draft_unit_shard_count=2');
-  assert.equal(draftOutputLines({ selection: 'all', tests: [] })[2], 'draft_unit_shards=[1,2,3,4]');
-  assert.equal(draftOutputLines({ selection: 'all', tests: [] })[3], 'draft_unit_shard_count=4');
+  assert.equal(draftOutputLines({ selection: 'all', tests: [] })[2], 'draft_unit_shards=[1,2,3,4,5]');
+  assert.equal(draftOutputLines({ selection: 'all', tests: [] })[3], 'draft_unit_shard_count=5');
   assert.equal(draftOutputLines({ selection: 'none', tests: [] })[2], 'draft_unit_shards=[1]');
   assert.equal(draftOutputLines({ selection: 'none', tests: [] })[3], 'draft_unit_shard_count=1');
 });

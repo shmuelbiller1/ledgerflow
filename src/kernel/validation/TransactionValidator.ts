@@ -1,28 +1,98 @@
 import { canonicalLineDimensions, entryWithLabelKeys } from '../../lib/canonicalLineDimensions';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { isDeepStrictEqual } from 'node:util';
-import { Transaction, type DimensionDefinition } from '../../types';
+import { Transaction, type ChartAccount, type DimensionDefinition } from '../../types';
 import { DoubleEntryValidator, PostingInputError } from './DoubleEntryValidator';
 import { getDb, type Firestore } from '../../server/db/firestore';
 import { TransactionSchema } from '../../schemas';
 import { getAbsoluteTotal } from '../../lib/txFilters';
+import { holdsMoney } from '../../lib/accountUtils';
+import { UNNAMED_BOOKS_CURRENCY } from '../../lib/currencyMinorUnits';
 import { SecurityService } from '../../services/securityService';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
-import { settleHomeCurrency } from '../../lib/txFilters';
+import { lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
+
+export interface ValidationAccount {
+  workspaceId?: string;
+  name?: string;
+  type?: string;
+  category?: string;
+  subtype?: string;
+  role?: string;
+  currency?: string;
+}
 
 export interface ValidationContext {
   workspaceId: string;
   user: { uid: string; admin?: boolean };
   wsData: import("../../lib/periodLock").PeriodLockSettings | undefined;
   db?: Firestore;
-  accountsMap?: Map<string, { workspaceId?: string; name?: string } | undefined>;
+  accountsMap?: Map<string, ValidationAccount | undefined>;
+}
+
+const TRANSFER_CURRENCY_REFUSAL = 'The two cash accounts use different currencies, so the transfer was refused. No exchange rate is guessed, and nothing was saved.';
+
+/** Only what the server has verified is exempt: an explicit opening-balance call, an exact reversal of the saved original, or voiding a saved entry. */
+function isServerVerifiedNonTransfer(transaction: Transaction, existingTx?: Transaction, options?: ValidationOptions): boolean {
+  if (options?.openingBalance === true) return true;
+  if (options?.exactReversalOf && isExactReversalOf(transaction, options.exactReversalOf)) return true;
+  if (existingTx && transaction.status === 'void') return true;
+  return false;
+}
+
+/**
+ * #1762 / OPEN-3573: refuse a new transfer that takes money out of one cash account and puts it into
+ * another cash account in a different currency. One-sided entries, opening balances and reversals or
+ * voids of saved entries are not new transfers, and neither is a change that leaves the money as saved.
+ * Every write that can move an entry's lines between accounts asks this.
+ */
+export function crossCurrencyTransferRefusal(
+  transaction: Transaction,
+  accountsMap: Map<string, ValidationAccount | undefined>,
+  homeCurrency: string | undefined,
+  existingTx?: Transaction,
+  options?: ValidationOptions,
+): string | null {
+  if (isServerVerifiedNonTransfer(transaction, existingTx, options)) return null;
+  const books = String(homeCurrency || UNNAMED_BOOKS_CURRENCY).trim().toUpperCase() || UNNAMED_BOOKS_CURRENCY;
+  const currencyOf = (account: ValidationAccount) => String(account.currency || books).trim().toUpperCase() || books;
+  const moved = cashMovements(transaction, accountsMap, books);
+  // `saved` is what the server holds (the stored entry, or the original of a correction), never the sender's words.
+  const saved = options?.sameCashAs ?? existingTx;
+  if (saved && isDeepStrictEqual(moved, cashMovements(saved, accountsMap, books))) return null;
+  const out = [...moved].filter(([, m]) => (m.cents || m.books) < 0).map(([id]) => currencyOf(accountsMap.get(id)!));
+  const into = [...moved].filter(([, m]) => (m.cents || m.books) > 0).map(([id]) => currencyOf(accountsMap.get(id)!));
+  return out.some(from => into.some(to => from !== to)) ? TRANSFER_CURRENCY_REFUSAL : null;
+}
+
+/**
+ * What an entry does to each cash account, net of its own lines, in the entry's currency and in the books'
+ * (worked out from the rate, as saving does); an account that ends where it started is left out.
+ */
+function cashMovements(transaction: Transaction, accountsMap: Map<string, ValidationAccount | undefined>, books: string) {
+  const settled = { ...transaction, lines: (transaction.lines || []).map(line => ({ ...line })) } as Transaction;
+  settleHomeCurrency(settled, books);
+  const currency = String(settled.currency || books).toUpperCase();
+  const moved = new Map<string, { currency: string; cents: number; books: number }>();
+  for (const line of settled.lines || []) {
+    const account = accountsMap.get(line.accountId);
+    // holdsMoney, not isCashAccount: a "Bank loan" liability must not count as a cash account.
+    if (!account || !holdsMoney(account as ChartAccount)) continue;
+    const at = moved.get(line.accountId) || { currency, cents: 0, books: 0 };
+    moved.set(line.accountId, { currency, cents: at.cents + (Number(line.amountCents) || 0), books: at.books + lineAmount(line, settled, books) });
+  }
+  return new Map([...moved].filter(([, m]) => m.cents !== 0 || m.books !== 0));
 }
 
 export interface ValidationOptions {
-  /** Server-verified original for journal.reverse; only an exact opposite line-for-line reversal may skip legacy strict labels. */
+  /** Server-verified original for journal.reverse; only an exact opposite line-for-line reversal may skip legacy strict labels or the transfer refusal. */
   exactReversalOf?: Transaction;
+  /** Set only by server services that build opening-balance entries; never read from the entry's own metadata. */
+  openingBalance?: boolean;
+  /** Server-loaded original of a correction: the replacement is allowed when its cash movements are exactly the original's, in both currencies. */
+  sameCashAs?: Transaction;
 }
 
 /** Narrow check for a server-built exact reversal of a pre-strict original (same labels and opposite amounts). */
@@ -158,9 +228,9 @@ export class TransactionValidator {
         if (!accMap) {
           const accRefs = accountIds.map(id => db.collection('chartAccounts').doc(id));
           const accSnaps = t ? await t.getAll(...accRefs) : await db.getAll(...accRefs);
-          accMap = new Map<string, { workspaceId?: string; name?: string } | undefined>();
+          accMap = new Map<string, ValidationAccount | undefined>();
           for (const snap of accSnaps) {
-            accMap.set(snap.id, snap.data() as { workspaceId?: string; name?: string } | undefined);
+            accMap.set(snap.id, snap.data() as ValidationAccount | undefined);
           }
         }
         for (const id of accountIds) {
@@ -174,6 +244,9 @@ export class TransactionValidator {
             line.accountName = accMap.get(line.accountId)?.name || 'Account';
           }
         }
+        // #1762 / OPEN-3573: never move money between two cash accounts in different currencies without an owner rule.
+        const currencyRefusal = crossCurrencyTransferRefusal(validatedTx, accMap, homeCurrency, existingTx, options);
+        if (currencyRefusal) throw new PostingInputError(currencyRefusal);
       }
     }
 

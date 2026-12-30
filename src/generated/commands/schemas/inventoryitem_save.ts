@@ -26,12 +26,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "service"
       ]
     },
-    "defaultTaxCodeId": {
-      "anyOf": [
-        COMMAND_SCHEMA_PARTS.part63,
-        COMMAND_SCHEMA_PARTS.part21
-      ]
-    },
+    "defaultTaxCodeId": COMMAND_SCHEMA_PARTS.part_287e7044ce74a8bea59f9e33cfc9d8731499ad385c8914376613491115dc34a6,
     "productTaxCategory": COMMAND_SCHEMA_PARTS.part59,
     "consignment": COMMAND_SCHEMA_PARTS.part59,
     "bundleParts": {

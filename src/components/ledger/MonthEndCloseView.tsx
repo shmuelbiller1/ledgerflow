@@ -1,4 +1,5 @@
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+
 import { runCommand } from '../../lib/runCommand';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -6,7 +7,7 @@ import { AlertTriangle, ArrowRight, BookOpen, CheckCircle2, Circle, Lock, LockOp
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
-import { useUIStore } from '../../stores/useUIStore';
+import { openSettingsPage, useUIStore } from '../../stores/useUIStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { db } from '../../firebase';
 import { collection, doc, getDoc, getDocs, limit, query, where } from '../../lib/db/firestore';
@@ -445,7 +446,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {item.status !== 'done' && tab && (
-                      <button type="button" onClick={() => { if (item.id === 'rates') useUIStore.getState().setActiveSettingsTab('currencies'); setActiveTab(tab); }} className="text-xs font-semibold text-[var(--brass-text)] hover:underline inline-flex items-center gap-1">
+                      <button type="button" onClick={() => { if (item.id === 'rates') openSettingsPage('currencies'); else setActiveTab(tab); }} className="text-xs font-semibold text-[var(--brass-text)] link-affordance inline-flex items-center gap-1">
                         {t('groupCloseStatus.open')} <ArrowRight className="w-3 h-3" aria-hidden="true" />
                       </button>
                     )}
@@ -506,7 +507,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                       <span className="block text-xs text-[var(--muted)]">{m.detail}{m.issue === 'amount' ? ` ${t('monthEndCloseView.documentLedger', { amount: formatCurrency(m.expectedCents, baseCurrency), amount2: formatCurrency(m.postedCents, baseCurrency) })}` : ''}</span>
                     </span>
                     {canSign && (
-                      <button type="button" disabled={busy} aria-busy={busyAction === `repost:${m.kind}:${m.id}`} onClick={() => repost([m], `repost:${m.kind}:${m.id}`)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">{busyAction === `repost:${m.kind}:${m.id}` ? t('monthEndCloseView.reposting') : t('monthEndCloseView.repost')}</button>
+                      <button type="button" disabled={busy} aria-busy={busyAction === `repost:${m.kind}:${m.id}`} onClick={() => repost([m], `repost:${m.kind}:${m.id}`)} className="text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50">{busyAction === `repost:${m.kind}:${m.id}` ? t('monthEndCloseView.reposting') : t('monthEndCloseView.repost')}</button>
                     )}
                   </li>
                 ))}
@@ -584,8 +585,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   <button type="button" disabled={busy || reopenReason.trim().length < 5 || (state !== 'soft' && role !== 'owner')} aria-busy={busyAction === 'reopen'} onClick={reopen}
                     className="px-4 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50 inline-flex items-center gap-2"
                     title={state !== 'soft' && role !== 'owner' ? t('monthEndCloseView.onlyOwnerCanReopenClosed') : undefined}>
-                    <Undo2 className="w-4 h-4" aria-hidden="true" /> {busyAction === 'reopen' ? t('monthEndCloseView.reopening') : activeWorld ? t('monthEndCloseView.reopen', { month: monthTitle(month), activeWorld }) : t('monthEndCloseView.reopenLaterMonths', { month: monthTitle(month) })}
-                  </button>
+                    <Undo2 className="w-4 h-4" aria-hidden="true" /> {busyAction === 'reopen' ? t('monthEndCloseView.reopening') : activeWorld ? t('monthEndCloseView.reopen', { month: monthTitle(month), activeWorld }) : t('monthEndCloseView.reopenLaterMonths', { month: monthTitle(month) })}</button>
                 </div>
               </div>
             )}

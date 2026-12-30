@@ -242,6 +242,10 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
         parentFile: 'documentRoutes.ts',
         mountCheck: 'documentRouter.use(documentPostRouter)',
       },
+      'reconcileRoutes.ts': {
+        parentFile: 'transactionRoutes.ts',
+        mountCheck: 'registerReconcileRoutes(transactionRouter)',
+      },
       'operationalReportRoutes.ts': {
         parentFile: 'reportRoutes.ts',
         mountCheck: 'reportRouter.use(operationalReportRouter)',

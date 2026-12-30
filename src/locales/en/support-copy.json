@@ -60,5 +60,11 @@
   "guestCountrySamplePicker.loadIsrael": "Load Israel 1-year sample ({currency})",
   "guestCountrySamplePicker.loadUnitedStates": "Load United States 1-year sample ({currency})",
   "firstMonthOnboardingHub.markComplete": "Mark {title} complete",
-  "glossaryView.tryWords": "Try “accrual”, “מלאי” or “tax”"
+  "glossaryView.tryWords": "Try “accrual”, “מלאי” or “tax”",
+  "guestCountrySamplePicker.sampleBooksTitle": "Made-up books for My pages",
+  "guestCountrySamplePicker.book.simple": "Simple",
+  "guestCountrySamplePicker.book.five-shops": "Five shops",
+  "guestCountrySamplePicker.book.complex": "Complex",
+  "guestCountrySamplePicker.book.empty": "Empty",
+  "guestCountrySamplePicker.loadedBook": "Loaded sample book: {name} ({entries} entries)."
 }

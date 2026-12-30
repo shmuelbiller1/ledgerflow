@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useKeptState } from '../../hooks/useKeptState';
-import { US_FILING_CALENDAR, filingDueDate, type FilingFrequency } from '../../lib/tax/usFilingCalendar';
+import { US_FILING_CALENDAR, filingDueDate, type FilingFrequency } from '../../areas/tax/domain/tax/usFilingCalendar';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { getLocalDateISO } from '../../lib/utils';
@@ -8,7 +8,7 @@ import ReportSchedule from './ReportSchedule';
 import { useReportText, fill } from './useReportText';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
-const CODE_NAMES = { c0: 'src/lib/tax/usFilingCalendar.ts', c1: 'dueDay none', c2: 'e.g. TX or Texas' } as const;
+const CODE_NAMES = { c0: 'src/areas/tax/domain/tax/usFilingCalendar.ts', c1: 'dueDay none', c2: 'e.g. TX or Texas' } as const;
 
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';

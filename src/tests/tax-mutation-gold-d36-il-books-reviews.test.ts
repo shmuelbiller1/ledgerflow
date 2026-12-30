@@ -10,8 +10,8 @@ import {
   form856Dataset,
   form856ReviewExport,
   type Form856ReviewPayment,
-} from '../lib/tax/form856ReviewExport';
-import { exactIlsCents, israel102Review, type Israel102ReviewRun } from '../lib/tax/israel102Review';
+} from '../areas/tax/domain/tax/form856ReviewExport';
+import { exactIlsCents, israel102Review, type Israel102ReviewRun } from '../areas/tax/domain/tax/israel102Review';
 
 const pay = (id: string, fields: Partial<Form856ReviewPayment> = {}): Form856ReviewPayment => ({
   id, date: '2025-04-10', direction: 'made', contactId: 'v1', contactName: 'Cohen', contactTaxId: '51400011',

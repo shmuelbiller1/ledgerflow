@@ -69,6 +69,8 @@ export const RESTORE_COLLECTIONS: RestoreTable[] = [
   { key: 'budgets', coll: 'budgets' },
   { key: 'vendors', coll: 'vendors' },
   { key: 'customers', coll: 'customers' },
+  { key: 'leads', coll: 'leads', onlyIfInBackup: true },
+  { key: 'deals', coll: 'deals', onlyIfInBackup: true },
   { key: 'invoices', coll: 'invoices' },
   { key: 'bills', coll: 'bills' },
   { key: 'payments', coll: 'payments' },

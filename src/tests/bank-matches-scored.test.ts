@@ -6,7 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchBankLines, type MatchParty, type OpenDocument, type RecordedMovement, type WaitingBankLine } from '../lib/bankLineMatches';
+import { matchBankLines, type MatchParty, type OpenDocument, type RecordedMovement, type WaitingBankLine } from '../areas/banking/domain/bankLineMatches';
 
 const CUSTOMERS = ['Blue Heron Catering LLC', 'Blue Heron Events', 'Kestrel Bicycle Workshop', 'Kestrel Coffee', 'Northgate Dental Studio', 'Northgate Dance School', 'Orchid Print Shop', 'Quarry Lane Pottery',
   'Tidewater Boat Repair', 'Tidewater Boats', 'Marlowe & Finch Architects', 'Finch Music', 'Sunflower Preschool', 'Copper Kettle Bakery', 'Copper Kettle Bakery North', 'מאפיית השקד', 'Ace', 'The Repair Company'];

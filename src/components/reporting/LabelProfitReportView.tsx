@@ -78,7 +78,7 @@ export default function LabelProfitReportView() {
   /** a figure that opens the entries behind it; income is shown as credits, so its sign is turned */
   const cell = (cents: number, accountIds: string[], value: string | null, name: string, section: Section | null): BandCell => ({ className: "text-right font-mono py-1 px-2", content:
       cents === 0 || accountIds.length === 0 ? (cents === 0 ? '' : formatCurrency(cents, currency)) : (
-        <button type="button" className="hover:underline" onClick={() => setDrill({
+        <button type="button" className="link-affordance" onClick={() => setDrill({
           name, explain: { accountIds, startDate, endDate, expectedCents: cents, sign: section === 'income' ? -1 : 1, ...(value !== null ? { labelFilter: { dimensionId, value }, label: fill(reportText('r.label-value-period', '{label} {value}, {period}'), { label: dimensionName, value: valueName(value), period: reportDates.periodText(startDate, endDate) }) } : {}) },
         })}>
           {formatCurrency(cents, currency)}<span className="sr-only"> {name}{value !== null ? ` ${fill(reportText('r.for-value', 'for {value}'), { value: valueName(value) })}` : ` ${reportText('r.in-total', 'in total')}`}{reportText('r.open-the-entries', ': open the entries')}</span>

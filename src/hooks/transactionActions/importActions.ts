@@ -71,7 +71,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
           lines[0].accountName !== 'Manual Review';
 
         // EG-9: a line the person did not categorise in the review is sent as a pending bank line.
-        // The server runs the bank rules on it (src/lib/bankRules.ts) and stores what they suggest;
+        // The server runs the bank rules on it (src/areas/banking/domain/bankRules.ts) and stores what they suggest;
         // nothing is posted until a person accepts the suggestion.
         const balancedLines = isPreCategorized ? balanceTransactionLines(lines, tx.amountCents || 0) : [];
         const isResolvedCategory = isPreCategorized;

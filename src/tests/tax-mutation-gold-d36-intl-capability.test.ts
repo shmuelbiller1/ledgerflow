@@ -12,7 +12,7 @@ import {
   taxCapabilityCsvValue,
   taxCapabilityFor,
 } from '../lib/tax/capability';
-import { TAX_TABLES, staleTaxTable, staleTaxTablesOn } from '../lib/tax/taxTableLastDays';
+import { TAX_TABLES, staleTaxTable, staleTaxTablesOn } from '../areas/tax/domain/tax/taxTableLastDays';
 import type { FactSources } from '../lib/rules/facts';
 
 test('D-36 intl: every capability level in words, and every screen at "calculation"', () => {

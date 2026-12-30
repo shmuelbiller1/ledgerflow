@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isAmountText, parseAmountToCents } from '../lib/utils';
-import { bankCsvAmountCents } from '../lib/bankCsvRows';
+import { bankCsvAmountCents } from '../areas/banking/domain/bankCsvRows';
 import { allocateCents as canonicalAlloc } from '../lib/Allocation';
 import { allocateCents as kernelAlloc } from '../kernel/templates/TransactionTemplates';
 import { TruthEngine } from '../modules/integrity/TruthEngine';

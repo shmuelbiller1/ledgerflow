@@ -11,11 +11,12 @@
 import { maskCardNumbers } from './cardNumberMask';
 import { appHelpWords } from '../locales/areas/app-help';
 
-export type NoteableType = 'customer' | 'vendor' | 'item' | 'invoice' | 'bill' | 'estimate' | 'transaction' | 'project';
+export type NoteableType = 'customer' | 'vendor' | 'item' | 'invoice' | 'bill' | 'estimate' | 'transaction' | 'project' | 'lead' | 'deal';
 
-export const NOTE_COLLECTIONS: Record<NoteableType, 'customers' | 'vendors' | 'inventory' | 'invoices' | 'bills' | 'estimates' | 'transactions' | 'projects'> = {
+export const NOTE_COLLECTIONS: Record<NoteableType, 'customers' | 'vendors' | 'inventory' | 'invoices' | 'bills' | 'estimates' | 'transactions' | 'projects' | 'leads' | 'deals'> = {
   customer: 'customers', vendor: 'vendors', item: 'inventory', invoice: 'invoices',
   bill: 'bills', estimate: 'estimates', transaction: 'transactions', project: 'projects',
+  lead: 'leads', deal: 'deals',
 };
 
 export type NoteCollection = (typeof NOTE_COLLECTIONS)[NoteableType];
@@ -101,7 +102,7 @@ export function notePreview(note: Pick<RecordNote, 'body'>, max = 80): string {
 
 /** How many notes a set of records has, by type — the little counts a notes panel shows. */
 export function noteCountsByType(notes: RecordNote[]): Record<NoteableType, number> {
-  const counts = { customer: 0, vendor: 0, item: 0, invoice: 0, bill: 0, estimate: 0, transaction: 0, project: 0 } as Record<NoteableType, number>;
+  const counts = { customer: 0, vendor: 0, item: 0, invoice: 0, bill: 0, estimate: 0, transaction: 0, project: 0, lead: 0, deal: 0 } as Record<NoteableType, number>;
   for (const note of notes) counts[note.entityType] += 1;
   return counts;
 }

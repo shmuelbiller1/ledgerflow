@@ -33,7 +33,7 @@ test('CON-2 browser: the nexus watch flags Texas at 80%, labels Illinois not ver
       '/src/components/reporting/UsNexusWatchReportView.tsx',
     ];
     const [{ default: React }, { default: { createRoot } }, { useAuthStore }, { useLedgerStore }, { useDataNeedsStore }, { UsNexusWatchPanel }, { usNexusWatch }] =
-      await Promise.all([...paths, '/src/lib/tax/usNexusWatch.ts'].map(path => import(path)));
+      await Promise.all([...paths, '/src/areas/tax/domain/tax/usNexusWatch.ts'].map(path => import(path)));
     const signedIn = { ...user, isAnonymous: false, getIdToken: async () => 'browser-fixture-token' };
     const workspace = {
       id: workspaceId, uid: user.uid, name: 'Austin Goods LLC', currency: 'USD',

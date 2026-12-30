@@ -1,8 +1,9 @@
-import { collection, getDocs, query, where } from '../lib/db/firestore';
+import { collection, doc, getDoc, getDocs, query, where } from '../lib/db/firestore';
+import { toast } from 'sonner';
 import { saveDocument } from '../lib/recordWrites';
 import { db } from '../firebase';
 import { getSupabase } from '../lib/db/client';
-import { runCommand } from '../lib/runCommand';
+import { runBlobCommand, runCommand } from '../lib/runCommand';
 import { type Attachment, type AttachmentCollection, type AttachmentTarget, MAX_FILES_AT_ONCE, attachmentProblem, attachmentRecord, attachmentsOf } from '../lib/attachments';
 import { shellWords } from '../locales/areas/shell-words';
 
@@ -53,12 +54,34 @@ export async function attachFiles(
       // one file, one command: `putAttachment` is the per-file step, so the loop below carries each file's own
       // outcome (a refusal is recorded and the next file still goes) rather than pretending the batch is atomic
       const ref = await putAttachment(workspaceId, record);
-      result.saved.push({ ...record, id: ref.id });
+      result.saved.push(await storedCopy({ ...record, id: ref.id }));
     } catch (err) {
       result.refused.push({ name: file.name, reason: err instanceof Error ? err.message : String(err) });
     }
   }
   return result;
+}
+
+/** By its type, its name, or its first bytes (`%PDF-` in base64). */
+const mayBePdf = (file: { fileUrl: string; name?: string }) =>
+  /^data:application\/pdf\b/i.test(file.fileUrl) || /\.pdf$/i.test(file.name?.trim() || '') || file.fileUrl.includes(';base64,JVBERi');
+
+/**
+ * The file as the server really keeps it: a PDF that runs something is kept as a cleaned copy with marks (SF-49), so the
+ * screen must not go on showing the original. When it cannot be read back, the row stands without content until a reload.
+ */
+export async function storedCopy<T extends { id: string; fileUrl: string; name?: string }>(file: T): Promise<T> {
+  if (!mayBePdf(file)) return file;
+  try {
+    const row = await getDoc(doc(db, 'documents', file.id));
+    if (row.exists()) return { ...file, ...(row.data() as Partial<T>), id: file.id };
+    toast.warning(shellWords.t('attachmentActions.savedNotShown', { name: file.name || '' }));
+    return { ...file, fileUrl: '' };
+  } catch (err) {
+    // the file is saved; only reading it back failed, and the person hears why it cannot be opened yet
+    toast.warning(shellWords.t('attachmentActions.savedNotShown', { name: file.name || '' }), { description: err instanceof Error ? err.message : String(err) });
+    return { ...file, fileUrl: '' };
+  }
 }
 
 /** Write one attachment; the caller keeps the outcome, which is why the loop above is sequential per file. */
@@ -182,6 +205,22 @@ export async function removeAttachment(workspaceId: string, attachmentId: string
     path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/attachments/${encodeURIComponent(attachmentId)}`,
     method: 'DELETE',
   });
+}
+
+/** SF-49: download the cleaned copy of a stored PDF through the workspace-checked route. */
+export async function downloadCleanedCopy(workspaceId: string, attachmentId: string, fileName?: string): Promise<void> {
+  const blob = await runBlobCommand({
+    path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/attachments/${encodeURIComponent(attachmentId)}/cleaned-copy`,
+    method: 'GET',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName ? (/\\.pdf$/i.test(fileName) ? fileName.replace(/\\.pdf$/i, '-cleaned.pdf') : `${fileName}-cleaned.pdf`) : 'cleaned.pdf';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /** One line saying what happened, for a toast. */

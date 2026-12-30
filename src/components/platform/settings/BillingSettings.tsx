@@ -1,4 +1,5 @@
 import { formatDate } from '../../../lib/utils';
+
 import { planSourceText } from '../../../lib/planSourceText';
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
@@ -201,8 +202,7 @@ export default function BillingSettings() {
               onClick={() => void handleOpenPortal()}
               disabled={billingBusy}
               aria-busy={billingBusy || undefined}
-              className="px-4 py-2 bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0 disabled:opacity-50"
-            >
+              className="px-4 py-2 bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0 disabled:opacity-50">
               {billingBusy ? t('billingSettings.openingManageSubscription') : t('billingSettings.updatePaymentMethod')}
             </button>
           </RequireRole>
@@ -246,8 +246,7 @@ export default function BillingSettings() {
                   onClick={() => void handleOpenPortal()}
                   disabled={billingBusy}
                   aria-busy={billingBusy || undefined}
-                  className="px-4 py-2 bg-[var(--text)] hover:opacity-90 text-[var(--ink)] text-xs font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
-                >
+                  className="px-4 py-2 bg-[var(--text)] hover:opacity-90 text-[var(--ink)] text-xs font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-50">
                   <CheckCircle2 size={14} /> {billingBusy ? t('billingSettings.openingManageSubscription') : t('billingSettings.managePortal')}
                 </button>
               </RequireRole>
@@ -258,7 +257,7 @@ export default function BillingSettings() {
         {statusFailed && (
           <div role="alert" className="mb-6 p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)] flex flex-wrap items-center justify-between gap-3">
             <p>{t('billingSettings.planCouldNotLoadedSo')}</p>
-            <button type="button" onClick={() => setAttempt(n => n + 1)} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">{t('billingSettings.loadPlanAgain')}</button>
+            <button type="button" onClick={() => setAttempt(n => n + 1)} className="btn-tonal font-bold text-xs">{t('billingSettings.loadPlanAgain')}</button>
           </div>
         )}
         {notOpenYet && <p role="status" className="mb-6 p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
@@ -303,7 +302,7 @@ export default function BillingSettings() {
 
                   <div>
                     <h3 className="text-base font-bold text-[var(--text)]">{p.name}</h3>
-                    <p className="text-xs text-[var(--muted)] dark:text-[var(--muted)] mt-1 min-h-[32px]">{p.desc}</p>
+                    <p className={`text-xs mt-1 min-h-[32px] ${isCurrent ? 'text-[var(--text)]' : 'text-[var(--muted)]'}`}>{p.desc}</p>
                     <div className="mt-4 mb-6">
                       <span className="text-3xl font-extrabold text-[var(--text)]">{p.price}</span>
                       <span className="text-xs text-[var(--muted)] dark:text-[var(--muted)] font-medium">{p.period}</span>
@@ -347,8 +346,7 @@ export default function BillingSettings() {
                         disabled={(!billingStatus && !isGuest) || billingBusy}
                         aria-busy={billingBusy || undefined}
                         onClick={() => void (billingStatus?.hasSubscription ? handleOpenPortal() : handleCheckout(p.id))}
-                        className="w-full py-2.5 btn-tonal hover:bg-[var(--brass)] font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
+                        className="w-full py-2.5 btn-tonal hover:bg-[var(--brass)] font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                         {billingBusy
                           ? (billingStatus?.hasSubscription ? t('billingSettings.openingManageSubscription') : t('billingSettings.openingSecureCheckout'))
                           : <>{billingStatus?.hasSubscription ? t('billingSettings.changeManageSubscription', { name: p.name }) : t('billingSettings.upgrade', { name: p.name })} <ChevronRight size={14} /></>}

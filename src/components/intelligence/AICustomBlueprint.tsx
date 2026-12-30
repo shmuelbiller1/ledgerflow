@@ -264,7 +264,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                       {generatedData.chartOfAccounts.length > 8 && (
                         <button 
                           onClick={() => setShowAllAccounts(!showAllAccounts)}
-                          className="w-full p-4 text-center text-xs text-[var(--brass-text)] font-bold hover:underline cursor-pointer bg-[var(--surface)]/30"
+                          className="w-full p-4 text-center text-xs text-[var(--brass-text)] font-bold link-affordance cursor-pointer bg-[var(--surface)]/30"
                         >
                           {showAllAccounts ? t('aICustomBlueprint.showTop8Accounts') : t('aICustomBlueprint.moreAccountsClickExpand', { count: generatedData.chartOfAccounts.length - 8 })}
                         </button>

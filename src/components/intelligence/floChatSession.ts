@@ -3,6 +3,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import type { ChatMessage } from './AssistantMessage';
 
 export interface FloSandbox { id: string; createdAt: string; expiresAt: string; pendingSteps: number; app?: string }
+export interface FloChatSummary { id: string; title: string; createdAt: string; updatedAt: string }
 interface ChatState {
   sandboxes: FloSandbox[] | null;
   sandboxId: string;
@@ -13,8 +14,14 @@ interface ChatState {
   error: string;
   listTick: number;
   draftTick: number;
+  chats: FloChatSummary[] | null;
+  chatsLoading: boolean;
+  chatSearch: string;
+  activeChatId: string;
+  keepChats: boolean;
+  chatsTick: number;
 }
-const initial = (): ChatState => ({ sandboxes: null, sandboxId: '', messages: [], question: '', busy: false, draftBusy: false, error: '', listTick: 0, draftTick: 0 });
+const initial = (): ChatState => ({ sandboxes: null, sandboxId: '', messages: [], question: '', busy: false, draftBusy: false, error: '', listTick: 0, draftTick: 0, chats: null, chatsLoading: false, chatSearch: '', activeChatId: '', keepChats: true, chatsTick: 0 });
 type Change<T> = T | ((previous: T) => T);
 
 /** In-memory only, shared by both presentations in this tab. Never persist chat or page text. */
@@ -46,6 +53,11 @@ export class FloChatSession {
   nextId() { return this.sequence++; }
   nextListVersion() { return ++this.listVersion; }
   currentListVersion(version: number) { return this.active && version === this.listVersion; }
+  resetChat() {
+    if (!this.active) return;
+    this.state = { ...this.state, messages: [], activeChatId: '', error: '' };
+    this.listeners.forEach(listener => listener());
+  }
   invalidate() { this.active = false; this.state = initial(); this.listeners.clear(); }
 }
 

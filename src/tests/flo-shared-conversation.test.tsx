@@ -54,7 +54,7 @@ test('FLO-13: floating and full page share draft, question and an in-flight turn
   await within(panel).findByLabelText('Draft workspace');
   assert.equal((within(panel).getByLabelText('Draft workspace') as HTMLSelectElement).value, 'draft-2');
   fireEvent.keyDown(within(panel).getByLabelText('Your question'), { key: 'Enter' });
-  assert.ok((within(panel).getByRole('button', { name: 'Send question' }) as HTMLButtonElement).disabled, 'no second question while one is being answered');
+  assert.ok((within(panel).getByRole('button', { name: 'Sending…' }) as HTMLButtonElement).disabled, 'no second question while one is being answered');
   assert.ok(within(panel).getByText('Check the draft', { selector: 'p' }));
   await act(async () => finish(Response.json({ status: 'success', answer: 'Here is the answer.', path: 'code' })));
   await within(panel).findByText('Here is the answer.');
@@ -188,7 +188,7 @@ test('FLO-13: a token refresh for the same person preserves an in-flight convers
   act(() => useAuthStore.getState().setUser({ ...user }));
   assert.ok(screen.getByText('Keep this question', { selector: 'p' }));
   fireEvent.keyDown(screen.getByLabelText('Your question'), { key: 'Enter' });
-  assert.ok((screen.getByRole('button', { name: 'Send question' }) as HTMLButtonElement).disabled, 'no second question while one is being answered');
+  assert.ok((screen.getByRole('button', { name: 'Sending…' }) as HTMLButtonElement).disabled, 'no second question while one is being answered');
   await act(async () => finish(Response.json({ status: 'success', answer: 'Still here' })));
   await screen.findByText('Still here');
 });

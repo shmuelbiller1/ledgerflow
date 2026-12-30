@@ -60,5 +60,11 @@
   "guestCountrySamplePicker.loadIsrael": "Cargar ejemplo de Israel de 1 año ({currency})",
   "guestCountrySamplePicker.loadUnitedStates": "Cargar ejemplo de Estados Unidos de 1 año ({currency})",
   "firstMonthOnboardingHub.markComplete": "Marcar {title} como completado",
-  "glossaryView.tryWords": "Prueba «devengo», «מלאי» o «impuesto»"
+  "glossaryView.tryWords": "Prueba «devengo», «מלאי» o «impuesto»",
+  "guestCountrySamplePicker.sampleBooksTitle": "Libros ficticios para Mis páginas",
+  "guestCountrySamplePicker.book.simple": "Simple",
+  "guestCountrySamplePicker.book.five-shops": "Cinco tiendas",
+  "guestCountrySamplePicker.book.complex": "Complejo",
+  "guestCountrySamplePicker.book.empty": "Vacío",
+  "guestCountrySamplePicker.loadedBook": "Libro de ejemplo cargado: {name} ({entries} asientos)."
 }

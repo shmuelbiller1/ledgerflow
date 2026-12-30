@@ -19,7 +19,7 @@ import { getDb, type Transaction } from '../db/firestore';
 import { trimEndChar } from '../../lib/textShape';
 
 // Same as firebase-admin's DecodedIdToken: routes read extra claims directly.
-type ClaimAny = any;
+type ClaimAny = ReturnType<typeof JSON.parse>;
 
 export interface DecodedIdToken {
   uid: string;

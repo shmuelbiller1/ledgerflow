@@ -52,6 +52,12 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
     const now = new Date().toISOString();
+    if (typeof input.customerId === 'string' && input.customerId.trim()) {
+      const cust = (await tx.get(ctx.db.collection('customers').doc(input.customerId.trim()))).data();
+      if (cust && cust.workspaceId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('Customer belongs to another workspace', 400), { code: 'INVALID_INPUT' });
+      }
+    }
     if (!input.id) {
       const missing = ['number', 'customerId', 'customerName', 'date', 'expiryDate', 'amountCents', 'currency']
         .filter(key => input[key as keyof SaveInput] === undefined);
@@ -309,6 +315,19 @@ function conversionDocumentFieldProblem(invoice: InvoiceDocumentInput): string |
   return carried.length > 0 ? `it carries fields a quote's conversion does not allow (${carried.join(', ')})` : undefined;
 }
 
+/** Compare conversion values by content: object keys are sorted so label maps match in any order. */
+function canonicalConversionValue(value: unknown): string {
+  return JSON.stringify(value, (_key, child: unknown) => {
+    if (!child || typeof child !== 'object' || Array.isArray(child)) return child;
+    return Object.fromEntries(Object.entries(child as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)));
+  });
+}
+function sameConversionValue(want: unknown, got: unknown): boolean {
+  if (typeof want === 'number') return Number(got) === want;
+  if (typeof want === 'string') return String(got ?? '') === want;
+  return canonicalConversionValue(want) === canonicalConversionValue(got);
+}
+
 function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): void {
   const status = String(est.status || 'draft');
   if (status === 'declined' || (status === 'expired' && !isOrder(est as unknown as Estimate))) {
@@ -334,9 +353,7 @@ function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'work
       const sameKeys = Object.keys(want).length === Object.keys(got).length
         && Object.keys(want).every(key => Object.hasOwn(got, key));
       const same = sameKeys
-        && Object.keys(want).every(key => typeof want[key] === 'number'
-          ? Number(got[key]) === want[key]
-          : String(got[key] ?? '') === String(want[key] ?? ''));
+        && Object.keys(want).every(key => sameConversionValue(want[key], got[key]));
       if (!same) { problems.push(`line ${i + 1} is not the quote's own line`); break; }
     }
   }

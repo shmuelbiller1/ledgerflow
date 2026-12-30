@@ -45,6 +45,7 @@
   "customerQuotesReportView.customerQuotesCsvCouldNot": "No se pudo exportar el CSV de presupuestos de clientes.",
   "customerQuotesReportView.estimateWillRepeat": "El presupuesto {number} se repetirá {frequency}",
   "customerQuotesReportView.next": "{dueDate} → siguiente {nextOccurrence}",
+  "customerQuotesReportView.repeating": "Repitiendo…",
   "customerTaxCertificatesView.couldNotLoadCompleteCustomer": "No se pudo cargar la lista completa de clientes. La vista previa se conserva; vuelve a intentarlo antes de exportar.",
   "cycleCountReportView.ledgerPutsNothingPlaceTick": "El libro no tiene nada en este lugar: marca «todos los artículos» para un recuento completo.",
   "cycleCountReportView.moreThanOneItemUses": "Más de un artículo usa el código de barras «{code}» ({items}): introduce la cantidad en su fila.",
@@ -217,6 +218,7 @@
   "pickPackShipPanel.youDoNotHavePermission": "No tienes permiso para registrar el seguimiento del envío.",
   "purchasePriceVarianceReportView.noPeerBaseline": "Sin referencia del sector",
   "quoteVersionsReportView.nothingChanged": "no cambió nada",
+  "quoteVersionsReportView.recordingVersion": "Registrando…",
   "quoteVersionsReportView.versionRecorded": "Versión {count} de {number} registrada",
   "rangeReportSourceNote.everyEntry": "todos los asientos",
   "rangeReportSourceNote.theseTotals": "estos totales",
@@ -559,5 +561,7 @@
   "groupSummaryExport.eliminatedInvestment": "Eliminado: la inversión de la matriz en las empresas",
   "groupSummaryExport.goodwill": "Fondo de comercio incluido en el total (estimación por valor contable)",
   "groupSummaryExport.belowBookValue": "Pagado por debajo de la parte del valor contable (queda en el patrimonio)",
-  "emailMeMondays.saving": "Guardando…"
+  "emailMeMondays.saving": "Guardando…",
+  "recordNotesReportView.leads": "Clientes potenciales",
+  "recordNotesReportView.deals": "Oportunidades"
 }

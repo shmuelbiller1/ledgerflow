@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
-import { withheldCents, withholdingOn } from "../lib/tax/withholding";
+import { withheldCents, withholdingOn } from "../areas/tax/domain/tax/withholding";
 import WithholdingField, {
   type Withholding,
 } from "../components/purchases/WithholdingField";

@@ -1,7 +1,7 @@
 /** The filings each entity owes for a year, with evidence (PLAN §10). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entityFilings, entitySelection } from '../lib/tax/entityFilings';
+import { entityFilings, entitySelection } from '../areas/tax/domain/tax/entityFilings';
 import type { FactSources } from '../lib/rules/facts';
 
 const verified = { kind: 'authority' as const, ref: 'letter', verifiedBy: 'acct', verifiedAt: '2026-01-10' };
