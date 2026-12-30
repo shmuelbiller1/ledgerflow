@@ -12,8 +12,9 @@
  * from those entries in force, so there is no running total that could disagree with the books.
  * The server does the posting (src/server/services/deliveryService.ts).
  */
-import type { Estimate, Transaction } from '../types';
+import type { Estimate, Invoice, Transaction } from '../types';
 import { isPostable } from './txFilters';
+import { INVOICE_COGS_TYPE } from '../services/invoiceCogs';
 import { stockShared } from '../locales/areas/stock-shared';
 
 export const DELIVERY_COGS_TYPE = 'delivery-cogs-auto';
@@ -111,6 +112,60 @@ export function orderDeliveries(entries: Transaction[], orderId: string): Delive
     byId.set(id, d);
   }
   return [...byId.values()].sort((a, b) => a.date.localeCompare(b.date) || a.deliveryId.localeCompare(b.deliveryId));
+}
+
+/** Each stock line of an invoice: sold, delivered, and left to deliver. */
+export interface InvoiceDeliveryLine {
+  position: number;
+  lineId: string;
+  description: string;
+  itemId: string;
+  ordered: number;
+  delivered: number;
+  left: number;
+}
+
+/** Units of each invoice line whose stock already left (its live cost-of-goods entries), by line id. */
+export function invoiceDeliveredByLine(entries: Transaction[], invoiceId: string): Map<string, number> {
+  const reversed = new Set(entries.map(e => e.metadata?.reversesTxId).filter(Boolean));
+  const delivered = new Map<string, number>();
+  for (const e of entries) {
+    if (e.metadata?.type !== INVOICE_COGS_TYPE || e.metadata?.invoiceId !== invoiceId) continue;
+    if (!isPostable(e) || e.metadata?.isReversal || e.reversalEventId || reversed.has(e.id)) continue;
+    const lineId = String(e.metadata?.cogsForLineId || '');
+    if (!lineId) continue;
+    delivered.set(lineId, round2((delivered.get(lineId) || 0) + (Number(e.metadata?.quantity) || 0)));
+  }
+  return delivered;
+}
+
+/** The invoice's stock lines with what was sold and what is still left to deliver. */
+export function invoiceDeliveryLines(invoice: Pick<Invoice, 'id' | 'items'>, entries: Transaction[]): InvoiceDeliveryLine[] {
+  const delivered = invoiceDeliveredByLine(entries, invoice.id);
+  return (invoice.items || []).flatMap((line, position) => {
+    if (!line.itemId || !line.id) return [];
+    const ordered = Number(line.quantity) || 0;
+    if (!(ordered > 0)) return [];
+    const done = delivered.get(line.id) || 0;
+    return [{ position, lineId: line.id, description: line.description || '', itemId: line.itemId, ordered, delivered: done, left: Math.max(0, round2(ordered - done)) }];
+  });
+}
+
+/** Why these invoice stock quantities cannot be delivered now, or null. */
+export function invoiceDeliveryProblem(lines: InvoiceDeliveryLine[], quantities: Array<{ position: number; quantity: number }>): string | null {
+  const sending = quantities.filter(q => q.quantity !== 0);
+  if (sending.length === 0) return stockShared.t('deliveries.enterHowManyEachItem2');
+  const seen = new Set<number>();
+  for (const q of sending) {
+    const line = lines.find(l => l.position === q.position);
+    if (!line) return stockShared.t('deliveries.deliverOnlyItemLinesOrder');
+    if (seen.has(q.position)) return stockShared.t('deliveries.listedTwice', { description: line.description || 'A line' });
+    seen.add(q.position);
+    if (!Number.isFinite(q.quantity) || q.quantity < 0) return stockShared.t('deliveries.enterNumberUnitsAboveZero', { description: line.description || 'A line' });
+    if (round2(q.quantity) !== q.quantity) return stockShared.t('deliveries.twoDecimalsMost', { description: line.description || 'A line' });
+    if (q.quantity > line.left) return stockShared.t('deliveries.onlyLeftDeliver', { description: line.description || 'A line', left: line.left, ordered: line.ordered });
+  }
+  return null;
 }
 
 /** Each item line of an order: ordered, delivered, and left to deliver. */

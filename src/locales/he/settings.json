@@ -215,6 +215,8 @@
   "defaultsSettings.automatic2": "(אוטומטי)",
   "defaultsSettings.automaticNoneFound": "אוטומטי (לא נמצא)",
   "defaultsSettings.defaultAccounts": "חשבונות ברירת מחדל",
+  "defaultsSettings.stockOnInvoices": "מלאי שנמכר בחשבוניות",
+  "defaultsSettings.stockOnInvoicesHint": "בחרו אם פרסום חשבונית מוריד מלאי ורושם עלות מכר מיד, או ממתין לפעולת 'אספק מלאי' בחשבונית. שתי הדרכים יוצרות את אותן פקודות יומן.",
   "defaultsSettings.noneYourChartYetPostings": "אין עדיין כזה בתרשים החשבונות: רישומים שצריכים אותו נעצרים ומודיעים על כך. הוסיפו חשבון בתרשים החשבונות.",
   "defaultsSettings.paymentTermsNewInvoiceCome": "תנאי התשלום בחשבונית חדשה מגיעים מהלקוח (או מהחשבונית האחרונה שלו). קוד המס כברירת מחדל הוא זה שמסומן כברירת מחדל בקודי המס.",
   "defaultsSettings.whereInvoicesBillsPaymentsPost": "לאן נרשמים חשבוניות, חשבונות ספק ותשלומים כששורה או מסמך אינם מציינים חשבון. \"אוטומטי\" הוא מה שהאפליקציה בוחרת בעצמה מתרשים החשבונות שלכם.",

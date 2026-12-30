@@ -4,7 +4,7 @@ import { useShownRecord } from '../../hooks/useShownRecord';
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
-import { Download, Eye, Mail, Pencil, RotateCcw, Trash2, ExternalLink } from 'lucide-react';
+import { Download, Eye, Mail, Pencil, RotateCcw, Trash2, ExternalLink, Truck } from 'lucide-react';
 import type { Customer, Invoice, Payment, Transaction } from '../../types';
 import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
 import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
@@ -105,6 +105,7 @@ export default function InvoiceRecordPage({
   const language = useUIStore(s => s.language);
   const openRecord = useUIStore(s => s.openRecord);
   const approvalSettings = useAuthStore(s => s.getCurrentWorkspace()?.invoiceApproval);
+  const goodsLeave = useAuthStore(s => s.getCurrentWorkspace()?.goodsLeaveWith);
   const homeCurrency = useBookCurrency();
   const role = useCurrentRole();
   const canEdit = role !== 'viewer';
@@ -116,6 +117,8 @@ export default function InvoiceRecordPage({
   const reconcileBusy = reconcileChoice !== null;
   const [reconcileDoneFor, setReconcileDoneFor] = useState<string | null>(null);
   const [emailLogVersion, setEmailLogVersion] = useState(0);
+  const [deliveringStock, setDeliveringStock] = useState(false);
+  const [deliveredNow, setDeliveredNow] = useState(false);
   const { updateEntity } = useEntityOperations();
   const draftCreditNoteFromInvoice = useDraftCreditNoteFromInvoice();
 
@@ -181,6 +184,23 @@ export default function InvoiceRecordPage({
     // only answers when nothing ties the invoice id to an entry.
     if (byDocument) return byDocument;
     return invoice.number ? postable.find(t => t.reference === invoice.number) : undefined;
+  }, [transactions, invoice, scopedLink, workspaceId]);
+
+  const stockCostByLine = useMemo(() => {
+    const found = new Map<string, { cents: number; qty: number }>();
+    if (!invoice) return found;
+    const reversed = new Set((transactions || []).map(t => t.metadata?.reversesTxId).filter(Boolean));
+    for (const tx of transactions || []) {
+      if (tx.metadata?.type !== 'invoice-cogs-auto') continue;
+      if (tx.metadata?.invoiceId !== invoice.id && tx.metadata?.cogsForInvoiceId !== invoice.id) continue;
+      if (scopedLink && tx.workspaceId !== workspaceId) continue;
+      if (!isPostable(tx) || tx.metadata?.isReversal || tx.reversalEventId || reversed.has(tx.id)) continue;
+      const lineId = String(tx.metadata?.cogsForLineId || '');
+      if (!lineId) continue;
+      const before = found.get(lineId) || { cents: 0, qty: 0 };
+      found.set(lineId, { cents: before.cents + Math.abs(Number(tx.totalAmountCents) || 0), qty: before.qty + (Number(tx.metadata?.quantity) || 0) });
+    }
+    return found;
   }, [transactions, invoice, scopedLink, workspaceId]);
 
   const historyItems = useMemo(() => {
@@ -348,6 +368,35 @@ export default function InvoiceRecordPage({
 
   const canEditDue = canEdit && !['paid', 'void'].includes(String(invoice.status)) && !(invoice.writtenOffCents && invoice.writtenOffCents > 0);
   const items = Array.isArray(invoice.items) ? invoice.items : [];
+  const stockItems = items.filter(line => Boolean(line.itemId));
+  const stockLeftToDeliver = stockItems.some(line => {
+    const booked = stockCostByLine.get(line.id)?.qty || 0;
+    return booked < (Number(line.quantity) || 0);
+  });
+  const canDeliverStock = canEdit && goodsLeave === 'delivery' && isSentOrOpen && !invoice.metadata?.convertedFromEstimateId && stockLeftToDeliver && !deliveredNow;
+  const deliverStock = async () => {
+    if (!workspaceId || deliveringStock) return;
+    setDeliveringStock(true);
+    try {
+      const result = await runCommand<{ data?: { transactions?: Transaction[] }; transactions?: Transaction[] }>({
+        path: '/api/v1/commands/invoice.deliver',
+        method: 'POST',
+        body: { workspaceId, input: { invoiceId: invoice.id } },
+      });
+      const written = result?.data?.transactions || result?.transactions || [];
+      if (written.length > 0) {
+        useLedgerStore.setState(state => ({
+          transactions: [...state.transactions, ...written.filter(tx => !state.transactions.some(existing => existing.id === tx.id))],
+        }));
+      }
+      setDeliveredNow(true);
+      toast.success(words('invoiceRecordPage.stockDelivered'));
+    } catch (error) {
+      toast.error(commandErrorMessage(error, uiLanguageNow()) || words('invoiceRecordPage.stockDeliverFailed'));
+    } finally {
+      setDeliveringStock(false);
+    }
+  };
   const invoiceNotes = invoice.notes || '';
   // I-23: references and memos this customer's other invoices use, most used first (the workspace's when it has none)
   const others = invoices.filter(i => i.id !== invoice.id);
@@ -452,6 +501,18 @@ export default function InvoiceRecordPage({
       metrics={metrics}
       secondaryActions={
         <>
+          {canDeliverStock && (
+            <button
+              type="button"
+              onClick={() => void deliverStock()}
+              disabled={deliveringStock}
+              aria-busy={deliveringStock || undefined}
+              className="btn-tonal"
+            >
+              <Truck aria-hidden="true" size={14} />
+              <span>{deliveringStock ? words('invoiceRecordPage.deliveringStock') : words('invoiceRecordPage.deliverStock')}</span>
+            </button>
+          )}
           {canEdit && invoice.status !== 'void' && (
             <button
               type="button"
@@ -710,6 +771,13 @@ export default function InvoiceRecordPage({
                   <p className="text-[var(--muted)]">
                     {words('invoiceRecordPage.qty', { quantity: line.quantity, amount: formatCurrency(line.rateCents || 0, currency) })}
                   </p>
+                  {line.itemId && (
+                    <p className="text-[var(--muted)]">
+                      {stockCostByLine.has(line.id)
+                        ? words('invoiceRecordPage.stockCostBooked', { quantity: stockCostByLine.get(line.id)?.qty ?? line.quantity, amount: formatCurrency(stockCostByLine.get(line.id)?.cents || 0, homeCurrency) })
+                        : words('invoiceRecordPage.stockCostNotBooked', { quantity: line.quantity })}
+                    </p>
+                  )}
                 </div>
                 <div className="font-mono font-bold tabular-nums text-[var(--text)]">
                   {formatCurrency(line.amountCents || 0, currency)}

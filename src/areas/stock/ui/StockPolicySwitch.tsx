@@ -35,6 +35,7 @@ export default function StockPolicySwitch() {
         {refuse && <p className="text-xs text-[var(--muted)]">{t('stockPolicySwitch.salesBeyondStockRefusedRecord')}</p>}
         {movesThrough && <p className="text-xs text-[var(--muted)]">{t('stockPolicySwitch.movingStockMovesItsValue', { name: movesThrough.name })}</p>}
         {leaves === 'delivery' && <p className="text-xs text-[var(--muted)]">{t('stockPolicySwitch.stockLeavesDeliveriesDeliverFrom')}</p>}
+        {leaves === 'delivery' && <p className="text-xs text-[var(--muted)]">{t('stockPolicySwitch.deliverOnInvoiceHint')}</p>}
       </>
     );
   }
@@ -73,6 +74,7 @@ export default function StockPolicySwitch() {
           <span>{t('stockPolicySwitch.deliveryFromOrder')} <span className="text-[var(--muted)]">{t('stockPolicySwitch.deliverOrderLowersStockBooks')}</span></span>
         </label>
       </fieldset>
+      {leaves === 'delivery' && <p className="text-xs text-[var(--muted)]">{t('stockPolicySwitch.deliverOnInvoiceHint')}</p>}
       <label className="block text-xs text-[var(--text)]">
         <span className="font-semibold">{t('stockPolicySwitch.whenStockMovesBetweenLocations')}</span>
         <select className="input-field mt-1 w-full px-2 py-1" value={workspace.stockMovesAccountId || ''} disabled={saving} onChange={e => void moveValue(e.target.value)}>

@@ -3469,5 +3469,20 @@
   "emailInbox.fileCouldNotBeFetchedNow": "El archivo no se pudo traer del proveedor de correo ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.fileCouldNotBeKeptNow": "El archivo no se pudo guardar ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.replySendUnconfirmed": "No se pudo confirmar si aquella respuesta se envió. Pulsar Enviar de nuevo no la enviará dos veces",
-  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo"
+  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo",
+  "inventoryFlow.sendOrderGoodsDelivered": "Envía el pedido cuyas mercancías se entregan",
+  "deliveryService.invoiceShipsSeparateDeliverStep": "En este espacio de trabajo la factura envía las mercancías. Elige primero el paso Entregar existencias en la pantalla de ajustes de la empresa",
+  "deliveryService.onlyPostedInvoiceDeliverStock": "Solo una factura publicada puede entregar sus existencias",
+  "deliveryService.invoiceFromOrderDeliverGoodsFromOrder": "Esta factura proviene de un pedido: entrega sus mercancías desde el pedido",
+  "deliveryService.idUsedForAnotherInvoice": "Este id ya se usó para otra factura. Inténtalo de nuevo con uno nuevo",
+  "deliveryService.invoiceNoStockLeftDeliver": "Esta factura no tiene existencias pendientes de entregar",
+  "deliveryService.enterUnitsDeliver": "Introduce cuántas unidades entregar",
+  "deliveryService.costOfGoodsSold": "Coste de ventas",
+  "deliveryService.invoiceSellsStockNoAccount": "Esta factura vende artículos de existencias, pero los libros no tienen la cuenta {missing}. Añádela o elígela primero en los ajustes. Las cuentas nunca se crean automáticamente",
+  "deliveryService.inventoryCogsDifferentAccounts": "Las cuentas de Existencias y Coste de ventas deben ser cuentas distintas",
+  "deliveryService.notEnoughStockDelivery": "No hay existencias suficientes de {description}: esta entrega pide {asked}, pero solo hay {onHand} disponibles. Recibe primero más existencias",
+  "deliveryService.itemNoCostDelivery": "Uno de los artículos no tiene coste registrado: establece primero su coste en Existencias",
+  "deliveryService.stockDeliveredInvoice": "Existencias entregadas para la factura {invoiceId}: {sending}",
+  "documentPostService.invoiceSellsStockNoAccount": "Esta factura vende artículos de existencias, pero los libros no tienen la cuenta {missing}. Añádela al plan contable o elígela primero en los ajustes. Las cuentas nunca se crean automáticamente",
+  "documentPostService.notEnoughStockInvoice": "No hay existencias suficientes de {name}: esta factura pide {asked}, pero solo hay {available} disponibles. Recibe primero más existencias antes de guardar esta factura"
 }

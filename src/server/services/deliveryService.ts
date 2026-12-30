@@ -22,7 +22,10 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { WORLDS_UNKNOWN, workspaceRole } from '../../lib/periodLock';
 import { isPostable } from '../../lib/txFilters';
 import { isOrder, orderProgress } from '../../lib/salesOrders';
-import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE, deliveredByLine, deliveredUnitCost, deliveryEntryId, deliveryLines, deliveryProblem, goodsLeaveWith, liveDeliveryEntries, orderDeliveries, returnProblem, type GoodsLeaveWith } from '../../lib/deliveries';
+import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE, deliveredByLine, deliveredUnitCost, deliveryEntryId, deliveryLines, deliveryProblem, goodsLeaveWith, invoiceDeliveryLines, invoiceDeliveryProblem, liveDeliveryEntries, newDeliveryId, orderDeliveries, returnProblem, type GoodsLeaveWith } from '../../lib/deliveries';
+import { INVOICE_COGS_TYPE, planInvoiceCogs } from '../../services/invoiceCogs';
+import { findAccount } from '../../services/ledgerPost/postingCore';
+import { resolveAccountRole } from '../../lib/accountUtils';
 import type { Estimate, InventoryItem, Invoice, Transaction } from '../../types';
 import { prepareStockMoves } from './cogsStockService';
 import { averageAfter, unitCostMicroCentsOf, valueOfUnits } from '../../lib/averageCost';
@@ -396,6 +399,180 @@ export async function returnDeliveredInTransaction(db: Firestore, t: DbTransacti
     });
     return { returnId: input.returnId, transactionIds: posted.map(tx => tx.id), repeated: false };
   }
+}
+
+/**
+ * F-20: deliver the stock lines of an invoice when the workspace delivers as a separate step.
+ * The same invoice-cogs-auto entries the invoice would have posted ship the goods: DR Cost of
+ * Goods Sold, CR Inventory at the item's average cost.
+ */
+export interface InvoiceDeliveryInput {
+  workspaceId: string;
+  uid: string;
+  email?: string;
+  invoiceId: string;
+  deliveryId?: string;
+  date?: string;
+  lines?: Array<{ position: number; quantity: number }>;
+  inventoryAccountId?: string;
+  cogsAccountId?: string;
+  locationId?: string;
+  note?: string;
+}
+
+export interface InvoiceDeliveryPrepared {
+  date: string;
+  deliveryId: string;
+}
+
+/** The checks ahead of the write (read-only): the period is open and the delivery id is known. */
+export async function prepareDeliverInvoice(db: Firestore, input: InvoiceDeliveryInput): Promise<InvoiceDeliveryPrepared> {
+  const date = input.date || new Date().toISOString().slice(0, 10);
+  await assertPeriodOpen(db, input.workspaceId, date, input.uid, WORLDS_UNKNOWN);
+  return { date, deliveryId: input.deliveryId || newDeliveryId() };
+}
+
+export async function deliverInvoice(db: Firestore, input: InvoiceDeliveryInput) {
+  const prepared = await prepareDeliverInvoice(db, input);
+  return db.runTransaction(t => deliverInvoiceInTransaction(db, t, input, prepared));
+}
+
+/** The invoice's cost-of-goods entries and their reversals. */
+const invoiceEntries = async (db: Firestore, t: DbTransaction, workspaceId: string, invoiceId: string) => {
+  const mine = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.invoiceId', '==', invoiceId))).docs
+    .map(d => ({ ...d.data(), id: d.id }) as Transaction);
+  const ids = mine.map(e => e.id);
+  const reversals: Transaction[] = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const snap = await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.reversesTxId', 'in', ids.slice(i, i + 200)));
+    reversals.push(...snap.docs.map(d => ({ ...d.data(), id: d.id }) as Transaction));
+  }
+  return [...mine, ...reversals];
+};
+
+/** The write, inside a transaction the caller owns. */
+export async function deliverInvoiceInTransaction(db: Firestore, t: DbTransaction, input: InvoiceDeliveryInput, prepared: InvoiceDeliveryPrepared) {
+  const { date, deliveryId } = prepared;
+  const workspace = await workspaceIn(db, t, input.workspaceId);
+  if (!workspace) throw new DeliveryError(404, 'Workspace not found');
+  if (!DELIVERY_ROLES.includes(workspaceRole(workspace, input.uid))) throw new DeliveryError(403, 'Only owners, accountants and bookkeepers deliver goods');
+  if (goodsLeaveWith(workspace) !== 'delivery') throw new DeliveryError(409, 'In this workspace the invoice ships the goods. Choose the separate Deliver step on the business settings screen first.');
+  const invoiceSnap = await t.get(db.collection('invoices').doc(input.invoiceId));
+  const invoice = invoiceSnap.exists ? ({ ...invoiceSnap.data(), id: invoiceSnap.id } as Invoice) : null;
+  if (!invoice || invoice.workspaceId !== input.workspaceId) throw new DeliveryError(404, 'Invoice not found');
+  if (['draft', 'rejected', 'void', 'cancelled'].includes(String(invoice.status || ''))) throw new DeliveryError(409, 'Only a posted invoice can deliver its stock');
+  if (invoice.metadata?.convertedFromEstimateId) throw new DeliveryError(409, 'This invoice came from an order: deliver its goods from the order.');
+
+  const entries = await invoiceEntries(db, t, input.workspaceId, input.invoiceId);
+  const lines = invoiceDeliveryLines(invoice, entries);
+  const repeatPositions = input.lines ? input.lines.filter(l => l.quantity > 0).map(l => l.position) : lines.map(l => l.position);
+  const repeatIds = repeatPositions.map(position => deliveryEntryId(deliveryId, position));
+  const existingRepeats = repeatIds.length ? (await t.getAll(...repeatIds.map(id => db.collection('transactions').doc(id)))).filter(s => s.exists) : [];
+  if (existingRepeats.length > 0) {
+    for (const snap of existingRepeats) {
+      const data = snap.data() as Transaction;
+      if (data.workspaceId !== input.workspaceId || data.metadata?.invoiceId !== input.invoiceId || data.metadata?.type !== INVOICE_COGS_TYPE) {
+        throw new DeliveryError(409, 'This id was already used for another invoice. Try again with a new one.');
+      }
+    }
+    return { deliveryId, transactionIds: existingRepeats.map(s => s.id), warnings: [] as string[], repeated: true };
+  }
+
+  const requested = input.lines ?? lines.filter(l => l.left > 0).map(l => ({ position: l.position, quantity: l.left }));
+  if (requested.length === 0) throw new DeliveryError(409, 'This invoice has no stock left to deliver');
+  const problem = invoiceDeliveryProblem(lines, requested);
+  if (problem) throw new DeliveryError(400, problem);
+  const sending = requested.filter(l => l.quantity > 0);
+  if (sending.length === 0) throw new DeliveryError(400, 'Enter how many units to deliver');
+
+  let inventoryAcc: { id: string; name: string; type?: string } | undefined;
+  let cogsAcc: { id: string; name: string; type?: string } | undefined;
+  if (input.inventoryAccountId && input.cogsAccountId) {
+    const accounts = await validateWorkspaceAccounts(db, input.workspaceId, [input.inventoryAccountId, input.cogsAccountId]);
+    inventoryAcc = accounts.get(input.inventoryAccountId);
+    cogsAcc = accounts.get(input.cogsAccountId);
+  } else {
+    const chartSnap = await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId));
+    const chart = chartSnap.docs.map(d => ({ ...d.data(), id: d.id })) as Array<{ id: string; name: string; type?: string }>;
+    const mappings = ((workspace.defaultAccountMappings || {}) as Record<string, string>);
+    const byId = new Map(chart.map(a => [a.id, a]));
+    const invFound = input.inventoryAccountId ? byId.get(input.inventoryAccountId)
+      : findAccount(chart as never, mappings, ['inventory', 'stock', 'inventory asset'], a => resolveAccountRole(a as never) === 'inventory');
+    const cogsFound = input.cogsAccountId ? byId.get(input.cogsAccountId)
+      : findAccount(chart as never, mappings, ['cogs', 'cost of goods sold', 'direct costs'], a => resolveAccountRole(a as never) === 'cogs');
+    inventoryAcc = invFound ? (byId.get(invFound.id) || invFound) : undefined;
+    cogsAcc = cogsFound ? (byId.get(cogsFound.id) || cogsFound) : undefined;
+  }
+  if (!inventoryAcc || !cogsAcc) {
+    const missing: string[] = [];
+    if (!inventoryAcc) missing.push('Inventory');
+    if (!cogsAcc) missing.push('Cost of Goods Sold');
+    throw new DeliveryError(400, `This invoice sells stock items, but the books have no ${missing.join(' or ')} account. Add it or choose it in settings first. Accounts are never created automatically.`);
+  }
+  if (inventoryAcc.id === cogsAcc.id) throw new DeliveryError(400, 'The Inventory and Cost of Goods Sold accounts must be different accounts');
+  if (inventoryAcc.type !== 'asset') throw new DeliveryError(400, `The Inventory account ${inventoryAcc.name} must be an asset account`);
+  if (cogsAcc.type !== 'expense' && cogsAcc.type !== 'cost_of_goods') throw new DeliveryError(400, `The Cost of Goods Sold account ${cogsAcc.name} must be an expense or cost_of_goods account`);
+
+  const itemIds = Array.from(new Set(sending.map(l => lines.find(x => x.position === l.position)!.itemId)));
+  const itemSnaps = await t.getAll(...itemIds.map(id => db.collection('inventory').doc(id)));
+  const items = itemSnaps.filter(s => s.exists).map(s => ({ ...s.data(), id: s.id } as InventoryItem & { id: string }));
+  const itemById = new Map(items.map(i => [i.id, i]));
+  for (const lineId of itemIds) {
+    const line = lines.find(l => l.itemId === lineId)!;
+    const item = itemById.get(lineId);
+    if (!item || (item as { workspaceId?: string }).workspaceId !== input.workspaceId) throw new DeliveryError(404, `${line.description || 'An item'} is not in this workspace's stock`);
+    const asked = sending.filter(l => lines.find(x => x.position === l.position)!.itemId === lineId).reduce((sum, l) => sum + l.quantity, 0);
+    const onHand = Number(item.quantityAtHand) || 0;
+    if (asked > onHand && workspace.refuseNegativeStock !== false) {
+      throw new DeliveryError(409, `Not enough stock for ${item.name || line.description}: this delivery asks for ${asked}, but only ${onHand} is on hand. Receive more stock first.`);
+    }
+  }
+
+  const syntheticItems = sending.map(l => {
+    const line = lines.find(x => x.position === l.position)!;
+    const original = (invoice.items || []).find((it, pos) => pos === l.position || it.id === line.lineId) || { id: line.lineId, itemId: line.itemId, description: line.description, quantity: l.quantity, rateCents: 0, amountCents: 0, accountId: '' };
+    return { ...original, id: line.lineId, itemId: line.itemId, quantity: l.quantity };
+  }) as unknown as NonNullable<Invoice['items']>;
+  const dimensionRows = await t.get(db.collection('dimensionNodes').where('workspaceId', '==', input.workspaceId));
+  const dimensionNodes = dimensionRows.docs.map(d => ({ ...d.data(), id: d.id })) as import('../../types').DimensionNode[];
+  const cogs = planInvoiceCogs({
+    invoiceId: input.invoiceId,
+    invoice: { ...invoice, items: syntheticItems },
+    date,
+    uid: input.uid,
+    workspaceId: input.workspaceId,
+    baseCurrency: bookCurrency(workspace),
+    inventoryAccount: { id: inventoryAcc.id, name: inventoryAcc.name },
+    cogsAccount: { id: cogsAcc.id, name: cogsAcc.name },
+    items,
+    comingBack: [],
+    originalCosts: new Map(),
+    dimensionNodes,
+    postAtStandard: Boolean((workspace as { standardCosting?: { enabled?: boolean } }).standardCosting?.enabled),
+  });
+  if (cogs.pendingReason) throw new DeliveryError(400, cogs.pendingReason);
+  if (cogs.entries.length !== sending.length) throw new DeliveryError(400, 'One of the items has no cost recorded: set its cost on Inventory first');
+
+  const posted: Transaction[] = [];
+  for (const entry of cogs.entries) {
+    const line = syntheticItems.find(it => it.id === entry.metadata.cogsForLineId)!;
+    const position = lines.find(l => l.lineId === line.id)?.position ?? 0;
+    const id = deliveryEntryId(deliveryId, position);
+    posted.push(await TransactionValidator.validateAndPrepare({
+      ...entry,
+      id,
+      metadata: { ...entry.metadata, ...(input.locationId ? { locationId: input.locationId } : {}), ...(input.note ? { note: input.note } : {}) },
+      createdAt: new Date().toISOString(),
+    } as unknown as Transaction, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t));
+  }
+  const stock = await prepareStockMoves(db, t, input.workspaceId, posted as unknown as Parameters<typeof prepareStockMoves>[3]);
+  stock.apply();
+  for (const tx of posted) ledgerCreate(t, db.collection('transactions').doc(tx.id), { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+  await writeServerAuditLog({
+    workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'GOODS_DELIVERED', entityType: 'invoices', entityId: input.invoiceId,
+    details: { description: `Stock delivered for invoice ${invoice.number || input.invoiceId}: ${sending.map(l => `× ${l.quantity}`).join(', ')}` },
+  }, { db, tx: t });
+  return { deliveryId, transactionIds: posted.map(tx => tx.id), warnings: stock.warnings, repeated: false, transactions: posted };
 }
 
 /**

@@ -9,6 +9,7 @@ import { DEFAULT_ACCOUNT_SLOTS, accountInUse, withDefault, type DefaultAccountSl
 import type { ChartAccount } from '../../../types';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
+import StockPolicySwitch from '../../../areas/stock/ui/StockPolicySwitch';
 
 const accountLabel = (a: ChartAccount) => `${a.code ? `${a.code} – ` : ''}${a.name}`;
 
@@ -86,6 +87,13 @@ export default function DefaultsSettings() {
       <p className="text-xs text-[var(--muted)]">
         {t('defaultsSettings.paymentTermsNewInvoiceCome')}
       </p>
+      <div className="pt-4 border-t border-[var(--line)] space-y-3">
+        <div>
+          <h2 className="text-base font-bold text-[var(--text)]">{t('defaultsSettings.stockOnInvoices')}</h2>
+          <p className="text-xs text-[var(--muted)]">{t('defaultsSettings.stockOnInvoicesHint')}</p>
+        </div>
+        <StockPolicySwitch />
+      </div>
     </div>
   );
 }

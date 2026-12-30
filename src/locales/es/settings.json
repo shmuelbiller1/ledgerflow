@@ -215,6 +215,8 @@
   "defaultsSettings.automatic2": "(automático)",
   "defaultsSettings.automaticNoneFound": "Automático (no se encontró ninguno)",
   "defaultsSettings.defaultAccounts": "Cuentas predeterminadas",
+  "defaultsSettings.stockOnInvoices": "Existencias vendidas en facturas",
+  "defaultsSettings.stockOnInvoicesHint": "Elija si publicar una factura baja las existencias y registra el coste de ventas de inmediato, o espera al paso Entregar existencias en la factura. Ambos generan los mismos asientos.",
   "defaultsSettings.noneYourChartYetPostings": "Todavía no hay ninguna en tu cuadro de cuentas: los asientos que la necesiten se detienen y lo indican. Añade una en el cuadro de cuentas.",
   "defaultsSettings.paymentTermsNewInvoiceCome": "Las condiciones de pago de una factura nueva vienen del cliente (o de su última factura). El código de impuesto predeterminado es el marcado como predeterminado en tus códigos de impuesto.",
   "defaultsSettings.whereInvoicesBillsPaymentsPost": "Dónde se contabilizan las facturas, facturas de proveedor y pagos cuando una línea o un documento no indica una cuenta. «Automático» es lo que la aplicación elige por sí sola según tu cuadro de cuentas.",

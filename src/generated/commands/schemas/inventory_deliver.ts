@@ -15,7 +15,6 @@ export const COMMAND_INPUT_SCHEMA = {
     "note": COMMAND_SCHEMA_PARTS.part64
   },
   "required": [
-    "orderId",
     "deliveryId",
     "date",
     "lines",

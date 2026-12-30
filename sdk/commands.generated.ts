@@ -120,6 +120,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "invite.accept",
   "invoice.create",
   "invoice.delete",
+  "invoice.deliver",
   "invoice.email",
   "invoice.spread",
   "invoice.spreadundo",

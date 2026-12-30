@@ -14,6 +14,15 @@ removed from this list.
 
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+## 30 Dec — F-20: stock sold on invoices (when stock moves, its cost, and refusals)
+
+- [ ] **When should stock leave on an invoice?** Posting an invoice can lower stock and book cost of goods right away, or wait for a separate **Deliver stock** step on the invoice. Both make the same ledger entries. **Safe default used now:** deliver on posting. An owner can change this on Settings → Defaults (also shown on Inventory).
+- [ ] **Which cost should a sale use?** Invoices relieve stock at the item's average cost kept by the books, never the selling price. **Safe default used now:** keep the item's average cost. Tell us if you want a different costing method.
+- [ ] **What happens when an invoice asks for more stock than is on hand?** The invoice is refused and names the item, the quantity asked and the quantity on hand, and says to receive more stock first. **Safe default used now:** refuse short stock instead of allowing negative stock. An owner can still allow selling below zero with a warning on the stock settings.
+- [ ] **What happens when the stock or cost of goods account is missing?** The invoice is refused and names the missing account (Inventory or Cost of Goods Sold). **Safe default used now:** never create accounts automatically; ask for the account to be added or chosen in settings.
+- [ ] **What happens when an item has no cost recorded?** The invoice warns and does not book cost of goods at zero until the item's cost is set on Inventory. **Safe default used now:** refuse to book zero cost goods until a cost is set.
+- [ ] **When are corrections applied?** A credit note or refund against a stock line puts stock back and reverses cost; voiding a posted invoice reverses its stock and cost; deleting a draft touches no stock. **Safe default used now:** reverse through the normal ledger door, as described.
+
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 
 - [ ] **Choose how often the daily round can run.** Vercel's Hobby plan allows one cron run a day. The current safe default changes `/api/cron/round` to one run a day at 11:00 UTC (6am New York time); a workspace's daily round runs at the next daily check, so a time chosen later in the day waits for the next day's check.

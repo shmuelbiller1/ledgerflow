@@ -345,6 +345,7 @@
   "stockHistoryDialog.what": "Qué",
   "stockHistoryDialog.whereCameFrom": "De dónde vino: {stockTrailSummary}",
   "stockPolicySwitch.deliverOrderLowersStockBooks": "(Entregar desde el pedido baja las existencias y contabiliza el coste; una factura hecha desde el pedido no contabiliza ninguno, y una hecha sin pedido envía sus propias mercancías)",
+  "stockPolicySwitch.deliverOnInvoiceHint": "Con esta opción, las líneas de existencias de una factura esperan al paso Entregar existencias en la factura (las líneas de existencias de un pedido se entregan desde el pedido).",
   "stockPolicySwitch.deliveryFromOrder": "Una entrega desde el pedido",
   "stockPolicySwitch.invoice": "La factura",
   "stockPolicySwitch.invoiceWouldTakeItemBelow": "(una factura que deje un artículo por debajo de cero no se guarda; cuando está desactivado, se guarda con un aviso)",

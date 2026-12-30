@@ -224,7 +224,12 @@ export async function postInvoiceLedger(
   // already shipped its goods before the workspace switched (an edit keeps that). An invoice made
   // from no order has no order to deliver from, so it ships its own goods.
   const fromOrder = Boolean(invoiceData.metadata?.convertedFromEstimateId);
-  const shipsGoods = goodsLeaveWith(currentWs) === 'invoice' || !fromOrder || existingTxs.some(t => t.metadata?.type === INVOICE_COGS_TYPE || t.metadata?.type === CONSIGNMENT_COGS_TYPE);
+  const alreadyShipped = existingTxs.some(t => t.metadata?.type === INVOICE_COGS_TYPE || t.metadata?.type === CONSIGNMENT_COGS_TYPE);
+  // F-20: the command path defers the goods when the workspace delivers as a separate step.
+  // Direct callers keep their legacy orderless-invoice behavior.
+  const shipsGoods = context?.deferInvoiceStock
+    ? alreadyShipped
+    : goodsLeaveWith(currentWs) === 'invoice' || !fromOrder || alreadyShipped;
   // M-21 step 2: the standard each existing sale line was already posted at. Reposting an invoice
   // reverses its old cost-of-goods entries and rebuilds them; a line whose standard has since changed
   // must keep the basis it was posted at, or the repost would reprice it and leave Inventory out of step.

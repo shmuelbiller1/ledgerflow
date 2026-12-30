@@ -24,6 +24,8 @@ import {
   inventoryCountInput,
   inventoryDeliverCommand,
   inventoryDeliverInput,
+  invoiceDeliverCommand,
+  invoiceDeliverInput,
   inventoryReturnCommand,
   inventoryReturnInput,
   inventoryRevalueCommand,
@@ -128,8 +130,19 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
     }, dependencies);
   });
 
-  /** BF-08 step 2: deliver items from an order: stock leaves and its cost is booked, once. */
+  /** BF-08 step 2 / F-20: deliver items from an order or stock lines of an invoice: stock leaves and its cost is booked, once. */
+  const deliverInvoiceRoute = async (req: Parameters<typeof stockGate>[0] extends never ? never : import('express').Request, res: import('express').Response) => {
+    const input = invoiceDeliverInput.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ error: input.error.issues[0]?.message || 'Check the fields' });
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
+    await executeCommand(req, res, {
+      definition: withLegacyInputIdempotencyHash(invoiceDeliverCommand),
+      workspaceId: workspaceOf(req), input: input.data, formatResponse: okBody,
+    }, dependencies);
+  };
   router.post('/deliveries', stockGate(dependencies, STOCK_ROLES), async (req, res) => {
+    const body = req.body as Record<string, unknown> | undefined;
+    if (body && body.invoiceId && !body.orderId) return deliverInvoiceRoute(req, res);
     const input = inventoryDeliverInput.safeParse(req.body);
     if (!input.success) return res.status(400).json({ error: input.error.issues[0]?.message || 'Check the fields' });
     const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();

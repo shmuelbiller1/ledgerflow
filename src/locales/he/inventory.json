@@ -345,6 +345,7 @@
   "stockHistoryDialog.what": "פירוט",
   "stockHistoryDialog.whereCameFrom": "מאיפה זה הגיע: {stockTrailSummary}",
   "stockPolicySwitch.deliverOrderLowersStockBooks": "(אספקה בהזמנה מורידה את המלאי ורושמת את העלות; חשבונית שנוצרה מהזמנה אינה רושמת עלות, וחשבונית שנוצרה בלי הזמנה מוציאה את הסחורה שלה בעצמה)",
+  "stockPolicySwitch.deliverOnInvoiceHint": "בבחירה הזו, שורות מלאי בחשבונית ממתינות לפעולת 'אספק מלאי' בחשבונית (שורות מלאי בהזמנה מסופקות מההזמנה).",
   "stockPolicySwitch.deliveryFromOrder": "משלוח מההזמנה",
   "stockPolicySwitch.invoice": "החשבונית",
   "stockPolicySwitch.invoiceWouldTakeItemBelow": "(חשבונית שתוריד פריט מתחת לאפס לא נשמרת; כשהאפשרות כבויה, היא נשמרת עם אזהרה)",

@@ -49,6 +49,8 @@ export interface LedgerPostContext {
   capture?: Array<{ txs: PostableTransaction[]; entityMutation?: EntityMutation }>;
   /** the save already passed the period check (the server's shadow rebuild): the lock date still dates reversals, but refuses nothing */
   lockChecked?: boolean;
+  /** F-20: set by the invoice command path when the workspace delivers stock as a separate step */
+  deferInvoiceStock?: boolean;
 }
 
 export type PostableTransaction = Omit<Partial<Transaction>, 'lines' | 'status' | 'type'> & {

@@ -3469,5 +3469,20 @@
   "emailInbox.fileCouldNotBeFetchedNow": "אי אפשר היה להביא את הקובץ מספק הדוא״ל כרגע; נסו שוב מאוחר יותר",
   "emailInbox.fileCouldNotBeKeptNow": "אי אפשר היה לשמור את הקובץ כרגע; נסו שוב מאוחר יותר",
   "emailInbox.replySendUnconfirmed": "אי אפשר היה לאשר אם התשובה נשלחה. לחיצה נוספת על ״שליחה״ לא תשלח אותה פעמיים",
-  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב"
+  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב",
+  "inventoryFlow.sendOrderGoodsDelivered": "שלחו את ההזמנה שהסחורה שלה מסופקת",
+  "deliveryService.invoiceShipsSeparateDeliverStep": "בסביבת העבודה הזו החשבונית מוציאה את הסחורה. בחרו קודם את פעולת 'אספק מלאי' הנפרדת במסך הגדרות העסק",
+  "deliveryService.onlyPostedInvoiceDeliverStock": "רק חשבונית שפורסמה יכולה לספק את המלאי שלה",
+  "deliveryService.invoiceFromOrderDeliverGoodsFromOrder": "החשבונית הזו נוצרה מהזמנה: ספקו את הסחורה שלה מההזמנה",
+  "deliveryService.idUsedForAnotherInvoice": "המזהה הזה כבר שימש לחשבונית אחרת. נסו שוב עם מזהה חדש",
+  "deliveryService.invoiceNoStockLeftDeliver": "לחשבונית הזו אין מלאי שנותר לספק",
+  "deliveryService.enterUnitsDeliver": "הזינו כמה יחידות לספק",
+  "deliveryService.costOfGoodsSold": "עלות המכר",
+  "deliveryService.invoiceSellsStockNoAccount": "החשבונית הזו מוכרת פריטי מלאי, אבל בספרים אין חשבון {missing}. הוסיפו אותו או בחרו אותו בהגדרות קודם. חשבונות אינם נוצרים אוטומטית",
+  "deliveryService.inventoryCogsDifferentAccounts": "חשבון המלאי וחשבון עלות המכר חייבים להיות שני חשבונות שונים",
+  "deliveryService.notEnoughStockDelivery": "אין מספיק מלאי של {description}: האספקה הזו מבקשת {asked}, אבל יש במלאי רק {onHand}. קודם קלטו מלאי נוסף",
+  "deliveryService.itemNoCostDelivery": "לאחד הפריטים אין עלות רשומה: קודם הגדירו את העלות שלו במלאי",
+  "deliveryService.stockDeliveredInvoice": "המלאי סופק עבור חשבונית {invoiceId}: {sending}",
+  "documentPostService.invoiceSellsStockNoAccount": "החשבונית הזו מוכרת פריטי מלאי, אבל בספרים אין חשבון {missing}. הוסיפו אותו למאזן החשבונות או בחרו אותו בהגדרות קודם. חשבונות אינם נוצרים אוטומטית",
+  "documentPostService.notEnoughStockInvoice": "אין מספיק מלאי של {name}: החשבונית הזו מבקשת {asked}, אבל יש במלאי רק {available}. קודם קלטו מלאי נוסף לפני שמירת החשבונית"
 }

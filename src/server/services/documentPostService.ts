@@ -32,6 +32,10 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
 import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
+import { goodsLeaveWith } from '../../lib/deliveries';
+import { INVOICE_COGS_TYPE } from '../../services/invoiceCogs';
+import { resolveAccountRole } from '../../lib/accountUtils';
+import { findAccount } from '../../services/ledgerPost/postingCore';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -46,6 +50,59 @@ import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostServi
 export type PostedDocumentType = 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits';
 
 const NAMES: Record<PostedDocumentType, string> = { invoices: 'invoice', bills: 'bill', creditNotes: 'credit note', vendorCredits: 'vendor credit' };
+
+/** F-20: an invoice that sells stock items needs the stock and cost accounts, and enough stock on hand. */
+async function assertInvoiceStockReady(
+  db: Firestore,
+  args: {
+    collection: PostedDocumentType;
+    docId: string;
+    action: DocumentPostInput['action'];
+    document: Record<string, unknown>;
+    wsRecord: Record<string, unknown>;
+    context: LedgerPostContext;
+    existing: Record<string, unknown> | undefined;
+  },
+): Promise<void> {
+  const { collection, docId, action, document, wsRecord, context } = args;
+  if (collection !== 'invoices' || action === 'delete') return;
+  if (UNPOSTED_DOCUMENT_STATUSES.has(String(document.status || ''))) return;
+  const lines = (Array.isArray(document.items) ? document.items : []) as Array<{ itemId?: string; quantity?: number }>;
+  const stockLines = lines.filter(l => l.itemId && Number(l.quantity) > 0);
+  if (stockLines.length === 0) return;
+  const accounts = (context.accounts || []) as ChartAccount[];
+  const mappings = (wsRecord.defaultAccountMappings || {}) as Record<string, string>;
+  const inventoryAccount = findAccount(accounts, mappings, ['inventory', 'stock', 'inventory asset'], a => resolveAccountRole(a) === 'inventory');
+  const cogsAccount = findAccount(accounts, mappings, ['cogs', 'cost of goods sold', 'direct costs'], a => resolveAccountRole(a) === 'cogs');
+  const missing: string[] = [];
+  if (!inventoryAccount) missing.push('Inventory');
+  if (!cogsAccount) missing.push('Cost of Goods Sold');
+  if (missing.length > 0) {
+    throw new BulkRefusal(400, { error: `This invoice sells stock items, but the books have no ${missing.join(' or ')} account. Add it to the chart of accounts or choose it in settings first. Accounts are never created automatically.` });
+  }
+  const txs = context.transactions || [];
+  const reversed = new Set(txs.map(tx => tx.metadata?.reversesTxId).filter(Boolean));
+  const ownByItem = new Map<string, number>();
+  for (const tx of txs) {
+    if (tx.metadata?.type !== INVOICE_COGS_TYPE || tx.metadata?.invoiceId !== docId) continue;
+    if (!isPostable(tx) || tx.metadata?.isReversal || tx.reversalEventId || reversed.has(tx.id)) continue;
+    const itemId = String(tx.metadata?.inventoryItemId || '');
+    if (itemId) ownByItem.set(itemId, (ownByItem.get(itemId) || 0) + (Number(tx.metadata?.quantity) || 0));
+  }
+  const askedByItem = new Map<string, number>();
+  for (const line of stockLines) askedByItem.set(line.itemId!, (askedByItem.get(line.itemId!) || 0) + Number(line.quantity));
+  for (const [itemId, asked] of askedByItem) {
+    const snap = await db.collection('inventory').doc(itemId).get();
+    const item = snap.exists ? (snap.data() as Record<string, unknown>) : null;
+    if (!item) continue;
+    const onHand = Number(item.quantityAtHand) || 0;
+    const available = onHand + (ownByItem.get(itemId) || 0);
+    if (asked > available && wsRecord.refuseNegativeStock !== false) {
+      const name = String(item.name || 'item');
+      throw new BulkRefusal(409, { error: `Not enough stock for ${name}: this invoice asks for ${asked}, but only ${available} is on hand. Receive more stock first before saving this invoice.` });
+    }
+  }
+}
 
 export interface DocumentPostInput {
   collection: PostedDocumentType;
@@ -525,11 +582,16 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   let cogsPendingReason: string | undefined;
   try {
     if (action === 'delete') await deletePostings(docId, key as 'invoiceId', workspaceId, mutation, context);
-    else if (collection === 'invoices') cogsPendingReason = (await postInvoiceLedger(docId, document as Partial<Invoice>, workspaceId, user.uid, mutation, context)).cogsPendingReason;
+    else if (collection === 'invoices') {
+      await assertInvoiceStockReady(db, { collection, docId, action, document, wsRecord, context, existing });
+      if (goodsLeaveWith(wsRecord) === 'delivery') context.deferInvoiceStock = true;
+      cogsPendingReason = (await postInvoiceLedger(docId, document as Partial<Invoice>, workspaceId, user.uid, mutation, context)).cogsPendingReason;
+    }
     else if (collection === 'bills') await postBillLedger(docId, document as Partial<Bill>, workspaceId, user.uid, mutation, context);
     else if (collection === 'creditNotes') await postCreditNoteLedger(docId, document as Partial<CreditNote>, workspaceId, user.uid, mutation, context);
     else await postVendorCreditLedger(docId, document as Partial<VendorCredit>, workspaceId, user.uid, mutation, context);
   } catch (err) {
+    if (err instanceof BulkRefusal) throw err;
     throw new BulkRefusal(400, { error: err instanceof Error ? err.message : String(err) });
   }
 

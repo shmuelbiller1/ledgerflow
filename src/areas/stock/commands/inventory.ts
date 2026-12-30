@@ -16,7 +16,7 @@ export {
 } from './inventoryStock';
 export {
   inventoryConsignmentMoveCommand, inventoryConsignmentMoveInput,
-  inventoryDeliverCommand, inventoryDeliverInput, inventoryLandedCostCommand, inventoryLandedCostInput,
+  inventoryDeliverCommand, inventoryDeliverInput, invoiceDeliverCommand, invoiceDeliverInput, inventoryLandedCostCommand, inventoryLandedCostInput,
   inventoryLandedCostUndoCommand, inventoryLandedCostUndoInput, inventoryReturnCommand, inventoryReturnInput,
   inventoryStockClosingCommand, inventoryStockClosingInput, inventoryStockPolicyCommand, inventoryStockPolicyInput,
   inventoryTransferCommand, inventoryTransferInput, inventoryUndoDeliveryCommand, inventoryUndoDeliveryInput,

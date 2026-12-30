@@ -215,6 +215,8 @@
   "defaultsSettings.automatic2": "(automatic)",
   "defaultsSettings.automaticNoneFound": "Automatic (none found)",
   "defaultsSettings.defaultAccounts": "Default accounts",
+  "defaultsSettings.stockOnInvoices": "Stock sold on invoices",
+  "defaultsSettings.stockOnInvoicesHint": "Choose whether posting an invoice lowers stock and books cost of goods right away, or waits for the Deliver step on the invoice. Both make the same ledger entries.",
   "defaultsSettings.noneYourChartYetPostings": "None in your chart yet: postings that need it stop and say so. Add one in the Chart of Accounts.",
   "defaultsSettings.paymentTermsNewInvoiceCome": "Payment terms on a new invoice come from the customer (or their last invoice). The default tax code is the one marked default in your tax codes.",
   "defaultsSettings.whereInvoicesBillsPaymentsPost": "Where invoices, bills and payments post when a line or document doesn’t name an account. “Automatic” is what the app picks by itself from your chart.",

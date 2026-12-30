@@ -345,6 +345,7 @@
   "stockHistoryDialog.what": "What",
   "stockHistoryDialog.whereCameFrom": "Where it came from: {stockTrailSummary}",
   "stockPolicySwitch.deliverOrderLowersStockBooks": "(Deliver on the order lowers stock and books the cost; an invoice made from the order books none, and one made without an order ships its own goods)",
+  "stockPolicySwitch.deliverOnInvoiceHint": "With this choice, stock lines on an invoice wait for the Deliver step on the invoice (stock lines on an order deliver from the order).",
   "stockPolicySwitch.deliveryFromOrder": "A delivery from the order",
   "stockPolicySwitch.invoice": "The invoice",
   "stockPolicySwitch.invoiceWouldTakeItemBelow": "(an invoice that would take an item below zero is not saved; when off, it is saved with a warning)",

@@ -3,7 +3,9 @@ import { legacyWorkspace, optionalNonempty, optionalBool, integer, nonempty, tri
 
 import { DELIVERY_ID, RETURN_ID } from '../../../lib/deliveries';
 import {
+  deliverInvoiceInTransaction,
   deliverOrderInTransaction,
+  prepareDeliverInvoice,
   prepareDeliverOrder,
   prepareReturnDelivered,
   prepareUndoDelivery,
@@ -11,6 +13,7 @@ import {
   setGoodsLeaveWithInTransaction,
   undoDeliveryInTransaction,
   type DeliveryAccounts,
+  type InvoiceDeliveryPrepared,
 } from '../../../server/services/deliveryService';
 import {
   landInTransaction, prepareLandedCost, undoLandedCostInTransaction, type LandedCostInput, type LandedCostUndoInput,
@@ -20,6 +23,7 @@ import { setNegativeStockPolicyInTransaction, setStockMovesAccountInTransaction 
 import { prepareTransferStock, transferStockInTransaction } from '../server/stockTransferService';
 import { consignmentMoveInTransaction, prepareConsignmentMove } from '../server/consignmentMoveService';
 import type { CommandContext, CommandDefinition } from '../../../server/commands/types';
+import type { Transaction } from '../../../types';
 import { money, STOCK_PERIOD_REFUSAL, STOCK_ROLES, todayIn } from './inventoryStock';
 
 /**
@@ -122,7 +126,7 @@ const deliveryLines = z.array(z.object({ position: integer.min(0), quantity: z.n
 
 export const inventoryDeliverInput = z.object({
   ...legacyWorkspace,
-  orderId: nonempty,
+  orderId: nonempty.optional(),
   deliveryId: z.string().regex(DELIVERY_ID, 'Unknown delivery id'),
   date: DAY,
   lines: deliveryLines,
@@ -130,8 +134,21 @@ export const inventoryDeliverInput = z.object({
   cogsAccountId: nonempty,
   locationId: optionalTrimmedText200,
   note: optionalText200,
-}).strict();
+}).strict().refine(input => Boolean(input.orderId), 'Send the order whose goods are delivered');
 type InventoryDeliverInput = z.output<typeof inventoryDeliverInput>;
+
+export const invoiceDeliverInput = z.object({
+  ...legacyWorkspace,
+  invoiceId: nonempty,
+  deliveryId: z.string().regex(DELIVERY_ID, 'Unknown delivery id').optional(),
+  date: DAY.optional(),
+  lines: deliveryLines.optional(),
+  inventoryAccountId: nonempty.optional(),
+  cogsAccountId: nonempty.optional(),
+  locationId: optionalTrimmedText200,
+  note: optionalText200,
+}).strict();
+type InvoiceDeliverInput = z.output<typeof invoiceDeliverInput>;
 
 export const inventoryReturnInput = z.object({
   ...legacyWorkspace,
@@ -153,7 +170,7 @@ export const inventoryUndoDeliveryInput = z.object({
 }).strict();
 type InventoryUndoDeliveryInput = z.output<typeof inventoryUndoDeliveryInput>;
 
-type DeliveryResult = { deliveryId: string; transactionIds: string[]; warnings: string[]; repeated: boolean };
+type DeliveryResult = { deliveryId: string; transactionIds: string[]; warnings: string[]; repeated: boolean; transactions?: Transaction[] };
 type ReturnResult = { returnId: string; transactionIds: string[]; repeated: boolean };
 type UndoDeliveryResult = { deliveryId: string; reversed: string[] };
 
@@ -163,13 +180,13 @@ export const inventoryDeliverCommand: CommandDefinition<typeof inventoryDeliverI
   roles: STOCK_ROLES,
   dated: 'date',
   async prepare(ctx, input: InventoryDeliverInput) {
-    return prepareDeliverOrder(ctx.db, scopedInput(ctx, input));
+    return prepareDeliverOrder(ctx.db, scopedInput(ctx, input) as unknown as import('../../../server/services/deliveryService').DeliveryInput);
   },
   async handler(ctx, tx, input: InventoryDeliverInput) {
-    return deliverOrderInTransaction(ctx.db, tx, scopedInput(ctx, input), ctx.prepared as DeliveryAccounts);
+    return deliverOrderInTransaction(ctx.db, tx, scopedInput(ctx, input) as unknown as import('../../../server/services/deliveryService').DeliveryInput, ctx.prepared as DeliveryAccounts);
   },
   async preview(ctx, input: InventoryDeliverInput) {
-    const prepared = await prepareDeliverOrder(ctx.db, scopedInput(ctx, input, false));
+    const prepared = await prepareDeliverOrder(ctx.db, scopedInput(ctx, input, false) as unknown as import('../../../server/services/deliveryService').DeliveryInput);
     return {
       title: `Deliver from order ${input.orderId}`,
       lines: [
@@ -189,6 +206,40 @@ export const inventoryDeliverCommand: CommandDefinition<typeof inventoryDeliverI
       { code: 'INVALID_INPUT', when: 'A line, an account or an id is malformed, or the two accounts match.', next: 'Fix the named field.' },
       { code: 'NOT_FOUND', when: 'The order or an item is not in this workspace.', next: 'Use an order and items of this workspace.' },
       { code: 'CONFLICT', when: 'The workspace ships with invoices, the order is still a quote, or more is sent than is left.', next: 'Check the shipping setting and the quantity left on the line.' },
+      STOCK_PERIOD_REFUSAL,
+    ],
+  },
+};
+
+export const invoiceDeliverCommand: CommandDefinition<typeof invoiceDeliverInput, DeliveryResult, InvoiceDeliveryPrepared> = {
+  name: 'invoice.deliver', apiKeyScope: 'write:transactions',
+  input: invoiceDeliverInput,
+  roles: STOCK_ROLES,
+  dated: 'date',
+  async prepare(ctx, input: InvoiceDeliverInput) {
+    return prepareDeliverInvoice(ctx.db, scopedInput(ctx, input));
+  },
+  async handler(ctx, tx, input: InvoiceDeliverInput) {
+    return deliverInvoiceInTransaction(ctx.db, tx, scopedInput(ctx, input), ctx.prepared as InvoiceDeliveryPrepared);
+  },
+  async preview(ctx, input: InvoiceDeliverInput) {
+    return {
+      title: `Deliver stock for invoice ${input.invoiceId}`,
+      lines: [
+        input.lines ? `${input.lines.reduce((sum, line) => sum + line.quantity, 0)} unit(s)` : 'All stock lines still to deliver',
+        'Stock leaves and its cost is booked once per line at the item average cost',
+      ],
+    };
+  },
+  ...serviceAudited,
+  risk: 'normal',
+  describe: {
+    sentence: 'Deliver the stock lines of a posted invoice when stock leaves as a separate step: stock goes down and the cost of goods sold is booked at the item average cost; do not use it when the invoice ships the goods on posting.',
+    example: { invoiceId: 'inv_123', deliveryId: 'dlv_abcdef12', date: '2026-11-01' },
+    refusals: [
+      { code: 'INVALID_INPUT', when: 'A line, an account or an id is malformed, or more is sent than is left.', next: 'Fix the named field.' },
+      { code: 'NOT_FOUND', when: 'The invoice or an item is not in this workspace.', next: 'Use an invoice and items of this workspace.' },
+      { code: 'CONFLICT', when: 'The workspace ships with invoices, the invoice is not posted, or stock is short.', next: 'Check the shipping setting, the invoice status, and stock on hand.' },
       STOCK_PERIOD_REFUSAL,
     ],
   },
