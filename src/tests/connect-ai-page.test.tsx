@@ -102,7 +102,9 @@ describe('Connect your AI page and prompts', () => {
     assert.ok(await screen.findByText('Fake Bookkeeping App'));
     assert.equal(events.some(event => event.stage === 'finished'), false, 'the browser never marks itself finished');
 
-    fireEvent.click(screen.getByRole('button', { name: /Stop access/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    assert.ok(screen.getByRole('radio', { name: /Read only/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
     await waitFor(() => assert.equal(deleted, 'grant-fake'));
     assert.ok(await screen.findByText('No assistant is connected to these books yet.'));
     assert.deepEqual(events, [{ stage: 'seen' }, { stage: 'started' }]);
