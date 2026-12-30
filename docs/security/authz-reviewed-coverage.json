@@ -13911,7 +13911,7 @@
     },
     {
       "id": "command:src/server/commands/numbering.ts:numbering.update#1",
-      "fingerprint": "5a5393b5336f0d7ede0433064e38d19818f91745b9f87f078d58103811eae201",
+      "fingerprint": "0313bcbe2675349daf38a66f12ace8017472469f49ee12264c13a4e2b3d54b33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17751,7 +17751,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettingsPanel.ts:workspace.settings#1",
-      "fingerprint": "fa00682d245b681db2ce246228896f63787bfb8ab7e23c26edacdcde3b218fc8",
+      "fingerprint": "e5db58a13e5c214c8bbd475f607ba5faf3e9815adc7a5649c5f0b8559ae4cb4f",
       "policy": "command-workspace",
       "details": {
         "roles": [

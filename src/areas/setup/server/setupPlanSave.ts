@@ -9,6 +9,7 @@ import { roleInWorkspace } from "../../../server/middleware/requireLedgerWriter"
 import { plainWords, setupPlanProblems, usableSetupPlan, type OldAccount, type SetupPlan } from "../../../lib/setupPlan";
 import { accountsToSend, axesWithPlan, nodeDetailsOf, valuesToSave, type SavedAccount } from "../domain/setupPlanSaveHelpers";
 import { entityProfilesRevision, type EntityProfile, type EntityProfiles } from "../../../lib/entityProfiles";
+import { invoiceSettingsForPlan, saveSetupInvoiceNumbering } from "./setupInvoiceSettings";
 import type { DimensionNode } from "../../../types";
 import type { SetupPlanPreview } from "./setupPlanPreview";
 import { readLabels } from "./setupReadState";
@@ -487,9 +488,15 @@ export async function saveSetupPlan(
       if (b.businessTypes?.length) settings.businessTypes = b.businessTypes;
       const termDays = b.paymentTermDays?.length ? b.paymentTermDays : b.invoiceSettings?.paymentTermDays;
       if (termDays?.length) settings.paymentTermDays = termDays;
-      if (b.invoiceSettings?.invoicePrefix) leftOut.push("Invoice prefix stays with the person.");
-      if (b.invoiceSettings?.defaultNotes) leftOut.push("Invoice notes stay with the person.");
+      const { settings: invoiceSettings, invoicePrefix, prefixLeftOut } = invoiceSettingsForPlan(b.invoiceSettings);
+      if (prefixLeftOut) leftOut.push("Invoice prefix stays with the person.");
+      Object.assign(settings, invoiceSettings);
       if (Object.keys(settings).length) await callCommand(db, input.actor.uid, input.workspaceId, "workspace.settings", settings, `setup-settings-${hash}`);
+      if (invoicePrefix) await saveSetupInvoiceNumbering({ db, workspaceId: input.workspaceId, prefix: invoicePrefix, hash, workspace: fresh, command: (name, commandInput, opId) => callCommand(db, input.actor.uid, input.workspaceId, name, commandInput, opId) }).catch((error: unknown) => {
+        // numbers already used under this prefix: the rest of the set-up still saves
+        if (!(error instanceof CommandRefusal) || error.code !== "NUMBER_ALREADY_USED") throw error;
+        leftOut.push("Invoice prefix stays with the person.");
+      });
       if (plan.modules?.length) {
         const nowModules = {
           ...((fresh.modules as Record<string, boolean> | undefined) ?? {}),
