@@ -467,7 +467,12 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   if (earlier) {
     if (earlier.requestHash !== requestHash) throw new AgentGrantRefused('That Idempotency-Key was already used with different steps', 409, 'IDEMPOTENCY_CONFLICT');
     const steps = await stepsOfDraft(db, earlier);
-    if (steps.length) return draftView(context, earlier, steps, false);
+    if (steps.length) {
+      // the steps are saved, so the store counts this draft itself: a place left behind by a failure between the two
+      // is given back here, or a replay would leave the books counting one draft twice until it lapsed (codex review)
+      await releasePartnerDraft(db, { workspaceId: context.workspaceId, draftId: id });
+      return draftView(context, earlier, steps, false);
+    }
   }
   // after the look for the same work sent before: that one is answered as it stands
   await filesOfSteps(db, context, sent);

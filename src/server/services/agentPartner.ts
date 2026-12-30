@@ -517,6 +517,9 @@ export async function proposePartnerBill(
       const found = await recordProposal(db, context, evidence, candidateSandboxId, existingStep, at, askedFor ?? input.accountId);
       refuseOtherAccount(askedFor, input.accountId, existingStep.id);
       await db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id).update({ openSandboxId: candidateSandboxId, updatedAt: at });
+      // the step is saved, so the store counts this proposal itself: a place left behind by a failure between the
+      // charge and the save is given back here, or a replay would count one proposal twice until it lapsed (codex review)
+      await releasePartnerDraft(db, { workspaceId: context.workspaceId, draftId: `bp_${billId}` });
       return proposalAnswer(db, found);
     }
 

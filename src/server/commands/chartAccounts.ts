@@ -11,7 +11,8 @@ import { ACCOUNT_KINDS, kindIsFixed, kindsForType, type AccountKind } from '../.
 import { archiveMoneyProblem, receivableKindProblem } from '../../areas/accounting/domain/accountGuards';
 import { inChartOrder, isCustomersAccount, openingDebitCents, resolveAccountRole, RECEIVABLE_KEYS, tradeFirst } from '../../lib/accountUtils';
 import { findAccount } from '../../services/ledgerPost/postingCore';
-import { isOpenInvoice, isPostable } from '../../lib/txFilters';
+import { isOpenInvoice } from '../../lib/txFilters';
+import { liveDocumentPostings } from '../../services/ledgerPost/postingCore';
 import { postedControl } from '../../lib/postedControl';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { balancesAsOf } from '../services/balanceService';
@@ -152,9 +153,13 @@ async function openInvoicesOn(ctx: CommandContext, tx: Transaction, id: string, 
     .map(doc => ({ ...doc.data(), id: doc.id }) as unknown as LedgerTransaction);
   for (const entry of entries) {
     const invoiceId = (entry.metadata as Record<string, unknown> | undefined)?.invoiceId;
-    if (typeof invoiceId !== 'string' || !isPostable(entry)) continue;
+    if (typeof invoiceId !== 'string') continue;
     posted.set(invoiceId, [...(posted.get(invoiceId) || []), entry]);
   }
+  // only what still stands: an invoice reposted after its receivable mapping moved left an accrual and its reversal
+  // behind, and `postedControl` reads the first issuance it finds — the older, cancelled one would protect the account
+  // that no longer holds the debt and let the one that does change its kind (codex review; invoice posting drops them too)
+  for (const [invoiceId, list] of posted) posted.set(invoiceId, liveDocumentPostings(list, entry => !!entry.metadata?.invoiceId));
   const standsOn = (invoice: Record<string, unknown>): string | undefined => (invoice.arAccountId as string | undefined)
     || postedControl(posted.get(String(invoice.id)) || [], chart, invoice as never)?.id
     || controlAccount;

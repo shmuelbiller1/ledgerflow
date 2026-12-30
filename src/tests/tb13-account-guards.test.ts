@@ -179,6 +179,48 @@ test("TB-13: the invoice keeps standing on the account its own posting used, aft
   } finally { await h.close(); }
 });
 
+test('TB-13: an accrual its reversal cancelled no longer says where the debt stands', async () => {
+  const h = await commandHarness({
+    commands: COMMANDS, workspaceId: WS,
+    seed: (db: MemoryDb) => {
+      seed(db);
+      db.seed(`chartAccounts/${id('ar2')}`, {
+        workspaceId: WS, uid: OWNER, balanceCents: 0, id: id('ar2'), name: 'Accounts Receivable (new)',
+        type: 'asset', category: 'Receivables', code: '1110',
+      });
+      db.seed(`invoices/${id('inv')}`, {
+        workspaceId: WS, customerId: id('c1'), number: 'INV-1', amountCents: 30000, status: 'sent', date: '2020-02-11',
+      });
+      // reposted after the receivable moved: the old accrual and its reversal, then the one that stands
+      db.seed(`transactions/${id('accrual-old')}`, {
+        workspaceId: WS, uid: OWNER, date: '2020-02-11', status: 'completed', type: 'invoice-accrual',
+        metadata: { type: 'invoice-accrual', invoiceId: id('inv') },
+        lines: [{ accountId: id('ar'), amountCents: 30000 }, { accountId: id('sales'), amountCents: -30000 }],
+      });
+      db.seed(`transactions/${id('reversal')}`, {
+        workspaceId: WS, uid: OWNER, date: '2020-02-12', status: 'completed', type: 'invoice-accrual-reversal',
+        metadata: { type: 'invoice-reversal', isReversal: true, reversesTxId: id('accrual-old'), invoiceId: id('inv') },
+        lines: [{ accountId: id('ar'), amountCents: -30000 }, { accountId: id('sales'), amountCents: 30000 }],
+      });
+      db.seed(`transactions/${id('accrual-new')}`, {
+        workspaceId: WS, uid: OWNER, date: '2020-02-13', status: 'completed', type: 'invoice-accrual',
+        metadata: { type: 'invoice-accrual', invoiceId: id('inv') },
+        lines: [{ accountId: id('ar2'), amountCents: 30000 }, { accountId: id('sales'), amountCents: -30000 }],
+      });
+    },
+  });
+  try {
+    // the account that holds the debt today keeps its kind
+    const current = await h.run(OWNER, 'chartaccount.update', { id: id('ar2'), subtype: 'other_asset' });
+    const answer = await current.json() as { message?: string };
+    assert.equal(current.status, 409, JSON.stringify(answer));
+    assert.match(String(answer.message), /1 open invoice is/);
+    // the one the reversal emptied may change: nothing stands on it any more
+    const former = await h.run(OWNER, 'chartaccount.update', { id: id('ar'), subtype: 'other_asset' });
+    assert.equal(former.status, 200, JSON.stringify(await former.clone().json()));
+  } finally { await h.close(); }
+});
+
 test('TB-13: the two guards are pure, so their words are worked out on their own', () => {
   // the literals are read as written: an account's `type` is a closed list, so a bare `string` is not an account
   const bank = { id: 'acct_bn', name: 'Harbor Bank', type: 'asset', category: 'Cash', code: '1010' } as const;
