@@ -22,6 +22,7 @@ import { businessKinds } from '../../lib/businessKinds';
 import { proposeBusinessKinds } from '../../areas/setup/domain/businessKindProposal';
 import { withLabelRole } from '../../lib/labelRoles';
 import type { DimensionDefinition } from '../../types';
+import type { PartnerGrantPublic } from '../../lib/agentPartnerContract';
 import { BusinessKindsField, ChartTemplatesField, LabelChoicesField } from './SetupChoices';
 import SetupWithFlo from './SetupWithFlo';
 import { labelChoices, namesFromNodes, namesOf, type ChosenLabel } from './setupLabels';
@@ -91,6 +92,7 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
   const [ownLabels, setOwnLabels] = useState<DimensionDefinition[]>([]);
   const [showAiSteps, setShowAiSteps] = useState(false);
   const [assistantAddress, setAssistantAddress] = useState(defaultAssistantAddress);
+  const [aiConnection, setAiConnection] = useState<'idle' | 'checking' | 'none' | 'failed'>('idle');
 
   useEffect(() => {
     if (step === 2 && workspace?.id) void recordConnectAiSeen(workspace.id, userId);
@@ -222,8 +224,25 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
     setStep(3);
   });
 
+  const continueFromAi = () => run(async () => {
+    setAiConnection('checking');
+    try {
+      const body = await runCommand<{ grants?: PartnerGrantPublic[] }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/connected-apps` });
+      const connected = (Array.isArray(body.grants) ? body.grants : []).some(grant => grant.status === 'active');
+      if (!connected) {
+        setAiConnection('none');
+        return;
+      }
+      setAiConnection('idle');
+      setStep(3);
+    } catch {
+      setAiConnection('failed');
+    }
+  });
+
   const openAiSteps = () => {
     setShowAiSteps(true);
+    setAiConnection('idle');
     if (role !== 'owner') return;
     void runCommand<{ assistantAddress?: string }>({ path: `/api/v1/workspaces/${workspace.id}/connected-apps` })
       .then(body => { if (body.assistantAddress) setAssistantAddress(body.assistantAddress); })
@@ -365,9 +384,12 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
                   </button>
                 </div>
                 <p className="text-xs text-[var(--muted)]">{t('setup.connectAi.onTheDay')}</p>
+                {aiConnection !== 'idle' && (
+                  <p role="status" className="text-sm">{t(aiConnection === 'checking' ? 'setup.connectAi.checking' : aiConnection === 'none' ? 'setup.connectAi.notConnected' : 'setup.connectAi.checkFailed')}</p>
+                )}
                 <div className="flex justify-between">
-                  <button type="button" className="btn-tonal min-h-11" onClick={() => setShowAiSteps(false)}>{t('setup.back')}</button>
-                  <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(3)}>{t('setup.connectAi.continue')}</button>
+                  <button type="button" className="btn-tonal min-h-11" onClick={() => { setAiConnection('idle'); setShowAiSteps(false); }} disabled={busy}>{t('setup.back')}</button>
+                  <button type="button" className="btn-tonal min-h-11" onClick={continueFromAi} disabled={busy} aria-busy={busy || undefined}>{t('setup.connectAi.continue')}</button>
                 </div>
               </>
             )}
