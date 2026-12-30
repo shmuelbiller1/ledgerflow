@@ -34,6 +34,29 @@ type EditResult = { transactionId: string; transaction?: Record<string, unknown>
 
 function fail(message: string, status = 400): never { throw new HttpError(message, status); }
 
+/**
+ * TB-14 review: a metadata field sent as a dotted key ("metadata.customerId") is part of the entry being corrected —
+ * the customer a credit to receivables belongs to, among others — so it is folded into the entry *before* the input
+ * checks read it. `besideTheLines` writes the same key later; this only makes the checks see what will be written.
+ */
+function withDottedMetadata(entry: Record<string, unknown>, update: Record<string, unknown>): Record<string, unknown> {
+  const merged = { ...entry };
+  for (const [key, value] of Object.entries(update)) {
+    if (!key.startsWith('metadata.') || key === 'metadata.') continue;
+    const path = key.slice('metadata.'.length).split('.');
+    const metadata = { ...(merged.metadata && typeof merged.metadata === 'object' && !Array.isArray(merged.metadata) ? merged.metadata as Record<string, unknown> : {}) };
+    let cursor = metadata;
+    for (const step of path.slice(0, -1)) {
+      const next = cursor[step];
+      cursor[step] = next && typeof next === 'object' && !Array.isArray(next) ? { ...(next as Record<string, unknown>) } : {};
+      cursor = cursor[step] as Record<string, unknown>;
+    }
+    cursor[path[path.length - 1]] = value;
+    merged.metadata = metadata;
+  }
+  return merged;
+}
+
 /** TB-14 (#2086) over an entry this door is about to write, with the chart asked once for the roles the guard needs. */
 async function entryProblem(
   ctx: { db: Firestore; workspaceId: string },
@@ -126,7 +149,7 @@ async function correctLines(
   // TB-15 review: a label sent beside the lines ("dimensions.world") is part of the entry being corrected, so it is
   // folded in *before* the validator and the closed-month check read the entry — otherwise a correction could name a
   // company whose month is closed and be written into it, while the same label on its own was refused.
-  const merged = withoutEmptyLabels(withPartialLabels({ ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId }, asked));
+  const merged = withoutEmptyLabels(withDottedMetadata(withPartialLabels({ ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId }, asked), asked));
   const linesProblem = await entryProblem(ctx, merged);
   if (linesProblem) fail(linesProblem);
   const validated = await TransactionValidator.validateAndPrepare(merged as unknown as Partial<Entry>, {

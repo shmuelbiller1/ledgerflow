@@ -89,6 +89,33 @@ describe('TB-15 a journal is corrected', () => {
     assert.notEqual(stored.lines[0].amountCents, 0);
   });
 
+  test('a correction that credits what customers owe is accepted when the customer comes with it as a dotted key', async () => {
+    const h = await commandHarness({
+      commands: COMMANDS, workspaceId: WS,
+      seed: (db: MemoryDb) => {
+        seed(db);
+        db.seed(`chartAccounts/${id('ar2')}`, {
+          workspaceId: WS, uid: OWNER, balanceCents: 0, id: id('ar2'), name: 'Accounts Receivable',
+          type: 'asset', category: 'Receivables', code: '1100',
+        });
+        db.seed(`customers/${id('c1')}`, { id: id('c1'), workspaceId: WS, uid: OWNER, name: 'Bright Side Co', status: 'active' });
+      },
+    });
+    const owed = [
+      { accountId: id('ar2'), amountCents: -100 },
+      { accountId: id('bank'), amountCents: 100 },
+    ];
+    // nobody named: the same refusal journal.create gives
+    const partyless = await h.run(OWNER, 'journal.edit', { id: id('draft'), partialUpdate: { lines: owed } });
+    assert.equal(partyless.status, 400, JSON.stringify(await partyless.clone().json()));
+    assert.match(String((await partyless.json() as { message?: string }).message), /name the customer it belongs to/);
+    // the customer sent beside the lines as a dotted key is part of the correction, not something written after it
+    const named = await h.run(OWNER, 'journal.edit', {
+      id: id('draft'), partialUpdate: { lines: owed, 'metadata.customerId': id('c1') },
+    });
+    assert.equal(named.status, 200, JSON.stringify(await named.clone().json()));
+  });
+
   test("a draft's lines are corrected, and the total follows them", async () => {
     const h = await harness();
     const answer = await h.run(OWNER, 'journal.edit', { id: id('draft'), partialUpdate: { lines: lines(250) } });
