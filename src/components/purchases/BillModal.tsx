@@ -47,6 +47,10 @@ import { billDecision, billToSave, copyBillLine } from '../../areas/purchases/do
 import BillFooter from '../../areas/purchases/ui/BillFooter';
 import { purchases } from '../../locales/areas/purchases';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { usualAccountForVendor } from '../../areas/purchases/domain/billHints';
+import { BillReviewCard } from '../../areas/purchases/ui/BillReviewCard';
+import { billsLikeNew, type ReviewBill } from '../../lib/duplicateBills';
+import { someoneElseMustApprove } from '../../areas/purchases/domain/billApprovalNotice';
 
 /** What the dialog saves: the bill, and for a new one whether it repeats (BE-08; never stored on the bill). */
 export type BillDraft = Partial<Bill> & { recurringInterval?: 'weekly' | 'monthly' | 'quarterly' | 'yearly'; attachmentFiles?: File[] };
@@ -92,6 +96,13 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const storeBills = useLedgerStore(s => s.bills) || [];
   useLedgerCollections('bills');
   const rankedVendors = usePartyRanking(safeVendors, storeBills, b => b.vendorId); // KBD-2: billed most (and most recently) first
+  // Step 11: a vendor's saved default wins; else the account their latest real bill used (the books' own).
+  const hintsForVendor = (vend: Vendor | undefined) => {
+    const base = documentDefaultsOf(vend);
+    if (!vend || base.accountId) return base;
+    const usual = usualAccountForVendor(storeBills, vend.id, safeAccounts);
+    return usual ? { ...base, accountId: usual } : base;
+  };
 
   const [bill, setBill] = useState<Partial<Bill>>(() => ({
     number: `BILL-${Date.now().toString().slice(-6)}`,
@@ -107,6 +118,9 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   // the rate fills itself in for another currency until the person types one (BA-06, I-23)
   const [rateTyped, setRateTyped] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // Step 11: bills in the books that could be this one; nothing is saved until the person says it is different.
+  const [duplicateBills, setDuplicateBills] = useState<ReviewBill[]>([]);
+  const [duplicateAction, setDuplicateAction] = useState<Bill['status'] | null>(null);
   const [repeat, setRepeat] = useState<'' | 'weekly' | 'monthly' | 'quarterly' | 'yearly'>('');
   useEffect(() => {
     // an existing bill keeps its number; only a new one gets the next number in the series
@@ -156,7 +170,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     // copy the pre-filled bill into the form once per opening (adjusting state during render)
     setFilledFrom(initialBill);
     const { splits: initialSplits, ...fields } = initialBill;
-    const hints = !initialBill.id ? documentDefaultsOf(safeVendors.find(v => v.id === initialBill.vendorId)) : {};
+    const hints = !initialBill.id ? hintsForVendor(safeVendors.find(v => v.id === initialBill.vendorId)) : {};
     const taxGiven = Object.hasOwn(initialBill, 'taxCodeId');
     // a tax choice the caller made (including "no tax") is kept when the vendor is picked again
     if (taxGiven && !initialBill.id) defaults.markTax();
@@ -203,6 +217,12 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const currencyText = useArea(currencyDefaultText);
   const currencyParty = safeVendors.find(v => v.id === bill.vendorId);
   const savedCurrency = initialBill?.currency || workspaceCurrency;
+  // Step 12: say once, before the press, when someone else must approve this bill.
+  const approvalBySomeoneElse = someoneElseMustApprove({
+    workspace, uid, isGuest, nowIso: new Date().toISOString(), homeCurrency: workspaceCurrency,
+    invoiceApproval: workspace?.invoiceApproval, saved: initialBill,
+    bill: { amountCents: totals.amountCents, currency: billCurrency, exchangeRate: bill.exchangeRate, status: bill.status },
+  });
   const starting = useStartingCurrency({
     isOpen, isNew: !editingExisting && !initialBill?.currency, party: currencyParty, lines: splits, home: workspaceCurrency, current: billCurrency,
     untouched: [...splits, ...(initialBill?.splits || [])].every(sp => !sp.amountCents),
@@ -251,15 +271,15 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     starting.partyChanged(vend);
 
     if (!vend || editingExisting) return;
-    const hints = documentDefaultsOf(vend);
+    const hints = hintsForVendor(vend);
     setSplits(prev => prev.map(line => defaults.fill(line, hints)));
     if (defaults.taxAvailable() && purchaseCodes.some(c => c.id === hints.taxCodeId)) setBill(prev => prev.taxCodeId ? prev : { ...prev, taxCodeId: hints.taxCodeId });
 
   };
 
   /** Validates bill fields, stock quantities, and approval thresholds, normalizes line labels, and submits to `onSave`. */
-  const handleAction = async (e: React.FormEvent, actionStatus: Bill['status']) => {
-    e.preventDefault();
+  const handleAction = async (e: React.FormEvent | React.MouseEvent | null, actionStatus: Bill['status'], skipDuplicateCheck = false) => {
+    e?.preventDefault();
     if (isSubmitting) return;
     // the browser's own required-field messages show under the field that caused them
     if (!formRef.current?.reportValidity()) return;
@@ -280,6 +300,18 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
       const problem = String(billItemProblem(splits[stockProblemLine]));
       showFieldError(/cost/i.test(problem) ? `bill-split-amount-${stockProblemLine}` : `bill-split-units-${stockProblemLine}`, problem);
       return;
+    }
+    // Step 11: stop before recording a bill that could be the same as one already in the books.
+    if (!skipDuplicateCheck && !editingExisting) {
+      const matches = billsLikeNew(storeBills, {
+        number: bill.number, vendorId: bill.vendorId || '', vendorName: bill.vendorName, date: bill.date || '',
+        amountCents: totals.amountCents, currency: billCurrency, status: bill.status,
+      }, workspaceCurrency);
+      if (matches.length > 0) {
+        setDuplicateAction(actionStatus);
+        setDuplicateBills(matches);
+        return;
+      }
     }
 
     const decision = billDecision({
@@ -478,7 +510,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               side="bill"
               lines={splits}
               onChange={setSplits}
-              createLine={() => defaults.fill({ id: crypto.randomUUID(), amountCents: 0, accountId: '', description: '' }, !editingExisting ? documentDefaultsOf(safeVendors.find(v => v.id === bill.vendorId)) : {})}
+              createLine={() => defaults.fill({ id: crypto.randomUUID(), amountCents: 0, accountId: '', description: '' }, !editingExisting ? hintsForVendor(safeVendors.find(v => v.id === bill.vendorId)) : {})}
               fillDefaults={defaults.fill}
               onFieldEdit={defaults.mark}
               taxCodeIds={purchaseCodes.map(code => code.id)}
@@ -632,6 +664,33 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             </div>
 
           </DocumentMoreOptions>
+          {/* Step 11: stop when two bills could be the same one; nothing is saved until the person decides. */}
+          {duplicateBills.length > 0 && (
+            <div role="alert" className="rounded-xl border border-[var(--warn)] bg-[var(--ink)]/40 p-4 space-y-2 text-sm">
+              <h3 className="text-sm font-bold text-[var(--text)]">{t('billModal.possibleDuplicateTitle')}</h3>
+              <p className="text-[var(--text)]">
+                {t('billModal.possibleDuplicateBody', {
+                  list: duplicateBills.map(other => `${other.number || other.id} (${other.date || ''}, ${formatCurrency(other.amountCents, other.currency || workspaceCurrency)})`).join('; '),
+                })}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setDuplicateBills([])} className="btn-tonal">{t('billModal.possibleDuplicateBack')}</button>
+                <button type="button" className="btn-primary"
+                  onClick={() => { const status = duplicateAction || bill.status || 'pending'; setDuplicateBills([]); void handleAction(null, status, true); }}>
+                  {t('billModal.possibleDuplicateDifferent')}
+                </button>
+              </div>
+            </div>
+          )}
+          {/* Step 11: vendor, number, dates, lines, accounts and total in one place; it saves nothing by itself. */}
+          <BillReviewCard
+            bill={bill}
+            lines={splits}
+            vendorName={bill.vendorName || safeVendors.find(v => v.id === bill.vendorId)?.name || ''}
+            accounts={Array.isArray(accounts) ? accounts : []}
+            totalCents={totals.amountCents}
+            money={cents => formatCurrency(cents, billCurrency)}
+          />
         </form>
         </div>
 
@@ -653,7 +712,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
           />
         </div>
 
-        <BillFooter totals={totals} currency={billCurrency} pricesIncludeTax={pricesIncludeTax} mayApprove={mayApproveBill} busy={isSubmitting} onCancel={requestClose} onSave={handleAction} />
+        <BillFooter totals={totals} currency={billCurrency} pricesIncludeTax={pricesIncludeTax} mayApprove={mayApproveBill} approveBlockedByOther={approvalBySomeoneElse} busy={isSubmitting} onCancel={requestClose} onSave={handleAction} />
       </motion.div>
     </div>
   );

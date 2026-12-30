@@ -8,11 +8,13 @@ import { useArea } from '../../../locales/useArea';
 import type { Bill } from '../../../types';
 
 /** The bottom of the bill window: what the bill comes to, and how it is saved. */
-export default function BillFooter({ totals, currency, pricesIncludeTax, mayApprove, busy, onCancel, onSave }: {
+export default function BillFooter({ totals, currency, pricesIncludeTax, mayApprove, approveBlockedByOther = false, busy, onCancel, onSave }: {
   totals: ReturnType<typeof documentTotals>;
   currency: string;
   pricesIncludeTax: boolean;
   mayApprove: boolean;
+  /** Step 12: the person entered this bill and another approver must decide it */
+  approveBlockedByOther?: boolean;
   busy: boolean;
   onCancel: () => void;
   onSave: (e: React.MouseEvent<HTMLButtonElement>, status: Bill['status']) => Promise<unknown>;
@@ -64,18 +66,23 @@ export default function BillFooter({ totals, currency, pricesIncludeTax, mayAppr
           <Save size={16} />
           {t('billModal.saveClose')}
         </AsyncButton>
-        {mayApprove ? (
-          <AsyncButton
-            type="button"
-            role="button"
-            variant="ghost"
-            disabled={busy}
-            onClick={(e) => onSave(e, 'approved')}
-            loadingText={t('billModal.approving')}
-            className="btn-quiet min-h-11 px-4 sm:px-6 py-3 border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] hover:bg-[var(--pos)]/10 font-medium uppercase tracking-wider text-xs"
-          >
-            {t('billModal.approveBill')}
-          </AsyncButton>
+        {mayApprove && !approveBlockedByOther ? (
+          <>
+            <p className="col-span-2 sm:col-span-1 sm:max-w-[15rem] self-center text-xs text-[var(--muted)]">{t('billModal.approveRecordsOnceNoPayment')}</p>
+            <AsyncButton
+              type="button"
+              role="button"
+              variant="ghost"
+              disabled={busy}
+              onClick={(e) => onSave(e, 'approved')}
+              loadingText={t('billModal.approving')}
+              className="btn-quiet min-h-11 px-4 sm:px-6 py-3 border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] hover:bg-[var(--pos)]/10 font-medium uppercase tracking-wider text-xs"
+            >
+              {t('billModal.approveBill')}
+            </AsyncButton>
+          </>
+        ) : mayApprove ? (
+          <p role="status" className="col-span-2 sm:col-span-1 sm:max-w-[16rem] self-center text-xs font-medium text-[var(--muted)]">{t('billModal.someoneElseApprovesBillEntered')}</p>
         ) : (
           <p className="self-center text-xs font-medium text-[var(--muted)]">{t('billModal.ownerAccountantApprovesBill')}</p>
         )}

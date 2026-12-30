@@ -538,5 +538,21 @@
   "purchaseOrdersView.saving": "Guardando…",
   "purchaseOrdersView.takingBack": "Retirando…",
   "receiptFollowUpInbox.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió.",
-  "vendorUploads.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió."
+  "vendorUploads.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió.",
+  "billModal.reviewTitle": "Revisar factura",
+  "billModal.reviewNote": "No se guarda nada hasta que pulses uno de los botones de abajo.",
+  "billModal.reviewVendor": "Proveedor",
+  "billModal.reviewNoVendor": "Aún no has elegido un proveedor",
+  "billModal.reviewBillNumber": "Número de factura",
+  "billModal.reviewBillDate": "Fecha de la factura",
+  "billModal.reviewDueDate": "Fecha de vencimiento",
+  "billModal.reviewLines": "Líneas",
+  "billModal.reviewNoLines": "Aún no hay líneas",
+  "billModal.reviewTotal": "Total",
+  "billModal.possibleDuplicateTitle": "Esta podría ser la misma factura",
+  "billModal.possibleDuplicateBody": "Una factura que ya está en los libros es igual: {list}. No se guardó nada. Si es la misma factura, edita esa en su lugar.",
+  "billModal.possibleDuplicateBack": "Volver",
+  "billModal.possibleDuplicateDifferent": "Es otra factura: guárdala",
+  "billModal.someoneElseApprovesBillEntered": "Otra persona debe aprobar esta factura: tú la registraste.",
+  "billModal.approveRecordsOnceNoPayment": "Aprobar factura registra y aprueba esta factura en un solo paso. No la paga."
 }
