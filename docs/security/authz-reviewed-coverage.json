@@ -10268,7 +10268,7 @@
     },
     {
       "id": "command:src/areas/assets/commands/assets.ts:asset.costaddition#1",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10298,7 +10298,7 @@
     },
     {
       "id": "command:src/areas/assets/commands/assets.ts:asset.dispose#1",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10329,7 +10329,7 @@
     },
     {
       "id": "command:src/areas/assets/commands/assets.ts:asset.placeservice#1",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10360,7 +10360,7 @@
     },
     {
       "id": "command:src/areas/assets/commands/assets.ts:asset.transfer#1",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10391,7 +10391,7 @@
     },
     {
       "id": "command:src/areas/assets/commands/assets.ts:asset.undispose#1",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10422,7 +10422,7 @@
     },
     {
       "id": "command:src/areas/assets/commands/assets.ts:asset.undoplaceservice#1",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10453,7 +10453,7 @@
     },
     {
       "id": "command:src/areas/assets/commands/assets.ts:asset.undotransfer#1",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [

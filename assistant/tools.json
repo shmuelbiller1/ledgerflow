@@ -1038,6 +1038,119 @@
       }
     },
     {
+      "name": "propose_asset_create",
+      "description": "Propose asset.create for review; never apply it to the live books. Add a fixed asset and post its purchase in one entry: debit the asset account, credit the bank or owner contribution account; do not use it to change an existing asset or to depreciate it.\nExample input: {\"name\":\"Delivery van\",\"purchaseDate\":\"2026-06-15\",\"assetAccountId\":\"acc_vehicles\",\"paymentAccountId\":\"acc_bank\",\"costCents\":4500000,\"usefulLifeMonths\":60,\"salvageValueCents\":500000}\nINVALID_INPUT: The name, cost, date, asset account, payment account or useful life is missing or invalid. Send the asset name, a positive cost in cents, a real date, an asset account, a bank or owner contribution account, and useful life in months.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to add the asset.\nPERIOD_LOCKED: The purchase date is in a closed period. Choose an open date or ask an owner to reopen the period.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "purchaseDate": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "dateBought": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "assetAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "paymentAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "fundingAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "paidFromAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "sourceAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "costCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "purchasePriceCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "usefulLifeMonths": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1200
+          },
+          "usefulLifeYears": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          },
+          "salvageValueCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "expenseAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "accumulatedAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "depreciationMethod": {
+            "type": "string",
+            "enum": [
+              "straight-line",
+              "declining-balance"
+            ]
+          },
+          "dimensions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        },
+        "required": [
+          "name",
+          "assetAccountId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_asset_dispose",
       "description": "Propose asset.dispose for review; never apply it to the live books. Sell or scrap a fixed asset, wholly or in part, in one entry with the gain or loss; do not use it to move an asset to another location — that is asset.transfer.\nExample input: {\"assetId\":\"asset_123\",\"date\":\"2026-06-30\",\"proceedsCents\":250000}\nINVALID_INPUT: The date is missing or not a real day, or the share is outside 0–100. Send a real date and, for a part sale, a share between 0 and 100.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper.\nPERIOD_LOCKED: The disposal date is in a closed period. Choose an open date or ask an owner to reopen the period.",
       "parametersJsonSchema": {

@@ -29,6 +29,7 @@ import { accountMergeRouter } from './accountMergeRoutes';
 import { assetDisposalRouter } from '../../areas/assets/routes/assetDisposalRoutes';
 import { assetTransferRouter } from '../../areas/assets/routes/assetTransferRoutes';
 import { placeInServiceRouter } from '../../areas/assets/routes/placeInServiceRoutes';
+import { assetCreateRouter } from '../../areas/assets/routes/assetCreateRoutes';
 import { payRunRouter } from '../../areas/payroll/routes/payRunRoutes';
 import { twoStepPolicyRouter } from './twoStepPolicyRoutes';
 import { AlertSettingsError } from '../services/bookAlertService';
@@ -203,6 +204,9 @@ workspaceRouter.use('/:workspaceId/journal-templates', requireWorkspaceRole(['ow
 workspaceRouter.use('/:workspaceId/queries', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), clientQueryRouter);
 // Merging two accounts (CA-33): owners and accountants
 workspaceRouter.use('/:workspaceId/chart-accounts', requireWorkspaceRole(['owner', 'accountant']), accountMergeRouter);
+// Adding a fixed asset (item 10): writers
+workspaceRouter.use('/:workspaceId/assets', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), assetCreateRouter);
+
 // Selling or scrapping a fixed asset (X-03): writers
 workspaceRouter.use('/:workspaceId/assets/:assetId/disposal', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), assetDisposalRouter);
 workspaceRouter.use('/:workspaceId/assets/:assetId/transfer', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), assetTransferRouter);

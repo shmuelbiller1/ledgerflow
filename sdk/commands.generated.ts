@@ -13,6 +13,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "apikey.revoke",
   "apikey.revokepersonal",
   "asset.costaddition",
+  "asset.create",
   "asset.dispose",
   "asset.placeservice",
   "asset.transfer",

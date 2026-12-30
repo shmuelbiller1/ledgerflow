@@ -24,6 +24,7 @@ import { ACCOUNTANTS } from '../../../server/commands/types';
  * runner's transaction and derives the new total from the same read.
  */
 
+import { createAsset, type CreateAssetResult } from '../server/assetCreateService';
 import { disposeAsset, undoDisposal } from '../server/assetDisposalService';
 import { transferAsset, undoTransfer } from '../server/assetTransferService';
 import { placeInService, undoPlaceInService } from '../server/placeInServiceService';
@@ -327,6 +328,75 @@ export const assetCostAdditionCommand: CommandDefinition<typeof assetCostAdditio
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or an accountant.', next: 'Ask a workspace owner or accountant to capitalise the cost.' },
     ],
     next: [{ command: 'period.depreciation', label: 'Run this period’s depreciation' }],
+  },
+};
+
+export const assetCreateInput = z.object({
+  workspaceId: optionalId200,
+  name: trimmedText.max(200),
+  purchaseDate: z.string().max(10).optional(),
+  dateBought: z.string().max(10).optional(),
+  date: z.string().max(10).optional(),
+  assetAccountId: id200,
+  paymentAccountId: optionalId200,
+  fundingAccountId: optionalId200,
+  paidFromAccountId: optionalId200,
+  sourceAccountId: optionalId200,
+  costCents: nonnegativeSafeInteger.optional(),
+  purchasePriceCents: nonnegativeSafeInteger.optional(),
+  usefulLifeMonths: z.number().int().min(1).max(1200).optional(),
+  usefulLifeYears: z.number().gt(0).max(100).optional(),
+  salvageValueCents: nonnegativeSafeInteger.optional(),
+  expenseAccountId: optionalId200,
+  accumulatedAccountId: optionalId200,
+  depreciationMethod: z.enum(['straight-line', 'declining-balance']).optional(),
+  dimensions: z.record(z.string().max(100), z.string().max(200)).optional(),
+}).strict();
+
+type AssetCreateCommandInput = z.output<typeof assetCreateInput>;
+
+export const assetCreateCommand: CommandDefinition<typeof assetCreateInput, CreateAssetResult> = {
+  name: 'asset.create', apiKeyScope: 'write:transactions',
+  input: assetCreateInput,
+  roles: [...WRITERS],
+  async handler(ctx: CommandContext, tx, input: AssetCreateCommandInput) {
+    const purchaseDate = input.purchaseDate ?? input.dateBought ?? input.date ?? '';
+    const paymentAccountId = input.paymentAccountId ?? input.fundingAccountId ?? input.paidFromAccountId ?? input.sourceAccountId ?? '';
+    const costCents = input.costCents ?? input.purchasePriceCents ?? 0;
+    const usefulLifeMonths = input.usefulLifeMonths ?? (input.usefulLifeYears ? Math.round(input.usefulLifeYears * 12) : 0);
+    return createAsset(ctx.db, {
+      workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
+      name: input.name, purchaseDate, assetAccountId: input.assetAccountId, paymentAccountId,
+      costCents, usefulLifeMonths,
+      ...(input.salvageValueCents !== undefined ? { salvageValueCents: input.salvageValueCents } : {}),
+      ...(input.expenseAccountId ? { expenseAccountId: input.expenseAccountId } : {}),
+      ...(input.accumulatedAccountId ? { accumulatedAccountId: input.accumulatedAccountId } : {}),
+      ...(input.depreciationMethod ? { depreciationMethod: input.depreciationMethod } : {}),
+      ...(input.dimensions ? { dimensions: input.dimensions } : {}),
+    }, tx);
+  },
+  async preview(ctx, input) {
+    const cost = input.costCents ?? input.purchasePriceCents ?? 0;
+    return {
+      title: `Add fixed asset ${input.name}`,
+      lines: [
+        `On ${input.purchaseDate ?? input.dateBought ?? input.date ?? ''}, ${formatMoney(cost, booksCurrency(ctx.workspace))}`,
+        'One entry debits the asset account and credits the bank or owner contribution account',
+      ],
+    };
+  },
+  // the service writes ASSET_ADDED inside its own transaction: one write, one record
+  audit() { return null; },
+  inverse() { return null; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Add a fixed asset and post its purchase in one entry: debit the asset account, credit the bank or owner contribution account; do not use it to change an existing asset or to depreciate it.',
+    example: { name: 'Delivery van', purchaseDate: '2026-06-15', assetAccountId: 'acc_vehicles', paymentAccountId: 'acc_bank', costCents: 4500000, usefulLifeMonths: 60, salvageValueCents: 500000 },
+    refusals: [
+      { code: 'INVALID_INPUT', when: 'The name, cost, date, asset account, payment account or useful life is missing or invalid.', next: 'Send the asset name, a positive cost in cents, a real date, an asset account, a bank or owner contribution account, and useful life in months.' },
+      { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to add the asset.' },
+      { code: 'PERIOD_LOCKED', when: 'The purchase date is in a closed period.', next: 'Choose an open date or ask an owner to reopen the period.' },
+    ],
   },
 };
 

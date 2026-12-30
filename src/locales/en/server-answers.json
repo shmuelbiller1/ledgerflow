@@ -3484,5 +3484,17 @@
   "estimateSignService.extrasFieldChanged": "This estimate was changed after you opened it: the extras field is not what the page offered. Open the page again, read it and sign",
   "estimateSignService.totalFieldChanged": "This estimate was changed after you opened it: the totalCents field does not match the extras you chose. Open the page again, read it and sign",
   "estimateSignService.termsFieldChanged": "This estimate was changed after you opened it: the terms field does not match what you read. Open the page again, read it and sign",
-  "ledgerBulk.entryOfBatch": "Entry {index} of {transactions}: {problem}"
+  "ledgerBulk.entryOfBatch": "Entry {index} of {transactions}: {problem}",
+  "assetCreateRoutes.enterAssetNameCost": "Enter the asset name, cost, asset account, date, useful life and where the money came from",
+  "assetCreateRoutes.assetCouldAdded": "The asset could not be added",
+  "assetCreateService.chooseDateBought": "Choose the date it was bought",
+  "assetCreateService.dateBoughtFuture": "The date it was bought cannot be in the future",
+  "assetCreateService.enterAssetNameItsCost": "Enter the asset name and its cost",
+  "assetCreateService.usefulLifeBetween11200Months": "Useful life must be between 1 and 1200 months",
+  "assetCreateService.chooseAssetAccountSitsAssetAccounts": "Choose the asset account it sits in from the asset accounts",
+  "assetCreateService.chooseMoneyCameBankOwnerContribution": "Choose where the money came from: a bank or owner contribution",
+  "assetCreateService.moneyCannotComeAssetAccountItself": "The money cannot come from the asset account itself",
+  "assetCreateService.chooseDepreciationExpenseAccountExpenseAccounts": "Choose the depreciation expense account from the expense accounts",
+  "assetCreateService.chooseAccumulatedDepreciationAccountAssetAccounts": "Choose the accumulated depreciation account from the asset accounts",
+  "placeInServiceService.alreadyService": "{name} is already in service"
 }

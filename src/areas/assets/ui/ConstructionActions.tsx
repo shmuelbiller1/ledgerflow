@@ -28,7 +28,8 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   const canAddCost = role === 'owner' || role === 'accountant';
   const canWrite = ['owner', 'accountant', 'bookkeeper'].includes(role);
   const [mode, setMode] = useState<'' | 'cost' | 'service'>('');
-  const defaultYears = String(asset.usefulLifeYears || 5);
+  const direct = asset.awaitingService === true;
+  const defaultYears = asset.usefulLifeMonths ? String(asset.usefulLifeMonths / 12) : String(asset.usefulLifeYears || 5);
   const defaultSalvage = String(minorToMajor(asset.salvageValueCents || 0, currency));
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -38,9 +39,9 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   const [salvage, setSalvage] = useState(defaultSalvage);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
-  const assetAccounts = accounts.filter(a => 
+  const assetAccounts = accounts.filter(a =>
     !a.isArchived && String(a.type).toLowerCase() === 'asset'
-    && a.id !== asset.assetAccountId
+    && (direct || a.id !== asset.assetAccountId)
     && !/accumulated/i.test(a.name));
 
   const dirty = mode === 'cost'
@@ -61,7 +62,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
     setAmount('');
     setNote('');
     setDate(today);
-    setAccountId('');
+    setAccountId(next === 'service' && direct ? asset.assetAccountId || '' : '');
     setYears(defaultYears);
     setSalvage(defaultSalvage);
     setMode(next);

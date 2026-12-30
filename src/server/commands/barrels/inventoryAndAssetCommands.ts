@@ -1,5 +1,5 @@
 import type { AnyCommandDefinition } from '../types';
-import { ASSET_COMMANDS, assetCostAdditionCommand } from '../../../areas/assets/commands/assets';
+import { ASSET_COMMANDS, assetCostAdditionCommand, assetCreateCommand } from '../../../areas/assets/commands/assets';
 import {
   inventoryAdjustCommand,
   inventoryCogsCommand,
@@ -43,4 +43,5 @@ export const INVENTORY_AND_ASSET_COMMANDS: readonly AnyCommandDefinition[] = [
   inventoryLandedCostUndoCommand,
   ...ASSET_COMMANDS,
   assetCostAdditionCommand,
+  assetCreateCommand,
 ];

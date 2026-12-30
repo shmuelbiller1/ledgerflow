@@ -12,7 +12,12 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-30 (Fixed assets purchase and in-service questions added; Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 30 Dec — Fixed assets: adding, placing in service and depreciation (#1697 item 10)
+
+- [ ] **When does depreciation start, and can a posting go into a locked month?** *Safe default used now:* adding a fixed asset posts its purchase in one entry on the date bought (asset account up, bank or owner-contribution account down) and writes an audit row. The new asset is not in service yet, so nothing depreciates until it is placed in service; placing it in service starts the straight-line schedule from that date (the first depreciation month follows the existing month-after convention). No add or place-in-service posting is allowed into a locked month. Tell me if you want depreciation to start in the same month as the in-service date instead.
+- [ ] **Can adding a new asset change an existing asset?** *Safe default used now:* no. Adding always creates a new asset record; existing assets are never edited by adding another one, and a second sale, second place-in-service or second depreciation run does not post a duplicate entry (a second place-in-service is refused with a plain sentence).
 
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 

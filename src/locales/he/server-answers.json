@@ -3484,5 +3484,17 @@
   "estimateSignService.extrasFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה extras אינו מה שהדף הציע. יש לפתוח את הדף מחדש, לקרוא ולחתום",
   "estimateSignService.totalFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה totalCents אינו תואם את התוספות שבחרת. יש לפתוח את הדף מחדש, לקרוא ולחתום",
   "estimateSignService.termsFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה terms אינו תואם את מה שקראת. יש לפתוח את הדף מחדש, לקרוא ולחתום",
-  "ledgerBulk.entryOfBatch": "רשומה {index} מתוך {transactions}: {problem}"
+  "ledgerBulk.entryOfBatch": "רשומה {index} מתוך {transactions}: {problem}",
+  "assetCreateRoutes.enterAssetNameCost": "הזינו את שם הנכס, העלות, חשבון הנכס, התאריך, אורך החיים השימושי ומאין הגיע הכסף",
+  "assetCreateRoutes.assetCouldAdded": "לא ניתן היה להוסיף את הנכס",
+  "assetCreateService.chooseDateBought": "בחרו את התאריך שבו הנכס נקנה",
+  "assetCreateService.dateBoughtFuture": "תאריך הרכישה אינו יכול להיות בעתיד",
+  "assetCreateService.enterAssetNameItsCost": "הזינו את שם הנכס ואת העלות שלו",
+  "assetCreateService.usefulLifeBetween11200Months": "אורך החיים השימושי חייב להיות בין 1 ל־1200 חודשים",
+  "assetCreateService.chooseAssetAccountSitsAssetAccounts": "בחרו את חשבון הנכס שבו הוא נמצא מתוך חשבונות הנכסים",
+  "assetCreateService.chooseMoneyCameBankOwnerContribution": "בחרו מאין הגיע הכסף: חשבון בנק או הפרשת בעלים",
+  "assetCreateService.moneyCannotComeAssetAccountItself": "הכסף אינו יכול להגיע מחשבון הנכס עצמו",
+  "assetCreateService.chooseDepreciationExpenseAccountExpenseAccounts": "בחרו את חשבון הוצאות הפחת מתוך חשבונות ההוצאות",
+  "assetCreateService.chooseAccumulatedDepreciationAccountAssetAccounts": "בחרו את חשבון הפחת שנצבר מתוך חשבונות הנכסים",
+  "placeInServiceService.alreadyService": "{name} כבר נמצא בשימוש"
 }

@@ -30,7 +30,8 @@ const monthIndex = (ymd: string) => {
   return y * 12 + (m - 1);
 };
 
-const lifeMonths = (asset: Pick<FixedAsset, 'usefulLifeYears'>) => Math.max(1, Math.round((asset.usefulLifeYears || 1) * 12));
+const lifeMonths = (asset: Pick<FixedAsset, 'usefulLifeYears' | 'usefulLifeMonths'>) =>
+  Math.max(1, Math.round(asset.usefulLifeMonths && asset.usefulLifeMonths > 0 ? asset.usefulLifeMonths : (asset.usefulLifeYears || 1) * 12));
 
 /** The asset's original purchase cost: the current basis minus what was capitalized as additions (FA-01). */
 function originalCost(asset: FixedAsset): number {

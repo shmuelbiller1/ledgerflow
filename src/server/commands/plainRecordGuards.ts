@@ -13,13 +13,14 @@ type Row = Record<string, unknown>;
 const ASSET_SERVER_KEYS = [
   'accumulatedDepreciationCents', 'depreciatedThrough', 'lastDepreciationTransactionId', 'disposedOn',
   'disposalProceedsCents', 'disposalGainLossCents', 'disposalTransactionId', 'partialDisposals', 'transfers', 'placedInService',
+  'awaitingService', 'fundedDirect',
 ] as const;
 // An active asset is in service (and an in-progress asset may already have accounting history).
 // These are the cost basis and depreciation policy/accounting inputs used by depreciation,
 // transfer and disposal postings. Edits then have to go through an explicit accounting command,
 // never the generic record door; an unposted in-progress registration remains editable before service.
 const ASSET_POSTING_INPUTS = [
-  'purchaseDate', 'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'depreciationMethod',
+  'purchaseDate', 'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'usefulLifeMonths', 'depreciationMethod',
   'assetAccountId', 'expenseAccountId', 'accumulatedAccountId', 'costAdditions', 'dimensions',
 ] as const;
 const LOCKED_ESTIMATE = new Set(['accepted', 'converted', 'invoiced']);

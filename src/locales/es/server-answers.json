@@ -3484,5 +3484,17 @@
   "estimateSignService.extrasFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo extras no es lo que ofrecía la página. Abre la página de nuevo, léelo y firma",
   "estimateSignService.totalFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo totalCents no coincide con los extras que elegiste. Abre la página de nuevo, léelo y firma",
   "estimateSignService.termsFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo terms no coincide con lo que leíste. Abre la página de nuevo, léelo y firma",
-  "ledgerBulk.entryOfBatch": "Asiento {index} de {transactions}: {problem}"
+  "ledgerBulk.entryOfBatch": "Asiento {index} de {transactions}: {problem}",
+  "assetCreateRoutes.enterAssetNameCost": "Introduce el nombre del activo, el coste, la cuenta de activo, la fecha, la vida útil y de dónde salió el dinero",
+  "assetCreateRoutes.assetCouldAdded": "No se pudo añadir el activo",
+  "assetCreateService.chooseDateBought": "Elige la fecha en que se compró",
+  "assetCreateService.dateBoughtFuture": "La fecha de compra no puede estar en el futuro",
+  "assetCreateService.enterAssetNameItsCost": "Introduce el nombre del activo y su coste",
+  "assetCreateService.usefulLifeBetween11200Months": "La vida útil debe estar entre 1 y 1200 meses",
+  "assetCreateService.chooseAssetAccountSitsAssetAccounts": "Elige la cuenta de activo donde se registra entre las cuentas de activo",
+  "assetCreateService.chooseMoneyCameBankOwnerContribution": "Elige de dónde salió el dinero: un banco o una aportación del propietario",
+  "assetCreateService.moneyCannotComeAssetAccountItself": "El dinero no puede salir de la propia cuenta de activo",
+  "assetCreateService.chooseDepreciationExpenseAccountExpenseAccounts": "Elige la cuenta de gasto por amortización entre las cuentas de gasto",
+  "assetCreateService.chooseAccumulatedDepreciationAccountAssetAccounts": "Elige la cuenta de amortización acumulada entre las cuentas de activo",
+  "placeInServiceService.alreadyService": "{name} ya está en servicio"
 }

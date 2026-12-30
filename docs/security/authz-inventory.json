@@ -1610,6 +1610,10 @@
       "path": "/api/v1/workspaces/:workspaceId/approval-delegate/"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/assets/"
+    },
+    {
       "method": "DELETE",
       "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/disposal/"
     },
@@ -2835,6 +2839,34 @@
         "roles": [
           "owner",
           "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_asset_create#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_asset_create",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "18468f3ecb4deaf1807838d7fca8a5e4490b279972e6a14c99dc7658b20bdf4c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "asset.create",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -11621,7 +11653,7 @@
       "kind": "command",
       "operation": "asset.costaddition",
       "source": "src/areas/assets/commands/assets.ts",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11643,11 +11675,38 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/areas/assets/commands/assets.ts:asset.create#1",
+      "kind": "command",
+      "operation": "asset.create",
+      "source": "src/areas/assets/commands/assets.ts",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/areas/assets/commands/assets.ts:asset.dispose#1",
       "kind": "command",
       "operation": "asset.dispose",
       "source": "src/areas/assets/commands/assets.ts",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11674,7 +11733,7 @@
       "kind": "command",
       "operation": "asset.placeservice",
       "source": "src/areas/assets/commands/assets.ts",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11701,7 +11760,7 @@
       "kind": "command",
       "operation": "asset.transfer",
       "source": "src/areas/assets/commands/assets.ts",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11728,7 +11787,7 @@
       "kind": "command",
       "operation": "asset.undispose",
       "source": "src/areas/assets/commands/assets.ts",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11755,7 +11814,7 @@
       "kind": "command",
       "operation": "asset.undoplaceservice",
       "source": "src/areas/assets/commands/assets.ts",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11782,7 +11841,7 @@
       "kind": "command",
       "operation": "asset.undotransfer",
       "source": "src/areas/assets/commands/assets.ts",
-      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "fingerprint": "856233c82f2838be8cc9114340514702d702c19ba859ac39d680be9287a91f33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20930,6 +20989,28 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/assets'#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/workspaceRoutes.ts",
+      "operation": "workspaceRouter.use '/:workspaceId/assets'",
+      "fingerprint": "fc2af1a5f6696620f234948e55034f40cb4ab4ff2eefab3a5106167cda1a771b",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/assets'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper'])",
+          "assetCreateRouter"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/assets/:assetId/disposal'#1",
       "kind": "express-mount",
       "source": "src/server/routes/workspaceRoutes.ts",
@@ -21825,6 +21906,25 @@
         ],
         "guardCallCandidates": [
           "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/assets/routes/assetCreateRoutes.ts:assetCreateRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/assets/routes/assetCreateRoutes.ts",
+      "operation": "assetCreateRouter.post '/'",
+      "fingerprint": "0953b9f7a928a6716cccd21d50913c5832bc8e8d85a29e88307771a2eeb8c887",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."

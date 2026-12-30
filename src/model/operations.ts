@@ -129,11 +129,18 @@ export interface FixedAsset {
   purchasePriceCents: number;
   salvageValueCents: number;
   usefulLifeYears: number;
+  /** Useful life in whole months, when set directly (new fixed-asset flow). */
+  usefulLifeMonths?: number;
   depreciationMethod: 'straight-line' | 'declining-balance';
   accumulatedDepreciationCents: number;
   /** X-09: in_progress = still being built (construction in progress): costs are added, nothing depreciates. */
   status: 'active' | 'disposed' | 'in_progress';
+  /** A directly bought asset waiting to be placed in service: its cost is already posted to the asset account. */
+  awaitingService?: boolean;
+  /** Recorded through the direct fixed-asset purchase command (cost already in the asset account). */
+  fundedDirect?: boolean;
   createdAt: string;
+  updatedAt?: string;
   /** Balance sheet account the asset's cost is in (e.g. Equipment). */
   assetAccountId?: string;
   /** Where the monthly run posts: DR expenseAccountId, CR accumulatedAccountId. */
