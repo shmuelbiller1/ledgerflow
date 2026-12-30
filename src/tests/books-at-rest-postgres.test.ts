@@ -149,6 +149,54 @@ test('onboarding mail, notice digest, seller metering, and outbox sweep all skip
   }
 });
 
+test('outbox sweep does not let a large resting-workspace backlog starve active workspaces, and delivers resting events after resume', async () => {
+  const db = new MemoryDb();
+  const delivered: string[] = [];
+  const bus = new DomainEventBus();
+  bus.subscribe('*', 'test.backlog', async env => { delivered.push(`${env.workspaceId}:${env.id}`); });
+
+  db.seed('workspaces/ws_frozen', { uid: 'u-1', name: 'Frozen Books', currency: 'USD', concurrentUserLimit: 0 });
+  db.seed('workspaces/ws_active', { uid: 'u-2', name: 'Active Books', currency: 'USD' });
+
+  const now = new Date('2026-12-02T12:00:00.000Z');
+  // 300 older pending events on the resting workspace (exceeds both the 50 test limit and the 250 daily sweep limit)
+  for (let i = 0; i < 300; i++) {
+    const id = `evt_rest_${String(i).padStart(3, '0')}`;
+    const at = new Date(Date.parse('2026-12-01T00:00:00.000Z') + i * 1_000).toISOString();
+    db.seed(`outboxEvents/${id}`, {
+      id, workspaceId: 'ws_frozen', type: 'invoice.created', status: 'pending',
+      attempts: 0, maxAttempts: 5, nextAttemptAt: at,
+      completedSubscribers: [], lastError: null, createdAt: at, updatedAt: at,
+      envelope: { id, workspaceId: 'ws_frozen', type: 'invoice.created', occurredAt: at, payload: {} },
+    });
+  }
+  // 2 newer due events on the active workspace
+  for (const id of ['evt_active_1', 'evt_active_2']) {
+    const at = '2026-12-02T11:55:00.000Z';
+    db.seed(`outboxEvents/${id}`, {
+      id, workspaceId: 'ws_active', type: 'invoice.created', status: 'pending',
+      attempts: 0, maxAttempts: 5, nextAttemptAt: at,
+      completedSubscribers: [], lastError: null, createdAt: at, updatedAt: at,
+      envelope: { id, workspaceId: 'ws_active', type: 'invoice.created', occurredAt: at, payload: {} },
+    });
+  }
+
+  const first = await sweepPendingOutboxEvents(db as unknown as Firestore, { bus, now: () => now, limit: 50 });
+  assert.equal(first.delivered, 2);
+  assert.deepEqual(delivered.sort(), ['ws_active:evt_active_1', 'ws_active:evt_active_2']);
+  // Resting events remain preserved as pending for a later resume
+  assert.equal(db.read('outboxEvents/evt_rest_000')?.status, 'pending');
+  assert.equal(db.read('outboxEvents/evt_rest_299')?.status, 'pending');
+
+  // Once the resting workspace resumes, its preserved backlog delivers cleanly
+  db.seed('workspaces/ws_frozen', { uid: 'u-1', name: 'Frozen Books', currency: 'USD' });
+  delivered.length = 0;
+  const resumed = await sweepPendingOutboxEvents(db as unknown as Firestore, { bus, now: () => now, limit: 50 });
+  assert.equal(resumed.delivered, 50);
+  assert.equal(delivered.length, 50);
+  assert.equal(db.read('outboxEvents/evt_rest_000')?.status, 'delivered');
+});
+
 const url = process.env.LF_TEST_DATABASE_URL;
 describe('The nightly jobs and books at rest', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
   const run = `rest${crypto.randomBytes(4).toString('hex')}`;
@@ -172,7 +220,7 @@ describe('The nightly jobs and books at rest', { skip: !url && 'LF_TEST_DATABASE
   after(async () => {
     setMailTransportForTests(null);
     await db.pool.query(`delete from public."emailEvents" where data->>'recipient' like '%@rest.test'`);
-    for (const table of ['recurring', 'invoices', 'customers', 'notifications', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [ids]);
+    for (const table of ['outboxEvents', 'recurring', 'invoices', 'customers', 'notifications', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [ids]);
     await db.terminate();
   });
   const told = async () => (await db.pool.query<{ workspace_id: string }>(`select distinct workspace_id from public.notifications where workspace_id = any($1)`, [ids])).rows.map(row => row.workspace_id);
@@ -193,5 +241,45 @@ describe('The nightly jobs and books at rest', { skip: !url && 'LF_TEST_DATABASE
     assert.deepEqual([ran, await told()], [[ids[0]], [ids[0]]]);
     assert.equal((await db.collection('recurring').doc(`${ids[1]}_r`).get()).data()?.nextOccurrence, '2026-09-01', 'its turn is kept for when the books come back');
     assert.equal((await db.collection('recurring').doc(`${ids[2]}_r`).get()).data()?.nextOccurrence, '2026-09-01', 'its turn is kept for when the books come back');
+  });
+  test('outbox sweep on Postgres excludes resting backlogs before applying limit and preserves resting events for resume', async () => {
+    const openWs = `${run}_open`;
+    const frozenWs = `${run}_frozen`;
+    const now = new Date('2026-09-25T12:00:00.000Z');
+    const delivered: string[] = [];
+    const bus = new DomainEventBus();
+    bus.subscribe('*', 'pg.backlog', async env => { delivered.push(`${env.workspaceId}:${env.id}`); });
+
+    for (let i = 0; i < 6; i++) {
+      const id = `${run}_rest_${i}`;
+      const at = `2026-09-20T00:00:0${i}.000Z`;
+      await db.collection('outboxEvents').doc(id).set({
+        id, workspaceId: frozenWs, type: 'invoice.created', status: 'pending',
+        attempts: 0, maxAttempts: 5, nextAttemptAt: at,
+        completedSubscribers: [], lastError: null, createdAt: at, updatedAt: at,
+        envelope: { id, workspaceId: frozenWs, type: 'invoice.created', occurredAt: at, payload: {} },
+      });
+    }
+    const activeId = `${run}_active_0`;
+    const activeAt = '2026-09-25T11:59:00.000Z';
+    await db.collection('outboxEvents').doc(activeId).set({
+      id: activeId, workspaceId: openWs, type: 'invoice.created', status: 'pending',
+      attempts: 0, maxAttempts: 5, nextAttemptAt: activeAt,
+      completedSubscribers: [], lastError: null, createdAt: activeAt, updatedAt: activeAt,
+      envelope: { id: activeId, workspaceId: openWs, type: 'invoice.created', occurredAt: activeAt, payload: {} },
+    });
+
+    const first = await sweepPendingOutboxEvents(db, { bus, now: () => now, limit: 2 });
+    assert.ok(first.delivered >= 1);
+    assert.ok(delivered.includes(`${openWs}:${activeId}`), 'active event delivered despite 6 older resting events and limit 2');
+    assert.equal((await db.collection('outboxEvents').doc(`${run}_rest_0`).get()).data()?.status, 'pending');
+
+    await db.collection('workspaces').doc(frozenWs).update({ concurrentUserLimit: 10 });
+    try {
+      const resumed = await sweepPendingOutboxEvents(db, { bus, now: () => now, workspaceId: frozenWs, limit: 10 });
+      assert.equal(resumed.delivered, 6);
+    } finally {
+      await db.collection('workspaces').doc(frozenWs).update({ concurrentUserLimit: 0 });
+    }
   });
 });
