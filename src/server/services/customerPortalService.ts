@@ -65,6 +65,35 @@ export async function createPortalLink(db: Firestore, input: Actor, outer?: Tran
   return outer ? create(outer) : db.runTransaction(create);
 }
 
+interface PayLinkActor { workspaceId: string; uid: string; email?: string; invoiceId: string }
+
+async function invoiceFor(db: Firestore, t: Parameters<Parameters<Firestore['runTransaction']>[0]>[0], input: PayLinkActor) {
+  const ws = await workspaceIn(db, t, input.workspaceId);
+  if (!ws) throw new PortalError(404, 'Workspace not found');
+  if (!WRITERS.includes(workspaceRole(ws as never, input.uid))) throw new PortalError(403, 'Only owners, accountants and bookkeepers turn off payment links');
+  const ref = db.collection('invoices').doc(input.invoiceId);
+  const invoice = (await t.get(ref)).data();
+  if (!invoice || invoice.workspaceId !== input.workspaceId) throw new PortalError(404, 'That invoice is not in this workspace');
+  return { ref, invoice };
+}
+
+/** Turn off an invoice's public payment link; a new link can be made later. */
+export async function revokePayLink(db: Firestore, input: PayLinkActor, outer?: Transaction): Promise<void> {
+  const revoke = async (t: Transaction) => {
+    const { ref, invoice } = await invoiceFor(db, t, input);
+    const rowRef = linkRowRef(db, 'invoice', input.invoiceId);
+    if (!codeFrom('invoice', (await t.get(rowRef)).data(), invoice)) return;
+    // kept without a code, so a code still on the invoice row cannot open the page again
+    t.set(rowRef, { workspaceId: input.workspaceId, kind: 'invoice', recordId: input.invoiceId, revokedAt: new Date().toISOString() });
+    t.update(ref, { paymentToken: null, updatedAt: new Date().toISOString() });
+    await writeServerAuditLog({
+      workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'INVOICE_PAY_LINK_OFF', entityType: 'invoices', entityId: input.invoiceId,
+      details: { description: `Turned off the payment link of invoice "${String(invoice.invoiceNumber || invoice.number || input.invoiceId)}"` },
+    }, { db, tx: t });
+  };
+  await (outer ? revoke(outer) : db.runTransaction(revoke));
+}
+
 export async function revokePortalLink(db: Firestore, input: Actor, outer?: Transaction): Promise<void> {
   const revoke = async (t: Transaction) => {
     const { ref, customer } = await customerFor(db, t, input);

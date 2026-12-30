@@ -87,8 +87,13 @@ test('a fresh account: estimate → draft invoice, and an order invoiced in two 
     expect(await server.all('estimates')).toEqual([]);
     expect(await server.all('invoices')).toEqual([]);
 
-    // Ordinary navigation: the daily rail → Sales → the tabs inside it.
-    await press(button('Sales', page.getByRole('navigation', { name: 'Daily tools' })));
+    // Ordinary navigation: the menu category → Sales → the tabs inside it.
+    const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
+    const salesTopic = nav.locator('summary').filter({ hasText: 'Sales' });
+    if (await salesTopic.locator('..').getAttribute('open') === null) {
+      await tabTo(page, salesTopic); await page.keyboard.press('Enter');
+    }
+    await press(nav.locator('[data-reorder-item="sales"]'));
     await expect(main).toBeVisible();
 
     // The customer the estimates are booked against, created through the Customers tab.

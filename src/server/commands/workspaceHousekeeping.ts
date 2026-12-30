@@ -24,7 +24,7 @@ import { deleteContact, mergeContacts } from '../services/contactMergeService';
 import { withLabelFamily } from '../../areas/accounting/server/labelFamilies';
 import { setRequireTwoStep, setTwoPersonRule } from '../services/twoStepPolicyService';
 import { previewSchedule, sendScheduleNow } from '../services/scheduledReportService';
-import { createPortalLink, revokePortalLink } from '../services/customerPortalService';
+import { createPortalLink, revokePayLink, revokePortalLink } from '../services/customerPortalService';
 import { createSignLink } from '../services/estimateSignService';
 import { todayIn } from '../services/postingContextLoader';
 import { commandStageId } from '../db/pg/commandStage';
@@ -45,7 +45,7 @@ const accountMergeFields = z.object({ fromId: id, intoId: id }).strict();
 export const accountMergeInput = identity.merge(accountMergeFields).strict();
 
 export const accountMergeCommand: CommandDefinition<typeof accountMergeInput, Record<string, unknown>> = {
-  name: 'account.merge', apiKeyScope: 'write:workspaces',
+  name: 'account.merge', apiKeyScope: 'write:workspaces', peopleOnly: true,
   input: accountMergeInput,
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input) {
@@ -75,7 +75,7 @@ export const accountMergeCommand: CommandDefinition<typeof accountMergeInput, Re
 
 export const accountMergePreviewCommand: CommandDefinition<typeof accountMergeInput, Record<string, unknown>> = {
   ...accountMergeCommand,
-  name: 'account.mergepreview', apiKeyScope: 'write:workspaces',
+  name: 'account.mergepreview', apiKeyScope: 'write:workspaces', peopleOnly: true,
   async handler(ctx, _tx, input) {
     return previewAccountMerge(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, fromId: input.fromId, intoId: input.intoId,
@@ -99,7 +99,7 @@ export const contactMergeInput = identity.extend({
 }).strict();
 
 export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Record<string, unknown>> = {
-  name: 'contact.merge', apiKeyScope: 'write:workspaces',
+  name: 'contact.merge', apiKeyScope: 'write:workspaces', peopleOnly: true,
   input: contactMergeInput,
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input) {
@@ -143,7 +143,7 @@ export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Re
 export const contactDeleteInput = identity.extend({ side: contactSide, id, checkOnly: optionalBool }).strict();
 
 export const contactDeleteCommand: CommandDefinition<typeof contactDeleteInput, Record<string, unknown>> = {
-  name: 'contact.delete', apiKeyScope: 'write:workspaces',
+  name: 'contact.delete', apiKeyScope: 'write:workspaces', peopleOnly: true,
   input: contactDeleteInput,
   roles: WRITERS,
   async handler(ctx, tx, input) {
@@ -406,6 +406,32 @@ export const portalLinkRevokeCommand: CommandDefinition<typeof portalLinkRevokeI
   },
 };
 
+export const invoicePayLinkRevokeInput = identity.extend({ invoiceId: id }).strict();
+
+export const invoicePayLinkRevokeCommand: CommandDefinition<typeof invoicePayLinkRevokeInput, Record<string, unknown>> = {
+  name: 'invoice.paylinkrevoke', apiKeyScope: 'write:workspaces',
+  input: invoicePayLinkRevokeInput,
+  roles: WRITERS,
+  async handler(ctx, tx, input) {
+    await revokePayLink(ctx.db, { workspaceId: ctx.workspaceId, invoiceId: input.invoiceId, uid: ctx.actor, email: ctx.email }, tx);
+    return {};
+  },
+  async preview(_ctx, input) {
+    return { title: `Turn off the payment link for invoice ${input.invoiceId}`, lines: ['The link stops working immediately', 'A new one can be made later'] };
+  },
+  audit() { return null; },
+  inverse() { return null; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Turn off an invoice\'s public payment link so it stops working; do not use it to void or correct the invoice itself.',
+    example: { invoiceId: 'inv_1' },
+    refusals: [
+      { code: 'NOT_FOUND', when: 'No such invoice in this workspace.', next: 'Reload the invoice list.' },
+      viewerForbidden,
+    ],
+  },
+};
+
 export const signLinkCreateInput = identity.extend({ estimateId: id }).strict();
 
 export const signLinkCreateCommand: CommandDefinition<typeof signLinkCreateInput, Record<string, unknown>> = {
@@ -641,5 +667,5 @@ export const WORKSPACE_HOUSEKEEPING_COMMANDS: AnyCommandDefinition[] = [
   journalTemplateSaveCommand, journalTemplateRemoveCommand,
   twoStepCommand, twoPersonCommand, brandingSaveCommand, brandingProfilesSaveCommand,
   reportSchedulePreviewCommand, reportScheduleSendCommand,
-  portalLinkCreateCommand, portalLinkRevokeCommand, signLinkCreateCommand,
+  portalLinkCreateCommand, portalLinkRevokeCommand, invoicePayLinkRevokeCommand, signLinkCreateCommand,
 ];

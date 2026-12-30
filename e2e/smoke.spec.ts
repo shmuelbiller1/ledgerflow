@@ -59,8 +59,8 @@ test.describe('E2E Smoke Suite', () => {
   });
 
   test('4. Send Invoice: Invoice dialog opens', async ({ page }) => {
-    await page.click('button:has-text("Sales")');
-    await page.click('button:has-text("Invoices")');
+    await openTool(page, 'Sales');
+    await page.getByRole('button', { name: 'Invoices', exact: true }).first().click();
     await expect(page.locator('button:has-text("Add Invoice")').first()).toBeVisible();
     await page.click('button:has-text("Add Invoice")');
     await expect(page.getByRole('heading', { name: 'New invoice' })).toBeVisible({ timeout: 8000 });

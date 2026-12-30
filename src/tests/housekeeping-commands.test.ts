@@ -22,12 +22,12 @@ import { COMMAND_ROLES, type AnyCommandDefinition, type CommandExecutionOutcome 
 import {
   WORKSPACE_HOUSEKEEPING_COMMANDS, accountMergeCommand, accountMergePreviewCommand, brandingSaveCommand,
   contactDeleteCommand, contactMergeCommand, journalTemplateRemoveCommand, journalTemplateSaveCommand,
-  portalLinkCreateCommand, portalLinkRevokeCommand, signLinkCreateCommand,
+  portalLinkCreateCommand, portalLinkRevokeCommand, invoicePayLinkRevokeCommand, signLinkCreateCommand,
   reportSchedulePreviewCommand, reportScheduleSendCommand, twoPersonCommand, twoStepCommand,
 } from '../server/commands/workspaceHousekeeping';
 import { legacyAnswer } from '../server/utils/legacyCommandRoute';
-import { runRegisteredCommand } from '../server/utils/commandExecutor';
-import { MemoryDb, runnerDependencies, type TestCounters } from './helpers/commandTestUtils';
+import { previewCommand, runRegisteredCommand } from '../server/utils/commandExecutor';
+import { fakeRequest, MemoryDb, runnerDependencies, type TestCounters } from './helpers/commandTestUtils';
 
 const OWNER = 'owner-1';
 const ACCOUNTANT = 'acct-1';
@@ -87,8 +87,29 @@ async function createHarness() {
   };
 }
 
-test('the fifteen commands publish a schema, roles, a parseable example and refusals', () => {
-  assert.equal(COMMANDS.length, 15);
+test('high-risk housekeeping commands require two-step verification even through an older route, and refuse API keys', async () => {
+  const db = new MemoryDb();
+  seed(db);
+  const oneStep = { uid: OWNER, email: 'owner@example.test', displayName: 'Owner', aal: 'aal1' } as RequestUser;
+  for (const definition of [accountMergeCommand, contactMergeCommand]) {
+    const outcome = await runRegisteredCommand(fakeRequest(oneStep, { workspaceId: WS, input: definition.describe.example }), {
+      definition, workspaceId: WS, input: definition.describe.example, legacyRoute: true,
+    }, runnerDependencies(db));
+    assert.equal(outcome.ok, false, definition.name);
+    if (!outcome.ok) assert.equal(outcome.code, 'TWO_STEP_REQUIRED', definition.name);
+    const preview = await previewCommand(fakeRequest(oneStep, { workspaceId: WS, input: definition.describe.example }), {
+      definition, workspaceId: WS, input: definition.describe.example, legacyRoute: true,
+    }, runnerDependencies(db));
+    assert.equal(preview.ok, false, `${definition.name} preview`);
+    if (!preview.ok) assert.equal(preview.code, 'TWO_STEP_REQUIRED', `${definition.name} preview`);
+  }
+  for (const command of [accountMergeCommand, accountMergePreviewCommand, contactMergeCommand, contactDeleteCommand]) {
+    assert.equal(command.peopleOnly, true, command.name);
+  }
+});
+
+test('the sixteen commands publish a schema, roles, a parseable example and refusals', () => {
+  assert.equal(COMMANDS.length, 16);
   for (const command of COMMANDS) {
     assert.equal(command.scope ?? 'workspace', 'workspace', `${command.name} works on a workspace`);
     assert.ok(command.roles.length > 0 && command.roles.every(role => COMMAND_ROLES.includes(role)), `${command.name} names real roles`);
@@ -117,7 +138,7 @@ test('the fifteen commands publish a schema, roles, a parseable example and refu
     'journaltemplate.remove', 'journaltemplate.save',
     'reportschedule.preview', 'reportschedule.send',
     'security.twoperson', 'security.twostep', 'workspace.branding', 'workspace.brandingprofiles',
-    'portal.linkcreate', 'portal.linkrevoke', 'estimate.signlink',
+    'portal.linkcreate', 'portal.linkrevoke', 'invoice.paylinkrevoke', 'estimate.signlink',
   ].sort());
 });
 
@@ -130,7 +151,7 @@ test('the inverses are the two security settings and a portal link, and nothing 
   const byName = new Map(COMMANDS.map(command => [command.name, command]));
   for (const command of [accountMergeCommand, accountMergePreviewCommand, contactMergeCommand, contactDeleteCommand,
     journalTemplateSaveCommand, journalTemplateRemoveCommand, signLinkCreateCommand,
-    reportSchedulePreviewCommand, reportScheduleSendCommand, brandingSaveCommand, portalLinkRevokeCommand]) {
+    reportSchedulePreviewCommand, reportScheduleSendCommand, brandingSaveCommand, portalLinkRevokeCommand, invoicePayLinkRevokeCommand]) {
     assert.equal(command.inverse?.({} as never, {} as never), null, `${command.name} is one-way`);
   }
   for (const [from, target] of [[twoStepCommand, 'security.twostep'], [twoPersonCommand, 'security.twoperson'], [portalLinkCreateCommand, 'portal.linkrevoke']] as const) {
@@ -139,6 +160,52 @@ test('the inverses are the two security settings and a portal link, and nothing 
     const command = byName.get(target);
     assert.ok(command, `${from.name} advertises ${target}, which exists`);
     assert.equal(command.input.safeParse(inverse.input).success, true, `${from.name} → ${target} parses`);
+  }
+});
+
+test('invoice.paylinkrevoke turns off the public payment link and records who did it', async () => {
+  const harness = await createHarness();
+  try {
+    harness.db.seed(`invoices/inv_1`, { workspaceId: WS, invoiceNumber: 'INV-1', paymentToken: 'pay_old', status: 'sent' });
+    harness.db.seed('publicLinkCodes/pay_inv_1', { workspaceId: WS, kind: 'invoice', recordId: 'inv_1', code: 'pay_new' });
+    assert.equal((await harness.run(VIEWER, 'invoice.paylinkrevoke', { invoiceId: 'inv_1' })).status, 403);
+    assert.equal((await harness.run(OUTSIDER, 'invoice.paylinkrevoke', { invoiceId: 'inv_1' }, OTHER)).status, 404);
+    const response = await harness.run(BOOKKEEPER, 'invoice.paylinkrevoke', { invoiceId: 'inv_1' });
+    assert.equal(response.status, 200, await response.text());
+    const invoice = harness.db.read('invoices/inv_1')!;
+    assert.equal(invoice.paymentToken, null, 'the old field code is cleared too');
+    const row = harness.db.read('publicLinkCodes/pay_inv_1')!;
+    assert.equal('code' in row, false, 'no code can open the invoice');
+    assert.equal(typeof row.revokedAt, 'string');
+    const audits = harness.db.entries('auditLogs').map(entry => entry.data as { action?: string; uid?: string; entityId?: string });
+    assert.ok(audits.some(audit => audit.action === 'INVOICE_PAY_LINK_OFF' && audit.uid === BOOKKEEPER && audit.entityId === 'inv_1'));
+  } finally {
+    await harness.close();
+  }
+});
+
+test('contact.delete removes the deleted vendor from an auto rule and stops its approval', async () => {
+  const harness = await createHarness();
+  try {
+    harness.db.seed('vendors/v1', { workspaceId: WS, name: 'Vendor One' });
+    harness.db.seed('vendors/v2', { workspaceId: WS, name: 'Vendor Two' });
+    harness.db.seed('autoRules/rule_v1', {
+      workspaceId: WS, isActive: true, recordAlone: { byUid: OWNER, at: '2026-01-01T00:00:00.000Z', terms: 'old' },
+      condition: { description: 'Coffee' }, action: { contactId: 'v1', accountId: 'acc_exp' },
+    });
+    harness.db.seed('autoRules/rule_v2', { workspaceId: WS, isActive: true, recordAlone: null, condition: {}, action: { contactId: 'v2', accountId: 'acc_exp' } });
+    const response = await harness.run(BOOKKEEPER, 'contact.delete', { side: 'vendor', id: 'v1' });
+    assert.equal(response.status, 200, await response.text());
+    assert.equal(harness.db.read('vendors/v1'), undefined);
+    const changed = harness.db.read('autoRules/rule_v1')!;
+    assert.equal((changed.action as Record<string, unknown>).contactId, undefined);
+    assert.equal(changed.isActive, false);
+    assert.equal(changed.recordAlone, null, 'an approval tied to the deleted contact ends');
+    const untouched = harness.db.read('autoRules/rule_v2')!;
+    assert.equal((untouched.action as Record<string, unknown>).contactId, 'v2');
+    assert.equal(untouched.isActive, true);
+  } finally {
+    await harness.close();
   }
 });
 
@@ -249,15 +316,14 @@ test('each address keeps its own words for a malformed body and a server fault',
     { status: 200, body: { status: 'success', data: { replaced: false } } });
 });
 
-test('a high-risk setting keeps its established answer on its old address and the two-step gate on the command router', async () => {
-  // The security routes answered an owner who had signed in without a code; the command router does not.
-  // The wrapper says so with `legacyRoute`, so a moved route does not start refusing working requests.
+test('the security setting routes refuse a password-only session for both settings, as the command router does', async () => {
   const db = new MemoryDb();
   seed(db);
   const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
   const dependencies = runnerDependencies(db, counters);
   const registry = new CommandRegistry();
   registry.register(twoStepCommand);
+  registry.register(twoPersonCommand);
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
@@ -272,22 +338,22 @@ test('a high-risk setting keeps its established answer on its old address and th
     const viaRouter = await fetch(`${base}/api/v1/commands/security.twostep`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId: WS, input: { required: true } }),
     });
-    assert.equal(viaRouter.status, 403, 'the command router still needs a code-confirmed session');
+    assert.equal(viaRouter.status, 403, 'the command router needs a code-confirmed session');
     assert.match(((await viaRouter.json()) as { message: string }).message, /two-step verification/);
 
-    // what the old address does: the same runner, told this is the route it has always been
-    const outcome = await runRegisteredCommand(
-      { user: { uid: OWNER, aal: 'aal1' } } as never,
-      { definition: twoStepCommand, workspaceId: WS, legacyRoute: true, input: { workspaceId: WS, required: true } },
-      dependencies,
-    );
-    // past the gate, the service's own rule answers — here an owner who has not set up two-step
-    // login yet gets the service's 409 sentence, exactly as the route answered it before
-    assert.deepEqual(legacyAnswer({ badBody: 'Say whether two-step login is required', failed: 'The setting could not be saved' })(outcome), {
-      status: 409,
-      body: { status: 'error', message: 'Turn on two-step login for your own account first (Settings → Security), then sign in again with a code' },
-    });
-    assert.equal(counters.runs, 0, 'the service refused before the handler wrote anything');
+    for (const [definition, input] of [[twoStepCommand, { required: true }], [twoPersonCommand, { on: true }]] as const) {
+      const outcome = await runRegisteredCommand(
+        { user: { uid: OWNER, aal: 'aal1' } } as never,
+        { definition, workspaceId: WS, legacyRoute: true, input: { workspaceId: WS, ...input } },
+        dependencies,
+      );
+      assert.equal(outcome.ok, false, `${definition.name} needs a code-confirmed session on its old route`);
+      if (!outcome.ok) {
+        assert.equal(outcome.status, 403);
+        assert.equal(outcome.code, 'TWO_STEP_REQUIRED');
+      }
+    }
+    assert.equal(counters.runs, 0, 'the gate refused before the handler wrote anything');
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }

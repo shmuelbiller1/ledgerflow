@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { clearErrorGroups, errorFingerprint, getErrorGroups, getLatestErrorDiagnostic, getRecentErrors, reportClientError } from '../lib/errorTracker';
 import { COOKIE_CONSENT_KEY, setCookieConsent } from '../lib/cookieConsent';
 import { useAuthStore } from '../stores/useAuthStore';
+import { ErrorTelemetrySchema } from '../schemas';
 
 describe('F-21 client error grouping', () => {
   const sent: Array<{ url: string; body: Record<string, unknown> }> = [];
@@ -29,6 +30,26 @@ describe('F-21 client error grouping', () => {
   afterEach(() => {
     clearErrorGroups();
     localStorage.removeItem(COOKIE_CONSENT_KEY);
+  });
+
+  test('a real report with a long screen and message fits the telemetry schema', async () => {
+    const previous = window.location.pathname;
+    window.history.pushState({}, '', `/invoices/${'a'.repeat(400)}`);
+    try {
+      await reportClientError(new Error(`Long failure ${'x'.repeat(900)}`), {
+        metadata: { filename: `/${'f'.repeat(700)}`, lineno: 10 },
+      });
+      assert.equal(sent.length, 1, 'one telemetry request');
+      const parsed = ErrorTelemetrySchema.safeParse(sent[0].body);
+      assert.equal(parsed.success, true, JSON.stringify(parsed.success ? [] : parsed.error.issues));
+      const metadata = sent[0].body.metadata as Record<string, unknown>;
+      for (const [key, value] of Object.entries(metadata)) {
+        if (typeof value === 'string') assert.ok(value.length <= 500, `${key} is at most 500 characters`);
+      }
+      assert.ok(JSON.stringify(metadata).length <= 4096, 'metadata stays within the total size limit');
+    } finally {
+      window.history.pushState({}, '', previous);
+    }
   });
 
   test('the same message on the same screen counts once, however the request ids change', async () => {

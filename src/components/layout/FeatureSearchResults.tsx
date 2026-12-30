@@ -90,7 +90,7 @@ export default function FeatureSearchResults({ query, language, onDone, compact 
             >
               <span aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--brass-text)]"><ArrowRight size={16} className="rtl:rotate-180" /></span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-[var(--text)]">{name}</span>
+                <span className="block break-words text-sm font-medium text-[var(--text)]">{name}</span>
                 <span className="block text-xs text-[var(--muted)]">
                   {topicLabelForTab(entry.page?.tab, language) || featureAreaLabel(entry.area, language)}
                   {description ? ` · ${description}` : ''}

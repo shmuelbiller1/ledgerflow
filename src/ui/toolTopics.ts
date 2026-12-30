@@ -1,7 +1,12 @@
+import type { LucideIcon } from 'lucide-react';
+import { ArrowUpRight, BarChart3, BookOpen, CalendarDays, Landmark, Settings, ShoppingCart, Wallet } from 'lucide-react';
 import { featureSearch } from '../locales/areas/featureSearch';
 
+/** Tools that stand alone at the top of the menu, outside the closed categories. */
+export const PRIMARY_TOOL_IDS = ['dashboard', 'inbox'] as const;
+
 /** The one list that says which topic each tool belongs to. Used by the menu, More, page buttons and search. */
-export type ToolTopicId = 'everyDay' | 'sales' | 'purchases' | 'bank' | 'bookkeeping' | 'monthEnd' | 'payrollLoans' | 'reports' | 'settingsHelp';
+export type ToolTopicId = 'sales' | 'purchases' | 'bank' | 'bookkeeping' | 'monthEnd' | 'payrollLoans' | 'reports' | 'settingsHelp';
 
 export interface ToolTopic {
   id: ToolTopicId;
@@ -10,16 +15,26 @@ export interface ToolTopic {
 }
 
 export const TOOL_TOPICS: readonly ToolTopic[] = [
-  { id: 'everyDay', tabs: ['dashboard', 'inbox', 'email-inbox', 'practice', 'copilot', 'tasks'] },
-  { id: 'sales', tabs: ['sales', 'estimates', 'crm', 'payments'] },
+  { id: 'sales', tabs: ['sales', 'estimates', 'crm', 'payments', 'email-inbox'] },
   { id: 'purchases', tabs: ['purchases', 'purchase-orders', 'inventory'] },
   { id: 'bank', tabs: ['banking', 'reconciliation'] },
-  { id: 'bookkeeping', tabs: ['transactions', 'register', 'ledger', 'assets', 'recurring', 'credit-notes', 'intercompany', 'query-builder'] },
+  { id: 'bookkeeping', tabs: ['transactions', 'register', 'ledger', 'assets', 'recurring', 'credit-notes', 'intercompany', 'query-builder', 'tasks'] },
   { id: 'monthEnd', tabs: ['month-end-close', 'fiscal-periods', 'audit-trail', 'client-queries'] },
   { id: 'payrollLoans', tabs: ['payroll', 'time', 'petty-cash', 'loans'] },
-  { id: 'reports', tabs: ['reports', 'charts', 'forecaster', 'budgets', 'projects', 'intelligence'] },
+  { id: 'reports', tabs: ['reports', 'charts', 'forecaster', 'budgets', 'projects', 'intelligence', 'copilot', 'practice'] },
   { id: 'settingsHelp', tabs: ['settings', 'data-health', 'support', 'help', 'glossary', 'vault', 'pricing', 'api-hub', 'system-command-center'] },
 ];
+
+export const TOPIC_ICONS: Record<ToolTopicId, LucideIcon> = {
+  sales: ArrowUpRight,
+  purchases: ShoppingCart,
+  bank: Landmark,
+  bookkeeping: BookOpen,
+  monthEnd: CalendarDays,
+  payrollLoans: Wallet,
+  reports: BarChart3,
+  settingsHelp: Settings,
+};
 
 const TOPIC_BY_TAB = new Map<string, ToolTopicId>(TOOL_TOPICS.flatMap(topic => topic.tabs.map(tab => [tab, topic.id] as const)));
 
