@@ -7,13 +7,15 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, test, type TestContext } from 'node:test';
-import { COGS_ACCOUNTS_MISSING, COGS_COST_UNKNOWN } from '../services/invoiceCogs';
+import { COGS_ACCOUNTS_MISSING, COGS_COST_UNKNOWN, INVOICE_COGS_TYPE } from '../services/invoiceCogs';
+import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
+import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
 import { returnableLines } from '../lib/salesReturns';
 import type { RequestUser } from '../server/auth/requestUser';
 import { Firestore } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
 import { postDocument } from '../server/services/documentPostService';
-import type { Invoice, Transaction } from '../types';
+import type { ChartAccount, InventoryItem, Invoice, Transaction, Workspace } from '../types';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const tables = ['chartAccounts', 'customers', 'invoices', 'creditNotes', 'inventory', 'stockMoves', 'transactions', 'paymentAllocations',
@@ -180,5 +182,53 @@ describe('TB-19 selling stock moves it on the invoice (PostgreSQL)', { skip: !ur
     assert.equal((await live.doc(`inventory/${f.itemId}`).get()).data()?.quantityAtHand, 12, 'the stock line moved 3 units');
     const service = (await live.doc(`inventory/${serviceId}`).get()).data();
     assert.equal(service?.quantityAtHand, 0, 'the service item moved no stock');
+  });
+});
+
+describe('TB-19 generated line ids survive a sandbox replay (no database)', () => {
+  // a sandbox step runs once to draft its preview and again on replay from the original command
+  // input, which carries no line ids: both runs must assign the stored line the same id, or a
+  // later credit-note step that names the drafted line's goods cannot resolve them after replay.
+  const account = (id: string, name: string, type: string, category: string, role = '') =>
+    ({ id, name, type, category, workspaceId: 'ws', ...(role ? { role } : {}) }) as ChartAccount;
+  const chart = [
+    account('ar', 'Accounts Receivable', 'asset', 'Receivables'),
+    account('sales', 'Sales', 'income', 'Revenue'),
+    account('inventory', 'Inventory', 'asset', 'Inventory', 'inventory'),
+    account('cogs', 'Cost of Goods Sold', 'expense', 'COGS', 'cogs'),
+    account('bank', 'Bank', 'asset', 'Cash', 'cash'),
+  ];
+  const widget = { id: 'widget', workspaceId: 'ws', name: 'Widget', itemType: 'stock', quantityAtHand: 15, unitCostCents: 400 } as InventoryItem;
+
+  async function postIdLessInvoice() {
+    const invoice = {
+      id: 'inv-replay', workspaceId: 'ws', customerId: 'cust', customerName: 'Acme', number: 'INV-9',
+      date: '2026-10-05', status: 'sent', currency: 'USD', exchangeRate: 1,
+      amountCents: 3_000, amountPaidCents: 0, taxVersion: 2, taxAmountCents: 0,
+      items: [{ itemId: 'widget', description: 'Widget', quantity: 3, rateCents: 1_000, amountCents: 3_000, accountId: 'sales' }],
+    } as unknown as Invoice;
+    const context: LedgerPostContext = {
+      accounts: chart, transactions: [], inventory: [widget],
+      workspaces: [{ id: 'ws', currency: 'USD', defaultAccountMappings: {} } as unknown as Workspace],
+      today: '2026-10-05', capture: [],
+    };
+    const result = await postInvoiceLedger('inv-replay', invoice, 'ws', 'u1', undefined, context);
+    return { invoice, result, txs: context.capture!.flatMap(c => c.txs) as unknown as Transaction[] };
+  }
+
+  test('draft and replay assign the same stored line id, the cost entry names it, and the goods stay returnable', async () => {
+    const draft = await postIdLessInvoice();
+    const replay = await postIdLessInvoice();
+    const draftLine = draft.invoice.items![0], replayLine = replay.invoice.items![0];
+    assert.ok(draftLine.id && draftLine.id.trim(), 'the id-less line was given a stored id');
+    assert.equal(replayLine.id, draftLine.id, 'replaying the same command input assigns the same line id');
+    assert.equal(draft.result.cogsPendingReason, undefined, 'the stock cost posted, nothing is pending');
+    const cogs = draft.txs.filter(tx => tx.metadata?.type === INVOICE_COGS_TYPE);
+    assert.equal(cogs.length, 1, 'one cost of goods sold entry was planned');
+    assert.equal(cogs[0].metadata?.cogsForLineId, draftLine.id, 'the cost entry names the stored line id');
+    const returnable = returnableLines(draft.invoice, draft.txs);
+    assert.equal(returnable.length, 1, 'the sold stock line is returnable');
+    assert.equal(returnable[0].invoiceLineId, draftLine.id);
+    assert.equal(returnable[0].returnable, 3);
   });
 });

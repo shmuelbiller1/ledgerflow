@@ -31,14 +31,25 @@ function documentBookCurrency(workspace: { currency?: string } | undefined, docu
  * document before planning cost of goods, so `returnableLines()` can find the line and match its
  * cost entry (`cogsForLineId`). Only the document and its save get the new ids: the sanitized
  * request stays as sent for the concurrency checks.
+ *
+ * The generated id is derived from the invoice id and the line's position, never from a random
+ * source: a sandbox step runs once to draft its preview and again on replay from the original
+ * command input, and a dependent step (a credit note returning these goods) names the line by
+ * the id the draft showed it. Position-derived ids are the same in both runs, so the return
+ * still resolves after replay, exactly like the planner's `__no_id_<index>` fallback names the
+ * line for its cost entry before the document is saved.
  */
-function ensureStoredLineIds(invoiceData: Partial<Invoice>, entityMutation?: EntityMutation): void {
+function ensureStoredLineIds(invoiceId: string, invoiceData: Partial<Invoice>, entityMutation?: EntityMutation): void {
   if (entityMutation?.action === 'delete' || !Array.isArray(invoiceData.items)) return;
+  const taken = new Set(invoiceData.items.flatMap(line => line && typeof line.id === 'string' && line.id.trim() ? [line.id] : []));
   let changed = false;
-  const items = invoiceData.items.map(line => {
+  const items = invoiceData.items.map((line, index) => {
     if (!line || typeof line !== 'object' || (typeof line.id === 'string' && line.id.trim())) return line;
     changed = true;
-    return { ...line, id: globalThis.crypto.randomUUID() };
+    let id = `${invoiceId}__line_${index}`;
+    while (taken.has(id)) id = `${id}_x`;
+    taken.add(id);
+    return { ...line, id };
   });
   if (!changed) return;
   invoiceData.items = items;
@@ -58,7 +69,7 @@ export async function postInvoiceLedger(
   context?: LedgerPostContext
 ): Promise<{ cogsPendingReason?: string }> {
   if (!workspaceId || !invoiceId) return {};
-  ensureStoredLineIds(invoiceData, entityMutation);
+  ensureStoredLineIds(invoiceId, invoiceData, entityMutation);
 
   // an invoice spread over months (K-16) keeps its monthly entries: undo the spread before un-posting it
   const unposting = ['draft', 'rejected', 'void', 'cancelled'].includes(String(invoiceData.status || 'pending'));
