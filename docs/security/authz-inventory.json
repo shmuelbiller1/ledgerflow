@@ -31358,7 +31358,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/'",
-      "fingerprint": "e4a6b719cdf32aa38c65a8cd62ac7ecaa81267e59eb1f31ab672d71c2d8b0fef",
+      "fingerprint": "9330a8d1f2a0353add0d5b07ad58014a2a9ade6aafaa018bce1a2e8ce119aaee",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -31370,10 +31370,10 @@
         ],
         "guardCallCandidates": [
           "(await db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get()).data",
+          "assertEvidenceLinkRole",
           "db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get",
           "deriveScopedOperationKey",
           "isWorkspaceMemberData",
-          "roleInWorkspace",
           "stripServerOwnedEntryFields"
         ],
         "pathResolution": "literal-local-path",

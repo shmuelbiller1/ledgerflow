@@ -27351,7 +27351,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
-      "fingerprint": "e4a6b719cdf32aa38c65a8cd62ac7ecaa81267e59eb1f31ab672d71c2d8b0fef",
+      "fingerprint": "9330a8d1f2a0353add0d5b07ad58014a2a9ade6aafaa018bce1a2e8ce119aaee",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27363,10 +27363,10 @@
         ],
         "guardCallCandidates": [
           "(await db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get()).data",
+          "assertEvidenceLinkRole",
           "db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get",
           "deriveScopedOperationKey",
           "isWorkspaceMemberData",
-          "roleInWorkspace",
           "stripServerOwnedEntryFields"
         ],
         "pathResolution": "literal-local-path",
@@ -27382,9 +27382,9 @@
         "src/tests/document-evidence-link-postgres.test.ts",
         "src/tests/document-link-912.test.ts"
       ],
-      "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts. QT1 (#1337, #1340): the route stamps the same manual-journal marker before the ledger door; the quota middleware it runs counts this month's marked entries. Auth, period-lock and double-entry checks are unchanged. QT1 (#1337, #1340): the route takes the month's quota slot inside the same transaction that saves the entry (withMonthlyQuota: counter read, save, counter write), so two requests holding the last slot cannot both pass and a refusal writes nothing; the pre-transaction requirePlanCapacity('transactions') stays as the friendly early refusal. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change. Re-reviewed merged handler changes: budget blocking now checks the actual plan and current period postings in the serializable writer transaction; RV2 drops caller-owned reversal/document-link metadata. Existing role/scope policy is unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock. #1559: an entry from a Vault file that already has a bill is refused inside the save (journal.create, PostgreSQL) HARD-11: the runner this route calls moved unchanged to src/areas/accounting/server/legacyCommand.ts as executeLegacyCommand; same membership, quota, period and replay checks. #912: evidence linking on transaction create now requires an owner or accountant, a valid documentId, and a document in this workspace that is not already linked elsewhere; document-evidence-link-postgres tests the route and rollback behavior on PostgreSQL.",
-      "reviewedAtRevision": "7f9f70e3e81f330ba6fe6e4a8735648bb22cfec5",
-      "reviewedFingerprint": "d57bbe44ec0df13735c3220325d1c4e34e81925ed008bcd959278fbb370a3f76",
+      "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts. QT1 (#1337, #1340): the route stamps the same manual-journal marker before the ledger door; the quota middleware it runs counts this month's marked entries. Auth, period-lock and double-entry checks are unchanged. QT1 (#1337, #1340): the route takes the month's quota slot inside the same transaction that saves the entry (withMonthlyQuota: counter read, save, counter write), so two requests holding the last slot cannot both pass and a refusal writes nothing; the pre-transaction requirePlanCapacity('transactions') stays as the friendly early refusal. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change. Re-reviewed merged handler changes: budget blocking now checks the actual plan and current period postings in the serializable writer transaction; RV2 drops caller-owned reversal/document-link metadata. Existing role/scope policy is unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock. #1559: an entry from a Vault file that already has a bill is refused inside the save (journal.create, PostgreSQL) HARD-11: the runner this route calls moved unchanged to src/areas/accounting/server/legacyCommand.ts as executeLegacyCommand; same membership, quota, period and replay checks. #912: evidence linking on transaction create now requires an owner or accountant, a valid documentId, and a document in this workspace that is not already linked elsewhere; document-evidence-link-postgres tests the route and rollback behavior on PostgreSQL. Consolidated (#2128): evidence linking now refuses non-postable/reversed entries, clears deleteAfter in the same write, and re-checks the owner/accountant role inside the save; document-evidence-link-postgres tests cover each refusal and mid-request demotion.",
+      "reviewedAtRevision": "6f965572b6b5d515ef86b3a93037f0c18abf965f",
+      "reviewedFingerprint": "9330a8d1f2a0353add0d5b07ad58014a2a9ade6aafaa018bce1a2e8ce119aaee",
       "reviewedPolicy": "route-unreviewed"
     },
     {
