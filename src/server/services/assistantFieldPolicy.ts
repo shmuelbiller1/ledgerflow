@@ -273,7 +273,7 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
     const total = row(d.metadata);
     return { ...labelledPart(d), ...capped('taxes', rows(d.rows).map(r => row(r.cells)).map(c => ({ side: c.direction === 'Output Tax (Sales)' ? 'sales' : 'purchases', taxName: str(c.taxName), documentCount: num(c.documentCount),
       beforeTaxCents: num(c.taxableBaseCents), addsToTaxOwedCents: num(c.taxCents) }))),
-      taxOnSalesCents: num(total.outputTaxCents), taxClaimedOnPurchasesCents: num(total.inputTaxCents), taxOwedCents: num(total.netTaxLiabilityCents), amountsAre: 'tax on documents dated in the period; payments already made to the tax office are not taken off' };
+      taxOnSalesCents: num(total.outputTaxCents), taxOnPurchasesCents: num(total.inputTaxCents), taxClaimedOnPurchasesCents: num(total.recoverableInputTaxCents ?? total.inputTaxCents), taxInCostCents: num(total.inputTaxInCostCents), taxOwedCents: num(total.netTaxLiabilityCents), amountsAre: 'tax on documents dated in the period; payments already made to the tax office are not taken off' };
   },
   // the steps of the month's checklist and, for each, which records are left: their number and id, never their text
   'registry/month-end-checklist': d => {
