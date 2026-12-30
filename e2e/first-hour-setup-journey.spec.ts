@@ -84,7 +84,7 @@ test('a new owner sets the company up, picks a chart and imports a bank statemen
     });
     await remountJourney(page, [{ module: '/src/core/layout/RootLayout.tsx', exportName: 'RootLayout' }]);
     const main = page.locator('#main-content');
-    await openTool(page, 'Bank');
+    await openTool(page, 'Bank Connections');
     await main.getByRole('button', { name: 'Import statement', exact: true }).click();
     const importer = page.getByRole('dialog');
     await importer.getByLabel('US bank CSV layout').selectOption('chase-checking');

@@ -152,7 +152,7 @@ async function addQuickEntry(page: Page, server: Server, input: { date: string; 
 
 async function importBankLine(page: Page, server: Server, csv: string, filename = 'bank-april.csv') {
   const main = page.locator('#main-content');
-  await openTool(page, 'Bank');
+  await openTool(page, 'Bank Connections');
   await button('Import statement', main).click();
   const importer = page.getByRole('dialog');
   await importer.getByLabel('US bank CSV layout').selectOption('chase-checking');

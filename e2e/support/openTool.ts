@@ -18,4 +18,5 @@ export async function openTool(page: Page, name: string) {
   const target = nav.getByRole('navigation', { name: 'All tools', exact: true }).getByRole('button', { name, exact: true });
   await expect(target).toBeVisible();
   await target.click();
+  if (await input.isVisible().catch(() => false)) await input.fill('');
 }

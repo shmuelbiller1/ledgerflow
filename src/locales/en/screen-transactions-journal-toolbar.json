@@ -18,6 +18,7 @@
   "journal.pivot": "Pivot table",
   "journal.compact": "Compact rows",
   "journal.detail": "More detail per row",
+  "journal.proMode": "Pro mode",
   "journal.commandCenter": "Command center",
   "journal.createEntry": "Create new entry",
   "journal.newEntry": "New Entry",

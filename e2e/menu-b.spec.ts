@@ -53,7 +53,7 @@ test('MENU-B: screenshots of the open menu, closed menu and transactions table a
         await page.screenshot({ path: path.join(SHOTS, `menu-open-${width}-${theme}.png`) });
 
         await openTool(page, 'Transactions');
-        await page.locator('[data-testid="filtered-totals-bar"]').waitFor({ timeout: 15_000 });
+        await expect(page.getByRole('heading', { name: 'Journal Entries', exact: true })).toBeVisible({ timeout: 15_000 });
         await page.evaluate(async () => {
           const { useUIStore } = await import('/src/stores/useUIStore.ts');
           useUIStore.getState().setSidebarOpen(false);

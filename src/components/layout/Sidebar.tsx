@@ -151,7 +151,7 @@ const Sidebar = React.memo(({
       aria-label={words('sidebar.mainNavigation')}
       data-mobile-sheet={uiStore.isSidebarOpen ? "open" : "closed"}
       className={cn(
-        "bg-[var(--surface)] text-[var(--text)] flex flex-col z-[100] shrink-0 transition-all duration-300",
+        "bg-[var(--surface)] text-[var(--text)] flex flex-col z-[100] shrink-0 overflow-hidden transition-all duration-300",
         "fixed inset-x-0 bottom-0 max-h-[calc(100dvh-1.75rem)] rounded-t-2xl border-t border-[var(--line)] shadow-2xl",
         // beside the page, not over it: a dialog (z-50) covers the menu
         "lg:z-40 lg:sticky lg:top-0 lg:bottom-auto lg:inset-x-auto lg:start-0 lg:h-full lg:max-h-none lg:rounded-none lg:border-t-0 lg:border-e lg:shadow-none",

@@ -16,7 +16,6 @@ import { OPTIONAL_COLUMNS } from '../../lib/transactionColumns';
 import { columnLabel } from '../../lib/columnLayout';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
-import { layoutWords as layoutArea } from '../../locales/areas/layout';
 
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
@@ -40,7 +39,6 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
 
  const [moreOpen, setMoreOpen] = useState(false);
  const journalText = useScreenText(JOURNAL_TOOLBAR_TEXT);
- const layout = useArea(layoutArea);
  const { originText, label: enteredLabel } = useEntryOriginText();
  const bookCurrency = useBookCurrency();
  const canWrite = useCurrentRole() !== 'viewer';
@@ -89,7 +87,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
         </div>
         <label className="min-h-11 md:min-h-0 md:h-9 px-2.5 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] shrink-0 cursor-pointer">
           <input type="checkbox" checked={isProMode} onChange={event => setProMode(event.target.checked)} className="w-3.5 h-3.5" />
-          <span>{layout('sidebar.proMode')}</span>
+          <span>{journalText('journal.proMode', 'Pro mode')}</span>
         </label>
         <div className="relative shrink-0">
           <button type="button" onClick={() => setActiveFilterColumn(activeFilterColumn === 'visibility' ? null : 'visibility')} aria-expanded={activeFilterColumn === 'visibility'} aria-haspopup="dialog" aria-controls={columnsPanelId} aria-label={journalText('journal.columns', 'Columns')} title={journalText('journal.columns', 'Columns')} className={btn}>

@@ -59,7 +59,7 @@ function ToolTopicSection({ topic, tabs, open, onOpenChange, activeTab, onSelect
         const isActive = activeTab === tab.id;
         const TabIcon = tab.icon;
         return <li key={tab.id}>
-          <button type="button" {...reorder.itemProps(tab.id)} aria-current={isActive ? 'page' : undefined} title={tab.label[language] || tab.label.en}
+          <button type="button" {...reorder.itemProps(tab.id)} data-testid={`nav-${tab.id}`} aria-current={isActive ? 'page' : undefined} title={tab.label[language] || tab.label.en}
             className={cn('option-state w-full min-h-11 flex items-center gap-2.5 rounded-lg border border-transparent px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus)]', isActive ? '' : 'hover:bg-[var(--elevated)]')}
             onClick={() => onSelect(tab.id)}>
             {TabIcon && <TabIcon aria-hidden="true" size={16} className="shrink-0 text-[var(--muted)]" />}
@@ -145,7 +145,7 @@ export default function AllToolsMenu({ onSelect, activeTab, topSlot }: { onSelec
             const TabIcon = tab.icon;
             return <div key={tab.id}>
               <p className="px-2 pt-2 text-xs font-semibold text-[var(--muted)]">{heading}</p>
-              <button type="button" {...searchReorder.itemProps(tab.id)} aria-current={isActive ? 'page' : undefined} title={tab.label[language] || tab.label.en}
+              <button type="button" {...searchReorder.itemProps(tab.id)} data-testid={`nav-${tab.id}`} aria-current={isActive ? 'page' : undefined} title={tab.label[language] || tab.label.en}
                 className={cn('option-state w-full min-h-11 flex items-center gap-2.5 rounded-lg border border-transparent px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus)]', isActive ? '' : 'hover:bg-[var(--elevated)]')}
                 onClick={() => onSelect(tab.id)}>
                 {TabIcon && <TabIcon aria-hidden="true" size={16} className="shrink-0 text-[var(--muted)]" />}
