@@ -105,6 +105,10 @@ export interface Bill {
     /** Line-level purchase tax (AI #3, item 7): the same fields an invoice line carries, plus a code and amount. */
     taxRate?: number;
     taxAmountCents?: number;
+    /** True only when the user typed the line tax amount, not when it was calculated from the rate/code. */
+    taxAmountManual?: boolean;
+    /** Derived by the line tax plan: the line's cost before tax in the document currency. */
+    netAmountCents?: number;
     taxCodeId?: string;
     taxTreatment?: TaxTreatment;
     description?: string;

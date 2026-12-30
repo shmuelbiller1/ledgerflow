@@ -14,7 +14,11 @@ type BillLine = NonNullable<Bill['splits']>[number];
 export const copyBillLine = (s: BillLine, keepOrder = true) => ({
   id: crypto.randomUUID(), amountCents: s.amountCents, accountId: s.accountId || '', description: s.description || '',
   ...(s.taxRate !== undefined ? { taxRate: s.taxRate } : {}),
-  ...(s.taxAmountCents !== undefined ? { taxAmountCents: s.taxAmountCents } : {}),
+  // An old saved line may hold tax cents calculated from its rate/code; only a typed amount (marked
+  // manual, or an amount-only line) is a real override and travels with the copy.
+  ...(s.taxAmountCents !== undefined && (s.taxAmountManual === true
+    || (s.taxRate === undefined && s.taxCodeId === undefined && s.taxTreatment === undefined))
+    ? { taxAmountCents: s.taxAmountCents, taxAmountManual: true } : {}),
   ...(s.taxCodeId !== undefined ? { taxCodeId: s.taxCodeId } : {}),
   ...(s.taxTreatment !== undefined ? { taxTreatment: s.taxTreatment } : {}),
   ...(s.dimensions ? { dimensions: { ...s.dimensions } } : {}),
@@ -86,10 +90,12 @@ export function billToSave({ bill, saved, lines, decision, currency, home, total
     taxInclusive: true,
     taxVersion: 2,
     pricesIncludeTax,
-    taxCodeId: lineTax ? lineTax.taxCodeId : taxCode?.id,
+    // Mixed line codes have no single aggregate code: keep the bill's header tax code so lines that
+    // use "bill tax" keep it when the bill is reopened.
+    taxCodeId: lineTax ? (lineTax.taxCodeId ?? taxCode?.id) : taxCode?.id,
     taxTreatment: lineTax ? lineTax.treatment : taxCode?.treatment,
     taxBreakdown: totals.components,
-    selfAssessedTaxCents: totals.selfAssessedCents || undefined,
+    selfAssessedTaxCents: totals.selfAssessedCents || 0,
     splits: lines.map(line => {
       const dimensions = normalizeDimensionsMap(line.dimensions, labels);
       return dimensions === line.dimensions ? line : { ...line, dimensions };

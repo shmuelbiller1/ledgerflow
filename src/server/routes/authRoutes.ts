@@ -16,6 +16,7 @@ import { SharedRateLimiter } from "../middleware/sharedRateLimiter";
 import { listAuthSessions, revokeAuthSession } from "../services/authSessionService";
 import { getWorkspaceMemberSecurity } from "../services/memberSecurityService";
 import { policyAcceptanceRecord, type PolicyAcceptance } from '../../lib/legal/policy';
+import { releaseSignUpSlot, reserveSignUpSlot } from '../services/registrationSlots';
 
 export interface PasswordSignInProviderResult {
   ok: boolean;
@@ -217,40 +218,6 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
     }
   });
 
-  const signUpSlotRef = (db: Firestore) => db.collection('admins').doc('registrationSlots');
-  /** Reserves one account slot in the shared database before the account is made. */
-  const reserveSignUpSlot = async (db: Firestore, limit: number): Promise<boolean> => {
-    const ref = signUpSlotRef(db);
-    let baseline = 0;
-    const current = await ref.get();
-    if (!current.exists || typeof current.data()?.used !== 'number') {
-      baseline = Number((await db.collection('users').count().get()).data().count) || 0;
-    }
-    return db.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      const saved = Number(snap.data()?.used);
-      const used = Number.isFinite(saved) && saved >= 0 ? Math.floor(saved) : baseline;
-      if (used >= limit) return false;
-      tx.set(ref, { used: used + 1, updatedAt: new Date().toISOString() });
-      return true;
-    });
-  };
-  /** Gives the slot back only when the provider certainly did not create an account. */
-  const releaseSignUpSlot = async (db: Firestore): Promise<void> => {
-    const ref = signUpSlotRef(db);
-    try {
-      await db.runTransaction(async tx => {
-        const snap = await tx.get(ref);
-        const used = Math.floor(Number(snap.data()?.used));
-        if (Number.isFinite(used) && used > 0) {
-          tx.set(ref, { used: used - 1, updatedAt: new Date().toISOString() });
-        }
-      });
-    } catch {
-      // Keeping the slot is the safe answer when the release cannot be saved.
-    }
-  };
-
   const SignUpBody = z.object({ email: trimmedText.email().max(254), password: nonempty.max(1024) }).strict();
   const signUpLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -272,6 +239,17 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
     const rawLimit = Number(globalAdminConfig.maxRegistrationLimit);
     const limit = Number.isFinite(rawLimit) && rawLimit >= 0 ? Math.floor(rawLimit) : 100;
     const db = resolveDb();
+    // An email that already has an account must not take a slot (GoTrue may answer a duplicate
+    // sign-up with a 200 success-shaped body and no session without creating any account).
+    let existingAccount;
+    try {
+      existingAccount = await resolveAccountByEmail(db, email);
+    } catch {
+      return res.status(503).json({ error: "Sign-up service is temporarily unavailable.", code: "signup-unavailable" });
+    }
+    if (existingAccount) {
+      return res.status(400).json({ error: "An account with this email already exists.", code: "user_already_exists" });
+    }
     let reserved: boolean;
     try {
       reserved = await reserveSignUpSlot(db, limit);
@@ -295,12 +273,15 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
     try {
       out = await signUpProvider(email, password, redirectTo, policyAcceptanceRecord('signup'));
     } catch {
+      await releaseSignUpSlot(db);
       return res.status(503).json({ error: "Sign-up service is temporarily unavailable.", code: "signup-unavailable" });
     }
     if (out.ok && out.user) {
       return res.status(200).json({ status: 'success', user: out.user, ...(out.session ? { session: out.session } : {}) });
     }
-    if (out.status === 400 || out.status === 422 || out.status === 429) {
+    // 408 and 5xx can leave the provider's result unknown: keep the slot only then.
+    if (out.ok && !out.user) await releaseSignUpSlot(db);
+    if (!out.ok && out.status >= 400 && out.status < 500 && out.status !== 408) {
       await releaseSignUpSlot(db);
       return res.status(out.status).json({ error: out.errorMessage || 'Could not create the account', ...(out.code ? { code: out.code } : {}) });
     }

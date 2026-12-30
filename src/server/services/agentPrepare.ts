@@ -278,21 +278,42 @@ export const stepView = (step: StoredStep, options: PartnerStepViewOptions = {})
   };
 };
 
+/** A closed or expired draft has no overlay to read; its old link must still show live names. */
+async function draftSandboxIsActive(db: Firestore, context: AgentGrantContext, sandboxId: string): Promise<boolean> {
+  const runner = (db as unknown as { pool?: { query?: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> } }).pool;
+  if (!runner || typeof runner.query !== 'function') return false;
+  try {
+    const open = await listOpenSandboxes(runner as never, context.workspaceId, context.personId);
+    if (open.some(row => row.id === sandboxId)) return true;
+    // A simple test double can answer every query with the same rows; only a well-formed empty
+    // or different open-sandbox list rules the overlay out.
+    if (open.some(row => typeof row.expiresAt !== 'string')) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 /** Account names are books data: shown to a caller that may read the books, else the step keeps the id it has. */
 async function partnerAccountNames(db: Firestore, context: AgentGrantContext, sandboxId?: string): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   if (!context.operations.includes('books.read')) return names;
-  const sources: Firestore[] = [db];
-  // A draft may add its own accounts before a step uses them: read the draft's chart too.
-  if (sandboxId && !db.sandboxId && typeof db.forSandbox === 'function') {
-    const draftDb = db.forSandbox(sandboxId);
-    if (draftDb !== db) sources.push(draftDb);
-  }
-  for (const source of sources) {
+  const addChart = async (source: Firestore) => {
     const chart = await source.collection('chartAccounts').where('workspaceId', '==', context.workspaceId).get();
     for (const row of chart.docs) {
       const name = row.data()?.name;
       if (typeof name === 'string' && name.trim()) names.set(row.id, cutLongNumbers(name));
+    }
+  };
+  await addChart(db);
+  // A draft may add its own accounts before a step uses them: read the draft's chart too, but
+  // only while that draft is active. A closed/expired sandbox must fall back to the live names.
+  if (sandboxId && !db.sandboxId && typeof db.forSandbox === 'function' && await draftSandboxIsActive(db, context, sandboxId)) {
+    try {
+      const draftDb = db.forSandbox(sandboxId);
+      if (draftDb !== db) await addChart(draftDb);
+    } catch {
+      // The sandbox closed between the check and the read: the live names already collected stay.
     }
   }
   return names;

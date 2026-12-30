@@ -9,6 +9,8 @@ export interface BillTaxLineFields {
   id: string;
   taxRate?: number;
   taxAmountCents?: number;
+  /** True only when the user typed the tax amount, so calculated tax is not treated as an override. */
+  taxAmountManual?: boolean;
   taxCodeId?: string;
   taxTreatment?: TaxTreatment;
 }
@@ -45,7 +47,7 @@ export function BillLineTaxFields({ idx, line, currency, taxCodes, onFieldEdit, 
             onFieldEdit?.(line.id, 'tax');
             if (nextValue === '' || nextValue === '__custom__') {
               update(next => {
-                delete next.taxCodeId; delete next.taxRate; delete next.taxAmountCents; delete next.taxTreatment;
+                delete next.taxCodeId; delete next.taxRate; delete next.taxAmountCents; delete next.taxTreatment; delete next.taxAmountManual;
               });
               return;
             }
@@ -55,12 +57,13 @@ export function BillLineTaxFields({ idx, line, currency, taxCodes, onFieldEdit, 
                 next.taxRate = 0;
                 next.taxAmountCents = 0;
                 next.taxTreatment = 'out_of_scope';
+                delete next.taxAmountManual;
               });
               return;
             }
             const code = taxCodes.find(candidate => candidate.id === nextValue);
             update(next => {
-              delete next.taxAmountCents; delete next.taxRate;
+              delete next.taxAmountCents; delete next.taxRate; delete next.taxAmountManual;
               next.taxCodeId = nextValue;
               next.taxTreatment = code?.treatment || 'standard';
             });
@@ -92,7 +95,7 @@ export function BillLineTaxFields({ idx, line, currency, taxCodes, onFieldEdit, 
             onFieldEdit?.(line.id, 'tax');
             update(next => {
               next.taxRate = pct > 0 ? taxPercentStored(pct) : 0;
-              next.taxAmountCents = undefined;
+              delete next.taxAmountCents; delete next.taxAmountManual;
             });
           }}
           placeholder={t('documentLineEditor.auto')}
@@ -107,7 +110,7 @@ export function BillLineTaxFields({ idx, line, currency, taxCodes, onFieldEdit, 
           value={line.taxAmountCents !== undefined ? line.taxAmountCents : 0}
           min={0}
           className="input-field w-full font-mono tabular-nums"
-          onChange={taxAmountCents => { onFieldEdit?.(line.id, 'tax'); update(next => { next.taxAmountCents = taxAmountCents; }); }}
+          onChange={taxAmountCents => { onFieldEdit?.(line.id, 'tax'); update(next => { next.taxAmountCents = taxAmountCents; next.taxAmountManual = true; }); }}
         />
       </div>
     </div>

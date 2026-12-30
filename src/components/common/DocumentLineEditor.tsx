@@ -59,6 +59,10 @@ export interface BillEditorLine extends LineBase {
   /** Line-level purchase tax (AI #3, item 7). */
   taxRate?: number;
   taxAmountCents?: number;
+  /** True only when the user typed the tax amount; calculated tax is not an override. */
+  taxAmountManual?: boolean;
+  /** Derived by the tax plan when the bill is saved. */
+  netAmountCents?: number;
   taxCodeId?: string;
   taxTreatment?: TaxTreatment;
   landedCost?: boolean;
@@ -197,7 +201,11 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   };
   const money = (cents: number) => formatCurrency(cents, currency);
   const updateTaxLine = (index: number, update: (line: BillTaxLineFields) => BillTaxLineFields) => {
-    updateAt(index, current => update(current) as unknown as T);
+    updateAt(index, current => {
+      const next = update(current) as unknown as Record<string, unknown>;
+      delete next.netAmountCents;
+      return next as unknown as T;
+    });
   };
 
   if (side === 'journal') {
@@ -592,7 +600,13 @@ return (<MoneyInput
                   invalid={Boolean(fieldErrors[`bill-split-amount-${idx}`])}
                   ariaDescribedBy={fieldErrors[`bill-split-amount-${idx}`] ? `bill-split-amount-${idx}-error` : undefined}
                   className="w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)] font-mono tabular-nums"
-                  onChange={amountCents => updateAt(idx, current => ({ ...current, amountCents }) as T)}
+                  onChange={amountCents => updateAt(idx, current => {
+                    const next: Record<string, unknown> = { ...current, amountCents };
+                    // A different amount recalculates tax; only a tax amount the user typed stays.
+                    delete next.netAmountCents;
+                    if (next.taxAmountManual !== true) delete next.taxAmountCents;
+                    return next as unknown as T;
+                  })}
                 />
                 <EditorFieldError id={`bill-split-amount-${idx}`} errors={fieldErrors} />
               </div>

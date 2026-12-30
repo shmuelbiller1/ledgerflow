@@ -398,7 +398,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // using the same line-tax rules the bill form uses. A caller that already saved the document tax explicitly
   // is trusted as before, so a bill with one document-level tax code posts exactly as it did.
   if (collection === 'bills' && action !== 'delete' && Array.isArray(sanitizedData.splits)
-      && sanitizedData.splits.some(isLineTaxMarked) && sanitizedData.taxAmountCents === undefined) {
+      && sanitizedData.splits.some(isLineTaxMarked)) {
     const lines = (Array.isArray(document.splits) ? document.splits : []) as Array<Record<string, unknown>>;
     const rates = await db.collection('taxRates').where('workspaceId', '==', workspaceId).get()
       .then(snapshot => snapshot.docs.map(doc => doc.data())).catch(() => [] as Record<string, unknown>[]);
@@ -412,17 +412,36 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       defaultTaxRate: Number(document.taxRate) || 0,
     });
     if (plan) {
+      // Each line carries its true net cost for the posting and stock allocation. These values are
+      // derived from the plan, so every save replaces them.
+      const withNet = lines.map((line, index) => ({
+        ...line,
+        netAmountCents: plan.lines[index]?.netCents ?? Math.max(0, Math.round(Number(line.amountCents) || 0)),
+      }));
+      sanitizedData.splits = withNet;
+      document.splits = withNet;
+      // A mixed plan has no single code: keep the header default this save sent, else clear a stale one.
+      const headerTaxCodeId = typeof sanitizedData.taxCodeId === 'string' && sanitizedData.taxCodeId ? sanitizedData.taxCodeId : null;
       const aggregate: Record<string, unknown> = {
         taxAmountCents: plan.taxCents,
         taxVersion: 2,
         taxTreatment: plan.treatment,
         taxBreakdown: plan.components,
-        ...(plan.taxCodeId ? { taxCodeId: plan.taxCodeId } : {}),
-        ...(plan.selfAssessedCents ? { selfAssessedTaxCents: plan.selfAssessedCents } : {}),
+        // Full replacement: clear a stale code or self-assessed amount when the new plan has none.
+        taxCodeId: plan.taxCodeId ?? headerTaxCodeId,
+        selfAssessedTaxCents: plan.selfAssessedCents || 0,
       };
       Object.assign(sanitizedData, aggregate);
       Object.assign(document, aggregate);
     }
+  } else if (collection === 'bills' && action !== 'delete' && Array.isArray(sanitizedData.splits)) {
+    // No line carries tax fields now: still replace stale line-tax aggregates from an earlier save.
+    const replacement: Record<string, unknown> = {
+      taxCodeId: typeof sanitizedData.taxCodeId === 'string' && sanitizedData.taxCodeId ? sanitizedData.taxCodeId : null,
+      selfAssessedTaxCents: Number(sanitizedData.selfAssessedTaxCents) || 0,
+    };
+    Object.assign(sanitizedData, replacement);
+    Object.assign(document, replacement);
   }
   // TB-14 (#2086): the post route the browser's own screen uses saves an invoice through this door, not through
   // invoice.create, so the invoice checks are asked here too — the same helper the document commands ask, on what

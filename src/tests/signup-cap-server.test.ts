@@ -7,6 +7,7 @@ import { globalAdminConfig, invalidateGlobalAdminConfig } from '../server/http/s
 import { registerAuthRoutes, setSignUpProviderForTests, signUpProviderResult, type SignUpProvider } from '../server/routes/authRoutes';
 import { POLICY_VERSION, type PolicyAcceptance } from '../lib/legal/policy';
 import { SerialDb } from './helpers/commandTestUtils';
+import { registrationAccountCount } from '../server/services/registrationSlots';
 
 type SignUpAnswer = { status: number; body: { user?: { email?: string }; session?: unknown; code?: string; error?: string } };
 
@@ -101,6 +102,56 @@ test('concurrent sign-ups take only the final slot', async () => {
     assert.deepEqual(answers.map(answer => answer.status).sort(), [200, 403, 403, 403, 403]);
     assert.equal(calls, 1, 'only the request that reserved the final slot reaches the provider');
     assert.equal(db.read('admins/registrationSlots')?.used, 3);
+  } finally {
+    globalAdminConfig.maxRegistrationLimit = originalLimit;
+    setSignUpProviderForTests(null);
+    await app.close();
+  }
+});
+
+test('sign-up leaves slots alone for an existing account and gives them back on every definite failure', async () => {
+  const db = new SerialDb();
+  db.seed('users/u1', { email: 'one@example.test' });
+  db.seed('users/u2', { email: 'two@example.test' });
+  let calls = 0;
+  let mode: 'ok' | 'throw' | 'empty' | 401 | 403 | 500 = 'ok';
+  const app = await startSignUpApp(db, async (email) => {
+    calls += 1;
+    if (mode === 'throw') throw new Error('provider down');
+    if (mode === 'empty') return { ok: true, status: 200 };
+    if (mode === 'ok') return { ok: true, status: 200, user: { id: 'new-user', email } };
+    return { ok: false, status: mode, errorMessage: 'refused' };
+  });
+  const originalLimit = globalAdminConfig.maxRegistrationLimit;
+  try {
+    globalAdminConfig.maxRegistrationLimit = 2;
+    invalidateGlobalAdminConfig();
+    const existing = await app.signUp('ONE@example.test');
+    assert.equal(existing.status, 400, 'an existing email is refused before reserving when full');
+    assert.equal(calls, 0, 'the provider is not asked for an existing account');
+    assert.equal(db.read('admins/registrationSlots'), undefined, 'no slot is taken for an existing account');
+
+    globalAdminConfig.maxRegistrationLimit = 3;
+    mode = 'throw';
+    assert.equal((await app.signUp('new@example.test')).status, 503);
+    assert.equal(db.read('admins/registrationSlots')?.used, 2, 'a thrown provider error gives the slot back');
+    mode = 401;
+    assert.equal((await app.signUp('new@example.test')).status, 401);
+    assert.equal(db.read('admins/registrationSlots')?.used, 2, '401 gives the slot back');
+    mode = 403;
+    assert.equal((await app.signUp('new@example.test')).status, 403);
+    assert.equal(db.read('admins/registrationSlots')?.used, 2, '403 gives the slot back');
+    mode = 'empty';
+    assert.equal((await app.signUp('new@example.test')).status, 503);
+    assert.equal(db.read('admins/registrationSlots')?.used, 2, 'an ok response with no user gives the slot back');
+    mode = 500;
+    assert.equal((await app.signUp('new@example.test')).status, 503);
+    assert.equal(db.read('admins/registrationSlots')?.used, 3, 'an unknown provider failure keeps the slot');
+    assert.equal(calls, 5);
+
+    // The public status and admission read the same counter, not the users collection alone.
+    db.seed('admins/registrationSlots', { used: 9 });
+    assert.equal(await registrationAccountCount(db as unknown as Firestore), 9);
   } finally {
     globalAdminConfig.maxRegistrationLimit = originalLimit;
     setSignUpProviderForTests(null);

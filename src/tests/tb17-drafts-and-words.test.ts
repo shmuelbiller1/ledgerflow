@@ -202,6 +202,29 @@ test('TB-17 draft account names come from the draft chart too', async () => {
   assert.equal(lines.includes(draftAccountId), false, 'the id is replaced by the draft account name');
 });
 
+test('TB-17 a closed or expired draft sandbox falls back to the live account names', async () => {
+  const { db, ws } = books();
+  const memory = db as unknown as { forSandbox?: (id: string) => unknown; pool?: unknown; sandboxId?: string };
+  memory.sandboxId = undefined;
+  let overlayReads = 0;
+  memory.forSandbox = (id: string) => { overlayReads += 1; throw Object.assign(new Error('Sandbox is missing, closed or expired'), { code: 5, sandboxId: id }); };
+  const draftId = 'dr_closed_sandbox';
+  const step = { id: 's1', position: 1, command: 'journal.create', input: {}, state: 'pending', failureReason: null, inverse: null,
+    dependencies: [], recordIds: [], preview: { title: 'Create journal entry', lines: [], accounts: [{ accountId: `${ws}_exp`, amountCents: 5000, currency: 'USD' }], submittedDraft: draftId } };
+  memory.pool = { query: async (sql: string) => (/sandbox\.sandboxes/.test(sql)
+    ? { rows: [], rowCount: 0 }
+    : { rows: [step], rowCount: 1 }) };
+  const grant = { id: 'grant-tb17', workspaceId: ws, personId: OWNER.uid, clientId: 'client-1', clientName: 'Test App', operations: ['drafts.prepare', 'books.read'] };
+  const context = {
+    workspaceId: ws, workspace: db.read(`workspaces/${ws}`), grant, client: { id: 'client-1' }, personId: OWNER.uid,
+    role: 'owner', plan: 'pro', operations: ['drafts.prepare', 'books.read'], grantOperations: ['drafts.prepare', 'books.read'], tokenScope: ['drafts.prepare', 'books.read'], budget: grant.operations,
+  } as never;
+  const view = await draftStatus(db as never, context, { id: draftId, requestHash: 'hash', sandboxId: '11111111-1111-4111-8111-111111111111', createdAt: new Date().toISOString() });
+  const lines = view.steps![0].lines.join(' | ');
+  assert.match(lines, /Office Supplies: \$50\.00/, lines);
+  assert.equal(overlayReads, 0, 'an inactive draft sandbox is not read');
+});
+
 test('TB-17 an unknown commit outcome keeps the draft reservation', async () => {
   const { db, ws } = books();
   const grantId = 'grant-tb17-unknown';

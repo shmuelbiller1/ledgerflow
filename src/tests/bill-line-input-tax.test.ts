@@ -22,6 +22,8 @@ const accounts = [
   makeChartAccount({ id: 'ap', name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' }),
   makeChartAccount({ id: 'exp', name: 'Office Supplies', type: 'expense', code: '5000' }),
   makeChartAccount({ id: 'input', name: 'Input Tax Recoverable', type: 'asset', category: 'Tax', code: '1300' }),
+  makeChartAccount({ id: 'exp2', name: 'Postage', type: 'expense', code: '5010' }),
+  makeChartAccount({ id: 'inv', name: 'Inventory', type: 'asset', category: 'Inventory', code: '1400' }),
   makeChartAccount({ id: 'cash', name: 'Checking', type: 'asset', category: 'Cash', code: '1000' }),
 ];
 
@@ -96,6 +98,47 @@ describe('input tax on bill lines', () => {
     }, 'w1', 'u1', undefined, ctx);
     const [accrual] = posted(ctx)[0];
     assert.deepEqual(byAccount(accrual), { exp: 11001, input: 2200, ap: -13201 });
+    assert.equal(balanced(accrual), true);
+  });
+
+  test('an entered line tax amount with no code or rate is honored unless the line is non-taxable', () => {
+    const plan = planLineTaxes([{ amountCents: 10000, taxAmountCents: 2000 }], { pricesIncludeTax: false });
+    assert.deepEqual([plan?.taxCents, plan?.amountCents, plan?.lines[0].netCents], [2000, 12000, 10000]);
+    const inclusive = planLineTaxes([{ amountCents: 12000, taxAmountCents: 2000 }], { pricesIncludeTax: true });
+    assert.deepEqual([inclusive?.taxCents, inclusive?.amountCents, inclusive?.lines[0].netCents], [2000, 12000, 10000]);
+    const exempt = planLineTaxes([{ amountCents: 10000, taxAmountCents: 2000, taxTreatment: 'exempt' }], { pricesIncludeTax: false });
+    assert.equal(exempt?.taxCents, 0, 'an explicit non-taxable treatment still wins');
+  });
+
+  test('inclusive lines with different rates post each account at its true net cost', async () => {
+    const ctx = captureContext();
+    await postBillLedger('b-mixed', {
+      number: 'B-MIXED', vendorId: 'v1', vendorName: 'Supplier', date: '2026-03-10', dueDate: '2026-04-10', status: 'pending',
+      currency: 'USD', amountCents: 17000, pricesIncludeTax: true, taxAmountCents: 2000, taxTreatment: 'standard',
+      splits: [
+        { accountId: 'exp', amountCents: 12000, description: 'Paper', taxRate: 20, taxTreatment: 'standard' },
+        { accountId: 'exp2', amountCents: 5000, description: 'Postage', taxTreatment: 'out_of_scope' },
+      ],
+    }, 'w1', 'u1', undefined, ctx);
+    const [accrual] = posted(ctx)[0];
+    assert.deepEqual(byAccount(accrual), { exp: 10000, exp2: 5000, input: 2000, ap: -17000 });
+    assert.equal(balanced(accrual), true);
+  });
+
+  test('inclusive stock lines receive each item at its true net cost', async () => {
+    const ctx = captureContext();
+    await postBillLedger('b-stock', {
+      number: 'B-STOCK', vendorId: 'v1', vendorName: 'Supplier', date: '2026-03-10', dueDate: '2026-04-10', status: 'pending',
+      currency: 'USD', amountCents: 17000, pricesIncludeTax: true, taxAmountCents: 2000, taxTreatment: 'standard',
+      splits: [
+        { accountId: 'inv', itemId: 'item-a', quantity: 1, amountCents: 12000, description: 'Paper', taxRate: 20, taxTreatment: 'standard' },
+        { accountId: 'inv', itemId: 'item-b', quantity: 1, amountCents: 5000, description: 'Postage', taxTreatment: 'out_of_scope' },
+      ],
+    }, 'w1', 'u1', undefined, ctx);
+    const [accrual] = posted(ctx)[0];
+    const stockIn = (accrual.metadata as { stockIn?: Array<{ itemId: string; valueCents: number }> }).stockIn;
+    assert.deepEqual(stockIn?.map(row => [row.itemId, row.valueCents]), [['item-a', 10000], ['item-b', 5000]]);
+    assert.deepEqual(byAccount(accrual), { inv: 15000, input: 2000, ap: -17000 });
     assert.equal(balanced(accrual), true);
   });
 
@@ -175,4 +218,64 @@ describe('line tax on bills through the server (PostgreSQL)', { skip: !url && 'L
     assert.equal(await allCents(), 0);
     assert.equal(((await summary()).metadata as Record<string, unknown>).inputTaxCents, 2000);
   });
+
+  test('saving a bill again replaces its tax code and self-assessed tax, with zero when the new plan has none', async () => {
+    const id = `blt-${crypto.randomUUID()}`;
+    made.push(id);
+    await db.doc(`workspaces/${id}`).set({ id, uid: OWNER, name: 'Bill line tax replace', currency: 'USD', members: [OWNER], roles: { [OWNER]: 'owner' }, taxRounding: 'half_up' });
+    for (const [acct, name, type, category, code] of [
+      [`${id}-5000`, 'Office Supplies', 'expense', 'Expense', '5000'],
+      [`${id}-1300`, 'Input Tax Recoverable', 'asset', 'Tax', '1300'],
+      [`${id}-2000`, 'Accounts Payable', 'liability', 'Payables', '2000'],
+      [`${id}-1000`, 'Checking', 'asset', 'Cash', '1000'],
+    ] as Array<[string, string, string, string, string]>) {
+      await db.doc(`chartAccounts/${acct}`).set({ id: acct, workspaceId: id, uid: OWNER, name, type, category, code, balance: 0 });
+    }
+    await db.doc(`taxRates/${id}-vat20`).set({ id: `${id}-vat20`, workspaceId: id, uid: OWNER, name: 'VAT 20%', treatment: 'standard', components: [{ name: 'VAT', rate: 20 }] });
+    await db.doc(`taxRates/${id}-rc`).set({ id: `${id}-rc`, workspaceId: id, uid: OWNER, name: 'Reverse charge 20%', treatment: 'reverse_charge', components: [{ name: 'VAT', rate: 20 }] });
+    const post = async (name: string, action: 'create' | 'update', data: Record<string, unknown>) => {
+      const res = await fetch(`${base}/api/v1/documents/bills/${id}-${name}/post`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID() },
+        body: JSON.stringify({ workspaceId: id, action, data: { id: `${id}-${name}`, workspaceId: id, number: name, vendorId: 'v', vendorName: 'Tin Supply', date: DAY, dueDate: '2026-11-20', status: 'pending', currency: 'USD', ...data } }),
+      });
+      assert.equal(res.status, 200, await res.text());
+    };
+    const stored = async () => (await db.doc(`bills/${id}-B-EDIT`).get()).data()!;
+
+    await post('B-EDIT', 'create', {
+      amountCents: 10000, pricesIncludeTax: false,
+      splits: [{ accountId: `${id}-5000`, amountCents: 10000, description: 'Service', taxCodeId: `${id}-rc` }],
+    });
+    assert.deepEqual([(await stored()).taxCodeId, (await stored()).selfAssessedTaxCents], [`${id}-rc`, 2000]);
+
+    // reverse charge -> ordinary tax: the old code and self-assessed amount are replaced
+    await post('B-EDIT', 'update', {
+      amountCents: 12000, pricesIncludeTax: false,
+      splits: [{ accountId: `${id}-5000`, amountCents: 10000, description: 'Paper', taxCodeId: `${id}-vat20` }],
+    });
+    const ordinary = await stored();
+    assert.deepEqual([ordinary.taxCodeId, ordinary.selfAssessedTaxCents, ordinary.taxAmountCents], [`${id}-vat20`, 0, 2000]);
+
+    // one code -> mixed codes: no single code remains, self-assessed stays zero, input tax is the sum
+    await post('B-EDIT', 'update', {
+      amountCents: 17000, pricesIncludeTax: false,
+      splits: [
+        { accountId: `${id}-5000`, amountCents: 10000, description: 'Paper', taxCodeId: `${id}-vat20` },
+        { accountId: `${id}-5000`, amountCents: 5000, description: 'Postage', taxTreatment: 'out_of_scope' },
+      ],
+    });
+    const mixed = await stored();
+    assert.equal(mixed.taxCodeId ?? null, null);
+    assert.equal(mixed.selfAssessedTaxCents, 0);
+    assert.equal(mixed.taxAmountCents, 2000);
+    assert.deepEqual(await balancesOf(id), { 1300: 2000, 2000: -17000, 5000: 15000 });
+  });
 });
+
+async function balancesOf(id: string): Promise<Record<string, number>> {
+  const { getDb } = await import('../server/db/firestore');
+  const db = getDb();
+  return Object.fromEntries((await db.pool.query(
+    'select account_id, sum(amount_cents)::int as cents from public.transaction_lines where workspace_id = $1 group by 1 having sum(amount_cents) <> 0', [id],
+  )).rows.map(row => [String(row.account_id).slice(-4), row.cents]));
+}

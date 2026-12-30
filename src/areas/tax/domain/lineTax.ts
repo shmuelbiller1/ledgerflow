@@ -39,6 +39,8 @@ export interface LineTaxOptions {
 }
 
 export interface LineTaxResult {
+  /** The line's cost before tax (the entered amount less its included tax when prices include tax). */
+  netCents: number;
   taxCents: number;
   selfAssessedCents: number;
   treatment: TaxTreatment;
@@ -117,15 +119,19 @@ export function lineTax(line: LineTaxFields, opts: LineTaxOptions = {}, marked =
   const explicit = line.taxAmountCents !== undefined && line.taxAmountCents !== null && Number.isFinite(Number(line.taxAmountCents))
     ? Math.max(0, Math.round(Number(line.taxAmountCents)))
     : undefined;
-  const treatment = code?.treatment ?? line.taxTreatment ?? 'out_of_scope';
+  // An entered tax amount on a line with no code or rate is still tax on that line, unless the
+  // line explicitly says it is not taxable.
+  const treatment = code?.treatment
+    ?? (explicit !== undefined && (line.taxTreatment === undefined || line.taxTreatment === 'standard') ? 'standard' : line.taxTreatment ?? 'out_of_scope');
 
   if (treatment === 'zero_rated' || treatment === 'exempt' || treatment === 'out_of_scope') {
-    return { taxCents: 0, selfAssessedCents: 0, treatment, code, components: [] };
+    return { netCents: amount, taxCents: 0, selfAssessedCents: 0, treatment, code, components: [] };
   }
   if (treatment === 'reverse_charge') {
-    if (!code) return { taxCents: 0, selfAssessedCents: 0, treatment, code, components: [] };
+    if (!code) return { netCents: amount, taxCents: 0, selfAssessedCents: 0, treatment, code, components: [] };
     const computed = computeTax(amount, code, inclusive, opts.rounding);
     return {
+      netCents: amount,
       taxCents: 0,
       selfAssessedCents: computed.selfAssessedCents,
       treatment,
@@ -144,7 +150,10 @@ export function lineTax(line: LineTaxFields, opts: LineTaxOptions = {}, marked =
       components = [{ name: code?.name || 'Tax', rate: amount > 0 ? Math.round((explicit / amount) * 10000) / 100 : 0, taxCents: explicit }];
     }
   }
-  return { taxCents, selfAssessedCents: 0, treatment, code, components };
+  return {
+    netCents: inclusive ? Math.max(0, amount - taxCents) : amount,
+    taxCents, selfAssessedCents: 0, treatment, code, components,
+  };
 }
 
 /**
