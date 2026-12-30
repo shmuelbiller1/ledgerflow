@@ -118,6 +118,33 @@ describe('TB-15 a journal is corrected', () => {
     const kept = (stored.lines as Array<{ accountId: string; amountCents: number }>).map(line => ({ accountId: line.accountId, amountCents: line.amountCents }));
     assert.deepEqual(kept, lines(400));
   });
+
+  test('a note of the entry, and a key of its metadata, are written beside the lines too', async () => {
+    const h = await harness();
+    const answer = await h.run(OWNER, 'journal.edit', {
+      id: id('draft'),
+      partialUpdate: { lines: lines(500), notes: 'checked by the owner', 'metadata.note': 'from the partial update' },
+    });
+    assert.equal(answer.status, 200, JSON.stringify(await answer.clone().json()));
+    const stored = h.db.read(`transactions/${id('draft')}`) as Record<string, unknown>;
+    assert.equal(stored.notes, 'checked by the owner', 'the note the request sent is not dropped');
+    assert.equal((stored.metadata as Record<string, unknown>)?.note, 'from the partial update');
+    const kept = (stored.lines as Array<{ accountId: string; amountCents: number }>).map(line => ({ accountId: line.accountId, amountCents: line.amountCents }));
+    assert.deepEqual(kept, lines(500));
+    assert.equal(Number(stored.totalAmountCents), 500);
+  });
+
+  test('a key of the metadata already stored is kept when a correction names another one', async () => {
+    const h = await harness();
+    // the entry as it is stored: the metadata is one object (the memory harness writes dotted keys literally, so it is
+    // seeded rather than sent through a partial update)
+    const stored_ = h.db.read(`transactions/${id('draft')}`) as Record<string, unknown>;
+    h.db.seed(`transactions/${id('draft')}`, { ...stored_, metadata: { note: 'first' } });
+    const answer = await h.run(OWNER, 'journal.edit', { id: id('draft'), partialUpdate: { lines: lines(600), 'metadata.tag': 'second' } });
+    assert.equal(answer.status, 200, JSON.stringify(await answer.clone().json()));
+    const metadata = (h.db.read(`transactions/${id('draft')}`) as Record<string, unknown>).metadata as Record<string, unknown>;
+    assert.deepEqual({ note: metadata?.note, tag: metadata?.tag }, { note: 'first', tag: 'second' });
+  });
 });
 
 describe('TB-15 the actions that answered with internal messages', () => {

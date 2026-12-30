@@ -39,6 +39,39 @@ function checkVersion(input: EditInput, current: Record<string, unknown>, id: st
 }
 
 /**
+ * TB-15 (#2086): what a partial update writes beside the lines — its notes, its flag, its labels. The same rules the
+ * notes-only update meets (server-owned fields stay the server's, the manual-journal marker is kept, a label holds
+ * text), and `metadata.<key>` is one key of a whole `metadata` object, because a corrected entry is written whole.
+ */
+function besideTheLines(
+  current: Record<string, unknown>,
+  patch: Record<string, unknown>,
+  kept: Record<string, unknown>,
+): Record<string, unknown> {
+  const beside: Record<string, unknown> = {};
+  let metadata: Record<string, unknown> | undefined;
+  for (const [key, value] of Object.entries(patch)) {
+    if (['lines', 'amountCents', 'totalAmountCents', 'workspaceId', 'uid', 'id', 'expectedUpdatedAt'].includes(key)) continue;
+    if (key.startsWith('metadata.')) {
+      const sub = key.slice('metadata.'.length);
+      if (!sub || sub.includes('.')) continue;
+      metadata = metadata ?? { ...((current.metadata as Record<string, unknown> | undefined) ?? {}) };
+      metadata[sub] = value;
+      continue;
+    }
+    beside[key] = value;
+  }
+  if (metadata) beside.metadata = metadata;
+  if (!Object.keys(beside).length) return kept;
+  if (!labelsAreText(beside)) fail('A label holds the name of one value, as text.');
+  const safe = keepManualJournalMarker(kept, keepServerOwnedPartialUpdate(kept, beside));
+  for (const key of Object.keys(safe)) {
+    if ((SERVER_OWNED_ENTRY_FIELDS as readonly string[]).includes(key.split('.')[0])) delete safe[key];
+  }
+  return withPartialLabels(kept, safe);
+}
+
+/**
  * TB-15 (#2086): correct a journal's lines. A posted entry is not rewritten in place — that is what a reversing entry
  * and a corrected one are for — and an entry that is not posted is rewritten through the same door as a full edit,
  * after the whole entry (with the new lines) has passed the same checks: the chart, the books' currency, required
@@ -75,10 +108,13 @@ async function correctLines(
   const save = { ...validated } as Entry & { expectedUpdatedAt?: unknown };
   delete save.expectedUpdatedAt;
   const kept = keepServerOwnedEntryFields(current as Partial<Entry>, keepManualJournalMarker(current as Partial<Entry>, save as unknown as Record<string, unknown>));
-  const unposted = settlesUnpostedRefusal(transactionId, current, kept as unknown as Record<string, unknown>);
+  // the notes, the flag and the labels sent beside the lines are written too, or a correction would answer 200 and
+  // quietly drop half of what was asked (a whole entry is written here, so they are merged into it)
+  const written = besideTheLines(current, partial, kept as Record<string, unknown>);
+  const unposted = settlesUnpostedRefusal(transactionId, current, written);
   if (unposted) fail(unposted, 409);
-  ledgerRewrite(tx, ref, { ...(kept as Record<string, unknown>), updatedAt: FieldValue.serverTimestamp() });
-  return { transactionId, before, after: auditSnapshot(kept as unknown as Partial<Entry>), partial: true };
+  ledgerRewrite(tx, ref, { ...written, updatedAt: FieldValue.serverTimestamp() });
+  return { transactionId, before, after: auditSnapshot(written as Partial<Entry>), partial: true };
 }
 
 export const journalEditCommand: CommandDefinition<typeof editInput, EditResult, EditPrepared> = {

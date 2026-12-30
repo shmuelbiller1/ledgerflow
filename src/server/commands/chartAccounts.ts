@@ -9,7 +9,8 @@ import type { ChartAccount } from '../../types';
 import { accountParentProblem, type AccountGroupMember } from '../../lib/accountGroups';
 import { ACCOUNT_KINDS, kindIsFixed, kindsForType, type AccountKind } from '../../areas/accounting/domain/accountKind';
 import { archiveMoneyProblem, receivableKindProblem } from '../../areas/accounting/domain/accountGuards';
-import { inChartOrder, openingDebitCents, resolveAccountRole } from '../../lib/accountUtils';
+import { inChartOrder, isCustomersAccount, openingDebitCents, resolveAccountRole, RECEIVABLE_KEYS, tradeFirst } from '../../lib/accountUtils';
+import { findAccount } from '../../services/ledgerPost/postingCore';
 import { isOpenInvoice } from '../../lib/txFilters';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { balancesAsOf } from '../services/balanceService';
@@ -127,8 +128,9 @@ async function accountBalanceAt(ctx: CommandContext, id: string, existing: Accou
 
 /**
  * TB-13: how many open invoices answer to this account. The account an invoice is booked on is the same one its
- * posting uses: the invoice's own, then the books' mapping, then the chart's receivable account (the first one in
- * chart order, so the answer does not depend on the order the rows came back in).
+ * posting uses — the invoice's own, or the one `invoicePosting` resolves for a document that names none (the books'
+ * mapping, then the first customer account in trade order). Asking the posting's own rule keeps the two from
+ * disagreeing: with Retainage Receivable at 1090 and Accounts Receivable at 1100, the invoice stands on 1100.
  */
 async function openInvoicesOn(ctx: CommandContext, tx: Transaction, id: string, existing: AccountRow): Promise<number> {
   if (resolveAccountRole(existing as unknown as ChartAccount) !== 'ar') return 0;
@@ -136,15 +138,13 @@ async function openInvoicesOn(ctx: CommandContext, tx: Transaction, id: string, 
     .docs.map(doc => ({ ...(doc.data() as Record<string, unknown>), id: doc.id })) as Array<Record<string, unknown>>;
   if (!rows.length) return 0;
   const chart = (await tx.get(ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId)))
-    .docs.map(doc => ({ ...(doc.data() as AccountRow), id: doc.id }));
-  const mapping = (ctx.workspace.defaultAccountMappings as { ar?: unknown } | undefined)?.ar;
-  const receivables = chart
-    .filter(account => resolveAccountRole(account as unknown as ChartAccount) === 'ar')
-    .map(account => ({ id: String(account.id || ''), code: String((account as Record<string, unknown>).code || '') }));
-  const chartAr = inChartOrder(receivables)[0]?.id;
-  const mapped = typeof mapping === 'string' && mapping ? mapping : undefined;
+    .docs.map(doc => ({ ...(doc.data() as AccountRow), id: doc.id })) as unknown as ChartAccount[];
+  const mappings = (ctx.workspace.defaultAccountMappings || {}) as Record<string, string>;
+  // the same resolution the invoice posting uses when the document names no account (src/services/ledgerPost/invoicePosting.ts)
+  const controlAccount = findAccount(tradeFirst(chart), mappings, RECEIVABLE_KEYS, isCustomersAccount)?.id
+    ?? inChartOrder(chart.filter(account => resolveAccountRole(account) === 'ar'))[0]?.id;
   return rows.filter(invoice => isOpenInvoice(invoice as { status?: string })
-    && ((invoice.arAccountId as string | undefined) || mapped || chartAr) === id).length;
+    && ((invoice.arAccountId as string | undefined) || controlAccount) === id).length;
 }
 
 export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpdateInput, AccountSaved> = {

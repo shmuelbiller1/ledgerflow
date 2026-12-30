@@ -48,9 +48,15 @@ export function balanceSheetEarningsRows(args: {
   words: (key: 'balanceSheetReport.retainedEarningsBeforeThisYear' | 'balanceSheetReport.retainedEarningsBeforeThisYearSub'
     | 'balanceSheetReport.netIncomeThisYear' | 'balanceSheetReport.netIncomeThisYearSub') => string;
   asOfDate: string;
+  /** whether the comparison column is drawn: the split is shown only when both columns can tell the two years apart */
+  comparative?: boolean;
 }): BalanceSheetEarningsRow[] {
-  const { current, prior, labels, words, asOfDate } = args;
-  const split = current.retainedEarnings !== undefined && current.netIncomeThisYear !== undefined;
+  const { current, prior, labels, words, asOfDate, comparative } = args;
+  // The split is drawn only when both columns know it. A comparison that carries one all-time figure and no split
+  // (an older answer, or a year the server opening hides) would otherwise show zero behind each line, which reads as
+  // "no profit last time" — so one line of all-time earnings is shown, as before.
+  const split = current.retainedEarnings !== undefined && current.netIncomeThisYear !== undefined
+    && (!comparative || (prior.retainedEarnings !== undefined && prior.netIncomeThisYear !== undefined));
   if (!split) {
     return [{
       key: 'all-years',

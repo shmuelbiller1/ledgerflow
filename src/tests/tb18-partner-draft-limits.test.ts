@@ -134,6 +134,23 @@ test('TB-18: a book at 200 waiting is refused for the next connection too, with 
   );
 });
 
+test('TB-18: a retry of the same draft takes no second place in the allowance', async () => {
+  const memory = new MemoryDb();
+  const db = memory as unknown as Firestore;
+  const first = await consumePartnerDraft(db, { workspaceId: WS, waiting: 0, now: NOW, draftId: 'dr_one' });
+  assert.equal(first.draftsToday, 1);
+  // the save failed halfway and the app sent the same Idempotency-Key again: the same draft, not a new one
+  const again = await consumePartnerDraft(db, { workspaceId: WS, waiting: 0, now: NOW + 500, draftId: 'dr_one' });
+  assert.equal(again.draftsToday, 1);
+  assert.equal(again.draftsThisMinute, 1);
+  // another draft is another place
+  const next = await consumePartnerDraft(db, { workspaceId: WS, waiting: 0, now: NOW + 900, draftId: 'dr_two' });
+  assert.equal(next.draftsToday, 2);
+  // and tomorrow the ids of today are behind us
+  const tomorrow = await consumePartnerDraft(db, { workspaceId: WS, waiting: 0, now: NOW + 86_400_000, draftId: 'dr_one' });
+  assert.equal(tomorrow.draftsToday, 1);
+});
+
 test('TB-18: the day\'s 500 are counted across connections and the 501st is refused', async () => {
   const memory = new MemoryDb();
   const db = memory as unknown as Firestore;

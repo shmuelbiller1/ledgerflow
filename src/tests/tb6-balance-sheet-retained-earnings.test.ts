@@ -135,6 +135,17 @@ describe('TB-6 the earnings lines the screen shows', () => {
     assert.equal(balanceSheetEarningsTotal({ netIncome: 800_000 }), 800_000);
   });
 
+  test('a comparison that carries no split is one all-time line, never two rows of zero', () => {
+    const rows = balanceSheetEarningsRows({
+      current: { netIncome: 100, retainedEarnings: 0, netIncomeThisYear: 100, fiscalYearStart: YEAR_START },
+      prior: { netIncome: 100 },
+      labels, words, asOfDate: AS_OF, comparative: true,
+    });
+    assert.deepEqual(rows.map(row => row.key), ['all-years'], 'the two years cannot be told apart on the comparison date');
+    assert.equal(rows[0].amount, 100);
+    assert.equal(rows[0].prior, 100, 'last time\'s profit is not shown as nothing');
+  });
+
   test('the split helper keeps the two parts adding up to the all-time profit', () => {
     assert.deepEqual(splitBalanceSheetEarnings(800_000, 200_000, YEAR_START), {
       retainedEarnings: 600_000, netIncomeThisYear: 200_000, fiscalYearStart: YEAR_START,

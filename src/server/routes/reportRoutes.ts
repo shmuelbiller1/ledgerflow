@@ -122,7 +122,12 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   function fiscalYearStartOf(ws: Record<string, unknown> | undefined, day: string | undefined): string | undefined {
     if (!day) return undefined;
     const month = Number((ws as { fiscalYearStartMonth?: unknown } | undefined)?.fiscalYearStartMonth);
-    return getFiscalYearBounds(day, Number.isInteger(month) && month >= 1 && month <= 12 ? month : 1).startDate;
+    const startDay = Number((ws as { fiscalYearStartDay?: unknown } | undefined)?.fiscalYearStartDay);
+    return getFiscalYearBounds(
+      day,
+      Number.isInteger(month) && month >= 1 && month <= 12 ? month : 1,
+      Number.isInteger(startDay) && startDay >= 1 && startDay <= 31 ? startDay : 1,
+    ).startDate;
   }
 
   function bookCurrency(ws: { currency?: string } | undefined): string {

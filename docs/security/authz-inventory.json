@@ -13831,7 +13831,7 @@
       "kind": "command",
       "operation": "chartaccount.create",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "10fb2315495a8fbad37514a49a099e11215665376deeb0591b1ea6981736e8fe",
+      "fingerprint": "2e5dc34b472e71773694e13b68a82803a055f77e7276c1bde11caf513c6d75c4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13857,7 +13857,7 @@
       "kind": "command",
       "operation": "chartaccount.delete",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "10fb2315495a8fbad37514a49a099e11215665376deeb0591b1ea6981736e8fe",
+      "fingerprint": "2e5dc34b472e71773694e13b68a82803a055f77e7276c1bde11caf513c6d75c4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13883,7 +13883,7 @@
       "kind": "command",
       "operation": "chartaccount.register",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "10fb2315495a8fbad37514a49a099e11215665376deeb0591b1ea6981736e8fe",
+      "fingerprint": "2e5dc34b472e71773694e13b68a82803a055f77e7276c1bde11caf513c6d75c4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13910,7 +13910,7 @@
       "kind": "command",
       "operation": "chartaccount.update",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "10fb2315495a8fbad37514a49a099e11215665376deeb0591b1ea6981736e8fe",
+      "fingerprint": "2e5dc34b472e71773694e13b68a82803a055f77e7276c1bde11caf513c6d75c4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16120,7 +16120,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "02d1d57d0d47b493994ceb9ed8c8b5f0ea24d33fcd6ce0f6c91ab93cb9bbcaf4",
+      "fingerprint": "0afd0a21c3779a641533fdf80c2d4f8d192252066cd12a21db9259ecd207b566",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16147,7 +16147,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "02d1d57d0d47b493994ceb9ed8c8b5f0ea24d33fcd6ce0f6c91ab93cb9bbcaf4",
+      "fingerprint": "0afd0a21c3779a641533fdf80c2d4f8d192252066cd12a21db9259ecd207b566",
       "policy": "command-workspace",
       "details": {
         "roles": [

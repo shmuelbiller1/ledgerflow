@@ -455,8 +455,10 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   // TB-18 (#2086): the draft limits of these books, shared by every connection, spent only by a draft that is really
   // new (a replay of the same work is answered above without taking a place). The count is the books' own, not this
   // app's, and the queue that waits for a person is asked first: that is what the review pause is measured by.
+  // the draft's own id (books, connection and Idempotency-Key): a retry of this draft takes no second place, so a
+  // failure after the charge and before the steps are saved cannot spend the allowance twice
   const waiting = await waitingDraftsInBooks(db.pool, context.workspaceId);
-  await consumePartnerDraft(db, { workspaceId: context.workspaceId, waiting, now });
+  await consumePartnerDraft(db, { workspaceId: context.workspaceId, waiting, now, draftId: id });
   const draft = await reserveDraft(db, context, { id, requestHash, sandboxId, createdAt: earlier?.createdAt ?? at });
   let steps: StoredStep[];
   try {

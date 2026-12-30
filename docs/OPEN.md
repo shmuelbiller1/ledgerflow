@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-29 · Rows scanned: 2956 · Open: 330 (source-stated P0–P2: 7, unrated: 310, backlog P3: 13) · Decided: 18 · Done: 1097 · Duplicates merged: 418
+Generated: 2026-12-29 · Rows scanned: 2958 · Open: 332 (source-stated P0–P2: 7, unrated: 312, backlog P3: 13) · Decided: 18 · Done: 1097 · Duplicates merged: 418
 
 ## How to read this
 
@@ -37,14 +37,14 @@ Generated: 2026-12-29 · Rows scanned: 2956 · Open: 330 (source-stated P0–P2:
 |---|---|---|
 | Still open in its source | 112 | listed and unticked in the source file |
 | In progress | 89 | started, not finished ([~]) |
-| Waiting for an owner | 53 | questions/decisions that need the owner first |
+| Waiting for an owner | 55 | questions/decisions that need the owner first |
 | Needs re-verification | 7 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **330** | sum of the rows above |
+| **Total open** | **332** | sum of the rows above |
 
-Severity coverage of those 330: **310 carry no severity** (no source states a grade — the check pass assigns it), 7 are source-graded P0–P2, 13 are P3 backlog.
+Severity coverage of those 332: **312 carry no severity** (no source states a grade — the check pass assigns it), 7 are source-graded P0–P2, 13 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 328 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 330 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -56,14 +56,14 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | P1 | 3 |
 | P2 | 4 |
 | P3 | 13 |
-| unrated | 310 |
+| unrated | 312 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 111 |
 | unassigned | 68 |
 | AI #3 | 65 |
-| Owner | 53 |
+| Owner | 55 |
 | AI #4 | 12 |
 | AI #7 | 9 |
 | AI #2 | 6 |
@@ -73,7 +73,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | Status | Open |
 |---|---|
 | in-progress | 89 |
-| needs-owner | 53 |
+| needs-owner | 55 |
 | needs-verification | 7 |
 | open | 112 |
 | parked | 69 |
@@ -99,7 +99,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 · #1852, #1856, #1867, #1879 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
 
-## Open — unrated (310): the source states no severity — assign it in the check pass
+## Open — unrated (312): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -162,56 +162,58 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3743 | unrated | unassigned | open | SF-66 [P3] Cleaned PDFs: a note that was removed from the PDF before, but whose bytes are still in the file (marked free in the cross-reference table), can be seen again in the cleaned copy, because the reader goes by th | GitHub #1620 (SF-66) | no code cited | GitHub #1620:0 · source ID SF-66 · #2045 |
 | OPEN-3745 | unrated | unassigned | open | SF-67 [P3] `conversationStore.ts` reaches the scoped table helper through a made-up object (`tableSource.tableSource(…)`) so that the sandbox SQL guard sees it. It reads the right table. Pass the data layer (or its `tabl | GitHub #1620 (SF-67) | no code cited | GitHub #1620:0 · source ID SF-67 · #2048 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
-| OPEN-3751 | unrated | Owner | needs-owner | 29 Dec — database updates for the email inbox (#1965): applied | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:17 · #1965 |
-| OPEN-3752 | unrated | Owner | needs-owner | 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:23 · #1762 |
-| OPEN-3753 | unrated | Owner | needs-owner | 29 Dec — Settings by category: visual-regression baselines | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:27 |
-| OPEN-3747 | unrated | Owner | needs-owner | 29 Dec — Search palette test date in time zones east of UTC (#2053) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:31 · #2053 |
-| OPEN-3748 | unrated | Owner | needs-owner | 28 Dec — Flo old chats: turning keeping off | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:35 |
-| OPEN-3737 | unrated | Owner | needs-owner | 28 Dec — Search: who sees pay/bank details and scanned text (search words and facts) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:39 |
-| OPEN-3741 | unrated | Owner | needs-owner | 28 Dec — Connect your AI page: which app steps may be named | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:45 |
-| OPEN-3754 | unrated | Owner | needs-owner | 29 Dec — Company setup by an AI (SETUP-FILES-ROUND part 1): what only you can decide | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:49 |
-| OPEN-3725 | unrated | Owner | needs-owner | 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:57 |
-| OPEN-3696 | unrated | Owner | needs-owner | 25 Dec — P4.7 independent review: owner and tester questions (#1333) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:62 · #1333 |
-| OPEN-3702 | unrated | Owner | needs-owner | 26 Dec — H09 closing tracker: three decisions before #1470 can close | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:82 · #1470 |
-| OPEN-3700 | unrated | Owner | needs-owner | 27 Dec — Task 5: US sales tax verification (OPEN-1453, OPEN-1467) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:92 |
-| OPEN-3698 | unrated | Owner | needs-owner | 27 Dec — QuickBooks Online API import (OPEN-1209): what only you can decide | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:96 |
-| OPEN-3703 | unrated | Owner | needs-owner | 25 Dec — P4.7 independent review: owner and tester questions (#1333) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:124 · #1333 |
-| OPEN-3755 | unrated | Owner | needs-owner | 27 Dec — Email inbox (K-35): decisions the owner has not made yet | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:144 |
-| OPEN-3638 | unrated | Owner | needs-owner | 24 Dec — US use tax: is stock bought to resell? (#1672) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:173 · #1672 |
-| OPEN-3631 | unrated | Owner | needs-owner | 24 Dec — Flo sets up a new business: two settings and four answers | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:191 |
-| OPEN-3632 | unrated | Owner | needs-owner | Which model reads real people's setup? DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, a | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:202 |
-| OPEN-3633 | unrated | Owner | needs-owner | Which model reads receipts? DeepSeek V4.1 Flash read 19 of 20 test receipts fully right, Luna 11 to 13, for about 0.1¢ against 0.04¢ each. The same question about whose servers applies. *AI #1 passed on your answer (24 D | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:203 |
-| OPEN-3634 | unrated | Owner | needs-owner | May Terra go? You asked to drop it. It is only the backup when Luna fails. Astra in its place costs 8 times as much per word. You then named Luna or DeepSeek as the backup. On 97 hard questions Luna got 93 or 94 right an | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:204 |
-| OPEN-3635 | unrated | Owner | needs-owner | How many failed plans a day? A plan that fails costs the person nothing, but it costs you a little. *Default: after 5 failed plans in 24 hours that person waits a day.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:205 |
-| OPEN-3503 | unrated | Owner | needs-owner | 23 Dec — database updates: AI #1 runs them itself (your decision) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:213 |
-| OPEN-3695 | unrated | Owner | needs-owner | 27 Dec — #1029 / OPEN-479 (what Flo sends to the AI company): one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:258 · #1029 |
-| OPEN-3484 | unrated | Owner | needs-owner | 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:272 · #1029 |
-| OPEN-3469 | unrated | Owner | needs-owner | 22 Dec — Who is LedgerFlow for first? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:299 |
-| OPEN-3470 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): should "block" stop everything? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:309 · #1392 |
-| OPEN-3689 | unrated | Owner | needs-owner | 27 Dec — Delete the second Supabase project (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:316 |
-| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:324 |
-| OPEN-3493 | unrated | Owner | needs-owner | Launch day: what to add, in order (waiting for your name and company, 23 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:330 |
-| OPEN-3630 | unrated | Owner | needs-owner | Name and domain. Other bookkeeping products already use the name LedgerFlow (checked 24 Dec), so choose a new one, and have | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:342 |
-| OPEN-3495 | unrated | Owner | needs-owner | Email. `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:345 |
-| OPEN-3496 | unrated | Owner | needs-owner | Plans people pay for. `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:348 |
-| OPEN-3497 | unrated | Owner | needs-owner | Customers paying invoices online (can come later). Turn on Stripe Connect. Add a second webhook, for events on | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:355 |
-| OPEN-3498 | unrated | Owner | needs-owner | Hosting. Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:364 |
-| OPEN-3558 | unrated | Owner | needs-owner | Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec). Flo now goes through Arena, which is fine while there | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:365 |
-| OPEN-3499 | unrated | Owner | needs-owner | Redeploy, then check. `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:376 |
-| OPEN-3500 | unrated | Owner | needs-owner | Take the "Test environment" banner off: `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:378 |
-| OPEN-3756 | unrated | Owner | needs-owner | Online card fees (#1423 CR-D1): one question for you | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:383 · #1423 |
-| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:395 |
-| OPEN-3699 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): removed | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:399 |
-| OPEN-3625 | unrated | Owner | needs-owner | Free and tester access: six short questions (#1335 A4, A6, A7, C6) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:406 · #1335 |
-| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:417 |
-| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:423 |
-| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:431 |
-| OPEN-3742 | unrated | Owner | needs-owner | Personal pages part 2b: guest sample books (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:496 |
-| OPEN-3744 | unrated | Owner | needs-owner | SF-49 cleaned PDF copies (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:504 |
-| OPEN-3726 | unrated | Owner | needs-owner | SF-47 stored-file check (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:511 |
-| OPEN-3757 | unrated | Owner | needs-owner | Connected AI: hand in real files, and sales by product | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:521 |
-| OPEN-3750 | unrated | Owner | needs-owner | 29 Dec — Menu by topic and CRM in the sample books (#2055, guest example #2052) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:530 · #2055, #2052 |
-| OPEN-3758 | unrated | Owner | needs-owner | 29 Dec — Explain-the-books tools: findings cap (#1958) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:535 · #1958 |
+| OPEN-3764 | unrated | Owner | needs-owner | 29 Dec — Search in Russian, Arabic and Japanese (#1620 SF-57) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:17 · #1620 |
+| OPEN-3765 | unrated | Owner | needs-owner | 30 Dec — search folding and sales leads/deals (#2075): applied | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:21 · #2075 |
+| OPEN-3751 | unrated | Owner | needs-owner | 29 Dec — database updates for the email inbox (#1965): applied | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:25 · #1965 |
+| OPEN-3752 | unrated | Owner | needs-owner | 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:31 · #1762 |
+| OPEN-3753 | unrated | Owner | needs-owner | 29 Dec — Settings by category: visual-regression baselines | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:35 |
+| OPEN-3747 | unrated | Owner | needs-owner | 29 Dec — Search palette test date in time zones east of UTC (#2053) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:39 · #2053 |
+| OPEN-3748 | unrated | Owner | needs-owner | 28 Dec — Flo old chats: turning keeping off | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:43 |
+| OPEN-3737 | unrated | Owner | needs-owner | 28 Dec — Search: who sees pay/bank details and scanned text (search words and facts) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:47 |
+| OPEN-3741 | unrated | Owner | needs-owner | 28 Dec — Connect your AI page: which app steps may be named | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:53 |
+| OPEN-3754 | unrated | Owner | needs-owner | 29 Dec — Company setup by an AI (SETUP-FILES-ROUND part 1): what only you can decide | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:57 |
+| OPEN-3725 | unrated | Owner | needs-owner | 28 Dec — CRM: company access, plans and keeping leads (docs/prompts/CRM.md) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:65 |
+| OPEN-3696 | unrated | Owner | needs-owner | 25 Dec — P4.7 independent review: owner and tester questions (#1333) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:70 · #1333 |
+| OPEN-3702 | unrated | Owner | needs-owner | 26 Dec — H09 closing tracker: three decisions before #1470 can close | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:90 · #1470 |
+| OPEN-3700 | unrated | Owner | needs-owner | 27 Dec — Task 5: US sales tax verification (OPEN-1453, OPEN-1467) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:100 |
+| OPEN-3698 | unrated | Owner | needs-owner | 27 Dec — QuickBooks Online API import (OPEN-1209): what only you can decide | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:104 |
+| OPEN-3703 | unrated | Owner | needs-owner | 25 Dec — P4.7 independent review: owner and tester questions (#1333) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:132 · #1333 |
+| OPEN-3755 | unrated | Owner | needs-owner | 27 Dec — Email inbox (K-35): decisions the owner has not made yet | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:152 |
+| OPEN-3638 | unrated | Owner | needs-owner | 24 Dec — US use tax: is stock bought to resell? (#1672) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:181 · #1672 |
+| OPEN-3631 | unrated | Owner | needs-owner | 24 Dec — Flo sets up a new business: two settings and four answers | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:199 |
+| OPEN-3632 | unrated | Owner | needs-owner | Which model reads real people's setup? DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, a | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:210 |
+| OPEN-3633 | unrated | Owner | needs-owner | Which model reads receipts? DeepSeek V4.1 Flash read 19 of 20 test receipts fully right, Luna 11 to 13, for about 0.1¢ against 0.04¢ each. The same question about whose servers applies. *AI #1 passed on your answer (24 D | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:211 |
+| OPEN-3634 | unrated | Owner | needs-owner | May Terra go? You asked to drop it. It is only the backup when Luna fails. Astra in its place costs 8 times as much per word. You then named Luna or DeepSeek as the backup. On 97 hard questions Luna got 93 or 94 right an | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:212 |
+| OPEN-3635 | unrated | Owner | needs-owner | How many failed plans a day? A plan that fails costs the person nothing, but it costs you a little. *Default: after 5 failed plans in 24 hours that person waits a day.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:213 |
+| OPEN-3503 | unrated | Owner | needs-owner | 23 Dec — database updates: AI #1 runs them itself (your decision) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:221 |
+| OPEN-3695 | unrated | Owner | needs-owner | 27 Dec — #1029 / OPEN-479 (what Flo sends to the AI company): one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:266 · #1029 |
+| OPEN-3484 | unrated | Owner | needs-owner | 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:280 · #1029 |
+| OPEN-3469 | unrated | Owner | needs-owner | 22 Dec — Who is LedgerFlow for first? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:307 |
+| OPEN-3470 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): should "block" stop everything? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:317 · #1392 |
+| OPEN-3689 | unrated | Owner | needs-owner | 27 Dec — Delete the second Supabase project (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:324 |
+| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:332 |
+| OPEN-3493 | unrated | Owner | needs-owner | Launch day: what to add, in order (waiting for your name and company, 23 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:338 |
+| OPEN-3630 | unrated | Owner | needs-owner | Name and domain. Other bookkeeping products already use the name LedgerFlow (checked 24 Dec), so choose a new one, and have | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:350 |
+| OPEN-3495 | unrated | Owner | needs-owner | Email. `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:353 |
+| OPEN-3496 | unrated | Owner | needs-owner | Plans people pay for. `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:356 |
+| OPEN-3497 | unrated | Owner | needs-owner | Customers paying invoices online (can come later). Turn on Stripe Connect. Add a second webhook, for events on | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:363 |
+| OPEN-3498 | unrated | Owner | needs-owner | Hosting. Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:372 |
+| OPEN-3558 | unrated | Owner | needs-owner | Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec). Flo now goes through Arena, which is fine while there | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:373 |
+| OPEN-3499 | unrated | Owner | needs-owner | Redeploy, then check. `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:384 |
+| OPEN-3500 | unrated | Owner | needs-owner | Take the "Test environment" banner off: `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:386 |
+| OPEN-3756 | unrated | Owner | needs-owner | Online card fees (#1423 CR-D1): one question for you | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:391 · #1423 |
+| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:403 |
+| OPEN-3699 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): removed | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:407 |
+| OPEN-3625 | unrated | Owner | needs-owner | Free and tester access: six short questions (#1335 A4, A6, A7, C6) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:414 · #1335 |
+| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:425 |
+| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:431 |
+| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:439 |
+| OPEN-3742 | unrated | Owner | needs-owner | Personal pages part 2b: guest sample books (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:504 |
+| OPEN-3744 | unrated | Owner | needs-owner | SF-49 cleaned PDF copies (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:512 |
+| OPEN-3726 | unrated | Owner | needs-owner | SF-47 stored-file check (AI #21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:519 |
+| OPEN-3757 | unrated | Owner | needs-owner | Connected AI: hand in real files, and sales by product | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:529 |
+| OPEN-3750 | unrated | Owner | needs-owner | 29 Dec — Menu by topic and CRM in the sample books (#2055, guest example #2052) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:538 · #2055, #2052 |
+| OPEN-3758 | unrated | Owner | needs-owner | 29 Dec — Explain-the-books tools: findings cap (#1958) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:543 · #1958 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. *(LATER — running payroll is stage C, PLAN §15; importing a provider's results, PAY-1, is what  | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1075 | unrated | AI #3 | open | P2-9 Navigation map: group ~160 screens into clear sections; nothing reachable only by search; dead screens removed. | docs/TODO_2.md (P2-9) | no code cited | docs/TODO_2.md:25 · source ID P2-9 |
 | OPEN-1076 | unrated | AI #3 | in-progress | P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11. — partly done in #1672 (fe59548dc): invented scores, made-up security claims and simulated | docs/TODO_2.md (P2-10) | no code cited | docs/TODO_2.md:26 · source ID P2-10 · #1672 |
@@ -2535,7 +2537,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | Source file | Open rows |
 |---|---|
 | docs/TRACKER.md | 110 |
-| docs/FOR_YOU.md | 50 |
+| docs/FOR_YOU.md | 52 |
 | docs/coordination/AI-3.md | 49 |
 | docs/TODO_2.md | 16 |
 | GitHub #1620 | 15 |

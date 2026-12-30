@@ -25,8 +25,13 @@ type StoredUsage = {
   minuteCount?: number;
   /** the day the one-time first-import allowance was used for; once spent, never again */
   firstImportDay?: string | null;
+  /** the drafts this row has charged today, so a retry of one of them takes no second place */
+  chargedDraftIds?: string[];
   updatedAt?: string;
 };
+
+/** How many draft ids one day keeps: the day's own ceiling plus the first import's, with room to spare. */
+const CHARGED_IDS_KEPT = 5_600;
 
 /**
  * Take one draft's place in today's allowance for these books, or refuse with the number and when it starts again.
@@ -35,19 +40,27 @@ type StoredUsage = {
  */
 export async function consumePartnerDraft(
   db: Firestore,
-  input: { workspaceId: string; waiting: number; now?: number },
+  input: { workspaceId: string; waiting: number; now?: number; draftId?: string },
 ): Promise<DraftUsage> {
   const now = input.now ?? Date.now();
   const { day, minute } = draftWindows(now);
   const ref = db.collection(AGENT_DRAFT_USAGE_COLLECTION).doc(input.workspaceId);
   let usage: DraftUsage | undefined;
+  const draftId = input.draftId;
   await db.runTransaction(async tx => {
     const stored = (await tx.get(ref)).data() as StoredUsage | undefined;
     const firstImportDay = stored?.firstImportDay ?? day;
     const limits = draftLimitsInForce(firstImportDay, day);
-    const draftsToday = stored?.day === day ? Number(stored.dayCount || 0) : 0;
-    const draftsThisMinute = stored?.minute === minute ? Number(stored.minuteCount || 0) : 0;
-    const refusal = draftLimitRefusal(limits, { draftsToday, draftsThisMinute, waiting: input.waiting }, now);
+    const spentToday = stored?.day === day ? Number(stored.dayCount || 0) : 0;
+    const spentThisMinute = stored?.minute === minute ? Number(stored.minuteCount || 0) : 0;
+    // A draft that this row already charged takes no second place: a retry after a failure halfway (the steps were not
+    // saved) is the same draft, not a new one — the id is made of the books, the connection and the Idempotency-Key.
+    const charged = stored?.day === day && draftId ? (stored.chargedDraftIds || []) : [];
+    if (draftId && charged.includes(draftId)) {
+      usage = { ...limits, draftsToday: spentToday, draftsThisMinute: spentThisMinute, waiting: input.waiting };
+      return;
+    }
+    const refusal = draftLimitRefusal(limits, { draftsToday: spentToday, draftsThisMinute: spentThisMinute, waiting: input.waiting }, now);
     if (refusal) {
       throw new AgentGrantRefused(refusal.message, refusal.status, refusal.code, refusal.details,
         refusal.retryAfter ? { retryable: true, retryAfter: refusal.retryAfter } : {});
@@ -55,14 +68,15 @@ export async function consumePartnerDraft(
     const next: StoredUsage = {
       ...(storedId(stored)),
       workspaceId: input.workspaceId,
-      day, dayCount: draftsToday + 1,
-      minute, minuteCount: draftsThisMinute + 1,
+      day, dayCount: spentToday + 1,
+      minute, minuteCount: spentThisMinute + 1,
       firstImportDay,
+      ...(draftId ? { chargedDraftIds: [...charged, draftId].slice(-CHARGED_IDS_KEPT) } : {}),
       updatedAt: new Date(now).toISOString(),
     } as StoredUsage;
     tx.set(ref, next, { merge: false });
     usage = {
-      ...limits, draftsToday: draftsToday + 1, draftsThisMinute: draftsThisMinute + 1, waiting: input.waiting,
+      ...limits, draftsToday: spentToday + 1, draftsThisMinute: spentThisMinute + 1, waiting: input.waiting,
     };
   });
   return usage!;

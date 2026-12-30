@@ -118,6 +118,32 @@ test('TB-13: once the invoices are paid or closed, the kind may change', async (
   } finally { await h.close(); }
 });
 
+test('TB-13: an invoice that names no receivable account stands where the posting puts it', async () => {
+  const h = await commandHarness({
+    commands: COMMANDS, workspaceId: WS,
+    seed: (db: MemoryDb) => {
+      seed(db);
+      // a retainage account filed under Receivables with a lower code, as a builder's books have
+      db.seed(`chartAccounts/${id('retainage')}`, {
+        workspaceId: WS, uid: OWNER, balanceCents: 0, id: id('retainage'), name: 'Retainage Receivable',
+        type: 'asset', category: 'Receivables', code: '1090',
+      });
+      // the invoice names no account of its own: the posting puts it on Accounts Receivable (1100), not on 1090
+      db.seed(`invoices/${id('inv')}`, {
+        workspaceId: WS, customerId: id('c1'), number: 'INV-1', amountCents: 30000, status: 'sent', date: '2020-02-11',
+      });
+    },
+  });
+  try {
+    const retainage = await h.run(OWNER, 'chartaccount.update', { id: id('retainage'), subtype: 'other_asset' });
+    assert.equal(retainage.status, 200, `the retained account holds no open invoice: ${await retainage.text()}`);
+    const receivable = await h.run(OWNER, 'chartaccount.update', { id: id('ar'), subtype: 'other_asset' });
+    assert.equal(receivable.status, 409, 'the invoice stands on the ordinary receivable account');
+    const answer = await receivable.json() as { message?: string };
+    assert.match(String(answer.message), /1 open invoice is/);
+  } finally { await h.close(); }
+});
+
 test('TB-13: the two guards are pure, so their words are worked out on their own', () => {
   // the literals are read as written: an account's `type` is a closed list, so a bare `string` is not an account
   const bank = { id: 'acct_bn', name: 'Harbor Bank', type: 'asset', category: 'Cash', code: '1010' } as const;

@@ -118,8 +118,10 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
   const businessType = currentWorkspace?.businessType || 'generic';
   const fiscalStart = currentWorkspace?.fiscalYearStartMonth || 1;
-  const columnStartDate = pageStartDate && pageStartDate <= asOfDate ? pageStartDate : getFiscalYearBounds(asOfDate, fiscalStart).startDate;
-  const columnCompareStartDate = compareStartDate && compareStartDate <= priorDate ? compareStartDate : getFiscalYearBounds(priorDate, fiscalStart).startDate;
+  // the day of the month the fiscal year starts on (1 for most books), as the reports route reads it
+  const fiscalStartDay = currentWorkspace?.fiscalYearStartDay || 1;
+  const columnStartDate = pageStartDate && pageStartDate <= asOfDate ? pageStartDate : getFiscalYearBounds(asOfDate, fiscalStart, fiscalStartDay).startDate;
+  const columnCompareStartDate = compareStartDate && compareStartDate <= priorDate ? compareStartDate : getFiscalYearBounds(priorDate, fiscalStart, fiscalStartDay).startDate;
 
 
   const labels = useMemo(() => {
@@ -240,7 +242,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
     // TB-6 (#2086): the profit of the fiscal year that holds the date is this year's Net Income; the rest of the
     // all-time figure is Retained Earnings. Said only when the entries reach back past the year's first day: a
     // server opening dated inside the year hides the part of it made before that day.
-    const yearStart = getFiscalYearBounds(dateCutoff, fiscalStart).startDate;
+    const yearStart = getFiscalYearBounds(dateCutoff, fiscalStart, fiscalStartDay).startDate;
     const yearKnown = !serverOpening || serverOpening.asOf < yearStart;
     const thisYear = yearKnown ? calculateNetIncome(entries, accounts, yearStart, dateCutoff, baseCurrency).netIncome : undefined;
 
@@ -257,7 +259,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
       isBalanced: totalAssets === totalClaims,
       orphanedLines
     };
-  }, [transactions, accounts, serverOpening, baseCurrency, fiscalStart]);
+  }, [transactions, accounts, serverOpening, baseCurrency, fiscalStart, fiscalStartDay]);
 
   const localCalculation = useMemo(() => {
     const current = getPeriodBalances(asOfDate);
@@ -337,7 +339,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
     pushSection(labels.equityLabel, 'equity', currentData.equity, prevData.equity);
 
     // TB-6: Retained Earnings (earlier years) and this year's Net Income as two lines, as the screen shows them
-    const earningsLines = balanceSheetEarningsRows({ current: currentData, prior: prevData, labels, words: t, asOfDate })
+    const earningsLines = balanceSheetEarningsRows({ current: currentData, prior: prevData, labels, words: t, asOfDate, comparative: isComparative })
       .map(row => ({ name: row.label, now: row.amount, before: row.prior }));
     for (const line of earningsLines) {
       const curRetEarn = line.now;

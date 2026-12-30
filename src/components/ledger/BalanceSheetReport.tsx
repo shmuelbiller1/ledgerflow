@@ -108,6 +108,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
     labels,
     words,
     asOfDate,
+    comparative: isComparative,
   });
   const earningsTotal = balanceSheetEarningsTotal(currentData);
 
@@ -450,72 +451,6 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                     </div>
                   </button>
                 ))}
-
-                <div className="flex flex-wrap justify-between items-center pt-2 text-[var(--muted)] text-xs font-bold uppercase tracking-wider">
-                  <span>{words('balanceSheetReport.subTotalLiabilities')}</span>
-                  <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalLiabilities, bookCurrency)}</bdi></span>
-                  <button
-                    type="button"
-                    onClick={() => drillTotal({ name: words('balanceSheetReport.subTotal', { liabilitiesLabel: labels.liabilitiesLabel }), accountIds: totalIds(currentData.liabilities), expectedCents: currentData.totalLiabilities, sign: -1, endDate: asOfDate || undefined })}
-                    aria-label={words('balanceSheetReport.seeEntriesBehindSubTotal', { liabilitiesLabel: labels.liabilitiesLabel })}
-                    disabled={cashBasis}
-                    title={cashBasis ? cashReason : undefined}
-                    className={entriesLink}
-                  >{words('balanceSheetReport.entries')}</button>
-                </div>
-              </div>
-
-              {/* Equity Section */}
-              <div className="space-y-2">
-                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider truncate border-b border-[var(--line)] pb-2">{labels.equityLabel}</p>
-                <BalanceSheetAccountRows
-                  rows={equityGroups.rows} subtotals={equityGroups.subtotals} balances={currentData.equity}
-                  priorBalances={prevData.equity} isComparative={isComparative} greenWhen="down"
-                  fallbackCategory={words('balanceSheetReport.ownerEquity')} formatCurrency={formatCurrency}
-                  collapsedGroups={collapsedGroups}
-                  onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
-                  onDrillDown={setDrillDownTarget} transactions={transactions} asOfDate={asOfDate} />
-
-                {/* Retained Earnings Line Item */}
-                <button
-                  type="button" onClick={() => {
-                    const matchedTxs = transactions.filter(t => isPostable(t) && isTransactionInDateRange(t, undefined, asOfDate) && t.lines?.some(l => {
-                      const account = accounts.find(a => a.id === l.accountId);
-                      return account && (account.type === 'income' || account.type === 'revenue' || account.type === 'expense' || account.type === 'cost_of_goods');
-                    }));
-                    setDrillDownTarget({ accountName: words('balanceSheetReport.retainedEarningsIncomeExpenses'), transactions: matchedTxs, explain: { accountIds: earningsAccountIds, endDate: asOfDate || undefined, expectedCents: currentData.netIncome, sign: -1 } });
-                  }}
-                  title={words('balanceSheetReport.clickDrillDownIntoRetained')}
-                  className="w-full text-start flex justify-between items-center bg-[var(--brass-soft)] hover:bg-[var(--surface)] text-[var(--text)] p-2 rounded-lg transition-all border border-[var(--brass-line)] hover:border-[var(--brass)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] min-h-11 min-w-0 cursor-pointer group/row"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 bg-[var(--panel)] text-[var(--text)] rounded-md flex items-center justify-center text-xs font-bold font-mono border border-[var(--line)] shrink-0">
-                      {words('balanceSheetReport.inc')}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight min-w-0 flex items-center gap-1.5">
-                        <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate">{labels.retainedEarningsLabel}</span>
-                        <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/row:opacity-100 text-[var(--text)] transition-opacity" />
-                      </p>
-                      <p className="text-xs font-bold text-[var(--text)] uppercase tracking-wider [overflow-wrap:anywhere] sm:truncate">{labels.retainedEarningsSub}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end shrink-0 ms-2">
-                    <span className="font-mono font-bold text-xs text-[var(--text)] tabular-nums whitespace-nowrap">
-                      <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.netIncome, bookCurrency)}</bdi>
-                    </span>
-                    {isComparative && (
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.netIncome, bookCurrency)}</bdi> })}</span>
-                        {prevData.netIncome !== 0 && (
-                          <span className="text-xs font-bold text-[var(--text)]">
-                            {(percentOf(currentData.netIncome - prevData.netIncome, Math.abs(prevData.netIncome))).toFixed(1)}%
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </button>
 
                 <div className="flex flex-wrap justify-between items-center pt-2 text-[var(--muted)] text-xs font-bold uppercase tracking-wider">
                   <span>{words('balanceSheetReport.subTotalEquity')}</span>
