@@ -1631,6 +1631,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/attachments/:attachmentId/cleaned-copy"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/audit-chain/verify"
     },
     {
@@ -25590,6 +25594,23 @@
         "guardCallCandidates": [
           "executeCommand"
         ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/attachmentRoutes.ts:attachmentRouter.get '/:attachmentId/cleaned-copy'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/attachmentRoutes.ts",
+      "operation": "attachmentRouter.get '/:attachmentId/cleaned-copy'",
+      "fingerprint": "b23046a59056b18cde12eb822c78cbea19093a8055a37297eb91d1f79d33b8a6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:attachmentId/cleaned-copy'",
+        "middleware": [],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },

@@ -86,6 +86,8 @@
   "attachments.journalEntryWorkspace": "Ese asiento contable no está en este espacio de trabajo",
   "attachments.linkedRecordWorkspace": "Ese registro vinculado no está en este espacio de trabajo",
   "attachments.documentSelectedWorkspace": "Este documento no está en el espacio de trabajo seleccionado",
+  "attachments.noCleanedCopy": "Este archivo no tiene una copia limpia",
+  "attachments.cleanedCopyCouldNotBeDownloaded": "No se pudo descargar la copia limpia",
   "attachments.ownerAccountantMoveReplaceAnotherMembers": "Solo un propietario o un contable puede mover o sustituir el documento de otro miembro",
   "attachments.fileWorkspaceAlreadyRemoved": "Ese archivo no está en este espacio de trabajo (¿ya se eliminó?)",
   "attachments.fileRemoveOwnScreen": "Eso no es un archivo; elimínalo desde su propia pantalla",
