@@ -21,7 +21,8 @@ jobs:
           git config user.email "shmielbiller@gmail.com"
           git commit -m "Apply tested step 14 bank CSV columns"
           git push origin HEAD:ai21/step14-bank-columns
-          git checkout -B ai21/step10-bank-line-payment 1811a11156190a9670332aab6fa4d40b70264ac5
+          git fetch origin 1811a11156190a9670332aab6fa4d40b70264ac5 --depth=1
+          git checkout -B ai21/step10-bank-line-payment FETCH_HEAD
           cat /tmp/step10.patch.gz.b64.* | tr -d '\n' | base64 -d | gzip -d > /tmp/step10.patch
           git apply --index /tmp/step10.patch
           git commit -m "Apply tested step 10 bank line payment"
