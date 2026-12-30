@@ -548,6 +548,9 @@ select pg_temp.expect_denied('owner reads agentGrants', 'u-owner', $$select coun
 select pg_temp.expect_denied('owner writes agentGrants', 'u-owner', $$insert into public."agentGrants" (id, data) values ('ag-browser', '{"workspaceId":"ws1","clientId":"probe","status":"active"}')$$);
 select pg_temp.expect_denied('owner reads connectAiEvents', 'u-owner', $$select count(*) from public."connectAiEvents"$$);
 select pg_temp.expect_denied('owner writes connectAiEvents', 'u-owner', $$insert into public."connectAiEvents" (id, data) values ('cae-browser', '{"workspaceId":"ws1","stage":"seen","personKey":"probe"}')$$);
+-- TB-18: the draft counters of a set of books are the server's own; a browser neither reads nor changes them.
+select pg_temp.expect_denied('owner reads agentDraftUsage', 'u-owner', $$select count(*) from public."agentDraftUsage"$$);
+select pg_temp.expect_denied('owner writes agentDraftUsage', 'u-owner', $$insert into public."agentDraftUsage" (id, data) values ('ws1', '{"workspaceId":"ws1","dayCount":0}')$$);
 select pg_temp.expect_denied('owner reads agentEvidence', 'u-owner', $$select count(*) from public."agentEvidence"$$);
 select pg_temp.expect_denied('owner writes agentEvidence', 'u-owner', $$insert into public."agentEvidence" (id, data) values ('ae-browser', '{"workspaceId":"ws1","grantId":"g","status":"submitted"}')$$);
 

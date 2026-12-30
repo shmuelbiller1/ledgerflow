@@ -4,7 +4,7 @@ import { postedControl } from '../../lib/postedControl';
 import { roundCents } from '../../lib/cents';
 import { calculateDocumentTax } from '../../lib/documentMath';
 import { planReturnEntries, returnableLines, returnProblem } from '../../lib/salesReturns';
-import { isCustomersAccount, isIncomeAccount, isPurchaseTaxAccount, isSalesTaxAccount, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { isCustomersAccount, isIncomeAccount, isPurchaseTaxAccount, isSalesTaxAccount, isSuppliersAccount, resolveAccountRole, tradeFirst, RECEIVABLE_KEYS } from '../../lib/accountUtils';
 import type { ChartAccount, CreditNote, VendorCredit } from '../../types';
 import { lineAmount } from '../../lib/txFilters';
 import { formatMoney } from '../../lib/moneyFormat';
@@ -53,7 +53,7 @@ export async function postCreditNoteLedger(
   const arAccount = postedControl(ofInvoice, accounts) || resolveAccount(
     tradeFirst(accounts),
     mappings,
-    ['ar', 'accounts receivable', 'receivables', 'receivable'],
+    RECEIVABLE_KEYS,
     isCustomersAccount,
     'Accounts Receivable (A/R)'
   );

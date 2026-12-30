@@ -37,6 +37,11 @@ test('a batch is checked before anything is drafted', () => {
   // the sandbox's own limit still applies to the batch as a whole
   assert.throws(() => assertBatchShape(Array.from({ length: 5 }, () => ({ command: 'tasks.create' })), 198), { code: 'SANDBOX_STEP_LIMIT' });
   assert.doesNotThrow(() => assertBatchShape(Array.from({ length: MAX_BATCH_STEPS }, () => ({ command: 'tasks.create' })), 0));
+  // TB-18 review: the ordinary cap is 200, and a set of books' first-import day lifts it to the queue that allowance
+  // promises — 5,000 unresolved steps are then room, not a refusal
+  assert.doesNotThrow(() => assertBatchShape(Array.from({ length: MAX_BATCH_STEPS }, () => ({ command: 'tasks.create' })), 4_950, 5_000));
+  assert.throws(() => assertBatchShape(Array.from({ length: MAX_BATCH_STEPS }, () => ({ command: 'tasks.create' })), 4_960, 5_000),
+    { code: 'SANDBOX_STEP_LIMIT', status: 409 });
   // every command in a batch passes the same door a single add passes
   assert.throws(() => stepCommand('workspace.addmember'), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
 });

@@ -687,7 +687,8 @@ export async function emailRemittance(db: Firestore, payment: DocumentData): Pro
   const labels: string[] = [];
   for (const a of allocations.filter(x => x.documentType === 'bill')) {
     const bill = (await db.collection('bills').doc(a.documentId).get()).data();
-    labels.push(`${bill?.number || 'bill'} (${formatCurrency(a.amountCents, String(bill?.currency || bookCurrencyOf(workspace) || payment.currency || ''))})`);
+    if (!bill || bill.workspaceId !== payment.workspaceId) continue;
+    labels.push(`${bill.number || 'bill'} (${formatCurrency(a.amountCents, String(bill.currency || bookCurrencyOf(workspace) || payment.currency || ''))})`);
   }
   const currency = emailCurrency(payment.currency, workspace);
   const values: TemplateValues = {

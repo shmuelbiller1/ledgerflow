@@ -47,6 +47,21 @@ test('membership changes, refuses last owner and viewer, and replays without wri
   assert.equal(changedTarget.ok, false); if (!changedTarget.ok) assert.equal(changedTarget.status, 409);
 });
 
+test('removing a member clears their legacy admin flag and workspace API keys', async () => {
+  const db = setup();
+  seedWorkspace(db, workspaceId, { admins: { staff: true, [owner.uid]: true } });
+  db.seed(`apiKeys/${workspaceId}_staff`, { id: `${workspaceId}_staff`, workspaceId, uid: 'staff', name: 'Staff key', scopes: [] });
+  db.seed(`apiKeys/${workspaceId}_owner`, { id: `${workspaceId}_owner`, workspaceId, uid: owner.uid, name: 'Owner key', scopes: [] });
+  db.seed('apiKeys/other_staff', { id: 'other_staff', workspaceId: 'other-workspace', uid: 'staff', name: 'Other key', scopes: [] });
+  const removed = await run(db, workspaceMemberRemoveCommand, { memberUid: 'staff' });
+  assert.equal(removed.ok, true);
+  const workspace = db.read(`workspaces/${workspaceId}`) || {};
+  assert.deepEqual(workspace.admins, { [owner.uid]: true });
+  assert.equal(db.read(`apiKeys/${workspaceId}_staff`), undefined);
+  assert.ok(db.read(`apiKeys/${workspaceId}_owner`));
+  assert.ok(db.read('apiKeys/other_staff'));
+});
+
 test('removing the workspace creator transfers the authoritative owner identity to an existing co-owner', async () => {
   const db = setup();
   const coowner = 'coowner-user';

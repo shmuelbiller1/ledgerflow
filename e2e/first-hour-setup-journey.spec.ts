@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mountJourney, remountJourney } from './support/journeyFixture';
 import { stockJourneyServer } from './support/stockJourneyServer';
+import { openTool } from './support/openTool';
 
 /**
  * A-150, first hour, part one: set the company up, pick a chart of accounts and import a bank
@@ -83,7 +84,7 @@ test('a new owner sets the company up, picks a chart and imports a bank statemen
     });
     await remountJourney(page, [{ module: '/src/core/layout/RootLayout.tsx', exportName: 'RootLayout' }]);
     const main = page.locator('#main-content');
-    await page.getByRole('navigation', { name: 'Daily tools' }).getByRole('button', { name: 'Bank', exact: true }).click();
+    await openTool(page, 'Bank Connections');
     await main.getByRole('button', { name: 'Import statement', exact: true }).click();
     const importer = page.getByRole('dialog');
     await importer.getByLabel('US bank CSV layout').selectOption('chase-checking');

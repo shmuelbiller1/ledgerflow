@@ -44,9 +44,9 @@ export function errorFingerprint(screen: string, message: string, release: strin
     .replace(/err_\d+_[a-z0-9]+/gi, 'err')
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, 'id')
     .replace(/\b\d{4}-\d{2}-\d{2}T[\d:.]+Z\b/g, 'time')
-    .slice(0, 400)
+    .slice(0, 240)
     .trim();
-  return `${screen || 'app'} :: ${stable || 'unknown'} :: ${release || 'unknown'}`;
+  return `${(screen || 'app').slice(0, 200)} :: ${stable || 'unknown'} :: ${(release || 'unknown').slice(0, 50)}`;
 }
 
 function recordGroup(fingerprint: string, screen: string, message: string, release: string, errorId: string, at: string): ErrorGroup {
@@ -92,7 +92,7 @@ function localErrorSource(filename: unknown): string | undefined {
   if (typeof filename !== 'string' || !filename || typeof window === 'undefined') return undefined;
   try {
     const url = new URL(filename, window.location.origin);
-    if (url.origin === window.location.origin) return sanitizeText(url.pathname).slice(0, 1000);
+    if (url.origin === window.location.origin) return sanitizeText(url.pathname).slice(0, 500);
   } catch {
     // Optional source location may not be a valid same-origin URL.
   }
@@ -147,7 +147,7 @@ export async function reportClientError(
   const stableMessage = sanitizeText(message);
   const url = typeof window !== 'undefined' ? sanitizeText(window.location.pathname).slice(0, 1000) : '';
   const safeMetadata = diagnosticMetadata(extra?.metadata);
-  const screen = safeMetadata.view || url || 'app';
+  const screen = (safeMetadata.view || url || 'app').slice(0, 200);
   const release = 'ledgerflow-prod-v1';
   const fingerprint = errorFingerprint(screen, stableMessage, release);
   const createdAt = new Date().toISOString();
