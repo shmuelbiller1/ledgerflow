@@ -260,6 +260,8 @@ export async function postInvoiceLedger(
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),
     originalStandards,
   });
+  // TB-19: a sale of stock with no cost is not posted at all: posting revenue without its cost would leave stock and cost of goods behind.
+  if (cogs.pendingReason) throw new Error(cogs.pendingReason);
   // when every cost entry would come out the same, the invoice keeps the ones it has: their stock moves and a later cost run
   // (EG-1) know the sale by them. One that changed, or whose cost was corrected since, and all are posted anew together
   const posted = existingTxs.filter(t => t.metadata?.type === INVOICE_COGS_TYPE);
