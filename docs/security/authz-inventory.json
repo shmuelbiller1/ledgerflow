@@ -14918,7 +14918,7 @@
       "kind": "command",
       "operation": "bill.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14945,7 +14945,7 @@
       "kind": "command",
       "operation": "bill.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14972,7 +14972,7 @@
       "kind": "command",
       "operation": "bill.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14999,7 +14999,7 @@
       "kind": "command",
       "operation": "creditnote.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15026,7 +15026,7 @@
       "kind": "command",
       "operation": "creditnote.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15053,7 +15053,7 @@
       "kind": "command",
       "operation": "creditnote.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15080,7 +15080,7 @@
       "kind": "command",
       "operation": "invoice.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15107,7 +15107,7 @@
       "kind": "command",
       "operation": "invoice.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15134,7 +15134,7 @@
       "kind": "command",
       "operation": "invoice.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15161,7 +15161,7 @@
       "kind": "command",
       "operation": "vendorcredit.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15188,7 +15188,7 @@
       "kind": "command",
       "operation": "vendorcredit.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15215,7 +15215,7 @@
       "kind": "command",
       "operation": "vendorcredit.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "6b06575523c1f8c41b407b176d7e8dd3c60cc6603a6ef491bea3adcef5ee8ffc",
+      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
       "policy": "command-workspace",
       "details": {
         "roles": [

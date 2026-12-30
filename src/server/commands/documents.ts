@@ -203,8 +203,12 @@ async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknow
   if (due) throw new CommandRefusal(due, 400, 'INVALID_INPUT');
   if (typeof data.customerId === 'string' && data.customerId) {
     const customer = await ctx.db.collection('customers').doc(data.customerId).get();
-    const missing = missingPartyProblem('customer', data.customerId, !!customer.data() && customer.data()?.workspaceId === ctx.workspaceId);
-    if (missing) throw new CommandRefusal(missing, 400, 'INVALID_INPUT');
+    const stored = customer.data() as { workspaceId?: unknown } | undefined;
+    // TB-14: a customer that is not in these books. One that exists in *another* set of books is a wrong-object
+    // reference — the same refusal a foreign invoice or bill gets (403), so a caller cannot probe other books' ids
+    // by the difference between "not found" and "not yours"; an id in no books at all is a bad input (400).
+    const missing = missingPartyProblem('customer', data.customerId, !!stored && stored.workspaceId === ctx.workspaceId);
+    if (missing) throw new CommandRefusal(missing, stored ? 403 : 400, stored ? 'WRONG_WORKSPACE' : 'INVALID_INPUT');
   }
   // an invoice line names the account its revenue goes to; the posting quietly moves it to Sales when that account
   // is not a sales account, so a bank account there was a sale nobody could find. The posting's own rule, said out loud.

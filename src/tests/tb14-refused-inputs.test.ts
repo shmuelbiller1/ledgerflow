@@ -165,6 +165,17 @@ describe('TB-14 the inputs that are refused', () => {
     assert.match(missing.message, /That customer does not exist in these books \(nobody\)/);
   });
 
+  test('a customer of another set of books is a wrong reference (403), not a bad id (400)', async () => {
+    const h = await harness();
+    // the id exists — in someone else's books. The answer must not read as "no such customer", or the difference
+    // would tell a caller which ids exist elsewhere (SEC-2e)
+    h.db.seed(`customers/${id('c-other')}`, { workspaceId: 'someone-else', uid: OWNER, name: 'Elsewhere Ltd' });
+    const foreign = await refusal(await h.run(OWNER, 'invoice.create', { invoice: invoice({ customerId: id('c-other') }) }));
+    assert.equal(foreign.status, 403, foreign.message);
+    assert.match(foreign.message, /does not exist in these books/);
+    assert.equal(h.db.read(`invoices/${id('inv-new')}`), undefined, 'nothing was saved');
+  });
+
   test('a try-out asks the same questions as the real save', async () => {
     const h = await harness();
     // `tryOut` is the preview of the same command: it prepares the save, so it meets the same refusals
