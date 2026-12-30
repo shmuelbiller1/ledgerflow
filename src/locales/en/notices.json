@@ -363,5 +363,7 @@
   "notice.appNewChoose": "It stays off until you choose. Look at the app in Settings, under Developer",
   "notice.appNewSafe": "It is safe: it changes nothing in your books. You can turn it off in Settings, under Developer",
   "notice.emailNotSent": "The email about invoice {number} was not sent",
-  "notice.emailUnknown": "It is not known if the email about invoice {number} went out"
+  "notice.emailUnknown": "It is not known if the email about invoice {number} went out",
+  "notice.dailyRoundReady": "Your daily round is ready",
+  "notice.dailyRoundByFloReady": "Your daily round by Flo is ready"
 }

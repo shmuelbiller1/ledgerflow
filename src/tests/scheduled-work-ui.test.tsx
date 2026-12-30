@@ -56,12 +56,12 @@ test('others see what is on and cannot change it', () => {
   }
 });
 
-test('Settings → Schedule has all five, also when the last run cannot be read; the Vault has the one for bills', async () => {
+test('Settings → Schedule has all five kinds of work and the one daily round, also when the last run cannot be read; the Vault has the one for bills', async () => {
   setComponentWorkspace('owner');
   globalThis.fetch = (async () => answer({ message: 'No' }, 500)) as typeof fetch;
   render(<ScheduleSettings />);
   await screen.findByRole('alert');
-  assert.equal(screen.getAllByRole('checkbox').length, 5);
+  assert.equal(screen.getAllByRole('checkbox').length, 6);
   cleanup();
   globalThis.fetch = (async () => answer({ runs: [] })) as typeof fetch;
   const file = { id: 'd1', name: 'a.pdf', source: 'vault', metadata: { ocrText: 'Vendor: Acme' } } as unknown as CloudDocument;

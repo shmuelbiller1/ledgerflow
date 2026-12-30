@@ -37,7 +37,7 @@ export interface RecordedMovement { entryId: string; date: string; accountId: st
 export interface MatchParty { id: string; kind: 'customer' | 'vendor'; name?: string }
 
 export type AskReason = 'severalDocuments' | 'severalLines' | 'notNamed' | 'namesAnother' | 'alreadyRecorded'
-  | 'beforeDocument' | 'noRate' | 'rateApart' | 'ruleSaysOther' | 'bankChanged' | 'stillReading' | 'otherSplit' | 'undone' | 'notApproved' | 'tooMany';
+  | 'beforeDocument' | 'noRate' | 'rateApart' | 'ruleSaysOther' | 'bankChanged' | 'stillReading' | 'otherSplit' | 'undone' | 'notApproved' | 'tooMany' | 'unmatched';
 export interface BankLineMatch {
   line: Pick<WaitingBankLine, 'id' | 'date' | 'description' | 'amountCents' | 'currency' | 'accountId'>;
   documents: OpenDocument[];
