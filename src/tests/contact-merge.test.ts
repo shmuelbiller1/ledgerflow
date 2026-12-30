@@ -74,7 +74,7 @@ describe('Merging contacts (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
     await db.collection('customers').doc(`${other}_c`).set({ workspaceId: other, name: 'Theirs' });
     const app = express();
     app.use(express.json());
-    app.use((req, _res, next) => { (req as unknown as { user: { uid: string; email: string } }).user = { uid: String(req.header('x-test-uid')), email: `${req.header('x-test-uid')}@test.local` }; next(); });
+    app.use((req, _res, next) => { (req as unknown as { user: { uid: string; email: string; aal: string } }).user = { uid: String(req.header('x-test-uid')), email: `${req.header('x-test-uid')}@test.local`, aal: 'aal2' }; next(); });
     app.use('/api/v1/workspaces/:workspaceId/contacts', contactMergeRouter);
     server = app.listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

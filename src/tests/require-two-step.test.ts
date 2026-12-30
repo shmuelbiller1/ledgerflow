@@ -83,7 +83,9 @@ describe('Two-step login required by a workspace (database)', { skip: !url && 'L
     const status = await call(member, 'aal1', 'GET', '/api/v1/account/two-step');
     assert.deepEqual([status.body.setupRequired, status.body.workspaces], [true, [{ id: ws, name: 'Strict Books' }]]);
     assert.equal((await call(member, 'aal2', 'GET', '/api/v1/account/two-step')).body.setupRequired, false, 'a code-verified session needs nothing');
-    assert.equal((await call(owner, 'aal1', 'PUT', `/api/v1/workspaces/${ws}/security/two-step`, { required: false })).status, 409, 'turning it off needs two-step login');
+    const weakOff = await call(owner, 'aal1', 'PUT', `/api/v1/workspaces/${ws}/security/two-step`, { required: false });
+    assert.equal(weakOff.status, 403, 'turning it off needs two-step login');
+    assert.match(String(weakOff.body.message), /two-step verification/);
     assert.equal((await call(owner, 'aal2', 'PUT', `/api/v1/workspaces/${ws}/security/two-step`, { required: false })).status, 200, 'turning it off with aal2 succeeds');
     assert.equal((await auth.verifyIdToken(await token({ sub: member, aal: 'aal1' }))).uid, member);
   });
