@@ -492,7 +492,11 @@ export async function saveSetupPlan(
       if (prefixLeftOut) leftOut.push("Invoice prefix stays with the person.");
       Object.assign(settings, invoiceSettings);
       if (Object.keys(settings).length) await callCommand(db, input.actor.uid, input.workspaceId, "workspace.settings", settings, `setup-settings-${hash}`);
-      if (invoicePrefix) await saveSetupInvoiceNumbering({ db, workspaceId: input.workspaceId, prefix: invoicePrefix, hash, workspace: fresh, command: (name, commandInput, opId) => callCommand(db, input.actor.uid, input.workspaceId, name, commandInput, opId) });
+      if (invoicePrefix) await saveSetupInvoiceNumbering({ db, workspaceId: input.workspaceId, prefix: invoicePrefix, hash, workspace: fresh, command: (name, commandInput, opId) => callCommand(db, input.actor.uid, input.workspaceId, name, commandInput, opId) }).catch((error: unknown) => {
+        // numbers already used under this prefix: the rest of the set-up still saves
+        if (!(error instanceof CommandRefusal) || error.code !== "NUMBER_ALREADY_USED") throw error;
+        leftOut.push("Invoice prefix stays with the person.");
+      });
       if (plan.modules?.length) {
         const nowModules = {
           ...((fresh.modules as Record<string, boolean> | undefined) ?? {}),

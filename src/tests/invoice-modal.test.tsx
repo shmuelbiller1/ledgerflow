@@ -362,4 +362,13 @@ describe('Invoice dialog', () => {
     fireEvent.change(screen.getByLabelText('Invoice Number'), { target: { value: 'INV-2001' } });
     await waitFor(() => assert.equal(screen.queryByText(/next number in your series could not be read/), null));
   });
+
+  test('a new invoice starts with the business default note; an edited one keeps its own', () => {
+    useAuthStore.setState({ currentWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'W', currency: 'USD', defaultNotes: 'Thank you for your business' } as unknown as Workspace] });
+    setup();
+    assert.ok(screen.getByDisplayValue('Thank you for your business'));
+    cleanup();
+    setup({ id: 'kept', number: 'INV-9', customerId: 'c1', status: 'draft', amountCents: 1000 });
+    assert.equal(screen.queryByDisplayValue('Thank you for your business'), null);
+  });
 });
