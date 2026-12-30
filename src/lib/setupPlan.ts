@@ -10,6 +10,7 @@
  * The words go back to the model or the connected AI, never to the screen.
  */
 import { z } from './validation';
+import { BUSINESS_PRESETS } from './businessPresets';
 
 /** What an account is used for by the app itself, whatever language its name is in: invoices post to the receivable, bills to the payable. */
 export const ACCOUNT_KINDS = {
@@ -162,6 +163,9 @@ export function setupPlanProblems(plan: SetupPlan, oldAccounts: readonly OldAcco
   for (const c of twice(plan.accounts.map(a => a.code))) problems.push(`Account code ${c} is used twice.`);
   for (const name of twice(plan.accounts.map(a => plainWords(a.name)))) problems.push(`Two accounts are called "${name}". Keep one; a label tells the parts of the business apart.`);
   if (labels.has('category')) problems.push('The label id "category" belongs to the system. Choose another id.');
+  const knownKinds = new Set(BUSINESS_PRESETS.map(preset => preset.id));
+  const namedKinds = [...(plan.business.businessType ? [plan.business.businessType] : []), ...(plan.business.businessTypes ?? [])];
+  for (const kind of new Set(namedKinds)) if (!knownKinds.has(kind)) problems.push(`Kind of business "${kind}" is not one of the kinds this program knows. Use one of: ${[...knownKinds].join(', ')}.`);
 
   for (const label of plan.labels) {
     if (!label.why?.trim()) problems.push(`Label "${label.id}" does not say which question it answers ("why"). No answer, no label: remove it, or write the question it answers.`);

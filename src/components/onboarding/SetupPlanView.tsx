@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
-import { setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
+import { businessPresetName, setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
+import { presetForBusiness } from '../../lib/businessPresets';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
 import { setupPlanTry, setupReportByLabel, usableSetupPlan, type SetupLabel, type SetupPlan } from '../../lib/setupPlan';
 import ExpandableSection from '../ui/ExpandableSection';
@@ -79,7 +80,7 @@ export default function SetupPlanView({ plan: proposed, language, currency, repa
   addDetail(t('setup.field.timezone'), b.timezone);
   addDetail(t('setup.field.fiscal'), b.fiscalYearStartMonth ? String(b.fiscalYearStartMonth) : null);
   const businessTypes = b.businessTypes?.length ? b.businessTypes : b.businessType ? [b.businessType] : [];
-  addDetail(t('setup.ai.businessTypes'), businessTypes.join(', '));
+  addDetail(t('setup.ai.businessTypes'), businessTypes.map(id => businessPresetName(id, presetForBusiness(id)?.name ?? id, language)).join(', '));
   const termDays = b.paymentTermDays?.length ? b.paymentTermDays : b.invoiceSettings?.paymentTermDays;
   addDetail(t('setup.ai.paymentTerms'), termDays?.length ? termDays.join(', ') : null);
   addDetail(t('setup.ai.modules'), plan.modules?.length ? plan.modules.join(', ') : null);

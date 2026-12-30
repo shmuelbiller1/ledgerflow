@@ -147,5 +147,9 @@
   "setup.review.noAccess": "No puedes revisar este plan de configuración. Solo un propietario o un contable de estos libros puede abrirlo.",
   "setup.review.notFound": "Este plan de configuración no está esperando aprobación. Puede que ya se haya aprobado.",
   "setup.review.alreadyApproved": "Este plan de configuración ya se ha aprobado.",
-  "setup.review.loadFailed": "No se pudo cargar el plan de configuración. Comprueba tu conexión e inténtalo de nuevo."
+  "setup.review.loadFailed": "No se pudo cargar el plan de configuración. Comprueba tu conexión e inténtalo de nuevo.",
+  "setup.business.about": "¿A qué se dedica el negocio? (opcional)",
+  "setup.business.about.hint": "Por ejemplo: una panadería, un servicio de reparto, una agencia de software",
+  "setup.business.proposal": "Según tus palabras, encajan estos tipos: {kinds}. Revísalos y pulsa Siguiente.",
+  "setup.business.useProposal": "Usar estos tipos"
 }
