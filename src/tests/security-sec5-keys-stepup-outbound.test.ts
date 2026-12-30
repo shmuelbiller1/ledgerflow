@@ -203,11 +203,11 @@ describe('SEC-5: API keys, step-up and outbound URLs (AUTH-06/07/11)', { skip: p
     const mintedTry = await cmd('/api/v1/commands/savedlist.customergroup', mintedSecret, { op: 'add', name: 'stray', layout: null });
     assert.equal(mintedTry.status, 403, `the minted read-only key must not run an owner-only command, got ${mintedTry.status}`);
 
-    // Altering the workspace security policy needs a strong session: aal1 is refused with the
-    // enrollment answer, aal2 is accepted, and the DB read confirms the flip.
+    // Altering the workspace security policy needs a strong session: aal1 is refused by the
+    // two-step gate even on the legacy route, aal2 is accepted, and the DB read confirms the flip.
     const aal1Put = await request(base(), 'PUT', `/api/v1/workspaces/${wsA}/security/two-step`, tokAal1, { required: true });
-    assert.equal(aal1Put.status, 409, `an aal1 session must not turn on two-step, got ${aal1Put.status}`);
-    assert.match(aal1Put.text, /Turn on two-step login for your own account first/);
+    assert.equal(aal1Put.status, 403, `an aal1 session must not turn on two-step, got ${aal1Put.status}`);
+    assert.match(aal1Put.text, /two-step verification/);
     const aal2Put = await request(base(), 'PUT', `/api/v1/workspaces/${wsA}/security/two-step`, tokOwnerA, { required: true });
     assert.equal(aal2Put.status, 200, `the aal2 owner turns on two-step, got ${aal2Put.status} (${aal2Put.text.slice(0, 160)})`);
     const wsDoc = await db.collection('workspaces').doc(wsA).get();

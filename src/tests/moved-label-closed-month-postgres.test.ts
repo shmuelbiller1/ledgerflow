@@ -16,7 +16,13 @@ describe('the closed month of one company', { skip: !process.env.LF_TEST_DATABAS
     app = await startCompanies('moved-label');
     c = await app.company({ name: 'Two firms', kinds: ['holding_company'], currency: 'JPY', timezone: 'Asia/Tokyo', labels: {} });
     const accounts = await c.rows('chartAccounts');
-    cash = accounts.find(a => a.type === 'asset')!.id; cost = accounts.find(a => a.type === 'expense')!.id;
+    // a cash account by what it is, not "the first asset": on some charts the receivable comes first, and TB-14
+    // refuses an entry that credits what customers owe with nobody named — which this entry is not
+    const assets = accounts.filter(a => a.type === 'asset');
+    cash = (assets.find(a => /cash|bank/i.test(`${a.name ?? ''} ${a.category ?? ''}`))
+      ?? assets.find(a => !/receivable/i.test(`${a.name ?? ''} ${a.category ?? ''}`))
+      ?? assets[0])!.id;
+    cost = accounts.find(a => a.type === 'expense')!.id;
     axes[1].requiredOn!.accountIds = [cost];
     await c.run('workspace.dimensionaxes', { dimensions: axes });
     await c.run('workspace.dimensionnodes', { nodes: [

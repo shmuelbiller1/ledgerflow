@@ -188,7 +188,7 @@ for (const viewport of VIEWPORTS) {
         await expect(parent).toHaveClass(/option-state/);
         const parentLook = await look(parent);
         expect(parentLook.fontWeight).toBe('600');
-        const other = page.getByTestId('nav-dashboard');
+        const other = page.getByTestId('nav-help');
         expect((await look(other)).fontWeight).not.toBe('600');
         expect(parentLook.backgroundColor).not.toBe((await look(other)).backgroundColor);
         expect(await look(appearance).then(style => style.fontWeight)).toBe('600');

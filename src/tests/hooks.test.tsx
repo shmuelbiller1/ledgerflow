@@ -182,7 +182,8 @@ describe('useFinancialReporting', () => {
       await result.current.fetchCashFlow(undefined, '2026-06-30');
     });
     assert.deepEqual(urls, [
-      '/api/v1/reports/balance-sheet?workspaceId=w+1',
+      // TB-6: the screen asks the balance sheet for the fiscal year's own profit (the split is opt-in on the server)
+      '/api/v1/reports/balance-sheet?workspaceId=w+1&splitEarnings=1',
       '/api/v1/reports/trial-balance?workspaceId=w+1&asOfDate=2026-06-30',
       '/api/v1/reports/cash-flow?workspaceId=w+1&endDate=2026-06-30',
     ]);
