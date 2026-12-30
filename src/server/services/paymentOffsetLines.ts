@@ -82,10 +82,14 @@ export function payeeLabels<T extends { accountId: string; amountCents: number }
   const fxLines = lines.filter(l => l.accountId === fxAccountId);
   if (fxLines.length === 0) return spreadLabels(lines as never, all, labelledAlready as never) as unknown as T[];
   const otherLines = lines.filter(l => l.accountId !== fxAccountId);
-  return [
-    ...(spreadLabels(otherLines as never, all, labelledAlready as never) as unknown as T[]),
-    ...(spreadLabels(fxLines as never, appliedWeights, labelledAlready as never) as unknown as T[]),
-  ];
+  // Spread the gain/loss over the applied labels first, then include those now-labelled lines when the
+  // remaining lines are balanced: one balancer per label keeps every label's slice at zero.
+  const spreadFx = spreadLabels(fxLines as never, appliedWeights, labelledAlready as never) as unknown as T[];
+  return spreadLabels(
+    [...otherLines, ...spreadFx] as never,
+    all,
+    [...labelledAlready, ...spreadFx] as never,
+  ) as unknown as T[];
 }
 
 /** A payment that cannot be recorded as asked; its sentence says why. It has no status: each caller says how it answers. */
