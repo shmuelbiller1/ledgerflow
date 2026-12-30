@@ -34,6 +34,7 @@ import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import LabelBalanceSheetReportView from '../components/reporting/LabelBalanceSheetReportView';
+import { shapeAgentToolResult } from '../server/services/assistantFieldPolicy';
 import type { ChartAccount, Transaction } from '../types';
 
 const dimension = 'property';
@@ -101,6 +102,24 @@ test('A-210 from the real report: A 8,889 = 8,889 and B 15,111 = 15,111 on 31 Ja
   assert.deepEqual(figures(b, id), { cash: 8_815, ar: 6_296, ap: 5_666, tax: 945, profit: 8_500, assets: 15_111, claims: 15_111, balanced: true });
   assert.deepEqual([a.notLabelled.lines, a.notLabelled.openings, a.notLabelled.sheet.totalAssets], [0, 0, 0]);
   assert.deepEqual(a.rows.map(r => r.code), ['1000', '1100', '2100', '2200'], 'assets, then liabilities, by code');
+});
+
+test('TB-10: every account the balance sheet by label shows is named, including one with a zero balance', () => {
+  const { id, accounts, ledger } = books();
+  const report = balanceSheetByLabel(accounts, ledger, dimension, 'A', '2026-01-31', undefined, 'USD');
+  assert.equal(Math.abs(report.sheet.equity[id('owner')]), 0, 'the owner account is in the sheet at zero');
+  const shown = shapeAgentToolResult('run_report', report, 'balance-sheet-by-label') as {
+    assets: Array<{ accountId: string; name?: string; balanceCents: number }>;
+    liabilities: Array<{ accountId: string; name?: string; balanceCents: number }>;
+    equity: Array<{ accountId: string; name?: string; balanceCents: number }>;
+  };
+  const rows = [...shown.assets, ...shown.liabilities, ...shown.equity];
+  assert.ok(rows.length > 0, 'the shaped report shows accounts');
+  for (const row of rows) {
+    assert.equal(typeof row.name, 'string', `${row.accountId} is shown without its account name`);
+    assert.ok(row.name!.length > 0, `${row.accountId} has a blank account name`);
+  }
+  assert.ok(shown.assets.some(row => row.name === 'Cash' && row.balanceCents === 5_185));
 });
 
 test('what has no label is its own column, never shared out: 1,000 paid in + openings 500 → 1,500 = 1,500; A unchanged', () => {

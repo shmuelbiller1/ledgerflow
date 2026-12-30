@@ -11,10 +11,12 @@ import { tracedClient, withBusyRetry, type AiCallTrace } from '../services/aiGat
 import { routedSetupModelClient, setupModel } from '../services/assistantModels';
 import { recordAssistantTurn, turnMetric, type ModelClient } from '../services/assistantTurn';
 import { planBusinessSetup } from '../services/businessSetup';
-import { approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape } from '../../areas/setup/server/setupPlanSave';
+import { approvePendingSetupPlan, pendingPlanRevision, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape, setupAnswersSchema, type PendingSetupPlan } from '../../areas/setup/server/setupPlanSave';
+import { setupPlanAnswersCommand } from '../../areas/setup/server/setupPlanAnswersCommand';
 import { previewLabelRepairs, type LabelRepair } from '../../areas/setup/server/setupLabelRepairs';
 import { reserveSetupCredit, setupCreditsLeft, setupCreditsUsed } from '../services/setupCredit';
-import { errorOutcome, CommandRefusal } from '../utils/commandExecutor';
+import { errorOutcome, executeCommand, CommandRefusal } from '../utils/commandExecutor';
+import type { CommandExecutionOutcome } from '../commands/types';
 
 /**
  * AI-assisted setup of new books: `GET` says whether it is offered and what is left of the person's setup credit; `POST` turns
@@ -42,6 +44,13 @@ const saveBody = z.object({
   idempotencyKey: trimmedNonempty.max(120).optional(),
 }).strict();
 const pendingBody = z.object({ plan: setupPlanSchema, sampleLines: setupSampleLinesSchema, oldAccounts: setupOldAccountsSchema }).strict();
+const answersBody = z.object({ answers: setupAnswersSchema, revision: trimmedNonempty.max(200).optional() }).strict();
+const approveBody = z.object({ revision: trimmedNonempty.max(200) }).strict();
+
+function setupAnswerResponse(outcome: CommandExecutionOutcome): { status: number; body: unknown } {
+  if (outcome.ok) return { status: 200, body: { status: 'success', ...(outcome.data as Record<string, unknown>) } };
+  return { status: outcome.status, body: { status: 'error', message: outcome.message, ...(outcome.code ? { code: outcome.code } : {}) } };
+}
 
 async function repairPreviewFor(live: Firestore, workspaceId: string, uid: string, plan: SetupPlan) {
   if (!plan.labelRepairs?.length) return undefined;
@@ -115,21 +124,40 @@ export function createSetupPlanRouter(live: Firestore = getDb(), client: () => M
   router.get('/pending', guarded(async (req, res) => {
     await setupPerson(live, req);
     const workspaceId = String((req.params as Record<string, string>).workspaceId ?? '');
-    const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: unknown[] } | undefined;
-    res.json({ status: 'success', pending: (doc?.pending ?? []).filter(p => !(p as { approvedAt?: string }).approvedAt) });
+    const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<Record<string, unknown> & { id: string; approvedAt?: string; grantId?: string }> } | undefined;
+    const pending = (doc?.pending ?? []).filter(p => !p.approvedAt).map(p => {
+      const { grantId, ...row } = p;
+      return { ...row, revision: pendingPlanRevision(p as unknown as PendingSetupPlan), connectedAi: Boolean(grantId) };
+    });
+    res.json({ status: 'success', pending });
   }));
 
   /** One waiting plan with its whole preview, for the review page that asks for the person's yes. */
   router.get('/pending/:pendingId', guarded(async (req, res) => {
     const { user, workspaceId } = await setupPerson(live, req);
     const pendingId = String((req.params as Record<string, string>).pendingId ?? '');
-    const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<{ id: string; approvedAt?: string; plan: SetupPlan; preview?: Record<string, unknown> }> } | undefined;
+    const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<{ id: string; approvedAt?: string; grantId?: string; plan: SetupPlan; preview?: Record<string, unknown> }> } | undefined;
     const pending = (doc?.pending ?? []).find(p => p.id === pendingId);
     if (!pending) throw new CommandRefusal('No such setup plan is waiting for approval', 404, 'NOT_FOUND');
     if (pending.approvedAt) throw new CommandRefusal('This setup plan was already approved', 409, 'ALREADY_APPROVED');
     const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, pending.plan);
     const preview = { ...pending.preview, ...(repairPreview ? { repairPreview } : {}) };
-    res.json({ status: 'success', pending: { ...pending, preview, ...(repairPreview ? { repairPreview } : {}) } });
+    const { grantId, ...visible } = pending;
+    res.json({ status: 'success', pending: { ...visible, revision: pendingPlanRevision(pending as PendingSetupPlan), connectedAi: Boolean(grantId), preview, ...(repairPreview ? { repairPreview } : {}) } });
+  }));
+
+  /** The person's answers to a connected AI's waiting plan: stored on that same plan by the registered command, with no model call or AI credit. */
+  router.post('/pending/:pendingId/answers', guarded(async (req, res) => {
+    const parsed = answersBody.safeParse(req.body);
+    if (!parsed.success) throw new CommandRefusal('Send answers to the questions in this plan', 400, 'INVALID_INPUT');
+    const { workspaceId } = await setupPerson(live, req);
+    const pendingId = String((req.params as Record<string, string>).pendingId ?? '');
+    await executeCommand(req, res, {
+      definition: setupPlanAnswersCommand,
+      workspaceId,
+      input: { pendingId, answers: parsed.data.answers, ...(parsed.data.revision ? { revision: parsed.data.revision } : {}) },
+      formatResponse: setupAnswerResponse,
+    }, { getDb: () => live });
   }));
 
   /** A person with a connected AI can also check and prepare a pending plan on the same server. */
@@ -146,9 +174,11 @@ export function createSetupPlanRouter(live: Firestore = getDb(), client: () => M
   }));
 
   router.post('/pending/:pendingId/approve', guarded(async (req, res) => {
+    const parsed = approveBody.safeParse(req.body);
+    if (!parsed.success) throw new CommandRefusal('Send the plan revision you reviewed', 400, 'INVALID_INPUT');
     const { user, workspaceId } = await setupPerson(live, req);
     const pendingId = String((req.params as Record<string, string>).pendingId ?? '');
-    const result = await approvePendingSetupPlan(live, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, workspaceId, pendingId);
+    const result = await approvePendingSetupPlan(live, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, workspaceId, pendingId, parsed.data.revision);
     res.json({ status: 'success', ...result });
   }));
 

@@ -1,6 +1,5 @@
 
 import React, { useMemo, useRef, useState } from 'react';
-import { commonWords } from '../../../locales/areas/common';
 
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -139,8 +138,8 @@ export default function PriceListImportView() {
           setUndoPlan(null);
         }} />
       <div className="flex flex-wrap gap-3" data-print-hide>
-        <button type="button" className="btn-tonal min-h-11" disabled={!text.trim() || busy} aria-busy={busy || undefined}
-          onClick={runRead} title={busy ? commonWords.t('loading') : undefined}>{t('priceListImportView.readFile')}</button>
+        <button type="button" className="btn-tonal min-h-11" disabled={!text.trim() || busy} aria-busy={false}
+          onClick={runRead}>{t('priceListImportView.readFile')}</button>
         {read?.problems.length ? <button type="button" className="btn-tonal"
           onClick={() => downloadCsv('price-list-import-problems', PROBLEM_CSV_HEADERS, read.problems.map(p => [p.line, p.message]))}>
           {t('priceListImportView.exportProblemsCsv')}</button> : null}

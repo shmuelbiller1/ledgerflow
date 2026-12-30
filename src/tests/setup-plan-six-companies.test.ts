@@ -306,7 +306,7 @@ async function saveThroughWay(way: 'window' | 'flo' | 'connected-ai', spec: Spec
   assert.equal(prepared.pending, true);
   if (!('id' in prepared)) throw new Error('connected AI did not prepare a pending plan');
   assert.equal(db.entries('chartAccounts').length, 0, 'nothing is saved before the person says yes');
-  return approvePendingSetupPlan(db as unknown as Firestore, { uid: OWNER }, WS, prepared.id);
+  return approvePendingSetupPlan(db as unknown as Firestore, { uid: OWNER }, WS, prepared.id, prepared.revision);
 }
 
 function accountIds(db: SerialDb): Map<string, string> {
@@ -448,7 +448,7 @@ describe('repeat, lost connection and two people saving at once give one setup',
     const secondPending = await prepare();
     assert.equal(firstPending.id, secondPending.id, 'the same plan is one waiting plan');
     assert.equal((aiDb.read(`setupPlanSaves/${WS}`)?.pending as unknown[] | undefined)?.length, 1);
-    await approvePendingSetupPlan(aiDb as unknown as Firestore, { uid: OWNER }, WS, firstPending.id);
+    await approvePendingSetupPlan(aiDb as unknown as Firestore, { uid: OWNER }, WS, firstPending.id, firstPending.revision);
     const aiCounts = {
       accounts: aiDb.entries('chartAccounts').length,
       nodes: aiDb.entries('dimensionNodes').length,
@@ -513,7 +513,7 @@ describe('repeat, lost connection and two people saving at once give one setup',
     assert.equal(beforeYes.evidence, 0, 'setup uses no evidence paper submission');
     assert.equal(beforeYes.proposals, 0);
     assert.equal(db.entries('chartAccounts').length, 0, 'still nothing saved before the owner says yes');
-    await approvePendingSetupPlan(db as unknown as Firestore, { uid: OWNER }, WS, prepared.id);
+    await approvePendingSetupPlan(db as unknown as Firestore, { uid: OWNER }, WS, prepared.id, prepared.revision);
     const afterYes = db.read(`agentGrants/${context.grant.id}`)?.usage as { requests: number; evidence: number; proposals: number };
     assert.equal(afterYes.requests, 2, 'the owner’s yes is not another connection request');
     assert.equal(afterYes.evidence, 0);

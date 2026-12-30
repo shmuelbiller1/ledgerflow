@@ -177,5 +177,11 @@
   "pdfCleaned.listSeparator": ", ",
   "pdfCleaned.signature": "ה-PDF היה חתום לפני הניקוי. החתימה כבר לא תקפה.",
   "pdfCleaned.beforeSave": "אם PDF מריץ תוכנית, נשמור עותק מנוקה ולא נשמור את המקור.",
+  "approving": "מאשר…",
+  "deleting": "מוחק…",
+  "refreshing": "מרענן…",
+  "saving": "שומר…",
+  "sending": "שולח…",
+  "working": "פועל…",
   "loading": "טוען…"
 }

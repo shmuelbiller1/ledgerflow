@@ -55,8 +55,9 @@ export const CHANNELS: { group: Record<string, string>; items: ChannelItem[] }[]
     items: Object.entries(FINANCIAL_ALGORITHMS).map(([id, algo]) => ({
       id,
       icon: Zap,
-      label: { en: algo.name, he: algo.name },
-      desc: { en: algo.description, he: algo.description }
+      // read when it is drawn: the name is in the language of the screen already
+      label: { get en() { return algo.name; }, get he() { return algo.name; } },
+      desc: { get en() { return algo.description; }, get he() { return algo.description; } }
     }))
   }
 ];

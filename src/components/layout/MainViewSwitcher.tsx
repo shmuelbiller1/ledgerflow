@@ -13,6 +13,8 @@ import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
 import { layoutWords } from '../../locales/areas/layout';
 import { pageAccessWords } from '../../locales/areas/page-access';
 import { useArea } from '../../locales/useArea';
+import { wordsReady } from '../../locales/load';
+import { hasUnsavedDocumentWork } from '../../lib/pwaUpdateManager';
 import { createRetryableLazy } from '../../lib/lazyWithRetry';
 
 const TaxCapabilityNotice = createRetryableLazy(() => import('../reporting/TaxCapabilityNotice'));
@@ -36,6 +38,15 @@ const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
   const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
   const role = useCurrentRole();
   const newRecord = useUIStore(s => s.newRecord);
+  // a screen keeps some of its words (a sorted list, a chosen label): in another language it starts again, once that
+  // language is here — but never over typed work, which would be lost
+  const [shown, setShown] = React.useState(language);
+  React.useEffect(() => {
+    if (shown === language) return undefined;
+    let left = false;
+    void wordsReady(language).then(() => { if (!left && !hasUnsavedDocumentWork()) setShown(language); });
+    return () => { left = true; };
+  }, [shown, language]);
   useCommandDispatcher();
   useBrowserTitle();
   const context = { role, isAdmin, developerMode, modules };
@@ -60,7 +71,7 @@ const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
   
   return (
     <div className="relative flex-1 flex flex-col w-full min-h-full">
-      <ViewErrorBoundary key={`${activeTab}:${workspaceKey}`} viewName={activeTab}>
+      <ViewErrorBoundary key={`${activeTab}:${workspaceKey}:${shown}`} viewName={activeTab}>
         <Suspense fallback={
           <div className="min-h-full flex flex-col items-center justify-center space-y-6 flex-1">
             <Loader2 className="animate-spin text-[var(--faint)]" size={32} />

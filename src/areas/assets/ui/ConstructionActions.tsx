@@ -1,5 +1,4 @@
 import React, { useRef, useState } from 'react';
-import { commonWords } from '../../../locales/areas/common';
 
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { toast } from 'sonner';
@@ -156,7 +155,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   if (asset.status === 'active' && asset.placedInService) {
     const undoable = !(asset.accumulatedDepreciationCents || 0) && !asset.depreciatedThrough;
     return undoable && canWrite ? (
-      <button type="button" disabled={busy} aria-busy={busy} onClick={() => void undo()} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold link-affordance" title={busy ? commonWords.t('loading') : undefined}>
+      <button type="button" disabled={busy} aria-busy={busy} onClick={() => void undo()} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold link-affordance">
         {busy ? t('fixedAssetsView.undoing') : t('constructionActions.undoPlacingService')}<span className="sr-only"> {asset.name}</span>
       </button>
     ) : null;
@@ -227,7 +226,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
             )}
             <div className="flex justify-end gap-3">
               <button type="button" disabled={busy} aria-busy={false} onClick={closeDialog} className="btn-quiet">{t('constructionActions.cancel')}</button>
-              <button type="button" disabled={busy || (mode === 'service' && !accountId)} aria-busy={busy} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="btn-primary font-semibold" title={busy ? commonWords.t('loading') : undefined}>
+              <button type="button" disabled={busy || (mode === 'service' && !accountId)} aria-busy={busy} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="btn-primary font-semibold">
                 {busy
                   ? (mode === 'cost' ? t('constructionActions.addingCost') : t('constructionActions.placingService'))
                   : (mode === 'cost' ? t('constructionActions.add') : t('constructionActions.placeService'))}

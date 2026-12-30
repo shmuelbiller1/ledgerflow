@@ -1055,9 +1055,19 @@ end $$;
 do $$
 declare
   t text;
+  role_name text;
+  privilege text;
   srv_doc text;
 begin
   foreach t in array array['leads', 'deals'] loop
+    foreach role_name in array array['anon', 'authenticated'] loop
+      foreach privilege in array array['INSERT', 'UPDATE', 'DELETE'] loop
+        if has_table_privilege(role_name, format('public.%I', t), privilege)
+          or (privilege <> 'DELETE' and has_any_column_privilege(role_name, format('public.%I', t), privilege)) then
+          raise exception 'FAIL CRM %: % retains % table grant', t, role_name, privilege;
+        end if;
+      end loop;
+    end loop;
     perform set_config('request.jwt.claims', '', true);
     srv_doc := case when t = 'leads'
       then '{"workspaceId":"ws1","name":"Dana Levi","companyName":"Northwind Ltd","createdBy":"u-owner"}'
@@ -1083,6 +1093,27 @@ begin
     raise exception 'FAIL CRM: browser owner wrote a deal via lf_set';
   end if;
 end $$;
+
+-- #1620 SF-57: search folds Russian, Arabic and Japanese words, and keeps Latin diacritics and Hebrew.
+do $searchfold$
+declare
+  got text;
+begin
+  got := public.lf_search_fold('Привет МИР');
+  if got <> 'привет мир' then raise exception 'FAIL SF-57: Russian fold returned %', got; end if;
+  got := public.lf_search_fold(E'مَرْحَبًا بِالعَالَم');
+  if got <> 'مرحبا بالعالم' then raise exception 'FAIL SF-57: Arabic fold returned %', got; end if;
+  got := public.lf_search_fold('日本語 テスト');
+  if got <> '日本語 テスト' then raise exception 'FAIL SF-57: Japanese fold returned %', got; end if;
+  got := public.lf_search_fold('ガス Йод');
+  if got <> 'カス иод' then raise exception 'FAIL SF-57: precomposed Japanese/Cyrillic fold returned %', got; end if;
+  got := public.lf_search_fold(E'カ\u3099ス И\u0306од');
+  if got <> 'カス иод' then raise exception 'FAIL SF-57: decomposed Japanese/Cyrillic fold returned %', got; end if;
+  got := public.lf_search_fold('CAFÉ ÑANDÚ');
+  if got <> 'cafe nandu' then raise exception 'FAIL SF-57: Latin fold returned %', got; end if;
+  got := public.lf_search_fold('שָׁלוֹם עוֹלָם');
+  if got <> 'שלום עולם' then raise exception 'FAIL SF-57: Hebrew fold returned %', got; end if;
+end $searchfold$;
 
 -- Agent #8 (2026-11-16): A8-010 (MFA two_step_login on all user tables), A8-009 (documents kind guard),
 -- and A7N-06 / A8-012 (assets server-managed accounting fields).
