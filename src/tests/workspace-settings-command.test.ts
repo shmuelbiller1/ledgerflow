@@ -57,6 +57,30 @@ test('a changed setting is written, and the workspace says when', async () => {
   assert.deepEqual((outcome as unknown as { data: { changed: string[] } }).data.changed.sort(), ['fiscalYearStartMonth', 'timezone']);
 });
 
+test('invoice settings save through workspace.settings and read back; nested fields merge and bad shapes are refused', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { invoicePrefix: 'OLD-', defaultNotes: 'Old notes', invoiceSettings: { invoicePrefix: 'OLD-', defaultNotes: 'Old notes' } });
+  const saved = await run(workspaceSettingsInput.parse({
+    invoicePrefix: 'ACME-2027-',
+    defaultNotes: 'Thank you for your business.',
+    invoiceSettings: { invoicePrefix: 'ACME-2027-', defaultNotes: 'Thank you for your business.' },
+  }), db);
+  assert.equal(saved.ok, true, !saved.ok ? saved.message : '');
+  const stored = db.read(`workspaces/${workspaceId}`);
+  assert.equal(stored?.invoicePrefix, 'ACME-2027-');
+  assert.equal(stored?.defaultNotes, 'Thank you for your business.');
+  assert.deepEqual(stored?.invoiceSettings, { invoicePrefix: 'ACME-2027-', defaultNotes: 'Thank you for your business.' });
+
+  const merged = await run(workspaceSettingsInput.parse({ invoiceSettings: { defaultNotes: 'Pay on receipt.' } }), db);
+  assert.equal(merged.ok, true, !merged.ok ? merged.message : '');
+  assert.deepEqual(db.read(`workspaces/${workspaceId}`)?.invoiceSettings, { invoicePrefix: 'ACME-2027-', defaultNotes: 'Pay on receipt.' });
+
+  assert.equal(workspaceSettingsInput.safeParse({ invoicePrefix: 'x'.repeat(21) }).success, false);
+  assert.equal(workspaceSettingsInput.safeParse({ defaultNotes: 'x'.repeat(501) }).success, false);
+  assert.equal(workspaceSettingsInput.safeParse({ invoiceSettings: { invoicePrefix: 'x'.repeat(21) } }).success, false);
+  assert.equal(workspaceSettingsInput.safeParse({ invoiceSettings: { surprise: true } }).success, false);
+});
+
 test('the label axes and the books cannot be changed through this command', async () => {
   assert.equal(workspaceSettingsInput.safeParse({ currency: 'EURO' }).success, false, 'the currency is three letters');
   assert.equal(workspaceSettingsInput.safeParse({ dimensions: [] }).success, false, 'the axes have workspace.dimensionaxes');

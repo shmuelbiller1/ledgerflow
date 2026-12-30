@@ -19139,7 +19139,7 @@
       "kind": "command",
       "operation": "workspace.settings",
       "source": "src/server/commands/workspaceSettingsPanel.ts",
-      "fingerprint": "fa00682d245b681db2ce246228896f63787bfb8ab7e23c26edacdcde3b218fc8",
+      "fingerprint": "0d3d0d697b4a29fd46c52ca6b8f064c8f2b1b3ef6ac35c989e73cc4c4bfb7a85",
       "policy": "command-workspace",
       "details": {
         "roles": [
