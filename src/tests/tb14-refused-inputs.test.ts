@@ -94,8 +94,11 @@ describe('TB-14 the inputs that are refused', () => {
     assert.equal(first.status, 200);
     const again = await h.run(OWNER, 'invoice.create', { invoice: invoice({ date: '2026-03-11' }) });
     assert.equal(again.status, 200, 'the number is a warning, not a refusal');
-    const body = await again.json() as { data?: { numberRepeated?: { documentId: string; number: string } } };
+    const body = await again.json() as { data?: { numberRepeated?: { documentId: string; number: string }; documentCurrency?: string } };
     assert.equal(body.data?.numberRepeated?.number, 'INV-1');
+    // the reviewer's preview draws the warning beside the amounts, and draws them only with a currency: a document
+    // whose only warning is a repeated number still carries it (codex review), even with matching totals and prices
+    assert.equal(body.data?.documentCurrency, TEST_CURRENCY);
     assert.ok(body.data?.numberRepeated?.documentId, 'the warning names the invoice that already has it');
     const firstBody = await first.clone().json().catch(() => ({})) as { data?: { documentId?: string } };
     assert.equal(body.data?.numberRepeated?.documentId, firstBody.data?.documentId);

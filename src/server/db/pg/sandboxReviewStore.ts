@@ -200,7 +200,10 @@ export async function openSandboxStepKeys(runner: Runner, workspaceId: string, p
  */
 export async function waitingDraftsInBooks(runner: Runner, workspaceId: string): Promise<number> {
   const { rows } = await runner.query<{ waiting: number }>(`
-    select count(distinct coalesce(st.preview->>'submittedDraft', st.sandbox_id::text))::int as waiting
+    -- A step that names no batch is its own draft: a standalone bill proposal is saved with kind 'add' and no
+    -- submittedDraft, and counting it by its connection's sandbox made 150 proposals from one connection one draft,
+    -- so two connections' 300 passed the 200-draft pause (codex review). A batch id still groups its steps into one.
+    select count(distinct coalesce(st.preview->>'submittedDraft', 'step:' || st.id::text))::int as waiting
     from sandbox."sandboxSteps" st
     join sandbox.sandboxes s on s.id = st.sandbox_id
     where s.workspace_id = $1 and s.status = 'open' and s.expires_at > statement_timestamp()

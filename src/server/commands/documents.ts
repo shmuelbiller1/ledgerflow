@@ -312,7 +312,9 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     documentNumber: String(prepared.document.number || prepared.documentId),
     body: result.body,
     transactions: result.transactions,
-    ...(off || prepared.prices?.length ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
+    // a repeated number is a warning about the document, not about money: the reviewer's preview renders the amount
+    // lines only when a currency comes with them, so the currency goes out for that warning too (codex review)
+    ...(off || prepared.prices?.length || prepared.numberRepeated ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
     ...(off ? { totalDifference: off } : {}),
     ...(prepared.prices?.length ? { priceDifferences: prepared.prices } : {}),
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
