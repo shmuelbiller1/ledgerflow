@@ -23,6 +23,7 @@ import type { RecordType } from './recordLinks';
 import { ledgerKeyOfCollection } from './ledgerCollections';
 import { amountMoved } from './openParts';
 import { booksShared } from '../locales/areas/books-shared';
+import { companyOutOfBalanceProblems } from './bookProblems';
 
 export { RECORD_TABS } from './recordLinks';
 export type { RecordType } from './recordLinks';
@@ -612,6 +613,20 @@ export const DATA_CHECKS: DataCheck[] = [
         }];
       });
     },
+  },
+  {
+    id: 'company-out-of-balance',
+    get label() { return booksShared.t('dataChecks.companyBooksOutOfBalance'); },
+    get remedy() { return booksShared.t('dataChecks.openCompanyBalanceSheetCorrectEntries'); },
+    run: ({ transactions, dimensions, baseCurrency }) => companyOutOfBalanceProblems(transactions, dimensions, baseCurrency).map(problem => {
+      const amount = formatCurrency(Math.abs(problem.cents), baseCurrency);
+      return {
+        id: problem.id, checkId: 'company-out-of-balance', severity: 'high' as const,
+        title: booksShared.t('dataChecks.companyOutOfBalance', { company: problem.company, amount }),
+        description: booksShared.t('dataChecks.companyDebitsCreditsDifferBy', { amount }),
+        record: problem.transactionId ? { type: 'transaction' as const, id: problem.transactionId } : undefined,
+      };
+    }),
   },
 ];
 

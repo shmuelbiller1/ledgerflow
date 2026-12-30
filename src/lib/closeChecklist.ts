@@ -4,7 +4,7 @@
  * or blocks the close (drafts dated in the month would be stuck once it closes; an unbalanced
  * trial balance means the books are wrong). The server refuses a close with drafts in it too.
  */
-import type { Bill, CreditNote, FixedAsset, Invoice, Transaction, VendorCredit } from '../types';
+import type { Bill, ChartAccount, CreditNote, DimensionDefinition, FixedAsset, Invoice, Transaction, VendorCredit } from '../types';
 import { formatMoney } from './moneyFormat';
 import { isOpenInvoice, isPostable, lineAmount } from './txFilters';
 import { addDaysYMD } from './fiscalCalendar';
@@ -15,6 +15,7 @@ import { openDueDay } from '../areas/sales/domain/heldBack';
 import { findPostingMismatches } from './postingCheck';
 import type { PostingMismatch } from './postingCheck';
 import { booksShared } from '../locales/areas/books-shared';
+import { companyOutOfBalanceProblems } from './bookProblems';
 
 export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'drafts', get title() { return booksShared.t('closeChecklist.draftsDatedMonth'); } },
@@ -73,6 +74,10 @@ export interface CloseChecklistInput {
   agreements?: readonly CloseAgreement[];
   /** worked out by the server, as the agreements are; left out when nothing in another currency was open */
   rates?: CloseRates;
+  /** Chart of accounts, for checks that name an account. */
+  accounts?: ChartAccount[];
+  /** The workspace's labels, for checks that need the company axis. */
+  dimensions?: DimensionDefinition[];
 }
 
 const inMonth = (date: string | undefined, month: string) => !!date && date.slice(0, 7) === month;
@@ -129,6 +134,14 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
     if (!isPostable(t) || !t.date || t.date.slice(0, 10) > end) continue;
     for (const l of t.lines || []) balance += lineAmount(l, t, input.baseCurrency);
   }
+  const companyProblems = companyOutOfBalanceProblems(input.transactions, input.dimensions, input.baseCurrency, end);
+  const trialCount = (balance === 0 ? 0 : 1) + companyProblems.length;
+  const trialDetail = [
+    ...(balance === 0 ? [] : [booksShared.t('closeChecklist.outBalanceCentsThroughEnd', { balance: formatMoney(balance, input.baseCurrency) })]),
+    ...companyProblems.map(problem => booksShared.t('closeChecklist.companyOutOfBalanceThrough', {
+      company: problem.company, amount: formatMoney(Math.abs(problem.cents), input.baseCurrency), end,
+    })),
+  ].join(' ');
 
   return [
     { id: 'drafts', title: title('drafts'), count: drafts,
@@ -140,9 +153,9 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
     { id: 'reconcile', title: title('reconcile'), count: unmatched,
       status: unmatched ? 'attention' : 'done',
       detail: countedBankLines === 0 ? (input.bankLines.some(l => inMonth(l.date, month)) ? booksShared.t('closeChecklist.noBankLinesLeftMatch') : booksShared.t('closeChecklist.noBankLinesMonth')) : unmatched ? (unmatched === 1 ? booksShared.t('closeChecklist.1BankLineNotMatched') : booksShared.t('closeChecklist.bankLinesNotMatchedYet', { unmatched })) : (countedBankLines === 1 ? booksShared.t('closeChecklist.all1BankLineMatched') : booksShared.t('closeChecklist.allBankLinesMatched', { countedBankLines })) },
-    { id: 'trial-balance', title: title('trial-balance'), count: balance === 0 ? 0 : 1,
-      status: balance === 0 ? 'done' : 'blocker',
-      detail: balance === 0 ? booksShared.t('closeChecklist.debitsEqualCreditsThroughEnd') : booksShared.t('closeChecklist.outBalanceCentsThroughEnd', { balance: formatMoney(balance, input.baseCurrency) }) },
+    { id: 'trial-balance', title: title('trial-balance'), count: trialCount,
+      status: trialCount ? 'blocker' : 'done',
+      detail: trialCount ? trialDetail : booksShared.t('closeChecklist.debitsEqualCreditsThroughEnd') },
     { id: 'anomalies', title: title('anomalies'), count: flagged,
       status: flagged ? 'attention' : 'done',
       detail: flagged ? (flagged === 1 ? booksShared.t('closeChecklist.1FlaggedTransactionReview') : booksShared.t('closeChecklist.flaggedTransactionsReview', { flagged })) : booksShared.t('closeChecklist.noFlaggedTransactions') },

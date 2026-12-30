@@ -160,6 +160,7 @@ export function buildYearEndPack(input: YearEndPackInput): YearEndPack {
     vendorCredits: input.vendorCredits || [],
     journalEntries: input.journalEntries || [],
     assets: input.assets || [],
+    accounts: input.accounts,
   });
   const closeCounts = closeItems.reduce((counts, item) => {
     counts[item.status] += 1;
