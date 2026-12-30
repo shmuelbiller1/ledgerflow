@@ -124,6 +124,10 @@ describe('Bulk and document command compatibility (database)', { skip: !url && '
     const entry = journal('bad-bulk');
     const invalid = [
       { transactions: [{ ...entry, date: 'not-a-date' }] },
+      // TB-14 (#2086): the batch door asks what journal.create asks, so an unknown currency and an entry of nothing
+      // are refused here in the same words instead of being written by the door an import uses
+      { transactions: [{ ...entry, currency: 'XYZ' }] },
+      { transactions: [{ ...entry, lines: [{ accountId: id('rent'), amountCents: 0 }, { accountId: id('bank'), amountCents: 0 }] }] },
       { transactions: [{ ...entry, lines: [{ accountId: id('rent'), amountCents: '8000' }] }] },
       { transactions: [{ ...entry, lines: [entry.lines[0], { ...entry.lines[1], amountCents: -7999 }] }] },
       { transactions: [entry], bankLines: [{ date: '2026-10-15', amountCents: -8000 }] },

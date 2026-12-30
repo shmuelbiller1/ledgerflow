@@ -76,6 +76,19 @@ describe('TB-15 a journal is corrected', () => {
     assert.equal(answer.status, 403);
   });
 
+  test('a correction that would leave the entry with nothing is refused, in the words journal.create uses', async () => {
+    const h = await harness();
+    const answer = await h.run(OWNER, 'journal.edit', {
+      id: id('draft'), partialUpdate: { lines: [{ accountId: id('bank'), amountCents: 0 }, { accountId: id('rent'), amountCents: 0 }] },
+    });
+    assert.equal(answer.status, 400, JSON.stringify(await answer.clone().json()));
+    const body = await answer.json() as { message?: string };
+    assert.match(String(body.message), /Every line of this entry is zero/);
+    // nothing was written: the entry still carries the lines it had
+    const stored = h.db.read(`transactions/${id('draft')}`) as { lines: Array<{ amountCents: number }> };
+    assert.notEqual(stored.lines[0].amountCents, 0);
+  });
+
   test("a draft's lines are corrected, and the total follows them", async () => {
     const h = await harness();
     const answer = await h.run(OWNER, 'journal.edit', { id: id('draft'), partialUpdate: { lines: lines(250) } });

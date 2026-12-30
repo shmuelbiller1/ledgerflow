@@ -16,6 +16,8 @@ import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliatio
 import { keepManualJournalMarker } from '../journalEntryClass';
 import { isPostable } from '../../lib/txFilters';
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
+import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
+import { resolveAccountRole } from '../../lib/accountUtils';
 import type { CommandDefinition } from './types';
 
 const id = id200;
@@ -31,6 +33,17 @@ type EditPrepared = { transaction?: Record<string, unknown>; validated?: Entry }
 type EditResult = { transactionId: string; transaction?: Record<string, unknown>; before: Record<string, unknown> | null; after: Record<string, unknown> | null; partial: boolean };
 
 function fail(message: string, status = 400): never { throw new HttpError(message, status); }
+
+/** TB-14 (#2086) over an entry this door is about to write, with the chart asked once for the roles the guard needs. */
+async function entryProblem(
+  ctx: { db: Firestore; workspaceId: string },
+  entry: Record<string, unknown> | Partial<Entry>,
+): Promise<string | null> {
+  const chart = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
+    .map(doc => ({ id: doc.id, ...doc.data() }));
+  const roles = new Map(chart.map(account => [String(account.id), resolveAccountRole(account as never)]));
+  return entryInputProblem(entry as never, accountId => roles.get(accountId));
+}
 function checkVersion(input: EditInput, current: Record<string, unknown>, id: string): void {
   const expected = input.expectedUpdatedAt || input.partialUpdate?.expectedUpdatedAt || input.transaction?.expectedUpdatedAt;
   if (isUpdatedAtMismatch(expected, current.updatedAt)) {
@@ -114,6 +127,8 @@ async function correctLines(
   // folded in *before* the validator and the closed-month check read the entry — otherwise a correction could name a
   // company whose month is closed and be written into it, while the same label on its own was refused.
   const merged = withoutEmptyLabels(withPartialLabels({ ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId }, asked));
+  const linesProblem = await entryProblem(ctx, merged);
+  if (linesProblem) fail(linesProblem);
   const validated = await TransactionValidator.validateAndPrepare(merged as unknown as Partial<Entry>, {
     db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ws,
   }, current as unknown as Entry, tx);
@@ -146,6 +161,9 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const existing = (await ctx.db.collection('transactions').doc(input.id).get()).data() as Entry | undefined;
     const docProblem = documentEntryRefusal(existing, Boolean(ctx.user.admin));
     if (docProblem) fail(docProblem, 409);
+    // TB-14 (#2086): a whole rewrite asks what journal.create asks, in the same words
+    const replacedProblem = await entryProblem(ctx, transaction);
+    if (replacedProblem) fail(replacedProblem);
     const validated = await TransactionValidator.validateAndPrepare(transaction as unknown as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ctx.workspace }, existing);
     const missing = refusedLabels(validated, ctx.workspace.dimensions as DimensionDefinition[] | undefined);
     if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
@@ -197,7 +215,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       if (!labelsAreText(safe)) fail('A label holds the name of one value, as text.');
       // TB-15 review: a correction must not take a required label off a posted entry (a null or empty label is "none")
       if (isPostable(merged as Entry)) {
-        const dropped = refusedLabels(merged as Transaction, ws?.dimensions as DimensionDefinition[] | undefined);
+        const dropped = refusedLabels(merged as Entry, ws?.dimensions as DimensionDefinition[] | undefined);
         if (dropped.length) throw Object.assign(new HttpError(refusedLabelsMessage(dropped), 400), { missingLabels: dropped });
       }
       // a new label must not move the entry into another company's closed month either (as the batch edit checks it)

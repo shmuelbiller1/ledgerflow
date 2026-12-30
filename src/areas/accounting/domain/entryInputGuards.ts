@@ -49,6 +49,23 @@ export function emptyEntryProblem(lines: EntryLineInput[] | undefined): string |
   return anyMoney ? null : 'Every line of this entry is zero, so it records nothing; give at least one line an amount';
 }
 
+/**
+ * TB-14 on every door that writes an entry: a day not on the calendar, an unknown currency, an entry of nothing, or an
+ * unnamed credit to what customers owe. Asked once, here, so `journal.create`, `journal.bulk` and `journal.edit`
+ * answer the same words for the same entry.
+ */
+export function entryInputProblem(
+  entry: { date?: unknown; currency?: unknown; lines?: EntryLineInput[]; metadata?: unknown },
+  roleOf: (accountId: string) => string | undefined,
+): string | null {
+  const meta = (entry.metadata || {}) as Record<string, unknown>;
+  const party: EntryParty = { customerId: meta.customerId ?? meta.customer, vendorId: meta.vendorId ?? meta.vendor };
+  return impossibleDateProblem('date', entry.date)
+    || unknownCurrencyProblem(entry.currency)
+    || emptyEntryProblem(entry.lines)
+    || partylessLedgerProblem(entry.lines, roleOf, party);
+}
+
 export interface EntryParty {
   customerId?: unknown;
   vendorId?: unknown;
