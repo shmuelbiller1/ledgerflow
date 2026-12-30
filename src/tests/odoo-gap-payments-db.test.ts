@@ -21,7 +21,7 @@
  * - T1: invoice 10,000.00; two racing payments of 6,000.00 → one commits,
  *   the other is refused (remaining 4,000.00); paid = 6,000.00.
  * - T3: invoice 10,000.00 = payment 5,000.00 + credit 2,000.00 + write-off
- *   3,000.00; Σ allocation rows = 10,000.00 = amountPaidCents; status paid.
+ *   3,000.00; Σ allocation rows = 10,000.00 = amountPaidCents + writtenOffCents; status paid.
  * - T4: INV-A €100.01 and INV-B €200.02 at 1.10, paid together at 1.1234.
  *   Cleared = round(100.01 x 1.10) + round(200.02 x 1.10) = 110.01 + 220.02
  *   = 330.03; settled = round(300.03 x 1.1234) = round(337.053702) = 337.05;
@@ -179,7 +179,7 @@ describe('Odoo gap: payment integrity on real PostgreSQL', { skip: !url && 'LF_T
     assert.equal(stray.length, 0, 'no stray payment records');
   });
 
-  test('T3: payment + credit + write-off on one invoice — Σ rows = amountPaidCents, status paid', async () => {
+  test('T3: payment + credit + write-off on one invoice — Σ rows = amountPaidCents + writtenOffCents, status paid', async () => {
     await svc.createPaymentAtomic(db, receive(5000, [['INV-COMB', 5000]]));
     await credits.applyCredit(db, { workspaceId: ws, kind: 'customer', uid: 'owner-1', creditId: id('CN-COMB'), documentId: id('INV-COMB'), amountCents: 2000, date: '2026-10-12' });
     let inv = await doc('INV-COMB');
@@ -187,14 +187,15 @@ describe('Odoo gap: payment integrity on real PostgreSQL', { skip: !url && 'LF_T
     assert.equal(inv.status, 'partially_paid');
     await badDebt.writeOffInvoice(db, { workspaceId: ws, uid: 'owner-1', invoiceId: id('INV-COMB'), date: '2026-10-15' });
     inv = await doc('INV-COMB');
-    assert.equal(inv.amountPaidCents, 10000, '5,000 + 2,000 + 3,000 written off');
+    assert.equal(inv.amountPaidCents, 7000, '5,000 + 2,000 paid; the 3,000 written off is separate');
+    assert.equal(inv.writtenOffCents, 3000);
     assert.equal(inv.status, 'paid');
     const rows = await rowsOf('INV-COMB');
     // rows are in date order (credit 10-12, payment 10-15, write-off 10-15)
     assert.deepEqual(rows.map(r => [r.kind, r.amountCents]).sort(), [
       ['credit', 2000], ['payment', 5000], ['write_off', 3000],
     ]);
-    assert.equal(rows.reduce((s, r) => s + r.amountCents, 0), inv.amountPaidCents, 'the ledger rows and the document cache agree');
+    assert.equal(rows.reduce((s, r) => s + r.amountCents, 0), inv.amountPaidCents + inv.writtenOffCents, 'the ledger rows agree with paid plus written off');
     // every journal entry in the workspace is balanced
     for (const t of await txsIn()) {
       assert.equal((t.lines as Array<{ amountCents: number }>).reduce((s, l) => s + l.amountCents, 0), 0, `entry ${t.id} is balanced`);
