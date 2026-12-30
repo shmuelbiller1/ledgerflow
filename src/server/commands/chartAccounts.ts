@@ -247,6 +247,19 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
     }
 
     if (changed.length === 0) return { id, fields: [] };
+    // TB-13 review (codex): what the account *will be* is what the guard must read, not what it was. An update that
+    // takes the kind back while moving the category or renaming the account could otherwise leave its open invoices on
+    // an account that no longer says what customers owe — the role is asked again over every field this save changes.
+    const proposed = { ...existing, ...patch, id } as unknown as ChartAccount;
+    if (resolveAccountRole(existing as unknown as ChartAccount) === 'ar' && resolveAccountRole(proposed) !== 'ar') {
+      const problem = receivableKindProblem(
+        { ...existing, id, name: String(existing.name || id) } as unknown as ChartAccount,
+        null,
+        await openInvoicesOn(ctx, tx, id, existing),
+        { ...proposed, id, name: String(proposed.name || id) } as unknown as ChartAccount,
+      );
+      if (problem) throw Object.assign(new HttpError(problem, 409), { code: 'CONFLICT' });
+    }
     tx.update(ref, { ...patch, updatedAt: new Date().toISOString() });
     return { id, fields: changed };
   },

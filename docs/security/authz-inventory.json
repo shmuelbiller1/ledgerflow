@@ -13886,7 +13886,7 @@
       "kind": "command",
       "operation": "chartaccount.create",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "53f74f598eb18563965420426cdfae25066637ccae11ac9a5c98b257914fa4b7",
+      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13912,7 +13912,7 @@
       "kind": "command",
       "operation": "chartaccount.delete",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "53f74f598eb18563965420426cdfae25066637ccae11ac9a5c98b257914fa4b7",
+      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13938,7 +13938,7 @@
       "kind": "command",
       "operation": "chartaccount.register",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "53f74f598eb18563965420426cdfae25066637ccae11ac9a5c98b257914fa4b7",
+      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13965,7 +13965,7 @@
       "kind": "command",
       "operation": "chartaccount.update",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "53f74f598eb18563965420426cdfae25066637ccae11ac9a5c98b257914fa4b7",
+      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
       "policy": "command-workspace",
       "details": {
         "roles": [

@@ -179,6 +179,43 @@ test("TB-13: the invoice keeps standing on the account its own posting used, aft
   } finally { await h.close(); }
 });
 
+test('TB-13: the kind and the category leaving in one update still cannot take open invoices with them', async () => {
+  const h = await commandHarness({
+    commands: COMMANDS, workspaceId: WS,
+    seed: (db: MemoryDb) => {
+      seed(db);
+      // an account that says what customers owe by its kind *and* by its category and name (codex review's books)
+      db.seed(`chartAccounts/${id('cust')}`, {
+        workspaceId: WS, uid: OWNER, balanceCents: 0, id: id('cust'), name: 'Customer balances',
+        type: 'asset', category: 'Receivables', code: '1120', subtype: 'receivable',
+      });
+      db.seed(`invoices/${id('inv')}`, {
+        workspaceId: WS, customerId: id('c1'), number: 'INV-1', amountCents: 30000, status: 'sent', date: '2020-02-11',
+      });
+      db.seed(`transactions/${id('accrual')}`, {
+        workspaceId: WS, uid: OWNER, date: '2020-02-11', status: 'completed', type: 'invoice-accrual',
+        metadata: { type: 'invoice-accrual', invoiceId: id('inv') },
+        lines: [{ accountId: id('cust'), amountCents: 30000 }, { accountId: id('sales'), amountCents: -30000 }],
+      });
+    },
+  });
+  try {
+    // neither field alone is what held the invoices: the save is read as the account it leaves behind
+    const together = await h.run(OWNER, 'chartaccount.update', { id: id('cust'), subtype: null, category: 'Other Assets' });
+    const answer = await together.json() as { message?: string };
+    assert.equal(together.status, 409, JSON.stringify(answer));
+    assert.match(String(answer.message), /1 open invoice is/);
+    // the kind is not what held them on its own — its category still says what customers owe — so the name and the
+    // category leaving with it is refused as the same save, and the kind alone is read as the account it leaves
+    const alone = await h.run(OWNER, 'chartaccount.update', { id: id('cust'), subtype: null });
+    assert.equal(alone.status, 200, `the category still says Receivables: ${await alone.text()}`);
+    const renamed = await h.run(OWNER, 'chartaccount.update', { id: id('cust'), name: 'Office equipment' });
+    assert.equal(renamed.status, 200, `the category still says Receivables: ${await renamed.text()}`);
+    const byCategory = await h.run(OWNER, 'chartaccount.update', { id: id('cust'), category: 'Other Assets' });
+    assert.equal(byCategory.status, 409, JSON.stringify(await byCategory.clone().json()));
+  } finally { await h.close(); }
+});
+
 test('TB-13: an accrual its reversal cancelled no longer says where the debt stands', async () => {
   const h = await commandHarness({
     commands: COMMANDS, workspaceId: WS,

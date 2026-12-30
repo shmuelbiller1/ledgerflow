@@ -35,12 +35,14 @@ export function receivableKindProblem(
   account: GuardAccount & { name?: string },
   next: AccountKind | null,
   openInvoices: number,
+  /** the account as this save will leave it (category, name and the rest): the guard reads the role it will have */
+  proposed?: GuardAccount & { name?: string },
 ): string | null {
   if (openInvoices <= 0) return null;
   const now = resolveAccountRole(account as ChartAccount);
   // the same rule the reports read the account by, on the account as it would be: taking the choice back (null)
   // leaves its category and name deciding, which for "Accounts Receivable" is still what customers owe
-  const after = resolveAccountRole({ ...account, subtype: next ?? undefined } as ChartAccount);
+  const after = resolveAccountRole((proposed ? { ...proposed, subtype: next ?? undefined } : { ...account, subtype: next ?? undefined }) as ChartAccount);
   if (now !== 'ar' || after === 'ar') return null;
   const name = account.name || account.id;
   const invoices = openInvoices === 1 ? '1 open invoice is' : `${openInvoices} open invoices are`;
