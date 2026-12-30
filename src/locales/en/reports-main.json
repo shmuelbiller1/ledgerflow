@@ -473,5 +473,14 @@
   "r.reading-shown": "Shown in {currency} at 1 {home} = {rate} {currency}, the rate of {day}. An estimate: the books, downloaded files and the entries behind a figure stay in {home}.",
   "r.reading-typed": "Shown in {currency} at 1 {home} = {rate} {currency}, the rate you typed. An estimate: the books, downloaded files and the entries behind a figure stay in {home}.",
   "r.reading-rate": "1 {home} in {currency}",
-  "r.pl-link-labels-unread": "The link asked for labels this page cannot show, so these figures are for the whole company. Choose a label above to narrow them."
+  "r.pl-link-labels-unread": "The link asked for labels this page cannot show, so these figures are for the whole company. Choose a label above to narrow them.",
+  "r.cash-flow-unclassified": "Not placed — shown under operating",
+  "r.cash-flow-unclassified-note": "A cash line that cannot be placed is shown under operating and marked as not placed.",
+  "r.cash-flow-lines": "Cash movements",
+  "r.cash-flow-show-entries": "Show entries behind",
+  "r.cash-flow-drilldown-description": "Posted entries in this period, with the same label filter as the statement.",
+  "r.cash-flow-date": "Date",
+  "r.cash-flow-section": "Section",
+  "r.cash-flow-close": "Close",
+  "r.cash-flow-no-lines": "No detail lines in this section."
 }

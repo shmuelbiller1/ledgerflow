@@ -34,11 +34,23 @@ export interface ServerTrialBalanceData {
   isBalanced: boolean;
 }
 
+export interface ServerCashFlowLine {
+  transactionId: string;
+  date: string;
+  description: string;
+  amount: number;
+  section: 'operating' | 'investing' | 'financing';
+  accountName?: string;
+  unplaced?: boolean;
+  unplacedReason?: 'no-counterpart' | 'unknown-account' | 'residual';
+}
+
 export interface ServerCashFlowData {
-  operating: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
-  investing: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
-  financing: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
+  operating: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }>; lines?: ServerCashFlowLine[] };
+  investing: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }>; lines?: ServerCashFlowLine[] };
+  financing: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }>; lines?: ServerCashFlowLine[] };
   netChange: number;
+  unplaced?: { count: number; amount: number };
 }
 
 export interface ReportLoadingStates {

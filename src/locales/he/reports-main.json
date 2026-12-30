@@ -473,5 +473,14 @@
   "r.reading-shown": "מוצג ב-{currency} לפי 1 {home} = {rate} {currency}, השער של {day}. זוהי הערכה: הספרים, הקבצים שמורידים והתנועות שמאחורי כל סכום נשארים ב-{home}.",
   "r.reading-typed": "מוצג ב-{currency} לפי 1 {home} = {rate} {currency}, השער שהקלדתם. זוהי הערכה: הספרים, הקבצים שמורידים והתנועות שמאחורי כל סכום נשארים ב-{home}.",
   "r.reading-rate": "1 {home} ב-{currency}",
-  "r.pl-link-labels-unread": "הקישור ביקש תוויות שהדף הזה לא יכול להציג, ולכן המספרים הם של כל החברה. אפשר לבחור תווית למעלה כדי לצמצם."
+  "r.pl-link-labels-unread": "הקישור ביקש תוויות שהדף הזה לא יכול להציג, ולכן המספרים הם של כל החברה. אפשר לבחור תווית למעלה כדי לצמצם.",
+  "r.cash-flow-unclassified": "לא שויך — מוצג בפעילות שוטפת",
+  "r.cash-flow-unclassified-note": "תנועת מזומן שלא ניתן לשייך מוצגת בפעילות שוטפת ומסומנת כלא משויכת.",
+  "r.cash-flow-lines": "תנועות מזומן",
+  "r.cash-flow-show-entries": "הצגת הרישומים שמאחורי",
+  "r.cash-flow-drilldown-description": "רישומים שהופקו בתקופה זו, עם אותו סינון תווית כמו הדוח.",
+  "r.cash-flow-date": "תאריך",
+  "r.cash-flow-section": "מדור",
+  "r.cash-flow-close": "סגירה",
+  "r.cash-flow-no-lines": "אין שורות פירוט במדור זה."
 }

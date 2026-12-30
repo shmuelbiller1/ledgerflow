@@ -149,7 +149,7 @@ export function singleLabelExpression(filter: (ScreenLabel & { and?: readonly Sc
 }
 
 export interface LabelCatalog {
-  dimensions: ReadonlyArray<{ id: string; name?: string }>;
+  dimensions: ReadonlyArray<{ id: string; name?: string; isWorld?: boolean }>;
   nodes: readonly DimensionNode[];
   /**
    * The books' currency. A split line with no stored home amount is split after conversion in it, so its parts add
@@ -163,6 +163,8 @@ export interface LabelCatalog {
 export interface ResolvedClause {
   dimensionId: string;
   dimensionName: string;
+  /** the company (world) label: its cash filter narrows by labelled cash and never refuses the report */
+  isWorld?: boolean;
   /** the values as written, resolved to node ids where a node knows them */
   values: string[];
   /** every value the clause covers (beneath included), compared NFC-lowercased */
@@ -268,7 +270,8 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
         if (!keys.has(norm(child.id))) { keys.add(norm(child.id)); expandedCount++; }
       }
     }
-    return { dimensionId: dim.id, dimensionName: dim.name || dim.id, values, keys, exclude: Boolean(c.exclude), beneath: Boolean(c.beneath), expandedCount };
+    const isWorld = dim.isWorld === true || norm(dim.id) === 'world';
+    return { dimensionId: dim.id, dimensionName: dim.name || dim.id, ...(isWorld ? { isWorld: true } : {}), values, keys, exclude: Boolean(c.exclude), beneath: Boolean(c.beneath), expandedCount };
   });
   const canonical: LabelExpression = { clauses: clauses.map(c => ({ dimensionId: c.dimensionId, values: c.values, ...(c.exclude ? { exclude: true } : {}), ...(c.beneath ? { beneath: true } : {}) })) };
   const describe = (c: ResolvedClause) => {
@@ -345,9 +348,10 @@ export function scopeTransactionsToExpression<T extends Transaction>(transaction
  *   filter's, so the report is refused (LABEL_UNSUPPORTED, naming the entries) rather than given the whole movement
  *   or none of it. Without `isCashLine`, every unlabelled line counts as cash.
  */
-export function scopeCashEntriesToExpression<T extends Transaction>(transactions: readonly T[], expr: ResolvedLabelExpression | null, isCashLine: (line: TransactionLine) => boolean = () => true): T[] {
+export function scopeCashEntriesToExpression<T extends Transaction>(transactions: readonly T[], expr: ResolvedLabelExpression | null, isCashLine: (line: TransactionLine) => boolean = () => true, options?: { companyLabel?: boolean }): T[] {
   if (!expr) return [...transactions];
   const dims = expr.clauses.map(c => c.dimensionId);
+  const companyLabel = options?.companyLabel === true || expr.clauses.some(c => c.isWorld === true);
   const scoped: T[] = [];
   const unattributable: Array<{ id: string; date: string }> = [];
   for (const t of transactions) {
@@ -361,7 +365,9 @@ export function scopeCashEntriesToExpression<T extends Transaction>(transactions
     else if (!outside) kept = parts;
     else if (!inside) kept = [];
     else {
-      if (parts.some((p, i) => !labelled[i] && isCashLine(p))) unattributable.push({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) });
+      // Company label: never refuse the report. The unlabelled cash line is not any one company's labelled cash,
+      // so only the matching labelled lines stay (a company with no cash line then shows an empty statement).
+      if (!companyLabel && parts.some((p, i) => !labelled[i] && isCashLine(p))) unattributable.push({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) });
       kept = parts.filter((_, i) => labelled[i] && matches[i]);
     }
     if (kept.length) scoped.push({ ...t, lines: kept });

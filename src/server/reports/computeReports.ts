@@ -252,13 +252,17 @@ export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly 
   // an entry with no cash line is never in the cash flow and moves no opening cash, so its labels are not checked
   // (Codex P2 on #1349: an unpaid invoice storing a shared name refused P1's cash flow)
   const withCash = transactions.filter(t => isPostable(t) && (t.lines || []).some(l => cashIds.has(l.accountId)));
-  const scoped = scopeCashEntriesToExpression(withCash, expr, line => cashIds.has(line.accountId));
+  const companyLabel = expr.clauses.some(c => c.isWorld === true);
+  const scoped = scopeCashEntriesToExpression(withCash, expr, line => cashIds.has(line.accountId), { companyLabel });
   // Codex P1 on #1349: an entry whose kept lines are all cash and do not net to zero moves cash between the filter and
   // the rest — a transfer from one label's cash to another's, or a bank line labelled apart from what it paid for.
   // computeCashFlow classifies cash by its other lines and has none here, so it would drop the movement while the
   // labelled cash balance moves (closing cash ≠ opening + net change). Refused, like the split receipt, never dropped.
+  // F-13: the company label never refuses. A company's cash-only movement (a transfer between companies' bank
+  // lines) stays in the scope and computeCashFlow places it in operating as an unplaced line, so the sections add
+  // up to the change in that company's labelled cash.
   // Only in the period reported: one before it is part of the labelled opening cash, which it moves consistently.
-  const transfers = scoped.filter(t => {
+  const transfers = companyLabel ? [] : scoped.filter(t => {
     if (period && !isTransactionInDateRange(t, period.startDate, period.endDate)) return false;
     const lines = t.lines || [];
     // in the books' currency, as computeCashFlow and the labelled opening cash count it (owner review on #1349: a
@@ -280,7 +284,21 @@ const FINANCING_LIABILITY = /long[- ]?term|loan|mortgage|note[s]? payable|bond|d
 /** Where the other side of a cash entry belongs: equity and long-term debt are financing, fixed
  * assets and investments investing, everything else (income, costs, receivables, payables,
  * inventory, tax, short-term balances) operating. */
-export function cashFlowSection(acc: ChartAccount): 'operating' | 'investing' | 'financing' {
+export type CashFlowSectionKey = 'operating' | 'investing' | 'financing';
+/** One posted entry's cash movement in a section, with the section repeated on the line itself. */
+export interface CashFlowLine {
+  transactionId: string;
+  date: string;
+  description: string;
+  amount: number;
+  section: CashFlowSectionKey;
+  accountName?: string;
+  /** the cash line could not be placed from its counterpart, so it is shown under operating and marked */
+  unplaced?: boolean;
+  unplacedReason?: 'no-counterpart' | 'unknown-account' | 'residual';
+}
+
+export function cashFlowSection(acc: ChartAccount): CashFlowSectionKey {
   const text = `${acc.category || ''} ${acc.subtype || ''} ${acc.name || ''}`.toLowerCase();
   if (acc.type === 'equity') return 'financing';
   // what the person said the account is comes before the words in its name (CE-01)
@@ -307,10 +325,11 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
   const byId = new Map(accounts.map((a) => [a.id, a]));
 
   const cashFlow = {
-    operating: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[] },
-    investing: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[] },
-    financing: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[] },
-    netChange: 0
+    operating: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[], lines: [] as CashFlowLine[] },
+    investing: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[], lines: [] as CashFlowLine[] },
+    financing: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[], lines: [] as CashFlowLine[] },
+    netChange: 0,
+    unplaced: { count: 0, amount: 0 }
   };
 
   transactions.forEach((tx) => {
@@ -322,16 +341,33 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     };
     if (!lines.some(isCash)) return;
 
+    type SectionKey = CashFlowSectionKey;
+    const assign = (sectionKey: SectionKey, amount: number, detail: { accountName?: string; unplaced?: boolean; unplacedReason?: CashFlowLine['unplacedReason'] } = {}) => {
+      if (amount === 0) return;
+      const section = cashFlow[sectionKey];
+      section.total += amount;
+      if (amount > 0) section.inflow += amount;
+      else section.outflow += -amount;
+      if (section !== cashFlow.operating) section.items.push({ name: tx.description, amount });
+      section.lines.push({
+        transactionId: String(tx.id ?? ''),
+        date: String(tx.date || '').slice(0, 10),
+        description: String(tx.description || ''),
+        amount,
+        section: sectionKey,
+        ...(detail.accountName ? { accountName: detail.accountName } : {}),
+        ...(detail.unplaced ? { unplaced: true, ...(detail.unplacedReason ? { unplacedReason: detail.unplacedReason } : {}) } : {}),
+      });
+    };
+
     // #803: selling a fixed asset is one investing movement of cash; its gain or loss and catch-up
     // depreciation are not cash received, so they are not spread over the operating section
     const kind = String((tx.metadata as { type?: unknown } | undefined)?.type || '');
     if (kind === 'asset-disposal' || kind === 'asset-partial-disposal') {
       const cash = lines.filter(isCash).reduce((sum, line) => sum + lineAmount(line, tx, homeCurrency), 0);
       if (cash !== 0) {
-        cashFlow.investing.total += cash;
-        if (cash > 0) cashFlow.investing.inflow += cash;
-        else cashFlow.investing.outflow += -cash;
-        cashFlow.investing.items.push({ name: tx.description, amount: cash });
+        const names = lines.filter(l => !isCash(l)).map(l => byId.get(l.accountId)?.name).filter((n): n is string => Boolean(n));
+        assign('investing', cash, names.length ? { accountName: names.join(', ') } : {});
       }
       return;
     }
@@ -347,18 +383,17 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     const nonCashLines = lines.filter(l => !isCash(l));
     const sectionLines = nonCashLines.map(l => byId.get(l.accountId)).filter((a): a is ChartAccount => Boolean(a));
     const sections = new Set(sectionLines.map(a => cashFlowSection(a)));
-    type SectionKey = 'operating' | 'investing' | 'financing';
-    const assign = (sectionKey: SectionKey, amount: number) => {
-      if (amount === 0) return;
-      const section = cashFlow[sectionKey];
-      section.total += amount;
-      if (amount > 0) section.inflow += amount;
-      else section.outflow += -amount;
-      if (section !== cashFlow.operating) section.items.push({ name: tx.description, amount });
-    };
-    if (sections.size === 0) return;
-    if (sections.size === 1) {
-      assign([...sections][0] as SectionKey, cashDelta);
+    const unknownLines = nonCashLines.filter(l => !byId.has(l.accountId));
+    if (sections.size === 0 && unknownLines.length === 0) {
+      // F-13: no counterpart can place this cash (a cash-only movement, such as a transfer between two
+      // companies' bank lines under a company filter). Operating carries it and marks it unplaced, so the
+      // sections always add up to the change in cash.
+      assign('operating', cashDelta, { unplaced: true, unplacedReason: 'no-counterpart' });
+      return;
+    }
+    if (sections.size === 1 && unknownLines.length === 0) {
+      const names = nonCashLines.map(l => byId.get(l.accountId)?.name).filter((n): n is string => Boolean(n));
+      assign([...sections][0] as SectionKey, cashDelta, names.length ? { accountName: names.join(', ') } : {});
       return;
     }
     // counterparts in several sections: each section's cash flow is the signed opposite of its own
@@ -368,29 +403,49 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     // that funded part of an acquisition) is noncash financing: it is netted into the investing outflow
     // it paid for, so only the cash actually paid shows (RP-04), and no financing inflow is invented.
     const flows = new Map<SectionKey, number>();
+    const namesBySection = new Map<SectionKey, string[]>();
+    const unplacedBySection = new Map<SectionKey, CashFlowLine['unplacedReason']>();
     for (const l of nonCashLines) {
       const a = byId.get(l.accountId);
-      if (!a) continue;
-      const sec = cashFlowSection(a) as SectionKey;
+      const sec = a ? cashFlowSection(a) : 'operating';
+      if (!a) unplacedBySection.set('operating', 'unknown-account');
+      else {
+        const names = namesBySection.get(sec) || [];
+        if (a.name) names.push(a.name);
+        namesBySection.set(sec, names);
+      }
       flows.set(sec, (flows.get(sec) || 0) - lineAmount(l, tx, homeCurrency));
     }
     const financing = flows.get('financing') || 0;
     if (flows.has('investing') && financing !== 0 && Math.sign(financing) !== Math.sign(cashDelta)) {
       flows.set('investing', (flows.get('investing') || 0) + financing);
       flows.delete('financing');
+      const movedNames = namesBySection.get('financing') || [];
+      if (movedNames.length) namesBySection.set('investing', [...(namesBySection.get('investing') || []), ...movedNames]);
     }
     // the parts add up to the change in cash exactly; whatever difference (lines on unknown accounts, an
-    // unbalanced entry) stays with the largest part
+    // unbalanced entry) stays with the largest part and is marked unplaced in that section
     const parts = [...flows.entries()];
     const drift = cashDelta - parts.reduce((sum, [, v]) => sum + v, 0);
     if (drift !== 0 && parts.length > 0) {
       const largest = parts.reduce((best, p, i) => (Math.abs(p[1]) > Math.abs(parts[best][1]) ? i : best), 0);
       parts[largest] = [parts[largest][0], parts[largest][1] + drift];
+      if (!unplacedBySection.has(parts[largest][0])) unplacedBySection.set(parts[largest][0], 'residual');
     }
-    for (const [sec, amount] of parts) assign(sec, amount);
+    if (parts.length === 0) {
+      assign('operating', cashDelta, { unplaced: true, unplacedReason: 'no-counterpart' });
+      return;
+    }
+    for (const [sec, amount] of parts) {
+      const names = namesBySection.get(sec) || [];
+      const reason = unplacedBySection.get(sec);
+      assign(sec, amount, { ...(names.length ? { accountName: names.join(', ') } : {}), ...(reason ? { unplaced: true, unplacedReason: reason } : {}) });
+    }
   });
 
   cashFlow.netChange = cashFlow.operating.total + cashFlow.investing.total + cashFlow.financing.total;
+  const unplacedLines = [...cashFlow.operating.lines, ...cashFlow.investing.lines, ...cashFlow.financing.lines].filter(l => l.unplaced);
+  cashFlow.unplaced = { count: unplacedLines.length, amount: unplacedLines.reduce((sum, l) => sum + l.amount, 0) };
 
   return cashFlow;
 }

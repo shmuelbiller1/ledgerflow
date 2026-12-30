@@ -6,11 +6,13 @@ import { getComparePeriod } from '../../lib/fiscalCalendar';
 import { cn, getLocalDateISO, monthBoundsISO, formatDate } from '../../lib/utils';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { currentReportExportContext, exportToExcel } from '../../lib/excelExport';
-import { computeCashFlow, scopeCashFlowToLabels } from '../../server/reports/computeReports';
+import { computeCashFlow, scopeCashFlowToLabels, type CashFlowLine, type CashFlowSectionKey } from '../../server/reports/computeReports';
 import { LabelExpressionError, resolveLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
 import { isTransactionInDateRange } from '../../lib/txFilters';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
-import { Calendar, FileSpreadsheet, Waves, SplitSquareHorizontal } from 'lucide-react';
+import { printElementById } from '../../lib/printRoot';
+import { useDialog } from '../../hooks/useDialog';
+import { Calendar, FileSpreadsheet, Waves, SplitSquareHorizontal, Printer, X } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useFinancialReporting, ServerCashFlowData } from '../../hooks/useFinancialReporting';
 import MonthNavigator from '../ui/MonthNavigator';
@@ -63,6 +65,8 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const formatCurrency = useReportMoney({ asOf: dateRange.end });
   const [isComparative, setIsComparative] = usePageSyncedState(
     JSON.stringify([startDate, compareStartDate]), startDate ? Boolean(compareStartDate) : undefined, false);
+  const [drill, setDrill] = useState<{ title: string; section: CashFlowSectionKey; lines: CashFlowLine[] } | null>(null);
+  const drillDialog = useDialog(() => setDrill(null), Boolean(drill));
 
   const { fetchCashFlow, loadingStates } = useFinancialReporting();
   const [serverData, setServerData] = useState<ServerCashFlowData | null>(null);
@@ -182,15 +186,15 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     const homeCurrency = currentWorkspace?.currency;
     const calcPeriod = (start: string, end: string) => {
       const { operating, investing, financing, netChange } = computeCashFlow(accounts, scopedTransactions, start, end, homeCurrency);
-      const section = (s: typeof operating) => ({ total: s.total, inflow: s.inflow, outflow: s.outflow });
+      const section = (s: typeof operating) => ({ total: s.total, inflow: s.inflow, outflow: s.outflow, lines: s.lines });
       return { operating: section(operating), investing: section(investing), financing: section(financing), netChange };
     };
 
     const currentData = calcPeriod(dateRange.start, dateRange.end);
     let prevData = {
-        operating: { total: 0, inflow: 0, outflow: 0 },
-        investing: { total: 0, inflow: 0, outflow: 0 },
-        financing: { total: 0, inflow: 0, outflow: 0 },
+        operating: { total: 0, inflow: 0, outflow: 0, lines: [] as CashFlowLine[] },
+        investing: { total: 0, inflow: 0, outflow: 0, lines: [] as CashFlowLine[] },
+        financing: { total: 0, inflow: 0, outflow: 0, lines: [] as CashFlowLine[] },
         netChange: 0,
     };
 
@@ -205,10 +209,12 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const currentData = useMemo(() => {
     // EU-E4: the server's statement has no label in it — while a label is chosen, the scoped browser figures are the report
     if (isServerAuthoritative && !effectiveFilter && serverData) {
+      const local = localCalculation.currentData;
+      const lines = (s: { lines?: CashFlowLine[] } | undefined, fallback: CashFlowLine[]) => s?.lines ?? fallback;
       return {
-        operating: { total: serverData.operating.total, inflow: serverData.operating.inflow, outflow: serverData.operating.outflow },
-        investing: { total: serverData.investing.total, inflow: serverData.investing.inflow, outflow: serverData.investing.outflow },
-        financing: { total: serverData.financing.total, inflow: serverData.financing.inflow, outflow: serverData.financing.outflow },
+        operating: { total: serverData.operating.total, inflow: serverData.operating.inflow, outflow: serverData.operating.outflow, lines: lines(serverData.operating as { lines?: CashFlowLine[] }, local.operating.lines) },
+        investing: { total: serverData.investing.total, inflow: serverData.investing.inflow, outflow: serverData.investing.outflow, lines: lines(serverData.investing as { lines?: CashFlowLine[] }, local.investing.lines) },
+        financing: { total: serverData.financing.total, inflow: serverData.financing.inflow, outflow: serverData.financing.outflow, lines: lines(serverData.financing as { lines?: CashFlowLine[] }, local.financing.lines) },
         netChange: serverData.netChange,
       };
     }
@@ -255,29 +261,33 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     };
 
     const major = (cents: number) => minorToMajor(cents, baseCurrency);
-    const rows = [
-      {
-        metric: `CASH FLOWS FROM ${labels.operating.toUpperCase()}`,
-        amount: major(currentData.operating.total),
-        prior: isComp ? major(prevData.operating.total) : null
-      },
-      {
-        metric: `CASH FLOWS FROM ${labels.investing.toUpperCase()}`,
-        amount: major(currentData.investing.total),
-        prior: isComp ? major(prevData.investing.total) : null
-      },
-      {
-        metric: `CASH FLOWS FROM ${labels.financing.toUpperCase()}`,
-        amount: major(currentData.financing.total),
-        prior: isComp ? major(prevData.financing.total) : null
-      },
-      [],
-      {
-        metric: labels.netChange.toUpperCase(),
-        amount: major(currentData.netChange),
-        prior: isComp ? major(prevData.netChange) : null
-      }
+    // F-13: each section exports with its lines, and every line carries the section it belongs to, so a
+    // figure in the file can be checked against the entry that made it.
+    const exportedSections = [
+      { label: labels.operating, data: currentData.operating, prev: prevData.operating },
+      { label: labels.investing, data: currentData.investing, prev: prevData.investing },
+      { label: labels.financing, data: currentData.financing, prev: prevData.financing },
     ];
+    const rows: Array<{ metric: string; amount: number; prior: number | null } | never[]> = [];
+    for (const section of exportedSections) {
+      rows.push({
+        metric: `CASH FLOWS FROM ${section.label.toUpperCase()}`,
+        amount: major(section.data.total),
+        prior: isComp ? major(section.prev.total) : null,
+      });
+      for (const line of section.data.lines) {
+        rows.push({
+          metric: `  ${section.label} | ${line.date} | ${line.description || line.transactionId}${line.unplaced ? ` (${reportText('r.cash-flow-unclassified', 'Not placed — shown under operating')})` : ''}`,
+          amount: major(line.amount),
+          prior: null,
+        });
+      }
+    }
+    rows.push([], {
+      metric: labels.netChange.toUpperCase(),
+      amount: major(currentData.netChange),
+      prior: isComp ? major(prevData.netChange) : null,
+    });
 
     await exportToExcel(columns, rows, {
       sheetName: 'Cash Flows',
@@ -298,7 +308,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
 
 
       {/* Date Range & Controls */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs relative overflow-hidden group gap-4">
+      <div data-print-hide className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs relative overflow-hidden group gap-4 print:hidden">
         <div className="absolute technical-grid inset-0 opacity-[0.015] pointer-events-none" />
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 relative z-10 w-full lg:w-auto">
           <MonthNavigator
@@ -358,14 +368,25 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
           {/* EU-E4: hidden, not ignored, when entries are left out of this browser */}
           {!capped && labelControl}
         </div>
-        <button 
-          onClick={exportCashFlow}
-          disabled={Boolean(labelRefusal)}
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg font-bold uppercase text-xs tracking-wider hover:brightness-95 transition-all shadow-sm active:scale-95 group/btn w-full lg:w-auto cursor-pointer"
-        >
-          <FileSpreadsheet aria-hidden="true" size={13} className="text-[var(--pos)] group-hover/btn:text-[var(--pos)] transition-colors shrink-0" />
-          <span>{reportText('r.export-to-excel', 'Export to Excel')}</span>
-        </button>
+        <div className="flex flex-col sm:flex-row gap-2 w-full lg:w-auto print:hidden">
+          <button
+            type="button"
+            onClick={() => printElementById('cash-flow-sheet')}
+            disabled={Boolean(labelRefusal)}
+            className="flex items-center justify-center gap-2 px-4 py-2 border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] rounded-lg font-bold uppercase text-xs tracking-wider hover:brightness-95 transition-all shadow-sm active:scale-95 w-full lg:w-auto cursor-pointer"
+          >
+            <Printer aria-hidden="true" size={13} className="shrink-0" />
+            <span>{reportText('r.print-statement', 'Print Statement')}</span>
+          </button>
+          <button
+            onClick={exportCashFlow}
+            disabled={Boolean(labelRefusal)}
+            className="flex items-center justify-center gap-2 px-4 py-2 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg font-bold uppercase text-xs tracking-wider hover:brightness-95 transition-all shadow-sm active:scale-95 group/btn w-full lg:w-auto cursor-pointer"
+          >
+            <FileSpreadsheet aria-hidden="true" size={13} className="text-[var(--pos)] group-hover/btn:text-[var(--pos)] transition-colors shrink-0" />
+            <span>{reportText('r.export-to-excel', 'Export to Excel')}</span>
+          </button>
+        </div>
       </div>
 
       {labelRefusal && (
@@ -374,7 +395,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
           <p>{labelRefusal}</p>
         </div>
       )}
-      {!labelRefusal && <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/80 shadow-3xs overflow-hidden relative p-4 md:p-8">
+      {!labelRefusal && <div id="cash-flow-sheet" data-print-root className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/80 shadow-3xs overflow-hidden relative p-4 md:p-8">
         <div className="absolute top-0 right-0 p-4 md:p-8 opacity-[0.02] pointer-events-none">
           <Waves aria-hidden="true" size={160} />
         </div>
@@ -390,26 +411,32 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
 
            <div className="space-y-8">
               {[
-                  { id: 'operating', label: labels.operating, desc: labels.operatingSub, data: currentData.operating, prev: prevData.operating },
-                  { id: 'investing', label: labels.investing, desc: labels.investingSub, data: currentData.investing, prev: prevData.investing },
-                  { id: 'financing', label: labels.financing, desc: labels.financingSub, data: currentData.financing, prev: prevData.financing }
+                  { id: 'operating' as const, label: labels.operating, desc: labels.operatingSub, data: currentData.operating, prev: prevData.operating },
+                  { id: 'investing' as const, label: labels.investing, desc: labels.investingSub, data: currentData.investing, prev: prevData.investing },
+                  { id: 'financing' as const, label: labels.financing, desc: labels.financingSub, data: currentData.financing, prev: prevData.financing }
               ].map(section => (
-                  <div key={section.id} className="space-y-4">
+                  <div key={section.id} data-testid={`cf-section-${section.id}`} className="space-y-4">
                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--line)] pb-2">
                         <h3 className="text-xs font-bold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] px-3 py-1 rounded inline-flex uppercase tracking-wider">{section.label}</h3>
                         <span className="text-xs font-semibold text-[var(--faint)] uppercase tracking-wider text-[var(--muted)]">{section.desc}</span>
                      </div>
                      
-                     <div className="pl-4 space-y-3">
-                        <div className="flex justify-between items-center text-sm">
+                     <div className="pl-0 sm:pl-4 space-y-3">
+                        <div className="flex justify-between items-center text-sm gap-2">
                            <span className="text-[var(--muted)] font-medium">{reportText('r.cash-inflows', 'Cash Inflows')}</span>
                            <span className="font-mono tabular-nums">{formatCurrency(section.data.inflow, bookCurrency)}</span>
                         </div>
-                        <div className="flex justify-between items-center text-sm">
+                        <div className="flex justify-between items-center text-sm gap-2">
                            <span className="text-[var(--muted)] font-medium">{reportText('r.cash-outflows', 'Cash Outflows')}</span>
                            <span className="font-mono tabular-nums text-[var(--neg)]/80">({formatCurrency(section.data.outflow, bookCurrency)})</span>
                         </div>
-                        <div className="flex justify-between items-center border-t border-[var(--line)] pt-2 font-bold cursor-default hover:bg-[var(--ink)] p-1 -mx-1 px-1 rounded transition-colors group">
+                        <button
+                          type="button"
+                          onClick={() => setDrill({ title: `${reportText('r.entries', 'Entries')} — ${section.label}`, section: section.id, lines: section.data.lines })}
+                          data-testid={`cf-section-drill-${section.id}`}
+                          aria-label={`${reportText('r.cash-flow-show-entries', 'Show entries behind')} ${section.label}`}
+                          className="w-full flex flex-wrap justify-between items-center gap-2 border-t border-[var(--line)] pt-2 font-bold hover:bg-[var(--ink)] p-1 -mx-1 px-1 rounded transition-colors group text-start cursor-pointer"
+                        >
                            <span className="text-[var(--text)] text-sm">{labels.netSectionLabel(section.label)}</span>
                            <div className="flex items-center gap-4">
                              {isComparative && section.prev.total !== 0 && (
@@ -419,7 +446,39 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                              )}
                              <span className="font-mono tabular-nums text-[var(--text)]">{formatCurrency(section.data.total, bookCurrency)}</span>
                            </div>
-                        </div>
+                        </button>
+                        {section.id === 'operating' && section.data.lines.some(line => line.unplaced) && (
+                          <p data-testid="cf-unplaced-note" className="rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] px-3 py-2 text-xs text-[var(--warn)]">
+                            {reportText('r.cash-flow-unclassified-note', 'A cash line that cannot be placed is shown under operating and marked as not placed.')}
+                          </p>
+                        )}
+                        {section.data.lines.length > 0 && (
+                          <div className="space-y-1 pt-1">
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--faint)]">{reportText('r.cash-flow-lines', 'Cash movements')}</p>
+                            {section.data.lines.map((line, idx) => (
+                              <button
+                                key={`${line.transactionId}-${line.section}-${line.amount}`}
+                                type="button"
+                                data-testid={`cf-line-${section.id}-${idx}`}
+                                onClick={() => setDrill({ title: line.description || line.transactionId, section: section.id, lines: [line] })}
+                                className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 rounded-lg border border-[var(--line)]/60 px-3 py-2 text-start hover:bg-[var(--ink)] transition-colors"
+                              >
+                                <span className="min-w-0">
+                                  <span className="block text-sm font-medium text-[var(--text)] break-words"><bdi>{line.description || line.transactionId}</bdi></span>
+                                  <span className="block text-xs text-[var(--muted)] break-words">
+                                    {line.date ? formatDate(line.date) : ''}
+                                    {' · '}{section.label}
+                                    {line.unplaced ? ` · ${reportText('r.cash-flow-unclassified', 'Not placed — shown under operating')}` : ''}
+                                    {line.accountName ? ` · ${line.accountName}` : ''}
+                                  </span>
+                                </span>
+                                <span className={cn("font-mono tabular-nums text-sm shrink-0", line.amount >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
+                                  {formatCurrency(line.amount, bookCurrency)}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                      </div>
                   </div>
               ))}
@@ -444,6 +503,78 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
            </div>
         </div>
       </div>}
+      {drill && (
+        <div {...drillDialog.dialogProps} className="fixed inset-0 z-[700] flex items-center justify-center p-3 sm:p-4">
+          <div onClick={() => setDrill(null)} className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
+          <div className="relative w-full max-w-3xl max-h-[85dvh] rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-2xl flex flex-col overflow-hidden">
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] p-4 md:p-6">
+              <div className="min-w-0">
+                <h2 id={drillDialog.titleId} className="text-lg font-bold text-[var(--text)] break-words"><bdi>{drill.title}</bdi></h2>
+                <p className="text-xs text-[var(--muted)] break-words">
+                  {reportText('r.cash-flow-drilldown-description', 'Posted entries in this period, with the same label filter as the statement.')}
+                  {' '}{formatDate(dateRange.start)} – {formatDate(dateRange.end)}
+                  {labelScope.description ? ` · ${labelScope.description}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrill(null)}
+                aria-label={reportText('r.cash-flow-close', 'Close')}
+                className="p-2 rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] shrink-0"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="overflow-auto p-4 md:p-6">
+              {drill.lines.length === 0 ? (
+                <p className="text-sm text-[var(--muted)]">{reportText('r.cash-flow-no-lines', 'No detail lines in this section.')}</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-[var(--line)] text-xs uppercase tracking-wider text-[var(--muted)]">
+                        <th className="py-2 pe-3 text-start font-semibold">{reportText('r.cash-flow-date', 'Date')}</th>
+                        <th className="py-2 pe-3 text-start font-semibold">{reportText('r.description', 'Description')}</th>
+                        <th className="py-2 pe-3 text-start font-semibold">{reportText('r.cash-flow-section', 'Section')}</th>
+                        <th className="py-2 text-end font-semibold">{reportText('r.amount', 'Amount')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {drill.lines.map((line) => (
+                        <tr key={`${line.transactionId}-${line.section}-${line.amount}`} className="border-b border-[var(--line)]/50">
+                          <td className="py-2 pe-3 font-mono text-xs whitespace-nowrap">{line.date ? formatDate(line.date) : ''}</td>
+                          <td className="py-2 pe-3">
+                            <span className="block break-words"><bdi>{line.description || line.transactionId}</bdi></span>
+                            {line.accountName && <span className="block text-xs text-[var(--muted)] break-words">{line.accountName}</span>}
+                          </td>
+                          <td className="py-2 pe-3">
+                            <span className="inline-block rounded bg-[var(--contrast-bg)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--contrast-fg)]">
+                              {line.section === 'operating' ? labels.operating : line.section === 'investing' ? labels.investing : labels.financing}
+                            </span>
+                            {line.unplaced && (
+                              <span className="mt-1 block text-[10px] font-bold uppercase tracking-wider text-[var(--warn)]">
+                                {reportText('r.cash-flow-unclassified', 'Not placed — shown under operating')}
+                              </span>
+                            )}
+                          </td>
+                          <td className={cn("py-2 text-end font-mono tabular-nums whitespace-nowrap", line.amount >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
+                            {formatCurrency(line.amount, bookCurrency)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            <div className="border-t border-[var(--line)] p-4 md:px-6 flex justify-end">
+              <button type="button" onClick={() => setDrill(null)} className="btn-tonal">
+                {reportText('r.cash-flow-close', 'Close')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
