@@ -83,7 +83,7 @@ describe('TB-21: written-off is not paid', { skip: !process.env.LF_TEST_DATABASE
         onOpenCustomer={() => {}}
       />,
     );
-    assert.ok(screen.getByText(/written off/i), 'the screen has a written-off figure');
+    assert.ok(screen.getAllByText(/written off/i).length >= 1, 'the screen has a written-off figure');
     assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(100_00))).length >= 1, 'the screen shows paid 100.00');
     assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(150_00))).length >= 1, 'the screen shows written off 150.00');
     cleanup();

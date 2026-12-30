@@ -157,7 +157,8 @@
     "20261229040000_revoke_trigger_function_execute.sql",
     "20261229050000_workspace_invoice_settings.sql",
     "20261229160000_agent_draft_usage.sql",
-    "20261229230000_vendor_directory_deep_masking.sql"
+    "20261229230000_vendor_directory_deep_masking.sql",
+    "20261229232000_invoice_writeoff_split_fields.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -316,6 +317,7 @@
     "20261229040000_revoke_trigger_function_execute.sql": "ee93692d2a8b23dbbb94b1ebfc7b319e09daad32d271d2c49a8a95c08e821834",
     "20261229050000_workspace_invoice_settings.sql": "e39b2c3c1cf962ba1176247d92366c2f895c1aa9260ffde2cec6fddbfbefadfc",
     "20261229160000_agent_draft_usage.sql": "61bce5e694f63660d539c29a21ce9ec8af3ddb303229a08bfec0406acca1a95c",
-    "20261229230000_vendor_directory_deep_masking.sql": "0716afdfded317db9e6f86e0dd070be0b0aba9882fb1a26e4699a68a5267a94a"
+    "20261229230000_vendor_directory_deep_masking.sql": "0716afdfded317db9e6f86e0dd070be0b0aba9882fb1a26e4699a68a5267a94a",
+    "20261229232000_invoice_writeoff_split_fields.sql": "4ea4628fc245b117e45fd52db484a4866da8351e168d7950b4ced083b0679d5e"
   }
 }

@@ -10,7 +10,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatCurrency, getLocalDateISO, workspaceYearMonth, formatDate } from '../../lib/utils';
 import { buildTaxReturn, returnChanges, taxByRate } from '../../lib/taxReturnDocs';
-import type { TaxableDocument } from '../../lib/taxReturnDocs';
+import type { TaxableDocument, TaxRateRow } from '../../lib/taxReturnDocs';
 import { calculateDocumentTax } from '../../lib/documentMath';
 import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
@@ -334,7 +334,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
               { header: reportText('r.paid', 'Paid'), align: 'right', className: "p-2 font-mono tabular-nums", headClassName: "p-2", cell: (r) => renderMoney(r.purchasesTaxCents) },
               // tax kept in costs is part of Paid above but is not subtracted: Net is collected minus the reclaimable part of Paid
               ...(byRate.some(r => (r.purchasesTaxInCostCents || 0) !== 0) ? [
-                { header: reportText('r.in-costs', 'In costs'), align: 'right' as const, className: "p-2 font-mono tabular-nums", headClassName: "p-2", cell: (r) => renderMoney(r.purchasesTaxInCostCents || 0) },
+                { header: reportText('r.in-costs', 'In costs'), align: 'right' as const, className: "p-2 font-mono tabular-nums", headClassName: "p-2", cell: (r: TaxRateRow) => renderMoney(r.purchasesTaxInCostCents || 0) },
               ] : []),
               { header: reportText('r.net', 'Net'), align: 'right', className: "p-2 font-mono tabular-nums font-semibold", headClassName: "p-2", cell: (r) => renderMoney(r.netTaxCents) },
             ]}
