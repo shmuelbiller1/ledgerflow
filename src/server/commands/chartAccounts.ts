@@ -11,7 +11,8 @@ import { ACCOUNT_KINDS, kindIsFixed, kindsForType, type AccountKind } from '../.
 import { archiveMoneyProblem, receivableKindProblem } from '../../areas/accounting/domain/accountGuards';
 import { inChartOrder, isCustomersAccount, openingDebitCents, resolveAccountRole, RECEIVABLE_KEYS, tradeFirst } from '../../lib/accountUtils';
 import { findAccount } from '../../services/ledgerPost/postingCore';
-import { isOpenInvoice } from '../../lib/txFilters';
+import { isOpenInvoice, isPostable } from '../../lib/txFilters';
+import { postedControl } from '../../lib/postedControl';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { balancesAsOf } from '../services/balanceService';
 import { todayIn } from '../services/postingContextLoader';
@@ -143,8 +144,20 @@ async function openInvoicesOn(ctx: CommandContext, tx: Transaction, id: string, 
   // the same resolution the invoice posting uses when the document names no account (src/services/ledgerPost/invoicePosting.ts)
   const controlAccount = findAccount(tradeFirst(chart), mappings, RECEIVABLE_KEYS, isCustomersAccount)?.id
     ?? inChartOrder(chart.filter(account => resolveAccountRole(account) === 'ar'))[0]?.id;
-  return rows.filter(invoice => isOpenInvoice(invoice as { status?: string })
-    && ((invoice.arAccountId as string | undefined) || controlAccount) === id).length;
+  // TB-13 review: an invoice that names no account stands where its own posting put it, not where today's default
+  // would — with the receivable moved since it was issued, the debt is on the older account, and that is the one whose
+  // kind cannot be taken back while the invoice is open.
+  const posted = new Map<string, Transaction[]>();
+  for (const entry of (await tx.get(ctx.db.collection('transactions').where('workspaceId', '==', ctx.workspaceId))).docs
+    .map(doc => ({ ...(doc.data() as Transaction), id: doc.id }))) {
+    const invoiceId = entry.metadata?.invoiceId;
+    if (typeof invoiceId !== 'string' || !isPostable(entry)) continue;
+    posted.set(invoiceId, [...(posted.get(invoiceId) || []), entry]);
+  }
+  const standsOn = (invoice: Record<string, unknown>): string | undefined => (invoice.arAccountId as string | undefined)
+    || postedControl(posted.get(String(invoice.id)) || [], chart, invoice as never)?.id
+    || controlAccount;
+  return rows.filter(invoice => isOpenInvoice(invoice as { status?: string }) && standsOn(invoice) === id).length;
 }
 
 export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpdateInput, AccountSaved> = {

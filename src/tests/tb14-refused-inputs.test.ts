@@ -19,6 +19,7 @@ import { describe, test } from 'node:test';
 import type { AnyCommandDefinition } from '../server/commands/types';
 import { invoiceCreateCommand, invoiceUpdateCommand } from '../server/commands/documents';
 import { journalCreateCommand } from '../server/commands/ledger';
+import { documentPostCommand } from '../server/commands/documentPost';
 import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 import {
@@ -29,7 +30,7 @@ import {
 const OWNER = 'owner-1';
 const WS = 'ws-tb14';
 const id = (name: string) => `${WS}_${name}`;
-const COMMANDS: AnyCommandDefinition[] = [invoiceCreateCommand, invoiceUpdateCommand, journalCreateCommand];
+const COMMANDS: AnyCommandDefinition[] = [invoiceCreateCommand, invoiceUpdateCommand, journalCreateCommand, documentPostCommand];
 
 function seed(db: MemoryDb): void {
   db.seed(`workspaces/${WS}`, { uid: OWNER, name: 'Ledger Lane Co', currency: TEST_CURRENCY, members: [OWNER], roles: { [OWNER]: 'owner' } });
@@ -156,6 +157,30 @@ describe('TB-14 the inputs that are refused', () => {
       [{ accountId: id('ar'), amountCents: 100 }, { accountId: id('sales'), amountCents: -100 }],
     ));
     assert.equal(sale.status, 200, JSON.stringify(await sale.clone().json()));
+  });
+
+  test('the post door the screen saves through asks the invoice rules too', async () => {
+    const h = await harness();
+    // document.post goes straight to the posting service, not through invoice.create: the same bad invoice must be
+    // refused in the same words, or the screen would be a way round the rule
+    const currency = await refusal(await h.run(OWNER, 'document.post', {
+      collection: 'invoices', action: 'create', docId: id('posted-bad-currency'),
+      data: { customerId: id('c1'), number: 'INV-10', date: '2026-03-10', status: 'draft', amountCents: 5000, currency: 'XYZ' },
+    }));
+    assert.equal(currency.status, 400, currency.message);
+    assert.match(currency.message, /"XYZ" is not a currency/);
+    const due = await refusal(await h.run(OWNER, 'document.post', {
+      collection: 'invoices', action: 'create', docId: id('posted-bad-due'),
+      data: { customerId: id('c1'), number: 'INV-11', date: '2026-03-10', dueDate: '2026-03-01', status: 'draft', amountCents: 5000, currency: TEST_CURRENCY },
+    }));
+    assert.equal(due.status, 400, due.message);
+    assert.match(due.message, /is before the invoice date/);
+    // and the good invoice still saves, with its posting
+    const good = await h.run(OWNER, 'document.post', {
+      collection: 'invoices', action: 'create', docId: id('posted-good'),
+      data: { customerId: id('c1'), number: 'INV-12', date: '2026-03-10', dueDate: '2026-03-20', status: 'draft', amountCents: 5000, currency: TEST_CURRENCY },
+    });
+    assert.equal(good.status, 200, JSON.stringify(await good.clone().json()));
   });
 
   test('an invoice for a customer that does not exist in these books', async () => {

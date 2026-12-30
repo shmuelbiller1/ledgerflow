@@ -32,6 +32,7 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
 import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
+import { invoiceInputRefusal } from './invoiceInputRefusal';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -391,6 +392,16 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // as /transactions/bulk: the save merges into what is saved (an update of a document not saved yet makes it); a
   // second live posting of the same document is refused at commit (INT-2)
   const document: Record<string, unknown> = { ...(existing || {}), ...(action === 'delete' ? {} : sanitizedData), id: docId, workspaceId };
+  // TB-14 (#2086): the post route the browser's own screen uses saves an invoice through this door, not through
+  // invoice.create, so the invoice checks are asked here too — the same helper the document commands ask, on what
+  // this save would make of the invoice (what it changes, on a document already saved).
+  if (collection === 'invoices' && action !== 'delete') {
+    // an invoice already saved is judged on what this save changes (posting a draft changes nothing of it, and an
+    // old imported invoice is not refused for its age); a new one is judged whole
+    const touched = existing ? new Set(Object.keys(sanitizedData)) : undefined;
+    const refusal = await invoiceInputRefusal(db, workspaceId, document, touched, { parties: false });
+    if (refusal) throw new BulkRefusal(refusal.status, { error: refusal.message, ...(refusal.details ? { details: refusal.details } : {}) }, refusal.code);
+  }
   const wsRecord = workspace || {};
   const context: LedgerPostContext = await loadPostingContext(db, { workspaceId, uid: user.uid, collection, docId, document, workspace: wsRecord, lockChecked: true });
   context.today = agreedPostingDay(context.today || todayIn(wsRecord.timezone as string | undefined), input.postingDay);

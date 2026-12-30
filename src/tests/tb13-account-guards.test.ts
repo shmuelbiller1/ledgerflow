@@ -144,6 +144,41 @@ test('TB-13: an invoice that names no receivable account stands where the postin
   } finally { await h.close(); }
 });
 
+test("TB-13: the invoice keeps standing on the account its own posting used, after the books' default moves", async () => {
+  const h = await commandHarness({
+    commands: COMMANDS, workspaceId: WS,
+    seed: (db: MemoryDb) => {
+      seed(db);
+      db.seed(`chartAccounts/${id('retainage')}`, {
+        workspaceId: WS, uid: OWNER, balanceCents: 0, id: id('retainage'), name: 'Retainage Receivable',
+        type: 'asset', category: 'Receivables', code: '1090',
+      });
+      // the books' default receivable is moved to the retainage account after the invoice was issued
+      db.seed(`workspaces/${WS}`, {
+        uid: OWNER, name: 'Ledger Lane Co', currency: TEST_CURRENCY,
+        members: [OWNER], roles: { [OWNER]: 'owner' }, defaultAccountMappings: { receivable: id('retainage') },
+      });
+      // the invoice names no account; its own posting put the debt on Accounts Receivable (1100)
+      db.seed(`invoices/${id('inv')}`, {
+        workspaceId: WS, customerId: id('c1'), number: 'INV-1', amountCents: 30000, status: 'sent', date: '2020-02-11',
+      });
+      db.seed(`transactions/${id('accrual')}`, {
+        workspaceId: WS, uid: OWNER, date: '2020-02-11', status: 'completed', type: 'invoice-accrual',
+        metadata: { type: 'invoice-accrual', invoiceId: id('inv') },
+        lines: [{ accountId: id('ar'), amountCents: 30000 }, { accountId: id('sales'), amountCents: -30000 }],
+      });
+    },
+  });
+  try {
+    const refused = await h.run(OWNER, 'chartaccount.update', { id: id('ar'), subtype: 'other_asset' });
+    const answer = await refused.json() as { message?: string };
+    assert.equal(refused.status, 409, `the invoice still stands on 1100: ${JSON.stringify(answer)}`);
+    assert.match(String(answer.message), /1 open invoice is/);
+    // and the account the default points at holds nothing: its kind may change
+    assert.equal((await h.run(OWNER, 'chartaccount.update', { id: id('retainage'), subtype: 'other_asset' })).status, 200);
+  } finally { await h.close(); }
+});
+
 test('TB-13: the two guards are pure, so their words are worked out on their own', () => {
   // the literals are read as written: an account's `type` is a closed list, so a bare `string` is not an account
   const bank = { id: 'acct_bn', name: 'Harbor Bank', type: 'asset', category: 'Cash', code: '1010' } as const;

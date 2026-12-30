@@ -25,11 +25,8 @@ import type { CommandContext, CommandDefinition, CommandPreview } from './types'
 import type { InventoryItem, Transaction as LedgerTransaction } from '../../types';
 import type { PriceList } from '../../lib/priceLists';
 
-import {
-  dueBeforeIssueProblem, impossibleDateProblem, missingPartyProblem, repeatedNumberWarning, revenueAccountProblem, unknownCurrencyProblem,
-} from '../../areas/accounting/domain/entryInputGuards';
-import { isOpeningBalanceEquity } from '../../lib/openingBalances';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
+import { invoiceInputRefusal } from '../services/invoiceInputRefusal';
 
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
 const requiredDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash');
@@ -199,46 +196,8 @@ function recordAt(input: Record<string, unknown>, key: string): Record<string, u
  * already had (nothing new was said about it). Without `touched`, every rule asks about the whole document.
  */
 async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknown>, touched?: ReadonlySet<string>): Promise<void> {
-  const asked = (...fields: string[]) => !touched || fields.some(field => touched.has(field));
-  if (asked('currency')) {
-    const currency = unknownCurrencyProblem(data.currency);
-    if (currency) throw new CommandRefusal(currency, 400, 'INVALID_INPUT');
-  }
-  for (const [field, day] of [['date', impossibleDateProblem('date', data.date)], ['dueDate', impossibleDateProblem('dueDate', data.dueDate)]] as const) {
-    if (asked(field) && day) throw new CommandRefusal(day, 400, 'INVALID_INPUT');
-  }
-  const due = asked('date', 'dueDate') ? dueBeforeIssueProblem(data.date, data.dueDate) : null;
-  if (due) throw new CommandRefusal(due, 400, 'INVALID_INPUT');
-  if (asked('customerId') && typeof data.customerId === 'string' && data.customerId) {
-    const customer = await ctx.db.collection('customers').doc(data.customerId).get();
-    const stored = customer.data() as { workspaceId?: unknown } | undefined;
-    // TB-14: a customer that is not in these books. One that exists in *another* set of books is a wrong-object
-    // reference — the same refusal a foreign invoice or bill gets (403), so a caller cannot probe other books' ids
-    // by the difference between "not found" and "not yours"; an id in no books at all is a bad input (400).
-    const missing = missingPartyProblem('customer', data.customerId, !!stored && stored.workspaceId === ctx.workspaceId);
-    if (missing) throw new CommandRefusal(missing, stored ? 403 : 400, stored ? 'WRONG_WORKSPACE' : 'INVALID_INPUT');
-  }
-  // an invoice line names the account its revenue goes to; the posting quietly moves it to Sales when that account
-  // is not a sales account, so a bank account there was a sale nobody could find. The posting's own rule, said out loud.
-  const rows = [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>;
-  for (const row of asked('lines', 'items', 'revenueAccountId') ? rows : []) {
-    const accountId = typeof row.accountId === 'string' ? row.accountId : '';
-    if (!accountId) continue;
-    const account = (await ctx.db.collection('chartAccounts').doc(accountId).get()).data();
-    if (!account || account.workspaceId !== ctx.workspaceId) continue;
-    const chartAccount = { ...account, id: accountId } as never;
-    if (resolveAccountRole(chartAccount) === 'revenue' || isOpeningBalanceEquity(chartAccount)) continue;
-    const wrong = revenueAccountProblem({ type: account.type, name: account.name, role: resolveAccountRole(chartAccount) });
-    if (wrong) throw new CommandRefusal(wrong, 400, 'INVALID_INPUT', { line: String(row.description || accountId), accountId });
-  }
-  if (asked('revenueAccountId') && typeof data.revenueAccountId === 'string' && data.revenueAccountId) {
-    const account = (await ctx.db.collection('chartAccounts').doc(data.revenueAccountId).get()).data();
-    if (!account || account.workspaceId !== ctx.workspaceId) {
-      throw new CommandRefusal('The sales account named on this invoice is not one of these books\' accounts; choose one from the chart', 400, 'INVALID_INPUT');
-    }
-    const wrong = revenueAccountProblem({ type: account.type, name: account.name, role: resolveAccountRole({ ...account, id: data.revenueAccountId } as never) });
-    if (wrong) throw new CommandRefusal(wrong, 400, 'INVALID_INPUT');
-  }
+  const refusal = await invoiceInputRefusal(ctx.db, ctx.workspaceId, data, touched);
+  if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
 }
 
 /** TB-14: the number this invoice repeats from another live one, said out loud as a warning (the save goes on). */
