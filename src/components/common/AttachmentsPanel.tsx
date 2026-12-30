@@ -203,7 +203,7 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
                     <Download className="w-4 h-4" aria-hidden="true" />
                   </a> : <span className="text-[var(--muted)]">{attachText('attach.noLink', 'File link unavailable')}</span>}
                   {mayRemoveAttachment(role, uid, file) && (
-                    <button type="button" disabled={isRemoving} aria-busy={isRemoving} onClick={() => void remove(file)} className="btn-danger btn-icon" aria-label={attachText('attach.remove', 'Remove {name}', { name: file.name })} title={isRemoving ? commonWords.t('loading') : undefined}>
+                    <button type="button" disabled={isRemoving} aria-busy={isRemoving} onClick={() => void remove(file)} className="btn-danger btn-icon" aria-label={isRemoving ? commonWords.t('deleting') : attachText('attach.remove', 'Remove {name}', { name: file.name })}>
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}

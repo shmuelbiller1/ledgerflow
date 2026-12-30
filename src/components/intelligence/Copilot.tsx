@@ -470,7 +470,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       <div className="absolute inset-x-2 bottom-1.5 flex items-center gap-1">
         {canOpenDraft && <button type="button" onClick={() => setAttachOpen(open => !open)} aria-expanded={attachOpen} aria-controls={`${id}-attach`} aria-label={t('Attach a receipt or bill')} title={t('Attach a receipt or bill')} className="option-state btn-quiet btn-icon"><Paperclip aria-hidden="true" size={18} /></button>}
         <VoiceInputButton iconOnly value={question} onChange={setQuestion} language={language} disabled={busy || draftBusy || openingChat} />
-        <button type="submit" disabled={busy || draftBusy || openingChat || !question.trim()} aria-busy={busy || draftBusy || openingChat} className="btn-primary ms-auto" title={busy || draftBusy || openingChat ? commonWords.t('loading') : undefined}>{t('Send question')}</button>
+        <button type="submit" disabled={busy || draftBusy || openingChat || !question.trim()} aria-busy={busy || draftBusy || openingChat} className="btn-primary ms-auto">{busy || draftBusy || openingChat ? commonWords.t('sending') : t('Send question')}</button>
       </div>
     </div>
     {canOpenDraft && attachOpen && <div id={`${id}-attach`} data-testid="attach-notice" className="space-y-2 rounded-lg border border-[var(--line)] p-2 text-xs text-[var(--muted)]">
@@ -501,7 +501,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     <textarea id={`${id}-question`} value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={sendOnEnter(event => event.currentTarget.form?.requestSubmit())} enterKeyHint="send" maxLength={2000} rows={3} disabled={draftBusy || openingChat} placeholder={t('Ask anything about your books')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)] disabled:opacity-50" />
     <div className="flex flex-wrap items-center gap-2">
       <VoiceInputButton value={question} onChange={setQuestion} language={language} disabled={busy || draftBusy || openingChat} />
-      <button type="submit" disabled={busy || draftBusy || openingChat || !question.trim()} aria-busy={busy || draftBusy || openingChat} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50" title={busy || draftBusy || openingChat ? commonWords.t('loading') : undefined}>{t('Send question')}</button>
+      <button type="submit" disabled={busy || draftBusy || openingChat || !question.trim()} aria-busy={busy || draftBusy || openingChat} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50">{busy || draftBusy || openingChat ? commonWords.t('sending') : t('Send question')}</button>
       {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] ${busy || draftBusy || openingChat ? 'pointer-events-none opacity-50' : ''}`}>
         <Paperclip aria-hidden="true" size={16} /> {t('Attach a receipt or bill')}
         <input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,application/pdf" disabled={busy || draftBusy || openingChat} className="sr-only"

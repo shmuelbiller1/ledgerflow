@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { commonWords } from '../../locales/areas/common';
 import PdfCleanedNotice from '../../areas/platform/ui/PdfCleanedNotice';
 
 import { Check, Download, Inbox, X } from 'lucide-react';
@@ -152,7 +151,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                 </button>
                 <button type="button" disabled={busy !== null} onClick={() => void accept(row)} className="btn-primary"
                   aria-busy={busy?.id === row.id && busy.action === 'accept'}
-                  aria-label={`${purchasesText('vendorUploads.accept', 'Accept as draft bill')}: ${row.fileName}`} title={busy?.id === row.id && busy.action === 'accept' ? commonWords.t('loading') : undefined}>
+                  aria-label={`${purchasesText('vendorUploads.accept', 'Accept as draft bill')}: ${row.fileName}`}>
                   <Check className="w-4 h-4" aria-hidden="true" />{busy?.id === row.id && busy.action === 'accept' ? t('vendorUploads.accepting') : purchasesText('vendorUploads.accept', 'Accept as draft bill')}
                 </button>
                 {rejecting === row.id ? (
@@ -163,7 +162,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                         placeholder={purchasesText('vendorUploads.reason', 'Why is it rejected?')}
                         className="input-field min-h-11 rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 text-xs" />
                     </label>
-                    <button type="submit" disabled={busy !== null || !reason.trim()} aria-busy={busy?.id === row.id && busy.action === 'reject'} className="btn-danger" title={busy?.id === row.id && busy.action === 'reject' ? commonWords.t('loading') : undefined}>
+                    <button type="submit" disabled={busy !== null || !reason.trim()} aria-busy={busy?.id === row.id && busy.action === 'reject'} className="btn-danger">
                       {busy?.id === row.id && busy.action === 'reject' ? t('vendorUploads.rejecting') : purchasesText('vendorUploads.confirmReject', 'Reject')}
                     </button>
                     <button type="button" onClick={() => { setRejecting(null); setReason(''); }} className="btn-quiet">
@@ -171,8 +170,8 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                     </button>
                   </form>
                 ) : (
-                  <button type="button" disabled={busy !== null} aria-busy={busy?.id === row.id} onClick={() => { setRejecting(row.id); setReason(''); }} className="btn-danger"
-                    aria-label={`${purchasesText('vendorUploads.reject', 'Reject')}: ${row.fileName}`} title={busy?.id === row.id ? commonWords.t('loading') : undefined}>
+                  <button type="button" disabled={busy !== null} aria-busy={false} onClick={() => { setRejecting(row.id); setReason(''); }} className="btn-danger"
+                    aria-label={`${purchasesText('vendorUploads.reject', 'Reject')}: ${row.fileName}`}>
                     <X className="w-4 h-4" aria-hidden="true" />{purchasesText('vendorUploads.reject', 'Reject')}
                   </button>
                 )}

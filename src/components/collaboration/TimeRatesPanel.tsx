@@ -65,7 +65,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
         {KINDS.flatMap(k => Object.entries(rates[k] || {}).map(([key, value]) => (
           <li key={`${k}-${key}`} className="flex items-center justify-between gap-2">
             <span>{fillNodes(t('timeRatesPanel.hour'), { kindLabel: t(KIND_LABEL[k]), nameOf: <bdi>{nameOf(k, key)}</bdi>, amount: formatCurrency(value, currency) })}</span>
-            <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `${k}:${key}`} disabled={Boolean(pending)} onClick={() => drop(k, key)} className="text-xs text-[var(--neg)] link-affordance" loadingText={commonWords.t('loading')}>{t('tasksView.remove')}<span className="sr-only"> {t('timeRatesPanel.rate', { nameOf: nameOf(k, key) })}</span></AsyncButton>
+            <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `${k}:${key}`} disabled={Boolean(pending)} onClick={() => drop(k, key)} className="text-xs text-[var(--neg)] link-affordance" loadingText={commonWords.t('deleting')}>{t('tasksView.remove')}<span className="sr-only"> {t('timeRatesPanel.rate', { nameOf: nameOf(k, key) })}</span></AsyncButton>
           </li>
         )))}
       </ul>
@@ -82,7 +82,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[var(--muted)]">{t('timeRatesPanel.hour2')}<input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`input-field ${field} w-28`} /></label>
-        <AsyncButton type="button" variant="secondary" loading={pending === 'set'} disabled={!id || !(cents >= 0) || amount.trim() === '' || Boolean(pending)} onClick={() => set()} loadingText={commonWords.t('loading')}>{t('timeRatesPanel.setRate')}</AsyncButton>
+        <AsyncButton type="button" variant="secondary" loading={pending === 'set'} disabled={!id || !(cents >= 0) || amount.trim() === '' || Boolean(pending)} onClick={() => set()} loadingText={commonWords.t('saving')}>{t('timeRatesPanel.setRate')}</AsyncButton>
       </div>
     </ExpandableSection>
   );

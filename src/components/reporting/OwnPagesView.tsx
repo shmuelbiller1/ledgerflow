@@ -15,11 +15,13 @@ import { useOwnPageWords } from './ownPages/useOwnPageWords';
 import { ownPagesWords } from '../../locales/areas/own-pages';
 import { useArea } from '../../locales/useArea';
 import { guestOfferRecipe } from '../../areas/reports/domain/personalPages/guestOffer';
+
 import FirstPageView from '../../areas/reports/ui/FirstPageView';
 import { firstPageWords } from '../../locales/areas/first-page';
 import { firstPageTrialOpen, setFirstPageTrialOpen } from '../../areas/reports/ui/firstPageTrial';
 
 const quiet = 'btn-tonal inline-flex min-h-11 items-center gap-1 px-3 text-sm';
+
 
 /** The same report can stand on a page twice, even with the same dates. */
 function withKeys(parts: readonly OwnPagePart[]) {
@@ -152,6 +154,7 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
         <p className="text-[var(--muted)]">{pageWords('guestOfferHelp')}</p>
         <button type="button" className="btn-tonal" onClick={() => setShowOffer(true)}>{pageWords('guestOfferTry')}</button>
         {showOffer && <FloOwnPageOffer key={`${workspaceId}:${JSON.stringify(offer)}`} recipe={offer} workspaceId={workspaceId} />}
+
       </div>}
       {newer.length > 0 && <div role="note" className="space-y-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm">
         <p>{pageWords('newerReadOnly')}</p>

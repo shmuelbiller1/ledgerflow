@@ -122,7 +122,7 @@ describe('P4.1 dialogs, menus and loading states', () => {
     for (const path of ['src/components/reporting/PurchaseItemTrendsView.tsx', 'src/components/reporting/BudgetActualReportView.tsx']) {
       const view = source(path);
       assert.match(view, /<AsyncButton variant="secondary" loading=/, `${path} uses AsyncButton loading`);
-      assert.match(view, /loadingText=\{reportText\('r\.loading', 'Loading…'\)\}/, `${path} keeps its loading words`);
+      assert.match(view, /loadingText=\{commonWords\.t\('refreshing'\)\}/, `${path} keeps its refreshing word`);
     }
     assert.match(source('src/components/reporting/ReportProvenanceNote.tsx'), /aria-busy=\{busy \|\| undefined\}/);
   });
