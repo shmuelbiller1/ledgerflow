@@ -13911,7 +13911,7 @@
     },
     {
       "id": "command:src/server/commands/numbering.ts:numbering.update#1",
-      "fingerprint": "5a5393b5336f0d7ede0433064e38d19818f91745b9f87f078d58103811eae201",
+      "fingerprint": "0313bcbe2675349daf38a66f12ace8017472469f49ee12264c13a4e2b3d54b33",
       "policy": "command-workspace",
       "details": {
         "roles": [

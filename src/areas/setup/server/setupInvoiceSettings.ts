@@ -1,6 +1,7 @@
 import type { Firestore } from "../../../server/db/firestore";
 import { getLocalDateISO } from "../../../lib/calendarDate";
 import type { SetupPlan } from "../../../lib/setupPlan";
+import { NUMBER_PREFIX_PATTERN } from "../../../server/commands/numbering";
 import { numberingDocId, resolveSeries } from "../../../server/services/numberingService";
 
 type PlanInvoiceSettings = SetupPlan["business"]["invoiceSettings"];
@@ -12,10 +13,14 @@ type PlanInvoiceSettings = SetupPlan["business"]["invoiceSettings"];
 export function invoiceSettingsForPlan(invoiceSettings: PlanInvoiceSettings): {
   settings: Record<string, unknown>;
   invoicePrefix?: string;
+  prefixLeftOut?: boolean;
 } {
-  const invoicePrefix = invoiceSettings?.invoicePrefix?.trim();
+  // a prefix numbering would refuse must not stop the save halfway
+  const asked = invoiceSettings?.invoicePrefix?.trim();
+  const invoicePrefix = asked && NUMBER_PREFIX_PATTERN.test(asked) ? asked : undefined;
+  const prefixLeftOut = asked && !invoicePrefix ? { prefixLeftOut: true } : {};
   const defaultNotes = invoiceSettings?.defaultNotes?.trim();
-  if (!invoicePrefix && !defaultNotes) return { settings: {} };
+  if (!invoicePrefix && !defaultNotes) return { settings: {}, ...prefixLeftOut };
   const settings: Record<string, unknown> = {};
   const nested: Record<string, string> = {};
   if (invoicePrefix) {
@@ -27,7 +32,7 @@ export function invoiceSettingsForPlan(invoiceSettings: PlanInvoiceSettings): {
     nested.defaultNotes = defaultNotes;
   }
   settings.invoiceSettings = nested;
-  return { settings, ...(invoicePrefix ? { invoicePrefix } : {}) };
+  return { settings, ...(invoicePrefix ? { invoicePrefix } : {}), ...prefixLeftOut };
 }
 
 /** Save the invoice prefix in the same numbering series that Settings -> Document numbering uses. */

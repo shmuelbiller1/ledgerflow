@@ -3,6 +3,7 @@
  * Flo in the chat and a connected AI. Pure checks cover the ten tricky businesses, currencies and languages;
  * MemoryDb checks cover the one save, pending connected-AI plans and Flo's command without a model or AI credits.
  */
+import { invoiceSettingsForPlan } from '../areas/setup/server/setupInvoiceSettings';
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { SETUP_INSTRUCTIONS } from '../areas/setup/domain/setupInstructions';
@@ -836,4 +837,13 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.equal(db.read(`numberingSeries/${ws}_invoice`)?.prefix, 'OLD-');
     assert.equal(db.read(`numberingSeries/${ws}_invoice`)?.nextNumber, 7);
   });
+});
+
+test('a prefix numbering would refuse is left out, so the save cannot stop halfway', () => {
+  const bad = invoiceSettingsForPlan({ invoicePrefix: 'INV:', defaultNotes: 'Thanks' });
+  assert.equal(bad.invoicePrefix, undefined);
+  assert.equal(bad.prefixLeftOut, true);
+  assert.equal(bad.settings.invoicePrefix, undefined);
+  assert.equal(bad.settings.defaultNotes, 'Thanks');
+  assert.equal(invoiceSettingsForPlan({ invoicePrefix: 'INV-' }).invoicePrefix, 'INV-');
 });

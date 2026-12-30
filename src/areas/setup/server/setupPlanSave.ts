@@ -488,7 +488,8 @@ export async function saveSetupPlan(
       if (b.businessTypes?.length) settings.businessTypes = b.businessTypes;
       const termDays = b.paymentTermDays?.length ? b.paymentTermDays : b.invoiceSettings?.paymentTermDays;
       if (termDays?.length) settings.paymentTermDays = termDays;
-      const { settings: invoiceSettings, invoicePrefix } = invoiceSettingsForPlan(b.invoiceSettings);
+      const { settings: invoiceSettings, invoicePrefix, prefixLeftOut } = invoiceSettingsForPlan(b.invoiceSettings);
+      if (prefixLeftOut) leftOut.push("Invoice prefix stays with the person.");
       Object.assign(settings, invoiceSettings);
       if (Object.keys(settings).length) await callCommand(db, input.actor.uid, input.workspaceId, "workspace.settings", settings, `setup-settings-${hash}`);
       if (invoicePrefix) await saveSetupInvoiceNumbering({ db, workspaceId: input.workspaceId, prefix: invoicePrefix, hash, workspace: fresh, command: (name, commandInput, opId) => callCommand(db, input.actor.uid, input.workspaceId, name, commandInput, opId) });
