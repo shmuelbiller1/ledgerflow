@@ -52,6 +52,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { requiredLabelRules, requiredLabelWarnings } from '../../lib/requiredLabels';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface JournalEntryModalProps {
   isOpen: boolean;
@@ -729,7 +730,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
               {/* Z-12: labels the workspace requires on these accounts (a warning; saving still works) */}
               {labelWarnings.length > 0 && (
                 <ul role="status" aria-label={tx('journalEntryModal.requiredLabelsMissing')} className="p-3 rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/10 text-xs text-[var(--warn)] dark:text-[var(--warn)] space-y-0.5">
-                  {labelWarnings.map(w => <li key={w}>{w}</li>)}
+                  {labelWarnings.map(w => <li key={w}>{serverAnswer(w)}</li>)}
                 </ul>
               )}
               <CustomFieldInputs definitions={journalCustomFields} entityType="journal" values={journalCustomValues} onChange={setJournalCustomValues} />

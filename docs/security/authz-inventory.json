@@ -22278,7 +22278,7 @@
       "kind": "express-route",
       "source": "src/areas/payroll/routes/payRunRoutes.ts",
       "operation": "payRunRouter.get '/:payRunId/payslips/:employeeId'",
-      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
+      "fingerprint": "3185391cb6b68d706d10758967251dc1833560799ffc60a54f0be95a90aaeb8d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -26860,7 +26860,7 @@
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
       "operation": "emailWebhookRouter.post '/'",
-      "fingerprint": "03cc42dfb1773eef56adb4889d4f274a68580a8e88a065f94c9e838499c3e88a",
+      "fingerprint": "9f6288b3754c43bedf331975c9b69c2bc980c0181c23d450019d0649e0c197ae",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28746,7 +28746,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/create_link_token\"",
-      "fingerprint": "eb5de99e87430cce8fd399324d70daea1805f454a9c97459fb43d0d5119ca5b0",
+      "fingerprint": "6108015b2b3cf76664b5032ee741b3fd7443d45beff3884e2bc2433c0f2c106d",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28768,7 +28768,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/disconnect\"",
-      "fingerprint": "18d8ec07c22a2384937400b05d84ffc608fd53ff18bd3913df961db3b77ddff7",
+      "fingerprint": "5cd8af1040f5a633a128e4a20446ed196dffd159b81d006decef3ae235e91661",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28791,7 +28791,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/exchange_public_token\"",
-      "fingerprint": "44983fc11509a290b2d867adff486b9fca9fe42d5b4b7165996a1d34054e2e22",
+      "fingerprint": "5ae88c3b93c0bfcaf6922f41f25dfa8938c20236047dc7865975ed58dc7f57c7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28833,7 +28833,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/sync\"",
-      "fingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
+      "fingerprint": "baa6105018aff7953bde03b9b16b4a75fe70ce01d18e31a2596c6a18ca4e1794",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -33638,7 +33638,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/utils/safeFetch.ts",
       "operation": "transport.request",
-      "fingerprint": "08d2f6e4c27161cb493ec0d8565e43895b499c9554744143564615ed8606de9a",
+      "fingerprint": "0518efc0ef1a2e8bd5d8ba3be22e25fa9a156da8ac212556ed297181aa685567",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "pinnedRequestOptions(target, method, headers)",
@@ -35594,6 +35594,19 @@
       "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
       "operation": "public.lf_search_text",
       "fingerprint": "e0822f7373ef4995ee7ea7c6e7390adb6b64378c3fd5d5480b96399ffcab3f40",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229030000_search_fold_unicode_and_crm_grants.sql:public.lf_search_fold#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229030000_search_fold_unicode_and_crm_grants.sql",
+      "operation": "public.lf_search_fold",
+      "fingerprint": "d06fee6233603be58493eed93d07ffdc31b7eea2af06d708ad2fd3d18a5213a3",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

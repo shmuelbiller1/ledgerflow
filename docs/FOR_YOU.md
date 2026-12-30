@@ -12,7 +12,19 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-29 (Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 29 Dec — Search in Russian, Arabic and Japanese (#1620 SF-57)
+
+The migration `20261229030000_search_fold_unicode_and_crm_grants.sql` rebuilds the stored search text of existing rows in bounded batches, and any index on the fold function. Rows written before it are found after it. No decision is needed.
+
+## 30 Dec — database function permissions (#2101): applied
+
+`20261229040000_revoke_trigger_function_execute` was applied to the live database after the merge and checked: browser roles can no longer call the three guard functions, and their triggers are still on. Nothing for you to do.
+
+## 30 Dec — search folding and sales leads/deals (#2075): applied
+
+`20261229030000_search_fold_unicode_and_crm_grants` was applied to the live database after the merge and checked: signed-in browsers can no longer write leads or deals, stored search text is rebuilt, and accented and Cyrillic words fold as expected. Nothing for you to do.
 
 ## 29 Dec — database updates for the email inbox (#1965): applied
 
