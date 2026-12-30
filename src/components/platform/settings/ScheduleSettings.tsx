@@ -9,6 +9,7 @@ import { useArea } from '../../../locales/useArea';
 import AutomationStopSetting from '../AutomationStopSetting';
 import RecordMatchesSetting from '../RecordMatchesSetting';
 import ScheduledWorkSetting from '../ScheduledWorkSetting';
+import DailyRoundSetting from '../../../areas/assistant/ui/DailyRoundSetting';
 import { appHelpWords } from '../../../locales/areas/app-help';
 import { settingsRulesWords } from '../../../locales/areas/settings-rules';
 
@@ -130,6 +131,7 @@ export default function ScheduleSettings() {
         <p className="text-xs text-[var(--muted)]">{t('intro')}</p>
         <ScheduledWorkSetting works={SCHEDULED_WORK} />
       </div>
+      <DailyRoundSetting />
       <RecordMatchesSetting />
       <AutomationStopSetting />
     </section>

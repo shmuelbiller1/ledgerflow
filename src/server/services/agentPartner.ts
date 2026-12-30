@@ -148,12 +148,13 @@ export async function runPartnerOperation<T>(
   context: AgentGrantContext,
   operation: Parameters<typeof requireAgentOperation>[1],
   fn: () => Promise<T>,
-  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number } = {},
+  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number; requires?: readonly Parameters<typeof requireAgentOperation>[1][] } = {},
 ): Promise<T> {
   const now = options.now ?? Date.now();
   // Re-check live grant state before any work: a request that started before revocation must stop.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   requireAgentOperation(context, operation);
+  for (const extra of options.requires ?? []) requireAgentOperation(context, extra);
   if (operation === 'setup.prepare' && configuredAssistantWorldScope(context.workspace)) {
     throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so setup is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
   }

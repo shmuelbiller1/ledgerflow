@@ -22,6 +22,7 @@ import { runDailyPartnerWorkRequests } from '../services/agentWorkRequests';
 import { runDailyPayoutSettlement } from '../services/payoutTransferService';
 import { runDailyBankMatchingWorkflow, runDailyMonthEndWorkflow, runDailyReceiptWorkflow, runDailyUtilityBillsWorkflow } from '../services/scheduledWorkflows';
 import { runDailyMatchRecording } from '../services/matchRecordingService';
+import { runDailyRoundJob } from '../../areas/assistant/server/dailyRound';
 import { getDb, type Firestore } from '../db/firestore';
 import { withEntryOrigin } from '../utils/entryOriginContext';
 
@@ -34,6 +35,8 @@ export interface CronSchedule {
 
 export const CRON_SCHEDULES: readonly CronSchedule[] = [
   { id: 'daily', path: '/api/cron/daily', schedule: '10 6 * * *' },
+  // once a day at 11:00 UTC (6am New York): Vercel Hobby allows one cron run a day; upgrade the plan and return to every 15 minutes for owner-time precision
+  { id: 'round', path: '/api/cron/round', schedule: '0 11 * * *' },
 ];
 
 export interface BackgroundJob {
@@ -80,6 +83,7 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
     id: 'partnerWorkSchedules', cron: 'daily', run: runDailyPartnerWorkRequests,
     standaloneBootReason: 'outside-assistant work schedules that fell due while the server was stopped are run once at boot; each schedule records its last run slot so an extra pass cannot duplicate',
   },
+  { id: 'dailyRound', cron: 'round', run: runDailyRoundJob },
   {
     id: 'backgroundJobs', cron: 'daily', run: runDailyAgentRuns,
     standaloneBootReason: 'evidence runs queued before a restart, or left with a stopped worker lease, are recovered at once instead of waiting for the next daily pass; completed steps are checkpointed and command keys make replay safe',

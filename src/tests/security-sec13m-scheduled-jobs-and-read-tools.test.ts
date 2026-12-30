@@ -96,19 +96,22 @@ describe('SEC-13(m) Part 1 — cron-endpoint & all scheduled-job handlers', () =
     if (server) await new Promise<void>((resolve) => server!.close(() => resolve()));
   });
 
-  test('all scheduled-job surfaces and 1 cron-endpoint match BACKGROUND_JOBS and DAILY_JOBS in exact order', () => {
+  test('all scheduled-job surfaces and cron-endpoints match BACKGROUND_JOBS and DAILY_JOBS in exact order', () => {
     const cronSurfaces = ALL_SURFACES.filter((e) => e.kind === 'cron-endpoint');
     const jobSurfaces = ALL_SURFACES.filter((e) => e.kind === 'scheduled-job');
-    assert.equal(cronSurfaces.length, 1);
-    assert.equal(CRON_SCHEDULES.length, 1);
-    assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
+    assert.equal(cronSurfaces.length, CRON_SCHEDULES.length);
+    assert.equal(CRON_SCHEDULES.length, 2);
+    assert.deepEqual(CRON_SCHEDULES.map((c) => c.path).sort(), ['/api/cron/daily', '/api/cron/round']);
+    const cronOps = cronSurfaces.map((s) => s.operation.replace(/^'|'$/g, '')).sort();
+    assert.deepEqual(cronOps, CRON_SCHEDULES.map((c) => c.id).sort(), 'every cron route is inventoried');
 
     // which jobs there are, and their order, is pinned by name in aud05-job-registry.test.ts
     assert.equal(jobSurfaces.length, BACKGROUND_JOBS.length);
 
     const regIds = BACKGROUND_JOBS.map((j) => j.id);
+    const dailyIds = BACKGROUND_JOBS.filter((j) => j.cron === 'daily').map((j) => j.id);
     const uiIds = DAILY_JOBS.map((j) => j.id);
-    assert.deepEqual(regIds, uiIds, 'BACKGROUND_JOBS and DAILY_JOBS must stay in exact 1-to-1 order');
+    assert.deepEqual(dailyIds, uiIds, 'daily BACKGROUND_JOBS and DAILY_JOBS must stay in exact 1-to-1 order');
     const invOps = jobSurfaces.map((s) => s.operation.replace(/^'|'$/g, '')).sort();
     assert.deepEqual(invOps, [...regIds].sort());
   });
@@ -502,7 +505,7 @@ describe('SEC-13(m) Part 2 — All 16 assistant-read-tool schemas, redaction, & 
           const body1 = (await r1.json()) as { status?: string; results?: Record<string, string> };
           assert.equal(r1.status, 200, `Expected 200 from first /api/cron/daily call, got ${r1.status}: ${JSON.stringify(body1)}`);
           assert.equal(body1.status, 'ok');
-          assert.equal(Object.keys(body1.results ?? {}).length, BACKGROUND_JOBS.length, `All ${BACKGROUND_JOBS.length} scheduled jobs must report in results`);
+          assert.equal(Object.keys(body1.results ?? {}).length, DAILY_JOBS.length, `All ${DAILY_JOBS.length} daily scheduled jobs must report in results`);
           for (const [jobId, jobStatus] of Object.entries(body1.results ?? {})) {
             assert.equal(jobStatus, 'ok', `Expected scheduled job ${jobId} to report 'ok', got ${jobStatus}`);
           }
@@ -542,7 +545,7 @@ describe('SEC-13(m) Part 2 — All 16 assistant-read-tool schemas, redaction, & 
           const body2 = (await r2.json()) as { status?: string; results?: Record<string, string> };
           assert.equal(r2.status, 200, `Expected 200 from second /api/cron/daily call, got ${r2.status}: ${JSON.stringify(body2)}`);
           assert.equal(body2.status, 'ok');
-          assert.equal(Object.keys(body2.results ?? {}).length, BACKGROUND_JOBS.length);
+          assert.equal(Object.keys(body2.results ?? {}).length, DAILY_JOBS.length);
           for (const [jobId, jobStatus] of Object.entries(body2.results ?? {})) {
             assert.equal(jobStatus, 'ok', `Expected scheduled job ${jobId} on replay to report 'ok', got ${jobStatus}`);
           }

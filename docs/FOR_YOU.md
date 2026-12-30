@@ -12,7 +12,13 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
+
+- [ ] **Choose how often the daily round can run.** Vercel's Hobby plan allows one cron run a day. The current safe default changes `/api/cron/round` to one run a day at 11:00 UTC (6am New York time); a workspace's daily round runs at the next daily check, so a time chosen later in the day waits for the next day's check.
+  - **Keep one round a day (current safe default):** the deployment stays valid on Vercel Hobby, and each workspace gets at most one round a day, at the daily check.
+  - **Upgrade the Vercel plan to allow more than one cron run a day, and return to every 15 minutes:** `/api/cron/round` checks every 15 minutes again, so each workspace's round runs close to the time chosen in its books' time zone. We change the schedule in `vercel.json` and `src/server/jobs/jobRegistry.ts` back to every 15 minutes, and the Vercel plan cost changes.
 
 ## 29 Dec — Search in Russian, Arabic and Japanese (#1620 SF-57)
 
@@ -559,3 +565,10 @@ These are built with the default shown. Say so if you want one changed. The full
 - [ ] **Each business sending from its own mailbox (later step).** Not built. Now every business sends with its own name from the platform's verified address, and replies go to the business (its saved reply-to address, else the owner's sign-in email). **Safe default used now:** one platform sender domain; a business cannot connect its own mailbox or SMTP server yet. **Question:** should a business later connect its own mailbox or mail service to send invoices and reminders from its own address? Tell me if yes, and whether every plan or only paid plans should have it.
 - [ ] **Price, limits and retention (not guessed).** No mail-service price, monthly email allowance or mail-log retention time is set by this work. **Safe default used now:** keep the existing plan email allowance and existing `emailEvents` logging; choose the mail service and its plan yourself, with no paid plan assumed. The platform page shows the last 10 failures, each SMTP step waits up to 20 seconds, and the domain DNS check waits up to 2.5 seconds per lookup. Tell me if you want different numbers or a retention time for email logs and failures.
 - [ ] **Keys and passwords.** Mail service keys, SMTP user and password stay in the server environment only and are never shown on the platform page or in chat. The page shows only whether sending is on, the sender address, the domain check results, the test button and the last failures in plain words.
+
+## 29 Dec — The daily round: Flo's cost and defaults (#daily-round)
+
+- [ ] **What a round by Flo costs.** A round that Flo runs is shown in Settings → Schedule as up to **15 AI credits** each time (the same reserved turn amount as one Flo answer). A connected AI's round uses no AI credits, and the scheduled round runs by plain code with no AI credits either. **Safe default used now:** show “up to 15 AI credits” before the owner turns the round on. Tell me if a Flo round should have a different price or show the actual usage after it runs.
+- [ ] **Who runs the scheduled round.** The timer runs the same plain-code round as the connected-AI door, in the owner's name, with no model and no credits; the “by Flo” note is a cost disclosure for a Flo-triggered round. **Safe default used now:** keep the scheduled timer on plain code and charge no credits. Tell me if the timed round should instead be a Flo model turn.
+- [ ] **Default time and days before the owner changes them.** The toggle starts off. When an owner turns it on, the screen starts at **07:00** local time and **Monday to Friday** in the books' time zone, and the owner can change both. **Safe default used now:** keep 07:00 Monday–Friday until changed. Tell me if another starting choice is better.
+- [ ] **How Flo runs the daily round now.** In Flo chat, asking to run the daily round shows a card that says a Flo round uses up to **15 AI credits**. Nothing runs until the person presses **Run now**; that button runs the same shared `runRoundForWorkspace` with trigger `flo`. **Safe default used now:** keep the card and the button as the confirmation step, so the price is always said before a Flo round starts. Tell me if Flo should run it right after the first request without the button, or use a different price.

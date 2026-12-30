@@ -14,11 +14,12 @@ import { figureScopeText } from './figureScopeText';
 import { openNewTabsIn } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { FloFeedbackDialog } from './FloFeedbackDialog';
-import type { MemoryOffer } from '../../lib/floTurn';
+import type { DailyRoundOffer, MemoryOffer } from '../../lib/floTurn';
 import type { PageRecipe } from '../../lib/ownPages';
 import { FloOwnPageOffer } from '../../areas/reports/ui/FloOwnPageOffer';
+import { FloDailyRoundOffer } from '../../areas/assistant/ui/FloDailyRoundOffer';
 
-export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer; ownPage?: PageRecipe; /** shown only on messages loaded from an old saved chat */ createdAt?: string }
+export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer; ownPage?: PageRecipe; dailyRoundOffer?: DailyRoundOffer; /** shown only on messages loaded from an old saved chat */ createdAt?: string }
 
 /**
  * A-287: the model's Markdown, rendered safely. Raw HTML in an answer is never rendered (react-markdown drops it
@@ -133,6 +134,7 @@ export function AssistantMessage({ message, question, previousMessages, workspac
         </div>
       </div>
       {message.ownPage && workspaceId && <FloOwnPageOffer recipe={message.ownPage} workspaceId={workspaceId} />}
+      {message.dailyRoundOffer && workspaceId && <FloDailyRoundOffer offer={message.dailyRoundOffer} workspaceId={workspaceId} />}
       {feedback && message.executionId && workspaceId && <FloFeedbackDialog
         workspaceId={workspaceId} executionId={message.executionId} rating={feedback}
         {...(question ? { question } : {})} {...(previousMessages?.length ? { previousMessages } : {})}

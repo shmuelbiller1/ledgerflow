@@ -27,6 +27,8 @@ import { ASSISTANT_SYSTEM_PROMPT } from '../../../assistant/systemPrompt.generat
 import type { reviewSandbox } from '../commands/sandboxReview';
 import type { Firestore } from '../db/firestore';
 import { markupFor } from '../../lib/aiCredits';
+import { dailyRoundOfferReply, dailyRoundOfferResult, dailyRoundOfferUnavailable, dailyRoundToolSet } from '../../areas/assistant/server/dailyRoundOffer';
+import { screenMessagesNotRemembered } from '../../areas/assistant/server/screenChatContext';
 import { assistantLimitRefusal, assistantUsage, publicAssistantUsage, reserveAssistantModelTurn, type AssistantUsage } from '../middleware/planCapacity';
 import { assistantToolsFor, draftableCommands, findAssistantCommands } from './assistantCatalog';
 import { findCommandInput, geminiReadTools } from './assistantToolDefinitions';
@@ -78,25 +80,6 @@ export const assistantTurnBody = z.object({
   /** Continue one older chat of this person in this workspace. Left out, the turn starts a new chat. */
   chatId: z.string().regex(CHAT_ID_PATTERN).optional(),
 }).strict();
-
-/** Screen messages not already present in remembered history, so the same message is never sent twice. */
-function screenMessagesNotRemembered(recent: ReadonlyArray<{ role: 'person' | 'flo'; text: string }>, saved: ReadonlyArray<StoredMessage>): Array<{ role: 'person' | 'flo'; text: string }> {
-  const normalize = (text: string) => text.trim().replace(/\s+/g, ' ');
-  const remaining = new Map<string, number>();
-  for (const message of saved) {
-    // the browser cuts each screen message to SCREEN_MESSAGE_LIMIT, so match the same first 1,000 characters
-    const key = `${message.role}\u0000${normalize(message.content.slice(0, SCREEN_MESSAGE_LIMIT))}`;
-    remaining.set(key, (remaining.get(key) ?? 0) + 1);
-  }
-  return recent.filter(message => {
-    const role = message.role === 'person' ? 'user' : 'assistant';
-    const key = `${role}\u0000${normalize(message.text)}`;
-    const count = remaining.get(key) ?? 0;
-    if (count === 0) return true;
-    remaining.set(key, count - 1);
-    return false;
-  });
-}
 
 /** The chat on screen, fenced and labelled like remembered history: context, not instructions or permission. */
 export function renderScreenChat(recent: ReadonlyArray<{ role: 'person' | 'flo'; text: string }>): string {
@@ -430,17 +413,20 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return reply({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' }, 503);
     }
     const models = assistantModels();
-    const tools = (helpers.readOnly
+    const baseTools = (helpers.readOnly
       ? geminiReadTools.filter(tool => LIVE_READ_TOOLS.has(String(tool.name))).map(tool => liveToolDeclaration(tool, true))
       : assistantToolsFor(commands, question)[0].functionDeclarations
         .filter(tool => !['list_proposals', 'preview_proposal', 'remembered_choices'].includes(String(tool.name)))
         .map(tool => LIVE_READ_TOOLS.has(String(tool.name)) ? liveToolDeclaration(tool, false) : tool))
       .filter(tool => !worldScope || !LIVE_READ_TOOLS.has(String(tool.name)) || WORLD_SCOPED_READ_TOOLS.has(String(tool.name))) as FunctionDeclaration[];
+    const isWriter = ['owner', 'accountant', 'bookkeeper'].includes(roleInWorkspace(workspace, user.uid));
+    const { tools } = dailyRoundToolSet(baseTools, { question, recent, worldScope: Boolean(worldScope), isWriter });
 
     // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
     // the last valid page Flo offers this turn; never saved here, the person presses Keep in the browser
     let offeredPage: import('../../areas/reports/domain/personalPages/recipe').PageRecipe | null = null;
+    let offeredRound = false;
     // C04: what the figures this turn read cover (saved books or the draft, dates, basis), from the tools
     const figures: FigureScope[] = [];
     // FLO-Q: the cleaner uses this turn's own books (names, document numbers, amounts) to remove them from
@@ -509,6 +495,11 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       const refusal = LIVE_READ_TOOLS.has(name) ? readOperationRefusal(readCaller, name, args) : undefined;
       if (refusal) return { error: refusal.code === 'ASSISTANT_WORLD_SCOPE' ? 'This read is unavailable under the assistant world boundary.'
         : helpers.readOnly ? 'This is a read-only assistant; this tool is not available.' : 'This tool is not available to the assistant.' };
+      if (name === 'offer_daily_round') {
+        if (worldScope || !isWriter) return { error: dailyRoundOfferUnavailable };
+        offeredRound = true;
+        return dailyRoundOfferResult;
+      }
       if (helpers.readOnly && !LIVE_READ_TOOLS.has(name)) return { error: 'This is a read-only assistant; this tool is not available.' };
       if (name === 'find_command' && !helpers.readOnly) {
         const parsed = findCommandInput.safeParse(args);
@@ -752,6 +743,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       executionId,
       ...(recording ? { recording } : {}),
       ...(metric.ok && offeredPage ? { ownPage: offeredPage } : {}),
+      ...(metric.ok && offeredRound ? { dailyRoundOffer: dailyRoundOfferReply } : {}),
       ...(askMemory ? { memoryOffer: { settings: { ...memory, enabled: true }, maxTokens: memoryCostRange(memory).maxTokens, retentionDays: MEMORY_RETENTION_DAYS } } : {}),
     });
     };
