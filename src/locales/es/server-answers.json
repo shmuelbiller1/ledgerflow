@@ -3469,5 +3469,11 @@
   "emailInbox.fileCouldNotBeFetchedNow": "El archivo no se pudo traer del proveedor de correo ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.fileCouldNotBeKeptNow": "El archivo no se pudo guardar ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.replySendUnconfirmed": "No se pudo confirmar si aquella respuesta se envió. Pulsar Enviar de nuevo no la enviará dos veces",
-  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo"
+  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo",
+  "attachments.onlyOwnerAccountantLinksEvidence": "Solo un propietario o un contador pueden vincular evidencia contable a un asiento contable",
+  "attachments.journalEntryNotPosted": "Ese asiento contable no está registrado en estos libros",
+  "crudRoutes.invalidDocumentId": "documentId no válido",
+  "crudRoutes.documentNotInWorkspace": "Ese documento no está en este espacio de trabajo",
+  "crudRoutes.documentCannotLinkEntry": "Ese documento no se puede vincular a este asiento contable",
+  "crudRoutes.linkedDocumentToEntry": "Documento {evidenceDocumentId} vinculado al asiento contable {id}"
 }

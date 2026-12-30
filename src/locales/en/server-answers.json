@@ -3469,5 +3469,11 @@
   "emailInbox.fileCouldNotBeFetchedNow": "The file could not be fetched from the mail provider just now; try again later",
   "emailInbox.fileCouldNotBeKeptNow": "The file could not be kept just now; try again later",
   "emailInbox.replySendUnconfirmed": "We could not confirm whether that reply was sent. Pressing Send again will not send it twice",
-  "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again"
+  "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again",
+  "attachments.onlyOwnerAccountantLinksEvidence": "Only an owner or accountant can link accounting evidence to a journal entry",
+  "attachments.journalEntryNotPosted": "That journal entry is not posted in these books",
+  "crudRoutes.invalidDocumentId": "Invalid documentId",
+  "crudRoutes.documentNotInWorkspace": "That document is not in this workspace",
+  "crudRoutes.documentCannotLinkEntry": "That document cannot be linked to this journal entry",
+  "crudRoutes.linkedDocumentToEntry": "Linked document {evidenceDocumentId} to journal entry {id}"
 }

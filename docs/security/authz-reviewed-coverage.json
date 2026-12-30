@@ -10484,7 +10484,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.remove#1",
-      "fingerprint": "ea0f4d2754325d77ee01ea070ecd93273dad4db2bd24c8f8a7b4cd84b0f52121",
+      "fingerprint": "01e9a0bed97544e638e7047410261fc732745d538e9107af08ddd9608edd0f05",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10510,14 +10510,14 @@
         "src/tests/dr1-document-remove-files-only.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "Re-reviewed after adjacent attachment command changes: authorization remains owner/accountant/bookkeeper/viewer with viewer own-file restriction; command tests and SEC-13(j) preserve signed-out, role, scope and workspace refusals. DR1 verifies non-file documents are refused without deletion; ordinary in-workspace file removal succeeds. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: adjacent attachment size-accounting changed; removal authorization and scope are unchanged. Re-reviewed for connected file hand-in: document.save now clears metadata.contentHash and metadata.partnerUploadMatched when a file is replaced; document.remove behavior is unchanged (the command file shares the fingerprint).",
+      "assertions": "Re-reviewed after adjacent attachment command changes: authorization remains owner/accountant/bookkeeper/viewer with viewer own-file restriction; command tests and SEC-13(j) preserve signed-out, role, scope and workspace refusals. DR1 verifies non-file documents are refused without deletion; ordinary in-workspace file removal succeeds. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: adjacent attachment size-accounting changed; removal authorization and scope are unchanged. Re-reviewed for connected file hand-in: document.save now clears metadata.contentHash and metadata.partnerUploadMatched when a file is replaced; document.remove behavior is unchanged (the command file shares the fingerprint). #912: document.save evidence-link guard added only link checks; document.remove authorization and behavior are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
       "reviewedFingerprint": "6691308e2e40debe0e3660b8866f16e4da9e95cf57403b2871cbd08ad7b3be4c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.save#1",
-      "fingerprint": "ea0f4d2754325d77ee01ea070ecd93273dad4db2bd24c8f8a7b4cd84b0f52121",
+      "fingerprint": "01e9a0bed97544e638e7047410261fc732745d538e9107af08ddd9608edd0f05",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10543,7 +10543,7 @@
         "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(j) retains owner/accountant/bookkeeper-only authorization and API/workspace scope refusals. OPEN-3126: linkedCollection is an explicit enum allowlist; command tests refuse unknown collections, missing targets, and foreign/missing workspace ownership without writes; DB-enabled SEC-2e exercises invalid collection and missing parent at the persisted command boundary. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: replacement/size edits now store and check the resulting record; caller roles and workspace scope are unchanged. Re-reviewed for connected file hand-in: replacing a file now clears metadata.contentHash and metadata.partnerUploadMatched; caller roles and workspace scope are unchanged.",
+      "assertions": "SEC-13(j) retains owner/accountant/bookkeeper-only authorization and API/workspace scope refusals. OPEN-3126: linkedCollection is an explicit enum allowlist; command tests refuse unknown collections, missing targets, and foreign/missing workspace ownership without writes; DB-enabled SEC-2e exercises invalid collection and missing parent at the persisted command boundary. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: replacement/size edits now store and check the resulting record; caller roles and workspace scope are unchanged. Re-reviewed for connected file hand-in: replacing a file now clears metadata.contentHash and metadata.partnerUploadMatched; caller roles and workspace scope are unchanged. #912: only owners or accountants may link or move accounting evidence, only to a posted entry of the same books; document-link-912 tests owner/accountant allowed and bookkeeper/viewer refused, with unchanged persisted state on refusals.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
       "reviewedFingerprint": "6691308e2e40debe0e3660b8866f16e4da9e95cf57403b2871cbd08ad7b3be4c",
       "reviewedPolicy": "command-workspace"
@@ -27351,7 +27351,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
-      "fingerprint": "d57bbe44ec0df13735c3220325d1c4e34e81925ed008bcd959278fbb370a3f76",
+      "fingerprint": "e4a6b719cdf32aa38c65a8cd62ac7ecaa81267e59eb1f31ab672d71c2d8b0fef",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27366,6 +27366,7 @@
           "db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get",
           "deriveScopedOperationKey",
           "isWorkspaceMemberData",
+          "roleInWorkspace",
           "stripServerOwnedEntryFields"
         ],
         "pathResolution": "literal-local-path",
@@ -27377,9 +27378,11 @@
         "src/tests/qt1-journal-create-marker.test.ts",
         "src/tests/audit-f3-close-at-commit.test.ts",
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
-        "src/tests/section-d-evidence-safety.test.ts"
+        "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/document-evidence-link-postgres.test.ts",
+        "src/tests/document-link-912.test.ts"
       ],
-      "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts. QT1 (#1337, #1340): the route stamps the same manual-journal marker before the ledger door; the quota middleware it runs counts this month's marked entries. Auth, period-lock and double-entry checks are unchanged. QT1 (#1337, #1340): the route takes the month's quota slot inside the same transaction that saves the entry (withMonthlyQuota: counter read, save, counter write), so two requests holding the last slot cannot both pass and a refusal writes nothing; the pre-transaction requirePlanCapacity('transactions') stays as the friendly early refusal. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change. Re-reviewed merged handler changes: budget blocking now checks the actual plan and current period postings in the serializable writer transaction; RV2 drops caller-owned reversal/document-link metadata. Existing role/scope policy is unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock. #1559: an entry from a Vault file that already has a bill is refused inside the save (journal.create, PostgreSQL) HARD-11: the runner this route calls moved unchanged to src/areas/accounting/server/legacyCommand.ts as executeLegacyCommand; same membership, quota, period and replay checks.",
+      "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts. QT1 (#1337, #1340): the route stamps the same manual-journal marker before the ledger door; the quota middleware it runs counts this month's marked entries. Auth, period-lock and double-entry checks are unchanged. QT1 (#1337, #1340): the route takes the month's quota slot inside the same transaction that saves the entry (withMonthlyQuota: counter read, save, counter write), so two requests holding the last slot cannot both pass and a refusal writes nothing; the pre-transaction requirePlanCapacity('transactions') stays as the friendly early refusal. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change. Re-reviewed merged handler changes: budget blocking now checks the actual plan and current period postings in the serializable writer transaction; RV2 drops caller-owned reversal/document-link metadata. Existing role/scope policy is unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock. #1559: an entry from a Vault file that already has a bill is refused inside the save (journal.create, PostgreSQL) HARD-11: the runner this route calls moved unchanged to src/areas/accounting/server/legacyCommand.ts as executeLegacyCommand; same membership, quota, period and replay checks. #912: evidence linking on transaction create now requires an owner or accountant, a valid documentId, and a document in this workspace that is not already linked elsewhere; document-evidence-link-postgres tests the route and rollback behavior on PostgreSQL.",
       "reviewedAtRevision": "7f9f70e3e81f330ba6fe6e4a8735648bb22cfec5",
       "reviewedFingerprint": "d57bbe44ec0df13735c3220325d1c4e34e81925ed008bcd959278fbb370a3f76",
       "reviewedPolicy": "route-unreviewed"

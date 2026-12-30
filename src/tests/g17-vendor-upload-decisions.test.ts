@@ -132,7 +132,8 @@ describe('G-17 vendor upload decisions', { skip: !process.env.LF_TEST_DATABASE_U
   });
 
   test('8: a rejected file someone then attaches to an entry or a bill is kept (no longer due for deletion)', async () => {
-    await client.query('insert into public.transactions (id, data) values ($1, $2)', [`tx_${suffix}`, { workspaceId: WS, date: '2026-03-01', description: 'Office paper', status: 'draft', amountCents: 1000 }]);
+    // #912: accounting evidence can only be linked to a posted entry, so this fixture uses a posted entry.
+    await client.query('insert into public.transactions (id, data) values ($1, $2)', [`tx_${suffix}`, { workspaceId: WS, date: '2026-03-01', description: 'Office paper', status: 'completed', amountCents: 1000 }]);
     await client.query('insert into public.bills (id, data) values ($1, $2)', [`bill_${suffix}`, { workspaceId: WS, vendorId: VENDOR, date: '2026-03-01', status: 'draft', amountCents: 0 }]);
     for (const link of [{ linkedTransactionId: `tx_${suffix}` }, { linkedCollection: 'bills', linkedId: `bill_${suffix}` }]) {
       const { id, documentId } = await upload();

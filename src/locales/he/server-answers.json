@@ -3469,5 +3469,11 @@
   "emailInbox.fileCouldNotBeFetchedNow": "אי אפשר היה להביא את הקובץ מספק הדוא״ל כרגע; נסו שוב מאוחר יותר",
   "emailInbox.fileCouldNotBeKeptNow": "אי אפשר היה לשמור את הקובץ כרגע; נסו שוב מאוחר יותר",
   "emailInbox.replySendUnconfirmed": "אי אפשר היה לאשר אם התשובה נשלחה. לחיצה נוספת על ״שליחה״ לא תשלח אותה פעמיים",
-  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב"
+  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב",
+  "attachments.onlyOwnerAccountantLinksEvidence": "רק בעלים או רואה חשבון יכולים לקשר ראיות חשבונאיות לפקודת יומן",
+  "attachments.journalEntryNotPosted": "פקודת היומן הזו אינה רשומה בספרים האלה",
+  "crudRoutes.invalidDocumentId": "מזהה מסמך לא תקין",
+  "crudRoutes.documentNotInWorkspace": "המסמך הזה אינו בסביבת העבודה הזו",
+  "crudRoutes.documentCannotLinkEntry": "אי אפשר לקשר את המסמך הזה לפקודת היומן הזו",
+  "crudRoutes.linkedDocumentToEntry": "מסמך {evidenceDocumentId} קושר לפקודת יומן {id}"
 }
