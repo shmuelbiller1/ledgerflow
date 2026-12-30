@@ -9,7 +9,7 @@
  * - a date that is not a day on the calendar ("2026-02-31" is not a day);
  * - a currency that is not a currency;
  * - an entry of nothing (every line zero);
- * - an entry straight to what customers owe (or to what we owe a supplier) with no customer (or supplier) named;
+ * - an entry straight to what customers owe with no customer named;
  * - an invoice whose due date is before its own date;
  * - an invoice's sales account that is not a sales account;
  * - a customer or supplier that does not exist in these books;
@@ -55,8 +55,9 @@ export interface EntryParty {
 }
 
 /**
- * An entry straight to what customers owe, or to what we owe a supplier, with nobody named: nothing later can say
- * which customer pays it or which supplier is paid.
+ * An entry straight to what customers owe, with nobody named: nothing later can say which customer pays it, so the
+ * invoice it settles can never be found. The supplier side is left as it was — a journal that accrues an expense into
+ * Accounts Payable without naming a supplier is how books with many small bills work, and the payables ledger keeps it.
  */
 export function partylessLedgerProblem(
   lines: EntryLineInput[] | undefined,
@@ -65,15 +66,10 @@ export function partylessLedgerProblem(
 ): string | null {
   if (!lines || lines.length === 0) return null;
   const hasCustomer = typeof party.customerId === 'string' && party.customerId !== '';
-  const hasVendor = typeof party.vendorId === 'string' && party.vendorId !== '';
   for (const line of lines) {
     if (Number(line.amountCents) === 0) continue;
-    const role = roleOf(String(line.accountId || ''));
-    if (role === 'ar' && !hasCustomer) {
+    if (roleOf(String(line.accountId || '')) === 'ar' && !hasCustomer) {
       return 'This entry goes straight to what customers owe, so name the customer it belongs to';
-    }
-    if (role === 'ap' && !hasVendor) {
-      return 'This entry goes straight to what you owe suppliers, so name the supplier it belongs to';
     }
   }
   return null;

@@ -184,11 +184,14 @@ describe('TB-14 the rules themselves, worked by hand', () => {
   test('an entry of nothing, and an entry into what customers owe', () => {
     assert.equal(emptyEntryProblem([{ amountCents: 0 }, { amountCents: 0 }]), 'Every line of this entry is zero, so it records nothing; give at least one line an amount');
     assert.equal(emptyEntryProblem([{ amountCents: 100 }, { amountCents: 0 }]), null);
-    const roles = new Map([['ar', 'ar'], ['bank', 'cash'], ['sales', 'revenue']]);
+    const roles = new Map([['ar', 'ar'], ['ap', 'ap'], ['bank', 'cash'], ['sales', 'revenue']]);
     const roleOf = (accountId: string) => roles.get(accountId);
     assert.match(String(partylessLedgerProblem([{ accountId: 'ar', amountCents: 100 }], roleOf, {})), /name the customer/);
     assert.equal(partylessLedgerProblem([{ accountId: 'ar', amountCents: 100 }], roleOf, { customerId: 'c1' }), null);
     assert.equal(partylessLedgerProblem([{ accountId: 'bank', amountCents: 100 }], roleOf, {}), null);
+    // the supplier side is not refused: an expense accrued into Accounts Payable with nobody named is an ordinary
+    // journal, and books with many small bills enter them so
+    assert.equal(partylessLedgerProblem([{ accountId: 'ap', amountCents: 100 }], roleOf, {}), null);
   });
 
   test('an invoice’s due date, its sales account, its customer, and a repeated number', () => {
