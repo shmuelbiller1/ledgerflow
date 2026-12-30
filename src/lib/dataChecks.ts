@@ -23,7 +23,7 @@ import type { RecordType } from './recordLinks';
 import { ledgerKeyOfCollection } from './ledgerCollections';
 import { amountMoved } from './openParts';
 import { booksShared } from '../locales/areas/books-shared';
-import { companyOutOfBalanceProblems, duplicateEntryProblems, negativeSavingsProblems, personalCostProblems } from './bookProblems';
+import { companyOutOfBalanceProblems, duplicateEntryProblems, missingCompanyProblems, negativeSavingsProblems, personalCostProblems } from './bookProblems';
 
 export { RECORD_TABS } from './recordLinks';
 export type { RecordType } from './recordLinks';
@@ -668,6 +668,22 @@ export const DATA_CHECKS: DataCheck[] = [
       }),
       description: booksShared.t('dataChecks.personalCostCompanyMoneyCheckOwner', {
         description: problem.description, date: problem.date,
+      }),
+      record: { type: 'transaction' as const, id: problem.transactionId },
+    })),
+  },
+  {
+    id: 'missing-company',
+    get label() { return booksShared.t('dataChecks.entryLinesWithoutCompany'); },
+    get remedy() { return booksShared.t('dataChecks.giveEveryLineCompany'); },
+    run: ({ transactions, dimensions, accounts, baseCurrency }) => missingCompanyProblems(transactions, dimensions, accounts, baseCurrency).map(problem => ({
+      id: problem.id, checkId: 'missing-company', severity: 'high' as const,
+      title: booksShared.t('dataChecks.entryLineHasNoCompany', {
+        description: problem.description, axis: problem.axisName, account: problem.accountName,
+        amount: formatCurrency(problem.amountCents, baseCurrency),
+      }),
+      description: booksShared.t('dataChecks.lineWithoutCompanyUnassigned', {
+        line: problem.lineIndex + 1, axis: problem.axisName, date: problem.date,
       }),
       record: { type: 'transaction' as const, id: problem.transactionId },
     })),

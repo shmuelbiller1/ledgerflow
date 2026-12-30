@@ -296,5 +296,12 @@
   "dataChecks.personalCostsPaidBusinessAccounts": "עלויות אישיות ששולמו מחשבונות העסק",
   "dataChecks.movePersonalCostsOwnerDrawings": "העבירו עלויות אישיות למשיכות הבעלים או רשמו את ההחזר של הבעלים.",
   "dataChecks.personalExpensePaidFromBusinessAccount": "{account} בסך {amount} נראית כהוצאה אישית ששולמה מ־{source}",
-  "dataChecks.personalCostCompanyMoneyCheckOwner": "התנועה \"{description}\" מתאריך {date} משתמשת בכספי החברה. אם זו הוצאה אישית של הבעלים, רשמו אותה כמשיכה או כהחזר."
+  "dataChecks.personalCostCompanyMoneyCheckOwner": "התנועה \"{description}\" מתאריך {date} משתמשת בכספי החברה. אם זו הוצאה אישית של הבעלים, רשמו אותה כמשיכה או כהחזר.",
+  "closeChecklist.everyLineHasCompany": "לכל שורה יש חברה",
+  "closeChecklist.allLinesHaveCompany": "לכל השורות יש חברה.",
+  "closeChecklist.missingCompanyLineThrough": "בתנועה \"{description}\" יש שורה בלי {axis}: {account} {amount} ({date}). תנו לכל שורה {axis} לפני הסגירה.",
+  "dataChecks.entryLinesWithoutCompany": "שורות תנועה בלי חברה",
+  "dataChecks.giveEveryLineCompany": "תנו לכל שורה את החברה שלה, או תקנו את התנועה לפני הסגירה.",
+  "dataChecks.entryLineHasNoCompany": "בתנועה \"{description}\" יש שורה בלי {axis}: {account} {amount}",
+  "dataChecks.lineWithoutCompanyUnassigned": "לשורה {line} אין {axis}; דוחות לפי {axis} מציגים אותה תחת לא משויך ({date})."
 }

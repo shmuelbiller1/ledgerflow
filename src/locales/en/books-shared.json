@@ -296,5 +296,12 @@
   "dataChecks.personalCostsPaidBusinessAccounts": "Personal costs paid from business accounts",
   "dataChecks.movePersonalCostsOwnerDrawings": "Move personal costs to owner's drawings or record the owner's repayment.",
   "dataChecks.personalExpensePaidFromBusinessAccount": "{account} of {amount} looks like a personal cost paid from {source}",
-  "dataChecks.personalCostCompanyMoneyCheckOwner": "The entry \"{description}\" on {date} uses company money. If this is the owner's personal cost, record it as a drawing or repayment."
+  "dataChecks.personalCostCompanyMoneyCheckOwner": "The entry \"{description}\" on {date} uses company money. If this is the owner's personal cost, record it as a drawing or repayment.",
+  "closeChecklist.everyLineHasCompany": "Every line has a company",
+  "closeChecklist.allLinesHaveCompany": "All lines have a company.",
+  "closeChecklist.missingCompanyLineThrough": "Entry \"{description}\" has a line with no {axis}: {account} {amount} ({date}). Give every line a {axis} before closing.",
+  "dataChecks.entryLinesWithoutCompany": "Entry lines with no company",
+  "dataChecks.giveEveryLineCompany": "Give every line its company, or correct the entry before closing.",
+  "dataChecks.entryLineHasNoCompany": "Entry \"{description}\" has a line with no {axis}: {account} {amount}",
+  "dataChecks.lineWithoutCompanyUnassigned": "Line {line} has no {axis}; reports by {axis} put it under Unassigned ({date})."
 }

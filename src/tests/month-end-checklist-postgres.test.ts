@@ -77,7 +77,8 @@ describe('the month-end checklist as a report', { skip: !process.env.LF_TEST_DAT
     const draftRow = (report.rows as Array<{ id: string; drilldown?: unknown }>).find(row => row.id === `drafts:invoices:draft_${tag}`);
     assert.deepEqual(draftRow?.drilldown, { kind: 'document', targetId: `draft_${tag}`, recordType: 'invoice' });
     assert.deepEqual(steps(report), {
-      drafts: 'blocks closing 1', categorize: 'done 0', reconcile: 'needs attention 1', 'trial-balance': 'done 0', anomalies: 'needs attention 1',
+      drafts: 'blocks closing 1', categorize: 'done 0', reconcile: 'needs attention 1', 'trial-balance': 'done 0',
+      'duplicate-entry': 'done 0', 'negative-savings': 'done 0', 'personal-cost': 'done 0', 'missing-company': 'done 0', anomalies: 'needs attention 1',
       aging: 'done 0', depreciation: 'done 0', postings: 'done 0', 'step:cs_oven01': 'needs attention 0',
     });
     assert.deepEqual(report.rows.filter(row => row.depth).map(row => [row.id, row.cells.record, row.cells.date]), [

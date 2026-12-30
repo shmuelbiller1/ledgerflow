@@ -134,4 +134,36 @@ describe('TB-25: planted book problems', () => {
     assert.match(item.detail, /Business Checking/);
     assert.equal(readyToClose(items).ready, false);
   });
+
+  test('an entry line with no company on it', () => {
+    const tx = makeTransaction({
+      id: 'missing-company-1', date: '2026-09-22', description: 'September fees', currency: 'USD',
+      lines: [
+        { accountId: 'supplies', amountCents: 1_850, dimensions: { world: 'Operating Co' } },
+        { accountId: 'bank', amountCents: -1_850 },
+      ],
+    });
+    const finding = runDataChecks(context([tx])).find(f => f.checkId === 'missing-company');
+    assert.ok(finding);
+    assert.equal(finding.record?.id, tx.id);
+    assert.match(finding.title, /September fees/);
+    assert.match(finding.title, /no Company/i);
+    assert.match(finding.title, /Business Checking/);
+    assert.match(finding.title, /\$18\.50/);
+    const he = hebrew('dataChecks.entryLineHasNoCompany', {
+      description: 'September fees', axis: 'Company', account: 'Business Checking', amount: '$18.50',
+    });
+    assert.match(he, /September fees/);
+    assert.match(he, /Company/);
+    assert.match(he, /Business Checking/);
+    assert.match(he, /\$18\.50/);
+    const items = checklist([tx]);
+    const item = items.find(i => i.id === 'missing-company')!;
+    assert.equal(item.status, 'blocker');
+    assert.match(item.detail, /September fees/);
+    assert.match(item.detail, /Company/);
+    assert.match(item.detail, /Business Checking/);
+    assert.match(item.detail, /\$18\.50/);
+    assert.equal(readyToClose(items).ready, false);
+  });
 });

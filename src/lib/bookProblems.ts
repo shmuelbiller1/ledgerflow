@@ -239,3 +239,48 @@ export function personalCostProblems(
   return problems;
 }
 
+export interface MissingCompanyProblem {
+  id: string;
+  transactionId: string;
+  lineIndex: number;
+  date: string;
+  description: string;
+  accountName: string;
+  amountCents: number;
+  axisName: string;
+}
+
+/** Posted entry lines that carry no value on the workspace's company axis. */
+export function missingCompanyProblems(
+  transactions: Transaction[],
+  dimensions: DimensionDefinition[] | undefined,
+  accounts: ChartAccount[] | undefined,
+  baseCurrency: string,
+  end?: string,
+): MissingCompanyProblem[] {
+  const axis = companyAxisOf(dimensions, transactions);
+  if (!axis) return [];
+  const accountName = new Map((accounts || []).map(account => [account.id, account.name]));
+  const problems: MissingCompanyProblem[] = [];
+  for (const tx of transactions) {
+    if (!isPostable(tx)) continue;
+    const date = transactionDate(tx);
+    if (!date || (end && date > end)) continue;
+    for (const [lineIndex, line] of (tx.lines || []).entries()) {
+      const company = storedLineDimension(line, tx, axis.id);
+      if (company && company !== 'Unassigned') continue;
+      problems.push({
+        id: `missing-company-${tx.id}-${lineIndex}`,
+        transactionId: tx.id,
+        lineIndex,
+        date,
+        description: tx.description || tx.id,
+        accountName: accountName.get(line.accountId) || line.accountName || line.accountId,
+        amountCents: Math.abs(lineAmount(line, tx, baseCurrency)),
+        axisName: axis.name,
+      });
+    }
+  }
+  return problems;
+}
+
