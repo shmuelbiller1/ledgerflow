@@ -13,6 +13,7 @@ import { amountUnits, shapeAgentToolResult, withNormalAmounts } from '../server/
 import type { ModelClient } from '../server/services/assistantTurn';
 import { stockAging, type StockMove } from '../lib/stockMoves';
 import { computeBalanceSheet } from '../server/reports/computeReports';
+import { historyNote } from '../server/reports/labelledReports';
 import type { Transaction } from '../types';
 import { getRecord, listRecords, searchRecords } from '../server/services/sandboxTools';
 import { cleanupHost, startAssistantFixture, type AssistantFixture } from './helpers/assistantTurnHarness';
@@ -163,11 +164,27 @@ describe('What the model sees of a report', () => {
     assert.equal(seen[0].noDueDateSoCountedFromItsDate, true);
   });
 
-  test('a balance by label says it is not the whole balance, without the label\'s name', () => {
-    const labelled = (accountOpeningsExcluded: number) => shape('balance-sheet', { assets: { ar: 5 }, labelScope: { completeness: 'labelled-history', accountOpeningsExcluded, note: SECRET, description: SECRET, expression: SECRET } });
-    assert.match(String(labelled(2).notCompleteBalances), /opening balances of 2 account/);
-    assert.match(String(labelled(0).notCompleteBalances), /need not balance\. Tell/);
-    assert.ok(!JSON.stringify(labelled(2)).includes(SECRET));
+  test('a balance by label shows the balance note only when both sides balance, and names the amount off when they do not', () => {
+    const labelScope = { completeness: 'labelled-history', accountOpeningsExcluded: 0, note: SECRET, description: SECRET, expression: SECRET };
+    const sheet = (change: Record<string, unknown>) => ({ assets: { ar: 5 }, totalAssets: 5, totalLiabilities: 0, totalEquity: 0, netIncome: 5, isBalanced: true, labelScope, ...change });
+    const balanced = shape('balance-sheet', sheet({}));
+    assert.match(String(balanced.notCompleteBalances), /two sides balance\. Tell/);
+    assert.equal(balanced.offByCents, undefined);
+    assert.doesNotMatch(String(balanced.notCompleteBalances), /need not balance/);
+    const off = shape('balance-sheet', sheet({ netIncome: 4, isBalanced: false }));
+    assert.equal(off.notCompleteBalances, undefined, 'the balance note is not shown when the sides do not balance');
+    assert.equal(off.offByCents, 1);
+    assert.match(String(off.notBalanced), /off by the amount in offByCents/);
+    const openings = shape('balance-sheet', sheet({ labelScope: { ...labelScope, accountOpeningsExcluded: 2 } }));
+    assert.match(String(openings.notCompleteBalances), /opening balances of 2 account/);
+    const branch = shape('balance-sheet-by-label', { dimensionId: 'location', value: 'Hillcrest', rows: [{ id: 'a', name: 'Bank' }], sheet: { assets: { a: 70 }, liabilities: {}, equity: {}, totalAssets: 70, totalLiabilities: 0, totalEquity: 0, netIncome: 50, orphanedLines: [] }, notLabelled: { lines: 0, openings: 0, sheet: {} } });
+    assert.equal(branch.notCompleteBalances, undefined);
+    assert.equal(branch.offByCents, 20);
+    assert.match(String(branch.notBalanced), /off by the amount in offByCents/);
+    const expr = { text: 'location=Hillcrest', description: 'location is Hillcrest' } as Parameters<typeof historyNote>[0];
+    assert.doesNotMatch(historyNote(expr, 0, { isBalanced: true, offByCents: 0 }).note, /need not balance/);
+    assert.match(historyNote(expr, 0, { isBalanced: false, offByCents: 125 }).note, /off by 125/);
+    assert.ok(!JSON.stringify(shape('balance-sheet', sheet({ labelScope: { ...labelScope, accountOpeningsExcluded: 2 } }))).includes(SECRET));
     assert.equal(shape('balance-sheet', { assets: { ar: 5 } }).notCompleteBalances, undefined);
   });
 

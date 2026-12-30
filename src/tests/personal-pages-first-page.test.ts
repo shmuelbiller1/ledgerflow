@@ -83,6 +83,7 @@ test('complex book: two currencies show the rate used; part payments and split e
       profitAndLoss: pl, profitAndLossBefore: plBefore, openBills, openInvoices, overview,
     });
     assert.equal(pl.metadata!.incomeTotalCents, 45_414_700, 'income includes Euro entries converted at the entry rate');
+    assert.equal((overview.metadata as { monthEnd?: { month?: string } } | undefined)?.monthEnd?.month, FIXED_TODAY.slice(0, 7), 'month-end steps are for the current month of the books');
     assert.equal(model.figures.find(item => item.id === 'income')!.valueCents, pl.metadata!.incomeTotalCents);
     assert.equal(model.figures.find(item => item.id === 'profit')!.valueCents, pl.metadata!.netIncomeCents);
     assert.equal(model.figures.find(item => item.id === 'openInvoices')!.valueCents, 240_000, 'open invoices include the part-paid Dune invoice ($900 left)');

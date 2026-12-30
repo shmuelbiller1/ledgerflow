@@ -152,7 +152,12 @@ export function activityNote(expr: ResolvedLabelExpression): LabelScopeNote {
   };
 }
 
-export function historyNote(expr: ResolvedLabelExpression, excluded: number): LabelScopeNote {
+export function historyNote(expr: ResolvedLabelExpression, excluded: number, balance?: { isBalanced: boolean; offByCents: number }): LabelScopeNote {
+  const sides = balance
+    ? balance.isBalanced
+      ? ' The two sides balance.'
+      : ` The two sides are off by ${Math.abs(balance.offByCents)} in the smallest currency unit.`
+    : '';
   return {
     expression: expr.text,
     description: expr.description,
@@ -160,7 +165,7 @@ export function historyNote(expr: ResolvedLabelExpression, excluded: number): La
     accountOpeningsExcluded: excluded,
     note: `Only the lines where ${expr.description}, from every entry since the beginning.${excluded > 0
       ? ` The opening balances typed on ${excluded} account${excluded === 1 ? '' : 's'} carry no label and are not included, so these are not the accounts' complete balances.`
-      : ''} Lines of the same entries without the label (a shared bank line, say) are not included, so the figures need not balance.`,
+      : ''} Lines of the same entries without the label (a shared bank line, say) are not included.${sides}`,
   };
 }
 
