@@ -3,7 +3,7 @@ import { formatMoney } from '../../lib/moneyFormat';
 import { commandStageId } from '../db/pg/commandStage';
 import crypto from 'crypto';
 import { itemsExceedTotal, strictTotalDifference } from '../../lib/documentItemsCheck';
-import { creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
+import { creditLinesCountProblem, creditNoteMetadataWithSnapshot, creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 import { isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { postInvoiceLedger } from '../../services/ledgerPost/invoicePosting';
@@ -416,13 +416,23 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     if (refusal) throw new BulkRefusal(refusal.status, { error: refusal.message, ...(refusal.details ? { details: refusal.details } : {}) }, refusal.code);
   }
   if (collection === 'creditNotes' && action !== 'delete') {
+    const linesProblem = creditLinesCountProblem(document);
+    if (linesProblem) throw new BulkRefusal(400, { error: linesProblem }, 'INVALID_INPUT');
     const invoiceId = typeof document.invoiceId === 'string' ? document.invoiceId : '';
     const invoice = invoiceId ? (await db.collection('invoices').doc(invoiceId).get()).data() : undefined;
-    const problem = creditNoteSourceProblem(
-      invoice && invoice.workspaceId === workspaceId ? invoice as { items?: Array<{ id?: string; accountId?: string; dimensions?: Record<string, string> }> } : undefined,
-      document,
-    );
-    if (problem) throw new BulkRefusal(400, { error: problem }, 'INVALID_INPUT');
+    const sourceInvoice = invoice && invoice.workspaceId === workspaceId
+      ? invoice as { items?: Array<{ id?: string; accountId?: string; dimensions?: Record<string, string>; description?: string; amountCents?: number; quantity?: number }> }
+      : undefined;
+    const metadata = sourceInvoice ? creditNoteMetadataWithSnapshot(document, sourceInvoice) : null;
+    if (metadata) {
+      document.metadata = metadata;
+      sanitizedData.metadata = metadata;
+    }
+    const removingEffect = guardAction === 'update' && UNPOSTED_DOCUMENT_STATUSES.has(String(document.status || ''));
+    if (!removingEffect) {
+      const problem = creditNoteSourceProblem(sourceInvoice, document);
+      if (problem) throw new BulkRefusal(400, { error: problem }, 'INVALID_INPUT');
+    }
   }
   const wsRecord = workspace || {};
   const context: LedgerPostContext = await loadPostingContext(db, { workspaceId, uid: user.uid, collection, docId, document, workspace: wsRecord, lockChecked: true });

@@ -11,7 +11,7 @@ import { lineLabelShares } from './labelShares';
 import { isTransactionInDateRange } from './txFilters';
 import { calculateDocumentNet, calculateDocumentTax, includedTaxExact, normalizeTaxRate, type DocumentTaxInput } from './documentMath';
 import { documentEntityLabels } from '../areas/tax/domain/tax/ilVatReturn';
-import { creditInvoiceLineId } from '../areas/accounting/domain/creditSource';
+import { chosenCreditSourceLine } from '../areas/accounting/domain/creditSource';
 
 export interface ReportLabelFilterValue {
   dimensionId: string;
@@ -313,19 +313,22 @@ export function scopeTaxReturnDocuments<
       return { netWeights: weights, taxWeights: weights, covered };
     }
     if (credit.invoiceLineId) {
+      const chosen = chosenCreditSourceLine(parentDoc as { items?: Array<{ id?: string; accountId?: string; dimensions?: Record<string, string> }> } | undefined, credit as unknown as Record<string, unknown>);
       const parentLines = parentDoc?.items || parentDoc?.splits || [];
-      const line = parentLines.find((item, index) => creditInvoiceLineId(item as { id?: string }, index) === credit.invoiceLineId);
+      const line = chosen ?? (parentLines as Array<LabelledDocumentLine & { id?: string }>).find(item => item.id === credit.invoiceLineId);
       if (line) return lineHasLabel(line as Parameters<typeof lineHasLabel>[0], undefined, filter, nodes) ? null : false;
     }
     return undefined;
   };
   const creditNotes = all.creditNotes.flatMap(credit => {
     const id = credit.invoiceId || '';
-    if (!invoices.splits.has(id)) return [];
     const own = creditOwnSplit(credit, invoicesById.get(id));
     if (own === false) return [];
     if (own === null) return [credit];
-    const split = own ?? invoices.splits.get(id);
+    if (own) return [allocate(credit, own)];
+    // A credit with no lines of its own inherits its parent invoice's split and needs that parent in the report.
+    if (!invoices.splits.has(id)) return [];
+    const split = invoices.splits.get(id);
     return [split ? allocate(credit, split) : credit];
   });
   const vendorCredits = all.vendorCredits.flatMap(credit => {

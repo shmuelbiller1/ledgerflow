@@ -6,9 +6,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { postCreditNoteLedger } from '../services/ledgerPost/creditPosting';
 import { checkCreditNoteSource } from '../server/commands/documents';
-import { creditInvoiceLineId, creditNoteSourceProblem } from '../areas/accounting/domain/creditSource';
+import { creditInvoiceLineId, creditNoteMetadataWithSnapshot, creditNoteSourceProblem } from '../areas/accounting/domain/creditSource';
 import { scopeTaxReturnDocuments } from '../lib/reportLabelScope';
-import { MemoryDb } from './helpers/commandTestUtils';
+import { prepareDocumentPost } from '../server/services/documentPostService';
+import { MemoryDb, owner, seedBooks } from './helpers/commandTestUtils';
 import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
 import type { ChartAccount, CreditNote, Invoice, Transaction, Workspace } from '../types';
 
@@ -105,6 +106,70 @@ test('TB-4: an invoice line without an id can still be chosen by its stable posi
   assert.equal(lines.some(line => line.dimensions?.project === 'A'), false);
 });
 
+test('TB-4: an id-less invoice line keeps its snapshot when the invoice is reordered', async () => {
+  const noIds = {
+    id: 'i-noid', workspaceId: ws, currency: 'USD',
+    items: [
+      { description: 'Project A fee', quantity: 1, amountCents: 10_000, accountId: 'sales', dimensions: { project: 'A' } },
+      { description: 'Project B fee', quantity: 1, amountCents: 10_000, accountId: 'sales', dimensions: { project: 'B' } },
+    ],
+  } as unknown as Invoice;
+  const chosen = creditInvoiceLineId(noIds.items![1], 1);
+  const credit = {
+    invoiceId: 'i-noid', invoiceLineId: chosen, date: '2026-09-20', status: 'open', currency: 'USD', amountCents: 10_000,
+    metadata: creditNoteMetadataWithSnapshot({ invoiceId: 'i-noid', invoiceLineId: chosen }, noIds),
+  } as Partial<CreditNote>;
+  const reordered = { ...noIds, items: [noIds.items![1], noIds.items![0]] } as unknown as Invoice;
+  assert.equal(creditNoteSourceProblem(reordered, credit as Record<string, unknown>), null);
+  const lines = await postedLines(credit, { invoice: reordered });
+  assert.ok(lines.some(line => line.dimensions?.project === 'B'));
+  assert.equal(lines.some(line => line.dimensions?.project === 'A'), false, 'the credit still belongs to the original line');
+});
+
+test('TB-4: saving a credit against an id-less line persists its immutable snapshot, and an old credit can still be voided', async () => {
+  const book = 'tb4-snapshot';
+  const db = new MemoryDb();
+  seedBooks(db, book, 'USD');
+  const invoiceId = `${book}_inv`;
+  db.seed(`invoices/${invoiceId}`, {
+    id: invoiceId, workspaceId: book, customerId: `${book}_c1`, status: 'sent', currency: 'USD', amountCents: 20_000, date: '2026-09-01',
+    items: [
+      { description: 'Project A fee', quantity: 1, amountCents: 10_000, accountId: `${book}_sales`, dimensions: { project: 'A' } },
+      { description: 'Project B fee', quantity: 1, amountCents: 10_000, accountId: `${book}_sales`, dimensions: { project: 'B' } },
+    ],
+  });
+  const creditId = `${book}_cn`;
+  db.seed(`creditNotes/${creditId}`, {
+    id: creditId, workspaceId: book, customerId: `${book}_c1`, invoiceId, invoiceLineId: '~line-1', number: 'CN-OLD',
+    date: '2026-09-20', status: 'open', currency: 'USD', amountCents: 10_000, remainingCents: 10_000,
+  });
+  const saved = await prepareDocumentPost(db as never, owner, {
+    collection: 'creditNotes', docId: creditId, workspaceId: book, action: 'update', data: { metadata: { kept: true } },
+  });
+  const metadata = saved.document.metadata as Record<string, unknown>;
+  assert.equal(metadata.kept, true);
+  assert.deepEqual(metadata.invoiceLineSnapshot, { index: 1, accountId: `${book}_sales`, dimensions: { project: 'B' }, description: 'Project B fee', amountCents: 10_000, quantity: 1 });
+  assert.deepEqual((saved.entityMutation.data as { metadata?: Record<string, unknown> } | undefined)?.metadata, metadata, 'the snapshot is in the saved document');
+
+  db.seed(`creditNotes/${book}_old`, {
+    id: `${book}_old`, workspaceId: book, customerId: `${book}_c1`, invoiceId, number: 'CN-NO-LINE',
+    date: '2026-09-20', status: 'open', currency: 'USD', amountCents: 10_000, remainingCents: 10_000,
+  });
+  const voided = await prepareDocumentPost(db as never, owner, {
+    collection: 'creditNotes', docId: `${book}_old`, workspaceId: book, action: 'update', data: { status: 'void' },
+  });
+  assert.equal(voided.document.status, 'void', 'an old credit with no source choice can be voided');
+});
+
+test('TB-4: a credit note over 500 lines is refused on every save path', async () => {
+  const many = Array.from({ length: 501 }, (_, index) => ({ description: `Line ${index + 1}`, amountCents: 1, accountId: 'sales' }));
+  assert.match(creditNoteSourceProblem(invoice, { invoiceId: 'i1', lines: many }) || '', /at most 500 lines/);
+  await assert.rejects(
+    postedLines({ invoiceId: 'i1', date: '2026-09-20', status: 'open', currency: 'USD', amountCents: 501, lines: many } as Partial<CreditNote>),
+    /at most 500 lines/,
+  );
+});
+
 test('TB-4: explicit credit lines must explain the total, carry usable accounts and preserve their amounts', async () => {
   await assert.rejects(
     postedLines({
@@ -157,4 +222,11 @@ test('TB-4: scoped tax reports follow the chosen invoice line or explicit credit
   assert.equal((scopedB.creditNotes[0] as { amountCents?: number }).amountCents, 11_000);
   const scopedA = scopeTaxReturnDocuments({ invoices: [taxInvoice as never], bills: [], creditNotes: [credit as never], vendorCredits: [] }, { dimensionId: 'project', value: 'A' });
   assert.equal(scopedA.creditNotes.length, 0, 'a credit for Project B is not reported under Project A');
+  const standalone = {
+    id: 'cn-own', status: 'open', date: '2026-09-20', currency: 'USD', amountCents: 5_000, taxVersion: 2, taxAmountCents: 0,
+    lines: [{ description: 'Project B work', amountCents: 5_000, dimensions: { project: 'B' } }],
+  };
+  const scopedOwn = scopeTaxReturnDocuments({ invoices: [taxInvoice as never], bills: [], creditNotes: [standalone as never], vendorCredits: [] }, filterB);
+  assert.equal(scopedOwn.creditNotes.length, 1, 'a credit with its own Project B lines is in the Project B report without a parent invoice');
+  assert.equal((scopedOwn.creditNotes[0] as { amountCents?: number }).amountCents, 5_000);
 });

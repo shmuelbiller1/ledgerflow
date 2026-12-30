@@ -414,11 +414,11 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
       <p className="text-[var(--muted)]">{t('monthEndCloseView.approveCloseReopen')}</p>
       <div className="flex gap-3 flex-wrap pt-1">
         <button type="button" disabled={busy} aria-busy={busyAction === 'close:hard'} onClick={confirmHardClose}
-          className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2">
+          className="btn-primary inline-flex items-center gap-2">
           <Lock className="w-4 h-4" aria-hidden="true" /> {busyAction === 'close:hard' ? t('monthEndCloseView.closing') : t('monthEndCloseView.approveCloseConfirm', { month: monthLabel })}
         </button>
-        <button type="button" disabled={busy} onClick={() => setCloseApproval(false)}
-          className="px-4 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
+        <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => setCloseApproval(false)}
+          className="btn-quiet">
           {t('monthEndCloseView.approveCloseCancel')}
         </button>
       </div>

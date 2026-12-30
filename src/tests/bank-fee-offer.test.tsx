@@ -10,6 +10,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Reconciliation from '../components/ledger/Reconciliation';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useAuthStore } from '../stores/useAuthStore';
 import type { BankStatementLine } from '../types';
 import { makeChartAccount } from './fixtures';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
@@ -152,6 +153,30 @@ test('an existing Bank Fees account is offered for reuse, and the rule can still
   const rule = (commandCalls('autorule.create')[0].body as { input: { rule: { action: { targetAccountId: string } } } }).input.rule;
   assert.equal(rule.action.targetAccountId, 'fees');
   assert.equal((screen.getByLabelText('Account') as HTMLSelectElement).value, 'fees');
+});
+
+test('switching workspace during save does not append the account or close the offer in the new workspace', async () => {
+  const base = globalThis.fetch;
+  let resolveAccount!: (response: Response) => void;
+  const accountResponse = new Promise<Response>(resolve => { resolveAccount = resolve; });
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith('/api/v1/commands/chartaccount.create')) {
+      calls.push({ url: String(input), method: init?.method || 'POST', body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined });
+      return accountResponse;
+    }
+    return base(input, init);
+  }) as typeof fetch;
+  render(<Reconciliation />);
+  await click(screen.getByText('MONTHLY ACCOUNT FEE'));
+  await act(async () => { fireEvent.change(screen.getByLabelText('Account code'), { target: { value: '6100' } }); });
+  await click(screen.getByRole('button', { name: 'Add account and add rule' }));
+  await waitFor(() => assert.equal(commandCalls('chartaccount.create').length, 1));
+  useAuthStore.setState({ currentWorkspaceId: 'other-workspace' });
+  resolveAccount(Response.json({ status: 'success', command: 'chartaccount.create', data: { id: 'new-fee', code: '6100', name: 'Bank Fees', created: true }, replayed: false }));
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+  assert.equal((useLedgerStore.getState().accounts || []).some(account => account.id === 'new-fee'), false, 'the old workspace account is not added to another workspace store');
+  assert.equal(commandCalls('autorule.create').length, 0, 'no follow-up rule is saved after the workspace changed');
+  assert.ok(offerGroup(), 'the old offer is not closed by the obsolete save');
 });
 
 test('Not now saves nothing and the offer is not shown again for the same fee description; other lines do not get the offer', async () => {

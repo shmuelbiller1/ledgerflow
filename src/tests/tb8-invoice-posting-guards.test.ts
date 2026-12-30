@@ -35,6 +35,21 @@ describe('TB-8 invoice posting guards', () => {
     assert.equal(totalMismatchMessage({ amountCents: 10800, taxAmountCents: 800, taxVersion: 2, taxInclusive: true, items: [{ description: 'Work', amountCents: 10800 }] }, 'USD'), null);
   });
 
+  test('the forms\u2019 pricesIncludeTax flag decides whether tax is added or included', () => {
+    assert.equal(totalMismatchMessage({
+      amountCents: 11000, taxRate: 10, taxInclusive: true, pricesIncludeTax: false,
+      items: [{ description: 'Work', amountCents: 10000 }],
+    }, 'USD'), null, 'a $100 line with $10 added tax totals $110');
+    assert.equal(totalMismatchMessage({
+      amountCents: 11000, taxRate: 10, taxInclusive: true, pricesIncludeTax: true,
+      items: [{ description: 'Work', amountCents: 11000 }],
+    }, 'USD'), null, 'a $110 tax-inclusive line totals $110');
+    assert.ok(totalMismatchMessage({
+      amountCents: 10000, taxRate: 10, taxInclusive: true, pricesIncludeTax: false,
+      items: [{ description: 'Work', amountCents: 10000 }],
+    }, 'USD'), 'the added tax cannot be left out of the total');
+  });
+
   test('an invoice with no receivable or sales account is refused instead of using unrelated accounts', async () => {
     const bank = account('bank', 'Bank', 'asset', 'Cash');
     const equipment = account('equipment', 'Equipment', 'asset', 'Equipment');

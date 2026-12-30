@@ -61,7 +61,13 @@ describe('Closing a month: one clear approval', () => {
     assert.match(text, /Every check is done or signed off\./);
     assert.match(text, /It also locks again the dates unlocked from May 10, 2026 to May 12, 2026\./);
     assert.match(text, /Only the owner can reopen it later, and must give a reason\./);
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    const confirm = screen.getByRole('button', { name: 'Close May 2026 and lock' });
+    assert.match(confirm.className, /\bbtn-primary\b/);
+    assert.doesNotMatch(confirm.className, /bg-\[var\(--brass\)\]/);
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    assert.match(cancel.className, /\bbtn-quiet\b/);
+    assert.doesNotMatch(cancel.className, /border-\[var\(--line\)\]/);
+    fireEvent.click(cancel);
     assert.equal(screen.queryByRole('region', { name: 'Close May 2026 and lock the books?' }), null);
     assert.equal(closeCalls().length, 0, 'Cancel closes nothing');
     fireEvent.click(closeButton());

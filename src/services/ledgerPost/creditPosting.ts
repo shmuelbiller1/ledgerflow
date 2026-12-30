@@ -16,7 +16,7 @@ import { isBillTaxLine, purchaseTaxClaimable, TAX_ADJUSTMENT_TYPE } from '../../
 import { validStandardCost } from '../../lib/standardCostSettings';
 import { accountOf, creditEntryLines, lineLabels, sharesLike, sharesOver, wholeInvoice, type LabelShare } from './creditLabels';
 import type { EntityMutation, LedgerPostContext, PostableTransaction } from './postingCore';
-import { creditInvoiceLineId, creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
+import { chosenCreditSourceLine, creditInvoiceLineId, creditLinesCountProblem } from '../../areas/accounting/domain/creditSource';
 
 /**
  * The book's currency for a credit note or vendor credit that names none of its own: the workspace's,
@@ -43,6 +43,8 @@ export async function postCreditNoteLedger(
 
   const cnDate = creditNoteData.date || postingToday(context);
   verifyLockDate(cnDate, context);
+  const linesProblem = creditLinesCountProblem(creditNoteData as Record<string, unknown>);
+  if (linesProblem) throw new Error(linesProblem);
 
   const accounts = getAccounts(context);
   const workspaces = getWorkspaces(context);
@@ -121,11 +123,16 @@ export async function postCreditNoteLedger(
   const returnsTo = findAccount(accounts, mappings, ['sales returns'], () => false);
   const net = amount - cnTax;
   const credited = getInvoices(context).find(i => i.id === creditNoteData.invoiceId);
-  const sourceProblem = creditNoteSourceProblem(credited as never, creditNoteData as Record<string, unknown>);
-  if (sourceProblem) throw new Error(sourceProblem);
   const invoiced = (credited?.items || []).map((l, index) => ({ id: creditInvoiceLineId(l, index), quantity: l.quantity, amountCents: l.amountCents, dimensions: l.dimensions, account: returnsTo ?? accountOf(l, accounts, isIncomeAccount) }));
   const chosenLineId = typeof creditNoteData.invoiceLineId === 'string' && creditNoteData.invoiceLineId ? creditNoteData.invoiceLineId : undefined;
-  const chosen = chosenLineId ? invoiced.find(l => l.id === chosenLineId) : undefined;
+  const chosenSource = chosenLineId ? chosenCreditSourceLine(credited as never, creditNoteData as Record<string, unknown>) : undefined;
+  const chosen = chosenSource ? {
+    id: chosenLineId,
+    quantity: chosenSource.quantity,
+    amountCents: chosenSource.amountCents,
+    dimensions: chosenSource.dimensions,
+    account: returnsTo ?? accountOf(chosenSource, accounts, isIncomeAccount),
+  } : undefined;
   if (chosenLineId && !chosen) throw new Error('The chosen invoice line was not found on the credited invoice. Choose a line of that invoice or give the credit its own lines.');
   const rawLines = Array.isArray(creditNoteData.lines) ? creditNoteData.lines : [];
   const rawTax = creditNoteData.taxVersion === 2 ? Math.min(rawAmount, Math.max(0, Math.round(Number(creditNoteData.taxAmountCents) || 0))) : 0;

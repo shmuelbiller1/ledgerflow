@@ -6,6 +6,7 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { isCashAccount } from '../../../lib/txFilters';
 import { addChartAccount } from '../../../lib/recordWrites';
 import { runNamedCommand } from '../../../lib/commandByName';
+import { workspaceActionScope } from '../../../lib/workspaceActionScope';
 import { commonWords } from '../../../locales/areas/common';
 import { reconcileWords } from '../../../locales/areas/reconcile';
 import { useArea } from '../../../locales/useArea';
@@ -44,6 +45,7 @@ export function BankFeeOffer({ line, accounts, onDone }: {
 
   const submit = async () => {
     if (!workspaceId || !canSubmit) return;
+    const scope = workspaceActionScope();
     setBusy(true);
     try {
       let accountId = '';
@@ -56,6 +58,7 @@ export function BankFeeOffer({ line, accounts, onDone }: {
           const name = newName.trim();
           const code = newCode.trim();
           const created = await addChartAccount(workspaceId, { code, name, type: 'expense', category: 'Expenses' });
+          if (!scope.isCurrent()) return;
           accountId = created.id;
           accountName = name;
           const store = useLedgerStore.getState();
@@ -77,16 +80,19 @@ export function BankFeeOffer({ line, accounts, onDone }: {
             action: { type: 'categorize', targetAccountId: accountId, targetCategory: accountName },
           },
         }, { workspaceId });
+        if (!scope.isCurrent()) return;
         if (result?.rule) {
           const store = useLedgerStore.getState();
           store.setAutoRules([...(store.autoRules || []), result.rule]);
         }
       }
+      if (!scope.isCurrent()) return;
       toast.success(words('bankFeeOffer.ready'));
       onDone(accountId);
     } catch (error) {
-      toast.error(words('bankFeeOffer.couldNotSave', { error: error instanceof Error ? error.message : String(error) }));
+      if (scope.isCurrent()) toast.error(words('bankFeeOffer.couldNotSave', { error: error instanceof Error ? error.message : String(error) }));
     } finally {
+      scope.dispose();
       setBusy(false);
     }
   };

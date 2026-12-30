@@ -498,7 +498,7 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       inputRecord.creditLimitOverride as { reason: string } | undefined,
       inputRecord.opened as Record<string, unknown> | undefined,
     );
-    if (collection === 'creditNotes') await checkCreditNoteSource(ctx, { ...(prepared.document as Record<string, unknown>), ...data });
+    if (collection === 'creditNotes' && !(data.status === 'void' || data.status === 'draft')) await checkCreditNoteSource(ctx, prepared.document);
     if (collection !== 'invoices') return prepared;
     // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
     // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).

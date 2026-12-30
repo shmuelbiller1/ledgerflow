@@ -36,7 +36,7 @@ const ACCOUNT_NUMBER_LABELS = ['account number', 'account no', 'account no.', 'i
 const ROUTING_LABELS = ['routing code', 'routing', 'sort code'];
 
 const clean = (value: string) => value.trim().replace(/\s+/g, ' ');
-const EMAIL = /[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}/;
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
 
 function labelValue(text: string, labels: readonly string[]): string {
   for (const raw of text.split(/\r?\n/)) {

@@ -109,6 +109,17 @@ describe('TB-7 books per company must balance', () => {
     assert.equal(items.find(item => item.id === 'trial-balance')!.status, 'done');
   });
 
+  test('a split with one unlabelled share is refused as missing a company', () => {
+    const entry = tx('split-missing', [
+      { accountId: 'expense', amountCents: 10000, splitAllocations: [
+        { weight: 0.5, dimensions: { world: 'Alpha' } },
+        { weight: 0.5, dimensions: {} },
+      ] },
+      line('bank', -10000, 'Alpha'),
+    ]);
+    assert.deepEqual(companyBalanceGaps(entry, dimensions), [{ kind: 'missing-company', line: 1 }]);
+  });
+
   test('split allocations expand before the company balance check', () => {
     const entry = tx('split-alloc', [
       { accountId: 'expense', amountCents: 10000, splitAllocations: [

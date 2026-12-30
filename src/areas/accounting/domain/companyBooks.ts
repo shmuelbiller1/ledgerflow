@@ -42,11 +42,15 @@ export function companyBalanceGaps(tx: Transaction, dimensions: DimensionDefinit
   const lines = tx.lines || [];
   if (!axis || !lines.length) return [];
   const perLine = lines.map(line => lineLabelShares(line, tx, axis, baseCurrency));
-  const labelledLine = perLine.map(shares => shares.some(share => Boolean(companyCode(share.value, axis, nodes))));
-  const labelled = labelledLine.filter(Boolean).length;
-  if (!labelled) return [];
+  const hasCompany = perLine.map(shares => shares.some(share => Boolean(companyCode(share.value, axis, nodes))));
+  if (!hasCompany.some(Boolean)) return [];
+  // Every nonzero share of a line must name a Company: a split with one unlabelled half is still missing one.
+  const fullyLabelled = perLine.map(shares => {
+    const nonzero = shares.filter(share => (Number(share.line.amountCents) || 0) !== 0 || (Number(share.line.baseAmountCents) || 0) !== 0);
+    return nonzero.every(share => Boolean(companyCode(share.value, axis, nodes)));
+  });
   // a Company label on one side only: the other side paid for no company at all
-  const missing = labelledLine.findIndex(value => !value);
+  const missing = fullyLabelled.findIndex(value => !value);
   if (missing >= 0) return [{ kind: 'missing-company', line: missing + 1 }];
   const net = new Map<string, { native: number; home: number; label: string; lines: number }>();
   perLine.forEach(shares => {
