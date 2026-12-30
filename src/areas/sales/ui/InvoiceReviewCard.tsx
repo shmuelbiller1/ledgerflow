@@ -1,3 +1,4 @@
+import { labelIn } from '../../../lib/canonicalLineDimensions';
 import { displayDimensionName, DEFAULT_WORKSPACE_DIMENSIONS, resolveDimensionLabel } from '../../../lib/dimensionUtils';
 import { termOptions } from '../../../lib/paymentTerms';
 import { salesWords } from '../../../locales/areas/sales';
@@ -37,8 +38,7 @@ export function InvoiceReviewCard({ invoice, lines, customerName, totalCents, pa
   const term = termOptions(paymentTermDays, invoice.paymentTerms).find(option => option.value === (invoice.paymentTerms || 'due_on_receipt'))?.label || invoice.paymentTerms || '';
   const shownLines = lines.filter(line => (line.description || '').trim() || line.amountCents);
   const labelsOf = (line: ReviewLine) => axes.flatMap(axis => {
-    const key = Object.keys(line.dimensions || {}).find(name => name.toLowerCase() === axis.id.toLowerCase());
-    const value = key ? line.dimensions?.[key] : '';
+    const value = labelIn(line.dimensions, axis.id) || '';
     return value ? [`${displayDimensionName(axis)}: ${resolveDimensionLabel(nodes, axis.id, value)}`] : [];
   });
   return (

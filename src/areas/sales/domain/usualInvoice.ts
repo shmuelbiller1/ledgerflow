@@ -1,4 +1,5 @@
 import type { DimensionNode, Invoice } from '../../../types';
+import { labelIn, lineLabel } from '../../../lib/canonicalLineDimensions';
 
 /**
  * Step 9: the customer's usual Location, read from the books, and one value for one shop.
@@ -27,8 +28,7 @@ export function canonicalLocationNodeId(nodes: readonly DimensionNode[], raw: st
 
 /** The Location value a line carries, from its dimensions map first, then the legacy field. */
 export function lineLocationValue(line: { dimensions?: Record<string, string>; location?: string }): string {
-  const key = Object.keys(line.dimensions || {}).find(name => name.toLowerCase() === LOCATION);
-  return ((key ? line.dimensions![key] : '') || line.location || '').trim();
+  return (lineLabel(line, LOCATION) || '').trim();
 }
 
 /** A line with its Location value set (or removed when empty), keeping every other label. */
@@ -37,21 +37,23 @@ export function withLineLocation<T extends { dimensions?: Record<string, string>
   const key = Object.keys(dimensions).find(name => name.toLowerCase() === LOCATION) || LOCATION;
   if (!value) {
     if (!(key in dimensions)) return line;
-    delete dimensions[key];
+    const remaining = Object.fromEntries(Object.entries(dimensions).filter(([name]) => name !== key));
     const { dimensions: _drop, ...rest } = line;
-    return (Object.keys(dimensions).length ? { ...rest, dimensions } : rest) as T;
+    return (Object.keys(remaining).length ? { ...rest, dimensions: remaining } : rest) as T;
   }
-  if (dimensions[key] === value) return line;
+  if (labelIn(line.dimensions, LOCATION) === value) return line;
   return { ...line, dimensions: { ...dimensions, [key]: value } };
 }
 
 /** Replaces a typed Location name that has several workspace values with the one canonical value. */
 export function canonicalLocationValue(dimensions: Record<string, string> | undefined, nodes: readonly DimensionNode[]): Record<string, string> | undefined {
   if (!dimensions) return dimensions;
-  const key = Object.keys(dimensions).find(name => name.toLowerCase() === LOCATION);
-  if (!key || !dimensions[key]) return dimensions;
-  const canonical = canonicalLocationNodeId(nodes, dimensions[key]);
-  return canonical && canonical !== dimensions[key] ? { ...dimensions, [key]: canonical } : dimensions;
+  const current = labelIn(dimensions, LOCATION);
+  if (!current) return dimensions;
+  const canonical = canonicalLocationNodeId(nodes, current);
+  if (!canonical || canonical === current) return dimensions;
+  const key = Object.entries(dimensions).find(([name]) => name.toLowerCase() === LOCATION)?.[0] || LOCATION;
+  return { ...dimensions, [key]: canonical };
 }
 
 /**

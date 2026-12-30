@@ -5,7 +5,7 @@ import { useState, useMemo } from 'react';
 import { needYouFirst, reconciliationSummary } from '../domain/reconciliationSummary';
 import { CreateFromBankLine } from './CreateFromBankLine';
 import BankLineDetails from './BankLineDetails';
-import { ArrowLeftRight, Sparkles, Search, AlertCircle, ArrowRight, ShieldCheck, Zap, RefreshCw, Link as LinkIcon, X, Check, Loader2, Lock, History, Info, Layers, Maximize2 } from 'lucide-react';
+import { ArrowLeftRight, Sparkles, Search, AlertCircle, ArrowRight, ShieldCheck, Zap, RefreshCw, Link as LinkIcon, X, Loader2, Lock, History, Info, Layers, Maximize2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, formatCurrency, resolveAccountName, formatDate } from '../../../lib/utils';
 import { bankLineAgeGroup, bankLineAgeLabels, oldestBankLinesFirst } from '../domain/bankLineAge';
@@ -23,7 +23,6 @@ import { guestSession, writeGuestBatch } from '../../../lib/db/guestDatabase';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { hasRoleAtLeast, useCurrentRole } from '../../../hooks/useCurrentRole';
-import { useDialog } from '../../../hooks/useDialog';
 import { useUIStore } from '../../../stores/useUIStore';
 
 import type { MatchingLedgerItem } from '../domain/matchingEntries';
@@ -32,16 +31,18 @@ import { percentWidthStyle } from '../../../lib/percentBar';
 import { reconcileWords } from '../../../locales/areas/reconcile';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { useDialog } from '../../../hooks/useDialog';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
+import { AutoConfirmMatches } from './AutoConfirmMatches';
 
 export function ReconciliationView(model: ReturnType<typeof useReconciliationModel>) {
  const words = useArea(reconcileWords);
  const { accounts, onMatch, onIgnore, onAddFromBank, selectedBankId, setSelectedBankId, selectedLedgerId, setSelectedLedgerId, showAutoConfirm, setShowAutoConfirm, isProcessing, isAutoReconciling, viewMode, setViewMode, searchQuery, setSearchQuery, bankLineAction, setBankLineAction, selectedAccountId, setSelectedAccountId, selectedBatchIds, setSelectedBatchIds, safeTransactions, cashAccounts, cashAccountIds, unmatchedBankLines, matchedBankLines, reconciledPercent, unclearedLedgerTransactions, filteredLedgerItems, optimizedMatches, executeSelectedBatchMatches, handleAutoReconcile, handleUndoAlignment, selectedBankLine, selectedLedgerTx, checkSimilarity, filteredBankFeed, isMatchingLedger, clearingPair, clearPairOnce } = model;
  // Dialog contract (src/components/AGENTS.md): named title, initial focus, trapped Tab,
  // Escape to close, focus restored to the trigger.
- const batchDialog = useDialog<HTMLDivElement>(() => setShowAutoConfirm(false), showAutoConfirm);
  const [clearTarget, setClearTarget] = useState<MatchingLedgerItem | null>(null);
  const clearDialog = useDialog<HTMLDivElement>(() => { if (!clearingPair) setClearTarget(null); }, Boolean(clearTarget));
+ const batchDialog = useDialog<HTMLDivElement>(() => setShowAutoConfirm(false), showAutoConfirm);
  const [bankOrder, setBankOrder] = useState<'needs-you' | 'age'>('needs-you');
  const today = getLocalDateISO();
  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -340,7 +341,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                   const isPossibleMatch = selectedBankId && optimizedMatches.get(selectedBankId) === ltx.id;
 
                   return (
-                    <motion.div key={ltx.id} layout
+                    <div key={ltx.id}
                       data-ledger-item-id={ltx.id}
                       className={cn(
                         "option-state btn-tonal w-full gap-0 whitespace-normal p-5 text-start text-base font-normal flex rounded-xl group relative overflow-hidden",
@@ -355,7 +356,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         <div className="absolute top-0 start-0 w-1.5 h-full bg-[var(--brass)]" />
                       )}
 
-                      <button type="button" aria-pressed={isSelected} onClick={() => setSelectedLedgerId(ltx.id)}
+                      <motion.button type="button" role="button" aria-pressed={isSelected} layout onClick={() => setSelectedLedgerId(ltx.id)}
                         className="flex flex-1 min-w-0 items-center justify-between gap-0 text-start whitespace-normal text-base font-normal">
                         <div className="text-start flex flex-col gap-1 overflow-hidden ps-1">
                           <div className="flex items-center gap-2">
@@ -376,7 +377,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         <span className="text-md font-mono font-black tabular-nums tracking-tighter shrink-0 ms-4 text-[var(--text)]">
                           <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(baseAbsoluteTotal(ltx, homeCurrency), homeCurrency)}</bdi>
                         </span>
-                      </button>
+                      </motion.button>
                       {canWrite && item.paired && (
                         <button type="button" onClick={(e) => { e.stopPropagation(); setClearTarget(item); }}
                           className="btn-quiet ms-2 shrink-0 px-2 text-xs font-bold uppercase tracking-wider"
@@ -384,7 +385,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                           {words('reconciliationView.clearPairOnce')}
                         </button>
                       )}
-                    </motion.div>
+                    </div>
                   );
                 })}
                 {filteredLedgerItems.length > visibleLedgerItems.length && (
@@ -692,122 +693,21 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
       </AnimatePresence>
 
       {/* SMART BATCH VERIFICATION CHECKBOX MODAL */}
-      <AnimatePresence>
-         {showAutoConfirm && Array.from(optimizedMatches.values()).length > 0 && (
-             <>
-               <div role="presentation" aria-hidden="true" className="fixed inset-0 bg-[var(--surface)]/50 backdrop-blur-md z-[150]" onClick={() => setShowAutoConfirm(false)} />
-               <motion.div
-                  {...batchDialog.dialogProps}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl z-[200] bg-[var(--surface)] rounded-xl p-6 md:p-8 shadow-[0_45px_110px_-15px_rgba(0,0,0,0.55)] border border-[var(--line)] overflow-hidden flex flex-col max-h-[85dvh]"
-               >
-                  <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[var(--line)] pb-5 gap-4">
-                    <div className="flex items-center gap-3">
-                       <Zap aria-hidden="true" size={24} className="text-[var(--warn)] border-[var(--warn-line)]" />
-                       <div>
-                         <h2 id={batchDialog.titleId} className="text-xl font-black uppercase tracking-tight text-[var(--text)]">
-                            {words('reconciliationView.reviewSuggestedMatches2')}
-                         </h2>
-                         <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest mt-0.5">{words('reconciliationView.chooseMatchesApplyTickIndividual')}</p>
-                       </div>
-                    </div>
-                    {/* Header check/uncheck shortcuts */}
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => {
-                          const state: Record<string, boolean> = {};
-                          unmatchedBankLines.forEach(b => { if (optimizedMatches.get(b.id)) state[b.id] = true; });
-                          setSelectedBatchIds(state);
-                        }}
-                        className="btn-quiet text-xs font-bold uppercase tracking-wider"
-                      >
-                        {words('reconciliationView.selectAll')}
-                      </button>
-                      <button
-                        onClick={() => setSelectedBatchIds({})}
-                        className="btn-quiet text-xs font-bold uppercase tracking-wider"
-                      >
-                        {words('reconciliationView.deselectAll')}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Checklist matching pairs items list structure */}
-                  <div role="region" aria-label={words('reconciliationView.reviewSuggestedMatches2')} tabIndex={0} className="py-5 overflow-y-auto custom-scrollbar flex-1 space-y-3.5 my-3">{/* NOSONAR: S6845 — focusable scrollable match review list */}
-                     {unmatchedBankLines.filter(tx => optimizedMatches.get(tx.id)).map(btx => {
-                        const matchedLtxId = optimizedMatches.get(btx.id);
-                        const matchedLtx = unclearedLedgerTransactions.find(t => t.id === matchedLtxId);
-                        if (!matchedLtx) return null;
-
-                        const isChecked = !!selectedBatchIds[btx.id];
-
-                        return (
-                           <button type="button" aria-pressed={isChecked}
-                             key={btx.id}
-                             onClick={() => setSelectedBatchIds(prev => ({ ...prev, [btx.id]: !prev[btx.id] }))}
-                             className="option-state btn-tonal w-full justify-start gap-4 p-4 text-start"
-                           >
-                              {/* Stateful Row Checkbox wrapper */}
-                              <div className="shrink-0 flex items-center justify-center">
-                                 <div className={cn(
-                                   "w-5.5 h-5.5 rounded-lg border flex items-center justify-center transition-all",
-                                   isChecked ? "bg-[var(--pos)] border-[var(--pos)]/30 text-[var(--on-pos)]" : "bg-[var(--surface)] border-[var(--line)]"
-                                 )}>
-                                    {isChecked && <Check aria-hidden="true" size={12} strokeWidth={3} />}
-                                 </div>
-                              </div>
-
-                              <div className="flex-1 grid grid-cols-1 md:grid-cols-11 gap-4 items-center overflow-hidden">
-                                {/* Bank Item info */}
-                                <div className="md:col-span-5 overflow-hidden">
-                                   <span className="text-xs uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">{words('reconciliationView.bankStatementLine')}</span>
-                                   <div className="font-bold text-[var(--text)] text-sm"><BankLineName text={btx.description} /></div>
-                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{formatDate(btx.date)} • {formatCurrency(btx.amountCents, btx.currency)}</p>
-                                </div>
-
-                                {/* Flow indicator status line */}
-                                <div className="hidden md:flex justify-center text-[var(--pos)]">
-                                    <ArrowRight aria-hidden="true" size={16} />
-                                </div>
-
-                                {/* Mapped registry internal record item info */}
-                                <div className="md:col-span-5 overflow-hidden text-right">
-                                   <span className="text-xs uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">{words('reconciliationView.ledgerEntry')}</span>
-                                   <p className="font-bold text-[var(--text)] break-words text-sm">{matchedLtx.description}</p>
-                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{formatDate(matchedLtx.date)} • {formatCurrency(baseAbsoluteTotal(matchedLtx, homeCurrency), homeCurrency)}</p>
-                                   {Math.abs(btx.amountCents) !== baseAbsoluteTotal(matchedLtx, homeCurrency) && (
-                                     <span className="text-xs text-[var(--warn)] font-bold uppercase tracking-wider block mt-1 bg-[var(--warn-soft)] inline-block px-1.5 py-0.5 rounded border border-[var(--warn-line)] tabular-nums">
-                                       {words('reconciliationView.diff', { amount: formatCurrency(Math.abs(Math.abs(btx.amountCents) - baseAbsoluteTotal(matchedLtx, homeCurrency)), homeCurrency) })}
-                                     </span>
-                                   )}
-
-                                </div>
-                              </div>
-                           </button>
-                        );
-                     })}
-                  </div>
-
-                  {/* Batch validation button stripe */}
-                  <div className="border-t pt-5 flex items-center justify-between shrink-0">
-                     <button onClick={() => setShowAutoConfirm(false)} className="btn-quiet">
-                        {words('bankFeedImport.cancel')}
-                     </button>
-                     {canWrite && <button
-                        onClick={executeSelectedBatchMatches}
-                        disabled={isProcessing}
-                        className="btn-tonal"
-                      aria-label={words('reconciliationView.applySelectedMatches')}>
-                        {isProcessing ? <Loader2 aria-hidden="true" size={16} className="animate-spin" /> : <ShieldCheck aria-hidden="true" size={16} />}
-                        {words('reconciliationView.applySelectedMatches2', { count: Object.values(selectedBatchIds).filter(Boolean).length })}
-                     </button>}
-                  </div>
-               </motion.div>
-             </>
-         )}
-      </AnimatePresence>
+      <AutoConfirmMatches
+        open={showAutoConfirm}
+        onClose={() => setShowAutoConfirm(false)}
+        dialogProps={batchDialog.dialogProps}
+        titleId={batchDialog.titleId}
+        unmatchedBankLines={unmatchedBankLines}
+        optimizedMatches={optimizedMatches}
+        selectedBatchIds={selectedBatchIds}
+        setSelectedBatchIds={setSelectedBatchIds}
+        unclearedLedgerTransactions={unclearedLedgerTransactions}
+        homeCurrency={homeCurrency}
+        canWrite={canWrite}
+        isProcessing={isProcessing}
+        executeSelectedBatchMatches={executeSelectedBatchMatches}
+      />
 
       {/* ONE SHORT REVIEW BEFORE A REVERSAL + NEW POSTING PAIR IS CLEARED TOGETHER */}
       <AnimatePresence>
@@ -840,7 +740,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                 <button type="button" className="btn-quiet" disabled={clearingPair} onClick={() => setClearTarget(null)}>
                   {words('bankFeedImport.cancel')}
                 </button>
-                <button type="button" className="btn-primary" disabled={clearingPair} aria-busy={clearingPair}
+                <button type="button" className="btn-tonal" disabled={clearingPair} aria-busy={clearingPair}
                   onClick={async () => {
                     if (clearingPair) return;
                     const done = await clearPairOnce(clearTarget.clearIds);

@@ -391,7 +391,7 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
                   <p role="status" className="text-sm">{t(aiConnection === 'checking' ? 'setup.connectAi.checking' : aiConnection === 'none' ? 'setup.connectAi.notConnected' : 'setup.connectAi.checkFailed')}</p>
                 )}
                 <div className="flex justify-between">
-                  <button type="button" className="btn-tonal min-h-11" onClick={() => { setAiConnection('idle'); setShowAiSteps(false); }} disabled={busy}>{t('setup.back')}</button>
+                  <button type="button" className="btn-tonal min-h-11" onClick={() => { setAiConnection('idle'); setShowAiSteps(false); }} disabled={busy} aria-busy={busy || undefined}>{t('setup.back')}</button>
                   <button type="button" className="btn-tonal min-h-11" onClick={continueFromAi} disabled={busy} aria-busy={busy || undefined}>{t('setup.connectAi.continue')}</button>
                 </div>
               </>

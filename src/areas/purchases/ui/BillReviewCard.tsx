@@ -1,3 +1,4 @@
+import { labelIn } from '../../../lib/canonicalLineDimensions';
 import { displayDimensionName, DEFAULT_WORKSPACE_DIMENSIONS, resolveDimensionLabel } from '../../../lib/dimensionUtils';
 import { purchases } from '../../../locales/areas/purchases';
 import { useArea } from '../../../locales/useArea';
@@ -36,8 +37,7 @@ export function BillReviewCard({ bill, lines, vendorName, accounts, totalCents, 
   const labelsOf = (line: ReviewLine) => {
     const account = accounts.find(item => item.id === line.accountId)?.name || line.accountId || '';
     const labels = axes.flatMap(axis => {
-      const key = Object.keys(line.dimensions || {}).find(name => name.toLowerCase() === axis.id.toLowerCase());
-      const value = key ? line.dimensions?.[key] : '';
+      const value = labelIn(line.dimensions, axis.id) || '';
       return value ? [`${displayDimensionName(axis)}: ${resolveDimensionLabel(nodes, axis.id, value)}`] : [];
     });
     return [account, ...labels].filter(Boolean);

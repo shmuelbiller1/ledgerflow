@@ -48,15 +48,7 @@ import { reconcileWords } from '../../locales/areas/reconcile';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
-function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
-  const occurrences = new Map<string, number>();
-  return items.map(item => {
-    const content = identity(item);
-    const occurrence = occurrences.get(content) ?? 0;
-    occurrences.set(content, occurrence + 1);
-    return { item, key: JSON.stringify([content, occurrence]) };
-  });
-}
+import { withOccurrenceKeys, type ParsedTx, type StatementResult } from './statementImportModel';
 
 interface StatementImporterProps {
   isOpen: boolean;
@@ -68,36 +60,6 @@ interface StatementImporterProps {
   accounts: ChartAccount[];
   autoRules?: AutoRule[];
   patternCache?: LedgerState['analyticalPatternCache'];
-}
-
-type StatementResult = Omit<ParsedTx, 'selected'> & { categorySuggestion?: string };
-
-interface ParsedTx {
-  date: string;
-  description: string;
-  amountCents: number;
-  importIdentity?: string;
-  bankAccountId?: string;
-  /** Filename supplied by the browser, not a verified server fact. */
-  importFile?: string;
-  /** Physical start line reported by the browser for mapped CSV records. */
-  importRow?: number;
-  isDuplicate?: boolean;
-  selected: boolean;
-  hasResolvedEntity?: boolean;
-  resolutionScore?: number;
-  suggestedAccount?: string;
-  suggestedProjectId?: string;
-  suggestedProject?: string;
-  isLearned?: boolean;
-  lines?: Array<{
-    description: string;
-    amountCents: number;
-    quantity?: number;
-    unitPriceCents?: number;
-    category?: string;
-    tags?: string[];
-  }>;
 }
 
 /** Never keep a staged statement when the person or books change. */
