@@ -51,9 +51,21 @@ import TaxCapabilityNotice from './TaxCapabilityNotice';
 import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import ConsolidatedReportView from '../../areas/reporting/ui/ConsolidatedReportView';
+import type { ConsolidatedKind } from '../../areas/reporting/domain/consolidation';
 
 /** R-4: these reports move their own dates, so each shows its note for the dates on screen. */
 const OWN_PERIOD_REPORTS = new Set(['pnl', 'balance-sheet', 'my-pages']);
+
+/** F-18: the four reports that offer the consolidated company view. */
+const CONSOLIDATED_KIND_BY_TAB: Record<string, ConsolidatedKind> = {
+  pnl: 'profit-and-loss',
+  'balance-sheet': 'balance-sheet',
+  'cash-flow': 'cash-flow',
+  'trial-balance': 'trial-balance',
+};
+type CompanyScopeMode = { mode: 'all' | 'consolidated' | 'company'; companyId?: string; consolidatedIds?: string[] };
+const COMPANY_SCOPE_KEY = (workspaceId: string) => `lf.reports.companyScope.v1.${workspaceId}`;
 
 /**
  * C-55: these report screens print their own capability notice from inside TaxReportFrame, so the
@@ -91,6 +103,30 @@ const Reports = React.memo(() => {
   const clearReportPeriodRequest = useUIStore(state => state.clearReportPeriodRequest);
   const fiscalYearStartMonth = useAuthStore(s => s.getCurrentWorkspace()?.fiscalYearStartMonth) || 1;
   const workspaceName = useAuthStore(s => s.getCurrentWorkspace()?.name || '');
+  const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId || '');
+  const workspaceDimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const worldAxisId = useMemo(() => ((workspaceDimensions || []) as Array<{ id?: string; isWorld?: boolean }>).find(d => d.isWorld)?.id || 'world', [workspaceDimensions]);
+  const worldCompanies = useMemo(
+    () => (dimensionNodes || []).filter(node => node.dimensionId === worldAxisId && node.status !== 'archived').map(node => ({ id: node.id, name: node.description || node.id })),
+    [dimensionNodes, worldAxisId],
+  );
+  const [companyScope, setCompanyScope] = useState<CompanyScopeMode>({ mode: 'all' });
+  useEffect(() => {
+    if (!currentWorkspaceId || typeof window === 'undefined') return;
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(COMPANY_SCOPE_KEY(currentWorkspaceId)) || 'null') as CompanyScopeMode | null;
+      setCompanyScope(parsed && (parsed.mode === 'all' || parsed.mode === 'consolidated' || parsed.mode === 'company') ? parsed : { mode: 'all' });
+    } catch {
+      setCompanyScope({ mode: 'all' });
+    }
+  }, [currentWorkspaceId]);
+  const saveCompanyScope = (next: CompanyScopeMode) => {
+    setCompanyScope(next);
+    if (currentWorkspaceId && typeof window !== 'undefined') {
+      try { window.localStorage.setItem(COMPANY_SCOPE_KEY(currentWorkspaceId), JSON.stringify(next)); } catch { /* storage is optional */ }
+    }
+  };
   // C-55/C-60: the capability badge also warns when tax-profile facts back the figures on screen.
   const taxProfiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   /** An applied saved view becomes the new explicit link state, so auto-defaults cannot replace it. */
@@ -479,6 +515,43 @@ const Reports = React.memo(() => {
             </select>
             <ReadingCurrencyPicker reading={reading} />
 
+            {CONSOLIDATED_KIND_BY_TAB[activeTab] && (
+              <div className="flex flex-wrap items-center gap-2" data-testid="company-scope-selector">
+                <select
+                  aria-label={reportText('r.company-view', 'Company view')}
+                  value={companyScope.mode === 'company' ? `company:${companyScope.companyId || ''}` : companyScope.mode}
+                  onChange={e => {
+                    const value = e.target.value;
+                    if (value === 'all') saveCompanyScope({ mode: 'all' });
+                    else if (value === 'consolidated') saveCompanyScope({ mode: 'consolidated', consolidatedIds: companyScope.consolidatedIds?.length ? companyScope.consolidatedIds : worldCompanies.map(c => c.id) });
+                    else if (value.startsWith('company:')) saveCompanyScope({ mode: 'company', companyId: value.slice('company:'.length) });
+                  }}
+                  className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)]"
+                >
+                  <option value="all">{reportText('r.all-companies', 'All companies')}</option>
+                  <option value="consolidated">{reportText('r.consolidated', 'Consolidated')}</option>
+                  {worldCompanies.map(company => <option key={company.id} value={`company:${company.id}`}>{company.name}</option>)}
+                </select>
+                {companyScope.mode === 'consolidated' && worldCompanies.length > 0 && (
+                  <span className="flex flex-wrap items-center gap-2 text-xs">
+                    {worldCompanies.map(company => {
+                      const selected = !companyScope.consolidatedIds || companyScope.consolidatedIds.includes(company.id);
+                      return (
+                        <label key={company.id} className="inline-flex items-center gap-1">
+                          <input type="checkbox" checked={selected} onChange={e => {
+                            const current = companyScope.consolidatedIds?.length ? companyScope.consolidatedIds : worldCompanies.map(c => c.id);
+                            const next = e.target.checked ? [...new Set([...current, company.id])] : current.filter(id => id !== company.id);
+                            saveCompanyScope({ mode: 'consolidated', consolidatedIds: next });
+                          }} />
+                          {company.name}
+                        </label>
+                      );
+                    })}
+                  </span>
+                )}
+              </div>
+            )}
+
             <div className="h-4 w-px bg-[var(--line)]" />
             
             <button className="min-h-11 px-3 border border-[var(--line)] rounded-md text-xs" onClick={() => setPackPeriod({ startDate: period.startDate, endDate: period.endDate })}>{reportText('r.report-pack', 'Report pack')}</button>
@@ -527,6 +600,8 @@ const Reports = React.memo(() => {
             {REPORT_TABS_REGISTRY.map(tab => {
               if (tab.id !== activeTab) return null;
               const Component = REPORT_COMPONENTS[tab.componentName];
+              const consolidatedKind = CONSOLIDATED_KIND_BY_TAB[tab.id];
+              const useConsolidated = Boolean(consolidatedKind) && (companyScope.mode === 'consolidated' || (companyScope.mode === 'company' && companyScope.companyId));
               
               // We pass all possible props to the dynamic component. 
               // React ignores extra props, and components grab what they need.
@@ -571,7 +646,14 @@ const Reports = React.memo(() => {
                     {TAX_CAPABILITY_TABLE[tab.id] && !FRAME_CAPABILITY_SCREENS.has(tab.id) && (
                       <TaxCapabilityNotice screenId={tab.id} profiles={taxProfiles} />
                     )}
-                    <Component {...standardProps} />
+                    {useConsolidated && consolidatedKind ? (
+                      <ConsolidatedReportView
+                        kind={consolidatedKind}
+                        startDate={period.startDate}
+                        endDate={period.endDate}
+                        selectedCompanyIds={companyScope.mode === 'consolidated' ? (companyScope.consolidatedIds || 'all') : [companyScope.companyId || '']}
+                      />
+                    ) : <Component {...standardProps} />}
                   </div>
                 </ViewErrorBoundary>
               );

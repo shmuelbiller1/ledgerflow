@@ -1,4 +1,10 @@
 {
+  "dataChecks.intercompanyPairsDoNotMatch": "צמדי חייב/זכאי בין חברות אינם תואמים",
+  "dataChecks.compareDueFromDueToBothCompanies": "השוו את יתרת המגיע מחברה בספרי חברה אחת ליתרת המגיע לחברה בספרי החברה האחרת ותקנו את ההפרש.",
+  "dataChecks.intercompanyPairDoesNotMatch": "{companyA} ו-{companyB} אינן מסכימות על הסכום החייב",
+  "dataChecks.intercompanyDueFromVsDueTo": "מגיע מחברה: {dueFrom}; מגיע לחברה: {dueTo}; הפרש: {difference} {currency}.",
+  "closeChecklist.intercompanyDueToFrom": "צמדי מגיע מחברה/לחברה תואמים",
+  "closeChecklist.intercompanyPairsDiffer": "צמדי חברות שבהם סכומי המגיע מחברה ולחברה שונים: {pairs}.",
   "accountGroups.accountCannotBeInsideItself": "חשבון אינו יכול להיות בתוך עצמו",
   "accountGroups.accountGroupsMostLevelsDeep": "קבוצות חשבונות הן עד {accountGroupMaxDepth} רמות לעומק, וכאן יידרשו {levels}",
   "accountGroups.alreadyInside": "{name} כבר נמצא בתוך {name2}",

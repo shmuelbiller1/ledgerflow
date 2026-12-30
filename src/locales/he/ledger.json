@@ -1,4 +1,7 @@
 {
+  "chartOfAccountsView.intercompanySide": "צד בין-חברתי עבור {name}",
+  "chartOfAccountsView.intercompanyCompany": "החברה בעלת היתרה בחשבון {name}",
+  "chartOfAccountsView.intercompanyPartner": "החברה האחרת בצמד עבור {name}",
   "accountQuestion.account": "חשבון עבור {description}",
   "accountQuestion.choose": "בחירת חשבון…",
   "accountQuestion.moneyIn": "עבור מה התקבל הכסף הזה?",

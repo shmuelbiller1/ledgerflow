@@ -3132,6 +3132,36 @@
             "items": {
               "type": "string"
             }
+          },
+          "intercompany": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "due-from",
+                      "due-to"
+                    ]
+                  },
+                  "company": {
+                    "type": "string"
+                  },
+                  "partnerCompany": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "side",
+                  "company",
+                  "partnerCompany"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3142,7 +3172,7 @@
     },
     {
       "name": "propose_chartaccount_update",
-      "description": "Propose chartaccount.update for review; never apply it to the live books. Change one account's name, code, description, category, kind (bank, card, loan …), group, archived state or workpapers; do not use it to change a balance, which comes from the entries that name the account.\nExample input: {\"id\":\"acct_rent\",\"name\":\"Rent\",\"parentId\":\"grp_expenses\"}\nCONFLICT: The code or the kind of a system account is being changed, the kind belongs to another type of account, or the group would be the wrong type, a loop, or more than three levels deep. Leave a system account's code alone, and put the account in a group of its own type.\nINVALID_INPUT: The payload names a field the account does not keep (a balance or `isSystem` is one), or a workpaper month is not YYYY-MM. Send only the account's own fields.\nNOT_FOUND: The account is not in the selected workspace. Reload the chart and choose an account in this workspace.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask a workspace owner or accountant to change the chart.",
+      "description": "Propose chartaccount.update for review; never apply it to the live books. Change one account's name, code, description, category, kind (bank, card, loan …), group, archived state, workpapers or intercompany due-to/from setting; do not use it to change a balance, which comes from the entries that name the account.\nExample input: {\"id\":\"acct_rent\",\"name\":\"Rent\",\"parentId\":\"grp_expenses\"}\nCONFLICT: The code or the kind of a system account is being changed, the kind belongs to another type of account, or the group would be the wrong type, a loop, or more than three levels deep. Leave a system account's code alone, and put the account in a group of its own type.\nINVALID_INPUT: The payload names a field the account does not keep (a balance or `isSystem` is one), or a workpaper month is not YYYY-MM. Send only the account's own fields.\nNOT_FOUND: The account is not in the selected workspace. Reload the chart and choose an account in this workspace.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask a workspace owner or accountant to change the chart.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -3226,6 +3256,41 @@
               },
               "additionalProperties": {}
             }
+          },
+          "intercompany": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "due-from",
+                      "due-to"
+                    ]
+                  },
+                  "company": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "partnerCompany": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "side",
+                  "company",
+                  "partnerCompany"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

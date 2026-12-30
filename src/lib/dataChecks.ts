@@ -23,6 +23,7 @@ import type { RecordType } from './recordLinks';
 import { ledgerKeyOfCollection } from './ledgerCollections';
 import { amountMoved } from './openParts';
 import { booksShared } from '../locales/areas/books-shared';
+import { analyzeIntercompanyPairs } from '../areas/reporting/domain/consolidation';
 
 export { RECORD_TABS } from './recordLinks';
 export type { RecordType } from './recordLinks';
@@ -567,6 +568,27 @@ export const DATA_CHECKS: DataCheck[] = [
         });
       }
       return findings;
+    },
+  },
+  {
+    id: 'intercompany-mismatch',
+    get label() { return booksShared.t('dataChecks.intercompanyPairsDoNotMatch'); },
+    get remedy() { return booksShared.t('dataChecks.compareDueFromDueToBothCompanies'); },
+    run: ({ accounts, transactions, baseCurrency, truncated }) => {
+      const cut = (truncated || []).filter(k => ['transactions', 'accounts', 'chartAccounts'].includes(k));
+      if (cut.length || !accounts?.length || !transactions?.length) return [];
+      const pairs = analyzeIntercompanyPairs({ accounts, transactions, currency: baseCurrency || '' });
+      return pairs.filter(pair => !pair.withinTolerance).map(pair => ({
+        id: `intercompany-${pair.companyA}-${pair.companyB}`,
+        checkId: 'intercompany-mismatch',
+        severity: 'low' as const,
+        title: booksShared.t('dataChecks.intercompanyPairDoesNotMatch', { companyA: pair.companyAName, companyB: pair.companyBName }),
+        description: booksShared.t('dataChecks.intercompanyDueFromVsDueTo', {
+          dueFrom: formatCurrency(pair.dueFromCents, pair.currency), dueTo: formatCurrency(pair.dueToCents, pair.currency),
+          difference: formatCurrency(Math.abs(pair.differenceCents), pair.currency), currency: pair.currency,
+        }),
+        ...(pair.fromAccountIds[0] || pair.toAccountIds[0] ? { record: { type: 'account' as const, id: pair.fromAccountIds[0] || pair.toAccountIds[0] } } : {}),
+      }));
     },
   },
   {

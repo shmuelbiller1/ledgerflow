@@ -293,6 +293,8 @@ export interface ChartAccount {
   isSystem?: boolean;
   classification?: string;
   role?: string;
+  /** F-18: a due-from / due-to account pair between two companies (world values), stored as a setting on the account. */
+  intercompany?: { side: 'due-from' | 'due-to'; company: string; partnerCompany: string } | null;
   isActive?: boolean;
   /** Set when the account came from a spreadsheet import; lets the import be undone. */
   importBatchId?: string;

@@ -128,6 +128,7 @@ export const ChartAccountSchema = /* @__PURE__ */ (() => z.object({
   openingBalanceCents: integer.default(0),
   isActive: optionalFlag,
   tags: optionalTags,
+  intercompany: z.object({ side: z.enum(['due-from', 'due-to']), company: z.string(), partnerCompany: z.string() }).nullable().optional(),
 }))();
 
 export const WorkspaceSchema = /* @__PURE__ */ (() => z.object({

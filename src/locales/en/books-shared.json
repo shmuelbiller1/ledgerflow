@@ -1,4 +1,10 @@
 {
+  "dataChecks.intercompanyPairsDoNotMatch": "Intercompany due-to/from pairs do not match",
+  "dataChecks.compareDueFromDueToBothCompanies": "Compare the due-from balance in one company's books with the due-to balance in the other company's books and correct the difference.",
+  "dataChecks.intercompanyPairDoesNotMatch": "{companyA} and {companyB} do not agree on what is owed",
+  "dataChecks.intercompanyDueFromVsDueTo": "Due from: {dueFrom}; due to: {dueTo}; difference: {difference} {currency}.",
+  "closeChecklist.intercompanyDueToFrom": "Intercompany due-to/from pairs agree",
+  "closeChecklist.intercompanyPairsDiffer": "Company pairs whose due-to/from amounts differ: {pairs}.",
   "accountGroups.accountCannotBeInsideItself": "An account cannot be inside itself",
   "accountGroups.accountGroupsMostLevelsDeep": "Account groups are at most {accountGroupMaxDepth} levels deep, and this would take {levels}",
   "accountGroups.alreadyInside": "{name} is already inside {name2}",

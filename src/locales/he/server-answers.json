@@ -1,4 +1,7 @@
 {
+  "chartAccounts.intercompanyNeedsTwoCompanies": "צמד מגיע מחברה / מגיע לחברה דורש שתי חברות שונות",
+  "chartAccounts.dueFromBelongsAsset": "“מגיע מחברה” שייך לחשבון נכסים (מה שהחברה האחרת חייבת)",
+  "chartAccounts.dueToBelongsLiability": "“מגיע לחברה” שייך לחשבון התחייבויות (מה שהחברה הזו חייבת)",
   "server.apiRouteFound": "כתובת ה-API לא נמצאה: {originalUrl}",
   "agentGrant.booksSuspended": "הספרים האלה מושעים",
   "agentGrant.useBase64urlS256PkceChallenge": "יש להשתמש באתגר PKCE מסוג S256 בקידוד base64url",

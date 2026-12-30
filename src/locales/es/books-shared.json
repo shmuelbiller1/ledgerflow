@@ -1,4 +1,10 @@
 {
+  "dataChecks.intercompanyPairsDoNotMatch": "Los pares por cobrar/pagar entre empresas no coinciden",
+  "dataChecks.compareDueFromDueToBothCompanies": "Compara el saldo por cobrar en los libros de una empresa con el saldo por pagar en los libros de la otra y corrige la diferencia.",
+  "dataChecks.intercompanyPairDoesNotMatch": "{companyA} y {companyB} no coinciden en lo adeudado",
+  "dataChecks.intercompanyDueFromVsDueTo": "Por cobrar: {dueFrom}; por pagar: {dueTo}; diferencia: {difference} {currency}.",
+  "closeChecklist.intercompanyDueToFrom": "Los pares por cobrar/pagar entre empresas coinciden",
+  "closeChecklist.intercompanyPairsDiffer": "Pares de empresas cuyos importes por cobrar/pagar difieren: {pairs}.",
   "accountGroups.accountCannotBeInsideItself": "Una cuenta no puede estar dentro de sí misma",
   "accountGroups.accountGroupsMostLevelsDeep": "Los grupos de cuentas tienen como máximo {accountGroupMaxDepth} niveles, y esto llegaría a {levels}",
   "accountGroups.alreadyInside": "{name} ya está dentro de {name2}",

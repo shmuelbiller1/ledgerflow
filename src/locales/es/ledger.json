@@ -1,4 +1,7 @@
 {
+  "chartOfAccountsView.intercompanySide": "Lado interempresarial para {name}",
+  "chartOfAccountsView.intercompanyCompany": "Empresa titular del saldo de {name}",
+  "chartOfAccountsView.intercompanyPartner": "Otra empresa del par para {name}",
   "accountQuestion.account": "Cuenta para {description}",
   "accountQuestion.choose": "Elige una cuenta…",
   "accountQuestion.moneyIn": "¿Por qué se recibió este dinero?",

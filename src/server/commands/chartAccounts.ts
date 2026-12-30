@@ -55,6 +55,12 @@ export const chartAccountUpdateInput = z.object({
   archived: optionalBool,
   /** one month's workpaper: `{ '2026-01': { … } }`, merged per month rather than replaced */
   workpapers: z.record(z.string().regex(/^\d{4}-\d{2}$/, 'A workpaper month is YYYY-MM'), unknownDict).optional(),
+  /** F-18: mark this account as one side of a due-from / due-to pair between two companies; `null` clears it */
+  intercompany: z.object({
+    side: z.enum(['due-from', 'due-to']),
+    company: trimmedText.min(1).max(200),
+    partnerCompany: trimmedText.min(1).max(200),
+  }).strict().nullable().optional(),
 }).strict();
 
 /** Accounts are the shape of the books: an owner or an accountant, the same pair the database calls admin. */
@@ -172,6 +178,25 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
       changed.push('workpapers');
     }
 
+    if (fields.intercompany !== undefined) {
+      if (fields.intercompany) {
+        const { side, company, partnerCompany } = fields.intercompany;
+        if (company.trim().toLowerCase() === partnerCompany.trim().toLowerCase()) {
+          throw Object.assign(new HttpError('A due-from / due-to pair needs two different companies.', 409), { code: 'CONFLICT' });
+        }
+        if (side === 'due-from' && existing.type !== 'asset') {
+          throw Object.assign(new HttpError('“Due from” belongs on an asset account (what the other company owes).', 409), { code: 'CONFLICT' });
+        }
+        if (side === 'due-to' && existing.type !== 'liability') {
+          throw Object.assign(new HttpError('“Due to” belongs on a liability account (what this company owes).', 409), { code: 'CONFLICT' });
+        }
+        patch.intercompany = { side, company: company.trim(), partnerCompany: partnerCompany.trim() };
+      } else {
+        patch.intercompany = null;
+      }
+      changed.push('intercompany');
+    }
+
     if (changed.length === 0) return { id, fields: [] };
     tx.update(ref, { ...patch, updatedAt: new Date().toISOString() });
     return { id, fields: changed };
@@ -199,7 +224,7 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
   inverse() { return null; },
   risk: 'normal',
   describe: {
-    sentence: 'Change one account\'s name, code, description, category, kind (bank, card, loan …), group, archived state or workpapers; do not use it to change a balance, which comes from the entries that name the account.',
+    sentence: 'Change one account\'s name, code, description, category, kind (bank, card, loan …), group, archived state, workpapers or intercompany due-to/from setting; do not use it to change a balance, which comes from the entries that name the account.',
     example: { id: 'acct_rent', name: 'Rent', parentId: 'grp_expenses' },
     refusals: [
       { code: 'CONFLICT', when: 'The code or the kind of a system account is being changed, the kind belongs to another type of account, or the group would be the wrong type, a loop, or more than three levels deep.', next: 'Leave a system account\'s code alone, and put the account in a group of its own type.' },

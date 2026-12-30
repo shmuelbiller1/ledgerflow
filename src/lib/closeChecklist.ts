@@ -15,6 +15,7 @@ import { openDueDay } from '../areas/sales/domain/heldBack';
 import { findPostingMismatches } from './postingCheck';
 import type { PostingMismatch } from './postingCheck';
 import { booksShared } from '../locales/areas/books-shared';
+import type { IntercompanyPair } from '../areas/reporting/domain/consolidation';
 
 export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'drafts', get title() { return booksShared.t('closeChecklist.draftsDatedMonth'); } },
@@ -29,6 +30,7 @@ export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'payables', get title() { return booksShared.t('closeChecklist.payablesAgree'); } },
   { id: 'stock', get title() { return booksShared.t('closeChecklist.stockAgrees'); } },
   { id: 'rates', get title() { return booksShared.t('closeChecklist.ratesDone'); } },
+  { id: 'intercompany', get title() { return booksShared.t('closeChecklist.intercompanyDueToFrom'); } },
 ] as const;
 
 export type CloseItemId = typeof CLOSE_CHECKLIST_ITEMS[number]['id'];
@@ -73,6 +75,8 @@ export interface CloseChecklistInput {
   agreements?: readonly CloseAgreement[];
   /** worked out by the server, as the agreements are; left out when nothing in another currency was open */
   rates?: CloseRates;
+  /** F-18: marked due-from/due-to pairs; a pair whose two sides differ is a warning, not a blocker */
+  intercompany?: readonly IntercompanyPair[];
 }
 
 const inMonth = (date: string | undefined, month: string) => !!date && date.slice(0, 7) === month;
@@ -96,7 +100,7 @@ export const closeRecord = (collection: string, record: unknown): CloseRecord =>
 const MISMATCHED = { invoice: 'invoices', bill: 'bills', 'credit-note': 'creditNotes', 'vendor-credit': 'vendorCredits' } as const;
 
 /** The records that keep each item from being done: the checklist counts these, and an app or Flo is told which they are. */
-export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | CloseAgreement['id']>, CloseRecord[]> {
+export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | 'intercompany' | CloseAgreement['id']>, CloseRecord[]> {
   const { month } = input;
   const end = monthEnd(month);
   const drafts = ([['transactions', input.transactions], ['invoices', input.invoices], ['bills', input.bills], ['journalEntries', input.journalEntries || []]] as const)
@@ -167,6 +171,14 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
       id: 'rates', title: title('rates'), count: done ? 0 : open, status: done ? 'done' : 'attention',
       detail: done ? booksShared.t('closeChecklist.ratesPosted', { end }) : booksShared.t('closeChecklist.ratesMissing', { count: open, currencies: currencies.join(', '), end }),
     })) : []),
+    ...((input.intercompany || []).some(pair => !pair.withinTolerance) ? [{
+      id: 'intercompany' as const, title: title('intercompany'),
+      count: input.intercompany!.filter(pair => !pair.withinTolerance).length,
+      status: 'attention' as const,
+      detail: booksShared.t('closeChecklist.intercompanyPairsDiffer', {
+        pairs: input.intercompany!.filter(pair => !pair.withinTolerance).map(pair => `${pair.companyAName} / ${pair.companyBName}: ${formatMoney(pair.dueFromCents, pair.currency)} vs ${formatMoney(pair.dueToCents, pair.currency)}`).join('; '),
+      }),
+    }] : []),
   ];
 }
 

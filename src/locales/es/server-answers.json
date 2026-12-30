@@ -1,4 +1,7 @@
 {
+  "chartAccounts.intercompanyNeedsTwoCompanies": "Un par por cobrar / por pagar necesita dos empresas distintas",
+  "chartAccounts.dueFromBelongsAsset": "“Por cobrar” corresponde a una cuenta de activo (lo que debe la otra empresa)",
+  "chartAccounts.dueToBelongsLiability": "“Por pagar” corresponde a una cuenta de pasivo (lo que debe esta empresa)",
   "server.apiRouteFound": "Ruta de API no encontrada: {originalUrl}",
   "agentGrant.booksSuspended": "Estos libros están suspendidos",
   "agentGrant.useBase64urlS256PkceChallenge": "Usa un desafío PKCE base64url S256",

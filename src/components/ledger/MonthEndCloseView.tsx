@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertTriangle, ArrowRight, BookOpen, CheckCircle2, Circle, Lock, LockOpen, ShieldCheck, Undo2, XCircle } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { analyzeIntercompanyPairs } from '../../areas/reporting/domain/consolidation';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { openSettingsPage, useUIStore } from '../../stores/useUIStore';
@@ -99,6 +100,8 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
   const journalEntries = useLedgerStore(s => s.journalEntries);
   const assets = useLedgerStore(s => s.assets);
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const workspaceDimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
   // Name the keys at the call so the on-demand collection guard can verify the subscriptions.
   useLedgerCollections('accounts', 'assets', 'bankLines', 'bills', 'creditNotes', 'invoices', 'journalEntries', 'transactions', 'vendorCredits');
   const dataHealth = useScreenDataHealth(CLOSE_INPUTS);
@@ -180,9 +183,15 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const { agreements, rates } = agreed?.source === agreementsSource ? agreed : {};
   // a month is not closed over a difference that is still being looked for
   const comparing = Boolean(workspaceId) && !isGuest && dataReady && agreed?.source !== agreementsSource;
+  const closeWorldAxis = (workspaceDimensions || []).find((d: { isWorld?: boolean }) => d.isWorld)?.id || 'world';
+  const closeWorldNodes = useMemo(() => (dimensionNodes || []).filter(node => node.dimensionId === closeWorldAxis && node.status !== 'archived'), [dimensionNodes, closeWorldAxis]);
+  const intercompany = useMemo(() => analyzeIntercompanyPairs({
+    accounts: accounts || [], transactions: transactions || [], currency: baseCurrency, worldAxis: closeWorldAxis, nodes: closeWorldNodes,
+    companies: closeWorldNodes.map(node => ({ id: node.id, name: node.description || node.id })), endDate: monthEnd(month),
+  }), [accounts, transactions, baseCurrency, closeWorldAxis, closeWorldNodes, month]);
   const items = useMemo(() => buildCloseChecklist({
-    month, baseCurrency, agreements, rates, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
-  }), [month, baseCurrency, agreements, rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
+    month, baseCurrency, agreements, rates, intercompany, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
+  }), [month, baseCurrency, agreements, rates, intercompany, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
   const mismatches = useMemo(() => postingMismatchesThrough({ invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], transactions: transactions || [], baseCurrency }, monthEnd(month)), [invoices, bills, creditNotes, vendorCredits, transactions, baseCurrency, month]);
   const stepItems = useMemo(() => closeStepItems(workspace?.closeSteps, month, workspace?.fiscalYearStartMonth || 1), [workspace?.closeSteps, workspace?.fiscalYearStartMonth, month]);
   const signOffs = period?.signOffs || {};

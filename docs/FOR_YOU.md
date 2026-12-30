@@ -14,6 +14,13 @@ removed from this list.
 
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+## 30 Dec — Consolidated reports with intercompany elimination (F-18)
+
+- [ ] **Which account pairs are intercompany?** A pair is treated as intercompany only when both accounts are marked in the chart of accounts (one “due from” asset and one “due to” liability, each naming its company and the other company). An account name is never read as a setting, and no due-to/from account is created automatically. **Safe default used now:** eliminate only pairs where both sides are marked; a one-sided mark stays visible and is reported as incomplete.
+- [ ] **How should a due-to/from difference appear?** Gross amounts, the eliminated amount and the consolidated amount are shown side by side. A matched amount cancels; any excess stays in the statement and is listed in the mismatch report. The consolidated balance sheet is checked after elimination, and a difference is shown with its amount and currency instead of being hidden. **Safe default used now:** never hide a difference; refuse nothing, just report it.
+- [ ] **Currencies between companies.** Consolidated statements add the selected companies line by line in the books’ currency and never convert between currencies. **Safe default used now:** keep every line in its currency; no exchange rates or translation are applied.
+- [ ] **Small tolerance for a mismatch warning.** A pair whose two sides differ by more than 100 minor units (for example $1.00) is flagged as a warning in the books health check and the month-end checklist, never as a blocker. **Safe default used now:** 100 minor units; tell me if you want a different tolerance.
+
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 
 - [ ] **Choose how often the daily round can run.** Vercel's Hobby plan allows one cron run a day. The current safe default changes `/api/cron/round` to one run a day at 11:00 UTC (6am New York time); a workspace's daily round runs at the next daily check, so a time chosen later in the day waits for the next day's check.

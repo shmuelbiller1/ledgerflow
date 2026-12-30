@@ -58,7 +58,21 @@ export const COMMAND_INPUT_SCHEMA = {
       "maximum": 9007199254740991
     },
     "isActive": COMMAND_SCHEMA_PARTS.part30,
-    "tags": COMMAND_SCHEMA_PARTS.part88
+    "tags": COMMAND_SCHEMA_PARTS.part88,
+    "intercompany": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "side": COMMAND_SCHEMA_PARTS.part_f1a5a87ff4b679985240343ad9c2cbf2390676eed6b15c23dba0b5838e5f23db,
+            "company": COMMAND_SCHEMA_PARTS.part27,
+            "partnerCompany": COMMAND_SCHEMA_PARTS.part27
+          },
+          "required": COMMAND_SCHEMA_PARTS.part_0637925857b77c8e9e524975950cd21409e3cb6cbce1ccd29d9e91036c996f74
+        },
+        COMMAND_SCHEMA_PARTS.part21
+      ]
+    }
   },
   "required": [
     "name",

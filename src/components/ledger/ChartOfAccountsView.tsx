@@ -39,6 +39,12 @@ async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 
   toast.success(ledgerWords.t('chartOfAccountsView.saved'));
 }
 
+/** F-18: the account's due-from / due-to pair setting between two companies (world values). */
+async function saveAccountIntercompany(account: ChartAccount, intercompany: ChartAccount['intercompany']) {
+  await saveChartAccount(account.workspaceId, { id: account.id, intercompany });
+  toast.success(ledgerWords.t('chartOfAccountsView.saved'));
+}
+
 /**
  * Account groups (K-14): which account this one sits inside. `null` takes it back to the top level.
  * The choice is checked before it is saved (same type, no loop, at most three levels); the chart is
@@ -103,6 +109,10 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
   const [merging, setMerging] = useState<ChartAccount | null>(null);
   const categories = React.useMemo(() => suggestionsFrom(accounts, a => a.category), [accounts]);
   const codes = React.useMemo(() => new Map(accounts.map(a => [a.code, a.id])), [accounts]);
+  const workspaceDimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
+  const allNodes = useLedgerStore(s => s.dimensionNodes);
+  const worldAxisId = React.useMemo(() => (workspaceDimensions || []).find((d: { isWorld?: boolean }) => d.isWorld)?.id || 'world', [workspaceDimensions]);
+  const companyOptions = React.useMemo(() => (allNodes || []).filter(node => node.dimensionId === worldAxisId && node.status !== 'archived').map(node => ({ value: node.id, label: node.description || node.id })), [allNodes, worldAxisId]);
 
   const toggleExpand = (id: string) => {
     const next = new Set(expandedIds);
@@ -277,6 +287,35 @@ columns={[
                 options={parentOptions(account)}
                 validate={value => accountParentProblem(accounts, account, String(value))}
                 onSave={value => saveAccountParent(account, String(value) || null)} />
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+              <span className="text-xs font-bold uppercase tracking-wider opacity-60">IC</span>
+              <InlineEdit kind="select" value={account.intercompany?.side || ''} label={t('chartOfAccountsView.intercompanySide', { name: account.name })} canEdit={canEdit}
+                display={account.intercompany ? reportText('r.ic-marked', 'Marked') : reportText('r.ic-none', 'None')}
+                options={[
+                  { value: '', label: reportText('r.ic-none', 'None') },
+                  { value: 'due-from', label: reportText('r.ic-due-from', 'Due from company') },
+                  { value: 'due-to', label: reportText('r.ic-due-to', 'Due to company') },
+                ]}
+                onSave={value => {
+                  const side = String(value);
+                  if (!side) return saveAccountIntercompany(account, null);
+                  const company = account.intercompany?.company || companyOptions[0]?.value || '';
+                  const partnerCompany = account.intercompany?.partnerCompany || companyOptions.find(o => o.value !== company)?.value || '';
+                  if (!company || !partnerCompany) { toast.error(reportText('r.ic-need-two-companies', 'Add at least two companies on the Company label first.')); return; }
+                  return saveAccountIntercompany(account, { side: side as 'due-from' | 'due-to', company, partnerCompany });
+                }} />
+              {account.intercompany && (<>
+                <InlineEdit kind="select" value={account.intercompany.company} label={t('chartOfAccountsView.intercompanyCompany', { name: account.name })} canEdit={canEdit}
+                  display={companyOptions.find(o => o.value === account.intercompany?.company)?.label || account.intercompany.company}
+                  options={companyOptions}
+                  onSave={value => saveAccountIntercompany(account, { ...account.intercompany!, company: String(value) || account.intercompany!.company })} />
+                <span className="text-[var(--muted)]">↔</span>
+                <InlineEdit kind="select" value={account.intercompany.partnerCompany} label={t('chartOfAccountsView.intercompanyPartner', { name: account.name })} canEdit={canEdit}
+                  display={companyOptions.find(o => o.value === account.intercompany?.partnerCompany)?.label || account.intercompany.partnerCompany}
+                  options={companyOptions}
+                  onSave={value => saveAccountIntercompany(account, { ...account.intercompany!, partnerCompany: String(value) || account.intercompany!.partnerCompany })} />
+              </>)}
             </div></>) },
 { header: reportText('r.balance', 'Balance'), headClassName: "p-4 font-bold text-xs text-[var(--muted)] text-right", cellProps: ({ account }) => ({ "className": cn(
             "p-4 text-right font-bold font-mono text-xs tabular-nums",

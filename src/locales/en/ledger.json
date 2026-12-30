@@ -1,4 +1,7 @@
 {
+  "chartOfAccountsView.intercompanySide": "Intercompany side for {name}",
+  "chartOfAccountsView.intercompanyCompany": "Company that owns the balance of {name}",
+  "chartOfAccountsView.intercompanyPartner": "Other company in the pair for {name}",
   "accountQuestion.account": "Account for {description}",
   "accountQuestion.choose": "Choose an account…",
   "accountQuestion.moneyIn": "What was this money received for?",

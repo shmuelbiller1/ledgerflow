@@ -1,4 +1,7 @@
 {
+  "chartAccounts.intercompanyNeedsTwoCompanies": "A due-from / due-to pair needs two different companies",
+  "chartAccounts.dueFromBelongsAsset": "“Due from” belongs on an asset account (what the other company owes)",
+  "chartAccounts.dueToBelongsLiability": "“Due to” belongs on a liability account (what this company owes)",
   "server.apiRouteFound": "API route not found: {originalUrl}",
   "agentGrant.booksSuspended": "These books are suspended",
   "agentGrant.useBase64urlS256PkceChallenge": "Use a base64url S256 PKCE challenge",
