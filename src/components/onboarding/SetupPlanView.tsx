@@ -82,7 +82,12 @@ export default function SetupPlanView({ plan: proposed, language, currency, repa
   addDetail(t('setup.field.timezone'), b.timezone);
   addDetail(t('setup.field.fiscal'), b.fiscalYearStartMonth ? String(b.fiscalYearStartMonth) : null);
   const businessTypes = b.businessTypes?.length ? b.businessTypes : b.businessType ? [b.businessType] : [];
-  addDetail(t('setup.ai.businessTypes'), businessTypes.map(id => businessPresetName(id, presetForBusiness(id)?.name ?? id, language)).join(', '));
+  // Name known kinds in words; a plan that still carries an unknown kind id shows its ids as saved.
+  const knownBusinessTypes = businessTypes.every(id => Boolean(presetForBusiness(id)));
+  const businessTypeNames = knownBusinessTypes
+    ? businessTypes.map(id => businessPresetName(id, presetForBusiness(id)?.name ?? id, language)).join(', ')
+    : businessTypes.join(', ');
+  addDetail(t('setup.ai.businessTypes'), businessTypeNames || null);
   const termDays = b.paymentTermDays?.length ? b.paymentTermDays : b.invoiceSettings?.paymentTermDays;
   addDetail(t('setup.ai.paymentTerms'), termDays?.length ? termDays.join(', ') : null);
   addDetail(t('setup.ai.modules'), plan.modules?.length ? plan.modules.join(', ') : null);
@@ -226,7 +231,7 @@ export default function SetupPlanView({ plan: proposed, language, currency, repa
       </section>
 
       {chartGaps.length > 0 && (
-        <p role="status" className="text-xs text-[var(--muted)]">
+        <p className="text-xs text-[var(--muted)]">
           {setupTextWith('setup.ai.chartGaps', language, { accounts: chartGaps.map(gap => t(`setup.chart.gap.${gap}`)).join(', ') })}
         </p>
       )}

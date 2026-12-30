@@ -281,7 +281,9 @@ export async function checkCreditNoteSource(ctx: PrepareContext, creditNote: Rec
   const snap = await ctx.db.collection('invoices').doc(invoiceId).get();
   const invoice = snap.exists ? snap.data() as Record<string, unknown> | undefined : undefined;
   if (!invoice || invoice.workspaceId !== ctx.workspaceId) return;
-  const problem = creditNoteSourceProblem(invoice as { items?: Array<{ id?: string; accountId?: string; dimensions?: Record<string, string> }> }, creditNote);
+  const dimensions = (ctx.workspace as { dimensions?: unknown }).dimensions;
+  const configuredLabels = Array.isArray(dimensions) && dimensions.length > 0;
+  const problem = creditNoteSourceProblem(invoice as { items?: Array<{ id?: string; accountId?: string; dimensions?: Record<string, string> }> }, creditNote, { configuredLabels });
   if (problem) throw new CommandRefusal(problem, 400, 'INVALID_INPUT');
 }
 

@@ -91,8 +91,17 @@ export function creditNoteMetadataWithSnapshot(
   return { ...metadata, invoiceLineSnapshot: snapshot };
 }
 
-/** Why this credit cannot be allocated to the credited invoice without a source choice, or null when it can. */
-export function creditNoteSourceProblem(invoice: CreditSourceInvoice | undefined, creditNote: Record<string, unknown>): string | null {
+/**
+ * Why this credit cannot be allocated to the credited invoice without a source choice, or null when it can.
+ * `configuredLabels`: the workspace defines label axes, so a credit with no lines may inherit the invoice's recorded
+ * label split (branch, project or other label), as posting and the label reports already share it. Without configured
+ * labels, lines whose labels differ are unconfigured targets and still need a source choice.
+ */
+export function creditNoteSourceProblem(
+  invoice: CreditSourceInvoice | undefined,
+  creditNote: Record<string, unknown>,
+  options: { configuredLabels?: boolean } = {},
+): string | null {
   const linesProblem = creditLinesCountProblem(creditNote);
   if (linesProblem) return linesProblem;
   const hasLines = Array.isArray(creditNote.lines) && creditNote.lines.length > 0;
@@ -108,10 +117,10 @@ export function creditNoteSourceProblem(invoice: CreditSourceInvoice | undefined
   if (hasLines || chosenLineId || hasGoods) return null;
   const targets = new Set(items.map(line => JSON.stringify([
     String(line.accountId || ''),
-    Object.entries(line.dimensions || {})
+    ...(options.configuredLabels ? [] : [Object.entries(line.dimensions || {})
       .filter(([k, v]) => k && typeof v === 'string' && v.trim() !== '')
       .map(([k, v]) => [k, v.trim()])
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))]),
   ])));
   if (targets.size > 1) {
     return 'This credit has no lines and no chosen invoice line. Choose the invoice line it belongs to (invoiceLineId), or give the credit lines with an account and labels.';

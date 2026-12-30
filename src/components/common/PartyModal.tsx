@@ -142,8 +142,8 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
   const [proposalQuestion, setProposalQuestion] = useState<string | null>(null);
   const [duplicates, setDuplicates] = useState<Array<{ id: string; name: string }>>([]);
   const [checkNotice, setCheckNotice] = useState('');
-  // the duplicate check reads both contact lists, so request them; while loading, "not yet known" is not "no matches"
-  const { loading: partiesLoading } = useLedgerCollections('customers', 'vendors');
+  // the duplicate check reads this side's contact list, so request it; while loading, "not yet known" is not "no matches"
+  const { loading: partiesLoading } = useLedgerCollections(side === 'customer' ? 'customers' : 'vendors');
   const [loadedFor, setLoadedFor] = useState<Party | null | undefined>(initial);
   if (initial !== loadedFor) {
     // another contact opened in the same form: start from its values

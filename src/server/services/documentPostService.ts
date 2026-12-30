@@ -430,7 +430,8 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     }
     const removingEffect = guardAction === 'update' && UNPOSTED_DOCUMENT_STATUSES.has(String(document.status || ''));
     if (!removingEffect) {
-      const problem = creditNoteSourceProblem(sourceInvoice, document);
+      const wsDimensions = (workspace as { dimensions?: unknown } | undefined)?.dimensions;
+      const problem = creditNoteSourceProblem(sourceInvoice, document, { configuredLabels: Array.isArray(wsDimensions) && wsDimensions.length > 0 });
       if (problem) throw new BulkRefusal(400, { error: problem }, 'INVALID_INPUT');
     }
   }

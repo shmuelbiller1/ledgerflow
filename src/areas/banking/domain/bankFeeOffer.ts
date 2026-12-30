@@ -59,6 +59,6 @@ export function markBankFeeOfferHandled(key: string): void {
   try {
     window.localStorage.setItem(key, 'handled');
   } catch {
-    // the offer stays dismissed for this visit only
+    // localStorage is optional here: the offer stays dismissed for this visit only
   }
 }

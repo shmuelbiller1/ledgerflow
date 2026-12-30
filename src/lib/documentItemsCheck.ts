@@ -58,7 +58,11 @@ export function strictTotalDifference(doc: DocumentTaxInput & { items?: unknown;
   const inclusive = typeof doc.pricesIncludeTax === 'boolean' ? doc.pricesIncludeTax : Boolean(doc.taxInclusive);
   const taxCents = calculateDocumentTax({ ...doc, amountCents: linesCents, taxInclusive: inclusive });
   const taxPart = inclusive ? 0 : taxCents;
-  const expected = linesCents + taxPart - discountCents - retainageCents;
-  if (Math.abs(totalCents! - expected) <= lines.length) return null;
-  return { linesCents, taxCents, discountCents, retainageCents, totalCents: totalCents!, differenceCents: totalCents! - expected };
+  // Both recorded forms of money kept back are valid: a total that already includes the retainage, and a total
+  // that is only what falls due now (lines less retainage). Tax and discount are still never zeroed to fit.
+  const withRetainage = linesCents + taxPart - discountCents - retainageCents;
+  const withoutRetainage = linesCents + taxPart - discountCents;
+  if (Math.abs(totalCents! - withRetainage) <= lines.length) return null;
+  if (retainageCents > 0 && Math.abs(totalCents! - withoutRetainage) <= lines.length) return null;
+  return { linesCents, taxCents, discountCents, retainageCents, totalCents: totalCents!, differenceCents: totalCents! - withRetainage };
 }
