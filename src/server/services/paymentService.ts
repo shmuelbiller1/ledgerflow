@@ -213,6 +213,18 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
     // An assistant or an app often names the customer or supplier by id only: the payment still says who it is.
     const partyId = customerId || vendorId;
     let entityName = givenName;
+    if (customerId) {
+      const cust = (await tx.get(db.collection('customers').doc(customerId))).data();
+      if (cust && cust.workspaceId !== workspaceId) {
+        throw new PaymentRefusedError('Customer belongs to another workspace');
+      }
+    }
+    if (vendorId) {
+      const vend = (await tx.get(db.collection('vendors').doc(vendorId))).data();
+      if (vend && vend.workspaceId !== workspaceId) {
+        throw new PaymentRefusedError('Vendor belongs to another workspace');
+      }
+    }
     if (!entityName && partyId) {
       const party = (await tx.get(db.collection(customerId ? 'customers' : 'vendors').doc(partyId))).data();
       if (party?.workspaceId === workspaceId && typeof party.name === 'string') entityName = party.name;

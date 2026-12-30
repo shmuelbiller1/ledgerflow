@@ -157,7 +157,7 @@ describe('Pay runs (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
     const app = express();
     app.use(express.json());
-    app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
+    app.use((req, _res, next) => { (req as unknown as { user: { uid: string; aal: string } }).user = { uid: String(req.header('x-test-uid')), aal: 'aal2' }; next(); });
     app.use('/api/v1/workspaces', workspaceRouter);
     server = app.listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

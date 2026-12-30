@@ -146,6 +146,18 @@ export const recordSaveCommand: CommandDefinition<typeof recordSaveInput, Record
     const merged: RecordRow = create ? {} : { ...(existing ?? {}) };
     for (const [field, value] of Object.entries(data)) setAt(merged, field, value);
     for (const field of input.unset ?? []) unsetAt(merged, field);
+    if (typeof merged.customerId === 'string' && merged.customerId.trim()) {
+      const cust = (await tx.get(ctx.db.collection('customers').doc(merged.customerId.trim()))).data();
+      if (cust && cust.workspaceId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('Customer belongs to another workspace', 400), { code: 'INVALID_INPUT' });
+      }
+    }
+    if (typeof merged.vendorId === 'string' && merged.vendorId.trim()) {
+      const vend = (await tx.get(ctx.db.collection('vendors').doc(merged.vendorId.trim()))).data();
+      if (vend && vend.workspaceId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('Vendor belongs to another workspace', 400), { code: 'INVALID_INPUT' });
+      }
+    }
     guardPlainRecordSave(input.collection, existing, merged, ctx.workspace);
     if (input.collection === 'purchaseOrders') guardPurchaseOrderApproval(existing, merged, { role: ctx.role, uid: ctx.user.uid, workspace: ctx.workspace, now });
     if (input.collection === 'projects' && merged.name !== existing?.name) merged.name = await saveJobName(ctx, tx, { id, name: merged.name, before: existing?.name, createdAt: existing?.createdAt });
