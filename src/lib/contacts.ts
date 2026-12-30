@@ -129,7 +129,13 @@ export function matchPartyByName<T extends { id: string; name?: string; status?:
   const fold = (text: string) => normalizeSearchText(text).trim();
   const key = fold(typed);
   if (!key) return { ambiguous: false };
-  const loose = live.filter(p => fold(String(p.name || '')) === key);
+  // another name the contact is known by on papers and emails (metadata.aliases) is the same contact
+  const namesOf = (p: T) => {
+    const raw = (p.metadata as { aliases?: unknown } | undefined)?.aliases;
+    const aliases = Array.isArray(raw) ? raw.filter((a): a is string => typeof a === 'string') : [];
+    return [p.name, ...aliases].map(name => fold(String(name || ''))).filter(Boolean);
+  };
+  const loose = live.filter(p => namesOf(p).includes(key));
   return loose.length === 1 ? { party: loose[0], ambiguous: false } : { ambiguous: loose.length > 1 };
 }
 
