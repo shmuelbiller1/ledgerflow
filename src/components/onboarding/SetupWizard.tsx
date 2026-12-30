@@ -24,7 +24,7 @@ import { withLabelRole } from '../../lib/labelRoles';
 import type { DimensionDefinition } from '../../types';
 import { BusinessKindsField, ChartTemplatesField, LabelChoicesField } from './SetupChoices';
 import SetupWithFlo from './SetupWithFlo';
-import { labelChoices, namesOf, type ChosenLabel } from './setupLabels';
+import { labelChoices, namesFromNodes, namesOf, type ChosenLabel } from './setupLabels';
 import { WORLD_CURRENCIES, openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
@@ -68,6 +68,7 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
   const userId = useAuthStore(s => s.user?.uid ?? null);
   const role = useCurrentRole();
   const accounts = useLedgerStore(s => s.accounts);
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
@@ -102,7 +103,7 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
   const chosen: ChosenLabel[] = offered.filter(d => ticked[d.id] ?? suggested.some(s => s.id === d.id)).map(d => {
     const role = suggested.find(s => s.id === d.id)?.role || d.role || 'informational';
     const wanted = d.id in ownBalance ? (ownBalance[d.id] ? 'self-balancing' : 'informational') : role;
-    return { label: withLabelRole([d], d.id, wanted)[0], names: names[d.id] || '' };
+    return { label: withLabelRole([d], d.id, wanted)[0], names: names[d.id] ?? namesFromNodes(dimensionNodes, d.id) };
   });
   if (!workspace) return null;
   if (reviewUnavailable) {
