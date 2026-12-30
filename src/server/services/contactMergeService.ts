@@ -293,6 +293,15 @@ export async function deleteContact(db: Firestore, input: DeleteInput, outerTx?:
     }
     // checkOnly: the same checks without deleting, so the screen can offer Undo before it deletes
     if (input.checkOnly) return;
+    const rules = await t.get(db.collection('autoRules').where('workspaceId', '==', input.workspaceId));
+    const now = new Date().toISOString();
+    for (const doc of rules.docs) {
+      const rule = doc.data() as { action?: Record<string, unknown> };
+      if (rule.action?.contactId !== input.id) continue;
+      const action = { ...(rule.action || {}) };
+      delete action.contactId;
+      t.update(db.collection('autoRules').doc(doc.id), { action, isActive: false, recordAlone: null, updatedAt: now });
+    }
     t.delete(ref);
     if (side.party === 'customers') t.delete(linkRowRef(db, 'customer', input.id));
     await writeServerAuditLog({

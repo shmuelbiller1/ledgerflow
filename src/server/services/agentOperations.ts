@@ -67,7 +67,7 @@ const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
   'payroll.run', 'payroll.undo',
   'period.reopen', 'period.yearclose', 'query.ask', 'query.reply', 'workspace.budgetcontrol', 'workspace.openingbalances', 'workspace.standardcosting', 'workspace.restoremaps',
 ]);
-const STEP_DENIED: ReadonlySet<string> = new Set(['crm.leadremove', 'crm.dealremove', 'estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
+const STEP_DENIED: ReadonlySet<string> = new Set(['crm.leadremove', 'crm.dealremove', 'estimate.signlink', 'invoice.paylinkrevoke', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
   'payroll.approve', 'payroll.reject', 'payroll.approval', 'payroll.posting', 'payroll.import',
   'inventory.consignmentmove',

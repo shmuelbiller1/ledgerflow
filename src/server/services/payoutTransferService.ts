@@ -1,6 +1,7 @@
 import { toStripeAmount } from '../../lib/stripeAmount';
 import type Stripe from 'stripe';
 import type { Firestore } from '../db/firestore';
+import { writeServerAuditLog } from './auditLogService';
 import { voidPayment } from './paymentVoidService';
 import { VENDOR_PAYOUT_FEE_CENTS } from '../../lib/paymentVolumeFee';
 import { planFor } from '../../lib/plans';
@@ -78,13 +79,42 @@ async function earlierTransfer(stripe: Stripe, workspaceId: string, transfer: Pa
 }
 
 async function markSent(db: Firestore, paymentId: string, transfer: PayoutTransfer, transferId: string): Promise<string> {
-  await db.collection('payments').doc(paymentId).update({
-    reference: transferId,
-    referenceNumber: transferId,
-    memo: `Processor ACH payout (${transfer.batchId}) · ${transferId}`,
-    payoutTransfer: { ...transfer, state: 'sent' },
+  return db.runTransaction(async tx => {
+    const ref = db.collection('payments').doc(paymentId);
+    const payment = (await tx.get(ref)).data() as StoredPayment | undefined;
+    if (!payment) throw new Error('Payment not found');
+    const saved = referenceOf(payment);
+    if (saved) return saved;
+    tx.update(ref, {
+      reference: transferId,
+      referenceNumber: transferId,
+      memo: `Processor ACH payout (${transfer.batchId}) · ${transferId}`,
+      payoutTransfer: { ...transfer, state: 'sent' },
+    });
+    const workspaceId = String(payment.workspaceId || '');
+    const amountCents = Number(payment.amountCents || 0);
+    const vendorId = String(payment.vendorId || '');
+    const vendorName = String(payment.entityName || '');
+    await writeServerAuditLog({
+      workspaceId,
+      uid: String(payment.uid || ''),
+      email: '',
+      action: 'VENDOR_PAYOUT_PAYMENT_EXECUTED',
+      entityType: 'payment',
+      entityId: paymentId,
+      details: {
+        description: `Sent vendor payout of ${amountCents} cents to ${vendorName} (batch ${transfer.batchId})`,
+        payoutBatchId: transfer.batchId,
+        paymentId,
+        vendorId,
+        vendorName,
+        amountCents,
+        payoutReference: transferId,
+      },
+      severity: 'info',
+    }, { db, tx });
+    return transferId;
   });
-  return transferId;
 }
 
 /** Certainly not sent, and nobody has tried again since: only then may the payment be undone. */
