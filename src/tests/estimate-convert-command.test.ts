@@ -126,6 +126,37 @@ test('the invoice must be the quote\'s own: another customer, total, currency or
   }
 });
 
+test('the quote\'s own lines convert as written, and a refused line names the field that differs', async () => {
+  const make = () => {
+    const db = new MemoryDb();
+    seedBooks(db, workspaceId);
+    db.seed('estimates/est_1', quote());
+    return db;
+  };
+  const base = buildWholeInvoice(quote());
+  const convert = (db: MemoryDb, items: unknown) => runConvert(db, { id: 'est_1', invoice: { ...base, items }, postingDay: '2026-12-11' });
+  const quotedLines = [{ description: 'Five chairs', quantity: 5, unitPriceCents: 50_000, amountCents: 250_000 }];
+  const dbQuote = make();
+  const fromQuote = await convert(dbQuote, quotedLines);
+  assert.equal(fromQuote.ok, true, JSON.stringify(fromQuote));
+  const saved = (dbQuote.entries('invoices')[0].data.items as Array<Record<string, unknown>>)[0];
+  assert.deepEqual([saved.description, saved.quantity, saved.rateCents, saved.amountCents], ['Five chairs', 5, 50_000, 250_000]);
+
+  const dbCanonical = make();
+  assert.equal((await convert(dbCanonical, [{ description: 'Five chairs', quantity: 5, rateCents: 50_000, amountCents: 250_000 }])).ok, true, 'a line without the optional id and accountId converts');
+
+  const dbWrong = make();
+  const first = (base.items as Array<Record<string, unknown>>)[0];
+  const wrongRate = await convert(dbWrong, [{ ...first, rateCents: 1 }]);
+  assert.equal(wrongRate.ok, false);
+  assert.match(String((wrongRate as { message?: string }).message), /line 1 differs in rateCents/);
+  const wrongDescription = await convert(dbWrong, [{ ...first, description: 'Four chairs' }]);
+  assert.match(String((wrongDescription as { message?: string }).message), /line 1 differs in description/);
+  const extra = await convert(dbWrong, [{ ...first, taxRateCents: 1250 }]);
+  assert.match(String((extra as { message?: string }).message), /line 1 has an extra field taxRateCents/);
+  assert.equal(dbWrong.entries('invoices').length, 0, 'refused lines write nothing');
+});
+
 test('a declined quote is not converted into an invoice, and a viewer cannot convert at all', async () => {
   const db = new MemoryDb();
   seedBooks(db, workspaceId);
@@ -538,7 +569,7 @@ test('the draft is the quote\'s own line for line: tax, account, item, cost and 
     assert.equal(refused.ok, false, label);
     if (!refused.ok) {
       assert.equal(refused.code, 'INVALID_INPUT', label);
-      assert.match(String(refused.message), /own line|carries fields|already paid|workspace|creator|creation time/, label);
+      assert.match(String(refused.message), /own line|has an extra field|differs in|missing the field|carries fields|already paid|workspace|creator|creation time/, label);
     }
     assert.equal(db.entries('invoices').length, 0, `${label}: nothing was written`);
     assert.notEqual(db.read('estimates/est_1')!.status, 'converted', `${label}: the quote is untouched`);
@@ -565,7 +596,7 @@ test('a quote line with labels converts only with the same label content, in any
   assert.equal(refused.ok, false, 'another label set is refused');
   if (!refused.ok) {
     assert.equal(refused.code, 'INVALID_INPUT');
-    assert.match(String(refused.message), /own line/);
+    assert.match(String(refused.message), /line 1 differs in dimensions/);
   }
   assert.equal(db.entries('invoices').length, 0);
   assert.notEqual(db.read('estimates/est_1')!.status, 'converted');

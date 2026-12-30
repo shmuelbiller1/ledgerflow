@@ -328,7 +328,52 @@ function sameConversionValue(want: unknown, got: unknown): boolean {
   return canonicalConversionValue(want) === canonicalConversionValue(got);
 }
 
-function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): void {
+/** The quote's lines as saved, matching the lines the converter derives (also when a quote has no lines of its own). */
+function quoteConversionLines(est: EstimateRow): Array<Record<string, unknown>> {
+  const lines = Array.isArray(est.lines) && est.lines.length
+    ? est.lines
+    : [{ description: `Estimate ${est.number || ''}`.trim(), quantity: 1, unitPriceCents: est.amountCents, amountCents: est.amountCents }];
+  return lines as Array<Record<string, unknown>>;
+}
+
+/** Compare one invoice line with the line the converter derives, accepting the quote's own line shape or the canonical one. */
+function conversionLine(
+  where: string,
+  want: Record<string, unknown>,
+  quoteLine: Record<string, unknown> | undefined,
+  raw: unknown,
+): { line?: Record<string, unknown>; problem?: string } {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { problem: `${where} is not a line` };
+  const got = raw as Record<string, unknown>;
+  const allowed = new Set([...Object.keys(want), 'unitPriceCents', 'dropShip']);
+  for (const key of Object.keys(got)) if (!allowed.has(key)) return { problem: `${where} has an extra field ${key}` };
+  if (got.rateCents !== undefined && got.unitPriceCents !== undefined) return { problem: `${where} has both rateCents and unitPriceCents` };
+  if (got.dropShip !== undefined && (quoteLine?.dropShip !== true || got.dropShip !== true)) return { problem: `${where} differs in dropShip` };
+  if (got.id !== undefined && !sameConversionValue(want.id, got.id)) return { problem: `${where} differs in id` };
+  if (got.accountId !== undefined && !sameConversionValue(want.accountId, got.accountId)) return { problem: `${where} differs in accountId` };
+  if (want.itemId !== undefined) {
+    if (!Object.hasOwn(got, 'itemId')) return { problem: `${where} is missing the field itemId` };
+    if (!sameConversionValue(want.itemId, got.itemId)) return { problem: `${where} differs in itemId` };
+  } else if (got.itemId !== undefined) {
+    // a drop-ship quote line keeps its item for pricing, but the invoice line carries none
+    const dropShipLine = quoteLine?.dropShip === true && got.dropShip === true && got.itemId === quoteLine.itemId;
+    if (!dropShipLine) return { problem: `${where} has an extra field itemId` };
+  }
+  for (const key of ['description', 'quantity', 'amountCents', 'dimensions']) {
+    if (!Object.hasOwn(want, key)) continue;
+    if (!Object.hasOwn(got, key)) return { problem: `${where} is missing the field ${key}` };
+    if (!sameConversionValue(want[key], got[key])) return { problem: `${where} differs in ${key}` };
+  }
+  const usesUnitPrice = Object.hasOwn(got, 'unitPriceCents') && got.rateCents === undefined;
+  const rateField = usesUnitPrice ? 'unitPriceCents' : 'rateCents';
+  if (!Object.hasOwn(got, rateField)) return { problem: `${where} is missing the field ${rateField}` };
+  if (!sameConversionValue(want.rateCents, got[rateField])) return { problem: `${where} differs in ${rateField}` };
+  // exactly the line the converter derives from the quote: the same meaningful fields, the same values —
+  // a smuggled tax rate, account, item, cost snapshot or dimension is a line the quote never wrote
+  return { line: want };
+}
+
+function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): InvoiceDocumentInput {
   const status = String(est.status || 'draft');
   if (status === 'declined' || (status === 'expired' && !isOrder(est as unknown as Estimate))) {
     commandError(status === 'declined'
@@ -341,25 +386,22 @@ function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'work
   if (fieldProblem) problems.push(fieldProblem);
   if (Number(invoice.amountPaidCents ?? 0) !== 0) problems.push('it is already paid');
   const expected = convertEstimateToInvoice(est as unknown as Estimate).items || [];
+  const quoteLines = quoteConversionLines(est);
   const actual = invoice.items || [];
+  const normalized: Record<string, unknown>[] = [];
   if (expected.length !== actual.length) {
     problems.push('its lines are not the quote\'s');
   } else {
     for (let i = 0; i < expected.length; i++) {
-      const want = expected[i] as Record<string, unknown>;
-      const got = actual[i] as Record<string, unknown>;
-      // exactly the line the converter derives from the quote: the same fields, the same values —
-      // a smuggled tax rate, account, item, cost snapshot or dimension is a line the quote never wrote
-      const sameKeys = Object.keys(want).length === Object.keys(got).length
-        && Object.keys(want).every(key => Object.hasOwn(got, key));
-      const same = sameKeys
-        && Object.keys(want).every(key => sameConversionValue(want[key], got[key]));
-      if (!same) { problems.push(`line ${i + 1} is not the quote's own line`); break; }
+      const check = conversionLine(`line ${i + 1}`, expected[i] as Record<string, unknown>, quoteLines[i], actual[i]);
+      if (check.problem) { problems.push(check.problem); break; }
+      normalized.push(check.line!);
     }
   }
   if (problems.length > 0) {
     commandError(`This invoice is not the conversion of the quote: ${problems.join('; ')}.`, 400, 'INVALID_INPUT');
   }
+  return normalized.length === actual.length ? { ...invoice, items: normalized as InvoiceDocumentInput['items'] } : invoice;
 }
 
 /** What every bill from a quote must share: a draft, the quote's customer, the quote's currency, and it names the quote. */
@@ -571,7 +613,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
         return { convertedInvoiceId: made, invoiceNumber: await convertedInvoiceNumber(ctx, now, made, id => ctx.db.collection('invoices').doc(id).get()) };
       }
       wholeAlreadyBilled(ctx, est, progress);
-      assertIsQuoteConversion(ctx, est, input.invoice);
+      input = { ...input, invoice: assertIsQuoteConversion(ctx, est, input.invoice) };
     }
     await assertNewConversionInvoiceId(input.invoice, id => ctx.db.collection('invoices').doc(id).get());
     return invoiceCreateCommand.prepare!(ctx, invoiceCreateArgs(input));
@@ -603,7 +645,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
       }
       // re-read inside the transaction: a part billed since prepare has already shrunk what is left
       wholeAlreadyBilled(ctx, est, await orderLeftCents(est, readInvoices));
-      assertIsQuoteConversion(ctx, est, input.invoice);
+      input = { ...input, invoice: assertIsQuoteConversion(ctx, est, input.invoice) };
     }
     const prepared = ctx.prepared as ConvertPrepared | undefined;
     if (!prepared || !('plan' in prepared)) {
@@ -652,7 +694,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
       };
     }
     wholeAlreadyBilled(ctx, est, await orderLeftCents(est, readInvoices));
-    assertIsQuoteConversion(ctx, est, input.invoice);
+    input = { ...input, invoice: assertIsQuoteConversion(ctx, est, input.invoice) };
     await assertNewConversionInvoiceId(input.invoice, id => ctx.db.collection('invoices').doc(id).get());
     const preview = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs(input));
     return { ...preview, lines: [...preview.lines, `Quote ${quote} is marked converted with it`] };

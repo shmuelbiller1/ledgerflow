@@ -8,6 +8,36 @@ import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { inSearchWords } from '../../areas/assistant/server/actionWords';
 
 const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** A plain-word spelling slip: one extra, missing or changed letter, or two letters swapped. */
+function editDistanceAtMost(a: string, b: string, max: number): boolean {
+  let prev2: number[] = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let value = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) value = Math.min(value, prev2[j - 2] + 1);
+      cur[j] = value;
+      rowMin = Math.min(rowMin, value);
+    }
+    if (rowMin > max) return false;
+    prev2 = prev;
+    prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+
+/** Close enough for plain words, not so loose that any word matches any other. */
+function closeWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  // English plain words only: other scripts and very short words are too easy to mistake for another.
+  if (!/^[a-z]{5,}$/.test(a) || !/^[a-z]{5,}$/.test(b)) return false;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  return editDistanceAtMost(a, b, 1);
+}
 const filler = new Set(['a', 'an', 'the', 'to', 'for', 'of', 'with', 'and', 'or', 'in', 'on', 'by', 'at', 'how', 'i', 'we', 'can', 'all', 'my', 'our', 'from', 'into', 'set', 'up', 'please', 'existing', 'wrong', 'between', 'across', 'two', 'it', 'is', 'that', 'this']);
 /** Something new is wanted. Left out of what must match; puts the action that makes one first. */
 const makingWords = new Set(['add', 'create', 'make', 'enter', 'record', 'register', 'new', 'write', 'start', 'open', 'give', 'put', 'buy', 'take', 'out']);
@@ -80,13 +110,19 @@ function search(commands: readonly AnyCommandDefinition[], words: string, option
   const scored = commands.map(command => {
     const name = wordsIn(command.name);
     const description = wordsIn(`${whatItDoes(command.describe.sentence)} ${alsoKnownAs[command.name] ?? ''}`);
-    const score = terms.map(term => Math.max(...[term, ...(synonyms.get(term) ?? [])].map(t => {
-      const stem = t.length > 4 ? t.replace(/s$/, '') : t;
-      if (name.includes(t)) return 8;
-      if (name.some(word => word.startsWith(stem))) return 4;
-      if (description.some(word => word.startsWith(stem))) return 1;
-      return 0;
-    })));
+    const score = terms.map(term => {
+      const also = [...(synonyms.get(term) ?? [])];
+      if (!synonyms.has(term)) for (const [key, values] of synonyms) if (closeWord(term, key)) { also.push(...values); break; }
+      return Math.max(...[term, ...also].map(t => {
+        const stem = t.length > 4 ? t.replace(/s$/, '') : t;
+        if (name.includes(t)) return 8;
+        if (name.some(word => word.startsWith(stem))) return 4;
+        if (name.some(word => closeWord(t, word))) return 3;
+        if (description.some(word => word.startsWith(stem))) return 1;
+        if (description.some(word => closeWord(t, word))) return 1;
+        return 0;
+      }));
+    });
     return { command, matched: score.filter(n => n > 0).length, score, total: 0 };
   }).filter(hit => terms.every((term, i) => !takingBack.has(term) || hit.score[i] > 0));
   const weight = terms.map((_, i) => Math.log(commands.length + 1) - Math.log(scored.filter(hit => hit.score[i] > 0).length + 1));

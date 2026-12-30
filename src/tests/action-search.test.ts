@@ -59,6 +59,17 @@ test('Hebrew and Spanish find the same actions as English', () => {
   assert.deepEqual(Object.fromEntries(spoken.map(([words]) => [words, first(words)])), Object.fromEntries(spoken));
 });
 
+test('a plain-word spelling slip finds the action, while a negative request and a non-Latin slip stay refused', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  const first = (words: string) => findActions(commands, words)[0]?.name;
+  assert.equal(first('invoce a client'), 'invoice.create', 'one letter missing');
+  assert.equal(first('recieve payment'), 'payment.receive', 'two letters swapped');
+  assert.equal(first('custmer payment'), 'payment.receive', 'one letter changed');
+  assert.equal(first('delete recieve payment'), undefined, 'a request to take back still finds nothing that creates or receives');
+  assert.equal(first('חשבוניתת'), undefined, 'non-Latin words are not guessed by letter distance');
+  assert.equal(first('הצעת מחיר'), 'estimate.save', 'exact non-Latin words still work');
+});
+
 test('an English request is searched as it is written', () => {
   const isEnglish = (word: string) => stepCommandNames().some(name => name.split('.').includes(word));
   for (const words of Object.keys(FIRST)) if (words.split(' ').some(isEnglish)) assert.equal(inSearchWords(words, isEnglish), words);

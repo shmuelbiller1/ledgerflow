@@ -38,6 +38,17 @@ test('a new card starts with no stock, and the stock cannot be sent with it', as
   assert.equal(inventoryItemSaveInput.safeParse({ ...card, quantityAtHand: 12 }).success, false, 'stock moves through its own commands');
 });
 
+test('a new card with a chosen id is created instead of being refused as not in this workspace', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db);
+  const outcome = await runSave(inventoryItemSaveInput.parse({ ...card, id: 'chair_chosen' }), db);
+  assert.equal(outcome.ok, true, JSON.stringify(outcome));
+  const data = (outcome as unknown as { data: { id: string; created: boolean } }).data;
+  assert.deepEqual([data.id, data.created], ['chair_chosen', true]);
+  const row = db.read('inventory/chair_chosen')!;
+  assert.deepEqual([row.name, row.workspaceId, row.quantityAtHand], ['Office chair', workspaceId, 0]);
+});
+
 test('the sale defaults live in the metadata and a change keeps the keys it was not sent', async () => {
   const db = new MemoryDb();
   seedWorkspace(db);
