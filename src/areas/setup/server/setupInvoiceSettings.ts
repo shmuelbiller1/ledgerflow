@@ -23,15 +23,11 @@ export function invoiceSettingsForPlan(invoiceSettings: PlanInvoiceSettings): {
   if (!invoicePrefix && !defaultNotes) return { settings: {}, ...prefixLeftOut };
   const settings: Record<string, unknown> = {};
   const nested: Record<string, string> = {};
-  if (invoicePrefix) {
-    settings.invoicePrefix = invoicePrefix;
-    nested.invoicePrefix = invoicePrefix;
-  }
   if (defaultNotes) {
     settings.defaultNotes = defaultNotes;
     nested.defaultNotes = defaultNotes;
   }
-  settings.invoiceSettings = nested;
+  if (defaultNotes) settings.invoiceSettings = nested;
   return { settings, ...(invoicePrefix ? { invoicePrefix } : {}), ...prefixLeftOut };
 }
 

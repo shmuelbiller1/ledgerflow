@@ -196,7 +196,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     return typeof v === 'string' ? v : '';
   };
   // a new invoice starts with the business's default note; an edited one keeps exactly what was saved
-  const [memo, setMemo] = useState(() => initialInvoice ? savedText('memo') : (currentWorkspace as { defaultNotes?: string } | undefined)?.defaultNotes ?? '');
+  const [memo, setMemo] = useState(() => savedText('memo') || (initialInvoice?.id ? '' : (currentWorkspace as { defaultNotes?: string } | undefined)?.defaultNotes ?? ''));
   const [terms, setTerms] = useState(() => savedText('terms'));
   const [emailSubject, setEmailSubject] = useState(() => savedText('emailSubject'));
   const [emailBody] = useState(() => savedText('emailBody'));

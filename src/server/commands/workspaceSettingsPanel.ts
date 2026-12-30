@@ -65,10 +65,9 @@ const settingsSchema = z.object({
   emailTemplates: optionalDict,
   reminderSettings: optionalDict,
   invoiceApproval: optionalDict,
-  /** setup invoice prefix and default notes, also kept together in the nested invoiceSettings map */
-  invoicePrefix: text(20).optional(),
+  /** default invoice notes, also accepted inside invoiceSettings; the number prefix belongs to numbering.update */
   defaultNotes: text(500).optional(),
-  invoiceSettings: z.object({ invoicePrefix: text(20).optional(), defaultNotes: text(500).optional() }).strict().optional(),
+  invoiceSettings: z.object({ defaultNotes: text(500).optional() }).strict().optional(),
   /** one note per report and period; `null` deletes that note rather than storing an empty one */
   reportNotes: z.record(z.string(), z.union([z.string().max(2000), z.null()])).optional(),
 }).strict();

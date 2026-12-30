@@ -42,12 +42,10 @@ export const COMMAND_INPUT_SCHEMA = {
     "emailTemplates": COMMAND_SCHEMA_PARTS.part169,
     "reminderSettings": COMMAND_SCHEMA_PARTS.part169,
     "invoiceApproval": COMMAND_SCHEMA_PARTS.part169,
-    "invoicePrefix": COMMAND_SCHEMA_PARTS.part56,
     "defaultNotes": COMMAND_SCHEMA_PARTS.part68,
     "invoiceSettings": {
       "type": "object",
       "properties": {
-        "invoicePrefix": COMMAND_SCHEMA_PARTS.part56,
         "defaultNotes": COMMAND_SCHEMA_PARTS.part68
       },
       "additionalProperties": false

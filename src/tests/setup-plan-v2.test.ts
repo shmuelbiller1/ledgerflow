@@ -794,9 +794,6 @@ describe('one server save: connected AI first, Flo and the setup window use the 
       actor: { uid: owner },
       plan: planOf({ business: { currency: 'USD', invoiceSettings: { invoicePrefix: 'ACME-2027-' } } }),
     });
-    const stored = db.read(`workspaces/${ws}`);
-    assert.equal(stored?.invoicePrefix, 'ACME-2027-');
-    assert.equal((stored?.invoiceSettings as { invoicePrefix?: string } | undefined)?.invoicePrefix, 'ACME-2027-');
     assert.equal(db.read(`numberingSeries/${ws}_invoice`)?.prefix, 'ACME-2027-');
     assert.equal(saved.leftOut.some(line => /Invoice prefix stays/.test(line)), false);
   });
