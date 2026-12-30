@@ -1,5 +1,5 @@
 /**
- * TB-19 (#2086): selling stock on an invoice must move it at the same moment.
+ * TB-19 (#2086): selling stock on an invoice moves it at the same moment.
  *
  * Invoice for 3 units of a stock item with 15 on hand and a stored cost of 4.00 each:
  * revenue 30.00, cost of goods sold 12.00, 12 units left on hand.
@@ -7,14 +7,16 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, test, type TestContext } from 'node:test';
+import { COGS_ACCOUNTS_MISSING, COGS_COST_UNKNOWN } from '../services/invoiceCogs';
+import { returnableLines } from '../lib/salesReturns';
 import type { RequestUser } from '../server/auth/requestUser';
 import { Firestore } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
 import { postDocument } from '../server/services/documentPostService';
-import type { Transaction } from '../types';
+import type { Invoice, Transaction } from '../types';
 
 const url = process.env.LF_TEST_DATABASE_URL;
-const tables = ['chartAccounts', 'customers', 'invoices', 'inventory', 'stockMoves', 'transactions', 'paymentAllocations',
+const tables = ['chartAccounts', 'customers', 'invoices', 'creditNotes', 'inventory', 'stockMoves', 'transactions', 'paymentAllocations',
   'numberingSeries', 'periodBalances', 'documents', 'notifications', 'auditLogs', 'idempotencyKeys'];
 
 describe('TB-19 selling stock moves it on the invoice (PostgreSQL)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
@@ -22,7 +24,7 @@ describe('TB-19 selling stock moves it on the invoice (PostgreSQL)', { skip: !ur
   before(() => { live = new Firestore({ connectionString: url, max: 4 }); });
   after(() => live.terminate());
 
-  async function setup(t: TestContext, opts: { itemCostCents?: number | null } = {}) {
+  async function setup(t: TestContext, opts: { itemCostCents?: number | null; omitCostAccounts?: boolean } = {}) {
     const workspaceId = `tb19-${randomUUID()}`;
     const id = (name: string) => `${workspaceId}-${name}`;
     const owner = { uid: id('owner'), email: 'owner@example.test', aal: 'aal2' } as RequestUser;
@@ -37,6 +39,7 @@ describe('TB-19 selling stock moves it on the invoice (PostgreSQL)', { skip: !ur
       ['sales', 'Sales', 'income', 'Revenue', ''], ['inventory', 'Inventory', 'asset', 'Inventory', 'inventory'],
       ['cogs', 'Cost of Goods Sold', 'expense', 'COGS', 'cogs'], ['ap', 'Accounts Payable', 'liability', 'Payables', ''],
     ] as const) {
+      if (opts.omitCostAccounts && (key === 'inventory' || key === 'cogs')) continue;
       await live.doc(`chartAccounts/${id(key)}`).create({ id: id(key), workspaceId, code: key, name, type, category, ...(role ? { role } : {}) });
     }
     const customerId = id('customer');
@@ -74,18 +77,108 @@ describe('TB-19 selling stock moves it on the invoice (PostgreSQL)', { skip: !ur
     assert.equal(revenueCents, -3_000, 'the invoice booked 30.00 of revenue');
   });
 
-  test('a stock line with no recorded cost is refused with a plain message and posts no revenue', { timeout: 30_000 }, async t => {
+  test('a stock line with no recorded cost is flagged for review: it posts revenue, no cost of goods, and leaves stock alone', { timeout: 30_000 }, async t => {
     const f = await setup(t, { itemCostCents: null });
     const docId = f.id('invoice-unknown-cost');
     const data = invoiceFor(f, docId);
-    await assert.rejects(
-      postDocument(live, f.owner, { collection: 'invoices', docId, workspaceId: data.workspaceId, action: 'create', data }),
-      /stock item has no cost recorded/,
-    );
+    const result = await postDocument(live, f.owner, { collection: 'invoices', docId, workspaceId: data.workspaceId, action: 'create', data });
+    assert.equal(result.cogsPendingReason, COGS_COST_UNKNOWN, 'the invoice is flagged for review');
+    const stored = (await live.doc(`invoices/${docId}`).get()).data();
+    assert.equal(stored?.metadata?.cogsPending, true, 'the stored invoice is flagged');
     const item = (await live.doc(`inventory/${f.itemId}`).get()).data();
-    assert.equal(item?.quantityAtHand, 15, 'the refused sale did not move stock');
-    assert.equal((await live.doc(`invoices/${docId}`).get()).exists, false, 'the refused invoice was not saved');
-    const txs = (await live.collection('transactions').where('workspaceId', '==', data.workspaceId).get()).docs;
-    assert.equal(txs.length, 0, 'no revenue or cost entry was posted');
+    assert.equal(item?.quantityAtHand, 15, 'the sale with an unknown cost did not move stock');
+    const txs = (await live.collection('transactions').where('workspaceId', '==', data.workspaceId).get()).docs
+      .map(doc => ({ ...doc.data(), id: doc.id }) as Transaction);
+    assert.equal(txs.filter(tx => tx.metadata?.type === 'invoice-cogs-auto').length, 0, 'no cost of goods was posted');
+    const revenueCents = txs.flatMap(tx => tx.lines || []).filter(line => line.accountId === f.id('sales'))
+      .reduce((sum, line) => sum + line.amountCents, 0);
+    assert.equal(revenueCents, -3_000, 'revenue was still posted');
+  });
+
+  test('missing Inventory and Cost of Goods Sold accounts flag the invoice for review instead of refusing it', { timeout: 30_000 }, async t => {
+    const f = await setup(t, { omitCostAccounts: true });
+    const docId = f.id('invoice-missing-accounts');
+    const data = invoiceFor(f, docId);
+    const result = await postDocument(live, f.owner, { collection: 'invoices', docId, workspaceId: data.workspaceId, action: 'create', data });
+    assert.equal(result.cogsPendingReason, COGS_ACCOUNTS_MISSING, 'the invoice is flagged for review');
+    const stored = (await live.doc(`invoices/${docId}`).get()).data();
+    assert.equal(stored?.metadata?.cogsPending, true, 'the stored invoice is flagged');
+    const item = (await live.doc(`inventory/${f.itemId}`).get()).data();
+    assert.equal(item?.quantityAtHand, 15, 'no stock moved without the cost accounts');
+    const txs = (await live.collection('transactions').where('workspaceId', '==', data.workspaceId).get()).docs
+      .map(doc => ({ ...doc.data(), id: doc.id }) as Transaction);
+    assert.equal(txs.filter(tx => tx.metadata?.type === 'invoice-cogs-auto').length, 0, 'no cost of goods was posted');
+    const revenueCents = txs.flatMap(tx => tx.lines || []).filter(line => line.accountId === f.id('sales'))
+      .reduce((sum, line) => sum + line.amountCents, 0);
+    assert.equal(revenueCents, -3_000, 'revenue was still posted');
+  });
+
+  test('a stock line sold without a line id gets a stored id and can be returned', { timeout: 30_000 }, async t => {
+    const f = await setup(t);
+    const docId = f.id('invoice-no-line-id');
+    const data = invoiceFor(f, docId);
+    await postDocument(live, f.owner, { collection: 'invoices', docId, workspaceId: data.workspaceId, action: 'create', data });
+
+    const stored = { ...(await live.doc(`invoices/${docId}`).get()).data(), id: docId } as Invoice & { metadata?: Record<string, unknown> };
+    const storedLine = stored.items?.[0] as { id?: string; itemId?: string } | undefined;
+    assert.ok(storedLine?.id && storedLine.id.trim(), 'the sold stock line has a stored id');
+    assert.equal(storedLine?.itemId, f.itemId);
+    const txs = (await live.collection('transactions').where('workspaceId', '==', data.workspaceId).get()).docs
+      .map(doc => ({ ...doc.data(), id: doc.id }) as Transaction);
+    const sale = txs.find(tx => tx.metadata?.type === 'invoice-cogs-auto');
+    assert.ok(sale, 'the cost entry was posted');
+    assert.equal(sale?.metadata?.cogsForLineId, storedLine?.id, 'the cost entry names the stored line id');
+    assert.equal(sale?.totalAmountCents, 1_200);
+    assert.equal(returnableLines(stored, txs).length, 1, 'the stored line can be returned');
+    assert.equal((await live.doc(`inventory/${f.itemId}`).get()).data()?.quantityAtHand, 12, 'the sale moved 3 units');
+
+    const cnId = f.id('credit-note');
+    await postDocument(live, f.owner, { collection: 'creditNotes', docId: cnId, workspaceId: f.workspaceId, action: 'create', data: {
+      id: cnId, workspaceId: f.workspaceId, customerId: f.customerId, customerName: 'Acme Design', number: 'CN-1',
+      invoiceId: docId, date: '2026-10-10', status: 'open', currency: 'USD', exchangeRate: 1,
+      amountCents: 1_000, remainingCents: 1_000, taxVersion: 2, taxAmountCents: 0,
+      returnedGoods: [{ invoiceLineId: storedLine?.id, itemId: f.itemId, quantity: 1 }],
+    } });
+
+    assert.equal((await live.doc(`inventory/${f.itemId}`).get()).data()?.quantityAtHand, 13, '1 returned unit went back on hand');
+    const allTxs = (await live.collection('transactions').where('workspaceId', '==', data.workspaceId).get()).docs
+      .map(doc => ({ ...doc.data(), id: doc.id }) as Transaction);
+    const returns = allTxs.filter(tx => tx.metadata?.type === 'credit-return-auto');
+    assert.equal(returns.length, 1, 'the return posted one goods entry');
+    assert.equal(returns[0].totalAmountCents, 400, 'the returned unit came back at its sale cost of 4.00');
+    assert.equal(returns[0].metadata?.returnForLineId, storedLine?.id);
+    assert.equal(returns[0].metadata?.invoiceId, docId);
+    assert.equal(returns[0].metadata?.inventoryItemId, f.itemId);
+    assert.equal(returns[0].metadata?.quantity, 1);
+  });
+
+  test('a service catalog item beside a stock line is not stock: it posts no cost, flags nothing, and moves no stock', { timeout: 30_000 }, async t => {
+    const f = await setup(t);
+    const serviceId = f.id('service');
+    await live.doc(`inventory/${serviceId}`).create({ id: serviceId, workspaceId: f.workspaceId, name: 'Setup', sku: 'SVC-1',
+      itemType: 'service', quantityAtHand: 0, unitPriceCents: 5_000, unitCostCents: 100 });
+    const docId = f.id('invoice-service-stock');
+    const data = {
+      ...invoiceFor(f, docId),
+      amountCents: 8_000,
+      items: [
+        { id: f.id('line-stock'), itemId: f.itemId, description: 'Widget', quantity: 3, rateCents: 1_000, amountCents: 3_000, accountId: f.id('sales') },
+        { id: f.id('line-service'), itemId: serviceId, description: 'Setup', quantity: 1, rateCents: 5_000, amountCents: 5_000, accountId: f.id('sales') },
+      ],
+    };
+    const result = await postDocument(live, f.owner, { collection: 'invoices', docId, workspaceId: data.workspaceId, action: 'create', data });
+    assert.equal(result.cogsPendingReason, undefined, 'the service line does not flag the invoice');
+    const stored = (await live.doc(`invoices/${docId}`).get()).data();
+    assert.equal(stored?.metadata?.cogsPending, undefined, 'the stored invoice is not pending');
+    const txs = (await live.collection('transactions').where('workspaceId', '==', data.workspaceId).get()).docs
+      .map(doc => ({ ...doc.data(), id: doc.id }) as Transaction);
+    const cogs = txs.filter(tx => tx.metadata?.type === 'invoice-cogs-auto');
+    assert.equal(cogs.length, 1, 'only the stock line posted cost of goods');
+    assert.equal(cogs[0].metadata?.inventoryItemId, f.itemId);
+    assert.equal(cogs[0].metadata?.cogsForLineId, f.id('line-stock'));
+    assert.equal(cogs[0].totalAmountCents, 1_200);
+    assert.equal((await live.doc(`inventory/${f.itemId}`).get()).data()?.quantityAtHand, 12, 'the stock line moved 3 units');
+    const service = (await live.doc(`inventory/${serviceId}`).get()).data();
+    assert.equal(service?.quantityAtHand, 0, 'the service item moved no stock');
   });
 });

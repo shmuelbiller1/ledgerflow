@@ -12,7 +12,7 @@ export const COGS_ACCOUNTS_MISSING =
 
 /** INV-01: the cost of a line is not on the invoice yet and not known on the item either. */
 export const COGS_COST_UNKNOWN =
-  'Cannot post this invoice: a stock item has no cost recorded. Add its cost in Inventory, then save the invoice again.';
+  'The cost of goods sold could not be determined: the item has no cost recorded. Add the item cost on Inventory, save the invoice again, or post the cost of goods manually.';
 
 export interface CogsEntry {
   uid: string;
@@ -67,7 +67,7 @@ export interface InvoiceCogsInput {
   baseCurrency: string;
   inventoryAccount?: Pick<ChartAccount, 'id' | 'name'>;
   cogsAccount?: Pick<ChartAccount, 'id' | 'name'>;
-  items: Array<Pick<InventoryItem, 'id' | 'name' | 'unitCostCents' | 'unitCostMicroCents' | 'standardCostCents'> & { quantityAtHand?: number }>;
+  items: Array<Pick<InventoryItem, 'id' | 'name' | 'unitCostCents' | 'unitCostMicroCents' | 'standardCostCents' | 'itemType'> & { quantityAtHand?: number }>;
   /** what this invoice sold before it was saved again: those units come back at their cost before the new ones go out
    * (null: sold at a standard, which leaves the average alone) */
   comingBack?: Array<{ itemId: string; quantity: number; valueCents: number | null }>;
@@ -158,10 +158,11 @@ export function salesComingBack(live: readonly Transaction[]): NonNullable<Invoi
  *
  * A zero cost and an unknown cost are not the same (INV-01): a line that sells an item whose cost is
  * genuinely zero (or waived on the line) still ships stock, so it gets a zero-value entry that moves
- * it out. When the cost is unknown, no entry is planned and `pendingReason` says why; the invoice
- * posting refuses to post revenue without its cost (TB-19). The moving average is read at micro-cent
- * precision (INV-02), so selling a fractionally priced lot takes the whole lot's value out of Inventory.
- * Missing accounts give `pendingReason`, and the invoice posting refuses to post without them.
+ * it out. When the cost is unknown, no entry is planned and `pendingReason` flags the invoice for
+ * review. The moving average is read at micro-cent precision (INV-02), so selling a fractionally
+ * priced lot takes the whole lot's value out of Inventory.
+ * Missing accounts never block the invoice: nothing is posted and `pendingReason` says why.
+ * A catalog service item (`itemType: 'service'`) is never stock, even when an invoice line names it.
  */
 export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
   const { invoiceId, invoice, date, uid, workspaceId, baseCurrency, inventoryAccount, cogsAccount } = input;
@@ -192,6 +193,7 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
   // API callers may send stock item lines without their own id: the line's position still names it for its cost entry
   const lineKeyOf = (line: NonNullable<Invoice['items']>[number], index: number): string => line.id || `__no_id_${index}`;
   for (const [index, line] of (input.postAtStandard ? [] : invoice.items || []).entries()) {
+    if (line.itemId && itemById.get(line.itemId)?.itemType === 'service') continue;
     const key = lineKeyOf(line, index);
     const left = input.originalCosts?.get(key), quantity = Number(line.quantity);
     if (!left || left.itemId !== line.itemId || !(quantity > 0) || left.costCents === 0 || input.originalStandards?.has(key) || isConsignorInvoiceLine(line, input.dimensionNodes)) continue;
@@ -212,8 +214,10 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
     const lineKey = lineKeyOf(line, index);
     const quantity = Number(line.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0) return [];
-    itemLines += 1;
     const item = itemById.get(line.itemId);
+    // the server classifies stock itself: a catalog service item is never stock, even if a line names it
+    if (item?.itemType === 'service') return [];
+    itemLines += 1;
     // M-21 step 2: with the workspace posting at standard, the cost of goods is quantity × the item's
     // standard; without it (or with no standard), the moving average as before. An existing sale line
     // being reposted keeps the historical basis it was already posted at: each recorded cohort is
@@ -262,8 +266,8 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
     return [{ line, itemId: line.itemId, lineId: lineKey, quantity, costCents, atHistorical, hasHistoricalBasis, cohorts: recordedCohorts, standard: standard !== null, standardCost: standard }];
   });
 
-  // missing accounts give the reason posting refuses (only when the invoice actually sells stock —
-  // a service-only invoice has nothing that needs them)
+  // missing accounts never block the invoice: nothing posts and the reason says why (only when the
+  // invoice actually sells stock — a service-only invoice has nothing that needs them)
   if (itemLines === 0) return { entries: [] };
   if (!inventoryAccount || !cogsAccount) return { entries: [], pendingReason: COGS_ACCOUNTS_MISSING };
   // a line ships stock when its cost is known (a zero-cost item still leaves the shelf); an unknown

@@ -66,7 +66,7 @@ describe('Turning it on (database)', { skip: !process.env.LF_TEST_DATABASE_URL &
     await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Two', members: ['owner-1', 'book-1'], roles: { 'book-1': 'bookkeeper' } });
     const app = express();
     app.use(express.json());
-    app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
+    app.use((req, _res, next) => { (req as unknown as { user: { uid: string; aal: string } }).user = { uid: String(req.header('x-test-uid')), aal: 'aal2' }; next(); });
     app.use('/api/v1/workspaces', workspaceRouter);
     server = app.listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

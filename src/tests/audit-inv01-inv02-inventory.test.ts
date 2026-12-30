@@ -2,7 +2,7 @@
 //
 // INV-01: selling an item whose cost is genuinely zero still ships the units (a zero-value COGS
 // entry moves the quantity out; the invoice is not flagged as pending). An item whose cost is
-// unknown is refused with a plain message and posts no revenue (TB-19).
+// unknown is flagged for review instead of silently settling.
 // INV-02: the moving average is carried at micro-cent precision, so selling a whole fractionally
 // priced lot takes the full lot value out of the inventory ledger (no residual cents).
 import test from 'node:test';
@@ -39,16 +39,12 @@ test('invoice ships zero-cost stock, and the average keeps its cents', {skip:!va
     assert.equal(freeInv.metadata?.cogsPending,undefined,'INV-01: a genuine zero cost is not pending');
     assert.equal(freeTxs.filter(t=>t.metadata?.type==='invoice-cogs-auto').length,1,'INV-01: a zero-value COGS entry was posted');
 
-    // INV-01 (unknown cost, TB-19): the invoice is refused with a plain message; no revenue, cost or stock move is posted
-    const unkRes=await fetch(`${base}/api/v1/documents/invoices/${id('invoice_unknown')}/post`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({workspaceId:ws,action:'create',data:{...baseInvoice,id:id('invoice_unknown'),number:'UNK-1',amountCents:2000,items:[{id:'l1',itemId:id('unknown'),description:'Sale',quantity:2,rateCents:1000,amountCents:2000,accountId:id('sales')}]}})});
-    const unkBody=await unkRes.json();
-    assert.equal(unkRes.status,400,'INV-01: an invoice selling an item with no known cost is refused');
-    assert.match(String(unkBody.error),/stock item has no cost recorded/,'INV-01: the refusal says plainly why');
-    assert.equal((await db.collection('invoices').doc(id('invoice_unknown')).get()).exists,false,'INV-01: the refused invoice is not saved');
-    const unkItem=(await db.collection('inventory').doc(id('unknown')).get()).data()!;
-    assert.equal(unkItem.quantityAtHand,10,'INV-01: the refused sale leaves stock alone');
+    // INV-01 (unknown): the invoice is flagged and no cost of goods is silently settled
+    await post('invoices','invoice_unknown',{...baseInvoice,id:id('invoice_unknown'),number:'UNK-1',amountCents:2000,items:[{id:'l1',itemId:id('unknown'),description:'Sale',quantity:2,rateCents:1000,amountCents:2000,accountId:id('sales')}]});
+    const unkInv=(await db.collection('invoices').doc(id('invoice_unknown')).get()).data()!;
     const unkTxs=(await db.collection('transactions').where('workspaceId','==',ws).get()).docs.map(d=>d.data()).filter(t=>t.metadata?.invoiceId===id('invoice_unknown'));
-    assert.equal(unkTxs.length,0,'INV-01: no revenue or cost of goods was posted for unknown cost');
+    assert.equal(unkInv.metadata?.cogsPending,true,'INV-01: an unknown cost is flagged');
+    assert.equal(unkTxs.filter(t=>t.metadata?.type==='invoice-cogs-auto').length,0,'INV-01: no cost of goods was posted for unknown cost');
 
     // INV-02: 3 units for $1.00 average to a fractional cent; selling all three takes the whole lot out
     await post('bills','bill',{id:id('bill'),workspaceId:ws,uid:'audit-owner',number:'B-1',vendorId:'synthetic-vendor',vendorName:'Synthetic',date:'2026-05-01',dueDate:'2026-06-01',status:'approved',currency:'USD',amountCents:100,splits:[{itemId:id('rounded'),quantity:3,amountCents:100,accountId:id('inventory'),description:'Three units'}]});
@@ -64,7 +60,7 @@ test('invoice ships zero-cost stock, and the average keeps its cents', {skip:!va
     const cogsBal=cogsLines.reduce((sum,l)=>sum+l.amountCents,0);
     assert.equal(bal,0,'INV-02: the inventory ledger balances after the lot is gone');
     assert.equal(cogsBal,100,'INV-02: the cost of goods took the whole lot value');
-    console.log(JSON.stringify({zeroCostSale:{quantityAfter:free.quantityAtHand,cogsPending:freeInv.metadata?.cogsPending??null,journalCount:freeTxs.length,zero:!!zero},unknownCostSale:{status:unkRes.status,error:unkBody.error??null,journalCount:unkTxs.length},roundedPurchaseAndSale:{purchaseValue:100,quantityAfter:after.quantityAtHand,inventoryLedgerBalance:bal,cogsBalance:cogsBal}}));
+    console.log(JSON.stringify({zeroCostSale:{quantityAfter:free.quantityAtHand,cogsPending:freeInv.metadata?.cogsPending??null,journalCount:freeTxs.length,zero:!!zero},unknownCostSale:{cogsPending:unkInv.metadata?.cogsPending??null,journalCount:unkTxs.length},roundedPurchaseAndSale:{purchaseValue:100,quantityAfter:after.quantityAtHand,inventoryLedgerBalance:bal,cogsBalance:cogsBal}}));
   }finally{
     await new Promise<void>(r=>server.close(()=>r()));
     for(const table of ['transactions','bills','invoices','inventory','stockMoves','chartAccounts','auditLogs','idempotencyKeys','workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id=$1 or id=$1`,[ws]);

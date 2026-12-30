@@ -401,8 +401,9 @@ export class Firestore {
     return new Firestore({}, { id: validateSandboxId(id), connect: () => this.connect() });
   }
 
-  /** @internal Raw SQL readers must take document table names from this helper. */
-  tableSource(collectionId: string): string { return tableSource(collectionId, this.sandboxId); }
+  /** @internal Raw SQL readers must take document table names from this helper. `posted`: the live table only, without this draft's overlay. */
+  tableSource(collectionId: string, source: 'read' | 'posted' = 'read'): string { return tableSource(collectionId, source === 'posted' ? undefined : this.sandboxId); }
+  recordReads(collectionId: string, ids: Iterable<string>): void { recordCommandReads(this, collectionId, ids); }
 
   /** @internal Trusted, parameterized SELECTs only. In sandbox mode these run under its local role in a read-only transaction. */
   readRows<R extends pg.QueryResultRow>(sql: string, params: unknown[]): Promise<R[]> {

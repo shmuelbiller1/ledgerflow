@@ -27,7 +27,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { inBackground } from '../../lib/inBackground';
 import { runWrite } from '../../lib/runCommand';
-import { removeAttachment, storedCopy } from '../../services/attachmentActions';
+import { downloadCleanedCopy, removeAttachment, storedCopy } from '../../services/attachmentActions';
 import EvidenceIntakePanel from './EvidenceIntakePanel';
 import PdfCleanedNotice from '../../areas/platform/ui/PdfCleanedNotice';
 import { commonWords } from '../../locales/areas/common';
@@ -591,7 +591,7 @@ function Vault() {
               </div>
 
               {selectedDoc.pdfLocked && <div role="status" className="mx-4 mt-3 flex items-start gap-2 rounded-xl border border-[var(--warn-line)] bg-[var(--warn-soft)] px-4 py-3 text-sm font-semibold text-[var(--warn)]"><AlertTriangle aria-hidden="true" size={18} className="mt-0.5 shrink-0" />{words('vault.lockedPdfWarning')}</div>}
-              {selectedDoc.pdfCleaned && <PdfCleanedNotice mark={selectedDoc} className="mx-4 mt-3" />}
+              {selectedDoc.pdfCleaned && <PdfCleanedNotice mark={selectedDoc} className="mx-4 mt-3" onDownload={workspaceId ? () => { void downloadCleanedCopy(workspaceId, selectedDoc.id, selectedDoc.name).catch(err => toast.error(err instanceof Error ? err.message : String(err))); } : undefined} downloadName={selectedDoc.name} />}
               <div className="flex-1 bg-[var(--ink)]/20 p-12 flex items-center justify-center overflow-auto">
                 {selectedKind === 'image' && embedUrl ? (
                   <img 
