@@ -342,8 +342,9 @@ async function filesOfSteps(db: Firestore, context: AgentGrantContext, steps: Re
       if (!value || typeof value !== 'object') return;
       for (const [key, inner] of Object.entries(value)) {
         const at = path ? `${path}.${key}` : key;
-        if (key === 'fileNumber' && typeof inner === 'string' && inner.trim() && !wanted.has(inner.trim())) wanted.set(inner.trim(), { step: index, field: at });
-        else walk(inner, at);
+        if ((key === 'fileNumber' || key === 'evidenceFileNumber') && typeof inner === 'string' && inner.trim() && !wanted.has(inner.trim())) {
+          wanted.set(inner.trim(), { step: index, field: at });
+        } else walk(inner, at);
       }
     };
     walk(step.input, '');
@@ -371,6 +372,36 @@ async function withLearned<T extends object>(db: Firestore, context: AgentGrantC
     ? { ...view, suggestions: learned[index].map(row => ({ field: row.field, value: row.value, name: cutLongNumbers(row.valueName), from: row.label, cases: row.cases })) } : view));
 }
 
+/**
+ * A bill or invoice draft may name a handed-in file as `fileNumber` on the document or its metadata.
+ * Carry it in `metadata.evidenceFileNumber` so the command can link the file to the saved document.
+ */
+function stepsWithHandedInFiles(steps: ReadonlyArray<{ action: string; input: Record<string, unknown> }>): typeof steps {
+  return steps.map(step => {
+    if (step.action !== 'bill.create' && step.action !== 'invoice.create') return step;
+    const field = step.action === 'bill.create' ? 'bill' : 'invoice';
+    const input = step.input && typeof step.input === 'object' && !Array.isArray(step.input) ? step.input as Record<string, unknown> : undefined;
+    const document = input?.[field] && typeof input[field] === 'object' && !Array.isArray(input[field]) ? input[field] as Record<string, unknown> : undefined;
+    if (!input || !document) return step;
+    const metadata = document.metadata && typeof document.metadata === 'object' && !Array.isArray(document.metadata)
+      ? document.metadata as Record<string, unknown> : {};
+    const first = (...values: unknown[]) => values.find((value): value is string => typeof value === 'string' && value.trim().length > 0)?.trim();
+    const fileNumber = first(metadata.fileNumber, document.fileNumber, input.fileNumber);
+    if (!fileNumber) return step;
+    const { fileNumber: _documentFile, ...documentRest } = document;
+    const { fileNumber: _metadataFile, ...metadataRest } = metadata;
+    const { fileNumber: _inputFile, ...inputRest } = input;
+    const evidenceFileNumber = first(metadataRest.evidenceFileNumber) ?? fileNumber;
+    return {
+      ...step,
+      input: {
+        ...inputRest,
+        [field]: { ...documentRest, metadata: { ...metadataRest, evidenceFileNumber } },
+      },
+    };
+  });
+}
+
 export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantContext, raw: unknown, idempotencyKeyHeader: unknown, now = Date.now()): Promise<PartnerDraftView | PartnerTryOutView> {
   requireAgentOperation(context, 'drafts.prepare');
   requirePartnerWriter(context, 'This person’s role cannot prepare drafts');
@@ -387,7 +418,8 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     if (books) throw new AgentGrantRefused('This connection works in one set of books only. Leave the id of the books out.', 422, 'INVALID_INPUT', { step: index, field: books });
   });
   const live = await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
-  const batch = (draftId: string) => ({ kind: 'add-batch' as const, steps: sent.map(step => ({ command: step.action, input: inOwnBooks(allowed.get(step.action)!, step.input, context.workspaceId) })), draftId });
+  const preparedSteps = stepsWithHandedInFiles(sent);
+  const batch = (draftId: string) => ({ kind: 'add-batch' as const, steps: preparedSteps.map(step => ({ command: step.action, input: inOwnBooks(allowed.get(step.action)!, step.input, context.workspaceId) })), draftId });
   const asRefusal = (error: unknown): unknown => (error instanceof CommandRefusal ? new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details) : error);
   const grantRequest = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
   if (tryOut) {

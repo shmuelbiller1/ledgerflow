@@ -20,7 +20,7 @@ import {
   type PostedDocumentType,
   type PreparedDocumentPost,
 } from '../services/documentPostService';
-import type { Transaction } from '../db/firestore';
+import type { DocumentReference, Transaction } from '../db/firestore';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
 import type { InventoryItem, Transaction as LedgerTransaction } from '../../types';
 import type { PriceList } from '../../lib/priceLists';
@@ -269,10 +269,42 @@ async function previewPrepared(ctx: ReadContext, prepared: PreparedDocumentComma
   };
 }
 
+/** A bill or invoice that names a file handed in by a connected app keeps that file attached to it. */
+async function handedInFileLink(ctx: CommandContext, transaction: Transaction, prepared: PreparedDocumentCommand): Promise<{ ref: DocumentReference; patch: Record<string, unknown> } | undefined> {
+  if (prepared.action !== 'create' || (prepared.collection !== 'bills' && prepared.collection !== 'invoices')) return undefined;
+  const metadata = prepared.document.metadata && typeof prepared.document.metadata === 'object' && !Array.isArray(prepared.document.metadata)
+    ? prepared.document.metadata as Record<string, unknown> : {};
+  const fileNumber = typeof metadata.evidenceFileNumber === 'string' ? metadata.evidenceFileNumber.trim() : '';
+  if (!fileNumber || fileNumber.length > 200 || /[\s/]/.test(fileNumber)) return undefined;
+  const ref = ctx.db.collection('documents').doc(fileNumber);
+  const snap = await transaction.get(ref);
+  const doc = snap.data() as Record<string, unknown> | undefined;
+  if (!snap.exists || !doc || doc.workspaceId !== ctx.workspaceId) return undefined;
+  const docMeta = doc.metadata && typeof doc.metadata === 'object' ? doc.metadata as Record<string, unknown> : {};
+  if (doc.source !== 'partner-upload' && docMeta.partnerUploadMatched !== true) return undefined;
+  const linkedCollection = typeof doc.linkedCollection === 'string' ? doc.linkedCollection : '';
+  const linkedId = typeof doc.linkedId === 'string' ? doc.linkedId : '';
+  if ((linkedCollection || linkedId) && !(linkedCollection === prepared.collection && linkedId === prepared.documentId)) return undefined;
+  if (linkedCollection === prepared.collection && linkedId === prepared.documentId) return undefined;
+  const label = `${prepared.collection === 'bills' ? 'Bill' : 'Invoice'} ${String(prepared.document.number || prepared.documentId)}`.slice(0, 120);
+  return {
+    ref,
+    patch: {
+      linkedCollection: prepared.collection,
+      linkedId: prepared.documentId,
+      linkedLabel: label,
+      updatedAt: new Date().toISOString(),
+    },
+  };
+}
+
 async function commitPrepared(ctx: CommandContext, transaction: Transaction): Promise<DocumentCommandResult> {
   const prepared = ctx.prepared as PreparedDocumentCommand;
   const off = differenceOf(prepared);
+  // Read before the document commit queues any writes, as Firestore transactions require.
+  const link = await handedInFileLink(ctx, transaction, prepared);
   const result = await commitPreparedDocumentPost(ctx.db, ctx.user, prepared.plan, { transaction, afterCommit: ctx.afterCommit });
+  if (link) transaction.update(link.ref, link.patch);
   return {
     collection: prepared.collection,
     action: prepared.action,
