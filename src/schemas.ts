@@ -381,6 +381,10 @@ export const BillSchema = /* @__PURE__ */ (() => z.object({
   paidAt: optionalText,
   selfAssessedTaxCents: optionalCents,
   posted: optionalFlag,
+  // F-11: input tax choices on this bill (JSON bill document; no new database column)
+  taxAccountId: optionalText,
+  taxRecoverable: optionalFlag,
+  taxRateName: optionalShortText,
   ...documentTaxFields,
 }))();
 

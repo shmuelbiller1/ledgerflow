@@ -2286,6 +2286,16 @@
               "posted": {
                 "type": "boolean"
               },
+              "taxAccountId": {
+                "type": "string"
+              },
+              "taxRecoverable": {
+                "type": "boolean"
+              },
+              "taxRateName": {
+                "type": "string",
+                "maxLength": 200
+              },
               "discountCents": {
                 "type": "integer",
                 "minimum": 0,
@@ -2693,6 +2703,16 @@
               },
               "posted": {
                 "type": "boolean"
+              },
+              "taxAccountId": {
+                "type": "string"
+              },
+              "taxRecoverable": {
+                "type": "boolean"
+              },
+              "taxRateName": {
+                "type": "string",
+                "maxLength": 200
               },
               "discountCents": {
                 "type": "integer",

@@ -32,7 +32,11 @@ import ExchangeRateInput from '../common/ExchangeRateInput';
 import { billLimitFor, mayDecideHeldBills } from '../../lib/billApproval';
 import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { addComment } from '../../lib/commentService';
-import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
+import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, taxPercentShown, taxPercentStored, TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
+import { billInputTaxProblem, defaultBillTaxAccount } from '../../areas/purchases/domain/billInputTax';
+import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
+import { isPurchaseTaxAccount } from '../../lib/accountUtils';
+import { MoneyInput } from '../ui/MoneyInput';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { usePartyRanking } from '../../hooks/useBestFirst';
@@ -102,6 +106,9 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   }));
 
   const editingExisting = Boolean(initialBill?.id);
+  // F-11: a typed supplier tax amount overrides the tax code calculation until the code or rate changes.
+  const [taxAmountOverride, setTaxAmountOverride] = useState<number | null>(null);
+  const [customTax, setCustomTax] = useState(false);
   // I-23: true once a due date was chosen on purpose (typed, given by the caller, or restored from a draft)
   const [dueTyped, setDueTyped] = useState(false);
   // the rate fills itself in for another currency until the person types one (BA-06, I-23)
@@ -168,6 +175,10 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     setDueTyped(givenDue);
     // nor are the last bill's currency and rate this one's
     setRateTyped(false);
+    setCustomTax(!initialBill.taxCodeId && Number(initialBill.taxRate) > 0);
+    setTaxAmountOverride(initialBill.taxVersion === 2 && Number.isSafeInteger(initialBill.taxAmountCents)
+      && (initialBill.taxCodeId || Number(initialBill.taxRate) > 0 || Number(initialBill.taxAmountCents) > 0)
+      ? Number(initialBill.taxAmountCents) : null);
     const openingDays = !initialBill.id && !givenDue && initialBill.vendorId ? usualDueDaysForVendor(storeBills, initialBill.vendorId) : null;
     setBill(prev => {
       const next = { ...prev, ...NO_CURRENCY, ...defaultTax, ...fields };
@@ -195,11 +206,26 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const [ruleApplied, setRuleApplied] = useState('');
   const suggested = suggestRule(allocationRules, { vendorName: bill.vendorName, description: splits.map(sp => sp.description).join(' ') });
   const canSplit = Boolean(suggested && suggested.rule.id !== ruleApplied && splits.some(sp => sp.amountCents));
-  const taxCode = purchaseCodes.find(c => c.id === bill.taxCodeId) || null;
+  const taxChoice = bill.taxCodeId || (customTax || Number(bill.taxRate) > 0 ? 'custom' : '');
+  const taxCode = taxChoice === 'custom' ? customRateCode(Number(bill.taxRate) || 0) : purchaseCodes.find(c => c.id === taxChoice) || null;
   const pricesIncludeTax = bill.pricesIncludeTax ?? true;
   const taxRounding = useAuthStore(s => s.getCurrentWorkspace()?.taxRounding) || 'half_up';
-  const totals = documentTotals(total, 0, taxCode, pricesIncludeTax, taxRounding);
+  const computedTotals = documentTotals(total, 0, taxCode, pricesIncludeTax, taxRounding);
+  const taxOverride = taxAmountOverride !== null && Number.isFinite(taxAmountOverride) && taxAmountOverride >= 0 ? Math.round(taxAmountOverride) : null;
+  const totals = (() => {
+    if (taxOverride === null || taxOverride === computedTotals.taxCents) return computedTotals;
+    const components = computedTotals.components.length === 1
+      ? [{ ...computedTotals.components[0], taxCents: taxOverride }]
+      : [{ name: taxCode?.name || 'Tax', rate: taxCode ? Math.round(effectiveRate(taxCode.components) * 100000) / 1000 : Math.round(Number(bill.taxRate) || 0), taxCents: taxOverride }];
+    const amountCents = pricesIncludeTax ? computedTotals.amountCents : computedTotals.amountCents - computedTotals.taxCents + taxOverride;
+    return { ...computedTotals, taxCents: taxOverride, netCents: Math.max(0, amountCents - taxOverride), amountCents, components };
+  })();
   const billCurrency = bill.currency || workspaceCurrency;
+  const taxAccountId = bill.taxAccountId ?? defaultBillTaxAccount(safeAccounts, currentWorkspace?.defaultAccountMappings as Record<string, string | undefined> | undefined)?.id ?? '';
+  const taxAccount = safeAccounts.find(a => a.id === taxAccountId);
+  const computedTaxRate = taxCode ? taxPercentStored(Math.round(effectiveRate(taxCode.components) * 100000) / 1000) : (Number(bill.taxRate) || 0);
+  const recoverable = bill.taxRecoverable ?? purchaseTaxClaimable(currentWorkspace, { ...bill, date: bill.date, amountCents: totals.amountCents, taxAmountCents: totals.taxCents, taxRate: computedTaxRate, taxCodeId: taxCode?.id, taxRateName: taxCode?.name });
+  const taxActive = totals.taxCents > 0 || Boolean(taxChoice);
   const currencyText = useArea(currencyDefaultText);
   const currencyParty = safeVendors.find(v => v.id === bill.vendorId);
   const savedCurrency = initialBill?.currency || workspaceCurrency;
@@ -281,6 +307,13 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
       showFieldError(/cost/i.test(problem) ? `bill-split-amount-${stockProblemLine}` : `bill-split-units-${stockProblemLine}`, problem);
       return;
     }
+    // F-11: input tax refusals appear under the tax field or the tax account they are about
+    const taxProblem = billInputTaxProblem({ taxCents: totals.taxCents, totalCents: totals.amountCents, splits, taxAccountId, accounts: safeAccounts });
+    if (taxProblem) {
+      const message = taxProblem === 'taxAboveTotal' ? t('billModal.taxAboveBillTotal') : taxProblem === 'taxAccountNotTax' ? t('billModal.taxAccountNotTaxAccount') : t('billModal.taxNeedsExpenseLine');
+      showFieldError(taxProblem === 'taxAccountNotTax' ? 'bill-tax-account' : 'bill-tax-amount', message);
+      return;
+    }
 
     const decision = billDecision({
       asked: actionStatus, bill: { ...bill, currency: billCurrency, amountCents: totals.amountCents }, saved: initialBill, home: workspaceCurrency,
@@ -303,6 +336,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
       await onSave({
         ...billToSave({
           bill, saved: initialBill, lines: splits, decision, currency: billCurrency, home: workspaceCurrency, totals, taxCode, pricesIncludeTax,
+          taxRecoverable: recoverable, taxAccountId: taxAccountId || undefined, taxRateName: taxCode?.name || undefined, taxRate: computedTaxRate,
           customFields: billCustomValues, memo, labels: useLedgerStore.getState().dimensionNodes || [],
         }),
         ...(repeat ? { recurringInterval: repeat } : {}),
@@ -504,23 +538,74 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-2">
               <label htmlFor="bill-tax-code" className="micro-label">{t('billModal.tax')}</label>
-              <select id="bill-tax-code" value={bill.taxCodeId || ''} onChange={(e) => { defaults.markTax(); setBill({ ...bill, taxCodeId: e.target.value || undefined }); }}
+              <select id="bill-tax-code" aria-invalid={Boolean(fieldErrors['bill-tax-code'])} aria-describedby={fieldErrors['bill-tax-code'] ? 'bill-tax-code-error' : undefined}
+                value={taxChoice}
+                onChange={(e) => { defaults.markTax(); const value = e.target.value; setCustomTax(value === 'custom'); setTaxAmountOverride(null); setBill({ ...bill, taxCodeId: value === 'custom' || value === '' ? undefined : value, taxRate: value === 'custom' ? (Number(bill.taxRate) || 0) : 0 }); }}
                 className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-bold">
                 <option value="">{t('billModal.noTax')}</option>
                 {purchaseCodes.map(c => <option key={c.id} value={c.id}>{c.name}{c.treatment !== 'standard' ? ` (${TAX_TREATMENTS[c.treatment]})` : ''}</option>)}
-              </select>
+                <option value="custom">{t('billModal.otherTaxRate')}</option>
+              </select>{fieldError('bill-tax-code')}
               {purchaseCodes.length === 0 && <p className="text-xs text-[var(--muted)]">{t('billModal.addTaxCodesTaxes')}</p>}
+              {taxChoice === 'custom' && (
+                <input id="bill-custom-tax-rate" aria-invalid={Boolean(fieldErrors['bill-custom-tax-rate'])} aria-describedby={fieldErrors['bill-custom-tax-rate'] ? 'bill-custom-tax-rate-error' : undefined}
+                  aria-label={t('billModal.taxRate')} type="number" step="0.001" min="0" max="100" value={taxPercentShown(Number(bill.taxRate) || 0)}
+                  onChange={(e) => { setTaxAmountOverride(null); setBill({ ...bill, taxRate: taxPercentStored(Number.parseFloat(e.target.value || '0')) }); }}
+                  className="input-field w-full min-h-11 px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-mono"
+                />
+              )}
+              {fieldError('bill-custom-tax-rate')}
               {/* C-46: what the saved bills suggest for this vendor and item — the person accepts. */}
               <TaxCodeSuggestionPanel contactId={bill.vendorId} itemId={splits[0]?.itemId} currentTaxCodeId={bill.taxCodeId} codes={purchaseCodes}
-                onAccept={id => { defaults.markTax(); setBill({ ...bill, taxCodeId: id }); }} />
+                onAccept={id => { defaults.markTax(); setCustomTax(false); setTaxAmountOverride(null); setBill({ ...bill, taxCodeId: id, taxRate: 0 }); }} />
             </div>
             <div className="space-y-2 flex flex-col justify-end pb-3">
               <label htmlFor="bill-prices-include-tax" className="flex items-center gap-2 cursor-pointer">
                 <input id="bill-prices-include-tax" type="checkbox" checked={pricesIncludeTax} onChange={e => setBill({ ...bill, pricesIncludeTax: e.target.checked })} className="w-5 h-5 rounded" />
                 <span className="text-sm font-bold text-[var(--text)]">{t('billModal.amountsIncludeTaxAsVendors')}</span>
               </label>
+              <div className="space-y-1">
+                <label htmlFor="bill-tax-amount" className="micro-label">{t('billModal.taxAmount', { currency: billCurrency })}</label>
+                <MoneyInput id="bill-tax-amount" ariaLabel={t('billModal.taxAmount', { currency: billCurrency })} currency={billCurrency} min={0}
+                  invalid={Boolean(fieldErrors['bill-tax-amount'])} ariaDescribedBy={fieldErrors['bill-tax-amount'] ? 'bill-tax-amount-error' : undefined}
+                  value={taxOverride ?? computedTotals.taxCents}
+                  onChange={cents => { setTaxAmountOverride(cents); setBill(prev => ({ ...prev, taxRate: prev.taxRate ?? 0 })); }} />
+                {fieldError('bill-tax-amount')}
+              </div>
             </div>
           </div>
+
+          {taxActive && (
+            <div className="space-y-3" data-testid="bill-input-tax-details">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                  <label htmlFor="bill-tax-account" className="micro-label">{t('billModal.taxAccount')}</label>
+                  <select id="bill-tax-account" aria-invalid={Boolean(fieldErrors['bill-tax-account'])} aria-describedby={fieldErrors['bill-tax-account'] ? 'bill-tax-account-error' : undefined}
+                    value={taxAccountId}
+                    onChange={e => setBill({ ...bill, taxAccountId: e.target.value || undefined })}
+                    className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-bold">
+                    <option value="">{t('billModal.selectTaxAccount')}</option>
+                    {safeAccounts.filter(isPurchaseTaxAccount).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    {taxAccount && !isPurchaseTaxAccount(taxAccount) && <option value={taxAccount.id}>{taxAccount.name}</option>}
+                  </select>{fieldError('bill-tax-account')}
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="bill-tax-recoverable" className="flex items-center gap-2 cursor-pointer">
+                    <input id="bill-tax-recoverable" type="checkbox" checked={recoverable} onChange={e => setBill({ ...bill, taxRecoverable: e.target.checked })} className="w-5 h-5 rounded" />
+                    <span className="text-sm font-bold text-[var(--text)]">{t('billModal.taxRecoverable')}</span>
+                  </label>
+                  <p className="text-xs text-[var(--muted)]">{t('billModal.taxRecoverableHint')}</p>
+                </div>
+              </div>
+              {totals.taxCents > 0 && (
+                <p role="status" data-testid="bill-tax-preview" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-sm">
+                  {recoverable
+                    ? t('billModal.taxPreviewRecoverable', { net: formatCurrency(totals.netCents, billCurrency), tax: formatCurrency(totals.taxCents, billCurrency), account: taxAccount?.name || t('billModal.taxAccount'), total: formatCurrency(totals.amountCents, billCurrency) })
+                    : t('billModal.taxPreviewNotRecoverable', { tax: formatCurrency(totals.taxCents, billCurrency), total: formatCurrency(totals.amountCents, billCurrency) })}
+                </p>
+              )}
+            </div>
+          )}
 
           <CustomFieldInputs definitions={billCustomFields} entityType="bill" values={billCustomValues} onChange={values => setBill(prev => ({ ...prev, metadata: { ...prev.metadata, customFields: values } }))} />
           <DocumentMoreOptions kind="bill" documentKey={initialBill?.id || "new"} hasValues={hasBillOptions(bill, workspaceCurrency, { memo, repeat, attachments: attachments.length }) || Boolean(fieldErrors['bill-number'])}>

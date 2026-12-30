@@ -538,5 +538,20 @@
   "purchaseOrdersView.saving": "Guardando…",
   "purchaseOrdersView.takingBack": "Retirando…",
   "receiptFollowUpInbox.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió.",
-  "vendorUploads.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió."
+  "vendorUploads.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió.",
+  "billModal.taxRate": "Tipo de impuesto (%)",
+  "billModal.otherTaxRate": "Otro tipo…",
+  "billModal.taxAmount": "Importe del impuesto ({currency})",
+  "billModal.taxAccount": "Cuenta de impuesto",
+  "billModal.selectTaxAccount": "Elegir cuenta de impuesto",
+  "billModal.taxRecoverable": "El impuesto es recuperable",
+  "billModal.taxRecoverableHint": "El impuesto recuperable se registra en la cuenta de impuesto; el no recuperable queda en el gasto.",
+  "billModal.taxPreviewRecoverable": "Gasto neto de impuesto: {net}. Impuesto de compras: {tax} a {account}. Total de la factura: {total}.",
+  "billModal.taxPreviewNotRecoverable": "El impuesto {tax} queda en el gasto (no recuperable). Total de la factura: {total}.",
+  "billModal.taxAboveBillTotal": "El impuesto no puede superar el total de la factura.",
+  "billModal.taxAccountNotTaxAccount": "Elija una cuenta de impuesto para el impuesto de compras.",
+  "billModal.taxNeedsExpenseLine": "El impuesto necesita al menos una línea de gasto.",
+  "billRecordPage.expenseNetOfTax": "Gasto neto de impuesto",
+  "billRecordPage.inputTaxRecoverable": "Impuesto de compras (recuperable)",
+  "billRecordPage.taxIncludedInExpense": "El impuesto {tax} está incluido en el gasto (no recuperable)."
 }

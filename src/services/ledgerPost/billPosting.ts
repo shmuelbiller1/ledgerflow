@@ -3,8 +3,9 @@ import { isPurchaseTaxAccount, isSalesTaxAccount, isSuppliersAccount, resolveAcc
 import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { Bill } from '../../types';
-import { cashPostedWithDocumentCents } from '../../lib/documentMath';
-import { claimableTaxCents, purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
+import { calculateDocumentTax, cashPostedWithDocumentCents } from '../../lib/documentMath';
+import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
+import { billInputTaxProblem } from '../../areas/purchases/domain/billInputTax';
 import { TransactionTemplates, labelKey, shareOverLines, spreadLabels } from '../../kernel/templates/TransactionTemplates';
 import { BILL_ACCRUAL_TYPE, billItemProblem, billStockLines, planStandardReceipt } from '../../lib/billStock';
 import {
@@ -117,6 +118,7 @@ export async function postBillLedger(
   }
 
   const rawAmount = billData.amountCents || 0;
+  const rawTax = calculateDocumentTax(billData);
   // BM-04: minor units of the document's currency → minor units of the books' (¥ has none, KWD three)
   const rate = documentMinorRate(billData, workspaceId, context);
   const amount = roundConverted(rawAmount * rate);
@@ -131,18 +133,27 @@ export async function postBillLedger(
   const vendor = billData.vendorName || 'Vendor';
 
   // 2. Transaction 1: Accrual Posting
-  // tax that cannot be claimed back (United States sales tax) stays in the cost of the lines
-  const taxAmount = roundConverted(claimableTaxCents(currentWs, billData) * rate);
+  // F-11: explicit bill recoverable flag wins; old bills without it keep the country/tax-profile rule.
+  // Tax that is not recoverable stays in the cost of the lines, as before.
+  const taxProblem = billInputTaxProblem({
+    taxCents: rawTax, totalCents: rawAmount, splits: billData.splits,
+    taxAccountId: billData.taxAccountId, accounts,
+  });
+  if (taxProblem === 'taxAboveTotal') throw new Error(`Bill ${billNum}: the tax is more than the bill total.`);
+  if (taxProblem === 'taxAccountNotTax') throw new Error(`Bill ${billNum}: the chosen tax account is not a tax account.`);
+  if (taxProblem === 'taxWithoutExpense') throw new Error(`Bill ${billNum}: tax needs at least one expense line.`);
+  const taxAmount = purchaseTaxClaimable(currentWs, billData) ? roundConverted(rawTax * rate) : 0;
   const selfAssessed = roundConverted((billData.selfAssessedTaxCents || 0) * rate);
 
   // only a bill with tax needs a tax account (a workspace without one could record no bill at all; L-183)
-  const taxAccount = taxAmount > 0 || selfAssessed > 0 ? resolveAccount(
+  const chosenTaxAccount = billData.taxAccountId ? accounts.find(a => a.id === billData.taxAccountId) : undefined;
+  const taxAccount = taxAmount > 0 || selfAssessed > 0 ? (chosenTaxAccount && isPurchaseTaxAccount(chosenTaxAccount) ? chosenTaxAccount : resolveAccount(
     accounts,
     mappings,
     ['tax paid', 'input tax', 'tax asset', 'tax', 'tax expense'],
     isPurchaseTaxAccount,
     'Tax Paid'
-  ) : null;
+  )) : null;
 
   // tax the buyer owes itself (reverse charge) is claimed back too, or it is a cost (use tax in the United States)
   const ownTaxLine = (claimed: { id: string; name: string }) => {

@@ -538,5 +538,20 @@
   "purchaseOrdersView.saving": "שומר…",
   "purchaseOrdersView.takingBack": "מחזיר…",
   "receiptFollowUpInbox.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו.",
-  "vendorUploads.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו."
+  "vendorUploads.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו.",
+  "billModal.taxRate": "שיעור המס (%)",
+  "billModal.otherTaxRate": "שיעור אחר…",
+  "billModal.taxAmount": "סכום המס ({currency})",
+  "billModal.taxAccount": "חשבון מס",
+  "billModal.selectTaxAccount": "בחירת חשבון מס",
+  "billModal.taxRecoverable": "המס ניתן לניכוי",
+  "billModal.taxRecoverableHint": "מס שניתן לניכוי נרשם בחשבון המס; מס שלא ניתן לניכוי נשאר בהוצאה.",
+  "billModal.taxPreviewRecoverable": "הוצאה נטו ממס: {net}. מס תשומות: {tax} לחשבון {account}. סה״כ חשבון הספק: {total}.",
+  "billModal.taxPreviewNotRecoverable": "המס {tax} נשאר בהוצאה (לא ניתן לניכוי). סה״כ חשבון הספק: {total}.",
+  "billModal.taxAboveBillTotal": "המס לא יכול להיות גבוה מסך חשבון הספק.",
+  "billModal.taxAccountNotTaxAccount": "בחרו חשבון מס למס התשומות.",
+  "billModal.taxNeedsExpenseLine": "מס דורש לפחות שורת הוצאה אחת.",
+  "billRecordPage.expenseNetOfTax": "הוצאה נטו ממס",
+  "billRecordPage.inputTaxRecoverable": "מס תשומות (ניתן לניכוי)",
+  "billRecordPage.taxIncludedInExpense": "המס {tax} כלול בהוצאה (לא ניתן לניכוי)."
 }

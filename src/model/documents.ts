@@ -140,6 +140,12 @@ export interface Bill {
   taxCodeId?: string;
   taxTreatment?: TaxTreatment;
   taxBreakdown?: TaxBreakdownLine[];
+  /** F-11: the purchase tax account this bill posts recoverable tax to; unset keeps the books' default. */
+  taxAccountId?: string;
+  /** F-11: whether the supplier's tax is recoverable; unset keeps today's automatic country/tax-profile rule. */
+  taxRecoverable?: boolean;
+  /** F-11: the tax code name shown beside input tax in reports. */
+  taxRateName?: string;
   pricesIncludeTax?: boolean;
   /** Reverse charge: the tax the business accounts for itself (due and reclaimable). */
   selfAssessedTaxCents?: number;

@@ -538,5 +538,20 @@
   "purchaseOrdersView.saving": "Saving…",
   "purchaseOrdersView.takingBack": "Taking back…",
   "receiptFollowUpInbox.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.",
-  "vendorUploads.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it."
+  "vendorUploads.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.",
+  "billModal.taxRate": "Tax rate (%)",
+  "billModal.otherTaxRate": "Other rate…",
+  "billModal.taxAmount": "Tax amount ({currency})",
+  "billModal.taxAccount": "Tax account",
+  "billModal.selectTaxAccount": "Choose tax account",
+  "billModal.taxRecoverable": "Tax is recoverable",
+  "billModal.taxRecoverableHint": "Recoverable tax posts to the tax account; not recoverable stays in the expense.",
+  "billModal.taxPreviewRecoverable": "Expense net of tax: {net}. Input tax: {tax} to {account}. Bill total: {total}.",
+  "billModal.taxPreviewNotRecoverable": "Tax {tax} stays in the expense (not recoverable). Bill total: {total}.",
+  "billModal.taxAboveBillTotal": "Tax cannot be more than the bill total.",
+  "billModal.taxAccountNotTaxAccount": "Choose a tax account for the input tax.",
+  "billModal.taxNeedsExpenseLine": "Tax needs at least one expense line.",
+  "billRecordPage.expenseNetOfTax": "Expense net of tax",
+  "billRecordPage.inputTaxRecoverable": "Input tax (recoverable)",
+  "billRecordPage.taxIncludedInExpense": "Tax {tax} is included in the expense (not recoverable)."
 }

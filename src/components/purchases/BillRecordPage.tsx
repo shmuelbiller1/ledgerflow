@@ -3,7 +3,8 @@ import { useShownRecord } from '../../hooks/useShownRecord';
 import React, { useMemo } from 'react';
 import { Eye, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import type { Bill, Payment, Vendor } from '../../types';
-import { calculateAmountDue } from '../../lib/documentMath';
+import { calculateAmountDue, calculateDocumentNet, calculateDocumentTax } from '../../lib/documentMath';
+import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { daysOverdue } from '../../lib/aging';
 import { claimOf, decisionProblem } from '../../lib/expenseClaims';
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
@@ -54,7 +55,7 @@ export default function BillRecordPage({
 }: BillRecordPageProps) {
   useShownRecord('bill', billId);
   const t = useArea(purchases);
-  const { loading } = useLedgerCollections('bills', 'vendors', 'payments', 'auditLogs');
+  const { loading } = useLedgerCollections('bills', 'vendors', 'payments', 'auditLogs', 'accounts');
   const dataHealth = useScreenDataHealth(['bills', 'vendors', 'payments', 'auditLogs']);
   const dataNotice = <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message}
     onRetry={dataHealth.retry} what={t('billRecordPage.bill')} />;
@@ -62,6 +63,7 @@ export default function BillRecordPage({
   const vendors = useLedgerStore(s => s.vendors);
   const payments = useLedgerStore(s => s.payments);
   const auditLogs = useLedgerStore(s => s.auditLogs);
+  const accounts = useLedgerStore(s => s.accounts);
   const language = useUIStore(s => s.language);
   const homeCurrency = useBookCurrency();
   const actor = useAuthStore(s => s.user?.uid || '');
@@ -250,6 +252,11 @@ export default function BillRecordPage({
     { id: 'status', label: t('billModal.status'), value: stateWord(bill.status), tone: isSettled ? 'positive' : isOverdue ? 'danger' : 'default' },
   ];
   const canEditDue = canEditBill && !isSettled;
+  // F-11: a recoverable input tax posts as its own line; show the split on the saved bill.
+  const billTaxCents = Math.max(0, calculateDocumentTax(bill));
+  const taxRecoverable = billTaxCents > 0 && purchaseTaxClaimable(workspace, bill);
+  const taxAccount = taxRecoverable ? (accounts || []).find(a => a.id === bill.taxAccountId) : undefined;
+  const netExpenseCents = taxRecoverable ? Math.max(0, calculateDocumentNet(bill)) : 0;
   const splitKeys = new Map<string, number>();
   const splits = (bill.splits || []).map(line => {
     // An old split need not have an id; identical lines still need distinct React keys.
@@ -363,6 +370,26 @@ export default function BillRecordPage({
               <span className="min-w-0 flex-1 font-semibold text-[var(--text)]"><bdi>{line.description || t('billRecordPage.costLine')}</bdi></span>
               <span className="font-mono font-bold tabular-nums text-[var(--text)]">{formatCurrency(line.amountCents || 0, currency)}</span>
             </li>)}</ul>}
+        {billTaxCents > 0 && (taxRecoverable ? (
+          <div data-testid="bill-tax-split" className="border-t border-[var(--line)] pt-3 space-y-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-[var(--text)]">{t('billRecordPage.expenseNetOfTax')}</span>
+              <span className="font-mono font-bold tabular-nums text-[var(--text)]">{formatCurrency(netExpenseCents, currency)}</span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-[var(--text)]">{t('billRecordPage.inputTaxRecoverable')}{taxAccount?.name ? ` — ${taxAccount.name}` : ''}</span>
+              <span className="font-mono font-bold tabular-nums text-[var(--text)]">{formatCurrency(billTaxCents, currency)}</span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-2">
+              <span className="font-bold text-[var(--text)]">{t('billRecordPage.billTotal')}</span>
+              <span className="font-mono font-bold tabular-nums text-[var(--text)]">{formatCurrency(bill.amountCents || 0, currency)}</span>
+            </div>
+          </div>
+        ) : (
+          <p data-testid="bill-tax-split" className="border-t border-[var(--line)] pt-3 text-xs text-[var(--muted)]">
+            {t('billRecordPage.taxIncludedInExpense', { tax: formatCurrency(billTaxCents, currency) })}
+          </p>
+        ))}
         <TaxRuleTrailLink kind="bill" id={bill.id} date={String(bill.date || bill.issueDate || '')} />
       </section>
     </RecordPage>

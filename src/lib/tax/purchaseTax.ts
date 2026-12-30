@@ -14,7 +14,10 @@ export interface PurchaseTaxBooks {
   timezone?: unknown;
   country?: unknown;
 }
-export type PurchaseTaxDocument = Parameters<typeof documentEntityLabels>[0] & { date?: string; issueDate?: string; taxBreakdown?: unknown };
+export type PurchaseTaxDocument = Parameters<typeof documentEntityLabels>[0] & {
+  date?: string; issueDate?: string; taxBreakdown?: unknown; taxRecoverable?: boolean;
+  amountCents?: number; taxAmountCents?: number; taxRate?: number; taxCodeId?: string; taxRateName?: string;
+};
 
 /** The type of an entry that corrects the tax of a document, and how a bill's entry names its tax line. */
 export const TAX_ADJUSTMENT_TYPE = 'tax-adjustment';
@@ -49,6 +52,8 @@ const saysSalesTax = (doc: PurchaseTaxDocument) => Array.isArray(doc.taxBreakdow
  * sales tax.
  */
 export function purchaseTaxClaimable(books: PurchaseTaxBooks | null | undefined, doc: PurchaseTaxDocument): boolean {
+  // F-11: a bill may say for itself whether its tax is recoverable; old bills without it keep the rule below.
+  if (typeof doc.taxRecoverable === 'boolean') return doc.taxRecoverable;
   const known = books ?? {};
   const buyer = buyerOf(known, doc);
   if (countryOf(known, buyer) !== 'US') return true;

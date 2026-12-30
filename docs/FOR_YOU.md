@@ -12,7 +12,12 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added; F-11 input tax choices added).
+
+## 30 Dec — Input tax on bills: matching choices (F-11 from #2086)
+
+- [ ] **Is purchase tax recoverable by default on a new bill?** **Safe default used now:** yes. A new bill's recoverable box starts checked, so its tax posts to the tax account as its own line and the expense is net of tax. If the person unchecks it, the tax stays inside the expense. Old bills that do not carry this choice keep today's automatic country/tax-profile rule. Tell me if new bills should start not recoverable.
+- [ ] **Is the tax account chosen per bill, with the books' input tax account filled in?** **Safe default used now:** yes. The bill form fills the tax account from the workspace's `Tax paid (purchases)` default when it is a tax account, else from the first purchase tax account in the chart. The person can choose another tax account on that bill. Tell me if every bill should always use the books' default without a per-bill choice.
 
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 

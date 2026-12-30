@@ -62,14 +62,21 @@ export interface BillTyped {
   totals: ReturnType<typeof documentTotals>;
   taxCode: TaxCode | null;
   pricesIncludeTax: boolean;
+  /** F-11: recoverable choice, chosen tax account and tax name shown in reports. */
+  taxRecoverable?: boolean;
+  taxAccountId?: string;
+  taxRateName?: string;
+  taxRate?: number;
   customFields: Record<string, unknown>;
   memo: string;
   labels: DimensionNode[];
 }
 
-export function billToSave({ bill, saved, lines, decision, currency, home, totals, taxCode, pricesIncludeTax, customFields, memo, labels }: BillTyped): Partial<Bill> {
+export function billToSave({ bill, saved, lines, decision, currency, home, totals, taxCode, pricesIncludeTax, taxRecoverable, taxAccountId, taxRateName, taxRate, customFields, memo, labels }: BillTyped): Partial<Bill> {
+  const hasTax = totals.taxCents > 0;
+  const { taxAccountId: _oldTaxAccount, taxRecoverable: _oldTaxRecoverable, ...baseBill } = bill;
   return {
-    ...bill,
+    ...baseBill,
     currency,
     exchangeRate: currency === home ? 1 : (bill.exchangeRate || 1),
     status: decision.status,
@@ -83,6 +90,12 @@ export function billToSave({ bill, saved, lines, decision, currency, home, total
     taxCodeId: taxCode?.id,
     taxTreatment: taxCode?.treatment,
     taxBreakdown: totals.components,
+    ...(hasTax ? {
+      taxRate: taxRate ?? bill.taxRate ?? 0,
+      taxRateName: taxRateName || taxCode?.name || undefined,
+      taxAccountId: taxAccountId || undefined,
+      taxRecoverable: taxRecoverable ?? true,
+    } : {}),
     selfAssessedTaxCents: totals.selfAssessedCents || undefined,
     splits: lines.map(line => {
       const dimensions = normalizeDimensionsMap(line.dimensions, labels);
