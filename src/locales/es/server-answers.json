@@ -3487,5 +3487,7 @@
   "assistantTurnHandler.draftingUnavailableWorldBoundary": "No se pueden preparar borradores bajo el límite de mundo del asistente",
   "agentPartner.draftingUnavailableWorldBoundary": "El propietario limita los asistentes a una sola empresa de estos libros, por lo que no se pueden preparar borradores",
   "agentPartner.draftPreviewsUnavailableWorldBoundary": "El propietario limita los asistentes a una sola empresa de estos libros, por lo que las vistas previas de borradores no están disponibles",
-  "agentPartner.recordingUnavailableWorldBoundary": "El propietario limita los asistentes a una sola empresa de estos libros, por lo que el registro sin una persona no está disponible"
+  "agentPartner.recordingUnavailableWorldBoundary": "El propietario limita los asistentes a una sola empresa de estos libros, por lo que el registro sin una persona no está disponible",
+  "chartAccounts.invalidRegisterId": "El identificador de la cuenta contiene caracteres no válidos",
+  "chartAccounts.reservedSystemAccountId": "Ese identificador de cuenta está reservado para las cuentas automáticas de pagos; elige otro identificador u omítelo"
 }

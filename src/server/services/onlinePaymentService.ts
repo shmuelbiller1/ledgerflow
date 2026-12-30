@@ -63,14 +63,20 @@ export async function clearingAccountId(db: Firestore, workspaceId: string): Pro
   if (existing) return existing.id;
   const id = `${workspaceId}_stripe_clearing`;
   const ref = db.collection('chartAccounts').doc(id);
-  if (!(await ref.get()).exists) {
-    await ref.set({
-      id, uid: 'system', workspaceId, name: 'Stripe Clearing', code: '1015', type: 'asset', subtype: 'cash', category: 'Cash',
-      description: 'Online card payments received, until Stripe pays them out to the bank', isSystem: false,
-      createdAt: new Date().toISOString(),
-    });
+  const existingAtId = await ref.get();
+  if (existingAtId.exists && existingAtId.data()?.workspaceId === workspaceId) {
+    return id;
   }
-  return id;
+  const targetId = existingAtId.exists
+    ? `${workspaceId}_stripe_clearing_${randomUUID().replace(/-/g, '').slice(0, 12)}`
+    : id;
+  const targetRef = existingAtId.exists ? db.collection('chartAccounts').doc(targetId) : ref;
+  await targetRef.set({
+    id: targetId, uid: 'system', workspaceId, name: 'Stripe Clearing', code: '1015', type: 'asset', subtype: 'cash', category: 'Cash',
+    description: 'Online card payments received, until Stripe pays them out to the bank', isSystem: false,
+    createdAt: new Date().toISOString(),
+  });
+  return targetId;
 }
 
 /** INT-7: where a customer's overpayment waits — the chart's Customer Deposits account, created on first use. */
@@ -79,13 +85,17 @@ async function ensureCustomerDeposits(db: Firestore, workspaceId: string, mappin
   if (advanceAccount(chart, 'received', mappings)) return;
   const id = `${workspaceId}_customer_deposits`;
   const ref = db.collection('chartAccounts').doc(id);
-  if (!(await ref.get()).exists) {
-    await ref.set({
-      id, uid: 'system', workspaceId, name: 'Customer Deposits', code: '2150', type: 'liability', category: 'Current Liabilities',
-      description: 'Money customers paid before or above an invoice, until it is applied or refunded', isSystem: false,
-      createdAt: new Date().toISOString(),
-    });
-  }
+  const existingAtId = await ref.get();
+  if (existingAtId.exists && existingAtId.data()?.workspaceId === workspaceId) return;
+  const targetId = existingAtId.exists
+    ? `${workspaceId}_customer_deposits_${randomUUID().replace(/-/g, '').slice(0, 12)}`
+    : id;
+  const targetRef = existingAtId.exists ? db.collection('chartAccounts').doc(targetId) : ref;
+  await targetRef.set({
+    id: targetId, uid: 'system', workspaceId, name: 'Customer Deposits', code: '2150', type: 'liability', category: 'Current Liabilities',
+    description: 'Money customers paid before or above an invoice, until it is applied or refunded', isSystem: false,
+    createdAt: new Date().toISOString(),
+  });
 }
 
 /** A Customer Deposits account was missing when the overpayment was found inside the transaction: try again. */

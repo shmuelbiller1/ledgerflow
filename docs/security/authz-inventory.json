@@ -10401,7 +10401,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_setupplananswers",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "741cf7a41a2f0a0e6f00d81d16b0a6e1527f20abedeef9f1841443bd1e13b7ec",
+      "fingerprint": "aa87b4595f9a36f639538ad0ed6d21c162fe18b84ce082fadc387dfb74517f57",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.setupplananswers",
@@ -13886,7 +13886,7 @@
       "kind": "command",
       "operation": "chartaccount.create",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
+      "fingerprint": "31b43a79b02ebbcf8de9453ff04d8328d1c1e5f322dbf53e11f9859d8ad6412a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13912,7 +13912,7 @@
       "kind": "command",
       "operation": "chartaccount.delete",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
+      "fingerprint": "31b43a79b02ebbcf8de9453ff04d8328d1c1e5f322dbf53e11f9859d8ad6412a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13938,7 +13938,7 @@
       "kind": "command",
       "operation": "chartaccount.register",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
+      "fingerprint": "31b43a79b02ebbcf8de9453ff04d8328d1c1e5f322dbf53e11f9859d8ad6412a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13965,7 +13965,7 @@
       "kind": "command",
       "operation": "chartaccount.update",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
+      "fingerprint": "31b43a79b02ebbcf8de9453ff04d8328d1c1e5f322dbf53e11f9859d8ad6412a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -35842,11 +35842,11 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20261229070000_vendor_directory_deep_masking.sql:private.lf_is_bank_detail_field#1",
+      "id": "sql-function-definition:supabase/migrations/20261229230000_vendor_directory_deep_masking.sql:private.lf_is_bank_detail_field#1",
       "kind": "sql-function-definition",
-      "source": "supabase/migrations/20261229070000_vendor_directory_deep_masking.sql",
+      "source": "supabase/migrations/20261229230000_vendor_directory_deep_masking.sql",
       "operation": "private.lf_is_bank_detail_field",
-      "fingerprint": "6a3b1ede5000a89ec826c09c77474f74f11f1485ada7eb333f643a75f3c1a191",
+      "fingerprint": "9b5075487cc004987df77d59a0cabc634d66063023c3c8062c85370deacdcbd9",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,
@@ -35855,11 +35855,11 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20261229070000_vendor_directory_deep_masking.sql:private.lf_is_tax_number_field#1",
+      "id": "sql-function-definition:supabase/migrations/20261229230000_vendor_directory_deep_masking.sql:private.lf_is_tax_number_field#1",
       "kind": "sql-function-definition",
-      "source": "supabase/migrations/20261229070000_vendor_directory_deep_masking.sql",
+      "source": "supabase/migrations/20261229230000_vendor_directory_deep_masking.sql",
       "operation": "private.lf_is_tax_number_field",
-      "fingerprint": "50647b4cee606e8d081282fb773c2d57b40e5d220f8ca306073d38dfbd7f398e",
+      "fingerprint": "fea312a2e2770099a67925ca12d856137854341c173ec68c7b31d160d914756c",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,
@@ -35868,9 +35868,9 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20261229070000_vendor_directory_deep_masking.sql:private.lf_mask_vendor_json#1",
+      "id": "sql-function-definition:supabase/migrations/20261229230000_vendor_directory_deep_masking.sql:private.lf_mask_vendor_json#1",
       "kind": "sql-function-definition",
-      "source": "supabase/migrations/20261229070000_vendor_directory_deep_masking.sql",
+      "source": "supabase/migrations/20261229230000_vendor_directory_deep_masking.sql",
       "operation": "private.lf_mask_vendor_json",
       "fingerprint": "418efd39a732c8fe26bce76a74cb4cd182a1a4758aaf81d1c0d04e22826dee63",
       "policy": "sql-unreviewed",
@@ -35881,9 +35881,9 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20261229070000_vendor_directory_deep_masking.sql:private.lf_normalize_field_name#1",
+      "id": "sql-function-definition:supabase/migrations/20261229230000_vendor_directory_deep_masking.sql:private.lf_normalize_field_name#1",
       "kind": "sql-function-definition",
-      "source": "supabase/migrations/20261229070000_vendor_directory_deep_masking.sql",
+      "source": "supabase/migrations/20261229230000_vendor_directory_deep_masking.sql",
       "operation": "private.lf_normalize_field_name",
       "fingerprint": "04b05c62cc9e7f3e1f4bba56fb9df60937a098e04a56767c259e8e30e31d0bac",
       "policy": "sql-unreviewed",
@@ -35894,9 +35894,9 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20261229070000_vendor_directory_deep_masking.sql:private.lf_vendor_directory_data#1",
+      "id": "sql-function-definition:supabase/migrations/20261229230000_vendor_directory_deep_masking.sql:private.lf_vendor_directory_data#1",
       "kind": "sql-function-definition",
-      "source": "supabase/migrations/20261229070000_vendor_directory_deep_masking.sql",
+      "source": "supabase/migrations/20261229230000_vendor_directory_deep_masking.sql",
       "operation": "private.lf_vendor_directory_data",
       "fingerprint": "590292b505b7e7354b8ec7faf566eea30306f12ceffbf9513a5e13b07574c72e",
       "policy": "sql-unreviewed",

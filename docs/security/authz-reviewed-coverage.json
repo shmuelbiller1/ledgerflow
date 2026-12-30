@@ -10949,7 +10949,7 @@
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.create#1",
-      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
+      "fingerprint": "31b43a79b02ebbcf8de9453ff04d8328d1c1e5f322dbf53e11f9859d8ad6412a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10979,7 +10979,7 @@
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.delete#1",
-      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
+      "fingerprint": "31b43a79b02ebbcf8de9453ff04d8328d1c1e5f322dbf53e11f9859d8ad6412a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11009,7 +11009,7 @@
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.register#1",
-      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
+      "fingerprint": "31b43a79b02ebbcf8de9453ff04d8328d1c1e5f322dbf53e11f9859d8ad6412a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11040,7 +11040,7 @@
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.update#1",
-      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
+      "fingerprint": "31b43a79b02ebbcf8de9453ff04d8328d1c1e5f322dbf53e11f9859d8ad6412a",
       "policy": "command-workspace",
       "details": {
         "roles": [

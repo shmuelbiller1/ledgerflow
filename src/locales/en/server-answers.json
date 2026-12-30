@@ -3487,5 +3487,7 @@
   "assistantTurnHandler.draftingUnavailableWorldBoundary": "Drafting is unavailable under the assistant world boundary",
   "agentPartner.draftingUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so drafting is not available",
   "agentPartner.draftPreviewsUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so draft previews are not available",
-  "agentPartner.recordingUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so recording without a person is not available"
+  "agentPartner.recordingUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so recording without a person is not available",
+  "chartAccounts.invalidRegisterId": "Account ID contains invalid characters",
+  "chartAccounts.reservedSystemAccountId": "That account ID is reserved for automatic payment accounts; choose another ID or omit it"
 }
