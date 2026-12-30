@@ -107,6 +107,24 @@ for (const [currency, sent] of [['USD', AMOUNT], ['JPY', AMOUNT], ['KWD', AMOUNT
   });
 }
 
+test('each completed vendor payout writes its own audit row', async () => {
+  const db = books(); const bank = new Processor();
+  const result = await run(db, bank, [['v1', 'op-a'], ['v2', 'op-b']]);
+  assert.equal(result.completed.length, 2);
+  const rows = db.entries('auditLogs').map(entry => entry.data as { action?: string; entityId?: string; details?: Record<string, unknown> }).filter(row => row.action === 'VENDOR_PAYOUT_PAYMENT_EXECUTED');
+  assert.equal(rows.length, 2, 'one row per sent payment');
+  const byVendor = Object.fromEntries(rows.map(row => [row.details?.vendorId, row]));
+  const completed = Object.fromEntries(result.completed.map(item => [item.vendorId, item]));
+  for (const vendor of ['v1', 'v2']) {
+    const payment = payments(db).find(p => p.vendorId === vendor)!;
+    assert.equal(byVendor[vendor]?.entityId, payment.id);
+    assert.equal(byVendor[vendor]?.details?.paymentId, payment.id);
+    assert.equal(byVendor[vendor]?.details?.amountCents, AMOUNT);
+    assert.equal(byVendor[vendor]?.details?.payoutReference, completed[vendor].payoutReference);
+    assert.equal(typeof byVendor[vendor]?.details?.payoutBatchId, 'string');
+  }
+});
+
 test('LB-02: a payout whose payment was voided sends nothing when it is run again', async () => {
   const db = books(); const bank = new Processor(); bank.next = [refusal()];
   await run(db, bank, [['v1', 'op-1']]);

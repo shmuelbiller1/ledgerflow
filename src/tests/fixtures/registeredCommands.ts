@@ -114,6 +114,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'invoice.create',
   'invoice.delete',
   'invoice.email',
+  'invoice.paylinkrevoke',
   'invoice.spread',
   'invoice.spreadundo',
   'invoice.update',

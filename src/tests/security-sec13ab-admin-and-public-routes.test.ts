@@ -438,7 +438,13 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
       /expired|no longer/i,
     );
 
-    const signed = await signEstimate(db, signTok, { name: 'Alpha Signer', agree: true }, { ip: '127.0.0.1' }, '2026-12-04');
+    const openView = await signView(db, signTok, '2026-12-04');
+    await assert.rejects(
+      () => signEstimate(db, signTok, { name: 'Alpha Signer', agree: true }, {}, '2026-12-04'),
+      /changed after you opened it/i,
+      'a signature must name the words the page showed',
+    );
+    const signed = await signEstimate(db, signTok, { name: 'Alpha Signer', agree: true, terms: openView?.terms }, { ip: '127.0.0.1' }, '2026-12-04');
     assert.equal(signed.signedBy, 'Alpha Signer');
     assert.equal(mockDb.getDocData('estimates', 'est_a_open')?.status, 'accepted');
     await assert.rejects(
@@ -790,6 +796,7 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
     const signedOk = await request(base, 'POST', `/api/v1/invoices/public/estimate/${signToken}/sign`, undefined, {
       name: 'Alpha Signatory',
       agree: true,
+      terms: (signGet.json as { estimate?: { terms?: string } }).estimate?.terms,
     });
     assert.equal(signedOk.status, 200);
     assert.equal((await request(base, 'POST', `/api/v1/invoices/public/estimate/${signToken}/sign`, undefined, {

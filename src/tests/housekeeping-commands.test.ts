@@ -22,7 +22,7 @@ import { COMMAND_ROLES, type AnyCommandDefinition, type CommandExecutionOutcome 
 import {
   WORKSPACE_HOUSEKEEPING_COMMANDS, accountMergeCommand, accountMergePreviewCommand, brandingSaveCommand,
   contactDeleteCommand, contactMergeCommand, journalTemplateRemoveCommand, journalTemplateSaveCommand,
-  portalLinkCreateCommand, portalLinkRevokeCommand, signLinkCreateCommand,
+  portalLinkCreateCommand, portalLinkRevokeCommand, invoicePayLinkRevokeCommand, signLinkCreateCommand,
   reportSchedulePreviewCommand, reportScheduleSendCommand, twoPersonCommand, twoStepCommand,
 } from '../server/commands/workspaceHousekeeping';
 import { legacyAnswer } from '../server/utils/legacyCommandRoute';
@@ -87,8 +87,8 @@ async function createHarness() {
   };
 }
 
-test('the fifteen commands publish a schema, roles, a parseable example and refusals', () => {
-  assert.equal(COMMANDS.length, 15);
+test('the sixteen commands publish a schema, roles, a parseable example and refusals', () => {
+  assert.equal(COMMANDS.length, 16);
   for (const command of COMMANDS) {
     assert.equal(command.scope ?? 'workspace', 'workspace', `${command.name} works on a workspace`);
     assert.ok(command.roles.length > 0 && command.roles.every(role => COMMAND_ROLES.includes(role)), `${command.name} names real roles`);
@@ -117,7 +117,7 @@ test('the fifteen commands publish a schema, roles, a parseable example and refu
     'journaltemplate.remove', 'journaltemplate.save',
     'reportschedule.preview', 'reportschedule.send',
     'security.twoperson', 'security.twostep', 'workspace.branding', 'workspace.brandingprofiles',
-    'portal.linkcreate', 'portal.linkrevoke', 'estimate.signlink',
+    'portal.linkcreate', 'portal.linkrevoke', 'invoice.paylinkrevoke', 'estimate.signlink',
   ].sort());
 });
 
@@ -130,7 +130,7 @@ test('the inverses are the two security settings and a portal link, and nothing 
   const byName = new Map(COMMANDS.map(command => [command.name, command]));
   for (const command of [accountMergeCommand, accountMergePreviewCommand, contactMergeCommand, contactDeleteCommand,
     journalTemplateSaveCommand, journalTemplateRemoveCommand, signLinkCreateCommand,
-    reportSchedulePreviewCommand, reportScheduleSendCommand, brandingSaveCommand, portalLinkRevokeCommand]) {
+    reportSchedulePreviewCommand, reportScheduleSendCommand, brandingSaveCommand, portalLinkRevokeCommand, invoicePayLinkRevokeCommand]) {
     assert.equal(command.inverse?.({} as never, {} as never), null, `${command.name} is one-way`);
   }
   for (const [from, target] of [[twoStepCommand, 'security.twostep'], [twoPersonCommand, 'security.twoperson'], [portalLinkCreateCommand, 'portal.linkrevoke']] as const) {
@@ -139,6 +139,52 @@ test('the inverses are the two security settings and a portal link, and nothing 
     const command = byName.get(target);
     assert.ok(command, `${from.name} advertises ${target}, which exists`);
     assert.equal(command.input.safeParse(inverse.input).success, true, `${from.name} → ${target} parses`);
+  }
+});
+
+test('invoice.paylinkrevoke turns off the public payment link and records who did it', async () => {
+  const harness = await createHarness();
+  try {
+    harness.db.seed(`invoices/inv_1`, { workspaceId: WS, invoiceNumber: 'INV-1', paymentToken: 'pay_old', status: 'sent' });
+    harness.db.seed('publicLinkCodes/pay_inv_1', { workspaceId: WS, kind: 'invoice', recordId: 'inv_1', code: 'pay_new' });
+    assert.equal((await harness.run(VIEWER, 'invoice.paylinkrevoke', { invoiceId: 'inv_1' })).status, 403);
+    assert.equal((await harness.run(OUTSIDER, 'invoice.paylinkrevoke', { invoiceId: 'inv_1' }, OTHER)).status, 404);
+    const response = await harness.run(BOOKKEEPER, 'invoice.paylinkrevoke', { invoiceId: 'inv_1' });
+    assert.equal(response.status, 200, await response.text());
+    const invoice = harness.db.read('invoices/inv_1')!;
+    assert.equal(invoice.paymentToken, null, 'the old field code is cleared too');
+    const row = harness.db.read('publicLinkCodes/pay_inv_1')!;
+    assert.equal('code' in row, false, 'no code can open the invoice');
+    assert.equal(typeof row.revokedAt, 'string');
+    const audits = harness.db.entries('auditLogs').map(entry => entry.data as { action?: string; uid?: string; entityId?: string });
+    assert.ok(audits.some(audit => audit.action === 'INVOICE_PAY_LINK_OFF' && audit.uid === BOOKKEEPER && audit.entityId === 'inv_1'));
+  } finally {
+    await harness.close();
+  }
+});
+
+test('contact.delete removes the deleted vendor from an auto rule and stops its approval', async () => {
+  const harness = await createHarness();
+  try {
+    harness.db.seed('vendors/v1', { workspaceId: WS, name: 'Vendor One' });
+    harness.db.seed('vendors/v2', { workspaceId: WS, name: 'Vendor Two' });
+    harness.db.seed('autoRules/rule_v1', {
+      workspaceId: WS, isActive: true, recordAlone: { byUid: OWNER, at: '2026-01-01T00:00:00.000Z', terms: 'old' },
+      condition: { description: 'Coffee' }, action: { contactId: 'v1', accountId: 'acc_exp' },
+    });
+    harness.db.seed('autoRules/rule_v2', { workspaceId: WS, isActive: true, recordAlone: null, condition: {}, action: { contactId: 'v2', accountId: 'acc_exp' } });
+    const response = await harness.run(BOOKKEEPER, 'contact.delete', { side: 'vendor', id: 'v1' });
+    assert.equal(response.status, 200, await response.text());
+    assert.equal(harness.db.read('vendors/v1'), undefined);
+    const changed = harness.db.read('autoRules/rule_v1')!;
+    assert.equal((changed.action as Record<string, unknown>).contactId, undefined);
+    assert.equal(changed.isActive, false);
+    assert.equal(changed.recordAlone, null, 'an approval tied to the deleted contact ends');
+    const untouched = harness.db.read('autoRules/rule_v2')!;
+    assert.equal((untouched.action as Record<string, unknown>).contactId, 'v2');
+    assert.equal(untouched.isActive, true);
+  } finally {
+    await harness.close();
   }
 });
 

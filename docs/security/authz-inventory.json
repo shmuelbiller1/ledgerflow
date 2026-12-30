@@ -1782,6 +1782,10 @@
       "path": "/api/v1/workspaces/:workspaceId/invites/:inviteId"
     },
     {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/pay-link/"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/spread"
     },
@@ -5367,6 +5371,34 @@
         "risk": "normal",
         "apiKeyScope": "write:workspaces",
         "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_invoice_paylinkrevoke#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_invoice_paylinkrevoke",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "invoice.paylinkrevoke",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -17682,7 +17714,7 @@
       "kind": "command",
       "operation": "account.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17708,7 +17740,7 @@
       "kind": "command",
       "operation": "account.mergepreview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17734,7 +17766,7 @@
       "kind": "command",
       "operation": "contact.delete",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17761,7 +17793,7 @@
       "kind": "command",
       "operation": "contact.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17787,7 +17819,34 @@
       "kind": "command",
       "operation": "estimate.signlink",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/workspaceHousekeeping.ts:invoice.paylinkrevoke#1",
+      "kind": "command",
+      "operation": "invoice.paylinkrevoke",
+      "source": "src/server/commands/workspaceHousekeeping.ts",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17814,7 +17873,7 @@
       "kind": "command",
       "operation": "journaltemplate.remove",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17841,7 +17900,7 @@
       "kind": "command",
       "operation": "journaltemplate.save",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17868,7 +17927,7 @@
       "kind": "command",
       "operation": "portal.linkcreate",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17895,7 +17954,7 @@
       "kind": "command",
       "operation": "portal.linkrevoke",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17922,7 +17981,7 @@
       "kind": "command",
       "operation": "reportschedule.preview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17948,7 +18007,7 @@
       "kind": "command",
       "operation": "reportschedule.send",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17974,7 +18033,7 @@
       "kind": "command",
       "operation": "security.twoperson",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17999,7 +18058,7 @@
       "kind": "command",
       "operation": "security.twostep",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18024,7 +18083,7 @@
       "kind": "command",
       "operation": "workspace.branding",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18050,7 +18109,7 @@
       "kind": "command",
       "operation": "workspace.brandingprofiles",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fb192e47b43ca06f47da421d18744eceba1990ceb55f355980497f49873f42b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20349,6 +20408,28 @@
         "middleware": [
           "requireWorkspaceRole(['owner', 'accountant'])",
           "badDebtRouter"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/invoices/:invoiceId/pay-link'#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/workspaceRoutes.ts",
+      "operation": "workspaceRouter.use '/:workspaceId/invoices/:invoiceId/pay-link'",
+      "fingerprint": "4695f1cfd5a82b62c12199671b7a8d8b3e069be4de324c9a84b916e1f5908687",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/invoices/:invoiceId/pay-link'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper'])",
+          "invoicePayLinkRouter"
         ],
         "guardCallCandidates": [
           "requireWorkspaceRole"
@@ -26206,6 +26287,25 @@
         "guardCallCandidates": [
           "executeCommand",
           "inviteTokenParamsSchema.safeParse"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/invoicePayLinkRoutes.ts:invoicePayLinkRouter.delete '/'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/invoicePayLinkRoutes.ts",
+      "operation": "invoicePayLinkRouter.delete '/'",
+      "fingerprint": "9f80cfd844bc1fc703acd38a3c1a52b33b74fd6372a9ebf77dc7c58484bc3540",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."

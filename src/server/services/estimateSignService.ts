@@ -191,7 +191,7 @@ export async function signEstimate(db: Firestore, token: string, input: { name?:
     if (state !== 'open') throw new SignError(409, state === 'expired' ? 'This estimate has expired. Ask for a new one.' : 'This estimate can no longer be accepted');
     const agreed = withExtras(est, chosen);
     // the customer signs what the page showed them: when the quote was changed after they opened it, they read it again
-    const changed = input.terms !== undefined && input.terms !== markOf(offerOf(est, ws));
+    const changed = input.terms === undefined || input.terms !== markOf(offerOf(est, ws));
     if (!agreed || changed || (input.totalCents === undefined ? chosen.length > 0 : input.totalCents !== agreed.amountCents)) {
       throw new SignError(409, 'This estimate was changed after you opened it. Open the page again, read it and sign.');
     }

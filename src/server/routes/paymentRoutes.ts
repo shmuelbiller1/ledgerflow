@@ -349,6 +349,26 @@ export async function handlePayoutRun(
     }
 
     if (completed.length > 0) {
+      for (const payment of completed) {
+        await writeServerAuditLog({
+          workspaceId,
+          uid: authReq.user.uid,
+          email: authReq.user.email || '',
+          action: 'VENDOR_PAYOUT_PAYMENT_EXECUTED',
+          entityType: 'payment',
+          entityId: payment.paymentId,
+          details: {
+            description: `Sent vendor payout of ${payment.amountCents} cents to ${payment.vendorName} (batch ${payoutBatchId})`,
+            payoutBatchId,
+            paymentId: payment.paymentId,
+            vendorId: payment.vendorId,
+            vendorName: payment.vendorName,
+            amountCents: payment.amountCents,
+            payoutReference: payment.payoutReference,
+          },
+          severity: 'info',
+        }, { db });
+      }
       await writeServerAuditLog({
         workspaceId,
         uid: authReq.user.uid,

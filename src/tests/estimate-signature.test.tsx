@@ -108,7 +108,8 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.equal(JSON.stringify(shown).includes('workspaceId'), false, 'nothing internal on the public page');
 
     assert.equal((await sign(token, { name: 'Dana Levi', agree: false })).status, 400);
-    const signed = await sign(token, { name: '  Dana Levi ', agree: true });
+    assert.equal((await sign(token, { name: '  Dana Levi ', agree: true })).status, 409, 'the words they read must be named');
+    const signed = await sign(token, { name: '  Dana Levi ', agree: true, terms: shown.estimate.terms });
     assert.equal(signed.status, 200, JSON.stringify(signed.body));
     assert.equal(signed.body.signedBy, 'Dana Levi');
     const est = (await db.collection('estimates').doc(`${ws}_e1`).get()).data()!;
@@ -138,10 +139,11 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     const quote = db.collection('estimates').doc(`${ws}_extras`), offered = (await quote.get()).data()!.optionalLines;
     // the seller swapped the lights for something else at the same price after the page was opened
     await quote.update({ optionalLines: [offered[0], { ...offered[1], description: 'Handles' }] });
-    assert.equal((await sign(token, { ...say, extras: [lights], totalCents: 108000 })).status, 409);
+    assert.equal((await sign(token, { ...say, terms: shown.estimate.terms, extras: [lights], totalCents: 108000 })).status, 409);
     await quote.update({ optionalLines: offered, coverLetter: 'Delivery is not included.' });
     const { terms } = shown.estimate;
     assert.equal((await sign(token, { ...say, terms, extras: [lights], totalCents: 108000 })).status, 409, 'another letter than the one they read');
+    assert.equal((await sign(token, { ...say, extras: [lights], totalCents: 108000 })).status, 409, 'no terms is not a signature of what was read');
     await quote.update({ coverLetter: 'Thank you for asking.' });
     const signed = await sign(token, { ...say, terms, extras: [lights, lights], totalCents: 108000 });
     assert.equal(signed.status, 200, JSON.stringify(signed.body));
@@ -171,7 +173,7 @@ describe('On screen', () => {
     const posts: unknown[] = [];
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (init?.method === 'POST') { posts.push(JSON.parse(String(init.body))); return new Response(JSON.stringify({ status: 'success', signedBy: 'Dana Levi', signedAt: '2026-10-10T09:00:00.000Z' }), { status: 200 }); }
-      return new Response(JSON.stringify({ status: 'success', estimate: { company: 'Sign Co', number: 'E1', date: '2026-10-01', expiryDate: '', customerName: 'Acme Ltd', currency: 'USD', lines: [{ key: 'line-1', description: 'Kitchen', quantity: 1, amountCents: 100000 }], taxCents: 17000, amountCents: 117000, notes: '', state: 'open' } }), { status: 200 });
+      return new Response(JSON.stringify({ status: 'success', estimate: { company: 'Sign Co', number: 'E1', date: '2026-10-01', expiryDate: '', customerName: 'Acme Ltd', currency: 'USD', terms: 'mark-ui', lines: [{ key: 'line-1', description: 'Kitchen', quantity: 1, amountCents: 100000 }], taxCents: 17000, amountCents: 117000, notes: '', state: 'open' } }), { status: 200 });
     }) as typeof fetch;
     render(<PublicEstimatePage />);
     await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'Estimate E1' })));
@@ -180,7 +182,7 @@ describe('On screen', () => {
     assert.match(screen.getByRole('alert').textContent || '', /I accept/, 'the box must be ticked');
     fireEvent.click(screen.getByRole('checkbox'));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign and accept' })); });
-    assert.deepEqual(posts, [{ name: 'Dana Levi', agree: true, totalCents: 117000 }]);
+    assert.deepEqual(posts, [{ name: 'Dana Levi', agree: true, totalCents: 117000, terms: 'mark-ui' }]);
     await waitFor(() => assert.match(screen.getByRole('status').textContent || '', /Accepted and signed by Dana Levi/));
     window.history.pushState({}, '', '/');
   });
