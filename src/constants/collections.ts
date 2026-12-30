@@ -92,6 +92,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'agentClients', // Section E private external-assistant client registrations: go with the workspace
   'agentGrants', // Section E private external-assistant grants: go with the workspace they consent to
   'agentEvidence', // Section E private partner-submitted evidence and review links: go with the workspace
+  'agentDraftUsage', // TB-18 draft counters: one row per set of books, spent by every connection alike
   'setupPlanSaves', // first-setup save lock and steps: server-written, goes with the workspace it sets up
   'reviewManifests', // Section F frozen review manifests and receipts: server-only, go with the workspace
   'connectAiEvents', // Connect your AI funnel counts: a coded person hash per stage, no book data

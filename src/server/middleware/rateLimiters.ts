@@ -157,9 +157,12 @@ export function createAppRateLimiters() {
   // IP ceiling for `/api/v1/*`: verified API keys (`req.user.usedApiKeyId`) release their IP slot
   // on completion and are governed by `apiKeyRateLimiter` (Z-02), while forged `lf_` headers on
   // public routes (e.g. `/api/v1/invites`) or 401 failures remain capped at 100/min per IP.
+  // The ceiling counts refused requests only (skipSuccessfulRequests), so a browser rarely reaches it; a suite that
+  // asks the door to refuse a hundred things in one minute does, and raises it with LF_IP_RATE_LIMIT_MAX.
+  const ipCeiling = Math.max(1, Number(process.env.LF_IP_RATE_LIMIT_MAX) || 100);
   const apiLimiter = rateLimit({
     windowMs: 60 * 1000, // 1 minute window
-    max: 100, // Limit each IP to 100 requests per `window` (here, per minute)
+    max: ipCeiling, // Limit each IP to 100 refused requests per `window` (here, per minute)
     skipSuccessfulRequests: true,
     requestWasSuccessful: (req) => isVerifiedApiKeyRequest(req as { user?: { usedApiKeyId?: unknown } }),
     message: { status: "error", message: "Too many requests from this IP, please try again after a minute." },

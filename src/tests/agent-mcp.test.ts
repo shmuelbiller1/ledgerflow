@@ -265,6 +265,35 @@ describe('Section E: MCP translation layer', { skip: !hasDb && 'needs LF_TEST_DA
     assert.ok(unknownError.correlationId);
   });
 
+  test("TB-18: a proposal is a draft, so the books' own allowance stops it — with words, not an internal message", async () => {
+    // the day's drafts are spent as far as these books are concerned, written as the counter row the service keeps
+    const today = new Date().toISOString().slice(0, 10);
+    await db.collection('agentDraftUsage').doc(ws).set({
+      workspaceId: ws, day: today, dayCount: 500, minute: String(Math.floor(Date.now() / 60_000)), minuteCount: 0,
+      firstImportDay: '2026-01-01',
+    }, { merge: true });
+    const evidence = await mcp(base, token, {
+      jsonrpc: '2.0', id: 31, method: 'tools/call',
+      params: { name: 'ledgerflow_submit_evidence', arguments: {
+        source: 'partner-upload', sourceRef: { externalId: 'mcp-inv-limit', version: '1' }, vendorName: 'Northwind Supplies',
+        date: '2026-03-15', dueDate: '2026-04-15', amountCents: 4200, currency: 'USD', idempotencyKey: 'mcp-evidence-limit',
+      } },
+    });
+    assert.equal(evidence.status, 200, evidence.text);
+    const limited = await mcp(base, token, {
+      jsonrpc: '2.0', id: 32, method: 'tools/call',
+      params: { name: 'ledgerflow_propose_bill', arguments: { evidenceId: String(toolPayload(evidence).evidenceId), accountId: `${ws}_exp`, idempotencyKey: 'mcp-proposal-limit' } },
+    });
+    const body = rpcResult(limited);
+    assert.equal(body.isError, true, limited.text);
+    const error = (body.structuredContent as { error: { code: string; message: string } }).error;
+    assert.equal(error.code, 'DRAFT_DAILY_LIMIT');
+    assert.match(error.message, /drafts/i);
+    assert.doesNotMatch(error.message, /undefined|null|\[object/, 'no internal words reach the person');
+    // nothing was proposed and nothing was written into the books
+    assert.equal((await db.collection('bills').where('workspaceId', '==', ws).get()).docs.length, 0);
+  });
+
   test('a minimal-read grant lists only read tools and refuses evidence through MCP', async () => {
     const consented = await consentAgentGrant(db, ws, { uid: owner }, {
       clientId: 'mcp-read-only', clientName: 'MCP Read Only', purpose: 'Read only MCP client',
