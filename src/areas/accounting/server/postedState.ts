@@ -41,10 +41,28 @@ export async function postedWhere(
   return rows.map(row => ({ id: row.id, data: JSON.parse(row.data) as DocumentData }));
 }
 
-/** A live document's posted row when it exists, else the draft row the caller read. */
+/** Settlement fields a waiting draft may change; the posted row owns these, the overlay owns the rest. */
+const DOCUMENT_BALANCE_FIELDS = ['amountPaidCents', 'settledByRecordsCents', 'settledByRecordsBaseCents'] as const;
+const CREDIT_BALANCE_FIELDS = ['remainingCents', 'refundedCents', 'refundTransactionIds'] as const;
+
+/** A live document's posted settlement state with the draft's lifecycle and approval changes, else the draft row. */
 export async function effectiveDocument(
   db: Firestore, t: unknown, workspaceId: string, collection: string, id: string, draft: DocumentData,
 ): Promise<{ doc: DocumentData; posted: boolean }> {
   const posted = await postedDocument(db, t, collection, id, workspaceId);
-  return posted ? { doc: posted, posted: true } : { doc: draft, posted: false };
+  if (!posted) return { doc: draft, posted: false };
+  const fields = collection === 'creditNotes' || collection === 'vendorCredits' ? CREDIT_BALANCE_FIELDS : DOCUMENT_BALANCE_FIELDS;
+  const doc: DocumentData = { ...draft };
+  let settlementChanged = false;
+  for (const field of fields) {
+    const before = (draft as Record<string, unknown>)[field];
+    const after = (posted as Record<string, unknown>)[field];
+    if (JSON.stringify(before) !== JSON.stringify(after)) settlementChanged = true;
+    if (after === undefined) delete doc[field];
+    else doc[field] = after;
+  }
+  // A waiting settlement also changed the row's status (for example paid or applied). Its posted status
+  // wins there, while a lifecycle or approval change in the overlay (draft to sent, bill approved) stays.
+  if (settlementChanged && posted.status !== undefined) doc.status = posted.status;
+  return { doc, posted: true };
 }

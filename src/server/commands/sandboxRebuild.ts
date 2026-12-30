@@ -12,9 +12,17 @@ import { prepareDraftStep, stepCommand, stepRisk } from './sandboxStepCommands';
 export interface ReviewActor { user: RequestUser; workspaceId: string; sandboxId: string; workspace: Record<string, unknown> }
 export type StepIntent = Pick<StoredStep, 'id' | 'position' | 'command' | 'input'>;
 
+/** Commands that settle posted balances; one does not depend on another waiting settlement's overlay row. */
+const BALANCE_SETTLEMENTS = new Set([
+  'payment.receive', 'payment.apply', 'payment.creditapply', 'payment.creditrefund', 'payment.creditsautoapply',
+]);
+
 export function parentsOf(step: StoredStep, earlier: readonly StoredStep[]): string[] {
   const paths = new Set(step.dependencies.map(refKey));
-  return earlier.filter(candidate => candidate.position < step.position && candidate.dependencies.some(dep => dep.written && paths.has(refKey(dep))))
+  const settlement = BALANCE_SETTLEMENTS.has(step.command);
+  return earlier.filter(candidate => candidate.position < step.position
+    && !(settlement && BALANCE_SETTLEMENTS.has(candidate.command))
+    && candidate.dependencies.some(dep => dep.written && paths.has(refKey(dep))))
     .map(candidate => candidate.id);
 }
 
