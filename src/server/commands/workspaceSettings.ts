@@ -231,9 +231,11 @@ export const workspaceNextNumberInput = z.object({
   type: z.enum(NUMBERED_TYPES as unknown as [NumberedType, ...NumberedType[]]),
   entityId: trimmedNonempty.max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -').optional(),
   language: z.enum(LANGUAGES).optional(),
+  /** Read the next free number without reserving it (the invoice form's provisional number). */
+  preview: z.literal(true).optional(),
 }).strict();
 type WorkspaceNextNumberInput = z.output<typeof workspaceNextNumberInput>;
-type WorkspaceNextNumberResult = { type: NumberedType; number: string };
+type WorkspaceNextNumberResult = { type: NumberedType; number: string; preview?: true };
 
 function numberingDate(): string {
   return formatTzDate();
@@ -244,7 +246,27 @@ export const workspaceNextNumberCommand: CommandDefinition<typeof workspaceNextN
   input: workspaceNextNumberInput,
   roles: WRITERS,
   async handler(ctx, tx, input: WorkspaceNextNumberInput) {
-    const number = await allocateInTransaction(ctx.db, tx, ctx.workspaceId, input.type, numberingDate(), input);
+    const today = numberingDate();
+    if (input.preview) {
+      const nsDocRef = ctx.db.collection('numberingSeries').doc(numberingDocId(ctx.workspaceId, input.type, input));
+      const documents = { invoice: 'invoices', bill: 'bills', estimate: 'estimates', creditNote: 'creditNotes', vendorCredit: 'vendorCredits', payment: 'payments' }[input.type];
+      const [nsSnap, allSeriesSnap, docsSnap] = await Promise.all([
+        tx.get(nsDocRef),
+        tx.get(ctx.db.collection('numberingSeries').where('workspaceId', '==', ctx.workspaceId)),
+        tx.get(ctx.db.collection(documents).where('workspaceId', '==', ctx.workspaceId)),
+      ]);
+      const series = resolveSeries(input.type, nsSnap.exists ? nsSnap.data() || {} : undefined, ctx.workspace, today, input);
+      const peerNext = allSeriesSnap.docs.reduce((max, d) => {
+        const data = d.data() || {};
+        return d.id !== nsDocRef.id && data.type === input.type && data.prefix === series.prefix && typeof data.nextNumber === 'number'
+          ? Math.max(max, data.nextNumber) : max;
+      }, 0);
+      const used = new Set(docsSnap.docs.map(d => String(d.data().number || '')));
+      let next = Math.max(series.nextNumber, peerNext);
+      while (used.has(formatDocumentNumber({ ...series, nextNumber: next })) || used.has(`${series.prefix}${next}`)) next++;
+      return { type: input.type, number: formatDocumentNumber({ ...series, nextNumber: next }), preview: true };
+    }
+    const number = await allocateInTransaction(ctx.db, tx, ctx.workspaceId, input.type, today, input);
     return { type: input.type, number };
   },
   async preview(ctx, input) {
@@ -257,6 +279,7 @@ export const workspaceNextNumberCommand: CommandDefinition<typeof workspaceNextN
     };
   },
   audit(_input, result) {
+    if (result.preview) return null;
     return {
       action: 'DOCUMENT_NUMBER_ALLOCATED',
       entityType: 'numberingSeries',

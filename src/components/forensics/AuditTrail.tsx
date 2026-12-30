@@ -93,7 +93,10 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                   log.action?.includes('DRIFT') ? "bg-[var(--neg)]/20 text-[var(--neg)]" :
                   "bg-[var(--muted)]/20 text-[var(--muted)] dark:text-[var(--faint)]"
                 )}>
-                  {log.action}
+                  {log.action === 'USER_LOGIN' ? trailText('trail.actionUserLogin', 'Signed in') :
+                   log.action === 'USER_SESSION_RESUMED' ? trailText('trail.actionUserSessionResumed', 'Session resumed') :
+                   log.action === 'WORKSPACE_OPENED' ? trailText('trail.actionWorkspaceOpened', 'Workspace opened') : log.action}
+                  {(log.action === 'USER_LOGIN' || log.action === 'USER_SESSION_RESUMED' || log.action === 'WORKSPACE_OPENED') && <span className="ml-1.5 font-mono opacity-60">{log.action}</span>}
                 </span>
                 <p className="text-xs font-black text-[var(--text)] uppercase tracking-tight truncate">
                   {log.entityType} <span className="opacity-20 mx-1">/</span> {auditDescription(log) || log.entityId || trailText('trail.system', 'SYSTEM')}

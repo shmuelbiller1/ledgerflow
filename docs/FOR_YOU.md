@@ -12,7 +12,16 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-30 (Jakub's Appwalk findings questions added; Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 30 Dec — Jakub's Appwalk findings: invoice numbers, customer balances and login audit (AI #3)
+
+Three fixes are in branch `ai3/f23-appwalk-audit-findings`. The safe defaults below are applied now; tell me if you want any changed.
+
+- [ ] **Provisional invoice numbers.** The new invoice form shows a provisional number clearly marked as provisional and reserves nothing when opened or closed. The real number is taken in the same server save that creates the invoice, and two simultaneous saves get different numbers. **Safe default used now:** a provisional number is never shown to a customer; only a saved or issued invoice's real number is shown or sent. Say if a customer should ever see a provisional number (default: no).
+- [ ] **Saved drafts keep their number.** A saved draft keeps the number it was given when it was saved, and a number already used by an issued document is never handed out again. **Safe default used now:** every saved draft keeps its number; existing documents are never renumbered. Say if a draft should release its number instead (default: keep it).
+- [ ] **Login audit names.** Real sign-ins write `USER_LOGIN`; an existing session resumed writes `USER_SESSION_RESUMED`; opening a workspace writes `WORKSPACE_OPENED`. Old rows stay readable, and the screens name all three in plain words in English, Hebrew and Spanish. **Safe default used now:** keep `USER_LOGIN` for true sign-ins only; old `USER_LOGIN` rows are still shown as signed in. Say if the old rows should be labelled differently (default: keep them readable as they are).
+- [ ] **Existing burned numbers in the live books.** The old form advanced the counter on every open, so gaps may exist in the live books. The code cannot tell how many numbers were burned in production; you can count them by comparing the invoice counter (or allocated-number audit rows) with saved invoices. **Safe default used now:** never renumber existing documents; no existing number is changed or reused. Say if you want a read-only gap report for your live workspace.
 
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 

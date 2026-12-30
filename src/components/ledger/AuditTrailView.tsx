@@ -38,7 +38,10 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                 log.action?.includes('INVITE') ? "bg-[var(--brass)]/10 text-[var(--brass-text)]" :
                 "bg-[var(--neg)]/10 text-[var(--neg)]"
               )}>
-                {log.action}
+                {log.action === 'USER_LOGIN' ? t('auditTrailView.actionUserLogin') :
+                 log.action === 'USER_SESSION_RESUMED' ? t('auditTrailView.actionUserSessionResumed') :
+                 log.action === 'WORKSPACE_OPENED' ? t('auditTrailView.actionWorkspaceOpened') : log.action}
+                {(log.action === 'USER_LOGIN' || log.action === 'USER_SESSION_RESUMED' || log.action === 'WORKSPACE_OPENED') && <span className="ml-1.5 font-mono opacity-60">{log.action}</span>}
               </span>
               <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight truncate">
                 {log.entityType} <span className="text-[var(--muted)] opacity-40 mx-1.5">{'//'}</span> {auditDescription(log) || log.entityId}

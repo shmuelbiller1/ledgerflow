@@ -33,6 +33,7 @@ import { loadCustomTemplates } from '../lib/customTemplates';
 import { isViewOnlyMember } from '../lib/guestActor';
 import { startupWords } from '../locales/areas/startup';
 import { UNNAMED_BOOKS_CURRENCY } from '../lib/currencyMinorUnits';
+import { workspaceOpenAuditEvents } from '../lib/authActivity';
 
 type LedgerState = ReturnType<typeof useLedgerStore.getState>;
 type AnalyticalPattern = LedgerState['analyticalPatternCache'][string];
@@ -183,13 +184,11 @@ export function useLedgerData() {
   useEffect(() => {
     if (!userUid || !currentWorkspaceId) return;
 
-    // Login Audit (server-authoritative: writes both loginAudits and workspace auditLogs USER_LOGIN)
-    const sessionLoginKey = `login_logged_${currentWorkspaceId}_${userUid}`;
-    if (!sessionStorage.getItem(sessionLoginKey)) {
-      sessionStorage.setItem(sessionLoginKey, 'true');
-      // fire and forget: an audit line that cannot be written must never hold up the sign-in
-      void runCommand({ path: '/api/v1/auth/audit', method: 'POST', body: { event: 'login', workspaceId: currentWorkspaceId } })
-        .catch(err => console.error('Failed to write login audit:', err));
+    // Separate auth audit events: real sign-in, existing session resumed, workspace opened.
+    // Fire and forget: an audit line that cannot be written must never hold up the workspace.
+    for (const event of workspaceOpenAuditEvents(currentWorkspaceId, userUid)) {
+      void runCommand({ path: '/api/v1/auth/audit', method: 'POST', body: { event, workspaceId: currentWorkspaceId } })
+        .catch(err => console.error('Failed to write auth audit:', err));
     }
 
     // Clear data immediately to prevent ghosting between workspaces

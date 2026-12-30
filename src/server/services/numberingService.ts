@@ -187,7 +187,9 @@ export async function planNumbersInTransaction(
   return {
     numbers,
     commit: t => {
-      t.set(nsDocRef, {
+      // The first allocation of a series uses create: two saves that both saw no counter row
+      // cannot both insert it. One wins; the other retries, reads the counter and takes the next number.
+      t.create(nsDocRef, {
         workspaceId,
         type,
         ...(clean.entityId ? { entityId: clean.entityId } : {}),

@@ -50,6 +50,9 @@ interface InvoiceMoreOptionsSectionProps {
   handleFileUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   fieldErrors: Record<string, string>;
   fieldError: (id: string) => React.ReactNode;
+  /** the number is a non-binding preview; the server assigns the real one on save */
+  numberProvisional?: boolean;
+  onNumberEdited?: () => void;
 }
 
 export function InvoiceMoreOptionsSection({
@@ -79,6 +82,8 @@ export function InvoiceMoreOptionsSection({
   handleFileUpload: _handleFileUpload,
   fieldErrors,
   fieldError,
+  numberProvisional = false,
+  onNumberEdited,
 }: InvoiceMoreOptionsSectionProps) {
   const words = useArea(salesWords);
   useLedgerCollections('invoices', 'payments');
@@ -95,14 +100,15 @@ export function InvoiceMoreOptionsSection({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <label htmlFor="inv-number" className="micro-label">{words('invoiceModalOptionsAndFooter.invoiceNumber')}</label>
-          <input id="inv-number" aria-invalid={Boolean(fieldErrors['inv-number'])} aria-describedby={fieldErrors['inv-number'] ? 'inv-number-error' : numberTaken ? 'inv-number-taken' : undefined}
+          <input id="inv-number" aria-invalid={Boolean(fieldErrors['inv-number'])} aria-describedby={fieldErrors['inv-number'] ? 'inv-number-error' : numberProvisional ? 'inv-number-provisional' : numberTaken ? 'inv-number-taken' : undefined}
             type="text"
             required
             value={invoice.number}
-            onChange={(e) => setInvoice({ ...invoice, number: e.target.value })}
-            className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono font-bold"
+            onChange={(e) => { onNumberEdited?.(); setInvoice({ ...invoice, number: e.target.value }); }}
+            className={`input-field w-full px-5 py-3 bg-[var(--ink)] border rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono font-bold ${numberProvisional ? 'border-dashed border-[var(--warn)]' : 'border-[var(--line)]'}`}
           />{fieldError('inv-number')}
-          {numberTaken && <p id="inv-number-taken" role="status" className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.numberTaken')}</p>}
+          {numberProvisional && <p id="inv-number-provisional" role="status" className="text-xs text-[var(--warn)]">{words('invoiceModalOptionsAndFooter.provisionalNumber')}</p>}
+          {numberTaken && !numberProvisional && <p id="inv-number-taken" role="status" className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.numberTaken')}</p>}
         </div>
         <div className="space-y-2">
           <label htmlFor="inv-status" className="micro-label">{words('invoiceModalOptionsAndFooter.status')}</label>

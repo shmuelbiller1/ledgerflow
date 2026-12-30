@@ -26,6 +26,7 @@ import type { InventoryItem, Transaction as LedgerTransaction } from '../../type
 import type { PriceList } from '../../lib/priceLists';
 
 import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
+import { planNumbersInTransaction } from '../services/numberingService';
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
 
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
@@ -302,6 +303,45 @@ async function previewPrepared(ctx: ReadContext, prepared: PreparedDocumentComma
   };
 }
 
+/**
+ * The form shows a provisional number and sends none. The real number is taken here, in the same
+ * transaction that saves the invoice, so an abandoned form reserves nothing and two simultaneous
+ * saves get different numbers. Explicit numbers (imports, API, a saved draft) are kept.
+ */
+async function allocateInvoiceNumberInTransaction(ctx: CommandContext, transaction: Transaction): Promise<void> {
+  const prepared = ctx.prepared as PreparedDocumentCommand | undefined;
+  if (!prepared || prepared.collection !== 'invoices' || prepared.action !== 'create') return;
+  const requested = prepared.document.number;
+  if (typeof requested === 'string' && requested.trim()) return;
+  const numberPlan = await planNumbersInTransaction(ctx.db, transaction, ctx.workspaceId, 'invoice', 1);
+  const number = numberPlan.numbers[0];
+  const invoiceId = prepared.documentId;
+  const stamp = (text: unknown) => typeof text === 'string' ? text.split(invoiceId).join(number) : text;
+  const plan = prepared.plan;
+  const beforeWrite = plan.beforeWrite;
+  const wrappedPlan: PreparedDocumentPost = {
+    ...plan,
+    document: { ...plan.document, number },
+    entityMutation: { ...plan.entityMutation, data: { ...(plan.entityMutation.data || {}), number } },
+    transactions: plan.transactions.map(entry => ({
+      ...entry,
+      description: stamp(entry.description) as string,
+      lines: (entry.lines || []).map(line => ({ ...line, description: stamp(line.description) as string })),
+    })),
+    beforeWrite: async (t, state) => {
+      const result = beforeWrite ? await beforeWrite(t, state) : {};
+      const write = (result as { write?: () => void }).write;
+      return {
+        ...result,
+        write: () => { write?.(); numberPlan.commit(t as Transaction); },
+      } as typeof result;
+    },
+  };
+  // A serializable retry runs the handler again from the untouched prepared document; never keep
+  // the number from a failed attempt on the shared prepared state.
+  ctx.prepared = { ...prepared, document: { ...prepared.document, number }, plan: wrappedPlan };
+}
+
 async function commitPrepared(ctx: CommandContext, transaction: Transaction): Promise<DocumentCommandResult> {
   const prepared = ctx.prepared as PreparedDocumentCommand;
   const off = differenceOf(prepared);
@@ -415,7 +455,15 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
       return postingDate(recordAt(inputRecord, field), typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined, ctx.workspace);
     },
     prepare,
-    handler(ctx, tx) { return commitPrepared(ctx, tx); },
+    async handler(ctx, tx) {
+      const preparedBefore = ctx.prepared;
+      try {
+        if (collection === 'invoices') await allocateInvoiceNumberInTransaction(ctx, tx);
+        return await commitPrepared(ctx, tx);
+      } finally {
+        ctx.prepared = preparedBefore;
+      }
+    },
     async preview(ctx, raw) {
       return previewPrepared(ctx, await prepare(ctx, raw));
     },

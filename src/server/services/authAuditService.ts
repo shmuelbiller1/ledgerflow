@@ -5,7 +5,13 @@ import { notify } from './notificationService';
 import { sendSecurityEmail } from '../../areas/platform/server/securityEmail';
 
 // 'two_step_check': a password-only session asked whether it must set up two-step (SEC-12: the server read the code)
-export type AuthAuditEventType = 'login' | 'logout' | 'failed_login' | 'password_reset' | 'token_refresh' | 'two_step_check';
+export type AuthAuditEventType = 'login' | 'session_resumed' | 'workspace_opened' | 'logout' | 'failed_login' | 'password_reset' | 'token_refresh' | 'two_step_check';
+
+const SESSION_AUDIT_ACTIONS: Partial<Record<AuthAuditEventType, string>> = {
+  login: 'USER_LOGIN',
+  session_resumed: 'USER_SESSION_RESUMED',
+  workspace_opened: 'WORKSPACE_OPENED',
+};
 
 export const FAILED_LOGIN_BURST_THRESHOLD = 5;
 export const FAILED_LOGIN_BURST_WINDOW_MS = 15 * 60 * 1000;
@@ -64,6 +70,20 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
       }).catch(() => undefined);
     }
 
+    if (eventData.event === 'login' || eventData.event === 'session_resumed' || eventData.event === 'workspace_opened') {
+      const books = await resolveUserWorkspaces(db, eventData.uid, eventData.workspaceId);
+      const action = SESSION_AUDIT_ACTIONS[eventData.event]!;
+      const description = eventData.event === 'login'
+        ? 'User authenticated and entered workspace session'
+        : eventData.event === 'session_resumed'
+          ? 'Existing session resumed'
+          : 'Workspace opened';
+      await Promise.all(books.map(({ workspaceId }) => writeServerAuditLog({
+        workspaceId, uid: eventData.uid, email: eventData.email, action, entityType: 'auth', entityId: eventData.uid, timestamp,
+        details: { description, loginAuditId: docRef.id, ip },
+      }, { db })));
+    }
+
     if (eventData.event === 'login' || eventData.event === 'failed_login') {
       const books = await resolveUserWorkspaces(db, eventData.uid, eventData.workspaceId);
       const recipientsFor = (ownerUid: string | null) =>
@@ -91,23 +111,6 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
         if (removedSince) {
           await alertTwoStepRemoved(db, { uid: eventData.uid, email: eventData.email, ip, timestamp, removedSince, auditId: docRef.id });
         }
-        await Promise.all(
-          books.map(({ workspaceId }) =>
-            writeServerAuditLog(
-              {
-                workspaceId,
-                uid: eventData.uid,
-                email: eventData.email,
-                action: 'USER_LOGIN',
-                entityType: 'auth',
-                entityId: eventData.uid,
-                timestamp,
-                details: { description: 'User authenticated and entered workspace session', loginAuditId: docRef.id, ip },
-              },
-              { db },
-            ),
-          ),
-        );
       } else {
         const burst = await countRecentFailedLogins(db, eventData.uid, timestamp).catch(() => 0);
         if (burst >= FAILED_LOGIN_BURST_THRESHOLD && books.length > 0) {

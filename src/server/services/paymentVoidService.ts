@@ -17,6 +17,7 @@ import { writeServerAuditLog } from './auditLogService';
 import { allocationLedgerReady, liveStoredRowsOfSource, reverseAllocation } from './allocationLedger';
 import { PaymentApplyError } from './paymentService';
 import { planReturn, sharedLabels, type ReturnedByBank } from '../../areas/sales/server/returnedPayment';
+import { planContactBalanceWrites, type BalanceDocumentOverride } from './contactBalanceWrites';
 
 type StoredEntry = {
   id: string; date?: string; status?: string; reversalEventId?: string; description?: string; currency?: string; exchangeRate?: number;
@@ -138,6 +139,9 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     }
     const paidDocuments: DocumentData[] = [];
     const docUpdates: Array<{ ref: DocumentReference; updates: Record<string, unknown>; documentId: string; amountPaidCents: number; status: string }> = [];
+    const balanceOverrides: BalanceDocumentOverride[] = [];
+    const balanceCustomers = new Set<string>(received && payment.customerId ? [String(payment.customerId)] : []);
+    const balanceVendors = new Set<string>(!received && payment.vendorId ? [String(payment.vendorId)] : []);
     for (const [documentId, { documentType, cents }] of perDoc) {
       const ref = db.collection(documentType === 'invoice' ? 'invoices' : 'bills').doc(documentId);
       const doc = (await tx.get(ref)).data();
@@ -151,14 +155,18 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
         : overdue ? 'overdue' : documentType === 'invoice' ? 'sent' : 'approved';
       const docRate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
       const reversedBase = clearedBaseByDoc.get(documentId) ?? (books ? convertMinorUnits(cents, docRate, String(doc.currency || books), books) : 0);
-      docUpdates.push({ ref, documentId, amountPaidCents: paid, status, updates: {
+      const documentUpdates = {
         amountPaidCents: paid,
         settledByRecordsCents: Math.max(0, (Number(doc.settledByRecordsCents) || 0) - cents),
         ...(books && (typeof doc.settledByRecordsBaseCents === 'number' || clearedBaseByDoc.has(documentId))
           ? { settledByRecordsBaseCents: Math.max(0, recordsClearedBaseCents(doc, books) - reversedBase) } : {}),
         status,
         updatedAt: new Date().toISOString(),
-      } });
+      };
+      docUpdates.push({ ref, documentId, amountPaidCents: paid, status, updates: documentUpdates });
+      balanceOverrides.push({ collection: documentType === 'invoice' ? 'invoices' : 'bills', id: documentId, data: { ...doc, ...documentUpdates } });
+      const party = documentType === 'invoice' ? doc.customerId : doc.vendorId;
+      if (party) (documentType === 'invoice' ? balanceCustomers : balanceVendors).add(String(party));
     }
 
     // the payment itself does not say which company it was for: its entries and the documents it paid do
@@ -247,6 +255,9 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       }, { workspaceId, user: { uid }, wsData }, undefined, tx) as unknown as Record<string, unknown>;
     }
 
+    const balancePlan = await planContactBalanceWrites(db, tx, {
+      workspaceId, workspace: wsData, customerIds: balanceCustomers, vendorIds: balanceVendors, overrides: balanceOverrides,
+    });
     // writes
     const now = new Date().toISOString();
     if (feeEntry) ledgerCreate(tx, db.collection('transactions').doc(String(feeEntry.id)), { ...feeEntry, createdAt: now, updatedAt: now });
@@ -263,6 +274,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       reason: reason || (returned ? 'returned by the bank' : 'payment voided'),
     }));
     for (const u of docUpdates) tx.update(u.ref, u.updates);
+    balancePlan.write();
     freeLines?.();
     // the line shows the reversal, not a payment made from it: the payment is already void, so undoing this match unlinks the line
     if (returned?.bankLine && shown) tx.update(returned.bankLine.ref, { status: 'matched', matchedTransactionId: shown, accountId: returned.bank.id, updatedAt: now });

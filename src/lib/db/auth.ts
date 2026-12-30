@@ -14,6 +14,7 @@ import { policyAcceptanceRecord, readPolicyAcceptance, type PolicyAcceptance } f
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { getSupabase } from './client';
 import { startupWords } from '../../locales/areas/startup';
+import { clearAuthActivityMarks, markFreshSignIn } from '../authActivity';
 
 export interface UserInfo {
   providerId: string;
@@ -210,6 +211,7 @@ export class Auth {
   async signOut(): Promise<void> {
     const { error } = await getSupabase().auth.signOut();
     if (error) fail(error, 'sign-out-failed');
+    clearAuthActivityMarks();
   }
 }
 
@@ -245,10 +247,10 @@ export async function signInWithEmailAndPassword(_auth: Auth, email: string, pas
         refresh_token: payload.refresh_token,
       });
       if (error || !(data.user ?? payload.user)) fail(error, 'invalid-credential');
-      return {
-        user: toUser((data.user ?? payload.user)!),
-        secondFactorRequired: data.session ? pendingFactorId(data.session) !== null : false,
-      };
+      const user = toUser((data.user ?? payload.user)!);
+      const secondFactorRequired = data.session ? pendingFactorId(data.session) !== null : false;
+      if (!secondFactorRequired) markFreshSignIn(user.uid);
+      return { user, secondFactorRequired };
     }
     // review on #1428: when the server could not check the account's attempt count, signing in directly with the
     // provider would skip that cap, so the browser stops here instead of falling back
@@ -264,7 +266,10 @@ export async function signInWithEmailAndPassword(_auth: Auth, email: string, pas
   }
   const { data, error } = await getSupabase().auth.signInWithPassword({ email, password });
   if (error || !data.user) fail(error, 'invalid-credential');
-  return { user: toUser(data.user), secondFactorRequired: data.session ? pendingFactorId(data.session) !== null : false };
+  const user = toUser(data.user);
+  const secondFactorRequired = data.session ? pendingFactorId(data.session) !== null : false;
+  if (!secondFactorRequired) markFreshSignIn(user.uid);
+  return { user, secondFactorRequired };
 }
 
 /** Calls the listener with the factor id while an authenticator code is needed, else null. */
@@ -289,7 +294,7 @@ export async function verifySecondFactor(auth: Auth, code: string): Promise<void
   let lastError: unknown = null;
   for (const id of [factorId, ...others]) {
     const { error } = await getSupabase().auth.mfa.challengeAndVerify({ factorId: id, code: current });
-    if (!error) return;
+    if (!error) { markFreshSignIn(auth.currentUser?.uid); return; }
     lastError = error;
   }
   fail(lastError as { message: string; code?: string } | null, 'invalid-verification-code');
@@ -300,6 +305,7 @@ export async function createUserWithEmailAndPassword(_auth: Auth, email: string,
   // The sign-up form only submits after the person ticks the Terms and Privacy Policy box.
   const { data, error } = await getSupabase().auth.signUp({ email, password, options: { emailRedirectTo: redirectTo, data: { policyAcceptance: policyAcceptanceRecord('signup') } } });
   if (error || !data.user) fail(error, 'signup-failed');
+  if (data.session) markFreshSignIn(data.user.id);
   return { user: toUser(data.user) };
 }
 
@@ -363,6 +369,7 @@ export async function signInWithPopup(_auth: Auth, provider: GoogleAuthProvider)
     },
   });
   if (error) fail(error, 'popup-closed-by-user');
+  markFreshSignIn();
   // The page is navigating away; this promise never needs to resolve.
   return new Promise<UserCredential>(() => {});
 }
@@ -391,6 +398,7 @@ export async function signInWithMicrosoft(): Promise<void> {
     options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: 'email' },
   });
   if (error) fail(error, 'popup-closed-by-user');
+  markFreshSignIn();
   // The page is navigating away; this promise never needs to resolve.
   return new Promise<void>(() => {});
 }
@@ -533,7 +541,10 @@ export async function signInWithPasskey(_auth: Auth): Promise<UserCredential> {
   const { data, error } = await getSupabase().auth.signInWithPasskey();
   const session = data?.session;
   if (error || !session?.user) fail(error, 'passkey-sign-in-failed');
-  return { user: toUser(session.user), secondFactorRequired: pendingFactorId(session) !== null };
+  const user = toUser(session.user);
+  const secondFactorRequired = pendingFactorId(session) !== null;
+  if (!secondFactorRequired) markFreshSignIn(user.uid);
+  return { user, secondFactorRequired };
 }
 
 export async function listPasskeys(): Promise<PasskeyInfo[]> {

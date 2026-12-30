@@ -183,6 +183,9 @@ function AuditLogViewerForUser() {
                 className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 py-2 text-xs font-medium outline-none focus:border-[var(--focus)]"
               >
                 <option value="">{t('auditLogViewer.allActions')}</option>
+                <option value="USER_LOGIN">{t('auditLogViewer.actionUserLogin')}</option>
+                <option value="USER_SESSION_RESUMED">{t('auditLogViewer.actionUserSessionResumed')}</option>
+                <option value="WORKSPACE_OPENED">{t('auditLogViewer.actionWorkspaceOpened')}</option>
                 <option value="ADMIN_WORKSPACE_UPDATED">{t('auditLogViewer.workspaceUpdate')}</option>
                 <option value="ADMIN_USER_UPDATED">{t('auditLogViewer.userUpdate')}</option>
                 <option value="ADMIN_GLOBAL_CONFIG_UPDATED">{t('auditLogViewer.globalConfig')}</option>
@@ -272,7 +275,12 @@ function AuditLogViewerForUser() {
                   
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs font-black uppercase tracking-widest text-[var(--text)]">{log.action}</span>
+                      <span className="text-xs font-black uppercase tracking-widest text-[var(--text)]">
+                        {log.action === 'USER_LOGIN' ? t('auditLogViewer.actionUserLogin') :
+                         log.action === 'USER_SESSION_RESUMED' ? t('auditLogViewer.actionUserSessionResumed') :
+                         log.action === 'WORKSPACE_OPENED' ? t('auditLogViewer.actionWorkspaceOpened') : log.action}
+                        {(log.action === 'USER_LOGIN' || log.action === 'USER_SESSION_RESUMED' || log.action === 'WORKSPACE_OPENED') && <span className="ml-1.5 font-mono opacity-60">{log.action}</span>}
+                      </span>
                       <span className="text-xs font-bold text-[var(--muted)]">•</span>
                       <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{auditTime(log)?.toLocaleString(screenLocale()) || ''}</span>
                     </div>

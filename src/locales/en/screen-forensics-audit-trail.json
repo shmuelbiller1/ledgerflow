@@ -20,5 +20,8 @@
   "trail.noMatchHelp": "Try other words, or clear the search.",
   "trail.emptyHelp": "Every change to the books (who, what, when) is listed here as soon as it happens.",
   "trail.clear": "Clear the search",
-  "trail.na": "N/A"
+  "trail.na": "N/A",
+  "trail.actionUserLogin": "Signed in",
+  "trail.actionUserSessionResumed": "Session resumed",
+  "trail.actionWorkspaceOpened": "Workspace opened"
 }

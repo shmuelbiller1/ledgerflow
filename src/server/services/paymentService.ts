@@ -27,6 +27,7 @@ import { documentOpen, settlingRate, takeFrom } from './openAmounts';
 import { effectiveDocument } from '../../areas/accounting/server/postedState';
 import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
 import { recordsClearedBaseCents } from '../../lib/documentMath';
+import { planContactBalanceWrites, type BalanceDocumentOverride } from './contactBalanceWrites';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
@@ -275,6 +276,9 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
     }
 
     const docUpdates: Array<{ ref: unknown; updates: Record<string, unknown> }> = [];
+    const balanceOverrides: BalanceDocumentOverride[] = [];
+    const balanceCustomers = new Set<string>(customerId ? [customerId] : []);
+    const balanceVendors = new Set<string>(vendorId ? [vendorId] : []);
     let totalAllocatedCents = 0;
     // A payment is in the currency of the documents it pays (all the same one); the ledger gets
     // it converted at the documents' rate, like the documents themselves (L-105).
@@ -359,17 +363,17 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
       const parts = takeFrom(open, alloc.amountCents);
 
       const newStatus = newPaid > 0 ? settledStatus(docData, newPaid) : docData.status;
-
-      docUpdates.push({
-        ref: docRef,
-        updates: {
-          amountPaidCents: newPaid,
-          settledByRecordsCents: (docData.settledByRecordsCents || 0) + alloc.amountCents,
-          settledByRecordsBaseCents: recordsClearedBaseCents(docData, baseCurrency) + baseOf(parts),
-          status: newStatus,
-          updatedAt: new Date().toISOString()
-        }
-      });
+      const documentUpdates = {
+        amountPaidCents: newPaid,
+        settledByRecordsCents: (docData.settledByRecordsCents || 0) + alloc.amountCents,
+        settledByRecordsBaseCents: recordsClearedBaseCents(docData, baseCurrency) + baseOf(parts),
+        status: newStatus,
+        updatedAt: new Date().toISOString()
+      };
+      docUpdates.push({ ref: docRef, updates: documentUpdates });
+      balanceOverrides.push({ collection: collName, id: alloc.documentId, data: { ...docData, ...documentUpdates } });
+      if (alloc.documentType === 'invoice' && docData.customerId) balanceCustomers.add(String(docData.customerId));
+      if (alloc.documentType === 'bill' && docData.vendorId) balanceVendors.add(String(docData.vendorId));
 
       const invoice = alloc.documentType === 'invoice';
       // only then today's default; none are looked up when the request names the account
@@ -568,6 +572,9 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
       ...(payload.withholdingRatePercent !== undefined ? { withholdingRatePercent: payload.withholdingRatePercent } : {}),
       ...(payload.withholdingCertificate ? { withholdingCertificate: payload.withholdingCertificate } : {}),
     });
+    const balancePlan = await planContactBalanceWrites(db, tx, {
+      workspaceId, workspace: wsData, customerIds: balanceCustomers, vendorIds: balanceVendors, overrides: balanceOverrides,
+    });
     const save = async (paymentNumber: string) => {
       paymentData.number = paymentNumber;
       const ledgerTxData = entryNamed(paymentNumber);
@@ -576,6 +583,7 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
       for (const update of docUpdates) {
         tx.update(update.ref as Parameters<Transaction['update']>[0], update.updates);
       }
+      balancePlan.write();
       tx.set(paymentRef, paymentData);
       await ledgerWrite(tx, ledgerTxRef, ledgerTxData);
       if (ledgerReady) {

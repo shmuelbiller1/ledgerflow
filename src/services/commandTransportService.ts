@@ -25,6 +25,7 @@ import {
 import { isOpenBill, isOpenInvoice } from '../lib/txFilters';
 import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../lib/warehouseRecords';
 import { openBaseCents } from '../server/reports/partyReports';
+import { allocateGuestNumber } from '../lib/guestNumbering';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Bill, CreditNote, Invoice, PurchaseOrder, Transaction, VendorCredit } from '../types';
@@ -195,6 +196,12 @@ const invoiceHandlers = guestDocumentHandlers<Invoice>(
   'invoices', 'invoice', 'invoiceId', LedgerPostService.postInvoiceLedger,
   (_id, posted) => (posted as Record<string, unknown>) || {},
 );
+const createGuestInvoice = async (input: Record<string, unknown>, ctx: CommandTransportContext) => {
+  const raw = (ctx.localRecord || (isRecord(input.invoice) ? input.invoice : {})) as Record<string, unknown>;
+  const data = String(raw.number || '').trim() ? raw : { ...raw, number: allocateGuestNumber(ctx.workspaceId, 'invoice') };
+  const created = await invoiceHandlers.create(input, { ...ctx, localRecord: data });
+  return { ...(isRecord(created) ? created : {}), number: String(data.number || '') };
+};
 const billHandlers = guestDocumentHandlers<Bill>(
   'bills', 'bill', 'billId', LedgerPostService.postBillLedger, idResult,
 );
@@ -213,7 +220,7 @@ async function samplePurchaseOrder(input: Record<string, unknown>, ctx: CommandT
 }
 
 export const guestCommandTransport = new GuestCommandTransport({
-  'invoice.create': invoiceHandlers.create,
+  'invoice.create': createGuestInvoice,
   'invoice.update': invoiceHandlers.update,
   'invoice.delete': invoiceHandlers.delete,
   // #1333 P0.4: the sample company has no server transaction, so the two halves land in its own store in
@@ -255,7 +262,7 @@ export const guestCommandTransport = new GuestCommandTransport({
     return {
       estimateId,
       invoiceId,
-      invoiceNumber: String(finalData.number || invoiceId),
+      invoiceNumber: String((isRecord(created) && created.number) || finalData.number || invoiceId),
       created: true,
       ...(isRecord(created) && typeof created.cogsPendingReason === 'string' ? { cogsPendingReason: created.cogsPendingReason } : {}),
     };

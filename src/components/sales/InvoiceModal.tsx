@@ -25,7 +25,7 @@ import { format } from 'date-fns/format';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { nextDocumentNumber } from '../../services/documentNumbers';
+import { previewDocumentNumber } from '../../services/documentNumbers';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../areas/tax/domain/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../areas/tax/domain/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
@@ -169,24 +169,32 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const editingExisting = Boolean(initialInvoice?.id);
   // EU-I3: an invoice written (and perhaps already printed) on the free maker keeps its number
   const keepsOwnNumber = Boolean(initialInvoice?.number && initialInvoice?.metadata?.source === 'free-invoice-maker');
+  // A new invoice shows a provisional number only; the server assigns the real one when it saves.
+  const [numberProvisional, setNumberProvisional] = useState(!editingExisting && !keepsOwnNumber);
+  const numberEditedRef = useRef(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   useEffect(() => {
-    // a new invoice gets the next number; an existing one keeps its own
+    // a new invoice reads the next free number without reserving it; an existing one keeps its own
     if (isOpen && !editingExisting && !keepsOwnNumber) {
-      const fetchNextNumber = async () => {
+      let cancelled = false;
+      numberEditedRef.current = false;
+      const fetchProvisionalNumber = async () => {
         try {
           const wsId = useAuthStore.getState().currentWorkspaceId;
           if (!wsId) return;
-          const number = await nextDocumentNumber(wsId, 'invoice');
+          const number = await previewDocumentNumber(wsId, 'invoice');
+          if (cancelled || numberEditedRef.current) return;
           setInvoice(prev => ({ ...prev, number }));
+          setNumberProvisional(true);
           setFieldErrors(({ 'inv-number': _stale, ...rest }) => rest);
         } catch (e) {
           console.error('Failed to fetch next invoice number', e);
           // OPEN-191: say so under the number instead of keeping a made-up one silently
-          setFieldErrors(prev => ({ ...prev, 'inv-number': salesWords.t('invoiceModal.nextNumberYourSeriesCould') }));
+          if (!cancelled) setFieldErrors(prev => ({ ...prev, 'inv-number': salesWords.t('invoiceModal.nextNumberYourSeriesCould') }));
         }
       };
-      void fetchNextNumber();
+      void fetchProvisionalNumber();
+      return () => { cancelled = true; };
     }
   }, [isOpen, editingExisting, keepsOwnNumber]);
 
@@ -297,8 +305,10 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
 
     setIsSubmitting(true); lastStatus.current = actionStatus; reportCreditLimitRefusal(null);
     try {
+      const { number: _provisionalOrTyped, ...withoutNumber } = invoice;
+      const savedInvoice = numberProvisional && !editingExisting ? withoutNumber : invoice;
       await onSave({
-        ...invoice,
+        ...savedInvoice,
         status: actionStatus, ...(creditLimitOverride ? { creditLimitOverride } : {}), // EG-5: sent beside the document (postingKit)
         ...(receipt ? { paymentTerms: 'due_on_receipt', dueDate: invoice.date, receiptPayment: { cashAccountId: paidIntoId, method: receiptMethod } as ReceiptPayment } : {}),
         currency,
@@ -360,7 +370,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   // EU-B3: the open form is kept in this browser until it is saved or discarded (files are not kept)
   const draftValue = { invoice, items, memo, terms, currencyPicked: starting.picked, catalogueLines: catalogue.followed };
   const restoreDraft = (kept: typeof draftValue) => {
-    // a new invoice keeps the number it was just given; the kept one may have been used since
+    // a new invoice keeps the provisional number it was just shown; the real one is assigned on save
     setInvoice(prev => ({ ...kept.invoice, ...(prev.id ? {} : { number: prev.number }) }));
     setCustomTax(!kept.invoice.taxCodeId && Number(kept.invoice.taxRate) > 0);
     setItems(kept.items); setMemo(kept.memo); setTerms(kept.terms); setDirty(true);
@@ -591,6 +601,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             handleFileUpload={handleFileUpload}
             fieldErrors={fieldErrors}
             fieldError={fieldError}
+            numberProvisional={numberProvisional && !editingExisting}
+            onNumberEdited={() => { numberEditedRef.current = true; setNumberProvisional(false); }}
           />
         </form>
         </div>

@@ -21,6 +21,7 @@ import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemp
 import { createHash } from 'crypto';
 import { deriveScopedOperationKey } from '../utils/idempotency';
 import { ALLOCATION_OPERATIONS, AllocationError, allocationId, allocationLedgerReady, assertApplicationDate, realizedFxFor, recordAllocation, type AllocationSide, type NewAllocation } from './allocationLedger';
+import { planContactBalanceWrites } from './contactBalanceWrites';
 
 /**
  * Customer credit notes and vendor credits after they are issued:
@@ -361,16 +362,24 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
     const newRemaining = remaining - amountCents;
     const newPaid = (document.amountPaidCents || 0) + amountCents;
     const now = new Date().toISOString();
-    t.update(creditRef, { remainingCents: newRemaining, status: creditStatus(newRemaining), updatedAt: now });
     const books = booksOf(workspace);
     const clearedBase = rowArgs.cleared ? baseOf(rowArgs.cleared) : convertMinorUnits(amountCents, rateOf(document, books), String(document.currency || books), books);
-    t.update(documentRef, {
+    const documentUpdates = {
       amountPaidCents: newPaid,
       settledByRecordsCents: (document.settledByRecordsCents || 0) + amountCents,
       settledByRecordsBaseCents: recordsClearedBaseCents(document, books) + clearedBase,
       status: settledStatus(document, newPaid),
       updatedAt: now,
+    };
+    const partyId = String(document[side.party] || '');
+    const balancePlan = await planContactBalanceWrites(db, t, {
+      workspaceId: input.workspaceId, workspace,
+      ...(input.kind === 'customer' ? { customerIds: [partyId] } : { vendorIds: [partyId] }),
+      overrides: [{ collection: side.documents, id: input.documentId, data: { ...document, ...documentUpdates } }],
     });
+    t.update(creditRef, { remainingCents: newRemaining, status: creditStatus(newRemaining), updatedAt: now });
+    t.update(documentRef, documentUpdates);
+    balancePlan.write();
     const result: { creditRemainingCents: number; documentAmountDueCents: number; currency: string; fxTransactionId?: string } = {
       creditRemainingCents: newRemaining,
       documentAmountDueCents: due - amountCents,
@@ -498,10 +507,6 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       creditUsed.set(a.creditId, (creditUsed.get(a.creditId) || 0) + a.amountCents);
       documentPaid.set(a.documentId, (documentPaid.get(a.documentId) || 0) + a.amountCents);
     }
-    for (const [id, used] of creditUsed) {
-      const remaining = remainingOf(credits.find(c => c.id === id)!) - used;
-      t.update(db.collection(side.credits).doc(id), { remainingCents: remaining, status: creditStatus(remaining), updatedAt: now });
-    }
     const clearedBaseByDoc = new Map<string, number>();
     // keep every real figure, including a zero cleared amount, so the fallback behind it runs only when one is missing
     for (const a of rowArgs) {
@@ -511,11 +516,12 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       clearedBaseByDoc.set(a.documentId, (clearedBaseByDoc.get(a.documentId) || 0) + base);
     }
     const books = bookCurrencyOf(workspace);
+    const documentUpdates = new Map<string, Record<string, unknown>>();
     for (const [id, paid] of documentPaid) {
       const document = documents.find(d => d.id === id)!;
       const newPaid = (document.amountPaidCents || 0) + paid;
       const clearedBase = clearedBaseByDoc.get(id) ?? (books ? convertMinorUnits(paid, rateOf(document, books), String(document.currency || books), books) : 0);
-      t.update(db.collection(side.documents).doc(id), {
+      documentUpdates.set(id, {
         amountPaidCents: newPaid,
         settledByRecordsCents: (document.settledByRecordsCents || 0) + paid,
         ...(books ? { settledByRecordsBaseCents: recordsClearedBaseCents(document, books) + clearedBase } : {}),
@@ -523,6 +529,20 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
         updatedAt: now,
       });
     }
+    const balancePartyIds = [...new Set([...documents.map(d => String(d[side.party] || '')), ...credits.map(c => String(c[side.party] || ''))].filter(Boolean))];
+    const balancePlan = await planContactBalanceWrites(db, t, {
+      workspaceId: input.workspaceId, workspace,
+      ...(input.kind === 'customer' ? { customerIds: balancePartyIds } : { vendorIds: balancePartyIds }),
+      overrides: [...documentUpdates.entries()].map(([id, updates]) => ({
+        collection: side.documents, id, data: { ...documents.find(d => d.id === id)!, ...updates },
+      })),
+    });
+    for (const [id, used] of creditUsed) {
+      const remaining = remainingOf(credits.find(c => c.id === id)!) - used;
+      t.update(db.collection(side.credits).doc(id), { remainingCents: remaining, status: creditStatus(remaining), updatedAt: now });
+    }
+    for (const [id, updates] of documentUpdates) t.update(db.collection(side.documents).doc(id), updates);
+    balancePlan.write();
     // one operation per request; two credits to one invoice are two rows (sourceId differs)
     const fxTransactionIds = rowArgs.map(r => stageCreditRow(db, t, input.kind, r, accounts!)).filter((x): x is string => Boolean(x));
     const currencyTotals = new Map<string, number>();
@@ -632,9 +652,15 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     }), { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
 
     const newRemaining = remaining - amountCents;
+    const refundPartyId = String(credit[side.party] || '');
+    const balancePlan = await planContactBalanceWrites(db, t, {
+      workspaceId: input.workspaceId, workspace,
+      ...(input.kind === 'customer' ? { customerIds: [refundPartyId] } : { vendorIds: [refundPartyId] }),
+    });
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     // refundedCents: statements and balance summaries count a credit less what was paid back (L-160)
     t.update(creditRef, { remainingCents: newRemaining, refundedCents: (credit.refundedCents || 0) + amountCents, refundTransactionIds: [...refundIds(credit), ledgerTx.id], status: creditStatus(newRemaining), updatedAt: new Date().toISOString() });
+    balancePlan.write();
     return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining, currency: creditIn.toUpperCase() };
   });
 }

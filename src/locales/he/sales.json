@@ -147,6 +147,7 @@
   "invoiceModalOptionsAndFooter.included": "{name} {rate}% (כלול)",
   "invoiceModalOptionsAndFooter.invoiceFromUs": "חשבונית מאיתנו",
   "invoiceModalOptionsAndFooter.invoiceNumber": "מספר חשבונית",
+  "invoiceModalOptionsAndFooter.provisionalNumber": "מספר זמני בלבד — המספר הסופי נקבע בעת השמירה. סגירת הטופס אינה שומרת מספר.",
   "invoiceModalOptionsAndFooter.invoiceTotals": "סיכומי החשבונית",
   "invoiceModalOptionsAndFooter.invoiceType": "סוג החשבונית",
   "invoiceModalOptionsAndFooter.messageCustomer": "הודעה ללקוח…",

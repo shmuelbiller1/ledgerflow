@@ -147,6 +147,7 @@
   "invoiceModalOptionsAndFooter.included": "{name} {rate}% (included)",
   "invoiceModalOptionsAndFooter.invoiceFromUs": "Invoice from us",
   "invoiceModalOptionsAndFooter.invoiceNumber": "Invoice Number",
+  "invoiceModalOptionsAndFooter.provisionalNumber": "Provisional number only — the final number is assigned when you save. Closing this form reserves nothing.",
   "invoiceModalOptionsAndFooter.invoiceTotals": "Invoice totals",
   "invoiceModalOptionsAndFooter.invoiceType": "Invoice Type",
   "invoiceModalOptionsAndFooter.messageCustomer": "Message to customer...",

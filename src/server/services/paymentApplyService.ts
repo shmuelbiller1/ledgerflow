@@ -32,6 +32,7 @@ import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openPar
 import { documentOpen, takeFrom } from './openAmounts';
 import { effectiveDocument } from '../../areas/accounting/server/postedState';
 import { accountToClear, addedUp, linesOfParts, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
+import { planContactBalanceWrites, type BalanceDocumentOverride } from './contactBalanceWrites';
 
 export { PaymentApplyError } from './paymentOffsetLines';
 
@@ -97,6 +98,9 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     const paymentCurrency = String(payment.currency || baseCurrency);
     const rate = typeof payment.exchangeRate === 'number' && payment.exchangeRate > 0 ? payment.exchangeRate : 1;
     const docUpdates: Array<{ ref: DocumentReference; updates: Record<string, unknown> }> = [];
+    const balanceOverrides: BalanceDocumentOverride[] = [];
+    const balanceCustomers = new Set<string>(received && partyId ? [String(partyId)] : []);
+    const balanceVendors = new Set<string>(!received && partyId ? [String(partyId)] : []);
     const chart = inChartOrder((await tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId))).docs.map(d => ({ ...d.data(), id: d.id } as ChartAccount)));
     const cleared: Array<{ parts: OpenPart[]; accountId?: string }> = [];
     const allocDocs: Array<{ partyId: string | null; dueCents: number }> = [];
@@ -127,13 +131,17 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       const open = await documentOpen(db, tx, { workspaceId, type: alloc.documentType, id: alloc.documentId, document: doc, books: baseCurrency, chart, mappings: wsData.defaultAccountMappings, ledgerReady });
       const parts = takeFrom(open, alloc.amountCents);
       cleared.push({ parts, ...(open.accountId ? { accountId: open.accountId } : {}) });
-      docUpdates.push({ ref, updates: {
+      const documentUpdates = {
         amountPaidCents: paid,
         settledByRecordsCents: (Number(doc.settledByRecordsCents) || 0) + alloc.amountCents,
         settledByRecordsBaseCents: recordsClearedBaseCents(doc, baseCurrency) + baseOf(parts),
         status: settledStatus(doc, paid),
         updatedAt: new Date().toISOString(),
-      } });
+      };
+      docUpdates.push({ ref, updates: documentUpdates });
+      balanceOverrides.push({ collection: received ? 'invoices' : 'bills', id: alloc.documentId, data: { ...doc, ...documentUpdates } });
+      const party = received ? doc.customerId : doc.vendorId;
+      if (party) (received ? balanceCustomers : balanceVendors).add(String(party));
     }
 
     try {
@@ -213,7 +221,11 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       ) as unknown as Record<string, unknown>;
     }
 
+    const balancePlan = await planContactBalanceWrites(db, tx, {
+      workspaceId, workspace: wsData, customerIds: balanceCustomers, vendorIds: balanceVendors, overrides: balanceOverrides,
+    });
     for (const u of docUpdates) tx.update(u.ref, u.updates);
+    balancePlan.write();
     tx.update(paymentRef, {
       allocations: [...(payment.allocations || []), ...allocations],
       unappliedCents: unapplied - total,

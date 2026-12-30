@@ -33,6 +33,7 @@ import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
 import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import { planContactBalanceWrites } from './contactBalanceWrites';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -652,13 +653,31 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     } catch (err) {
       throw new BulkRefusal(409, { error: err instanceof Error ? err.message : String(err) });
     }
+    let balancePartyWrite: (() => void) | undefined;
+    if (collection === 'invoices' || collection === 'bills') {
+      const nextDoc = action === 'delete'
+        ? null
+        : { ...(state.existingEntity || {}), ...sanitizedData, id: docId, workspaceId };
+      const balance = await planContactBalanceWrites(db, t, {
+        workspaceId,
+        workspace: state.workspace || {},
+        ...(collection === 'invoices' ? {
+          customerIds: [String(state.existingEntity?.customerId || ''), String(sanitizedData.customerId || '')],
+        } : {
+          vendorIds: [String(state.existingEntity?.vendorId || ''), String(sanitizedData.vendorId || '')],
+        }),
+        overrides: [{ collection, id: docId, data: nextDoc }],
+      });
+      balancePartyWrite = balance.write;
+    }
     if (collection === 'invoices') {
       const write = await timeFollowsInvoice(db, t, { workspaceId, invoiceId: docId, before: state.existingEntity, after: action === 'delete' ? undefined : { ...state.existingEntity, ...sanitizedData } })
         .catch(err => { throw err instanceof TimeOnAnotherInvoice ? new BulkRefusal(409, { error: err.message }) : err; });
       const credit = await enforceCreditLimit(db, t, { user, workspaceId, workspace: state.workspace, docId, action, data: sanitizedData, existing: state.existingEntity, override: input.creditLimitOverride });
-      return write ? { ...credit, write } : credit;
+      const writes = [write, balancePartyWrite].filter((fn): fn is () => void => Boolean(fn));
+      return writes.length > 0 ? { ...credit, write: () => { for (const fn of writes) fn(); } } : credit;
     }
-    return {};
+    return balancePartyWrite ? { write: balancePartyWrite } : {};
   };
 
   const hashed = documentRequestFingerprint(input);

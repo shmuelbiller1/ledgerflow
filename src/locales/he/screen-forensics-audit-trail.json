@@ -20,5 +20,8 @@
   "trail.noMatchHelp": "נסו מילים אחרות או נקו את החיפוש.",
   "trail.emptyHelp": "כל שינוי בספרים (מי, מה ומתי) מופיע כאן מיד כשהוא קורה.",
   "trail.clear": "ניקוי החיפוש",
-  "trail.na": "לא זמין"
+  "trail.na": "לא זמין",
+  "trail.actionUserLogin": "התחברות",
+  "trail.actionUserSessionResumed": "הפעלה מחדש של הפעלה קיימת",
+  "trail.actionWorkspaceOpened": "פתיחת סביבת עבודה"
 }

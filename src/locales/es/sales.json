@@ -147,6 +147,7 @@
   "invoiceModalOptionsAndFooter.included": "{name} {rate} % (incluido)",
   "invoiceModalOptionsAndFooter.invoiceFromUs": "Factura nuestra",
   "invoiceModalOptionsAndFooter.invoiceNumber": "Número de factura",
+  "invoiceModalOptionsAndFooter.provisionalNumber": "Número provisional solamente — el número final se asigna al guardar. Cerrar este formulario no reserva nada.",
   "invoiceModalOptionsAndFooter.invoiceTotals": "Totales de la factura",
   "invoiceModalOptionsAndFooter.invoiceType": "Tipo de factura",
   "invoiceModalOptionsAndFooter.messageCustomer": "Mensaje para el cliente...",
