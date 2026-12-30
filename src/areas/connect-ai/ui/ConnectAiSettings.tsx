@@ -188,7 +188,7 @@ export default function ConnectAiSettings() {
                 </div>
                 <button type="button" disabled={Boolean(busyId)} aria-busy={busyId === 'all' || undefined}
                   onClick={() => void allowAllFresh()}
-                  className="btn-primary min-h-11 px-4 text-sm font-bold disabled:opacity-50">
+                  className="btn-tonal min-h-11 px-4 text-sm font-bold disabled:opacity-50">
                   {busyId === 'all' ? t('page.connected.allowingAll') : t('page.connected.allowAll')}
                 </button>
               </div>
