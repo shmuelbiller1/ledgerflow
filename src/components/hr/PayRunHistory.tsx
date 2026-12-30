@@ -1,5 +1,4 @@
 import { listsWords } from '../../locales/both/lists';
-import { commonWords } from '../../locales/areas/common';
 
 import type { ColumnDef } from '@tanstack/react-table';
 /**
@@ -111,8 +110,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                       onClick={() => void downloadPayslip(run, e.employeeId, e.name)}
                       disabled={payslipBusy === `${run.id}:${e.employeeId}`}
                       aria-busy={payslipBusy === `${run.id}:${e.employeeId}`}
-                      className="min-h-11 btn-tonal px-2.5 text-xs font-semibold"
-                     title={payslipBusy === `${run.id}:${e.employeeId}` ? commonWords.t('loading') : undefined}>
+                      className="min-h-11 btn-tonal px-2.5 text-xs font-semibold">
                       {payslipBusy === `${run.id}:${e.employeeId}` ? t('payroll.makingPayslip') : t('payRunHistory.payslipPdf', { name: e.name })}
                     </button>
                   </li>
@@ -183,8 +181,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             disabled={undoingRun === run.id}
                             aria-busy={undoingRun === run.id}
                             onClick={() => void undoRun(run)}
-                            className="btn-quiet inline-flex min-h-11 items-center px-1 text-xs font-semibold link-affordance disabled:opacity-50"
-                           title={undoingRun === run.id ? commonWords.t('loading') : undefined}>
+                            className="btn-quiet inline-flex min-h-11 items-center px-1 text-xs font-semibold link-affordance disabled:opacity-50">
                             {undoingRun === run.id ? t('payroll.undoing') : t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}

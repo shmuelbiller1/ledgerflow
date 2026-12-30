@@ -136,8 +136,8 @@ export default function ConnectedBanks({ refresh = 0, syncingId = null, onSync }
               )}
               {bank.status === 'login_required' && role !== 'viewer' && <PlaidConnectButton bankId={bank.id} label={bankText('connected.reconnect', 'Reconnect')} onSuccessSync={() => setReload(n => n + 1)} />}
               {(role === 'owner' || role === 'accountant') && (
-                <button type="button" disabled={busy !== ''} aria-busy={busy !== ''} onClick={() => void disconnect(bank)} className="btn-quiet text-[var(--neg)]" title={busy !== '' ? commonWords.t('loading') : undefined}>
-                  {bankText('connected.disconnect', 'Disconnect')}<span className="sr-only"> {bank.institutionName}</span>
+                <button type="button" disabled={busy !== ''} aria-busy={busy === bank.id} onClick={() => void disconnect(bank)} className="btn-quiet text-[var(--neg)]">
+                  {busy === bank.id ? commonWords.t('working') : bankText('connected.disconnect', 'Disconnect')}<span className="sr-only"> {bank.institutionName}</span>
                 </button>
               )}
             </span>

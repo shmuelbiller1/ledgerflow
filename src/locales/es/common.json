@@ -180,5 +180,11 @@
   "pdfCleaned.stayed": "Lo que se quedó: las páginas y su texto, imágenes y fuentes.",
   "pdfCleaned.download": "Descargar la copia limpia",
   "pdfCleaned.downloadNamed": "Descargar la copia limpia de {name}",
+  "approving": "Aprobando…",
+  "deleting": "Eliminando…",
+  "refreshing": "Actualizando…",
+  "saving": "Guardando…",
+  "sending": "Enviando…",
+  "working": "Procesando…",
   "loading": "Cargando…"
 }

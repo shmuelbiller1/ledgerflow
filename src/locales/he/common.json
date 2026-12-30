@@ -180,5 +180,11 @@
   "pdfCleaned.stayed": "מה נשאר: הדפים והטקסט, התמונות והגופנים שבהם.",
   "pdfCleaned.download": "הורדת העותק המנוקה",
   "pdfCleaned.downloadNamed": "הורדת העותק המנוקה של {name}",
+  "approving": "מאשר…",
+  "deleting": "מוחק…",
+  "refreshing": "מרענן…",
+  "saving": "שומר…",
+  "sending": "שולח…",
+  "working": "פועל…",
   "loading": "טוען…"
 }

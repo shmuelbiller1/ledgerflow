@@ -355,11 +355,29 @@ export function readXrefFreeObjects(bytes: Uint8Array, deadline = Infinity): Set
     if (Date.now() > deadline) throw new PdfXrefLimitError();
     seenOffsets.add(offset);
     sections++;
-    const next = startsWith(bytes, offset, 'xref')
-      ? parseClassicSection(bytes, offset, free, decided, deadline)
-      : parseStreamSection(bytes, offset, free, decided, deadline);
+    if (startsWith(bytes, offset, 'xref')) {
+      const sectionFree = new Set<number>();
+      const sectionDecided = new Set<number>();
+      const next = parseClassicSection(bytes, offset, sectionFree, sectionDecided, deadline);
+      if (!next) continue;
+      // In a hybrid file the stream supplements the classic table at the same revision. Its entries win over the
+      // classic table (old readers may list compressed objects as free), so read it before applying the table.
+      if (next.xrefStm !== null && !seenOffsets.has(next.xrefStm)) {
+        seenOffsets.add(next.xrefStm);
+        const supplement = parseStreamSection(bytes, next.xrefStm, free, decided, deadline);
+        if (supplement?.xrefStm !== null && supplement?.xrefStm !== undefined) pending.unshift(supplement.xrefStm);
+        if (supplement?.prev !== null && supplement?.prev !== undefined) pending.push(supplement.prev);
+      }
+      for (const number of sectionDecided) {
+        if (decided.has(number)) continue;
+        decided.add(number);
+        if (sectionFree.has(number)) free.add(number);
+      }
+      if (next.prev !== null) pending.push(next.prev);
+      continue;
+    }
+    const next = parseStreamSection(bytes, offset, free, decided, deadline);
     if (!next) continue;
-    // In a hybrid file the stream supplements the classic table at the same revision; read it before the older table.
     if (next.xrefStm !== null) pending.unshift(next.xrefStm);
     if (next.prev !== null) pending.push(next.prev);
   }

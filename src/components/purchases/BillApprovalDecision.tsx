@@ -1,5 +1,4 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import { commonWords } from '../../locales/areas/common';
 
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
@@ -70,11 +69,11 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
       {!rejecting ? (
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button type="button" disabled={busy} aria-busy={busy} onClick={() => void send('approved')}
-            className="btn-primary" title={busy ? commonWords.t('loading') : undefined}>
-            {t('billApproval.approve')}
+            className="btn-primary">
+            {busy ? t('billApproval.sending') : t('billApproval.approve')}
           </button>
-          <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setRejecting(true); setRefused(false); }}
-            className="btn-danger" title={busy ? commonWords.t('loading') : undefined}>
+          <button type="button" disabled={busy} aria-busy={false} onClick={() => { setRejecting(true); setRefused(false); }}
+            className="btn-danger">
             {t('billApproval.reject')}
           </button>
         </div>
@@ -91,11 +90,11 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
           </p>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <button type="button" disabled={busy} aria-busy={busy} onClick={confirmReject}
-              className="btn-danger" title={busy ? commonWords.t('loading') : undefined}>
-              {t('billApproval.confirmReject')}
+              className="btn-danger">
+              {busy ? t('billApproval.sending') : t('billApproval.confirmReject')}
             </button>
-            <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setRejecting(false); setReasonError(false); }}
-              className="btn-tonal" title={busy ? commonWords.t('loading') : undefined}>
+            <button type="button" disabled={busy} aria-busy={false} onClick={() => { setRejecting(false); setReasonError(false); }}
+              className="btn-tonal">
               {t('billApproval.cancel')}
             </button>
           </div>

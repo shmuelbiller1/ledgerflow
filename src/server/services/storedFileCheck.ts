@@ -596,6 +596,14 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
       throw new StoredFileRefused(`The file is named .${nameExt} but its contents are not a real ${nameExt.toUpperCase()} file. Export it again and re-attach it.`);
     }
   }
+  // The address itself is also a type claim: a real PDF can never hide inside a data:image/png address.
+  if (typeKind && typeKind !== declaredKind && (typeKind === 'pdf' || typeKind === 'png' || typeKind === 'jpeg' || typeKind === 'webp'
+    || typeKind === 'gif' || typeKind === 'heic' || typeKind === 'xls' || typeKind === 'doc')) {
+    if (!headerLooksLike(typeKind, bytes)) {
+      const label = typeKind === 'jpeg' ? 'JPEG' : typeKind === 'heic' ? 'HEIC' : typeKind === 'xls' ? 'XLS' : typeKind.toUpperCase();
+      throw new StoredFileRefused(`The file address says it is ${label} but its contents are not. Export it again and re-attach it.`);
+    }
+  }
 
   const knownBinary = Boolean(declaredKind || nameKind)
     || hasPdfHeader(bytes) || hasPngHeader(bytes) || hasJpegHeader(bytes) || hasWebpHeader(bytes) || hasGifHeader(bytes)

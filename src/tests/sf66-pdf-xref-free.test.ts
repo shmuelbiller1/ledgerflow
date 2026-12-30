@@ -85,3 +85,78 @@ for (const kind of ['classic', 'stream'] as const) {
     assert.equal(again.pdfLocked, false);
   });
 }
+
+/** A hybrid-reference PDF: a classic table with /XRefStm, where the classic table lists compressed page object 3 free. */
+function hybridReferencePdf(): Buffer {
+  const parts: Buffer[] = [];
+  let offset = 0;
+  const push = (value: string | Buffer): void => {
+    const bytes = typeof value === 'string' ? Buffer.from(value, 'latin1') : value;
+    parts.push(bytes);
+    offset += bytes.length;
+  };
+  const offsets: Record<number, number> = {};
+  const addObject = (number: number, body: string): void => {
+    offsets[number] = offset;
+    push(`${number} 0 obj\n${body}\nendobj\n`);
+  };
+
+  push('%PDF-1.7\n');
+  addObject(1, '<< /Type /Catalog /Pages 2 0 R /OpenAction 8 0 R >>');
+  addObject(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  const page = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>';
+  const packedPage = `3 0 ${page}`;
+  addObject(4, `<< /Type /ObjStm /N 1 /First 4 /Length ${packedPage.length} >>\nstream\n${packedPage}\nendstream`);
+  addObject(5, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const content = 'BT /F1 12 Tf 20 100 Td (Hybrid kept) Tj ET';
+  addObject(6, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+  addObject(8, '<< /Type /Action /S /JavaScript /JS (app.alert(1)) >>');
+
+  offsets[7] = offset;
+  const entry = (type: number, field2: number, field3: number): Buffer => Buffer.from([
+    type, (field2 >>> 24) & 0xff, (field2 >>> 16) & 0xff, (field2 >>> 8) & 0xff, field2 & 0xff, field3 & 0xff,
+  ]);
+  const entries = Buffer.concat([
+    entry(0, 0, 0),
+    entry(1, offsets[1], 0),
+    entry(1, offsets[2], 0),
+    entry(2, 4, 0),
+    entry(1, offsets[4], 0),
+    entry(1, offsets[5], 0),
+    entry(1, offsets[6], 0),
+    entry(1, offsets[7], 0),
+    entry(1, offsets[8], 0),
+  ]);
+  push('7 0 obj\n');
+  push(`<< /Type /XRef /Size 9 /W [1 4 1] /Index [0 9] /Root 1 0 R /Length ${entries.length} >>\nstream\n`);
+  push(entries);
+  push('\nendstream\nendobj\n');
+
+  const classicAt = offset;
+  const ordered = [
+    classicEntry(0, 65535, 'f'),
+    classicEntry(offsets[1], 0, 'n'),
+    classicEntry(offsets[2], 0, 'n'),
+    classicEntry(0, 1, 'f'),
+    classicEntry(offsets[4], 0, 'n'),
+    classicEntry(offsets[5], 0, 'n'),
+    classicEntry(offsets[6], 0, 'n'),
+    classicEntry(offsets[7], 0, 'n'),
+    classicEntry(offsets[8], 0, 'n'),
+  ];
+  push(`xref\n0 9\n${ordered.join('')}trailer\n<< /Size 9 /Root 1 0 R /XRefStm ${offsets[7]} >>\nstartxref\n${classicAt}\n%%EOF\n`);
+  return Buffer.concat(parts);
+}
+
+test('SF-66: a hybrid-reference PDF keeps page content that its classic table lists free but its xref stream keeps', () => {
+  const input = hybridReferencePdf();
+  const result = assertStorableFile(dataUrl(input), 'application/pdf', 'hybrid.pdf');
+  assert.equal(result.pdfCleaned, true);
+  assert.ok(result.pdfCleanedItems?.includes('script'));
+  assert.ok(result.cleanedBytes);
+  const kept = result.cleanedBytes.toString('latin1');
+  assert.match(kept, /Hybrid kept/, 'page content from the compressed page stays');
+  assert.doesNotMatch(kept, /app\.alert/);
+  const again = assertStorableFile(dataUrl(result.cleanedBytes), 'application/pdf', 'hybrid-cleaned.pdf');
+  assert.equal(again.pdfCleaned, undefined, 'a second check finds nothing to clean');
+});

@@ -150,11 +150,13 @@ describe('Emailing an invoice', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     assert.ok(mail.html.includes(`${kept?.code}?e=${row.id}`), 'the link names its own row in the send log');
   });
 
-  test('a bounce report (with the secret) is logged on the invoice, and the address is not emailed again', async () => {
-    const bad = await fetch(`${base}/api/v1/email-events?token=wrong`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  test('a bounce report (with the secret in the header only) is logged on the invoice, and the address is not emailed again', async () => {
+    const bad = await fetch(`${base}/api/v1/email-events`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-email-webhook-secret': 'wrong' }, body: '{}' });
     assert.equal(bad.status, 401);
+    const inAddress = await fetch(`${base}/api/v1/email-events?token=hook-secret-for-tests`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(inAddress.status, 401, 'a secret in the address is not accepted');
     const report = { type: 'email.bounced', data: { to: ['billing@acme.test'], email_id: `m1-${ws}` } };
-    const ok = await fetch(`${base}/api/v1/email-events?token=hook-secret-for-tests`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(report) });
+    const ok = await fetch(`${base}/api/v1/email-events`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-email-webhook-secret': 'hook-secret-for-tests' }, body: JSON.stringify(report) });
     assert.equal(ok.status, 200);
     const log = await fetch(`${base}/api/v1/workspaces/${ws}/emails/log/${id('inv')}`, { headers: { 'x-test-uid': 'owner-1' } }).then(r => r.json()) as { events: Array<{ event: string }> };
     assert.deepEqual(log.events.map(e => e.event).sort(), ['bounced', 'sent']);

@@ -61,6 +61,19 @@ function hasNativeDescendant(node: ts.Node, source: ts.SourceFile): boolean {
 const WORDS = /\b(loadingText|Loader2|LoaderCircle|Loader|animate-spin|\.\.\.|…)/;
 const LOADING_TEXT = /loading|saving|pending|submitting|working|processing|approving|recording|restoring|migrating|repeating|refreshing|sending|deleting|updating|creating|converting|importing|exporting|uploading|syncing|computing|generating|building|running|applying|thinking/i;
 const PENDING_STATE = /busy|loading|saving|pending|submitting|working|inflight|running|processing|approving|recording|restoring|migrating|repeating/i;
+// A visible busy word may live in the locale table (for example "Reversing…"), not in the source string.
+const BUSY_KEYS = new Set<string>();
+for (const name of fs.readdirSync(path.join(ROOT, 'src/locales/en'))) {
+  if (!name.endsWith('.json')) continue;
+  const rows = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/locales/en', name), 'utf8')) as Record<string, unknown>;
+  for (const [key, value] of Object.entries(rows)) if (typeof value === 'string' && /(?:…|\.\.\.)$/.test(value)) BUSY_KEYS.add(key);
+}
+function referencesBusyKey(markup: string): boolean {
+  for (const match of markup.matchAll(/['"]([A-Za-z][\w.-]*)['"]/g)) {
+    if (BUSY_KEYS.has(match[1])) return true;
+  }
+  return false;
+}
 
 function scanSources() {
   const asyncButtonNoText: string[] = [];
@@ -102,7 +115,9 @@ function scanSources() {
           const waitsOnly = Boolean(busyAttr) && busyValue === 'false';
           const markup = node.getText(source);
           const withoutClasses = markup.replace(/className="[^"]*"/g, '');
-          const hasLoadingText = WORDS.test(markup) || LOADING_TEXT.test(withoutClasses);
+          // A title hint is not visible text; only the button's own content can say what it is doing.
+          const withoutTitle = withoutClasses.replace(/\btitle=\{(?:[^{}]|\{[^{}]*\})*\}/g, '');
+          const hasLoadingText = WORDS.test(withoutTitle) || LOADING_TEXT.test(withoutTitle) || referencesBusyKey(withoutTitle);
           if (declaredBusy && !hasLoadingText) busyNoText.push(`${file}:${line}`);
           if (/animate-spin|Loader/.test(markup) && !hasLoadingText) spinnerNoText.push(`${file}:${line}`);
           if (PENDING_STATE.test(disabled) && !hasLoadingText && !waitsOnly) {
@@ -191,44 +206,35 @@ test('raw waiting buttons without loading text stay in an exact leftover set tha
 src/areas/accounting/ui/AccountQuestion.tsx:2
 src/areas/platform/ui/PlatformAdmins.tsx:1
 src/areas/work/ui/ProjectActivities.tsx:2
-src/components/OAuthAuthorizePage.tsx:1
 src/components/common/CurrencyDefaultNote.tsx:3
 src/components/common/DimensionValueActions.tsx:6
 src/components/common/PartyRowActions.tsx:1
 src/components/common/RecordNotesPanel.tsx:3
-src/components/common/SpreadDialog.tsx:1
 src/components/finance/LoansView.tsx:3
 src/components/forensics/WhoDidWhat.tsx:4
 src/components/ledger/AccountantDesk.tsx:4
-src/components/ledger/ClientQueryThread.tsx:1
 src/components/ledger/SandboxStepDialogs.tsx:1
 src/components/platform/AdminOperationsPanel.tsx:14
-src/components/platform/ApiHubIntegrations.tsx:3
+src/components/platform/ApiHubIntegrations.tsx:1
 src/components/platform/ApiHubWebhooks.tsx:4
 src/components/platform/settings/BrandingProfilesSettings.tsx:1
-src/components/platform/settings/BrandingSettings.tsx:1
-src/components/platform/settings/ConnectionKeyCard.tsx:2
-src/components/platform/settings/CorrectHomeCurrency.tsx:2
+src/components/platform/settings/ConnectionKeyCard.tsx:1
 src/components/platform/settings/CustomFieldsSettings.tsx:2
 src/components/platform/settings/FactsSettings.tsx:4
-src/components/platform/settings/IifListExport.tsx:1
-src/components/platform/settings/MigrationTrialBalanceProof.tsx:1
-src/components/platform/settings/MoveHomeCurrency.tsx:3
+src/components/platform/settings/MoveHomeCurrency.tsx:1
 src/components/platform/settings/PriceListsSettings.tsx:2
 src/components/platform/settings/RememberedChoices.tsx:2
 src/components/platform/settings/RequiredLabelRules.tsx:1
-src/components/platform/settings/ResetLayoutPanel.tsx:2
-src/components/platform/settings/RuleRecordAlone.tsx:3
-src/components/platform/settings/SaftLedgerExport.tsx:1
+src/components/platform/settings/ResetLayoutPanel.tsx:1
+src/components/platform/settings/RuleRecordAlone.tsx:2
 src/components/platform/settings/SalesRepsSettings.tsx:2
-src/components/platform/settings/ScheduledReportsSettings.tsx:3
+src/components/platform/settings/ScheduledReportsSettings.tsx:2
 src/components/platform/settings/StagesSettings.tsx:1
 src/components/platform/settings/TagsSettings.tsx:2
-src/components/public/FreeInvoiceMaker.tsx:3
+src/components/public/FreeInvoiceMaker.tsx:2
 src/components/sales/CreditLimitRefusalPanel.tsx:1
 src/components/support/FeedbackWidget.tsx:5
 src/components/transactions/EntryLinks.tsx:3
-src/components/ui/DocumentBulkBar.tsx:1
   `);
   assert.deepEqual(
     scan.pendingNoText,

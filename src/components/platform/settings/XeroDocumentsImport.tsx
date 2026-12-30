@@ -26,6 +26,7 @@ import { allSettledWrites } from '../../../lib/serverAction';
 import { RowTable } from '../../ui/RowTable';
 import { settingsImportWords } from '../../../locales/areas/settings-import';
 import { useArea } from '../../../locales/useArea';
+import { serverAnswer } from '../../../locales/serverAnswer';
 import { fillNodes } from '../../../locales/fillNodes';
 import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
@@ -222,7 +223,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
     } catch (err) {
       if (mine !== readSeq.current) return;
       setFileName(file.name);
-      setError(err instanceof Error ? err.message : String(err));
+      setError(serverAnswer(err instanceof Error ? err.message : String(err)));
     }
   };
 
@@ -250,7 +251,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
           setParsed(prev => prev ? { ...prev, documents: prev.documents.filter(doc => !saved.has(doc.number)) } : prev);
         }
       }
-      setError(err instanceof Error ? err.message : String(err));
+      setError(serverAnswer(err instanceof Error ? err.message : String(err)));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -374,7 +375,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
           {(preview.blocked.length > 0 || parsed.skipped.length > 0) && (
             <ul className="text-xs space-y-1" aria-label={t('xeroDocumentsImport.documentsWillNotBeImported')}>
               {preview.blocked.map(entry => (
-                <li key={`blocked-${entry.number}`} className="text-[var(--neg)]"><strong>{entry.number}</strong>: {entry.reason}</li>
+                <li key={`blocked-${entry.number}`} className="text-[var(--neg)]"><strong>{entry.number}</strong>: {serverAnswer(entry.reason)}</li>
               ))}
               {parsed.skipped.map(entry => (
                 <li key={`skipped-${entry.number}-${entry.row}`} className="text-[var(--muted)]">{fillNodes(t('xeroDocumentsImport.row'), { number: <strong>{entry.number}</strong>, row: entry.row, reason: entry.reason })}</li>

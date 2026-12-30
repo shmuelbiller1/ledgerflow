@@ -180,5 +180,11 @@
   "pdfCleaned.stayed": "What stayed: the pages and their text, pictures and fonts.",
   "pdfCleaned.download": "Download cleaned copy",
   "pdfCleaned.downloadNamed": "Download cleaned copy of {name}",
+  "approving": "Approving…",
+  "deleting": "Deleting…",
+  "refreshing": "Refreshing…",
+  "saving": "Saving…",
+  "sending": "Sending…",
+  "working": "Working…",
   "loading": "Loading…"
 }
