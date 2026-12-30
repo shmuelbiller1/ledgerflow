@@ -13,6 +13,7 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
+import { ledgerInputRefusal } from '../../areas/accounting/server/inputChecks';
 
 export interface ValidationAccount {
   workspaceId?: string;
@@ -221,10 +222,10 @@ export class TransactionValidator {
     }
 
     // 4. Account Verification
+    let accMap = context.accountsMap;
     if (validatedTx.lines) {
       const accountIds = Array.from(new Set<string>(validatedTx.lines.map((l) => l.accountId).filter(Boolean)));
       if (accountIds.length > 0) {
-        let accMap = context.accountsMap;
         if (!accMap) {
           const accRefs = accountIds.map(id => db.collection('chartAccounts').doc(id));
           const accSnaps = t ? await t.getAll(...accRefs) : await db.getAll(...accRefs);
@@ -248,6 +249,16 @@ export class TransactionValidator {
         const currencyRefusal = crossCurrencyTransferRefusal(validatedTx, accMap, homeCurrency, existingTx, options);
         if (currencyRefusal) throw new PostingInputError(currencyRefusal);
       }
+    }
+
+    // 4b. F-22 shared input checks: sane dates, single-currency books, useful lines, named parties, and references
+    // that exist in this workspace. This is the ledger choke point behind commands, REST, batch, documents and AI.
+    if (db && validatedTx.lines?.length) {
+      const failure = await ledgerInputRefusal(
+        db, context.workspaceId, context.wsData as Record<string, unknown> | undefined,
+        validatedTx as unknown as Record<string, unknown>, accMap,
+      );
+      if (failure) throw new PostingInputError(failure.message, failure.status === 409 ? 'PERIOD_LOCKED' : 'INVALID_INPUT', failure.status);
     }
 
     // 5. Double Entry (in the entry's currency, then in the home currency — BUG-07)

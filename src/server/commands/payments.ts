@@ -8,6 +8,7 @@ import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { formatMoney } from '../../lib/moneyFormat';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 import { findPaymentType } from '../../lib/paymentTypes';
+import { dateInSaneRangeProblem } from '../../areas/accounting/domain/inputChecks';
 import {
   applyUnappliedPayment, createPaymentInTransaction, paymentRefusalStatus, paymentRequestHash, type CreatePaymentPayload,
 } from '../services/paymentService';
@@ -66,6 +67,19 @@ async function preparePayment(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
     throw Object.assign(new Error('That payment type is no longer in Settings. Choose another and try again.'), { status: 400 });
   }
   const paymentDate = rest.paymentDate || ctx.effectiveDate || getDateInTimezoneISO(new Date(), typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : undefined);
+  const dateRange = dateInSaneRangeProblem('paymentDate', paymentDate);
+  if (dateRange) throw Object.assign(new Error(dateRange), { status: 400 });
+  // F-22: a payment that names a customer or supplier must name one that exists here; never auto-create one.
+  if (rest.customerId) {
+    const stored = (await ctx.db.collection('customers').doc(rest.customerId).get()).data() as { workspaceId?: unknown } | undefined;
+    if (!stored) throw Object.assign(new Error(`That customer does not exist in this workspace (${rest.customerId}); choose one from the customer list`), { status: 400 });
+    if (stored.workspaceId !== ctx.workspaceId) throw Object.assign(new Error('Customer belongs to another workspace'), { status: 403 });
+  }
+  if (rest.vendorId) {
+    const stored = (await ctx.db.collection('vendors').doc(rest.vendorId).get()).data() as { workspaceId?: unknown } | undefined;
+    if (!stored) throw Object.assign(new Error(`That supplier does not exist in this workspace (${rest.vendorId}); choose one from the supplier list`), { status: 400 });
+    if (stored.workspaceId !== ctx.workspaceId) throw Object.assign(new Error('Vendor belongs to another workspace'), { status: 403 });
+  }
   const paymentInput: CreatePaymentPayload = {
     ...rest,
     paymentDate,

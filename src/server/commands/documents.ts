@@ -26,7 +26,7 @@ import type { InventoryItem, Transaction as LedgerTransaction } from '../../type
 import type { PriceList } from '../../lib/priceLists';
 
 import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
-import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import { documentInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
 
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
 const requiredDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash');
@@ -195,8 +195,8 @@ function recordAt(input: Record<string, unknown>, key: string): Record<string, u
  * judged on what it changes, so correcting a currency on an old imported invoice does not fail on a due date the book
  * already had (nothing new was said about it). Without `touched`, every rule asks about the whole document.
  */
-async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknown>, touched?: ReadonlySet<string>, options?: { partyKnown?: boolean }): Promise<void> {
-  const refusal = await invoiceInputRefusal(ctx.db, ctx.workspaceId, data, touched, { parties: !options?.partyKnown });
+async function refuseBadDocument(ctx: PrepareContext, collection: PostedDocumentType, data: Record<string, unknown>, touched?: ReadonlySet<string>, options?: { partyKnown?: boolean }): Promise<void> {
+  const refusal = await documentInputRefusal(ctx.db, ctx.workspaceId, collection, data, touched, { parties: !options?.partyKnown });
   if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
 }
 
@@ -249,7 +249,7 @@ async function prepareCreate(
   assertWorkspaceId(typeof data.workspaceId === 'string' ? data.workspaceId : undefined, ctx.workspaceId);
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
-  if (collection === 'invoices') await refuseBadInvoice(ctx, document, undefined, options);
+  await refuseBadDocument(ctx, collection, document, undefined, options);
   const prepared = await preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
   const numberRepeated = collection === 'invoices' ? await repeatedInvoiceNumber(ctx, document, id) : undefined;
   return numberRepeated ? { ...prepared, numberRepeated } : prepared;
@@ -446,14 +446,15 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       inputRecord.creditLimitOverride as { reason: string } | undefined,
       inputRecord.opened as Record<string, unknown> | undefined,
     );
-    if (collection !== 'invoices') return prepared;
-    // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
-    // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).
-    const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'currency', 'customerId', 'lines', 'items', 'revenueAccountId'].includes(key)));
+    // F-22 / TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the
+    // party, an account, an item, a tax code or the lines leaves those as the book keeps them (an old imported invoice
+    // is not refused for being old).
+    const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'issueDate', 'paymentDate', 'currency', 'exchangeRate', 'customerId', 'vendorId', 'lines', 'items', 'splits', 'returnedGoods', 'revenueAccountId', 'accountId', 'taxCodeId'].includes(key)));
     if (touched.size) {
       const merged = { ...(prepared.document as Record<string, unknown>), ...data };
-      await refuseBadInvoice(ctx, merged, touched);
+      await refuseBadDocument(ctx, collection, merged, touched);
     }
+    if (collection !== 'invoices') return prepared;
     const numberRepeated = 'number' in data ? await repeatedInvoiceNumber(ctx, { ...(prepared.document as Record<string, unknown>), ...data }, id) : undefined;
     return numberRepeated ? { ...prepared, numberRepeated } : prepared;
   };

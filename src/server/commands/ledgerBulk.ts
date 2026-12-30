@@ -3,8 +3,7 @@ import { optionalText, unknownDict, optionalDict, z } from '../../lib/validation
 import { BankLineImportSchema, TransactionSchema } from '../../schemas';
 import type { Transaction } from '../../types';
 import { BulkRefusal, prepareLedgerBulkCommit, type BulkResult, type PreparedLedgerBulkCommit } from '../services/ledgerBulkCommit';
-import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { ledgerInputRefusal } from '../../areas/accounting/server/inputChecks';
 import type { ChartAccount } from '../../types';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -37,7 +36,7 @@ const inputSchema = legacyInputSchema.extend({
 });
 type Input = z.output<typeof legacyInputSchema>;
 type Result = BulkResult & { bankLineCount: number };
-type Context = Pick<CommandContext, 'db' | 'user' | 'workspaceId'>;
+type Context = Pick<CommandContext, 'db' | 'user' | 'workspaceId' | 'workspace'>;
 
 async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey?: string; hashOf: unknown }) {
   const doc = documentPostedByServer({ ...input, entityMutation: input.entityMutation ?? undefined });
@@ -48,10 +47,22 @@ async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey
   if (input.transactions?.length) {
     const chart = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
       .map(doc_ => ({ id: doc_.id, ...doc_.data() } as ChartAccount));
-    const roles = new Map(chart.map(account => [account.id, resolveAccountRole(account)]));
+    const chartMap = new Map(chart.map(account => [account.id, account]));
+    // F-22: check every row before anything is written, and report every bad row at once with its row number and
+    // reason. The whole batch is refused; nothing is half imported.
+    const issues: Array<{ row: number; message: string; status: number; code: string }> = [];
     for (const [index, entry] of input.transactions.entries()) {
-      const problem = entryInputProblem(entry as never, accountId => roles.get(accountId));
-      if (problem) throw new BulkRefusal(400, { error: `Entry ${index + 1} of ${input.transactions.length}: ${problem}` }, 'INVALID_INPUT');
+      const failure = await ledgerInputRefusal(ctx.db, ctx.workspaceId, ctx.workspace as never, entry as never, chartMap as never);
+      if (failure) issues.push({ row: index + 1, message: failure.message, status: failure.status, code: failure.code });
+    }
+    if (issues.length) {
+      const total = input.transactions.length;
+      const lines = issues.map(issue => `Entry ${issue.row} of ${total}: ${issue.message}`);
+      const status = issues.some(issue => issue.status === 403) ? 403 : 400;
+      const error = issues.length === 1
+        ? lines[0]
+        : `Nothing was imported. Fix or drop these ${issues.length} rows: ${lines.join('; ')}`;
+      throw new BulkRefusal(status, { error, issues, details: issues }, 'INVALID_INPUT');
     }
   }
   return prepareLedgerBulkCommit(ctx.db, ctx.user, {

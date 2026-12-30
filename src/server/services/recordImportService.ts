@@ -12,6 +12,7 @@ import { resolveAccountRole } from '../../lib/accountUtils';
 import { IMPORT_DEFINITIONS, MAX_IMPORT_ROWS, contactMatchKeys, identityKeys, openingStockCents, prepareImport } from '../../lib/recordImport';
 import type { ContactMatchField, ImportIssue, ImportKind, ImportRow, ImportValue, PreparedRecord } from '../../lib/recordImport';
 import type { ChartAccount } from '../../types';
+import { dateInSaneRangeProblem, singleCurrencyBooksProblem } from '../../areas/accounting/domain/inputChecks';
 import { writeServerAuditLog } from './auditLogService';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { externalEntityLinkDocId, type ExternalEntityKey } from '../integrations/externalLinks';
@@ -42,9 +43,11 @@ function bookCurrency(workspace: Record<string, unknown> | undefined): string {
 }
 
 export class ImportError extends Error {
+  readonly details: ImportIssue[];
   constructor(readonly status: number, message: string, readonly issues: ImportIssue[] = []) {
     super(message);
     this.name = 'ImportError';
+    this.details = issues;
   }
 }
 
@@ -130,15 +133,31 @@ export async function prepareImportRecords(db: Firestore, input: ImportRecordsIn
   if (!Array.isArray(input.rows) || input.rows.length === 0) throw new ImportError(400, 'The file has no rows to import');
   if (input.rows.length > MAX_IMPORT_ROWS) throw new ImportError(400, `At most ${MAX_IMPORT_ROWS} rows per import; split the file`);
 
+  const workspace = (await db.collection('workspaces').doc(input.workspaceId).get()).data() as Record<string, unknown> | undefined;
   // only items carry money, read in the decimals of the books' currency
-  const currency = input.kind === 'items' ? bookCurrency((await db.collection('workspaces').doc(input.workspaceId).get()).data()) : undefined;
+  const currency = input.kind === 'items' ? bookCurrency(workspace) : undefined;
   const prepared = prepareImport(input.kind, input.rows, 2, currency);
-  if (prepared.errors.length > 0 && !input.dryRun) {
-    throw new ImportError(400, `${new Set(prepared.errors.map(e => e.row)).size} row(s) have problems; nothing was imported`, prepared.errors);
+  // F-22: check each valid row's currency against the books (single-currency books refuse a foreign currency) and
+  // collect every bad row before anything is written, so the whole file can be fixed at once.
+  for (const record of prepared.records) {
+    const rowCurrency = typeof record.data.currency === 'string' ? record.data.currency : '';
+    const mismatch = rowCurrency ? singleCurrencyBooksProblem(workspace, rowCurrency, undefined, { field: 'Currency' }) : null;
+    if (mismatch) prepared.errors.push({ row: record.row, field: 'currency', message: mismatch });
   }
   const hasStock = input.kind === 'items' && openingStockCents(prepared.records) > 0;
-  if (hasStock && !/^\d{4}-\d{2}-\d{2}$/.test(input.openingDate || '')) {
-    throw new ImportError(400, 'Choose the date of the opening stock');
+  if (hasStock) {
+    const openingProblem = !input.openingDate
+      ? 'Choose the date of the opening stock'
+      : dateInSaneRangeProblem('openingDate', input.openingDate);
+    if (openingProblem) {
+      const row = prepared.records[0]?.row ?? 2;
+      prepared.errors.push({ row, field: 'openingDate', message: openingProblem });
+    }
+  }
+  if (prepared.errors.length > 0 && !input.dryRun) {
+    const count = new Set(prepared.errors.map(e => e.row)).size;
+    const why = prepared.errors.map(error => `Row ${error.row}: ${error.message}`).join('; ');
+    throw new ImportError(400, `${count} row(s) have problems; nothing was imported. ${why}`, prepared.errors);
   }
 
   // J-3: choices only for customers and vendors, and only for rows that are in the file

@@ -251,26 +251,35 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       if (!wsDoc.exists || !isWorkspaceMemberData(wsData, user, workspaceId)) throw new HttpError('Not a member', 403);
       const prepared: Transaction[] = [];
       const ids = new Set<string>();
+      // F-22: check every row and report every bad row at once; nothing is written until the whole batch is good.
+      const problems: Array<{ index: number; message: string; status: number }> = [];
       for (const [index, raw] of (transactions as Array<Record<string, unknown>>).entries()) {
-        const entry: Record<string, unknown> = { ...stripServerOwnedEntryFields(raw || {}), workspaceId, uid: user.uid };
-        if (!entry.totalAmountCents) entry.totalAmountCents = getAbsoluteTotal(entry as unknown as Transaction, booksCurrency(wsData));
-        const parsed = TransactionSchema.safeParse(entry);
-        if (!parsed.success) throw Object.assign(new HttpError(`Entry ${index}: schema validation failed`, 400), { details: parsed.error.issues });
-        const docKey = documentPostedByServer({ transactions: [parsed.data] });
-        if (docKey) throw new HttpError(`Entry ${index}: ${docKey} are saved and posted by the server`, 400);
-        const id = parsed.data.id || db.collection('transactions').doc().id;
-        if (ids.has(id)) throw new HttpError(`Entry ${index}: the id ${id} is used twice in this request`, 400);
-        ids.add(id);
         try {
-          prepared.push(await TransactionValidator.validateAndPrepare({ ...parsed.data, id } as Transaction, { workspaceId, user: { uid: user.uid, admin: user.admin }, wsData }, undefined, t));
+          const entry: Record<string, unknown> = { ...stripServerOwnedEntryFields(raw || {}), workspaceId, uid: user.uid };
+          if (!entry.totalAmountCents) entry.totalAmountCents = getAbsoluteTotal(entry as unknown as Transaction, booksCurrency(wsData));
+          const parsed = TransactionSchema.safeParse(entry);
+          if (!parsed.success) throw Object.assign(new HttpError('schema validation failed', 400), { details: parsed.error.issues });
+          const docKey = documentPostedByServer({ transactions: [parsed.data] });
+          if (docKey) throw new HttpError(`${docKey} are saved and posted by the server`, 400);
+          const id = parsed.data.id || db.collection('transactions').doc().id;
+          if (ids.has(id)) throw new HttpError(`the id ${id} is used twice in this request`, 400);
+          const validated = await TransactionValidator.validateAndPrepare({ ...parsed.data, id } as Transaction, { workspaceId, user: { uid: user.uid, admin: user.admin }, wsData }, undefined, t);
+          const missing = refusedLabels(validated, wsData?.dimensions);
+          if (missing.length > 0) throw new HttpError(refusedLabelsMessage(missing), 400);
+          const unposted = settlesUnpostedRefusal(id, null, validated as unknown as DocumentData);
+          if (unposted) throw new HttpError(unposted, 409);
+          if ((await t.get(db.collection('transactions').doc(id))).exists) throw new HttpError(`an entry with the id ${id} already exists`, 409);
+          ids.add(id);
+          prepared.push(validated);
         } catch (err) {
-          throw new HttpError(`Entry ${index}: ${errorMessage(err)}`, /Period Locked/i.test(errorMessage(err)) ? 409 : 400);
+          const message = errorMessage(err);
+          const status = Number((err as { status?: unknown } | null)?.status) || (/Period Locked/i.test(message) ? 409 : 400);
+          problems.push({ index, message, status });
         }
-        const missing = refusedLabels(prepared[prepared.length - 1], wsData?.dimensions);
-        if (missing.length > 0) throw new HttpError(`Entry ${index}: ${refusedLabelsMessage(missing)}`, 400);
-        const unposted = settlesUnpostedRefusal(id, null, prepared[prepared.length - 1] as unknown as DocumentData);
-        if (unposted) throw new HttpError(`Entry ${index}: ${unposted}`, 409);
-        if ((await t.get(db.collection('transactions').doc(id))).exists) throw new HttpError(`Entry ${index}: an entry with the id ${id} already exists`, 409);
+      }
+      if (problems.length) {
+        const message = problems.map(problem => `Entry ${problem.index}: ${problem.message}`).join('; ');
+        throw new HttpError(message, problems.some(problem => problem.status === 409) ? 409 : 400);
       }
       for (const tx of prepared) {
         ledgerCreate(t, db.collection('transactions').doc(tx.id), asManualJournal({ ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));

@@ -10,11 +10,11 @@ export class PostingInputError extends Error {
    * the reason: a closed period is the AUP-25 409, bad input is a 400. */
   readonly status: number;
   readonly code: 'INVALID_INPUT' | 'PERIOD_LOCKED';
-  constructor(message: string, readonly reason: 'INVALID_INPUT' | 'PERIOD_LOCKED' = 'INVALID_INPUT') {
+  constructor(message: string, readonly reason: 'INVALID_INPUT' | 'PERIOD_LOCKED' = 'INVALID_INPUT', statusOverride?: number) {
     super(message);
     this.name = 'PostingInputError';
     this.code = reason;
-    this.status = reason === 'PERIOD_LOCKED' ? 409 : 400;
+    this.status = statusOverride ?? (reason === 'PERIOD_LOCKED' ? 409 : 400);
   }
 }
 

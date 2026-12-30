@@ -1,4 +1,5 @@
 import { currencyDigits } from './currencyMinorUnits';
+import { getIsoCurrency } from './isoCurrencyReference';
 import { normalizeSearchText } from './textNormalization';
 import { unguardCsvCell } from './csv';
 import { isEmailShape } from './textShape';
@@ -328,7 +329,8 @@ function readValue(field: ImportField, raw: string, currency?: string): { value?
     case 'accountCode':
       return /^[A-Za-z0-9_.-]{1,20}$/.test(text) ? { value: text } : { error: importShared.t('recordImport.mayOnlyUseLettersDigits2', { text }) };
     case 'currency':
-      return /^[A-Za-z]{3}$/.test(text) ? { value: text.toUpperCase() } : { error: importShared.t('recordImport.not3LetterCurrencyCode', { text }) };
+      if (!/^[A-Za-z]{3}$/.test(text)) return { error: importShared.t('recordImport.not3LetterCurrencyCode', { text }) };
+      return getIsoCurrency(text.toUpperCase()) ? { value: text.toUpperCase() } : { error: importShared.t('recordImport.notRealCurrency', { text }) };
     case 'accountType': {
       const parsed = parseAccountType(text);
       if (!parsed) return { error: importShared.t('recordImport.notAccountTypeAssetLiability', { text }) };

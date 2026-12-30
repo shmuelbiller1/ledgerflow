@@ -21,6 +21,7 @@ import { allocateInTransaction } from './numberingService';
 import { advanceAccount } from '../../lib/advancePayments';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { dateInSaneRangeProblem, paymentBeforeDocumentDateProblem } from '../../areas/accounting/domain/inputChecks';
 import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAllocations, type AllocationSide } from './allocationLedger';
 import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError, PaymentRefusedError } from './paymentOffsetLines';
 import { documentOpen, settlingRate, takeFrom } from './openAmounts';
@@ -201,6 +202,9 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
 
     // audit F5: the shared payment boundary refuses a date that is not a real calendar day, before any write
     if (!isIsoDate(String(paymentDate ?? ''))) throw Object.assign(new Error('The payment date must be a real date (YYYY-MM-DD)'), { status: 400 });
+    // F-22: a real past day is fine, but before 1900 or more than ten years ahead is not a sane payment date.
+    const dateRange = dateInSaneRangeProblem('paymentDate', paymentDate);
+    if (dateRange) throw Object.assign(new Error(dateRange), { status: 400 });
     // audit F4: the actor's role as the workspace has it now, inside the save; a person demoted or removed after the
     // route's check cannot still post. Online card payments post as the system, which the webhook signature authorises.
     if (authorization?.platformAdmin !== true && uid !== SYSTEM_ACTOR && !PAYMENT_WRITERS.includes(workspaceRole(wsData, uid))) {
@@ -344,7 +348,11 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
 
       const currentPaid = docData.amountPaidCents || 0;
       const remainingBalance = openAmountCents(docData);
-      // EG-2: a settlement is never dated before the document it settles
+      // EG-2 / F-22: a settlement is never dated before the document it settles
+      const beforeDocument = paymentBeforeDocumentDateProblem(
+        String(paymentDate), alloc.documentType, String(docData.date || docData.issueDate || ''), String(docData.number || alloc.documentId),
+      );
+      if (beforeDocument) throw new PaymentApplyError(409, beforeDocument);
       assertApplicationDate(paymentDate, undefined, docData.date || docData.issueDate, docData.number || alloc.documentId);
       allocDocs.push({ partyId: (alloc.documentType === 'invoice' ? docData.customerId : docData.vendorId) || null, dueCents: remainingBalance });
 

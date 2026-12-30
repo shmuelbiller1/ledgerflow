@@ -32,7 +32,7 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
 import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
-import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import { documentInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -395,11 +395,12 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // TB-14 (#2086): the post route the browser's own screen uses saves an invoice through this door, not through
   // invoice.create, so the invoice checks are asked here too — the same helper the document commands ask, on what
   // this save would make of the invoice (what it changes, on a document already saved).
-  if (collection === 'invoices' && action !== 'delete') {
-    // an invoice already saved is judged on what this save changes (posting a draft changes nothing of it, and an
-    // old imported invoice is not refused for its age); a new one is judged whole
+  if (action !== 'delete') {
+    // F-22: every document family checks through the same helper. A document already saved is judged on what this
+    // save changes (posting a draft changes nothing of it, and an old imported document is not refused for its age);
+    // a new one is judged whole.
     const touched = existing ? new Set(Object.keys(sanitizedData)) : undefined;
-    const refusal = await invoiceInputRefusal(db, workspaceId, document, touched, { parties: false });
+    const refusal = await documentInputRefusal(db, workspaceId, collection, document, touched, { parties: false });
     if (refusal) throw new BulkRefusal(refusal.status, { error: refusal.message, ...(refusal.details ? { details: refusal.details } : {}) }, refusal.code);
   }
   const wsRecord = workspace || {};
