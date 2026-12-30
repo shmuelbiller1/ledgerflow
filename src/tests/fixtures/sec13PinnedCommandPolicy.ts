@@ -141,6 +141,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "invoice.create": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "invoice.delete": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "invoice.email": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
+  "invoice.paylinkrevoke": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "invoice.spread": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "invoice.spreadundo": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "invoice.update": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},

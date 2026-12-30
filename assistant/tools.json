@@ -7584,6 +7584,29 @@
       }
     },
     {
+      "name": "propose_invoice_paylinkrevoke",
+      "description": "Propose invoice.paylinkrevoke for review; never apply it to the live books. Turn off an invoice's public payment link so it stops working; do not use it to void or correct the invoice itself.\nExample input: {\"invoiceId\":\"inv_1\"}\nNOT_FOUND: No such invoice in this workspace. Reload the invoice list.\nFORBIDDEN: The caller is a viewer. Ask an owner, accountant or bookkeeper.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "invoiceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "invoiceId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_invoice_spread",
       "description": "Propose invoice.spread for review; never apply it to the live books. Spread an issued invoice's income over the months it is earned; do not use it on a draft invoice or to change what the invoice bills.\nExample input: {\"invoiceId\":\"invoice_123\",\"revenueAccountId\":\"acc_service\",\"amountCents\":120000,\"months\":12}\nCONFLICT: The invoice is not issued, is already spread, or its date is in a closed period. Spread an issued invoice that is not spread yet, from an open period.\nINVALID_INPUT: The amount is more than the invoice, the months are outside 2–60, or the account is not income. Choose an income account and no more than the invoice over 2 to 60 months.\nFORBIDDEN: The caller is a viewer. Ask an owner, accountant or bookkeeper.",
       "parametersJsonSchema": {

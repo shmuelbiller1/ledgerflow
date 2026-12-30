@@ -21,6 +21,7 @@ import express from 'express';
 import { TestSignIn } from './helpers/testSignIn';
 import { registerAdminRoutes } from '../server/routes/adminRoutes';
 import { portalLinkRouter, publicPortalRouter } from '../server/routes/customerPortalRoutes';
+import { invoicePayLinkRouter } from '../areas/sales/server/invoicePayLinkRoutes';
 import { signLinkRouter, publicEstimateRouter } from '../server/routes/estimateSignRoutes';
 import {
   dispatchInboundWebhookRequest,
@@ -195,6 +196,7 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
     registerApiStatusRoutes(app, ctx);
     registerRegistrationStatusRoutes(app, ctx);
     app.use('/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link', portalLinkRouter);
+    app.use('/api/v1/workspaces/:workspaceId/invoices/:invoiceId/pay-link', invoicePayLinkRouter);
     app.use('/api/v1/invoices/public/portal', publicPortalRouter);
     app.use('/api/v1/workspaces/:workspaceId/estimates/:estimateId/sign-link', signLinkRouter);
     app.use('/api/v1/invoices/public/estimate', publicEstimateRouter);
@@ -277,9 +279,10 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
     }
   });
 
-  it('refuses signed-out callers on portal-link, sign-link, and status routes, and hides totalUsers on unauthenticated registration-status', async () => {
+  it('refuses signed-out callers on portal-link, pay-link, sign-link, and status routes, and hides totalUsers on unauthenticated registration-status', async () => {
     assert.equal((await request(base, 'POST', '/api/v1/workspaces/ws_a/customers/cust_a/portal-link', undefined, {})).status, 401);
     assert.equal((await request(base, 'DELETE', '/api/v1/workspaces/ws_a/customers/cust_a/portal-link')).status, 401);
+    assert.equal((await request(base, 'DELETE', '/api/v1/workspaces/ws_a/invoices/inv_a/pay-link')).status, 401);
     assert.equal((await request(base, 'POST', '/api/v1/workspaces/ws_a/estimates/est_a/sign-link', undefined, {})).status, 401);
     assert.equal((await request(base, 'GET', '/api/v1/status?workspaceId=ws_a')).status, 401);
 
@@ -438,7 +441,13 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
       /expired|no longer/i,
     );
 
-    const signed = await signEstimate(db, signTok, { name: 'Alpha Signer', agree: true }, { ip: '127.0.0.1' }, '2026-12-04');
+    const openView = await signView(db, signTok, '2026-12-04');
+    await assert.rejects(
+      () => signEstimate(db, signTok, { name: 'Alpha Signer', agree: true }, {}, '2026-12-04'),
+      /changed after you opened it/i,
+      'a signature must name the words the page showed',
+    );
+    const signed = await signEstimate(db, signTok, { name: 'Alpha Signer', agree: true, terms: openView?.terms }, { ip: '127.0.0.1' }, '2026-12-04');
     assert.equal(signed.signedBy, 'Alpha Signer');
     assert.equal(mockDb.getDocData('estimates', 'est_a_open')?.status, 'accepted');
     await assert.rejects(
@@ -771,6 +780,28 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
     assert.equal((await request(base, 'DELETE', `/api/v1/workspaces/${wsA}/customers/${custA}/portal-link`, tokOwnerA)).status, 200);
     assert.equal((await request(base, 'GET', `/api/v1/invoices/public/portal/${portalToken}`)).status, 404);
 
+    // Invoice payment link revoke through the mounted workspace route and public link
+    const invoiceId = `inv_${tag}`;
+    const invoiceToken = String((await read('invoices', invoiceId))?.paymentToken ?? '');
+    assert.match(invoiceToken, /^pay_/);
+    assert.equal((await request(base, 'GET', `/api/v1/invoices/public/${invoiceToken}`)).status, 200);
+    const foreignInvoiceId = `inv_${tag}_b`;
+    const foreignToken = `pay_${crypto.randomBytes(32).toString('hex')}`;
+    await db.collection('invoices').doc(foreignInvoiceId).set({
+      id: foreignInvoiceId, workspaceId: wsB, customerId: custB, invoiceNumber: 'INV-S13-B', issueDate: '2026-11-01', dueDate: '2026-12-20',
+      status: 'sent', currency: 'USD', subtotalCents: 1000, taxAmountCents: 0, totalAmountCents: 1000, amountCents: 1000, amountPaidCents: 0,
+      paymentToken: foreignToken, lines: [{ description: 'Service', quantity: 1, unitPriceCents: 1000, amountCents: 1000 }], createdAt: new Date().toISOString(),
+    });
+    const payLinkPath = `/api/v1/workspaces/${wsA}/invoices/${invoiceId}/pay-link`;
+    assert.equal((await request(base, 'DELETE', payLinkPath)).status, 401);
+    assert.equal((await request(base, 'DELETE', payLinkPath, tokViewerA)).status, 403);
+    assert.ok(refused((await request(base, 'DELETE', `/api/v1/workspaces/${wsB}/invoices/${foreignInvoiceId}/pay-link`, tokOwnerA)).status), 'another workspace address is refused');
+    assert.equal((await request(base, 'DELETE', `/api/v1/workspaces/${wsA}/invoices/${foreignInvoiceId}/pay-link`, tokOwnerA)).status, 404);
+    assert.equal((await read('invoices', foreignInvoiceId))?.paymentToken, foreignToken, 'cross-workspace refusal left the link untouched');
+    assert.equal((await request(base, 'DELETE', payLinkPath, tokBookkeeperA)).status, 200);
+    assert.equal((await read('invoices', invoiceId))?.paymentToken, null);
+    assert.equal((await request(base, 'GET', `/api/v1/invoices/public/${invoiceToken}`)).status, 404, 'the revoked public payment link no longer opens');
+
     // Estimate signing routes
     assert.equal((await request(base, 'POST', `/api/v1/workspaces/${wsA}/estimates/${estA}/sign-link`, undefined, {})).status, 401);
     assert.equal((await request(base, 'POST', `/api/v1/workspaces/${wsA}/estimates/${estA}/sign-link`, tokViewerA, {})).status, 403);
@@ -790,6 +821,7 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
     const signedOk = await request(base, 'POST', `/api/v1/invoices/public/estimate/${signToken}/sign`, undefined, {
       name: 'Alpha Signatory',
       agree: true,
+      terms: (signGet.json as { estimate?: { terms?: string } }).estimate?.terms,
     });
     assert.equal(signedOk.status, 200);
     assert.equal((await request(base, 'POST', `/api/v1/invoices/public/estimate/${signToken}/sign`, undefined, {

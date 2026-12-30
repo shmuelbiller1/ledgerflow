@@ -121,6 +121,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "invoice.create",
   "invoice.delete",
   "invoice.email",
+  "invoice.paylinkrevoke",
   "invoice.spread",
   "invoice.spreadundo",
   "invoice.update",

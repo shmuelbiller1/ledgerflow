@@ -96,6 +96,8 @@ describe('Trying out, hours and more reports for a connected app', { skip: !hasD
     const { triedOut, steps } = tried.json as unknown as { triedOut: boolean; steps: Array<Record<string, unknown>> };
     assert.deepEqual([triedOut, steps.map(step => step.action)], [true, ['journal.create', 'journal.create']]);
     assert.match(JSON.stringify(steps[1]), /Toner/);
+    assert.match(JSON.stringify(steps[0]), /Office Supplies.*\$12\.00/, 'a try-out shows the posting lines it would make');
+    assert.match(JSON.stringify(steps[0]), /Cash.*-\$12\.00/, 'both sides of the entry are shown');
     assert.doesNotMatch(tried.text, /draftId|reviewUrl|stepId/);
     const wrong = await post('/drafts', { steps: [entry(1200), { ...entry(5), input: { transaction: { date: '2026-03-20', description: 'x', lines: [{ accountId: `${ws}_exp`, amountCents: 5 }, { accountId: `${ws}_cash`, amountCents: -4 }] } } }], tryOut: true });
     assert.ok(wrong.status >= 400, 'refused as the real call is');
