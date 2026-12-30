@@ -43,6 +43,18 @@ function checkVersion(input: EditInput, current: Record<string, unknown>, id: st
  * notes-only update meets (server-owned fields stay the server's, the manual-journal marker is kept, a label holds
  * text), and `metadata.<key>` is one key of a whole `metadata` object, because a corrected entry is written whole.
  */
+/**
+ * A label sent as null (or an empty name) means "no label", so the entry is read as one that has none: the required
+ * label check then refuses it, instead of accepting the entry because a key is present with nothing in it.
+ */
+function withoutEmptyLabels<T extends Record<string, unknown>>(entry: T): T {
+  const dims = entry.dimensions;
+  if (!dims || typeof dims !== 'object' || Array.isArray(dims)) return entry;
+  const kept = Object.fromEntries(Object.entries(dims as Record<string, unknown>)
+    .filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== ''));
+  return { ...entry, dimensions: kept };
+}
+
 function besideTheLines(
   current: Record<string, unknown>,
   patch: Record<string, unknown>,
@@ -101,7 +113,7 @@ async function correctLines(
   // TB-15 review: a label sent beside the lines ("dimensions.world") is part of the entry being corrected, so it is
   // folded in *before* the validator and the closed-month check read the entry — otherwise a correction could name a
   // company whose month is closed and be written into it, while the same label on its own was refused.
-  const merged = withPartialLabels({ ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId }, asked);
+  const merged = withoutEmptyLabels(withPartialLabels({ ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId }, asked));
   const validated = await TransactionValidator.validateAndPrepare(merged as unknown as Partial<Entry>, {
     db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ws,
   }, current as unknown as Entry, tx);
@@ -181,8 +193,13 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       // RV2: who reversed or corrected the entry is the server's to record; a partial update can't set or clear it
       // (a dotted key such as `parentEventId.x` included: it would write a nested value under the field)
       for (const key of Object.keys(safe)) if ((SERVER_OWNED_ENTRY_FIELDS as readonly string[]).includes(key.split('.')[0])) delete safe[key];
-      const merged = withPartialLabels(current, safe) as Partial<Entry>;
+      const merged = withoutEmptyLabels(withPartialLabels(current, safe) as Record<string, unknown>) as Partial<Entry>;
       if (!labelsAreText(safe)) fail('A label holds the name of one value, as text.');
+      // TB-15 review: a correction must not take a required label off a posted entry (a null or empty label is "none")
+      if (isPostable(merged as Entry)) {
+        const dropped = refusedLabels(merged as Transaction, ws?.dimensions as DimensionDefinition[] | undefined);
+        if (dropped.length) throw Object.assign(new HttpError(refusedLabelsMessage(dropped), 400), { missingLabels: dropped });
+      }
       // a new label must not move the entry into another company's closed month either (as the batch edit checks it)
       if (current.date) assertPostingOpen(current.date, ws, ctx.actor, [...worldValuesOfEntry(current as never, ws), ...worldValuesOfEntry(merged, ws)]);
       // Strict dimension gates apply whenever a partial update turns a draft into a postable entry.

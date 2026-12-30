@@ -165,6 +165,21 @@ describe('TB-14 the inputs that are refused', () => {
     assert.match(missing.message, /That customer does not exist in these books \(nobody\)/);
   });
 
+  test('an old invoice whose due date is before its date is not refused for a currency it is only correcting', async () => {
+    const h = await harness();
+    // the book already holds the entry with the bad pair (an import); the update says nothing about the dates
+    h.db.seed(`invoices/${id('inv-old')}`, {
+      workspaceId: WS, uid: OWNER, customerId: id('c1'), number: 'INV-OLD', status: 'draft', currency: 'XYZ',
+      date: '2026-03-10', dueDate: '2026-03-01', amountCents: 1000,
+      lines: [{ description: 'Work', amountCents: 1000, accountId: id('sales') }],
+    });
+    const answer = await h.run(OWNER, 'invoice.update', { id: id('inv-old'), data: { currency: TEST_CURRENCY } });
+    assert.equal(answer.status, 200, JSON.stringify(await answer.clone().json()));
+    // and the field it *did* send is still judged
+    const wrongCurrency = await h.run(OWNER, 'invoice.update', { id: id('inv-old'), data: { currency: 'XYZ' } });
+    assert.equal(wrongCurrency.status, 400, JSON.stringify(await wrongCurrency.clone().json()));
+  });
+
   test('a customer of another set of books is a wrong reference (403), not a bad id (400)', async () => {
     const h = await harness();
     // the id exists — in someone else's books. The answer must not read as "no such customer", or the difference

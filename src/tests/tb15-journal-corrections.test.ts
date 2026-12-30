@@ -193,6 +193,45 @@ describe('TB-15 a correction cannot slip a label into a closed company', () => {
   });
 });
 
+describe('TB-15 a correction cannot post an entry without its required label', () => {
+  // the review's second P1: a dotted label sent beside corrected lines was applied after the label check, so nulling
+  // a required label looked like the entry still had it
+  const labelled = () => commandHarness({
+    commands: COMMANDS, workspaceId: WS,
+    seed: (db: MemoryDb) => {
+      seed(db);
+      db.seed(`workspaces/${WS}`, {
+        uid: OWNER, name: 'Ledger Lane Co', currency: TEST_CURRENCY, members: [OWNER], roles: { [OWNER]: 'owner' },
+        dimensions: [{ id: 'project', name: 'Project', requiredOn: { accountIds: [id('rent')], since: '2026-01-01', refuse: true } }],
+      });
+      db.seed(`transactions/${id('pending')}`, {
+        workspaceId: WS, uid: OWNER, date: '2026-03-10', description: 'Pending', status: 'pending', type: 'journal',
+        currency: TEST_CURRENCY, totalAmountCents: 100, dimensions: { project: 'A' },
+        lines: [{ accountId: id('bank'), amountCents: 100 }, { accountId: id('rent'), amountCents: -100 }],
+      });
+    },
+  });
+
+  test('a required label taken off a posted entry is refused', async () => {
+    const h = await labelled();
+    // the label alone, sent as null: "this entry has no project", which the rule does not allow
+    const answer = await h.run(OWNER, 'journal.edit', { id: id('pending'), partialUpdate: { 'dimensions.project': null } });
+    assert.equal(answer.status, 400, JSON.stringify(await answer.clone().json()));
+    const body = await answer.json() as { message?: string };
+    assert.match(String(body.message), /needs Project .*required label/);
+    const stored = h.db.read(`transactions/${id('pending')}`) as Record<string, unknown>;
+    assert.equal((stored.dimensions as Record<string, unknown> | undefined)?.project, 'A', 'nothing was written');
+  });
+
+  test('the same correction with another label on the entry goes through', async () => {
+    const h = await labelled();
+    const answer = await h.run(OWNER, 'journal.edit', { id: id('pending'), partialUpdate: { 'dimensions.project': 'B' } });
+    assert.equal(answer.status, 200, JSON.stringify(await answer.clone().json()));
+    // the write itself is the database layer's (a dotted key is set nested by Firestore); here the point is that a
+    // labelled correction is not refused
+  });
+});
+
 describe('TB-15 the actions that answered with internal messages', () => {
   test('watches.create answers a record it cannot see with words, never with an internal message', async () => {
     const h = await harness();

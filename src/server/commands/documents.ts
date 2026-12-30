@@ -193,15 +193,23 @@ function recordAt(input: Record<string, unknown>, key: string): Record<string, u
  * TB-14 (#2086): what an invoice may not say. Refused here, in the one place every route to a document save passes
  * (screen, API, Flo, a connected app, and a preview), so no route can save what another refuses.
  */
-async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknown>): Promise<void> {
-  const currency = unknownCurrencyProblem(data.currency);
-  if (currency) throw new CommandRefusal(currency, 400, 'INVALID_INPUT');
-  for (const day of [impossibleDateProblem('date', data.date), impossibleDateProblem('dueDate', data.dueDate)]) {
-    if (day) throw new CommandRefusal(day, 400, 'INVALID_INPUT');
+/**
+ * TB-14: the invoices nobody should be able to save. `touched` is the set of fields the caller sent: an update is
+ * judged on what it changes, so correcting a currency on an old imported invoice does not fail on a due date the book
+ * already had (nothing new was said about it). Without `touched`, every rule asks about the whole document.
+ */
+async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknown>, touched?: ReadonlySet<string>): Promise<void> {
+  const asked = (...fields: string[]) => !touched || fields.some(field => touched.has(field));
+  if (asked('currency')) {
+    const currency = unknownCurrencyProblem(data.currency);
+    if (currency) throw new CommandRefusal(currency, 400, 'INVALID_INPUT');
   }
-  const due = dueBeforeIssueProblem(data.date, data.dueDate);
+  for (const [field, day] of [['date', impossibleDateProblem('date', data.date)], ['dueDate', impossibleDateProblem('dueDate', data.dueDate)]] as const) {
+    if (asked(field) && day) throw new CommandRefusal(day, 400, 'INVALID_INPUT');
+  }
+  const due = asked('date', 'dueDate') ? dueBeforeIssueProblem(data.date, data.dueDate) : null;
   if (due) throw new CommandRefusal(due, 400, 'INVALID_INPUT');
-  if (typeof data.customerId === 'string' && data.customerId) {
+  if (asked('customerId') && typeof data.customerId === 'string' && data.customerId) {
     const customer = await ctx.db.collection('customers').doc(data.customerId).get();
     const stored = customer.data() as { workspaceId?: unknown } | undefined;
     // TB-14: a customer that is not in these books. One that exists in *another* set of books is a wrong-object
@@ -212,7 +220,8 @@ async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknow
   }
   // an invoice line names the account its revenue goes to; the posting quietly moves it to Sales when that account
   // is not a sales account, so a bank account there was a sale nobody could find. The posting's own rule, said out loud.
-  for (const row of [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>) {
+  const rows = [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>;
+  for (const row of asked('lines', 'items', 'revenueAccountId') ? rows : []) {
     const accountId = typeof row.accountId === 'string' ? row.accountId : '';
     if (!accountId) continue;
     const account = (await ctx.db.collection('chartAccounts').doc(accountId).get()).data();
@@ -222,7 +231,7 @@ async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknow
     const wrong = revenueAccountProblem({ type: account.type, name: account.name, role: resolveAccountRole(chartAccount) });
     if (wrong) throw new CommandRefusal(wrong, 400, 'INVALID_INPUT', { line: String(row.description || accountId), accountId });
   }
-  if (typeof data.revenueAccountId === 'string' && data.revenueAccountId) {
+  if (asked('revenueAccountId') && typeof data.revenueAccountId === 'string' && data.revenueAccountId) {
     const account = (await ctx.db.collection('chartAccounts').doc(data.revenueAccountId).get()).data();
     if (!account || account.workspaceId !== ctx.workspaceId) {
       throw new CommandRefusal('The sales account named on this invoice is not one of these books\' accounts; choose one from the chart', 400, 'INVALID_INPUT');
@@ -475,10 +484,10 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
     if (collection !== 'invoices') return prepared;
     // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
     // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).
-    const touched = ['date', 'dueDate', 'currency', 'customerId', 'lines', 'items'].some(key => key in data);
-    if (touched) {
+    const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'currency', 'customerId', 'lines', 'items', 'revenueAccountId'].includes(key)));
+    if (touched.size) {
       const merged = { ...(prepared.document as Record<string, unknown>), ...data };
-      await refuseBadInvoice(ctx, merged);
+      await refuseBadInvoice(ctx, merged, touched);
     }
     const numberRepeated = 'number' in data ? await repeatedInvoiceNumber(ctx, { ...(prepared.document as Record<string, unknown>), ...data }, id) : undefined;
     return numberRepeated ? { ...prepared, numberRepeated } : prepared;

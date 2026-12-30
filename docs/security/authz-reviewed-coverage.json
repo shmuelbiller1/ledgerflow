@@ -11939,7 +11939,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.create#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11971,7 +11971,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.delete#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12002,7 +12002,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.update#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12033,7 +12033,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.create#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12064,7 +12064,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.delete#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12095,7 +12095,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.update#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12126,7 +12126,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.create#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12157,7 +12157,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.delete#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12188,7 +12188,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.update#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12219,7 +12219,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.create#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12250,7 +12250,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.delete#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12281,7 +12281,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.update#1",
-      "fingerprint": "26d3f5561ca353217ac999931fcf3924aeb009d0418217fa175e9809e8b57277",
+      "fingerprint": "2ae47cdb4222593f9f7866a6162b7f374738a684a9950d8fcd22a6e192b19d57",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13695,7 +13695,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.delete#1",
-      "fingerprint": "c2279e64afab53eb0740f40ead2a635cd602ef868f25bd980c4472133d25d669",
+      "fingerprint": "7c2fe6990b0f9364032d0bff99369b3f4ced5090b06fa4573aae828777d1cfc0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13726,7 +13726,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.edit#1",
-      "fingerprint": "c2279e64afab53eb0740f40ead2a635cd602ef868f25bd980c4472133d25d669",
+      "fingerprint": "7c2fe6990b0f9364032d0bff99369b3f4ced5090b06fa4573aae828777d1cfc0",
       "policy": "command-workspace",
       "details": {
         "roles": [
