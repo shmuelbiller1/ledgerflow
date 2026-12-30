@@ -115,21 +115,19 @@ export async function readPartnerDraftUsage(
 
 /**
  * Give a draft's place in the queue back once its steps are saved: from then on the store itself counts it. Best
- * effort — a reservation left behind lapses by itself.
+ * It is not best effort: a store that fails is answered, not hidden.
  */
 export async function releasePartnerDraft(db: Firestore, input: { workspaceId: string; draftId: string }): Promise<void> {
   const ref = db.collection(AGENT_DRAFT_USAGE_COLLECTION).doc(input.workspaceId);
-  try {
-    await db.runTransaction(async tx => {
-      const stored = (await tx.get(ref)).data() as StoredUsage | undefined;
-      if (!stored || !Array.isArray(stored.waitingDraftIds)) return;
-      const kept = reservationsOf(stored, Date.now()).filter(entry => entry.id !== input.draftId);
-      if (kept.length === stored.waitingDraftIds.length) return;
-      tx.set(ref, { ...stored, waitingDraftIds: kept }, { merge: false });
-    });
-  } catch {
-    // the steps are saved and the draft is counted from the store; a lapsed reservation is not worth failing a request
-  }
+  // A failure is not swallowed: the caller answers it, and a retry of the same draft takes no second place in the
+  // allowance (its id is already charged), so a request that failed here loses nothing by being sent again.
+  await db.runTransaction(async tx => {
+    const stored = (await tx.get(ref)).data() as StoredUsage | undefined;
+    if (!stored || !Array.isArray(stored.waitingDraftIds)) return;
+    const kept = reservationsOf(stored, Date.now()).filter(entry => entry.id !== input.draftId);
+    if (kept.length === stored.waitingDraftIds.length) return;
+    tx.set(ref, { ...stored, waitingDraftIds: kept }, { merge: false });
+  });
 }
 
 /** The reservations still young enough to be a request in flight, in the order they were taken. */

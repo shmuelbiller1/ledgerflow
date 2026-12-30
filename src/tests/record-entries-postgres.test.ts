@@ -41,7 +41,8 @@ describe('entries a record outside the ledger follows', { skip: !process.env.LF_
   after(async () => { await app?.stop(); });
 
   test('a write-off is undone on its invoice', ENOUGH, async () => {
-    const invoice = await c.invoice('L-1', 'Birchway', '2026-11-02', '2026-11-12', [['4000', 300_00]]);
+    // due well after any date this test moves the invoice to: the subject here is the write-off lock, not TB-14
+    const invoice = await c.invoice('L-1', 'Birchway', '2026-11-02', '2026-12-12', [['4000', 300_00]]);
     await c.addAccount('5990', 'Bad debt', 'expense', 'Expense');
     const early = await c.refused('invoice.writeoff', { invoiceId: invoice, badDebtAccountId: c.account('5990'), date: '2026-11-01' });
     assert.match(JSON.stringify(early.body), /cannot be earlier than the invoice date/);
