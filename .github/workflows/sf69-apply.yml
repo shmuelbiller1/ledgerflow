@@ -1,0 +1,22 @@
+name: SF69 apply
+on:
+  push:
+    paths:
+      - '.github/sf69-trigger'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply SF-69 patch
+        run: |
+          git apply --whitespace=nowarn sf69.patch
+          git config user.name SteadyEntry
+          git config user.email shmielbiller@gmail.com
+          git add -A
+          git commit -m "AI #21: SF-69 setup save command ids belong to a save run"
+          git push
