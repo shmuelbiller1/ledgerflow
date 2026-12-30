@@ -3795,5 +3795,6 @@
   "docs/coordination/AI-3.md:MENU-B — the side menu, style B (owner, 29 Dec). Do this next, before new #1620 batches. Picture: [`../design/side-menu-ideas.png`](../design/side-menu-ideas.png), the right side. One PR, with screenshots (open, closed, ": "OPEN-3794",
   "docs/coordination/AI-3.md:CONNECTED-APPS — the screen for outside assistants (owner approved, 29 Dec). After MENU-B. Drawings: [`connected-apps-list.png`](../design/connected-apps-list.png) (use only its top part, the short list) and [`connected-": "OPEN-3795",
   "docs/coordination/AI-3.md:DASHBOARD — calmer first page (owner approved, 29 Dec). After CONNECTED-APPS. Drawing: [`dashboard-idea.png`](../design/dashboard-idea.png). One PR with screenshots.": "OPEN-3796",
-  "docs/coordination/AI-3.md:FILTERS — the person chooses what the big numbers show, and Flo can change it (owner, 29 Dec). After MENU-B. First a short design note (`docs/design/`) for AI #1 and the owner; build after the yes.": "OPEN-3797"
+  "docs/coordination/AI-3.md:FILTERS — the person chooses what the big numbers show, and Flo can change it (owner, 29 Dec). After MENU-B. First a short design note (`docs/design/`) for AI #1 and the owner; build after the yes.": "OPEN-3797",
+  "docs/FOR_YOU.md:30 Dec — database function permissions (#2101): applied": "OPEN-3798"
 }
