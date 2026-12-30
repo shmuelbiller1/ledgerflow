@@ -11,9 +11,11 @@ import { createPaymentInTransaction } from '../server/services/paymentService';
 import { findActions } from '../server/services/actionSearch';
 import { stepCommand, stepCommandNames } from '../server/services/agentOperations';
 import { runComparePeriods } from '../areas/reports/server';
-import { partnerPrepareDrafts } from '../server/services/agentPrepare';
+import { draftStatus, partnerPrepareDrafts, stepView } from '../server/services/agentPrepare';
 import { sandboxBatch } from '../server/db/pg/sandboxBatch';
+import { CommitOutcomeUnknown } from '../server/db/pg/sql';
 import { CommandRefusal } from '../server/utils/commandExecutor';
+import { formatMoney } from '../lib/moneyFormat';
 
 const OWNER = { uid: 'owner-1', email: 'owner@example.test', aal: 'aal2' } as const;
 
@@ -125,6 +127,109 @@ test('TB-17 tryOut shows the posting lines it would make, with account names and
   const { stepId: _id, status: _status, ...tryOutView } = view;
   assert.match(JSON.stringify(tryOutView), /Office Supplies.*\$12\.00/);
   assert.match(JSON.stringify(tryOutView), /Cash.*-\$12\.00/);
+});
+
+test('TB-17 a JPY journal entry shows yen in USD books, never dollars', async () => {
+  const { db, ws } = books();
+  const actor = { user: OWNER, workspaceId: ws, workspace: db.read(`workspaces/${ws}`)! };
+  const drafted = await db.runTransaction(tx => prepareDraftStep(actor, db as never, tx as never, journalCreateCommand, {
+    transaction: { workspaceId: ws, date: '2026-03-20', description: 'Paper and pens', currency: 'JPY', exchangeRate: 0.0067,
+      lines: [{ accountId: `${ws}_exp`, amountCents: 20000 }, { accountId: `${ws}_cash`, amountCents: -20000 }] },
+  }));
+  const previewLines = drafted.preview.accounts ?? [];
+  assert.deepEqual(previewLines.map(line => [line.currency, typeof line.baseAmountCents]), [['JPY', 'number'], ['JPY', 'number']]);
+  const step = { id: 's1', position: 1, command: 'journal.create', input: {}, state: 'pending' as const, failureReason: null, inverse: null,
+    dependencies: [], recordIds: [], preview: { ...drafted.preview, allocatedIds: {} } };
+  const view = stepView(step, { currency: 'USD', accountNames: new Map([[`${ws}_exp`, 'Office Supplies'], [`${ws}_cash`, 'Cash']]) });
+  assert.ok(view.lines.includes(`Office Supplies: ${formatMoney(20000, 'JPY')}`), view.lines.join(' | '));
+  assert.ok(view.lines.includes(`Cash: ${formatMoney(-20000, 'JPY')}`), view.lines.join(' | '));
+  assert.equal(JSON.stringify(view).includes(formatMoney(20000, 'USD')), false, 'never prints the yen figure as dollars');
+});
+
+test('TB-17 a grant without books.read gets no posting line, account id or amount', async () => {
+  const { db, ws } = books();
+  const actor = { user: OWNER, workspaceId: ws, workspace: db.read(`workspaces/${ws}`)! };
+  const drafted = await db.runTransaction(tx => prepareDraftStep(actor, db as never, tx as never, journalCreateCommand, {
+    transaction: { workspaceId: ws, date: '2026-03-20', description: 'Paper and pens', lines: [
+      { accountId: `${ws}_exp`, amountCents: 1200 }, { accountId: `${ws}_cash`, amountCents: -1200 },
+    ] },
+  }));
+  const draftId = 'dr_visibility';
+  const step = { id: 's1', position: 1, command: 'journal.create', input: {}, state: 'pending', failureReason: null, inverse: null,
+    dependencies: [], recordIds: [], preview: { ...drafted.preview, submittedDraft: draftId } };
+  (db as unknown as { pool: unknown }).pool = { query: async () => ({ rows: [step], rowCount: 1 }) };
+  const grant = { id: 'grant-tb17', workspaceId: ws, personId: OWNER.uid, clientId: 'client-1', clientName: 'Test App', operations: ['drafts.prepare'] };
+  const context = (operations: string[]) => ({
+    workspaceId: ws, workspace: db.read(`workspaces/${ws}`), grant, client: { id: 'client-1' }, personId: OWNER.uid,
+    role: 'owner', plan: 'pro', operations, grantOperations: operations, tokenScope: operations, budget: grant.operations,
+  } as never);
+  const draft = { id: draftId, requestHash: 'hash', sandboxId: 'sbx_visibility', createdAt: new Date().toISOString() };
+  const blind = await draftStatus(db as never, context(['drafts.prepare']), draft);
+  const blindStep = blind.steps![0];
+  const blindText = JSON.stringify(blindStep);
+  assert.equal(JSON.stringify(blindStep.lines), '[]', 'no posting lines without books.read');
+  for (const secret of [`${ws}_exp`, `${ws}_cash`, '1200', formatMoney(1200, 'USD'), formatMoney(1200, 'USD').replace('$', '')]) {
+    assert.equal(blindText.includes(secret), false, `no ${secret} without books.read`);
+  }
+  const reader = await draftStatus(db as never, context(['drafts.prepare', 'books.read']), draft);
+  assert.match(reader.steps![0].lines.join(' | '), new RegExp(`Office Supplies: ${formatMoney(1200, 'USD').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  assert.match(reader.steps![0].lines.join(' | '), /Cash: -\$12\.00/);
+});
+
+test('TB-17 draft account names come from the draft chart too', async () => {
+  const { db, ws } = books();
+  const draftAccountId = `${ws}_draft_equipment`;
+  const memory = db as unknown as { forSandbox?: (id: string) => unknown; pool?: unknown; sandboxId?: string };
+  memory.sandboxId = undefined;
+  memory.forSandbox = (id: string) => ({
+    sandboxId: id,
+    collection: (name: string) => (name === 'chartAccounts'
+      ? { where: () => ({ get: async () => ({ docs: [{ id: draftAccountId, data: () => ({ name: 'Draft Equipment' }) }] }) }) }
+      : db.collection(name)),
+  });
+  const draftId = 'dr_chart';
+  const step = { id: 's1', position: 1, command: 'journal.create', input: {}, state: 'pending', failureReason: null, inverse: null,
+    dependencies: [], recordIds: [], preview: { title: 'Create journal entry', lines: [], accounts: [{ accountId: draftAccountId, amountCents: 5000, currency: 'USD' }], submittedDraft: draftId } };
+  memory.pool = { query: async () => ({ rows: [step], rowCount: 1 }) };
+  const grant = { id: 'grant-tb17', workspaceId: ws, personId: OWNER.uid, clientId: 'client-1', clientName: 'Test App', operations: ['drafts.prepare', 'books.read'] };
+  const context = {
+    workspaceId: ws, workspace: db.read(`workspaces/${ws}`), grant, client: { id: 'client-1' }, personId: OWNER.uid,
+    role: 'owner', plan: 'pro', operations: ['drafts.prepare', 'books.read'], grantOperations: ['drafts.prepare', 'books.read'], tokenScope: ['drafts.prepare', 'books.read'], budget: grant.operations,
+  } as never;
+  const view = await draftStatus(db as never, context, { id: draftId, requestHash: 'hash', sandboxId: 'sbx_chart', createdAt: new Date().toISOString() });
+  const lines = view.steps![0].lines.join(' | ');
+  assert.match(lines, /Draft Equipment: \$50\.00/, lines);
+  assert.equal(lines.includes(draftAccountId), false, 'the id is replaced by the draft account name');
+});
+
+test('TB-17 an unknown commit outcome keeps the draft reservation', async () => {
+  const { db, ws } = books();
+  const grantId = 'grant-tb17-unknown';
+  const grant = {
+    id: grantId, workspaceId: ws, personId: OWNER.uid, personEmail: OWNER.email, clientId: 'client-1', clientName: 'Test App',
+    status: 'active', tokenVersion: 1, expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    operations: ['drafts.prepare'], budget: { requestsPerDay: 100, evidencePerDay: 10, proposalsPerDay: 10 }, openSandboxId: '11111111-1111-4111-8111-111111111111',
+  };
+  db.seed(`agentGrants/${grantId}`, grant);
+  (db as unknown as { pool: unknown }).pool = {
+    query: async (sql: string) => (/sandbox\.sandboxes/.test(sql)
+      ? { rows: [{ id: grant.openSandboxId, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 86_400_000).toISOString(), pending: 0, app: null }], rowCount: 1 }
+      : { rows: [], rowCount: 0 }),
+  };
+  (db as unknown as Record<PropertyKey, unknown>)[sandboxBatch] = async () => { throw new CommitOutcomeUnknown(new Error('connection lost during commit')); };
+  const context = {
+    workspaceId: ws, workspace: db.read(`workspaces/${ws}`), grant, client: { id: 'client-1' }, personId: OWNER.uid,
+    role: 'owner', plan: 'pro', operations: ['drafts.prepare'], grantOperations: ['drafts.prepare'], tokenScope: ['drafts.prepare'],
+    budget: grant.budget,
+  } as never;
+  await assert.rejects(
+    partnerPrepareDrafts(db as never, context, { steps: [{ action: 'customer.create', input: { customer: { name: 'Lost Answer Co' } } }] }, 'tb17-unknown-key'),
+    (error: unknown) => error instanceof CommitOutcomeUnknown,
+  );
+  const drafts = ((db.read(`agentGrants/${grantId}`) as { drafts?: Array<{ id: string; requestHash?: string; sandboxId?: string }> } | undefined)?.drafts) ?? [];
+  assert.equal(drafts.length, 1, 'the reservation and request hash stay when the commit outcome is unknown');
+  assert.equal(typeof drafts[0].requestHash, 'string');
+  assert.equal(typeof drafts[0].sandboxId, 'string');
 });
 
 test('TB-17 find_action matches close plain words too', () => {
