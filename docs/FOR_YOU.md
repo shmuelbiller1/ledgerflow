@@ -12,7 +12,13 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
+
+- [ ] **Choose how often the daily round can run.** Vercel's Hobby plan allows one cron run a day. The current safe default changes `/api/cron/round` to one run a day at 11:00 UTC (6am New York time); a workspace's daily round runs at the next daily check, so a time chosen later in the day waits for the next day's check.
+  - **Keep one round a day (current safe default):** the deployment stays valid on Vercel Hobby, and each workspace gets at most one round a day, at the daily check.
+  - **Upgrade the Vercel plan to allow more than one cron run a day, and return to every 15 minutes:** `/api/cron/round` checks every 15 minutes again, so each workspace's round runs close to the time chosen in its books' time zone. We change the schedule in `vercel.json` and `src/server/jobs/jobRegistry.ts` back to every 15 minutes, and the Vercel plan cost changes.
 
 ## 29 Dec — Search in Russian, Arabic and Japanese (#1620 SF-57)
 

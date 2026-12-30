@@ -35,8 +35,8 @@ export interface CronSchedule {
 
 export const CRON_SCHEDULES: readonly CronSchedule[] = [
   { id: 'daily', path: '/api/cron/daily', schedule: '10 6 * * *' },
-  // every 15 minutes: a workspace's own round is due at the owner's chosen time in the books' time zone
-  { id: 'round', path: '/api/cron/round', schedule: '*/15 * * * *' },
+  // once a day at 11:00 UTC (6am New York): Vercel Hobby allows one cron run a day; upgrade the plan and return to every 15 minutes for owner-time precision
+  { id: 'round', path: '/api/cron/round', schedule: '0 11 * * *' },
 ];
 
 export interface BackgroundJob {

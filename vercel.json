@@ -41,7 +41,7 @@
     },
     {
       "path": "/api/cron/round",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 11 * * *"
     }
   ],
   "headers": [

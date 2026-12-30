@@ -441,7 +441,7 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (47 entries + the as
     assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
     assert.equal(CRON_SCHEDULES[1].id, 'round');
     assert.equal(CRON_SCHEDULES[1].path, '/api/cron/round');
-    // 28: 27 daily jobs plus the 15-minute timer that finds each workspace's owner-chosen round time.
+    // 28: 27 daily jobs plus the daily timer that finds each workspace's owner-chosen round time.
     assert.equal(BACKGROUND_JOBS.length, 28);
     assert.equal(jobsFor('daily').length, 27);
     assert.deepEqual(jobsFor('round').map(job => job.id), ['dailyRound']);

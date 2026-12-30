@@ -19283,12 +19283,12 @@
       "kind": "cron-endpoint",
       "source": "src/server/jobs/jobRegistry.ts",
       "operation": "'round'",
-      "fingerprint": "11d9b6ada5a9ede6149326e44f2ee6cdb2a241248138f014926e9faaaafd4ee7",
+      "fingerprint": "69a06631633bde2e3cd420bb9f20b8adfec757f2eb07cce6f131b6c8c36a65dc",
       "policy": "job-privileged",
       "details": {
         "id": "'round'",
         "path": "'/api/cron/round'",
-        "schedule": "'*/15 * * * *'"
+        "schedule": "'0 11 * * *'"
       },
       "evidence": "SOURCE_PATTERN"
     },
