@@ -236,6 +236,13 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
     if (cashAccData?.workspaceId !== workspaceId) {
       throw new PaymentRefusedError(`Invalid cash account ID: ${cashAccountId}`);
     }
+    // TB-13: money never sits in a profit-and-loss account, so a payment cannot put it there (a bank, cash, card or
+    // loan account is what the money side of a payment is made of). The account is checked as the books read it, here,
+    // where the payment is saved, so no route reaches past this by naming an expense account as the cash side.
+    const cashRole = resolveAccountRole(cashAccData as ChartAccount);
+    if (cashRole === 'expense' || cashRole === 'cogs' || cashRole === 'revenue') {
+      throw new PaymentRefusedError(`“${String((cashAccData as { name?: unknown }).name || cashAccountId)}” is ${cashRole === 'revenue' ? 'an income account' : 'an expense account'}: the money side of a payment goes in a bank, cash, card or loan account.`);
+    }
     // No stated method: a bank account means a bank transfer, only a cash drawer means cash.
     const paymentMethod = requestedPaymentMethod?.trim() ? requestedPaymentMethod : isBankAccount(cashAccData as ChartAccount) ? 'bank_transfer' : 'cash';
 

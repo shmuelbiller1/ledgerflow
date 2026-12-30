@@ -63,7 +63,7 @@ describe('Sidebar balances box (D-92)', () => {
     assert.equal(useUIStore.getState().activeReportTab, 'balance-sheet');
   });
 
-  test('with projects it shows the project budgets and opens projects', () => {
+  test('projects leave the menu: account-type balances stay and the balance sheet still opens', () => {
     setComponentWorkspace();
     useUIStore.setState({ isSidebarOpen: true, language: 'en', activeTab: 'dashboard' });
     useLedgerStore.setState({
@@ -73,9 +73,11 @@ describe('Sidebar balances box (D-92)', () => {
     const opened: string[] = [];
     sidebar({ setActiveTab: tab => opened.push(tab) });
 
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Projects' }));
-    assert.match(screen.getByTestId('sidebar-balances').textContent || '', /budget you set for each project/i);
-    fireEvent.click(screen.getByRole('button', { name: 'Open projects' }));
-    assert.deepEqual(opened, ['projects']);
+    assert.equal(screen.queryByRole('heading', { level: 2, name: 'Projects' }), null);
+    assert.equal(screen.queryByText('Shop refit'), null);
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Balances by account type' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open balance sheet' }));
+    assert.deepEqual(opened, ['reports']);
+    assert.equal(useUIStore.getState().activeReportTab, 'balance-sheet');
   });
 });

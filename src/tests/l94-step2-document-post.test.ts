@@ -90,6 +90,9 @@ describe('L-94 step 2: invoices and bills posted by the server', { skip: !url &&
     db = (await import('../server/db/firestore')).getDb() as unknown as typeof db;
     await db.collection('workspaces').doc(ws).set({ ...workspace, members: [OWNER, VIEWER], roles: { [OWNER]: 'owner', [VIEWER]: 'viewer' } } as unknown as Record<string, unknown>);
     for (const a of accounts) await db.collection('chartAccounts').doc(a.id).set(a as unknown as Record<string, unknown>);
+    // TB-14: an invoice or a bill names a customer or a supplier, and the save asks that they are in these books
+    await db.collection('customers').doc('c1').set({ workspaceId: ws, uid: OWNER, name: 'Acme', status: 'active' });
+    await db.collection('vendors').doc('v1').set({ workspaceId: ws, uid: OWNER, name: 'Paper Co', status: 'active' });
     const express = (await import('express')).default;
     const { documentRouter } = await import('../server/routes/documentRoutes');
     const { commandRouter } = await import('../server/routes/commandRoutes');
@@ -104,7 +107,7 @@ describe('L-94 step 2: invoices and bills posted by the server', { skip: !url &&
 
   after(async () => {
     server?.close();
-    for (const table of ['transactions', 'invoices', 'bills', 'chartAccounts', 'idempotencyKeys', 'auditLogs', 'workspaces']) {
+    for (const table of ['transactions', 'invoices', 'bills', 'chartAccounts', 'idempotencyKeys', 'auditLogs', 'customers', 'vendors', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => {});
     }
     await db.terminate();

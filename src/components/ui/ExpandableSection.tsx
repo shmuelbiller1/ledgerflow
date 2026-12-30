@@ -89,7 +89,7 @@ export default function ExpandableSection({
         aria-label={summaryLabel}
         aria-describedby={summaryDescribedBy}
         onClick={controlled ? event => { event.preventDefault(); onOpenChange?.(!open, 'summary'); } : undefined}
-        className={cn('lf-expandable-summary', summaryClassName)}
+        className={cn('lf-expandable-summary focus-ring-inset', summaryClassName)}
       >
         {title}
         <DisclosureChevron

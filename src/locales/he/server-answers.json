@@ -3429,6 +3429,12 @@
   "smtpClient.authRefused": "שירות המייל לא קיבל את התחברות SMTP",
   "smtpClient.addressInvalid": "כתובת השולח או הנמען אינה תקינה",
   "smtpClient.connectionFailed": "חיבור שירות המייל נכשל: {detail}",
+  "paymentService.moneySideNeverExpenseAccount": "„{cashAccountId}“ הוא חשבון הוצאה: הצד הכספי של תשלום נרשם בחשבון בנק, מזומן, כרטיס או הלוואה",
+  "paymentService.moneySideNeverIncomeAccount": "„{cashAccountId}“ הוא חשבון הכנסה: הצד הכספי של תשלום נרשם בחשבון בנק, מזומן, כרטיס או הלוואה",
+  "journalEdit.missingTransaction": "בקשה לא תקינה: חסרה הפקודה",
+  "journalEdit.atLeastTwoLines": "entry יש לפחות שני שורות",
+  "journalEdit.postedLinesReverseAndRepost": "אין לתקן את שורותיה של פקודה שנרשמה במקום. רשום פקודת היפוך ופקודה מתוקנת במקומה",
+  "documents.salesAccountNotInBooks": "חשבון המכירות הנקוב בחשבונית זו אינו מחשבון הספרים האלה; בחר אחד מתוך מפתח החשבונות",
   "storedFileCheck.sf50PdfTooDeep": "ל-PDF הזה יש יותר מדי מילונים מקוננים לבדיקה, ולכן הוא נדחה. יש לייצא אותו שוב כ-PDF רגיל ולצרף מחדש",
   "storedFileCheck.sf52SaysAddressNot": "כתובת הקובץ אומרת שהוא {label} אבל התוכן שלו אינו כזה. יש לייצא אותו שוב ולצרף מחדש",
   "emailInbox.receivedLookupFailed": "חיפוש הדוא״ל שהתקבל ב-Resend נכשל ({status})",
@@ -3469,5 +3475,6 @@
   "emailInbox.fileCouldNotBeFetchedNow": "אי אפשר היה להביא את הקובץ מספק הדוא״ל כרגע; נסו שוב מאוחר יותר",
   "emailInbox.fileCouldNotBeKeptNow": "אי אפשר היה לשמור את הקובץ כרגע; נסו שוב מאוחר יותר",
   "emailInbox.replySendUnconfirmed": "אי אפשר היה לאשר אם התשובה נשלחה. לחיצה נוספת על ״שליחה״ לא תשלח אותה פעמיים",
-  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב"
+  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב",
+  "ledgerBulk.entryOfBatch": "רשומה {index} מתוך {transactions}: {problem}"
 }

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openTool } from './support/openTool';
 
 /**
  * F-19 Mobile navigation: on phone viewports (390x844), tapping "More" in the
@@ -42,7 +43,7 @@ test('F-19: phone sidebar opens as a bottom sheet at 390px, navigates, and dismi
   // Reopen and navigate to Sales -> sheet closes and focus moves to main content
   await phoneNav.getByRole('button', { name: 'More', exact: true }).click();
   await expect(sheet).toBeVisible();
-  await sheet.getByRole('button', { name: 'Sales', exact: true }).click();
+  await openTool(page, 'Sales');
   await expect(page).toHaveURL(/#sales$/);
   await expect(sheet).toBeHidden();
   await expect(page.locator('#main-content').getByRole('heading', { name: 'Sales', exact: true })).toBeVisible({ timeout: 30_000 });

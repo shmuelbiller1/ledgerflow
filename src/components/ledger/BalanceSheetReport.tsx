@@ -10,6 +10,7 @@ import { motion } from 'motion/react';
 import MonthNavigator from '../ui/MonthNavigator';
 import DrillDownModal from '../layout/DrillDownModal';
 import { statementTotalDrill, type StatementTotal } from '../../lib/statementDrill';
+import { balanceSheetEarningsRows, balanceSheetEarningsTotal } from '../../areas/reports/domain/balanceSheetEarnings';
 import type { BalanceSheetModel } from './BalanceSheetView';
 import { StatementColumns } from './StatementColumns';
 import { ReportProvenanceNote } from '../reporting/ReportProvenanceNote';
@@ -98,6 +99,18 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
     { signs: { liabilities: 1 } },
   ), [accounts, currentData.liabilities, prevData.liabilities]);
   const sectionChange = changeSection === 'assets' ? assetsChange : liabilitiesChange;
+
+  // TB-6: two lines when the answer tells earlier years' profit from this year's (the server says where the line
+  // is drawn); one line of all-time earnings otherwise, as it was.
+  const earningsRows = balanceSheetEarningsRows({
+    current: currentData,
+    prior: prevData,
+    labels,
+    words,
+    asOfDate,
+    comparative: isComparative,
+  });
+  const earningsTotal = balanceSheetEarningsTotal(currentData);
 
   return (
     <div className="space-y-6">
@@ -392,57 +405,65 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                   onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
                   onDrillDown={setDrillDownTarget} transactions={transactions} asOfDate={asOfDate} />
 
-                {/* Retained Earnings Line Item */}
-                <button
-                  type="button" onClick={() => {
-                    const matchedTxs = transactions.filter(t => isPostable(t) && isTransactionInDateRange(t, undefined, asOfDate) && t.lines?.some(l => {
-                      const account = accounts.find(a => a.id === l.accountId);
-                      return account && (account.type === 'income' || account.type === 'revenue' || account.type === 'expense' || account.type === 'cost_of_goods');
-                    }));
-                    setDrillDownTarget({ accountName: words('balanceSheetReport.retainedEarningsIncomeExpenses'), transactions: matchedTxs, explain: { accountIds: earningsAccountIds, endDate: asOfDate || undefined, expectedCents: currentData.netIncome, sign: -1 } });
-                  }}
-                  title={words('balanceSheetReport.clickDrillDownIntoRetained')}
-                  className="w-full text-start flex justify-between items-center bg-[var(--brass-soft)] hover:bg-[var(--surface)] text-[var(--text)] p-2 rounded-lg transition-all border border-[var(--brass-line)] hover:border-[var(--brass)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] min-h-11 min-w-0 cursor-pointer group/row"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 bg-[var(--panel)] text-[var(--text)] rounded-md flex items-center justify-center text-xs font-bold font-mono border border-[var(--line)] shrink-0">
-                      {words('balanceSheetReport.inc')}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight min-w-0 flex items-center gap-1.5">
-                        <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate">{labels.retainedEarningsLabel}</span>
-                        <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/row:opacity-100 text-[var(--text)] transition-opacity" />
-                      </p>
-                      <p className="text-xs font-bold text-[var(--text)] uppercase tracking-wider [overflow-wrap:anywhere] sm:truncate">{labels.retainedEarningsSub}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end shrink-0 ms-2">
-                    <span className="font-mono font-bold text-xs text-[var(--text)] tabular-nums whitespace-nowrap">
-                      <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.netIncome, bookCurrency)}</bdi>
-                    </span>
-                    {isComparative && (
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.netIncome, bookCurrency)}</bdi> })}</span>
-                        {prevData.netIncome !== 0 && (
-                          <span className="text-xs font-bold text-[var(--text)]">
-                            {(percentOf(currentData.netIncome - prevData.netIncome, Math.abs(prevData.netIncome))).toFixed(1)}%
-                          </span>
-                        )}
+                {/* TB-6: the profit of earlier years (Retained Earnings) and of the fiscal year on screen (Net
+                    Income) are two lines, so a year's profit does not sit in equity for ever. One line when the
+                    answer could not tell them apart (cash basis), as before. */}
+                {earningsRows.map(row => (
+                  <button
+                    key={row.key}
+                    type="button" onClick={() => {
+                      const matchedTxs = transactions.filter(t => isPostable(t) && isTransactionInDateRange(t, row.startDate, row.endDate) && t.lines?.some(l => {
+                        const account = accounts.find(a => a.id === l.accountId);
+                        return account && isEarningsAccount(account);
+                      }));
+                      setDrillDownTarget({ accountName: row.label, transactions: matchedTxs, explain: { accountIds: earningsAccountIds, startDate: row.startDate, endDate: row.endDate || undefined, expectedCents: row.amount, sign: -1 } });
+                    }}
+                    title={row.key === 'this-year'
+                      ? words('balanceSheetReport.clickDrillDownIntoNetIncome')
+                      : words('balanceSheetReport.clickDrillDownIntoRetained')}
+                    className="w-full text-start flex justify-between items-center bg-[var(--brass-soft)] hover:bg-[var(--surface)] text-[var(--text)] p-2 rounded-lg transition-all border border-[var(--brass-line)] hover:border-[var(--brass)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] min-h-11 min-w-0 cursor-pointer group/row"
+                    data-testid={`bs-earnings-${row.key}`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 bg-[var(--panel)] text-[var(--text)] rounded-md flex items-center justify-center text-xs font-bold font-mono border border-[var(--line)] shrink-0">
+                        {words('balanceSheetReport.inc')}
                       </div>
-                    )}
-                  </div>
-                </button>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight min-w-0 flex items-center gap-1.5">
+                          <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate">{row.label}</span>
+                          <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/row:opacity-100 text-[var(--text)] transition-opacity" />
+                        </p>
+                        <p className="text-xs font-bold text-[var(--text)] uppercase tracking-wider [overflow-wrap:anywhere] sm:truncate">{row.sub}</p>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end shrink-0 ms-2">
+                      <span className="font-mono font-bold text-xs text-[var(--text)] tabular-nums whitespace-nowrap">
+                        <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(row.amount, bookCurrency)}</bdi>
+                      </span>
+                      {isComparative && (
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(row.prior, bookCurrency)}</bdi> })}</span>
+                          {row.prior !== 0 && (
+                            <span className="text-xs font-bold text-[var(--text)]">
+                              {(percentOf(row.amount - row.prior, Math.abs(row.prior))).toFixed(1)}%
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                ))}
 
                 <div className="flex flex-wrap justify-between items-center pt-2 text-[var(--muted)] text-xs font-bold uppercase tracking-wider">
                   <span>{words('balanceSheetReport.subTotalEquity')}</span>
-                  <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalEquity + currentData.netIncome, bookCurrency)}</bdi></span>
+                  <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalEquity + earningsTotal, bookCurrency)}</bdi></span>
                   <button
                     type="button"
                     onClick={() => drillTotal({
                       name: words('balanceSheetReport.subTotal2', { equityLabel: labels.equityLabel }),
                       // the subtotal printed beside this button is the equity accounts plus the earnings
                       accountIds: [...totalIds(currentData.equity), ...earningsAccountIds],
-                      expectedCents: currentData.totalEquity + currentData.netIncome,
+                      expectedCents: currentData.totalEquity + earningsTotal,
                       sign: -1,
                       endDate: asOfDate || undefined,
                     })}

@@ -50,6 +50,28 @@ describe('Provider reports', () => {
   });
 });
 
+test('remittance advice never names a bill from another workspace', async () => {
+  const { emailRemittance } = await import('../server/services/documentEmailService');
+  const db = new MemoryDb();
+  let sent: MailMessage | undefined;
+  setMailTransportForTests(async m => { sent = m; return { delivered: true, provider: 'test', messageId: 'm-remit' }; });
+  db.seed('workspaces/ws_remit', { id: 'ws_remit', uid: 'owner', members: ['owner'], roles: { owner: 'owner' }, name: 'Remit Co', currency: 'USD' });
+  db.seed('vendors/v1', { workspaceId: 'ws_remit', name: 'Paper Co', email: 'ap@paper.test' });
+  db.seed('bills/own', { workspaceId: 'ws_remit', vendorId: 'v1', number: 'OUR-1', amountCents: 100, currency: 'USD' });
+  db.seed('bills/other', { workspaceId: 'other-workspace', vendorId: 'v2', number: 'SECRET-9', amountCents: 100, currency: 'USD' });
+  try {
+    const result = await emailRemittance(db as never, {
+      id: 'p1', workspaceId: 'ws_remit', direction: 'made', contactId: 'v1', contactName: 'Paper Co', amountCents: 200, currency: 'USD', date: '2026-03-20',
+      allocations: [{ documentId: 'own', documentType: 'bill', amountCents: 100 }, { documentId: 'other', documentType: 'bill', amountCents: 100 }],
+    });
+    assert.equal(result, 'sent');
+    assert.match(String(sent?.text), /OUR-1/);
+    assert.doesNotMatch(String(sent?.text), /SECRET-9/);
+  } finally {
+    setMailTransportForTests(null);
+  }
+});
+
 describe('Invoice email delivery state', () => {
   test('an already-recorded bounce report is kept when the final invoice state is written', async () => {
     setMailTransportForTests(async () => ({ delivered: true, provider: 'test', messageId: 'msg_race' }));

@@ -196,6 +196,9 @@ export function taxPayableInUse(accounts: ChartAccount[], mappings: Record<strin
 /** What the name of an account for retained money says; also the names of its mapping. */
 export const RETAINAGE_RECEIVABLE_KEYS = ['retainage', 'retention'];
 
+/** The mapping keys and names that name what customers owe — the one list the postings and the account guards ask. */
+export const RECEIVABLE_KEYS: string[] = ['ar', 'accounts receivable', 'receivables', 'receivable'];
+
 export const isRetainageReceivableAccount = (a: Pick<ChartAccount, 'type' | 'category' | 'name'>): boolean =>
   a.type === 'asset' && a.category === 'Receivables'
   && ((a.name || '').toLowerCase().includes('retainage') || (a.name || '').toLowerCase().includes('retention'));
