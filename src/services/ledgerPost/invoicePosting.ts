@@ -27,6 +27,25 @@ function documentBookCurrency(workspace: { currency?: string } | undefined, docu
 }
 
 /**
+ * API callers may send invoice lines with no id. Give each such line a stable id in the saved
+ * document before planning cost of goods, so `returnableLines()` can find the line and match its
+ * cost entry (`cogsForLineId`). Only the document and its save get the new ids: the sanitized
+ * request stays as sent for the concurrency checks.
+ */
+function ensureStoredLineIds(invoiceData: Partial<Invoice>, entityMutation?: EntityMutation): void {
+  if (entityMutation?.action === 'delete' || !Array.isArray(invoiceData.items)) return;
+  let changed = false;
+  const items = invoiceData.items.map(line => {
+    if (!line || typeof line !== 'object' || (typeof line.id === 'string' && line.id.trim())) return line;
+    changed = true;
+    return { ...line, id: globalThis.crypto.randomUUID() };
+  });
+  if (!changed) return;
+  invoiceData.items = items;
+  if (entityMutation) entityMutation.data = { ...(entityMutation.data || {}), items };
+}
+
+/**
  * Post standard double-entry journal entries for an invoice.
  * Reverses prior postings instead of deleting them.
  */
@@ -39,6 +58,7 @@ export async function postInvoiceLedger(
   context?: LedgerPostContext
 ): Promise<{ cogsPendingReason?: string }> {
   if (!workspaceId || !invoiceId) return {};
+  ensureStoredLineIds(invoiceData, entityMutation);
 
   // an invoice spread over months (K-16) keeps its monthly entries: undo the spread before un-posting it
   const unposting = ['draft', 'rejected', 'void', 'cancelled'].includes(String(invoiceData.status || 'pending'));
@@ -260,6 +280,8 @@ export async function postInvoiceLedger(
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),
     originalStandards,
   });
+  // a cost that is unknown, or accounts that are missing, flags the invoice for review
+  // (metadata.cogsPending); it never refuses the invoice
   // when every cost entry would come out the same, the invoice keeps the ones it has: their stock moves and a later cost run
   // (EG-1) know the sale by them. One that changed, or whose cost was corrected since, and all are posted anew together
   const posted = existingTxs.filter(t => t.metadata?.type === INVOICE_COGS_TYPE);

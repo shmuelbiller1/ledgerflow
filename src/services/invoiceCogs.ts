@@ -67,7 +67,7 @@ export interface InvoiceCogsInput {
   baseCurrency: string;
   inventoryAccount?: Pick<ChartAccount, 'id' | 'name'>;
   cogsAccount?: Pick<ChartAccount, 'id' | 'name'>;
-  items: Array<Pick<InventoryItem, 'id' | 'name' | 'unitCostCents' | 'unitCostMicroCents' | 'standardCostCents'> & { quantityAtHand?: number }>;
+  items: Array<Pick<InventoryItem, 'id' | 'name' | 'unitCostCents' | 'unitCostMicroCents' | 'standardCostCents' | 'itemType'> & { quantityAtHand?: number }>;
   /** what this invoice sold before it was saved again: those units come back at their cost before the new ones go out
    * (null: sold at a standard, which leaves the average alone) */
   comingBack?: Array<{ itemId: string; quantity: number; valueCents: number | null }>;
@@ -158,10 +158,11 @@ export function salesComingBack(live: readonly Transaction[]): NonNullable<Invoi
  *
  * A zero cost and an unknown cost are not the same (INV-01): a line that sells an item whose cost is
  * genuinely zero (or waived on the line) still ships stock, so it gets a zero-value entry that moves
- * it out. When the cost is unknown, no entry is posted for that line and the invoice is flagged for
- * review (`pendingReason`). The moving average is read at micro-cent precision (INV-02), so selling a
- * fractionally priced lot takes the whole lot's value out of Inventory.
+ * it out. When the cost is unknown, no entry is planned and `pendingReason` flags the invoice for
+ * review. The moving average is read at micro-cent precision (INV-02), so selling a fractionally
+ * priced lot takes the whole lot's value out of Inventory.
  * Missing accounts never block the invoice: nothing is posted and `pendingReason` says why.
+ * A catalog service item (`itemType: 'service'`) is never stock, even when an invoice line names it.
  */
 export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
   const { invoiceId, invoice, date, uid, workspaceId, baseCurrency, inventoryAccount, cogsAccount } = input;
@@ -189,34 +190,41 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
   // is one of those still on the shelf, whichever line it is on.
   const keptOf = new Map<unknown, { quantity: number; costCents: number }>();
   const taken = new Map<string, number>(); // of each line's goods: two lines under one id share them
-  for (const line of input.postAtStandard ? [] : invoice.items || []) {
-    const left = line.id ? input.originalCosts?.get(line.id) : undefined, quantity = Number(line.quantity);
-    if (!left || left.itemId !== line.itemId || !(quantity > 0) || left.costCents === 0 || input.originalStandards?.has(String(line.id)) || isConsignorInvoiceLine(line, input.dimensionNodes)) continue;
+  // API callers may send stock item lines without their own id: the line's position still names it for its cost entry
+  const lineKeyOf = (line: NonNullable<Invoice['items']>[number], index: number): string => line.id || `__no_id_${index}`;
+  for (const [index, line] of (input.postAtStandard ? [] : invoice.items || []).entries()) {
+    if (line.itemId && itemById.get(line.itemId)?.itemType === 'service') continue;
+    const key = lineKeyOf(line, index);
+    const left = input.originalCosts?.get(key), quantity = Number(line.quantity);
+    if (!left || left.itemId !== line.itemId || !(quantity > 0) || left.costCents === 0 || input.originalStandards?.has(key) || isConsignorInvoiceLine(line, input.dimensionNodes)) continue;
     const named = namedMicroOf(line);
     if (left.namedMicro === undefined ? named !== null && valueOfUnits(left.quantity, named) !== left.postedCents : named !== left.namedMicro) continue;
-    const before = taken.get(String(line.id)) ?? 0, units = Math.min(quantity, left.quantity - before);
+    const before = taken.get(key) ?? 0, units = Math.min(quantity, left.quantity - before);
     if (!(units > 0)) continue;
-    taken.set(String(line.id), before + units);
+    taken.set(key, before + units);
     const costOf = (count: number) => Math.round(left.costCents * count / left.quantity), costCents = costOf(before + units) - costOf(before);
     keptOf.set(line, { quantity: units, costCents });
     move(left.itemId, -units, -costCents);
   }
   let itemLines = 0;
   let unknownCost = 0;
-  const costed = (invoice.items || []).flatMap(line => {
-    if (!line.itemId || !line.id) return [];
+  const costed = (invoice.items || []).flatMap((line, index) => {
+    if (!line.itemId) return [];
     if (isConsignorInvoiceLine(line, input.dimensionNodes)) return [];
+    const lineKey = lineKeyOf(line, index);
     const quantity = Number(line.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0) return [];
-    itemLines += 1;
     const item = itemById.get(line.itemId);
+    // the server classifies stock itself: a catalog service item is never stock, even if a line names it
+    if (item?.itemType === 'service') return [];
+    itemLines += 1;
     // M-21 step 2: with the workspace posting at standard, the cost of goods is quantity × the item's
     // standard; without it (or with no standard), the moving average as before. An existing sale line
     // being reposted keeps the historical basis it was already posted at: each recorded cohort is
     // valued at its own standard (consumed oldest first), and only units a later edit added are valued
     // at the item's current standard — so amending a sale after a standard change does not reprice the
     // units it was already posted for, and a second amendment keeps the basis of the first as well.
-    const recordedEntry = input.originalStandards?.get(line.id);
+    const recordedEntry = input.originalStandards?.get(lineKey);
     // the recorded basis is only the line's own: a line whose item was replaced keeps the new item's
     // basis and never inherits the previous item's carrying value
     const cohorts = recordedEntry && recordedEntry.itemId === line.itemId ? recordedEntry.cohorts : undefined;
@@ -255,7 +263,7 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
     const recordedCohorts = atCurrent > 0 && currentBasis !== null
       ? [...atHistoricalCohorts, { standardCostCents: currentBasis, quantity: atCurrent }]
       : atHistoricalCohorts;
-    return [{ line, itemId: line.itemId, lineId: line.id, quantity, costCents, atHistorical, hasHistoricalBasis, cohorts: recordedCohorts, standard: standard !== null, standardCost: standard }];
+    return [{ line, itemId: line.itemId, lineId: lineKey, quantity, costCents, atHistorical, hasHistoricalBasis, cohorts: recordedCohorts, standard: standard !== null, standardCost: standard }];
   });
 
   // missing accounts never block the invoice: nothing posts and the reason says why (only when the
