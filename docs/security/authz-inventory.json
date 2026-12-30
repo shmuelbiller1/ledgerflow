@@ -94,6 +94,10 @@
       "path": "/api/cron/daily"
     },
     {
+      "method": "GET",
+      "path": "/api/cron/round"
+    },
+    {
       "method": "POST",
       "path": "/api/csp-report"
     },
@@ -560,6 +564,10 @@
     {
       "method": "GET",
       "path": "/api/v1/agent/v1/capabilities"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agent/v1/daily-round"
     },
     {
       "method": "POST",
@@ -1740,6 +1748,10 @@
     {
       "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/daily-round/run"
     },
     {
       "method": "GET",
@@ -17486,7 +17498,7 @@
       "kind": "command",
       "operation": "workspace.scheduledwork",
       "source": "src/server/commands/scheduledWork.ts",
-      "fingerprint": "788e454e7308c756db5ccf0255e7aaaf09be08db1105703b227a8b8357c1b6e8",
+      "fingerprint": "89fc4d60e709b0e27ee2d23b457baa8c6b37d4b66ce0e86e05d26512dfd34cc6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19267,6 +19279,20 @@
         "id": "'daily'",
         "path": "'/api/cron/daily'",
         "schedule": "'10 6 * * *'"
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "cron-endpoint:src/server/jobs/jobRegistry.ts:'round'#1",
+      "kind": "cron-endpoint",
+      "source": "src/server/jobs/jobRegistry.ts",
+      "operation": "'round'",
+      "fingerprint": "69a06631633bde2e3cd420bb9f20b8adfec757f2eb07cce6f131b6c8c36a65dc",
+      "policy": "job-privileged",
+      "details": {
+        "id": "'round'",
+        "path": "'/api/cron/round'",
+        "schedule": "'0 11 * * *'"
       },
       "evidence": "SOURCE_PATTERN"
     },
@@ -24804,6 +24830,28 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/agentRoutes.ts:app.post '/api/v1/workspaces/:workspaceId/daily-round/run'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "app.post '/api/v1/workspaces/:workspaceId/daily-round/run'",
+      "fingerprint": "e59db484e0a40f6ba648d0e9ae66e692103a7a94b1ec6ed26fcc2a97ada19815",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/daily-round/run'",
+        "middleware": [
+          "authenticate",
+          "requireWorkspaceRole(LEDGER_WRITER_ROLES)"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/agentRoutes.ts:app.post PARTNER_OAUTH_REGISTER_ENDPOINT#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
@@ -25025,6 +25073,23 @@
       "details": {
         "method": "POST",
         "pathExpression": "'/books/tools/:tool'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/daily-round'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/daily-round'",
+      "fingerprint": "c44c52d66606ade976b184d9aa95899bee01a5a3f44a0981abc42d9afcc0cdb9",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/daily-round'",
         "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -33874,6 +33939,20 @@
         "id": "'bookAlerts'",
         "cron": "'daily'",
         "run": "runDailyBookAlerts"
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'dailyRound'#1",
+      "kind": "scheduled-job",
+      "source": "src/server/jobs/jobRegistry.ts",
+      "operation": "'dailyRound'",
+      "fingerprint": "4c7d2143519f89d582670c3711506fc1c11f5b34e56065b528707f58797bd274",
+      "policy": "job-privileged",
+      "details": {
+        "id": "'dailyRound'",
+        "cron": "'round'",
+        "run": "runDailyRoundJob"
       },
       "evidence": "SOURCE_PATTERN"
     },

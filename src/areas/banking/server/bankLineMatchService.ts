@@ -9,7 +9,7 @@ import { isPostable, lineAmount } from '../../../lib/txFilters';
 import { isReturnedByBank } from '../domain/bankClearance';
 import { matchBankLines, SAME_MONEY_DAYS, type BankLineMatch, type MatchParty, type OpenDocument, type RecordedMovement, type WaitingBankLine } from '../domain/bankLineMatches';
 import { matchLinesByRules, type RuledBankLine, type SettledBankLine } from '../domain/bankLineRules';
-import { rateKey, type RateOf } from '../../../lib/dayRates';
+import { highestInBooks, rateKey, type RateOf } from '../../../lib/dayRates';
 import { dayRateOf } from '../../../server/services/dayRateService';
 import { loadBankRuleInputs } from './bankRuleService';
 import type { AutoRule, BankStatementLine, Bill, ChartAccount, Invoice, Transaction, TransactionLine } from '../../../types';
@@ -28,8 +28,8 @@ interface BankRead { id: string; accountId?: string; syncLoopStart?: unknown; sy
 /** A long bank history arrives in steps: until the last one, a line that came early may still be corrected or withdrawn. */
 export const bankStillReading = (bank: Omit<BankRead, 'id'>, now = Date.now()) => typeof bank.syncLoopStart === 'string' || Number(bank.syncLease?.until ?? 0) > now;
 
-/** `ruled`: lines an approved rule covers (PLAN §20). Empty unless an owner approved a rule. */
-export interface BankLineMatches { matches: BankLineMatch[]; ruled: RuledBankLine[]; waiting: number; incomplete: boolean }
+/** `ruled`: lines an approved rule covers (PLAN §20). Empty unless an owner approved a rule. `unmatched`: pending lines with no open document and no approved rule. */
+export interface BankLineMatches { matches: BankLineMatch[]; ruled: RuledBankLine[]; unmatched: BankLineMatch[]; waiting: number; incomplete: boolean }
 /** Rates read before a save, by `rateKey`. A save reads none: it uses these, and one that is not here means it asks. */
 export type ReadRates = Map<string, number>;
 
@@ -38,7 +38,7 @@ export type ReadRates = Map<string, number>;
  * `saving`: the same look inside a save, at the waiting lines of one amount. Everything it says rests on rows read in that
  * database transaction, so a bill, an entry or another bank line saved meanwhile either shows here or makes the save start again.
  */
-export async function findBankLineMatches(db: Firestore, workspaceId: string, workspace: { currency?: unknown }, { trying, saving, rates = new Map() }: { trying?: AutoRule; saving?: { tx: DbTransaction; amountCents: number }; rates?: ReadRates } = {}): Promise<BankLineMatches> {
+export async function findBankLineMatches(db: Firestore, workspaceId: string, workspace: { currency?: unknown }, { trying, saving, rates = new Map(), worldScope }: { trying?: AutoRule; saving?: { tx: DbTransaction; amountCents: number }; rates?: ReadRates; worldScope?: string } = {}): Promise<BankLineMatches> {
   // a save has one database connection, so its reads go one after another
   let turn: Promise<unknown> = Promise.resolve();
   const reader: RowReader = saving ? { readRows: (sql, params) => { const next = turn.then(() => saving.tx.readRows(sql, params)); turn = next; return next as never; } } : db;
@@ -50,12 +50,15 @@ export async function findBankLineMatches(db: Firestore, workspaceId: string, wo
     if (rows.length >= MATCH_ROWS) incomplete = true;
     return rows.map(row => ({ ...row.data, id: String(row.id) }) as T);
   };
-  const stored = await read<BankStatementLine>('bankLines', `and coalesce(data->>'status','pending') = 'pending'${saving ? ` and data->>'amountCents' = $3` : ''}`, saving ? [String(saving.amountCents)] : []);
-  if (!stored.length || !home) return { matches: [], ruled: [], waiting: stored.length, incomplete };
-  const [accounts, invoices, bills, customers, vendors, banks] = await Promise.all([
+  const storedAll = await read<BankStatementLine>('bankLines', `and coalesce(data->>'status','pending') = 'pending'${saving ? ` and data->>'amountCents' = $3` : ''}`, saving ? [String(saving.amountCents)] : []);
+  const stored = worldScope ? storedAll.filter(line => lineInScope(line, worldScope)) : storedAll;
+  if (!stored.length || !home) return { matches: [], ruled: [], unmatched: [], waiting: stored.length, incomplete };
+  const [accounts, allInvoices, allBills, customers, vendors, banks] = await Promise.all([
     read<ChartAccount & { currency?: string }>('chartAccounts'), read<Invoice>('invoices', `and ${OPEN}`), read<Bill>('bills', `and ${OPEN}`),
     read<{ id: string; name?: string }>('customers'), read<{ id: string; name?: string }>('vendors'), read<BankRead>('banks'),
   ]);
+  const invoices = worldScope ? allInvoices.filter(row => documentInScope(row as unknown, worldScope, ['items', 'lines'])) : allInvoices;
+  const bills = worldScope ? allBills.filter(row => documentInScope(row as unknown, worldScope, ['splits', 'items', 'lines'])) : allBills;
   const reading = new Set(banks.filter(bank => bankStillReading(bank)).map(bank => bank.accountId ?? ''));
   const accountCurrency = new Map(accounts.map(account => [account.id, code(account.currency)]));
   const nameOf = new Map([...customers, ...vendors].map(party => [party.id, party.name]));
@@ -79,8 +82,8 @@ export async function findBankLineMatches(db: Firestore, workspaceId: string, wo
   // once without the slower reads: only lines a rule covers need them
   const covered = rules.length ? matchLinesByRules({ ...input, lines, settled: [], movements: [] }).map(found => found.line) : [];
   const looked = [...hopeful, ...covered.filter(line => line.date && !hopeful.includes(line))];
-  const movements = looked.length ? await recordedMovements(db, read, looked, accounts, home) : [];
-  const settled = covered.length ? await settledLines(read, covered) : [];
+  const movements = looked.length ? await recordedMovements(db, read, looked, accounts, home, worldScope) : [];
+  const settled = covered.length ? await settledLines(read, covered, worldScope) : [];
   const parties: MatchParty[] = [
     ...customers.map(row => ({ id: row.id, kind: 'customer' as const, name: row.name })), ...vendors.map(row => ({ id: row.id, kind: 'vendor' as const, name: row.name })),
   ];
@@ -88,7 +91,71 @@ export async function findBankLineMatches(db: Firestore, workspaceId: string, wo
   if (!saving) await readRates(rates, home, hopeful, documents);
   const matches = matchBankLines({ home, lines, documents, movements, parties, incomplete, rateOf });
   const ruled = covered.length ? matchLinesByRules({ ...input, lines, settled, movements, incomplete }) : [];
-  return { matches, ruled, waiting: stored.length, incomplete };
+  const foundLines = new Set([...matches.map(match => match.line.id), ...ruled.map(found => found.line.id)]);
+  const unmatched: BankLineMatch[] = lines.filter(line => line.amountCents && line.currency && !foundLines.has(line.id)).map((line): BankLineMatch => {
+    const reasons: BankLineMatch['reasons'] = ['unmatched'];
+    if (line.bankChange) reasons.push('bankChanged');
+    if (line.stillReading) reasons.push('stillReading');
+    if (line.undone) reasons.push('undone');
+    if (incomplete) reasons.push('tooMany');
+    const { id, date, description, amountCents, currency, accountId } = line;
+    return {
+      line: { id, date, description, amountCents, currency, accountId }, documents: [],
+      homeCents: highestInBooks(amountCents, currency, home, [rateOf(currency, date)]), verdict: 'ask', reasons,
+    };
+  }).sort((a, b) => a.line.date.localeCompare(b.line.date) || (a.line.id < b.line.id ? -1 : 1));
+  return { matches, ruled, unmatched, waiting: stored.length, incomplete };
+}
+
+/** Every explicit company assignment on one object: direct field, label map and world tags. */
+function explicitWorlds(value: Record<string, unknown>): { values: string[]; invalid: boolean } {
+  const values: string[] = [];
+  let invalid = false;
+  if (Object.hasOwn(value, 'worldId') && value.worldId !== undefined && value.worldId !== null) {
+    if (typeof value.worldId !== 'string' || !value.worldId.trim()) invalid = true;
+    else values.push(value.worldId);
+  }
+  for (const source of [value.dimensions, value.suggestion && typeof value.suggestion === 'object' ? (value.suggestion as Record<string, unknown>).dimensions : undefined]) {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) continue;
+    for (const [key, raw] of Object.entries(source as Record<string, unknown>)) {
+      if (key.normalize('NFC').toLowerCase() !== 'world') continue;
+      if (raw === undefined || raw === null) continue;
+      if (typeof raw !== 'string' || !raw.trim()) invalid = true;
+      else values.push(raw);
+    }
+  }
+  for (const tag of Array.isArray(value.tags) ? value.tags : []) {
+    if (typeof tag !== 'string') continue;
+    const separator = tag.indexOf(':');
+    if (separator < 1 || tag.slice(0, separator).trim().normalize('NFC').toLowerCase() !== 'world') continue;
+    const raw = tag.slice(separator + 1).trim();
+    if (!raw) invalid = true;
+    else values.push(raw);
+  }
+  return { values, invalid };
+}
+
+/** A record is in scope only when it names the company explicitly, on the header and on every detail line it has. */
+function inWorldScope(record: Record<string, unknown>, worldScope: string, detailKeys: readonly string[]): boolean {
+  const header = explicitWorlds(record);
+  if (header.invalid || header.values.some(value => value !== worldScope)) return false;
+  const details = detailKeys.flatMap(key => Array.isArray(record[key]) ? record[key] as unknown[] : []);
+  if (details.length > 0) {
+    return details.every(item => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+      const world = explicitWorlds(item as Record<string, unknown>);
+      return !world.invalid && world.values.length > 0 && world.values.every(value => value === worldScope);
+    });
+  }
+  return header.values.length > 0;
+}
+
+function lineInScope(line: BankStatementLine, worldScope: string): boolean {
+  return inWorldScope(line as unknown as Record<string, unknown>, worldScope, ['lines', 'items']);
+}
+
+function documentInScope(record: unknown, worldScope: string, detailKeys: readonly string[]): boolean {
+  return inWorldScope(record as Record<string, unknown>, worldScope, detailKeys);
 }
 
 const rateOfDocument = (row: { exchangeRate?: number }) => (typeof row.exchangeRate === 'number' && row.exchangeRate > 0 ? { exchangeRate: row.exchangeRate } : {});
@@ -112,11 +179,11 @@ const anyApproved = async (db: Firestore, reader: RowReader, workspaceId: string
   `select id from ${db.tableSource('autoRules')} where workspace_id = $1 and jsonb_typeof(data->'recordAlone') = 'object' limit 1`, [workspaceId])).length > 0;
 
 /** Lines that no longer wait, for the same amounts and near the same dates: the same money may have come in twice. */
-async function settledLines(read: <T>(table: string, where?: string, extra?: unknown[]) => Promise<T[]>, lines: WaitingBankLine[]): Promise<SettledBankLine[]> {
+async function settledLines(read: <T>(table: string, where?: string, extra?: unknown[]) => Promise<T[]>, lines: WaitingBankLine[], worldScope?: string): Promise<SettledBankLine[]> {
   const dates = lines.map(line => line.date).sort((a, b) => a.localeCompare(b));
   const rows = await read<BankStatementLine>('bankLines', `and coalesce(data->>'status','pending') <> 'pending' and data->>'amountCents' = any($3::text[])
     and left(data->>'date', 10) between $4 and $5`, [[...new Set(lines.map(line => String(line.amountCents)))], shift(dates[0], -SAME_MONEY_DAYS), shift(dates[dates.length - 1], SAME_MONEY_DAYS)]);
-  return rows.map(row => ({ id: row.id, date: String(row.date).slice(0, 10), amountCents: Number(row.amountCents), ...(row.accountId ? { accountId: row.accountId } : {}), ...(row.source ? { source: row.source } : {}) }));
+  return rows.filter(row => !worldScope || lineInScope(row, worldScope)).map(row => ({ id: row.id, date: String(row.date).slice(0, 10), amountCents: Number(row.amountCents), ...(row.accountId ? { accountId: row.accountId } : {}), ...(row.source ? { source: row.source } : {}) }));
 }
 
 const reverses = (entry: Transaction) => {
@@ -125,17 +192,18 @@ const reverses = (entry: Transaction) => {
 };
 
 /** Bank movements near the lines' dates that no bank line is matched to: the money may be in the books already. */
-async function recordedMovements(db: Firestore, read: <T>(table: string, where?: string, extra?: unknown[]) => Promise<T[]>, lines: WaitingBankLine[], accounts: ChartAccount[], home: string): Promise<RecordedMovement[]> {
+async function recordedMovements(db: Firestore, read: <T>(table: string, where?: string, extra?: unknown[]) => Promise<T[]>, lines: WaitingBankLine[], accounts: ChartAccount[], home: string, worldScope?: string): Promise<RecordedMovement[]> {
   const dates = lines.map(line => line.date).sort((a, b) => a.localeCompare(b));
   const cash = new Set(accounts.filter(account => resolveAccountRole(account) === 'cash').map(account => account.id));
   const foreign = [...new Set(lines.filter(line => line.currency !== home).map(line => line.accountId ?? ''))];
   const amounts = [...new Set(lines.flatMap(line => [line.amountCents, -line.amountCents]))].map(String);
-  const entries = await read<Transaction>('transactions',
+  const allEntries = await read<Transaction>('transactions',
     `and data->>'date' >= $3 and left(data->>'date', 10) <= $4 and coalesce(data->>'status','') not in ('void','draft','failed')
       and (data->>'totalAmountCents' = any($5::text[]) or data->'metadata'->>'type' in ('payment-posting', 'credit-refund') or coalesce(data->>'exchangeRate','1') <> '1' or exists (
         select 1 from jsonb_array_elements(case when jsonb_typeof(data->'lines') = 'array' then data->'lines' else '[]'::jsonb end) as l
          where l->>'amountCents' = any($5::text[]) or l->>'baseAmountCents' = any($5::text[]) or l->>'accountId' = any($6::text[])))`,
     [shift(dates[0], -SAME_MONEY_DAYS), shift(dates[dates.length - 1], SAME_MONEY_DAYS), amounts, foreign]);
+  const entries = worldScope ? allEntries.filter(entry => inWorldScope(entry as unknown as Record<string, unknown>, worldScope, ['lines'])) : allEntries;
   // matched at one bank, a transfer still waits for the other bank's line
   const matched = new Set((entries.length ? await read<BankStatementLine>('bankLines', `and data->>'status' = 'matched' and data->>'matchedTransactionId' = any($3::text[])`, [entries.map(entry => entry.id)]) : [])
     .map(line => `${line.matchedTransactionId}|${line.accountId || Math.sign(line.amountCents)}`));

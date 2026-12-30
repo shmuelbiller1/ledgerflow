@@ -87,10 +87,14 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   // src/tests/section-f-manifest-postgres.test.ts. `freezeNamedWorkspaceManifests` and
   // `approveNamedWorkspaceManifests` are the F09 named-workspace loop over that same manifest door;
   // they are covered by src/tests/section-gh-named-approval-postgres.test.ts.
+  // `runRoundForWorkspace` is the daily-round workflow door (src/areas/assistant/server/dailyRound.ts):
+  // its steps write through the existing services and command doors, and its stored step/lease record
+  // keeps a resumed round from repeating finished work. The screen route and connected-AI tool only start
+  // or resume that same workflow; they do not write book records themselves.
   const commandRunners = new Set(['executeCommand', 'executeLegacyCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
     'freezeReviewManifest', 'approveManifestGroup', 'freezeNamedWorkspaceManifests', 'approveNamedWorkspaceManifests',
     'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome',
-    'recordConnectAiEvent',
+    'recordConnectAiEvent', 'runRoundForWorkspace',
     'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused', 'materializeStagedRun',
     // Setup part 1: the one server save and its pending-plan door. They run every book change through the ordinary
     // commands under the caller's own role, remember finished steps and write only the private setupPlanSaves row;

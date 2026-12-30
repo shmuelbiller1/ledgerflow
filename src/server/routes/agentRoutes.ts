@@ -67,6 +67,7 @@ import {
   type PartnerBookRead,
 } from '../../lib/agentPartnerContract';
 import { floRecordingInput, setFloRecording } from '../services/floRecordingService';
+import { runRoundForWorkspace } from '../../areas/assistant/server/dailyRound';
 
 const CORRELATION_PATTERN = /^[A-Za-z0-9._:-]{1,100}$/;
 
@@ -402,6 +403,22 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 
+  surface.post('/daily-round', async (req, res) => {
+    const context = agentGrantContext(req);
+    const result = await runPartnerOperation(db, context, 'drafts.prepare', async () => {
+      const outcome = await runRoundForWorkspace(db, context.workspaceId, {
+        trigger: 'connected-ai', actorUid: context.personId, now: new Date(),
+      });
+      if (outcome.status === 'skipped') throw new AgentGrantRefused(outcome.message, 409, outcome.reason === 'stopped' ? 'AUTOMATION_STOPPED' : 'INVALID_INPUT');
+      if (outcome.status === 'stopped') throw new AgentGrantRefused(outcome.message, 409, 'AUTOMATION_STOPPED');
+      return {
+        roundId: outcome.summary.roundId, since: outcome.summary.since, message: outcome.summary.message,
+        questions: outcome.summary.questions, failures: outcome.summary.failures, steps: outcome.summary.steps,
+      };
+    }, { requires: ['books.read'] });
+    res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
   surface.post('/drafts', async (req, res) => {
     const context = agentGrantContext(req);
     const key = req.headers['idempotency-key'];
@@ -635,6 +652,27 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
       const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() ?? {};
       const result = await answerQuestions(db, workspace, workspaceId, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, req.body);
       res.json({ status: 'success', ...result });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  // The Settings screen and Flo use the same round function as the connected-AI door.
+  app.post('/api/v1/workspaces/:workspaceId/daily-round/run', authenticate, requireWorkspaceRole(LEDGER_WRITER_ROLES), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const user = requestUser(req);
+      const requestedTrigger = req.body && typeof req.body === 'object' ? (req.body as { trigger?: unknown }).trigger : undefined;
+      const outcome = await runRoundForWorkspace(db, String(req.params.workspaceId), {
+        trigger: requestedTrigger === 'flo' ? 'flo' : 'screen', actorUid: user.uid, now: new Date(),
+      });
+      if (outcome.status === 'skipped') {
+        res.status(outcome.reason === 'stopped' ? 409 : 400).json({ status: 'error', code: outcome.reason === 'stopped' ? 'AUTOMATION_STOPPED' : 'INVALID_INPUT', message: outcome.message });
+        return;
+      }
+      if (outcome.status === 'stopped') {
+        res.status(409).json({ status: 'error', code: 'AUTOMATION_STOPPED', message: outcome.message });
+        return;
+      }
+      res.json({ status: 'success', ...outcome.summary });
     } catch (error) { sendSettingsError(res, error); }
   });
 

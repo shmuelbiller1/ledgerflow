@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T04:01:37.984Z",
+  "generatedAt": "2026-12-30T04:42:30.203Z",
   "issues": [
     {
       "number": 150,
@@ -4426,6 +4426,11 @@
           "text": "TB-29 (Low, AI #3) Reports and wording: overview \"month-end steps left\" shows the previous month; payment method defaults to cash for money into a bank account; compare periods uses journal descriptions as party names; a company balance sheet note says figures \"need not balance\", hiding real imbalance; check that cash-basis profit and loss should include an unpaid intercompany fee and non-cash amortization."
         },
         {
+          "id": "F-0",
+          "checked": false,
+          "text": "F-0 (owner, 30 Dec; AI #21; before F-1 to F-4) Finish the ledger-lines table. Correction by AI #1: `public.transaction_lines` already exists (trigger-filled, existing entries copied in; DB-1, migration `20261130020000`), so build no second one. Short design note first: what it lacks for the F items (check each column), which reports should read it, a database check that entries balance, balance per company as a warning until due-to / due-from exist (F-3), and rules for real dates, known currenci"
+        },
+        {
           "id": "F-1",
           "checked": false,
           "text": "F-1 Year-end close to Retained Earnings (with TB-6)."
@@ -4484,6 +4489,41 @@
           "id": "H-2",
           "checked": false,
           "text": "H-2 (Low, AI #3) Offer private security reporting; rate limits on sign-in and the API; a log of every admin action."
+        },
+        {
+          "id": "H-3",
+          "checked": false,
+          "text": "H-3 (Low, AI #3) Post-quantum readiness (outside audit, 30 Dec). One small PR: (1) `jose` ^5.10.0 to ^6.3.1 (same copy the MCP package already uses); in `pq2-signin-algorithms.test.ts` the `KeyLike` type becomes `CryptoKey`. (2) A test that the runtime's OpenSSL is 3.5 or later and that a client with default settings completes a handshake with a server allowing only `X25519MLKEM768` (a throwaway pre-shared key avoids certificates). (3) `Dockerfile.dev` from `node:22-alpine` to `node:24-alpine`. "
+        },
+        {
+          "id": "H-4",
+          "checked": false,
+          "text": "H-4 (Medium, AI #3) API-key scope on billing routes."
+        },
+        {
+          "id": "H-5",
+          "checked": false,
+          "text": "H-5 (Medium, AI #3) Removing a member: leftover access and keys."
+        },
+        {
+          "id": "H-6",
+          "checked": false,
+          "text": "H-6 (Low, AI #3) Invoice pay links cannot be revoked on their own."
+        },
+        {
+          "id": "UI-1",
+          "checked": false,
+          "text": "UI-1 (AI #3, in #2087) Side menu as drawn: Overview and To review stand on their own near the top (selected page highlighted), not inside an \"Every day\" group; long names are not cut off."
+        },
+        {
+          "id": "UI-2",
+          "checked": false,
+          "text": "UI-2 (AI #3, after #2087) Tidy the middle of the page: the page tabs, the Views row (reads as plain words) and the controls around them, on Overview and Transactions first. A picture for the owner before building."
+        },
+        {
+          "id": "H-7",
+          "checked": false,
+          "text": "H-7 (Low, AI #21) Further small security items: details come from the owner, not this public list."
         }
       ]
     }
@@ -4744,6 +4784,10 @@
     "2055": {
       "type": "pr",
       "state": "open"
+    },
+    "2068": {
+      "type": "pr",
+      "state": "merged"
     },
     "2075": {
       "type": "pr",

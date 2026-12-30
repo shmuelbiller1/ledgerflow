@@ -16832,7 +16832,7 @@
     },
     {
       "id": "command:src/server/commands/scheduledWork.ts:workspace.scheduledwork#1",
-      "fingerprint": "788e454e7308c756db5ccf0255e7aaaf09be08db1105703b227a8b8357c1b6e8",
+      "fingerprint": "89fc4d60e709b0e27ee2d23b457baa8c6b37d4b66ce0e86e05d26512dfd34cc6",
       "policy": "command-workspace",
       "details": {
         "roles": [

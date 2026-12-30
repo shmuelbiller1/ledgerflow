@@ -3,3 +3,4 @@
  */
 export { findBankLineMatches } from './server/bankLineMatchService';
 export type { AskReason, BankLineMatch } from './domain/bankLineMatches';
+export type { RuledBankLine } from './domain/bankLineRules';

@@ -177,7 +177,7 @@ describe('Section E: MCP translation layer', { skip: !hasDb && 'needs LF_TEST_DA
     assert.equal(listed.status, 200, listed.text);
     const tools = (rpcResult(listed).tools as Array<{ name: string; annotations?: { readOnlyHint?: boolean } }>);
     // This connection was not given the books or the prepare list, so it is not told about those tools either.
-    const notGiven = ['ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report', 'ledgerflow_explain_figure', 'ledgerflow_compare_periods', 'ledgerflow_trace_document', 'ledgerflow_check_the_books', 'ledgerflow_cash_forecast', 'ledgerflow_bank_line_suggestions', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_ask', 'ledgerflow_record', 'ledgerflow_report_problem', 'ledgerflow_file_upload_place', 'ledgerflow_import_bank_statement'];
+    const notGiven = ['ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report', 'ledgerflow_explain_figure', 'ledgerflow_compare_periods', 'ledgerflow_trace_document', 'ledgerflow_check_the_books', 'ledgerflow_cash_forecast', 'ledgerflow_bank_line_suggestions', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_daily_round', 'ledgerflow_ask', 'ledgerflow_record', 'ledgerflow_report_problem', 'ledgerflow_file_upload_place', 'ledgerflow_import_bank_statement'];
     assert.deepEqual(tools.map(tool => tool.name), MCP_TOOL_NAMES.filter(name => !notGiven.includes(name)));
     assert.equal(tools.some(tool => /accept|approve|post|pay/i.test(tool.name)), false);
 
