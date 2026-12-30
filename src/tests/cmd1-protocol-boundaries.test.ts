@@ -301,9 +301,20 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     const again = await post(path, owner.token, { id, workspaceId: ws.id, message: 'Could not load the page' });
     assert.deepEqual(first, { status: 200, json: { status: 'success', errorId: id } });
     assert.deepEqual(again, first);
+    assert.equal((await ws.rows('errorLogs')).size, 0, 'the anonymous report is not tagged with the workspace');
+    assert.equal((await trace.get()).data()?.workspaceId, 'unauthenticated', 'an existing report is never overwritten');
+    assert.equal((await trace.get()).data()?.userId, undefined, 'an existing report is never overwritten');
+    const ownId = `cmd1-own-${randomUUID()}`;
+    const ownTrace = db.collection('errorLogs').doc(ownId);
+    t.after(async () => { await ownTrace.delete(); });
+    const own = await post(path, owner.token, { id: ownId, workspaceId: ws.id, message: 'Signed-in page error' });
+    assert.deepEqual(own, { status: 200, json: { status: 'success', errorId: ownId } });
+    assert.equal((await ownTrace.get()).data()?.workspaceId, ws.id);
+    assert.equal((await ownTrace.get()).data()?.userId, owner.uid);
     assert.equal((await ws.rows('errorLogs')).size, 1);
-    assert.equal((await trace.get()).data()?.userId, owner.uid);
     assert.equal((await ws.rows('auditLogs')).size, 0);
+    const tooMuch = await post(path, owner.token, { workspaceId: ws.id, message: 'Large metadata', metadata: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`k${i}`, 'v'])) });
+    assert.equal(tooMuch.status, 400);
   });
 
   test('OCR uses the assistant meter; other legacy AI routes refuse without model calls or charges; classification remains available without posting', async t => {

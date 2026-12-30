@@ -169,6 +169,9 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
       assert.equal(formerCreator.status, 403, 'the removed creator no longer passes workspace membership/owner checks');
     } finally {
       await workspaceRef.update({ uid: originalWorkspace.uid, members: originalWorkspace.members, roles: originalWorkspace.roles });
+      // Re-issue the keys the removal revoked so the tests after this one can use them.
+      fullKey = await makeApiKey(ctx.db, `lf_id_${ctx.wsA}_full`, ctx.wsA, ctx.uids.ownerA, [...API_KEY_SCOPE_IDS]);
+      readKey = await makeApiKey(ctx.db, `lf_id_${ctx.wsA}_read`, ctx.wsA, ctx.uids.ownerA, API_KEY_SCOPE_IDS.filter(scope => scope.startsWith('read:')));
     }
   });
 
