@@ -29,10 +29,10 @@ export interface TaxableDocument extends DocumentTaxInput {
 /** Whether a purchase's tax can be claimed back (src/lib/tax/purchaseTax.ts, bound to the books). */
 export type TaxClaimable = (doc: TaxableDocument) => boolean;
 
-/** A purchase as the return counts it: tax that cannot be claimed back is part of its price. */
+/** A purchase as the return counts it: net and tax stay separate; tax that cannot be claimed back is marked as cost. */
 const purchase = (claimable: TaxClaimable) => (doc: TaxableDocument): TaxReturnDocument => {
   const row = taxReturnDocument(doc);
-  return claimable(doc) ? row : { ...row, netCents: row.netCents + row.taxCents, taxCents: 0, taxTreatment: row.taxTreatment || (row.taxCents > 0 ? 'standard' : undefined), taxIsCost: true };
+  return claimable(doc) ? row : { ...row, taxTreatment: row.taxTreatment || (row.taxCents > 0 ? 'standard' : undefined), taxIsCost: true };
 };
 
 export function taxReturnDocument(doc: TaxableDocument): TaxReturnDocument {
@@ -84,8 +84,11 @@ export interface TaxRateRow {
   salesNetCents: number;
   salesTaxCents: number;
   purchasesNetCents: number;
+  /** All tax charged on purchases, including tax that cannot be reclaimed and stays in the cost. */
   purchasesTaxCents: number;
-  /** Collected minus paid. */
+  /** The part of purchasesTaxCents that is in the cost and does not lower the return (absent when zero). */
+  purchasesTaxInCostCents?: number;
+  /** Collected minus tax that can be reclaimed. */
   netTaxCents: number;
 }
 
@@ -134,8 +137,8 @@ export function taxByRate(input: {
       const day = String(doc.date || doc.issueDate || '').slice(0, 10);
       if (!counted.has(String(doc.status)) || day < input.startDate || day > input.endDate) continue;
       const tax = calculateDocumentTax(doc);
-      // tax that is part of the price is not paid towards a return
-      if (tax === 0 || (side === 'purchases' && !input.claimable(doc))) continue;
+      if (tax === 0) continue;
+      const inCost = side === 'purchases' && !input.claimable(doc);
       const net = calculateDocumentNet(doc);
       const saved = taxPartsOf(doc, sign < 0 ? credited[side].get(String(side === 'sales' ? doc.invoiceId : doc.billId)) : undefined);
       const parts = saved.length > 0
@@ -145,9 +148,10 @@ export function taxByRate(input: {
       const shares = splitCents(toBase(tax, doc.exchangeRate, doc.currency), parts.map(p => Math.abs(p.taxCents || 0)));
       parts.forEach((part, i) => {
         const key = `${part.name}|${part.rate}`;
-        const row = rows.get(key) || { name: part.name, rate: part.rate, salesNetCents: 0, salesTaxCents: 0, purchasesNetCents: 0, purchasesTaxCents: 0, netTaxCents: 0 };
+        const row = rows.get(key) || { name: part.name, rate: part.rate, salesNetCents: 0, salesTaxCents: 0, purchasesNetCents: 0, purchasesTaxCents: 0, purchasesTaxInCostCents: 0, netTaxCents: 0 };
         row[`${side}NetCents`] += sign * toBase(net, doc.exchangeRate, doc.currency);
         row[`${side}TaxCents`] += sign * shares[i];
+        if (inCost) row.purchasesTaxInCostCents = (row.purchasesTaxInCostCents || 0) + sign * shares[i];
         rows.set(key, row);
       });
     }
@@ -157,6 +161,10 @@ export function taxByRate(input: {
   add(input.bills, COUNTED_PURCHASES, 1, 'purchases');
   add(creditsOfSellers(input.vendorCredits, input.bills), COUNTED_PURCHASES, -1, 'purchases');
   return [...rows.values()]
-    .map(row => ({ ...row, netTaxCents: row.salesTaxCents - row.purchasesTaxCents }))
+    .map(({ purchasesTaxInCostCents = 0, ...row }) => ({
+      ...row,
+      ...(purchasesTaxInCostCents ? { purchasesTaxInCostCents } : {}),
+      netTaxCents: row.salesTaxCents - (row.purchasesTaxCents - purchasesTaxInCostCents),
+    }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.rate - b.rate);
 }
