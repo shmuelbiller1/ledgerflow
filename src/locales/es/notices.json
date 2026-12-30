@@ -363,5 +363,7 @@
   "notice.appNewChoose": "Queda desactivado hasta que elijas. Mira la app en Ajustes, en Desarrollador",
   "notice.appNewSafe": "Es seguro: no cambia nada en tus libros. Puedes desactivarlo en Ajustes, en Desarrollador",
   "notice.emailNotSent": "El correo sobre la factura {number} no se envió",
-  "notice.emailUnknown": "No se sabe si salió el correo sobre la factura {number}"
+  "notice.emailUnknown": "No se sabe si salió el correo sobre la factura {number}",
+  "notice.dailyRoundReady": "Tu ronda diaria está lista",
+  "notice.dailyRoundByFloReady": "Tu ronda diaria de Flo está lista"
 }

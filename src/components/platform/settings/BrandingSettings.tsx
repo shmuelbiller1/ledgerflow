@@ -158,6 +158,11 @@ function BrandingSettingsContent() {
           <input id={`${formId}-company`} type="text" dir="auto" maxLength={120} value={draft.companyName || ''} placeholder={workspace?.name || ''} onChange={e => set({ companyName: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
           <p className="mt-1 text-xs text-[var(--muted)]">{t('brandingProfilesSettings.companyNameWhere')}</p>
         </div>
+        <div>
+          <label htmlFor={`${formId}-reply-to`} className="block text-xs font-semibold mb-1 text-[var(--text)]">{t('brandingSettings.replyToEmail')}</label>
+          <input id={`${formId}-reply-to`} type="email" dir="ltr" maxLength={254} value={draft.replyToEmail || ''} placeholder={t('brandingSettings.replyToEmailPlaceholder')} onChange={e => set({ replyToEmail: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
+          <p className="mt-1 text-xs text-[var(--muted)]">{t('brandingSettings.repliesGoHere')}</p>
+        </div>
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label htmlFor={`${formId}-address`} className="block text-xs font-semibold mb-1 text-[var(--text)]">{t('brandingProfilesSettings.addressUnderCompanyName')}</label>

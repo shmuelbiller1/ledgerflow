@@ -12,11 +12,26 @@ export const COMMAND_INPUT_SCHEMA = {
         "bankMatching",
         "receiptProcessing",
         "monthEndChecklist",
-        "recordMatches"
+        "recordMatches",
+        "dailyRound"
       ]
     },
     "on": COMMAND_SCHEMA_PARTS.part30,
-    "askAboveCents": COMMAND_SCHEMA_PARTS.part157
+    "askAboveCents": COMMAND_SCHEMA_PARTS.part157,
+    "time": {
+      "type": "string",
+      "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "days": {
+      "minItems": 1,
+      "maxItems": 7,
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 6
+      }
+    }
   },
   "required": [
     "work",

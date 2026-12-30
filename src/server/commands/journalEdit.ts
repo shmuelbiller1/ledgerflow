@@ -7,7 +7,7 @@ import { assertPostingOpen, lockMessage, postingLock, worldValuesOfEntry } from 
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import type { DimensionDefinition, Transaction as Entry } from '../../types';
 import { HttpError } from '../auth/requestUser';
-import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
+import { FieldValue, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { ledgerRewrite, ledgerUpdateFields } from '../services/ledgerDoor';
 import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
 import { auditSnapshot, certifyRefusal, recordEntryEditRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedStatusRefusal, keepServerOwnedEntryFields, keepServerOwnedPartialUpdate, stripServerOwnedEntryFields, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
@@ -16,6 +16,8 @@ import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliatio
 import { keepManualJournalMarker } from '../journalEntryClass';
 import { isPostable } from '../../lib/txFilters';
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
+import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
+import { resolveAccountRole } from '../../lib/accountUtils';
 import type { CommandDefinition } from './types';
 
 const id = id200;
@@ -31,6 +33,40 @@ type EditPrepared = { transaction?: Record<string, unknown>; validated?: Entry }
 type EditResult = { transactionId: string; transaction?: Record<string, unknown>; before: Record<string, unknown> | null; after: Record<string, unknown> | null; partial: boolean };
 
 function fail(message: string, status = 400): never { throw new HttpError(message, status); }
+
+/**
+ * TB-14 review: a metadata field sent as a dotted key ("metadata.customerId") is part of the entry being corrected —
+ * the customer a credit to receivables belongs to, among others — so it is folded into the entry *before* the input
+ * checks read it. `besideTheLines` writes the same key later; this only makes the checks see what will be written.
+ */
+function withDottedMetadata(entry: Record<string, unknown>, update: Record<string, unknown>): Record<string, unknown> {
+  const merged = { ...entry };
+  for (const [key, value] of Object.entries(update)) {
+    if (!key.startsWith('metadata.') || key === 'metadata.') continue;
+    const path = key.slice('metadata.'.length).split('.');
+    const metadata = { ...(merged.metadata && typeof merged.metadata === 'object' && !Array.isArray(merged.metadata) ? merged.metadata as Record<string, unknown> : {}) };
+    let cursor = metadata;
+    for (const step of path.slice(0, -1)) {
+      const next = cursor[step];
+      cursor[step] = next && typeof next === 'object' && !Array.isArray(next) ? { ...(next as Record<string, unknown>) } : {};
+      cursor = cursor[step] as Record<string, unknown>;
+    }
+    cursor[path[path.length - 1]] = value;
+    merged.metadata = metadata;
+  }
+  return merged;
+}
+
+/** TB-14 (#2086) over an entry this door is about to write, with the chart asked once for the roles the guard needs. */
+async function entryProblem(
+  ctx: { db: Firestore; workspaceId: string },
+  entry: Record<string, unknown> | Partial<Entry>,
+): Promise<string | null> {
+  const chart = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
+    .map(doc => ({ id: doc.id, ...doc.data() }));
+  const roles = new Map(chart.map(account => [String(account.id), resolveAccountRole(account as never)]));
+  return entryInputProblem(entry as never, accountId => roles.get(accountId));
+}
 function checkVersion(input: EditInput, current: Record<string, unknown>, id: string): void {
   const expected = input.expectedUpdatedAt || input.partialUpdate?.expectedUpdatedAt || input.transaction?.expectedUpdatedAt;
   if (isUpdatedAtMismatch(expected, current.updatedAt)) {
@@ -38,18 +74,125 @@ function checkVersion(input: EditInput, current: Record<string, unknown>, id: st
   }
 }
 
+/**
+ * TB-15 (#2086): what a partial update writes beside the lines — its notes, its flag, its labels. The same rules the
+ * notes-only update meets (server-owned fields stay the server's, the manual-journal marker is kept, a label holds
+ * text), and `metadata.<key>` is one key of a whole `metadata` object, because a corrected entry is written whole.
+ */
+/**
+ * A label sent as null (or an empty name) means "no label", so the entry is read as one that has none: the required
+ * label check then refuses it, instead of accepting the entry because a key is present with nothing in it.
+ */
+function withoutEmptyLabels<T extends Record<string, unknown>>(entry: T): T {
+  const dims = entry.dimensions;
+  if (!dims || typeof dims !== 'object' || Array.isArray(dims)) return entry;
+  const kept = Object.fromEntries(Object.entries(dims as Record<string, unknown>)
+    .filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== ''));
+  return { ...entry, dimensions: kept };
+}
+
+function besideTheLines(
+  current: Record<string, unknown>,
+  patch: Record<string, unknown>,
+  kept: Record<string, unknown>,
+): Record<string, unknown> {
+  const beside: Record<string, unknown> = {};
+  const dotted: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(patch)) {
+    if (['lines', 'amountCents', 'totalAmountCents', 'workspaceId', 'uid', 'id', 'expectedUpdatedAt'].includes(key)) continue;
+    if (key.startsWith('metadata.')) {
+      const sub = key.slice('metadata.'.length);
+      if (!sub || sub.includes('.')) continue;
+      dotted[sub] = value;
+      continue;
+    }
+    beside[key] = value;
+  }
+  // a whole `metadata` object and dotted keys in the same correction: the object sent is what the person asked for, so
+  // the dotted keys are laid over it (and over the stored object when none was sent) — never over the old one alone
+  if (Object.keys(dotted).length) {
+    const isMap = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+    const base = isMap(beside.metadata) ? beside.metadata : isMap(current.metadata) ? current.metadata : {};
+    beside.metadata = { ...base, ...dotted };
+  }
+  if (!Object.keys(beside).length) return kept;
+  if (!labelsAreText(beside)) fail('A label holds the name of one value, as text.');
+  const safe = keepManualJournalMarker(kept, keepServerOwnedPartialUpdate(kept, beside));
+  for (const key of Object.keys(safe)) {
+    if ((SERVER_OWNED_ENTRY_FIELDS as readonly string[]).includes(key.split('.')[0])) delete safe[key];
+  }
+  return withPartialLabels(kept, safe);
+}
+
+/**
+ * TB-15 (#2086): correct a journal's lines. A posted entry is not rewritten in place — that is what a reversing entry
+ * and a corrected one are for — and an entry that is not posted is rewritten through the same door as a full edit,
+ * after the whole entry (with the new lines) has passed the same checks: the chart, the books' currency, required
+ * labels, the locks, and the guards on document entries.
+ */
+async function correctLines(
+  ctx: Parameters<NonNullable<CommandDefinition<typeof editInput, EditResult, EditPrepared>['handler']>>[0],
+  tx: Parameters<Parameters<Firestore['runTransaction']>[0]>[0],
+  ref: Parameters<typeof ledgerUpdateFields>[1],
+  current: Record<string, unknown>,
+  transactionId: string,
+  ws: Record<string, unknown> | undefined,
+  partial: Record<string, unknown>,
+  before: Record<string, unknown> | null,
+): Promise<EditResult> {
+  const entry = current as Partial<Entry>;
+  if (isPostedEntry(entry)) {
+    fail('A posted entry’s lines are not corrected in place. Post a reversing entry and a corrected one instead.', 409);
+  }
+  const asked = { ...partial };
+  delete asked.expectedUpdatedAt;
+  const documentProblem = documentEntryRefusal(current as Partial<Entry>, Boolean(ctx.user.admin), Object.keys(asked))
+    || recordEntryEditRefusal(current as Partial<Entry>, Boolean(ctx.user.admin), Object.keys(asked))
+    || documentLinkEditRefusal(current as Partial<Entry>, asked);
+  if (documentProblem) fail(documentProblem, 409);
+  if (Array.isArray(partial.lines) && partial.lines.length < 2) fail('An entry has at least two lines');
+  // TB-15 review: a label sent beside the lines ("dimensions.world") is part of the entry being corrected, so it is
+  // folded in *before* the validator and the closed-month check read the entry — otherwise a correction could name a
+  // company whose month is closed and be written into it, while the same label on its own was refused.
+  const merged = withoutEmptyLabels(withDottedMetadata(withPartialLabels({ ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId }, asked), asked));
+  const linesProblem = await entryProblem(ctx, merged);
+  if (linesProblem) fail(linesProblem);
+  const validated = await TransactionValidator.validateAndPrepare(merged as unknown as Partial<Entry>, {
+    db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ws,
+  }, current as unknown as Entry, tx);
+  const missingLabels = refusedLabels(validated, ws?.dimensions as DimensionDefinition[] | undefined);
+  if (missingLabels.length) throw Object.assign(new HttpError(refusedLabelsMessage(missingLabels), 400), { missingLabels });
+  if (entry.date) assertPostingOpen(entry.date, ws, ctx.actor, [...worldValuesOfEntry(entry as never, ws), ...worldValuesOfEntry(validated, ws)]);
+  const save = { ...validated } as Entry & { expectedUpdatedAt?: unknown };
+  delete save.expectedUpdatedAt;
+  const kept = keepServerOwnedEntryFields(current as Partial<Entry>, keepManualJournalMarker(current as Partial<Entry>, save as unknown as Record<string, unknown>));
+  // the notes, the flag and the labels sent beside the lines are written too, or a correction would answer 200 and
+  // quietly drop half of what was asked (a whole entry is written here, so they are merged into it)
+  const written = besideTheLines(current, partial, kept as Record<string, unknown>);
+  const unposted = settlesUnpostedRefusal(transactionId, current, written);
+  if (unposted) fail(unposted, 409);
+  ledgerRewrite(tx, ref, { ...written, updatedAt: FieldValue.serverTimestamp() });
+  return { transactionId, before, after: auditSnapshot(written as Partial<Entry>), partial: true };
+}
+
 export const journalEditCommand: CommandDefinition<typeof editInput, EditResult, EditPrepared> = {
   name: 'journal.edit', apiKeyScope: 'write:transactions', input: editInput, roles: WRITERS, allowPlatformAdmin: true,
   async prepare(ctx, input) {
     if (input.partialUpdate) return {};
     const raw = input.transaction;
-    if (!raw || !raw.workspaceId) fail('Invalid payload: missing workspaceId');
-    if (raw.workspaceId !== ctx.workspaceId) fail('Workspace mismatch', 403);
+    if (!raw) fail('Invalid payload: missing transaction');
+    // TB-15 (#2086): the entry's own workspace is the command's, so a caller that does not name it (the schema has no
+    // such field) is not refused for the one thing it cannot know. Naming another workspace is still refused.
+    if (raw.workspaceId !== undefined && raw.workspaceId !== ctx.workspaceId) fail('Workspace mismatch', 403);
+    raw.workspaceId = ctx.workspaceId;
     const transaction = { ...stripServerOwnedEntryFields(raw), id: raw.id || input.id, uid: ctx.actor };
     const existing = (await ctx.db.collection('transactions').doc(input.id).get()).data() as Entry | undefined;
     const docProblem = documentEntryRefusal(existing, Boolean(ctx.user.admin));
     if (docProblem) fail(docProblem, 409);
-    const validated = await TransactionValidator.validateAndPrepare(transaction as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ctx.workspace }, existing);
+    // TB-14 (#2086): a whole rewrite asks what journal.create asks, in the same words
+    const replacedProblem = await entryProblem(ctx, transaction);
+    if (replacedProblem) fail(replacedProblem);
+    const validated = await TransactionValidator.validateAndPrepare(transaction as unknown as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ctx.workspace }, existing);
     const missing = refusedLabels(validated, ctx.workspace.dimensions as DimensionDefinition[] | undefined);
     if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
     return { transaction, validated };
@@ -66,6 +209,11 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const before = auditSnapshot(current as Partial<Entry>);
     if (input.partialUpdate) {
       const partial = input.partialUpdate;
+      // TB-15: a journal's lines are corrected, not only its notes. A partial update that names lines (or the amounts)
+      // replaces the entry's ledger part under the same rules as a full edit; everything else in it is written beside.
+      if (['lines', 'amountCents', 'totalAmountCents'].some(key => partial[key] !== undefined)) {
+        return correctLines(ctx, tx, ref, current ?? {}, snap.id, ws, partial, before);
+      }
       if (current.date) assertPostingOpen(current.date, ws, ctx.actor, worldValuesOfEntry(current as never, ws));
       if ((current.status === 'certified' || current.status === 'void') && !ctx.user.admin) fail(`Forbidden: Transaction status is locked (${current.status}).`, 403);
       const lockedField = Object.keys(partial).some(k => ['status', 'type', 'reversalEventId', 'isDeleted', 'deletedAt'].includes(k) || k === 'metadata' || k.startsWith('metadata.'));
@@ -91,8 +239,13 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       // RV2: who reversed or corrected the entry is the server's to record; a partial update can't set or clear it
       // (a dotted key such as `parentEventId.x` included: it would write a nested value under the field)
       for (const key of Object.keys(safe)) if ((SERVER_OWNED_ENTRY_FIELDS as readonly string[]).includes(key.split('.')[0])) delete safe[key];
-      const merged = withPartialLabels(current, safe) as Partial<Entry>;
+      const merged = withoutEmptyLabels(withPartialLabels(current, safe) as Record<string, unknown>) as Partial<Entry>;
       if (!labelsAreText(safe)) fail('A label holds the name of one value, as text.');
+      // TB-15 review: a correction must not take a required label off a posted entry (a null or empty label is "none")
+      if (isPostable(merged as Entry)) {
+        const dropped = refusedLabels(merged as Entry, ws?.dimensions as DimensionDefinition[] | undefined);
+        if (dropped.length) throw Object.assign(new HttpError(refusedLabelsMessage(dropped), 400), { missingLabels: dropped });
+      }
       // a new label must not move the entry into another company's closed month either (as the batch edit checks it)
       if (current.date) assertPostingOpen(current.date, ws, ctx.actor, [...worldValuesOfEntry(current as never, ws), ...worldValuesOfEntry(merged, ws)]);
       // Strict dimension gates apply whenever a partial update turns a draft into a postable entry.

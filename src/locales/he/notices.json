@@ -363,5 +363,7 @@
   "notice.appNewChoose": "זה כבוי עד שתבחרו. פתחו את האפליקציה בהגדרות, תחת מפתחים",
   "notice.appNewSafe": "זה בטוח: זה לא משנה דבר בספרים. אפשר לכבות את זה בהגדרות, תחת מפתחים",
   "notice.emailNotSent": "המייל על חשבונית {number} לא נשלח",
-  "notice.emailUnknown": "לא ידוע אם המייל על חשבונית {number} יצא"
+  "notice.emailUnknown": "לא ידוע אם המייל על חשבונית {number} יצא",
+  "notice.dailyRoundReady": "הסבב היומי שלך מוכן",
+  "notice.dailyRoundByFloReady": "הסבב היומי שלך מפלוא מוכן"
 }

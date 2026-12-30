@@ -20,7 +20,7 @@ import {
 } from '../auth/agentGrant';
 import { reviewSandbox, trySteps } from '../commands/sandboxReview';
 import { isUnresolved } from '../commands/sandboxReviewPlan';
-import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
+import { listOpenSandboxes, stepsOf, waitingDraftsInBooks, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { stepRisk } from '../commands/sandboxStepCommands';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -32,6 +32,7 @@ import { configuredAssistantWorldScope, draftableCommands, findAssistantCommands
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
 import { learnedDifferences } from './rememberedDecisions';
+import { consumePartnerDraft, releasePartnerDraft } from '../../areas/connect-ai/server/partnerDraftUsage';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
 import { personOnlyFor } from '../../areas/assistant/domain/personOnly';
@@ -54,14 +55,65 @@ const KIND_OF_AREA = new Map<string, PartnerWorkKind>(Object.entries({
 const PARTNER_SETTINGS = new Set(['workspace.dimensionnode', 'workspace.dimensionnodes']);
 const PERSON_ONLY = new Set(['time.rates', 'savedlist.entityprofiles', 'savedlist.taxprofiles', 'savedlist.allocationrules']);
 
-/** `work` is the owner's choice for this connection; without one it may prepare every kind. */
-export function partnerMayPrepare(command: string, work?: readonly PartnerWorkKind[]): boolean {
+/**
+ * TB-12 (#2086): the limits must hold on every route to the same effect, so they are read from the step's input too.
+ *
+ * A command's own name says most of what it does, and the two that say too little are here:
+ *
+ * - `journal.bulk` posts a batch of entries *and*, in the same call, imports bank statement lines and mutates one
+ *   record. A connection kept away from bank work could import a whole statement through it, and a connection whose
+ *   owner never allowed deleting could delete an invoice, a bill, an order, a project or a credit with it.
+ * - an automation rule records nothing itself: it does the deleting later, on every entry it matches, and inside the
+ *   owner's recording limits. A connection may prepare a rule, never one that deletes.
+ *
+ * The reason is the words a refusal says, so the app can tell the person which limit it hit; `null` means the step's
+ * own input adds nothing to its name.
+ */
+export function partnerStepRefusal(command: string, input: unknown, work?: readonly PartnerWorkKind[]): string | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const body = input as Record<string, unknown>;
+  if (command === 'journal.bulk') {
+    const bankLines = body.bankLines;
+    if (work && !work.includes('bank') && Array.isArray(bankLines) && bankLines.length > 0) {
+      return 'It would import bank statement lines, and this connection is not kept for bank work.';
+    }
+    const mutation = body.entityMutation as { action?: unknown } | undefined;
+    if (mutation?.action === 'delete') return 'It would delete a record, and a connection never deletes in the books.';
+  }
+  if (command === 'autorule.create' || command === 'autorule.update') {
+    const rule = (body.rule ?? body.data) as { action?: { deleteTransaction?: unknown } } | undefined;
+    if (rule?.action?.deleteTransaction === true) return 'It would make a rule that deletes entries, and a connection never deletes in the books.';
+  }
+  return null;
+}
+
+/**
+ * TB-12: `journal.bulk` carries one kind of work in its name and can carry another in its body. A batch of bank
+ * statement lines and nothing else is bank work, so a connection kept for the bank imports its statement through it;
+ * the other way round — a connection of entries sending bank lines — is refused by `partnerStepRefusal` below.
+ */
+function bulkIsBankWork(command: string, input: unknown): boolean {
+  if (command !== 'journal.bulk' || !input || typeof input !== 'object' || Array.isArray(input)) return false;
+  const body = input as Record<string, unknown>;
+  const lines = body.bankLines;
+  const entries = body.entries ?? body.transactions;
+  return Array.isArray(lines) && lines.length > 0 && !(Array.isArray(entries) && entries.length > 0) && !body.entityMutation;
+}
+
+/**
+ * `work` is the owner's choice for this connection; without one it may prepare every kind. `input` is the step as the
+ * app sent it, so a step whose own body reaches past its name (a bulk entry that imports or deletes, a rule that
+ * deletes) is refused here, the same way on every route that prepares or records it.
+ */
+export function partnerMayPrepare(command: string, work?: readonly PartnerWorkKind[], input?: unknown): boolean {
   const [area] = command.split('.');
-  const kind = KIND_OF_AREA.get(area);
+  const named = KIND_OF_AREA.get(area);
+  const kind = named && work && !work.includes(named) && bulkIsBankWork(command, input) ? 'bank' : named;
   if (!kind || (work && !work.includes(kind)) || PERSON_ONLY.has(command)) return false;
   if (area === 'workspace' && !PARTNER_SETTINGS.has(command)) return false;
   if (/\.(delete|remove)$/.test(command)) return false;
-  return stepRisk(command) !== 'high';
+  if (stepRisk(command) === 'high') return false;
+  return partnerStepRefusal(command, input, work) === null;
 }
 
 /** Bank details, tax and identity numbers are entered by a person; the path of the first one found, or null. */
@@ -140,8 +192,12 @@ export const partnerPrepareInput = z.object({
 /** A try-out keeps nothing, so it is no proposal of the day. */
 export const triesOut = (raw: unknown): boolean => (raw as { tryOut?: unknown } | null | undefined)?.tryOut === true;
 
+function draftableFor(context: AgentGrantContext) {
+  return draftableCommands(context.workspace, agentRequestUser(context), context.role);
+}
+
 function commandsFor(context: AgentGrantContext) {
-  return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name, context.grant.work));
+  return draftableFor(context).filter(command => partnerMayPrepare(command.name, context.grant.work));
 }
 
 /** Flo is LedgerFlow's own assistant; another one reads the same sentences about itself. */
@@ -379,15 +435,21 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   const tryOut = triesOut(parsed.data), { steps: sent } = parsed.data;
   const key = tryOut ? '' : parseIdempotencyKey(idempotencyKeyHeader);
   const allowed = new Map<string, z.ZodType>(commandsFor(context).map(command => [command.name, command.input]));
+  // TB-12: a step whose body is another kind of work (`journal.bulk` importing statement lines) is judged by the body
+  const schemas = new Map<string, z.ZodType>(draftableFor(context).map(command => [command.name, command.input]));
+  const mayPrepare = (step: { action: string; input: unknown }) => allowed.has(step.action)
+    || (schemas.has(step.action) && partnerMayPrepare(step.action, context.grant.work, step.input));
   parsed.data.steps.forEach((step, index) => {
-    if (!allowed.has(step.action)) throw new AgentGrantRefused(`This connection cannot prepare ${step.action}. Find an action it can prepare first.`, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
+    if (!mayPrepare(step)) throw new AgentGrantRefused(`This connection cannot prepare ${step.action}. Find an action it can prepare first.`, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
+    const beyond = partnerStepRefusal(step.action, step.input, context.grant.work);
+    if (beyond) throw new AgentGrantRefused(beyond, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
     const field = privateField(step.input);
     if (field) throw new AgentGrantRefused('Bank details and tax or identity numbers are entered by a person in the books. Leave them out.', 422, 'INVALID_INPUT', { step: index, field });
     const books = otherBooks(step.input, context.workspaceId);
     if (books) throw new AgentGrantRefused('This connection works in one set of books only. Leave the id of the books out.', 422, 'INVALID_INPUT', { step: index, field: books });
   });
   const live = await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
-  const batch = (draftId: string) => ({ kind: 'add-batch' as const, steps: sent.map(step => ({ command: step.action, input: inOwnBooks(allowed.get(step.action)!, step.input, context.workspaceId) })), draftId });
+  const batch = (draftId: string) => ({ kind: 'add-batch' as const, steps: sent.map(step => ({ command: step.action, input: inOwnBooks(schemas.get(step.action)!, step.input, context.workspaceId) })), draftId });
   const asRefusal = (error: unknown): unknown => (error instanceof CommandRefusal ? new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details) : error);
   const grantRequest = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
   if (tryOut) {
@@ -405,19 +467,33 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   if (earlier) {
     if (earlier.requestHash !== requestHash) throw new AgentGrantRefused('That Idempotency-Key was already used with different steps', 409, 'IDEMPOTENCY_CONFLICT');
     const steps = await stepsOfDraft(db, earlier);
-    if (steps.length) return draftView(context, earlier, steps, false);
+    if (steps.length) {
+      // the steps are saved, so the store counts this draft itself: a place left behind by a failure between the two
+      // is given back here, or a replay would leave the books counting one draft twice until it lapsed (codex review)
+      await releasePartnerDraft(db, { workspaceId: context.workspaceId, draftId: id });
+      return draftView(context, earlier, steps, false);
+    }
   }
   // after the look for the same work sent before: that one is answered as it stands
   await filesOfSteps(db, context, sent);
   await accountsOfSteps(db, context, sent);
   const open = earlier && (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).some(row => row.id === earlier.sandboxId);
   const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personBehindGrant(live), at);
+  // TB-18 (#2086): the draft limits of these books, shared by every connection, spent only by a draft that is really
+  // new (a replay of the same work is answered above without taking a place). The count is the books' own, not this
+  // app's, and the queue that waits for a person is asked first: that is what the review pause is measured by.
+  // the draft's own id (books, connection and Idempotency-Key): a retry of this draft takes no second place, so a
+  // failure after the charge and before the steps are saved cannot spend the allowance twice
+  const waiting = await waitingDraftsInBooks(db.pool, context.workspaceId);
+  await consumePartnerDraft(db, { workspaceId: context.workspaceId, waiting, now, draftId: id });
   const draft = await reserveDraft(db, context, { id, requestHash, sandboxId, createdAt: earlier?.createdAt ?? at });
   let steps: StoredStep[];
   try {
     const review = await reviewSandbox(grantRequest, { workspaceId: context.workspaceId, sandboxId }, batch(id), db);
     steps = (review.steps as StoredStep[]).filter(step => step.preview.submittedDraft === id);
   } catch (error) { throw asRefusal(error); }
+  // the steps are saved, so the store counts this draft in the queue itself: its reservation is given back
+  await releasePartnerDraft(db, { workspaceId: context.workspaceId, draftId: id });
   const preparedEffect = draftEffectHash(id, steps);
   let keptDraft = await rememberEffect(db, context, draft, preparedEffect);
   // E14: record alone inside the owner's limits. Anything outside them, or any doubt, waits as a draft.
@@ -471,8 +547,8 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
   let steps = await stepsOfDraft(db, draft);
   if (!steps.length) throw new AgentGrantRefused('Nothing was prepared under this draft id', 404, 'NOT_FOUND');
   if (steps.every(step => step.state === 'accepted')) return draftView(context, draft, steps, false);
-  // prepared before the owner took this kind of work away: it is still there for a person
-  const taken = steps.find(step => isUnresolved(step) && !partnerMayPrepare(step.command, live.work));
+  // prepared before the owner took this kind of work away, or past a limit its body carries: it is still there for a person
+  const taken = steps.find(step => isUnresolved(step) && !partnerMayPrepare(step.command, live.work, step.input));
   if (taken) throw new AgentGrantRefused('The owner no longer allows this app this kind of work. It waits for a person.', 403, 'OPERATION_NOT_GRANTED', { action: taken.command, reviewUrl: reviewLink(context.workspaceId, draft) });
   const currentHash = draftEffectHash(draft.id, steps);
   if (parsed.data.revision !== currentHash) {

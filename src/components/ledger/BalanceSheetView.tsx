@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { BalanceSheetReport } from './BalanceSheetReport';
 import type { ReportColumnMode } from '../../lib/reportColumns';
 import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
+import { balanceSheetEarningsRows, balanceSheetEarningsTotal } from '../../areas/reports/domain/balanceSheetEarnings';
 import { STATEMENT_COLLECTIONS, useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { provenanceFromResponse } from '../../lib/reportProvenance';
 import { balanceEntries, opensFromServer, SERVER_OPENING_ENTRY_ID } from '../../lib/serverBalances';
@@ -117,8 +118,10 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
   const businessType = currentWorkspace?.businessType || 'generic';
   const fiscalStart = currentWorkspace?.fiscalYearStartMonth || 1;
-  const columnStartDate = pageStartDate && pageStartDate <= asOfDate ? pageStartDate : getFiscalYearBounds(asOfDate, fiscalStart).startDate;
-  const columnCompareStartDate = compareStartDate && compareStartDate <= priorDate ? compareStartDate : getFiscalYearBounds(priorDate, fiscalStart).startDate;
+  // the day of the month the fiscal year starts on (1 for most books), as the reports route reads it
+  const fiscalStartDay = currentWorkspace?.fiscalYearStartDay || 1;
+  const columnStartDate = pageStartDate && pageStartDate <= asOfDate ? pageStartDate : getFiscalYearBounds(asOfDate, fiscalStart, fiscalStartDay).startDate;
+  const columnCompareStartDate = compareStartDate && compareStartDate <= priorDate ? compareStartDate : getFiscalYearBounds(priorDate, fiscalStart, fiscalStartDay).startDate;
 
 
   const labels = useMemo(() => {
@@ -236,6 +239,13 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
 
     const totalClaims = totalLiabilities + totalEquity + netIncome;
 
+    // TB-6 (#2086): the profit of the fiscal year that holds the date is this year's Net Income; the rest of the
+    // all-time figure is Retained Earnings. Said only when the entries reach back past the year's first day: a
+    // server opening dated inside the year hides the part of it made before that day.
+    const yearStart = getFiscalYearBounds(dateCutoff, fiscalStart, fiscalStartDay).startDate;
+    const yearKnown = !serverOpening || serverOpening.asOf < yearStart;
+    const thisYear = yearKnown ? calculateNetIncome(entries, accounts, yearStart, dateCutoff, baseCurrency).netIncome : undefined;
+
     return {
       assets,
       liabilities,
@@ -244,11 +254,12 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
       totalLiabilities,
       totalEquity,
       netIncome,
+      ...(thisYear === undefined ? {} : { retainedEarnings: netIncome - thisYear, netIncomeThisYear: thisYear, fiscalYearStart: yearStart }),
       totalClaims,
       isBalanced: totalAssets === totalClaims,
       orphanedLines
     };
-  }, [transactions, accounts, serverOpening, baseCurrency]);
+  }, [transactions, accounts, serverOpening, baseCurrency, fiscalStart, fiscalStartDay]);
 
   const localCalculation = useMemo(() => {
     const current = getPeriodBalances(asOfDate);
@@ -327,23 +338,30 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
 
     pushSection(labels.equityLabel, 'equity', currentData.equity, prevData.equity);
 
-    const curRetEarn = currentData.netIncome;
-    const prvRetEarn = isComparative ? prevData.netIncome : 0;
-    const reVariance = curRetEarn - prvRetEarn;
-    const reVariancePct = prvRetEarn !== 0 ? (reVariance / Math.abs(prvRetEarn)) * 100 : 0;
-    rows.push({
-      name: labels.retainedEarningsLabel,
-      code: 'INC',
-      balance: major(curRetEarn),
-      prior: isComparative ? major(prvRetEarn) : null,
-      variance: isComparative ? major(reVariance) : null,
-      variancePct: isComparative && prvRetEarn !== 0 ? reVariancePct.toFixed(1) + '%' : null
-    });
+    // TB-6: Retained Earnings (earlier years) and this year's Net Income as two lines, as the screen shows them
+    const earningsLines = balanceSheetEarningsRows({ current: currentData, prior: prevData, labels, words: t, asOfDate, comparative: isComparative })
+      .map(row => ({ name: row.label, now: row.amount, before: row.prior }));
+    for (const line of earningsLines) {
+      const curRetEarn = line.now;
+      const prvRetEarn = isComparative ? line.before : 0;
+      const reVariance = curRetEarn - prvRetEarn;
+      const reVariancePct = prvRetEarn !== 0 ? (reVariance / Math.abs(prvRetEarn)) * 100 : 0;
+      rows.push({
+        name: line.name,
+        code: 'INC',
+        balance: major(curRetEarn),
+        prior: isComparative ? major(prvRetEarn) : null,
+        variance: isComparative ? major(reVariance) : null,
+        variancePct: isComparative && prvRetEarn !== 0 ? reVariancePct.toFixed(1) + '%' : null
+      });
+    }
 
+    const earningsTotal = balanceSheetEarningsTotal(currentData);
+    const priorEarningsTotal = isComparative ? earningsLines.reduce((sum, line) => sum + line.before, 0) : 0;
     rows.push({
       name: t('balanceSheetView.total2', { equityLabel: labels.equityLabel }),
-      balance: major(currentData.totalEquity + currentData.netIncome),
-      prior: isComparative ? major(prevData.totalEquity + prevData.netIncome) : null
+      balance: major(currentData.totalEquity + earningsTotal),
+      prior: isComparative ? major(prevData.totalEquity + priorEarningsTotal) : null
     });
     rows.push([]);
     rows.push({

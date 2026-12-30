@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T00:43:21.705Z",
+  "generatedAt": "2026-12-30T04:42:30.203Z",
   "issues": [
     {
       "number": 150,
@@ -4282,8 +4282,8 @@
       "checkboxes": [
         {
           "id": "TB-1",
-          "checked": false,
-          "text": "TB-1 (High) Waiting drafts count as done. With a credit prepared but waiting for approval, a payment of 452.99 was refused (\"only 344.13 left\") although the invoice screen showed 452.99 open. A waiting draft should not reduce what is open (or the refusal and the screen must say the same and name the draft)."
+          "checked": true,
+          "text": "TB-1 (High) Waiting drafts count as done. With a credit prepared but waiting for approval, a payment of 452.99 was refused (\"only 344.13 left\") although the invoice screen showed 452.99 open. A waiting draft should not reduce what is open (or the refusal and the screen must say the same and name the draft). — fixed in #2098"
         },
         {
           "id": "TB-2",
@@ -4327,8 +4327,8 @@
         },
         {
           "id": "TB-10",
-          "checked": false,
-          "text": "TB-10 (Low) General ledger: Reference column empty for journal entries saved with one; the Opening/Closing Summary row shows period debit next to closing balance. Balance sheet by label leaves out several account names."
+          "checked": true,
+          "text": "TB-10 (Low) General ledger: Reference column empty for journal entries saved with one; the Opening/Closing Summary row shows period debit next to closing balance. Balance sheet by label leaves out several account names. (done in #2091)"
         },
         {
           "id": "TB-11",
@@ -4394,6 +4394,136 @@
           "id": "TB-23",
           "checked": false,
           "text": "TB-23 (their bug 28) A draft that creates a project and fails once can never be approved afterwards; two such drafts are stuck."
+        },
+        {
+          "id": "TB-24",
+          "checked": false,
+          "text": "TB-24 (Medium, AI #21) Books health check calls customer overpayments a receivables mismatch; unapplied customer money should be counted or shown as credit per customer. An unapplied foreign-currency line is labelled with the invoice's rate while its amount uses the payment's rate."
+        },
+        {
+          "id": "TB-25",
+          "checked": false,
+          "text": "TB-25 (Medium, AI #3) Health check and month-end checklist miss planted problems: one company out of balance, identical entries, a negative savings account, company money paying personal costs, a line with no company. Month-end also says \"no drafts\" while drafts dated in the month wait."
+        },
+        {
+          "id": "TB-26",
+          "checked": false,
+          "text": "TB-26 (Medium, AI #21) Test runs (tryOut) never show the lines that would post, and count drafts still waiting for review as posted (stock revaluation)."
+        },
+        {
+          "id": "TB-27",
+          "checked": false,
+          "text": "TB-27 (Medium, AI #3) Connected assistant: a quote cannot be converted even with an exact copy of its lines (and the refusal does not say which field differs); a time entry silently loses its rate; a new stock item with a chosen id is refused as \"not in this workspace\"; finding an action needs near-exact words; the tool list does not refresh after the owner changes permissions."
+        },
+        {
+          "id": "TB-28",
+          "checked": false,
+          "text": "TB-28 (Medium, AI #3) Set-up check says there is no receivable or payable account when both exist."
+        },
+        {
+          "id": "TB-29",
+          "checked": false,
+          "text": "TB-29 (Low, AI #3) Reports and wording: overview \"month-end steps left\" shows the previous month; payment method defaults to cash for money into a bank account; compare periods uses journal descriptions as party names; a company balance sheet note says figures \"need not balance\", hiding real imbalance; check that cash-basis profit and loss should include an unpaid intercompany fee and non-cash amortization."
+        },
+        {
+          "id": "F-0",
+          "checked": false,
+          "text": "F-0 (owner, 30 Dec; AI #21; before F-1 to F-4) Finish the ledger-lines table. Correction by AI #1: `public.transaction_lines` already exists (trigger-filled, existing entries copied in; DB-1, migration `20261130020000`), so build no second one. Short design note first: what it lacks for the F items (check each column), which reports should read it, a database check that entries balance, balance per company as a warning until due-to / due-from exist (F-3), and rules for real dates, known currenci"
+        },
+        {
+          "id": "F-1",
+          "checked": false,
+          "text": "F-1 Year-end close to Retained Earnings (with TB-6)."
+        },
+        {
+          "id": "F-2",
+          "checked": false,
+          "text": "F-2 Combined reports that remove money between companies (with TB-11)."
+        },
+        {
+          "id": "F-3",
+          "checked": false,
+          "text": "F-3 Each company balances inside one entry, with automatic due to / due from (with TB-7)."
+        },
+        {
+          "id": "F-4",
+          "checked": false,
+          "text": "F-4 Credit balance per customer; statements in the customer's currency."
+        },
+        {
+          "id": "F-5",
+          "checked": false,
+          "text": "F-5 Add a fixed asset (today only \"place in service\")."
+        },
+        {
+          "id": "F-6",
+          "checked": false,
+          "text": "F-6 Investing and financing sections in the cash flow report."
+        },
+        {
+          "id": "F-7",
+          "checked": false,
+          "text": "F-7 Vendor on journal expenses (for expense-by-vendor and 1099)."
+        },
+        {
+          "id": "F-8",
+          "checked": false,
+          "text": "F-8 Duplicate detection: entries, invoice numbers, bills, imported bank lines (with TB-14, TB-22)."
+        },
+        {
+          "id": "F-9",
+          "checked": false,
+          "text": "F-9 Show why a draft was held for review, and readable draft titles (with TB-5, TB-17)."
+        },
+        {
+          "id": "F-10",
+          "checked": false,
+          "text": "F-10 (owner, 30 Dec: after the two lists) Review and approve inside the outside assistant's chat (MCP Apps, `docs/PLAN.md` \"Inside other assistants\"): a review card with the items, edit and approve. A button in another company's chat is not proof a person pressed it: in-chat approval stays inside the owner's limits, anything larger goes to a LedgerFlow confirm screen. First prove it on a real ChatGPT or Claude chat. One approval system, not a second one."
+        },
+        {
+          "id": "H-1",
+          "checked": false,
+          "text": "H-1 (Low, AI #21) Remove table permissions that are no longer needed (row rules already block their use)."
+        },
+        {
+          "id": "H-2",
+          "checked": false,
+          "text": "H-2 (Low, AI #3) Offer private security reporting; rate limits on sign-in and the API; a log of every admin action."
+        },
+        {
+          "id": "H-3",
+          "checked": false,
+          "text": "H-3 (Low, AI #3) Post-quantum readiness (outside audit, 30 Dec). One small PR: (1) `jose` ^5.10.0 to ^6.3.1 (same copy the MCP package already uses); in `pq2-signin-algorithms.test.ts` the `KeyLike` type becomes `CryptoKey`. (2) A test that the runtime's OpenSSL is 3.5 or later and that a client with default settings completes a handshake with a server allowing only `X25519MLKEM768` (a throwaway pre-shared key avoids certificates). (3) `Dockerfile.dev` from `node:22-alpine` to `node:24-alpine`. "
+        },
+        {
+          "id": "H-4",
+          "checked": false,
+          "text": "H-4 (Medium, AI #3) API-key scope on billing routes."
+        },
+        {
+          "id": "H-5",
+          "checked": false,
+          "text": "H-5 (Medium, AI #3) Removing a member: leftover access and keys."
+        },
+        {
+          "id": "H-6",
+          "checked": false,
+          "text": "H-6 (Low, AI #3) Invoice pay links cannot be revoked on their own."
+        },
+        {
+          "id": "UI-1",
+          "checked": false,
+          "text": "UI-1 (AI #3, in #2087) Side menu as drawn: Overview and To review stand on their own near the top (selected page highlighted), not inside an \"Every day\" group; long names are not cut off."
+        },
+        {
+          "id": "UI-2",
+          "checked": false,
+          "text": "UI-2 (AI #3, after #2087) Tidy the middle of the page: the page tabs, the Views row (reads as plain words) and the controls around them, on Overview and Transactions first. A picture for the owner before building."
+        },
+        {
+          "id": "H-7",
+          "checked": false,
+          "text": "H-7 (Low, AI #21) Further small security items: details come from the owner, not this public list."
         }
       ]
     }
@@ -4655,11 +4785,19 @@
       "type": "pr",
       "state": "open"
     },
+    "2068": {
+      "type": "pr",
+      "state": "merged"
+    },
     "2075": {
       "type": "pr",
       "state": "merged"
     },
     "2101": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "2107": {
       "type": "pr",
       "state": "merged"
     }

@@ -73,3 +73,12 @@ export function safeMemoryOffer(value: unknown): MemoryOffer | undefined {
   return offer?.settings?.enabled === true && Number.isFinite(offer.maxTokens) && Number.isFinite(offer.retentionDays)
     ? { settings: offer.settings, maxTokens: offer.maxTokens!, retentionDays: offer.retentionDays! } : undefined;
 }
+
+export interface DailyRoundOffer { costCredits: number }
+
+/** The daily-round offer Flo shows before the round runs; hidden when the cost is missing or malformed. */
+export function safeDailyRoundOffer(value: unknown): DailyRoundOffer | undefined {
+  const offer = value as Partial<DailyRoundOffer> | null | undefined;
+  return typeof offer?.costCredits === 'number' && Number.isFinite(offer.costCredits) && offer.costCredits >= 0
+    ? { costCredits: offer.costCredits } : undefined;
+}

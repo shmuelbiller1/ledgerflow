@@ -1,5 +1,5 @@
 import { roundConverted } from '../../lib/currencyMinorUnits';
-import { isCustomerDepositsAccount, isCustomersAccount, isIncomeAccount, isRetainageReceivableAccount, isSalesTaxAccount, resolveAccountRole, RETAINAGE_RECEIVABLE_KEYS, tradeFirst } from '../../lib/accountUtils';
+import { isCustomerDepositsAccount, isCustomersAccount, isIncomeAccount, isRetainageReceivableAccount, isSalesTaxAccount, resolveAccountRole, RETAINAGE_RECEIVABLE_KEYS, tradeFirst, RECEIVABLE_KEYS } from '../../lib/accountUtils';
 import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { Invoice } from '../../types';
@@ -60,7 +60,7 @@ export async function postInvoiceLedger(
   const arAccount = settledAt || resolveAccount(
     tradeFirst(accounts),
     mappings,
-    ['ar', 'accounts receivable', 'receivables', 'receivable'],
+    RECEIVABLE_KEYS,
     isCustomersAccount,
     'Accounts Receivable (A/R)'
   );

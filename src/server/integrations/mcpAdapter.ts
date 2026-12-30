@@ -33,6 +33,7 @@ import { partnerReportToSupport, partnerSupportReportInput } from '../services/a
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { requestPartnerFileUpload } from '../../areas/connect-ai/server';
 import { importPartnerBankStatement } from '../../areas/banking/server/partnerBankImport';
+import { runRoundForWorkspace } from '../../areas/assistant/server/dailyRound';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { PARTNER_API_BASE, PARTNER_CONTRACT_VERSION, PARTNER_MCP_TOOL_NAMES, PARTNER_REPORTS, type PartnerBookRead, type PartnerReportName } from '../../lib/agentPartnerContract';
 
@@ -233,6 +234,11 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
     inputSchema: toolSchema(partnerPrepareInput.extend({ idempotencyKey: z.string().min(8).max(120).optional() })),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, {
+    name: 'ledgerflow_daily_round',
+    description: 'Run the daily round now, at the connected AI\'s own time: fetch connected sources, read new files, match bank lines, record what is clear inside the owner\'s limits, prepare the rest and look at month end. One call answers with the one message: what was done since this connection\'s last round and the few questions left, each with a proposed answer. It uses no AI credits and no model. A failing source is named and does not stop the rest; a stopped round resumes where it stopped and never repeats finished work. Does nothing while the owner stopped automatic work or the books are at rest.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {} },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, {
     name: 'ledgerflow_record',
     description: 'Record work this connection prepared, by its draftId, after the person approved it in this app. Only works when the owner turned on recording what you approve in this app and the work is inside the owner’s limits; send the revision from ledgerflow_prepare. If anything changed in between it is refused with the current effect (DRAFT_CHANGED): show it again. Work outside the limits waits as a draft (OUTSIDE_LIMITS) with reviewUrl for the person. Entries are marked through this connection, never as a person’s approval.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['draftId', 'revision'], properties: { draftId: { type: 'string', maxLength: 100 }, revision: { type: 'string', minLength: 1, maxLength: 200 } } } as unknown as Tool['inputSchema'],
@@ -351,6 +357,19 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
     }
     case 'ledgerflow_ask':
       return { status: 'success', ...await runPartnerOperation(db, context, 'drafts.prepare', () => partnerAskQuestions(db, context, args, now), { now }), correlationId };
+    case 'ledgerflow_daily_round':
+      return { status: 'success', ...await runPartnerOperation(db, context, 'drafts.prepare', async () => {
+        const outcome = await runRoundForWorkspace(db, context.workspaceId, {
+          trigger: 'connected-ai', actorUid: context.personId, now: new Date(now),
+        });
+        if (outcome.status === 'skipped') throw new AgentGrantRefused(outcome.message, 409, outcome.reason === 'stopped' ? 'AUTOMATION_STOPPED' : 'INVALID_INPUT');
+        if (outcome.status === 'stopped') throw new AgentGrantRefused(outcome.message, 409, 'AUTOMATION_STOPPED');
+        return {
+          roundId: outcome.summary.roundId, since: outcome.summary.since,
+          message: outcome.summary.message, questions: outcome.summary.questions,
+          failures: outcome.summary.failures, steps: outcome.summary.steps,
+        };
+      }, { now, requires: ['books.read'] }), correlationId };
     case 'ledgerflow_record': {
       const draftId = typeof args.draftId === 'string' ? args.draftId : '';
       const payload = { revision: typeof args.revision === 'string' ? args.revision : '' };

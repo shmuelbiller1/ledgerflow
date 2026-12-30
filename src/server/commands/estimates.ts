@@ -52,6 +52,12 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
     const now = new Date().toISOString();
+    if (typeof input.customerId === 'string' && input.customerId.trim()) {
+      const cust = (await tx.get(ctx.db.collection('customers').doc(input.customerId.trim()))).data();
+      if (cust && cust.workspaceId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('Customer belongs to another workspace', 400), { code: 'INVALID_INPUT' });
+      }
+    }
     if (!input.id) {
       const missing = ['number', 'customerId', 'customerName', 'date', 'expiryDate', 'amountCents', 'currency']
         .filter(key => input[key as keyof SaveInput] === undefined);

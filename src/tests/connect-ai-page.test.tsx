@@ -9,7 +9,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ConnectAiSettings from '../areas/connect-ai/ui/ConnectAiSettings';
 import { ConnectAiCard, ConnectAiLine } from '../areas/connect-ai/ui/ConnectAiPrompt';
-import { connectAiDismissalKey, connectAiSeenKey } from '../areas/connect-ai/ui/connectAi';
+import { connectAiDismissalKey, connectAiSeenKey, recordConnectAiSeen } from '../areas/connect-ai/ui/connectAi';
 import SetupWizard from '../components/onboarding/SetupWizard';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
@@ -102,7 +102,9 @@ describe('Connect your AI page and prompts', () => {
     assert.ok(await screen.findByText('Fake Bookkeeping App'));
     assert.equal(events.some(event => event.stage === 'finished'), false, 'the browser never marks itself finished');
 
-    fireEvent.click(screen.getByRole('button', { name: /Stop access/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    assert.ok(screen.getByRole('radio', { name: /Read only/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
     await waitFor(() => assert.equal(deleted, 'grant-fake'));
     assert.ok(await screen.findByText('No assistant is connected to these books yet.'));
     assert.deepEqual(events, [{ stage: 'seen' }, { stage: 'started' }]);
@@ -158,6 +160,28 @@ describe('Connect your AI page and prompts', () => {
     assert.equal(screen.queryByRole('heading', { name: 'Let your own AI help with the books' }), null);
     assert.equal(requests, before, 'when dismissed, nothing is asked');
     assert.equal(events.length, seenBefore, 'when dismissed, seen is not sent again');
+  });
+
+  test('a failed first seen request stays unseen; a successful one is remembered', async () => {
+    localStorage.removeItem(connectAiSeenKey('test-user', ws));
+    let posts = 0;
+    let fail = true;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      if (String(input).includes('/connect-ai/events')) {
+        posts++;
+        return fail ? json({ status: 'error', message: 'down' }, 503) : json({ status: 'success' });
+      }
+      return json({ status: 'success' });
+    }) as typeof fetch;
+    await recordConnectAiSeen(ws, 'test-user');
+    assert.equal(posts, 1);
+    assert.equal(localStorage.getItem(connectAiSeenKey('test-user', ws)), null, 'a failed first request is not marked seen');
+    fail = false;
+    await recordConnectAiSeen(ws, 'test-user');
+    assert.equal(posts, 2, 'the not-yet-seen person sends seen again');
+    assert.equal(localStorage.getItem(connectAiSeenKey('test-user', ws)), 'seen', 'a successful request is remembered');
+    await recordConnectAiSeen(ws, 'test-user');
+    assert.equal(posts, 2, 'a remembered person is not counted again');
   });
 
   test('a hidden suggestion stays hidden on another device and is read again for other books', async () => {

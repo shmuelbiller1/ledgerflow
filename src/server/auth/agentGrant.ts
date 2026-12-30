@@ -23,6 +23,7 @@ import { meetsTwoStep, type RequestUser } from './requestUser';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
 import { AGENT_GRANTS_COLLECTION, recordAgentGrantError, recordRevokedConnectionKey } from '../../areas/platform/server/agentGrantRefusals';
 import { recordConnectAiEvent } from '../../areas/connect-ai/server/funnel';
+import { sendSecurityEmail } from '../../areas/platform/server/securityEmail';
 export { AGENT_GRANTS_COLLECTION, recordAgentGrantError } from '../../areas/platform/server/agentGrantRefusals';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
@@ -387,6 +388,10 @@ export async function consentAgentGrant(
     }, { db, tx });
   });
   await recordConnectAiEvent(db, workspaceId, actor.uid, 'finished');
+  await sendSecurityEmail(db, {
+    workspaceId, uid: actor.uid, email: actor.email, kind: 'newApp',
+    values: { appName: input.clientName, time: `${at.slice(0, 16).replace('T', ' ')} UTC` },
+  }).catch(() => undefined);
   return {
     grant: publicGrantView(grant!, now), authorizationCode: code, codeExpiresAt,
     codeChallengeRequired: Boolean(input.codeChallenge), tokenEndpoint: '/api/v1/agent/v1/oauth/token',

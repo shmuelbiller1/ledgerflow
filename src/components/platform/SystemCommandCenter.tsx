@@ -98,7 +98,7 @@ function useSystemCommandCenterModel() {
   const [openWorkspaceId, setOpenWorkspaceId] = useState<string | null>(null);
   /** The filter as it is now: a save that ends after the filter was changed re-reads the new one, not the one it began with. */
   const usersQueryNow = useRef(usersQuery);
-  const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit' | 'flo'>('workspaces');
+  const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit' | 'flo' | 'email'>('workspaces');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [savingUser, setSavingUser] = useState(false);
   // #1335 E15: the editor only carries operations that are actually enforced (role; suspension and

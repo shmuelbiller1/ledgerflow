@@ -2,12 +2,12 @@
  * Tool `trace-document`: an invoice or bill with its entries, its payments, its credits and what is open.
  *
  * Everything is read from the same records the document screen shows, and the open amount is the
- * books' own `calculateAmountDue` — never a second calculation. The database is asked only for the
+ * books' own `openAmountCents` — never a second calculation. The database is asked only for the
  * rows of this document, never for every entry, payment or credit of the books.
  */
 import { z } from 'zod';
 import type { Firestore } from '../../../server/db/firestore';
-import { calculateAmountDue } from '../../../lib/documentMath';
+import { openAmountCents } from '../../../lib/documentMath';
 import { heldBackCents, heldBackDay } from '../../sales/public';
 import { isPostable } from '../../../lib/txFilters';
 import { AgentGrantRefused } from '../../../server/auth/agentGrant';
@@ -169,7 +169,7 @@ export async function runTraceDocument(db: Firestore, ctx: BooksToolsContext, in
       dueDate: typeof document.dueDate === 'string' && document.dueDate ? document.dueDate.slice(0, 10) : null,
       amountCents: Number(document.amountCents) || 0,
       amountPaidCents: Number(document.amountPaidCents) || 0,
-      openCents: calculateAmountDue(document as never),
+      openCents: openAmountCents(document as never),
       heldBackCents: input.type === 'invoice' ? held : null,
       heldBackDay: heldDay || null,
       ...(document.currency ? { currency: String(document.currency) } : {}),
