@@ -12,7 +12,14 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added; SEC-18 secret rotation and Supabase leaked-password protection added).
+
+## 30 Dec — Rotate old preview secrets and turn on leaked-password protection (SEC-18)
+
+The preview secrets were replaced, but old preview links still carry old tokens, and the server used to start with an old placeholder secret. The server now refuses to start with a missing, too-short or old-placeholder secret (production); old preview links with the old invite secret are refused.
+
+- [ ] **Paste each rotated value in Vercel:** Vercel → your project → Settings → Environment Variables → the variable name (for example `SESSION_SECRET`, `INVITE_SECRET`, `SYSTEM_SALT`, `EMAIL_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`), for **Production and Preview**, Save, then Redeploy. Generate a new value with `node scripts/rotate-secret.mjs <VARIABLE>`; full table and rotation effects are in `docs/security/secret-rotation.md`. Then issue fresh invitations, because old preview invite links signed with the old value no longer work. **Safe default used now:** production refuses old placeholders and old invite tokens; nothing is rotated in Vercel or Supabase from here.
+- [ ] **Turn on Supabase leaked-password protection:** Supabase dashboard → your project → Authentication → Attack Protection (or Password strength) → enable leaked password protection (checks against HaveIBeenPwned). This refuses sign-up and password changes with known leaked passwords. **Safe default used now:** leave the current sign-in behaviour unchanged until you enable it; check one normal sign-up/sign-in after enabling.
 
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 

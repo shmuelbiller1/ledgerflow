@@ -1,12 +1,43 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { WorkspaceInvite } from '../types';
 
-export function getInviteSecret(): string {
-  const secret = process.env.INVITE_SECRET || process.env.JWT_SECRET || (process.env.NODE_ENV !== 'production' ? (process.env.SYSTEM_SALT || 'dev-invite-secret-key-12345') : undefined);
-  if (!secret) {
+let cachedInviteSecret: string | undefined;
+let inviteSecretLoaded = false;
+
+/**
+ * SEC-18: the invite token secret is read once at startup into this module (the only module that signs
+ * and verifies invites). All other code asks `getInviteSecret()` instead of reading the environment.
+ */
+export function inviteSecretFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): { variable: 'INVITE_SECRET' | 'JWT_SECRET' | 'SYSTEM_SALT'; value: string } | undefined {
+  if (env.INVITE_SECRET) return { variable: 'INVITE_SECRET', value: env.INVITE_SECRET };
+  if (env.JWT_SECRET) return { variable: 'JWT_SECRET', value: env.JWT_SECRET };
+  // Local development and tests may still use the system salt when no invite secret is set.
+  if (env.NODE_ENV !== 'production' && env.SYSTEM_SALT) {
+    return { variable: 'SYSTEM_SALT', value: env.SYSTEM_SALT };
+  }
+  return undefined;
+}
+
+export function initInviteSecret(env: NodeJS.ProcessEnv = process.env): string {
+  const found = inviteSecretFromEnv(env);
+  if (!found) {
+    cachedInviteSecret = undefined;
+    inviteSecretLoaded = false;
     throw new Error('INVITE_SECRET or JWT_SECRET environment variable is required for signing and verifying workspace invites.');
   }
-  return secret;
+  cachedInviteSecret = found.value;
+  inviteSecretLoaded = true;
+  return found.value;
+}
+
+export function getInviteSecret(): string {
+  if (!inviteSecretLoaded) initInviteSecret();
+  if (!cachedInviteSecret) {
+    throw new Error('INVITE_SECRET or JWT_SECRET environment variable is required for signing and verifying workspace invites.');
+  }
+  return cachedInviteSecret;
 }
 
 export function generateInviteToken(
@@ -54,4 +85,3 @@ export function verifyInviteTokenSignature(
   if (bufA.length !== bufB.length) return false;
   return timingSafeEqual(bufA, bufB);
 }
-

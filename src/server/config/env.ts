@@ -1,6 +1,14 @@
 import dotenv from "dotenv";
-import { optionalText, nonempty, z } from '../../lib/validation';
-import { assertStartupConfig, missingStartupSettings, setStartupProblems } from "./assertStartupConfig";
+import { optionalText, z } from '../../lib/validation';
+import {
+  assertStartupConfig,
+  assertStartupSecrets,
+  missingStartupSettings,
+  setStartupProblems,
+  StartupSecretError,
+  warnPreviewPlaceholders,
+} from "./assertStartupConfig";
+import { initInviteSecret } from '../../lib/inviteManager';
 
 /** Set by the serverless bundle (build/api.cjs), as in server.ts */
 declare const __SERVERLESS_BUILD__: boolean | undefined;
@@ -26,7 +34,6 @@ export function loadServerEnv(): void {
     // no CURRENCY_API_KEY default: without a key the currency routes use the free public rates (freeFxRates.ts)
     process.env.TAX_API_KEY = process.env.TAX_API_KEY || "dev_tax_api_key_12345";
     process.env.SYSTEM_SALT = process.env.SYSTEM_SALT || "dev_system_salt_12345";
-    process.env.INVITE_SECRET = process.env.INVITE_SECRET || "dev_invite_secret_12345";
   }
 
   const EnvSchema = z.object({
@@ -34,10 +41,11 @@ export function loadServerEnv(): void {
     GEMINI_API_KEY: optionalText,
     // Third-party keys are optional at startup: their features report "not set up" until added.
     STRIPE_SECRET_KEY: optionalText,
-    SESSION_SECRET: nonempty,
+    // SEC-18: these are checked with clear startup refusals below, so missing values get one message.
+    SESSION_SECRET: optionalText,
     CURRENCY_API_KEY: optionalText,
     TAX_API_KEY: optionalText,
-    SYSTEM_SALT: nonempty,
+    SYSTEM_SALT: optionalText,
     DATABASE_URL: optionalText,
   });
 
@@ -57,12 +65,20 @@ export function loadServerEnv(): void {
 
   // Ensure validated/defaulted values propagate to process.env
   process.env.NODE_ENV = envResult.data.NODE_ENV;
+  warnPreviewPlaceholders(process.env);
 
   try {
     assertStartupConfig();
+    if (process.env.NODE_ENV !== 'test') assertStartupSecrets(process.env);
+    initInviteSecret(process.env);
     setStartupProblems([]);
   } catch (err) {
     console.error("❌ Startup config assertion failed:", errorMessage(err));
+    if (err instanceof StartupSecretError) {
+      // SEC-18: an insecure secret is always refused, also on a Vercel preview/production function.
+      if (process.env.NODE_ENV !== 'test') process.exit(1);
+      return;
+    }
     // F-29: on Vercel a stopped process is only a crashed function to the person using the app; keep serving and
     // let every API call (and the app's page) say which settings are missing. A local server still stops.
     if (serverless) setStartupProblems(missingStartupSettings());
