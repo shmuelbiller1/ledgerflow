@@ -6,28 +6,23 @@
  * (start). The server writes finish only when a connection is really made.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, Link2, RefreshCw, Sparkles } from 'lucide-react';
+import { Copy, Link2, RefreshCw, Sparkles, Square } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
 import { copyWithFeedback } from '../../../lib/clipboard';
 import { screenLocale } from '../../../lib/monthTitle';
-import { formatCurrency } from '../../../lib/moneyFormat';
-import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import { directionOf, useUiLanguage } from '../../../lib/i18n/useUiLanguage';
 import { connectAppWords } from '../../../locales/areas/connect-app';
 import { useArea } from '../../../locales/useArea';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useAuthStore } from '../../../stores/useAuthStore';
-import { PARTNER_OPERATION_NAMES, type PartnerGrantPublic } from '../../../lib/agentPartnerContract';
+import type { PartnerGrantPublic } from '../../../lib/agentPartnerContract';
 import { defaultAssistantAddress, recordConnectAiSeen, recordConnectAiStage } from './connectAi';
-import ConnectedAppManage from './ConnectedAppManage';
 
 interface ConnectedAppsBody {
   grants?: PartnerGrantPublic[];
   assistantAddress?: string;
 }
-
-const READ_ONLY_OPERATIONS = new Set(['capabilities.read', 'reports.read', 'books.read', 'status.read']);
 
 export default function ConnectAiSettings() {
   const t = useArea(connectAppWords);
@@ -35,12 +30,10 @@ export default function ConnectAiSettings() {
   const role = useCurrentRole();
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const userId = useAuthStore(state => state.user?.uid ?? null);
-  const home = useAuthStore(state => bookCurrencyFrom(state.getCurrentWorkspace() as never) ?? '');
   const [address, setAddress] = useState(defaultAssistantAddress);
   const [grants, setGrants] = useState<PartnerGrantPublic[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState('');
-  const [selectedId, setSelectedId] = useState('');
   const [error, setError] = useState('');
   const requestSeq = useRef(0);
 
@@ -58,7 +51,6 @@ export default function ConnectAiSettings() {
       if (requestSeq.current !== seq) return;
       const list = Array.isArray(body.grants) ? body.grants : [];
       setGrants(list);
-      setSelectedId(current => list.some(grant => grant.id === current) ? current : '');
       if (body.assistantAddress) setAddress(body.assistantAddress);
     } catch (err) {
       if (requestSeq.current !== seq) return;
@@ -81,55 +73,29 @@ export default function ConnectAiSettings() {
     recordConnectAiStage(workspaceId, 'started');
   };
 
+  const stopAccess = async (grantId: string) => {
+    if (!workspaceId || busyId) return;
+    setBusyId(grantId);
+    setError('');
+    try {
+      await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}`, method: 'DELETE' });
+      toast.success(t('page.connected.stopped'));
+      await load();
+    } catch (err) {
+      const message = err instanceof Error && err.message ? err.message : t('page.connected.revokeFailed');
+      setError(message);
+      toast.error(message);
+    } finally {
+      setBusyId('');
+    }
+  };
+
   const activeGrants = grants.filter(grant => grant.status === 'active');
   const dateText = (iso: string) => new Date(iso).toLocaleDateString(screenLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
-  const summaryOf = (grant: PartnerGrantPublic) => {
-    const alone = grant.recording?.recordAlone;
-    const currency = alone?.currency || home;
-    if (alone?.enabled === true && alone.askAboveCents && currency
-      && grant.operations.includes('drafts.prepare') && grant.operations.includes('drafts.record')) {
-      return t('page.connected.recordsAlone', { amount: formatCurrency(alone.askAboveCents, currency) });
-    }
-    const prepares = grant.operations.some(operation => !READ_ONLY_OPERATIONS.has(operation));
-    return prepares ? t('page.connected.prepares') : t('page.connected.readOnly');
-  };
-  const freshOperations = PARTNER_OPERATION_NAMES.filter(operation =>
-    activeGrants.some(grant => (grant.newOperations ?? []).includes(operation)));
+  const mayText = (grant: PartnerGrantPublic) => (grant.operations || []).map(op => t(`op.${op}` as Parameters<typeof t>[0])).join(' · ');
   const isOwner = role === 'owner';
   const card = 'min-w-0 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2';
   const sectionHeading = 'text-sm font-bold text-[var(--text)]';
-
-  const allowAllFresh = async () => {
-    if (!workspaceId || busyId) return;
-    const targets = activeGrants.filter(grant => (grant.newOperations?.length ?? 0) > 0);
-    if (!targets.length) return;
-    setBusyId('all');
-    setError('');
-    const results = await Promise.allSettled(targets.map(grant => runCommand<{ grant: PartnerGrantPublic }>({
-      path: `/api/v1/workspaces/${workspaceId}/connected-apps`, method: 'POST',
-      body: { permissions: { grantId: grant.id, seen: grant.newOperations, add: grant.newOperations } },
-    })));
-    await load();
-    const failed = results.find(result => result.status === 'rejected') as PromiseRejectedResult | undefined;
-    if (failed) {
-      const message = failed.reason instanceof Error && failed.reason.message ? failed.reason.message : t('page.connected.allowAllFailed');
-      setError(message);
-      toast.error(message);
-    } else {
-      toast.success(t('page.connected.allowAllDone'));
-    }
-    setBusyId('');
-  };
-
-  const onSaved = async (updated?: PartnerGrantPublic) => {
-    if (updated) setGrants(current => current.map(grant => grant.id === updated.id ? updated : grant));
-    else await load();
-  };
-
-  const onRevoked = async (grantId: string) => {
-    setGrants(current => current.filter(grant => grant.id !== grantId));
-    setSelectedId(current => current === grantId ? '' : current);
-  };
 
   return (
     <main lang={language} dir={directionOf(language)} className="w-full max-w-4xl mx-auto space-y-5 p-4 md:p-6 text-[var(--text)]">
@@ -178,60 +144,24 @@ export default function ConnectAiSettings() {
                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" /> {loading ? t('page.connected.refreshing') : t('page.connected.reload')}
               </button>
             </div>
-
-            {freshOperations.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--brass-line)] bg-[var(--brass-soft)] p-4">
-                <div className="min-w-0 space-y-1">
-                  <p className="text-sm font-bold text-[var(--text)]">{t('page.connected.newAbilities', { count: freshOperations.length })}</p>
-                  <p className="text-xs text-[var(--muted)]">{freshOperations.map(operation => t(`op.${operation}`)).join(' · ')}</p>
-                  <p className="text-xs text-[var(--muted)]">{t('page.connected.allowAllNote')}</p>
-                </div>
-                <button type="button" disabled={Boolean(busyId)} aria-busy={busyId === 'all' || undefined}
-                  onClick={() => void allowAllFresh()}
-                  className="btn-primary min-h-11 px-4 text-sm font-bold disabled:opacity-50">
-                  {busyId === 'all' ? t('page.connected.allowingAll') : t('page.connected.allowAll')}
-                </button>
-              </div>
-            )}
-
             {loading && activeGrants.length === 0 && <p role="status" className="text-sm text-[var(--muted)]">{t('page.connected.loading')}</p>}
             {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
             {!loading && !error && activeGrants.length === 0 && <p className="text-sm text-[var(--muted)]">{t('page.connected.none')}</p>}
-
-            {activeGrants.map(grant => {
-              const expanded = selectedId === grant.id;
-              const initial = (grant.clientName.trim().charAt(0) || '?').toUpperCase();
-              return (
-                <article key={grant.id} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 md:p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span aria-hidden="true" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--brass-line)] bg-[var(--brass-soft)] text-sm font-black text-[var(--brass-text)]">
-                        {initial}
-                      </span>
-                      <div className="min-w-0 space-y-0.5">
-                        <h3 className="truncate text-sm font-bold text-[var(--text)]">{grant.clientName}</h3>
-                        <p className="text-xs text-[var(--muted)]">
-                          {summaryOf(grant)} · {grant.lastAccessAt
-                            ? t('page.connected.lastUsed', { when: dateText(grant.lastAccessAt) })
-                            : t('page.connected.neverUsed')}
-                        </p>
-                      </div>
-                    </div>
-                    <button type="button" aria-expanded={expanded} aria-controls={`manage-${grant.id}`}
-                      onClick={() => setSelectedId(current => current === grant.id ? '' : grant.id)}
-                      className="btn-tonal min-h-11 px-4 text-sm font-semibold">
-                      {expanded ? t('page.connected.closeManage') : t('page.connected.manage')}
-                    </button>
-                  </div>
-                  {expanded && (
-                    <div id={`manage-${grant.id}`} className="mt-3">
-                      <ConnectedAppManage grant={grant} workspaceId={workspaceId ?? ''} home={home} busy={Boolean(busyId)}
-                        onSaved={onSaved} onRevoked={onRevoked} />
-                    </div>
-                  )}
-                </article>
-              );
-            })}
+            {activeGrants.map(grant => (
+              <article key={grant.id} className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-sm font-semibold text-[var(--text)] break-words">{grant.clientName}</h3>
+                  {grant.purpose && <p className="text-xs text-[var(--muted)]">{grant.purpose}</p>}
+                  <p className="text-xs text-[var(--muted)]">{t('page.connected.ends', { when: dateText(grant.expiresAt) })}</p>
+                  <p className="text-xs text-[var(--muted)] break-words">{t('page.connected.may', { may: mayText(grant) })}</p>
+                </div>
+                <button type="button" onClick={() => void stopAccess(grant.id)} disabled={Boolean(busyId)}
+                  aria-busy={busyId === grant.id || undefined}
+                  className="btn-tonal min-h-11 px-3 text-xs text-[var(--neg)] flex items-center gap-1.5 disabled:opacity-50">
+                  <Square size={13} aria-hidden="true" /> {busyId === grant.id ? t('page.connected.loadingStop') : t('page.connected.stop')}
+                </button>
+              </article>
+            ))}
           </section>
         </>
       )}
