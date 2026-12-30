@@ -4,7 +4,7 @@
  * existing tokens, cached answers, jobs/status links; the existing accounting client keeps working.
  * Runs only when LF_TEST_DATABASE_URL is set (CI provides it).
  */
-import { after, before, describe, test } from 'node:test';
+import { after, before, describe, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
@@ -50,6 +50,8 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   };
 
   before(async () => {
+    // Keep the daily budgets and waiting notices on one UTC day, even when this file runs across midnight.
+    mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
     savedEnv = saveEnv();
     const savedRate = process.env.LF_AGENT_RATE_LIMIT_PER_MIN;
     const savedPoolMax = process.env.PG_POOL_MAX;
@@ -88,6 +90,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   });
 
   after(async () => {
+    mock.timers.reset();
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     if (savedEnv.PG_POOL_MAX === undefined) delete process.env.PG_POOL_MAX;
     restoreEnv(savedEnv);

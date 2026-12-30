@@ -17246,6 +17246,55 @@
       }
     },
     {
+      "name": "propose_workspace_setupplananswers",
+      "description": "Propose workspace.setupplananswers for review; never apply it to the live books. Store a person's answers to the questions on a connected AI's waiting setup plan so the same AI can revise it; do not use it to approve or save the plan.\nExample input: {\"pendingId\":\"setup-plan-1\",\"answers\":[{\"ask\":\"Who owns the van?\",\"answer\":\"My sister\"}]}\nINVALID_INPUT: An answer is empty, repeated, or not for a question in this plan. Send one answer for each question in the waiting plan.\nNOT_FOUND: No setup plan with that id is waiting for approval. Use the id of a waiting setup plan.\nALREADY_APPROVED: The setup plan was already approved. Start a new setup plan instead.\nPERSON_ONLY: The caller is an API key, assistant sandbox or agent grant, not a signed-in person. Sign in as the owner or accountant to answer questions.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "pendingId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "answers": {
+            "minItems": 1,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ask": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "ask",
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "pendingId",
+          "answers"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_workspace_standardcosting",
       "description": "Propose workspace.standardcosting for review; never apply it to the live books. Turn standard-cost posting on or off for the workspace and name the account the variance posts to.\nExample input: {\"enabled\":true,\"varianceAccountId\":\"acct_purchase_variance\"}\nINVALID_INPUT: Turned on without the variance account, or the account is not in the chart. Choose the variance account and pass its id.\nCONFLICT: Stock is on hand at a cost other than its standard. Reconcile the stock before turning standard costing on.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask an owner or accountant to change it.\nWORKSPACE_NOT_FOUND: The workspace no longer exists. Choose an existing workspace.",
       "parametersJsonSchema": {

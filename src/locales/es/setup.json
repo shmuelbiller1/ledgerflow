@@ -92,6 +92,8 @@
   "setup.ai.questions": "Flo quiere saber",
   "setup.ai.assumed": "Por ahora: {answer}",
   "setup.ai.again": "Volver a planificar con mis respuestas",
+  "setup.ai.sendingAnswers": "Enviando tus respuestas a la IA conectada...",
+  "setup.ai.answersSent": "Tus respuestas se enviaron a la IA conectada. Ya puede preparar un plan nuevo para esta configuración.",
   "setup.ai.leftOut": "{count} partes del plan no apuntaban a nada y se han omitido. Revisa el plan antes de usarlo.",
   "setup.ai.use": "Usar este plan",
   "setup.ai.startOver": "Empezar de nuevo",
