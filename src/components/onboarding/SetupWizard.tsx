@@ -15,10 +15,11 @@ import { deriveDimensionAxisId, registerDimensionNodeInline } from '../../lib/di
 import { describeError } from '../../lib/errorRemedies';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { modulesForBusiness } from '../../lib/modules';
-import { monthNames, setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
+import { monthNames, businessPresetName, setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
 import { directionOf, useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { LABEL_CHOICES, addMissingLabels, presetForBusiness, suggestedLabels } from '../../lib/businessPresets';
 import { businessKinds } from '../../lib/businessKinds';
+import { proposeBusinessKinds } from '../../areas/setup/domain/businessKindProposal';
 import { withLabelRole } from '../../lib/labelRoles';
 import type { DimensionDefinition } from '../../types';
 import { BusinessKindsField, ChartTemplatesField, LabelChoicesField } from './SetupChoices';
@@ -79,6 +80,8 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
   const [timezone, setTimezone] = useState(workspace?.timezone || deviceZone);
   const [fiscalStart, setFiscalStart] = useState(workspace?.fiscalYearStartMonth || 1);
   const [kinds, setKinds] = useState<string[]>(() => businessKinds(workspace).filter(id => presetForBusiness(id)));
+  const [about, setAbout] = useState('');
+  const proposedKinds = useMemo(() => proposeBusinessKinds(about), [about]);
   const [templates, setTemplates] = useState<string[]>(() => accounts.length ? [] : kinds);
   // what the person ticked, typed or added themselves; everything else follows the kinds of business
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
@@ -259,7 +262,20 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
             <SetupWithFlo workspaceId={workspace.id} currency={currency} hasAccounts={accounts.length > 0} language={language} onStarted={onStarted}
               onSaved={async () => { await call('setup-complete'); setStep(2); }} />
             <h2 id="setup-business" className="text-lg font-semibold">{t('setup.business.heading')}</h2>
+            <div className="space-y-1">
+              <label htmlFor="setup-about" className="micro-label">{t('setup.business.about')}</label>
+              <textarea id="setup-about" rows={2} maxLength={500} dir="auto" className={`input-field ${field}`} placeholder={t('setup.business.about.hint')}
+                value={about} onChange={e => setAbout(e.target.value)} />
+            </div>
             <BusinessKindsField kinds={kinds} onToggle={toggleKind} language={language} />
+            {proposedKinds.length > 0 && proposedKinds.join() !== kinds.join() && (
+              <div className="rounded-lg border border-[var(--line)] bg-[var(--ink)] p-3 text-sm flex flex-wrap items-center gap-3">
+                <p className="flex-1 min-w-[12rem]">
+                  {setupTextWith('setup.business.proposal', language, { kinds: proposedKinds.map(id => businessPresetName(id, presetForBusiness(id)?.name || id, language)).join(', ') })}
+                </p>
+                <button type="button" className="btn-tonal min-h-11" onClick={() => { setKinds(proposedKinds); setTemplates(proposedKinds); }}>{t('setup.business.useProposal')}</button>
+              </div>
+            )}
             {/* EU-A4: people moving from another package start with their own books, not a blank set */}
             <div className="rounded-lg border border-[var(--line)] bg-[var(--ink)] p-3 text-sm flex flex-wrap items-center gap-3" data-testid="setup-coming-from">
               <span className="flex-1 min-w-[12rem]">{t('setup.comingFrom')}</span>

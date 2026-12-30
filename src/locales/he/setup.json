@@ -147,5 +147,12 @@
   "setup.review.noAccess": "אין לך אפשרות לבדוק את תוכנית ההגדרה הזאת. רק בעל הספרים או רואה חשבון יכולים לפתוח אותה.",
   "setup.review.notFound": "תוכנית ההגדרה הזאת לא ממתינה לאישור. ייתכן שכבר אושרה.",
   "setup.review.alreadyApproved": "תוכנית ההגדרה הזאת כבר אושרה.",
-  "setup.review.loadFailed": "לא ניתן היה לטעון את תוכנית ההגדרה. בדקו את החיבור ונסו שוב."
+  "setup.review.loadFailed": "לא ניתן היה לטעון את תוכנית ההגדרה. בדקו את החיבור ונסו שוב.",
+  "setup.business.about": "מה העסק עושה? (לא חובה)",
+  "setup.business.about.hint": "לדוגמה: מאפייה, שירות משלוחים, סוכנות תוכנה",
+  "setup.business.proposal": "לפי מה שכתבת, סוגי העסק המתאימים: {kinds}. בדקו אותם ואז לחצו הבא.",
+  "setup.business.useProposal": "השתמשו בסוגים האלה",
+  "setup.chart.gap.bankFees": "עמלות בנק",
+  "setup.chart.gap.ownerDraws": "הפקדות/משיכות בעלים",
+  "setup.ai.chartGaps": "חשבונות נפוצים שאינם בתוכנית הזאת: {accounts}. הוסיפו אותם לפני השמירה אם העסק זקוק להם."
 }
