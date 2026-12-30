@@ -275,5 +275,12 @@
   "dataChecks.companyBooksOutOfBalance": "חברות שהספרים שלהן לא מאוזנים",
   "dataChecks.openCompanyBalanceSheetCorrectEntries": "פתחו את מאזן הבוחן של החברה ותקנו את התנועות שגורמות לצדדים שלו להיות שונים.",
   "dataChecks.companyOutOfBalance": "{company} לא מאוזנת בהפרש של {amount}",
-  "dataChecks.companyDebitsCreditsDifferBy": "החובה והזכות שלה נבדלות ב־{amount}. מצאו את התנועות שגורמות לכך ותקנו אותן."
+  "dataChecks.companyDebitsCreditsDifferBy": "החובה והזכות שלה נבדלות ב־{amount}. מצאו את התנועות שגורמות לכך ותקנו אותן.",
+  "closeChecklist.identicalEntries": "תנועות זהות",
+  "closeChecklist.noIdenticalEntriesFound": "לא נמצאו תנועות זהות.",
+  "closeChecklist.identicalEntriesBlockClose": "{detail} אם אחת מהן אינה חזרה מכוונת, מחקו או בטלו אותה לפני הסגירה.",
+  "dataChecks.sameDateAmountAccountsEntries": "תנועות זהות באותו תאריך, סכום וחשבונות",
+  "dataChecks.checkOneDeleteVoidOther": "בדקו את שתי התנועות; אם אחת מהן אינה חזרה מכוונת, מחקו או בטלו אותה.",
+  "dataChecks.identicalEntriesSameDateAmountAccounts": "תנועות זהות ב־{date} בסך {amount} משתמשות באותם חשבונות ({accounts})",
+  "dataChecks.entriesSameDateAmountAccounts": "\"{first}\" ו־\"{second}\" באותו תאריך, אותו סכום ואותם חשבונות. אם אחת מהן אינה חזרה מכוונת, מחקו או בטלו אותה."
 }

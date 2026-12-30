@@ -51,4 +51,33 @@ describe('TB-25: planted book problems', () => {
     assert.match(item.detail, /\$185\.38/);
     assert.equal(readyToClose(checklist([tx])).ready, false);
   });
+
+  test('two identical entries that are not a deliberate repeat', () => {
+    const tx = (id: string, extra: Partial<Transaction> = {}) => makeTransaction({
+      id, date: '2026-09-14', description: 'Courier', currency: 'USD', ...extra,
+      lines: [{ accountId: 'supplies', amountCents: 54_000 }, { accountId: 'bank', amountCents: -54_000 }],
+    });
+    const deliberate = [
+      tx('repeat-a', { recurrenceOccurrenceKey: 'schedule-1:2026-09-14' }),
+      tx('repeat-b', { recurrenceOccurrenceKey: 'schedule-1:2026-09-14' }),
+    ];
+    assert.equal(runDataChecks(context(deliberate)).filter(f => f.checkId === 'duplicate-entry').length, 0);
+    const first = tx('dup-a'), second = tx('dup-b');
+    const finding = runDataChecks(context([first, second])).find(f => f.checkId === 'duplicate-entry');
+    assert.ok(finding);
+    assert.equal(finding.record?.id, second.id);
+    assert.match(finding.title, /2026-09-14/);
+    assert.match(finding.title, /\$540\.00/);
+    assert.match(finding.title, /Office Supplies/);
+    const he = hebrew('dataChecks.identicalEntriesSameDateAmountAccounts', { date: '2026-09-14', amount: '$540.00', accounts: 'Office Supplies' });
+    assert.match(he, /2026-09-14/);
+    assert.match(he, /\$540\.00/);
+    assert.match(he, /Office Supplies/);
+    const items = checklist([first, second]);
+    const item = items.find(i => i.id === 'duplicate-entry')!;
+    assert.equal(item.status, 'blocker');
+    assert.match(item.detail, /2026-09-14/);
+    assert.match(item.detail, /\$540\.00/);
+    assert.equal(readyToClose(items).ready, false);
+  });
 });

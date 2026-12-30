@@ -275,5 +275,12 @@
   "dataChecks.companyBooksOutOfBalance": "Empresas cuyos libros no cuadran",
   "dataChecks.openCompanyBalanceSheetCorrectEntries": "Abre el balance de comprobación de la empresa y corrige los asientos que hacen que sus dos lados no coincidan.",
   "dataChecks.companyOutOfBalance": "{company} no cuadra por {amount}",
-  "dataChecks.companyDebitsCreditsDifferBy": "Sus débitos y créditos difieren en {amount}. Busca los asientos que lo causan y corrígelos."
+  "dataChecks.companyDebitsCreditsDifferBy": "Sus débitos y créditos difieren en {amount}. Busca los asientos que lo causan y corrígelos.",
+  "closeChecklist.identicalEntries": "Asientos idénticos",
+  "closeChecklist.noIdenticalEntriesFound": "No se encontraron asientos idénticos.",
+  "closeChecklist.identicalEntriesBlockClose": "{detail} Si uno no es una repetición deliberada, elimínalo o anúlalo antes de cerrar.",
+  "dataChecks.sameDateAmountAccountsEntries": "Asientos idénticos con la misma fecha, importe y cuentas",
+  "dataChecks.checkOneDeleteVoidOther": "Revisa ambos asientos; si uno no es una repetición deliberada, elimínalo o anúlalo.",
+  "dataChecks.identicalEntriesSameDateAmountAccounts": "Asientos idénticos el {date} por {amount} usan las mismas cuentas ({accounts})",
+  "dataChecks.entriesSameDateAmountAccounts": "\"{first}\" y \"{second}\" tienen la misma fecha, importe y cuentas. Si uno no es una repetición deliberada, elimínalo o anúlalo."
 }

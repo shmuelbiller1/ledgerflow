@@ -15,13 +15,14 @@ import { openDueDay } from '../areas/sales/domain/heldBack';
 import { findPostingMismatches } from './postingCheck';
 import type { PostingMismatch } from './postingCheck';
 import { booksShared } from '../locales/areas/books-shared';
-import { companyOutOfBalanceProblems } from './bookProblems';
+import { companyOutOfBalanceProblems, duplicateEntryProblems } from './bookProblems';
 
 export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'drafts', get title() { return booksShared.t('closeChecklist.draftsDatedMonth'); } },
   { id: 'categorize', get title() { return booksShared.t('closeChecklist.everyTransactionHasAccount'); } },
   { id: 'reconcile', get title() { return booksShared.t('closeChecklist.bankLinesMatched'); } },
   { id: 'trial-balance', get title() { return booksShared.t('closeChecklist.trialBalanceBalances'); } },
+  { id: 'duplicate-entry', get title() { return booksShared.t('closeChecklist.identicalEntries'); } },
   { id: 'anomalies', get title() { return booksShared.t('closeChecklist.flaggedTransactionsReviewed'); } },
   { id: 'aging', get title() { return booksShared.t('closeChecklist.oldReceivablesPayablesReviewed'); } },
   { id: 'depreciation', get title() { return booksShared.t('closeChecklist.depreciationPosted'); } },
@@ -101,7 +102,7 @@ export const closeRecord = (collection: string, record: unknown): CloseRecord =>
 const MISMATCHED = { invoice: 'invoices', bill: 'bills', 'credit-note': 'creditNotes', 'vendor-credit': 'vendorCredits' } as const;
 
 /** The records that keep each item from being done: the checklist counts these, and an app or Flo is told which they are. */
-export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | CloseAgreement['id']>, CloseRecord[]> {
+export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | 'duplicate-entry' | CloseAgreement['id']>, CloseRecord[]> {
   const { month } = input;
   const end = monthEnd(month);
   const drafts = ([['transactions', input.transactions], ['invoices', input.invoices], ['bills', input.bills], ['journalEntries', input.journalEntries || []]] as const)
@@ -135,6 +136,7 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
     for (const l of t.lines || []) balance += lineAmount(l, t, input.baseCurrency);
   }
   const companyProblems = companyOutOfBalanceProblems(input.transactions, input.dimensions, input.baseCurrency, end);
+  const duplicateProblems = duplicateEntryProblems(input.transactions, input.accounts, input.baseCurrency, end);
   const trialCount = (balance === 0 ? 0 : 1) + companyProblems.length;
   const trialDetail = [
     ...(balance === 0 ? [] : [booksShared.t('closeChecklist.outBalanceCentsThroughEnd', { balance: formatMoney(balance, input.baseCurrency) })]),
@@ -156,6 +158,13 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
     { id: 'trial-balance', title: title('trial-balance'), count: trialCount,
       status: trialCount ? 'blocker' : 'done',
       detail: trialCount ? trialDetail : booksShared.t('closeChecklist.debitsEqualCreditsThroughEnd') },
+    { id: 'duplicate-entry', title: title('duplicate-entry'), count: duplicateProblems.length,
+      status: duplicateProblems.length ? 'blocker' : 'done',
+      detail: duplicateProblems.length ? duplicateProblems.map(problem => booksShared.t('closeChecklist.identicalEntriesBlockClose', {
+        detail: booksShared.t('dataChecks.identicalEntriesSameDateAmountAccounts', {
+          date: problem.date, amount: formatMoney(problem.amountCents, input.baseCurrency), accounts: problem.accountNames.join(', '),
+        }),
+      })).join(' ') : booksShared.t('closeChecklist.noIdenticalEntriesFound') },
     { id: 'anomalies', title: title('anomalies'), count: flagged,
       status: flagged ? 'attention' : 'done',
       detail: flagged ? (flagged === 1 ? booksShared.t('closeChecklist.1FlaggedTransactionReview') : booksShared.t('closeChecklist.flaggedTransactionsReview', { flagged })) : booksShared.t('closeChecklist.noFlaggedTransactions') },

@@ -23,7 +23,7 @@ import type { RecordType } from './recordLinks';
 import { ledgerKeyOfCollection } from './ledgerCollections';
 import { amountMoved } from './openParts';
 import { booksShared } from '../locales/areas/books-shared';
-import { companyOutOfBalanceProblems } from './bookProblems';
+import { companyOutOfBalanceProblems, duplicateEntryProblems } from './bookProblems';
 
 export { RECORD_TABS } from './recordLinks';
 export type { RecordType } from './recordLinks';
@@ -627,6 +627,21 @@ export const DATA_CHECKS: DataCheck[] = [
         record: problem.transactionId ? { type: 'transaction' as const, id: problem.transactionId } : undefined,
       };
     }),
+  },
+  {
+    id: 'duplicate-entry',
+    get label() { return booksShared.t('dataChecks.sameDateAmountAccountsEntries'); },
+    get remedy() { return booksShared.t('dataChecks.checkOneDeleteVoidOther'); },
+    run: ({ transactions, accounts, baseCurrency }) => duplicateEntryProblems(transactions, accounts, baseCurrency).map(problem => ({
+      id: problem.id, checkId: 'duplicate-entry', severity: 'high' as const,
+      title: booksShared.t('dataChecks.identicalEntriesSameDateAmountAccounts', {
+        date: problem.date, amount: formatCurrency(problem.amountCents, baseCurrency), accounts: problem.accountNames.join(', '),
+      }),
+      description: booksShared.t('dataChecks.entriesSameDateAmountAccounts', {
+        first: problem.firstDescription, second: problem.secondDescription,
+      }),
+      record: { type: 'transaction' as const, id: problem.transactionIds[1] || problem.transactionIds[0] },
+    })),
   },
 ];
 

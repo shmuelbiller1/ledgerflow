@@ -2,7 +2,7 @@
  * Problems the health check and the month-end checklist both look for in the books.
  * Pure: each function reads the records and returns the facts; the callers word them.
  */
-import type { DimensionDefinition, Transaction } from '../types';
+import type { ChartAccount, DimensionDefinition, Transaction } from '../types';
 import { plainDimensionName, storedLineDimension } from './dimensionUtils';
 import { isPostable, lineAmount, transactionDate } from './txFilters';
 
@@ -61,5 +61,69 @@ export function companyOutOfBalanceProblems(
       cents: row.cents,
       transactionId: row.transactionId,
     }));
+}
+
+export interface DuplicateEntryProblem {
+  id: string;
+  date: string;
+  amountCents: number;
+  accountNames: string[];
+  transactionIds: string[];
+  firstDescription: string;
+  secondDescription: string;
+}
+
+/** A scheduled or reversing entry is a deliberate repeat, not a duplicate. */
+function isDeliberateRepeat(tx: Transaction): boolean {
+  const meta = (tx.metadata || {}) as Record<string, unknown>;
+  return Boolean(tx.recurrenceOccurrenceKey) || tx.type === 'reversal' || Boolean(tx.reversalEventId)
+    || meta.scheduled === true || Boolean(meta.recurringTemplateId) || Boolean(meta.scheduleId)
+    || meta.isReversal === true || Boolean(meta.reversesTransactionId) || Boolean(meta.reverses)
+    || Boolean(meta.deliberateRepeat) || Boolean(meta.paymentId) || Boolean(meta.invoiceId)
+    || Boolean(meta.billId) || Boolean(meta.documentId)
+    || (typeof meta.type === 'string' && /-posting$/.test(meta.type));
+}
+
+/** Two or more posted entries on the same date, with the same amount and the same accounts. */
+export function duplicateEntryProblems(
+  transactions: Transaction[],
+  accounts: ChartAccount[] | undefined,
+  baseCurrency: string,
+  end?: string,
+): DuplicateEntryProblem[] {
+  const accountName = new Map((accounts || []).map(account => [account.id, account.name]));
+  const groups = new Map<string, Transaction[]>();
+  for (const tx of transactions) {
+    if (!isPostable(tx) || isDeliberateRepeat(tx)) continue;
+    const date = transactionDate(tx);
+    if (!date || (end && date > end)) continue;
+    const lines = tx.lines || [];
+    if (lines.length === 0) continue;
+    const signature = lines
+      .map(line => `${line.accountId}:${Math.trunc(line.amountCents || 0)}`)
+      .sort()
+      .join('|');
+    const key = `${date}|${String(tx.currency || '').toUpperCase()}|${signature}`;
+    groups.set(key, [...(groups.get(key) || []), tx]);
+  }
+  return [...groups.values()]
+    .filter(group => group.length > 1)
+    .sort((a, b) => transactionDate(a[0]).localeCompare(transactionDate(b[0])) || a[0].id.localeCompare(b[0].id))
+    .map(group => {
+      const first = group[0];
+      const lines = first.lines || [];
+      const amountCents = lines.reduce((sum, line) => sum + Math.max(0, lineAmount(line, first, baseCurrency)), 0)
+        || Math.abs(Number(first.totalAmountCents) || 0);
+      const accountNames = [...new Set(lines.map(line => accountName.get(line.accountId) || line.accountName || line.accountId))];
+      return {
+        id: `duplicate-entry-${first.id}`,
+        date: transactionDate(first),
+        amountCents,
+        accountNames,
+        transactionIds: group.map(tx => tx.id),
+        firstDescription: first.description || first.id,
+        secondDescription: group[1].description || group[1].id,
+      };
+    });
 }
 
