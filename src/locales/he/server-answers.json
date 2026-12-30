@@ -3484,5 +3484,9 @@
   "estimateSignService.extrasFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה extras אינו מה שהדף הציע. יש לפתוח את הדף מחדש, לקרוא ולחתום",
   "estimateSignService.totalFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה totalCents אינו תואם את התוספות שבחרת. יש לפתוח את הדף מחדש, לקרוא ולחתום",
   "estimateSignService.termsFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה terms אינו תואם את מה שקראת. יש לפתוח את הדף מחדש, לקרוא ולחתום",
-  "ledgerBulk.entryOfBatch": "רשומה {index} מתוך {transactions}: {problem}"
+  "ledgerBulk.entryOfBatch": "רשומה {index} מתוך {transactions}: {problem}",
+  "duplicateDetector.invoiceNumberAlreadyUsed": "מספר החשבונית \"{number}\" כבר נמצא בשימוש בחשבונית {id}; לשתי חשבוניות פעילות אסור שיהיה אותו מספר",
+  "duplicateDetector.billMatchesExisting": "חשבונית הספק הזו תואמת את חשבונית {id}, עם אותו ספק, מספר חשבונית \"{number}\" ותאריך {date}. אם זו באמת חשבונית חדשה, אשרו כדי לשמור אותה בכל זאת",
+  "duplicateDetector.journalMatchesExisting": "פקודת היומן הזו תואמת את פקודה {id} מתאריך {date}, עם אותן חשבונות ואותם סכומים. אם זו באמת פקודה חדשה, אשרו כדי לשמור אותה בכל זאת",
+  "duplicateDetector.bankLineAlreadyImported": "שורת הבנק הזו תואמת שורה שכבר יובאה בתאריך {date} והיא דולגה"
 }

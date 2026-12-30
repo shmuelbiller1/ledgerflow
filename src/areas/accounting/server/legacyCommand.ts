@@ -112,7 +112,12 @@ export async function executeLegacyCommand<T>(
     return res.json({ status: 'success', data: result, ...extra() });
   } catch (error) {
     if ((error as { status?: number }).status === 409 || errorMessage(error).includes('already in progress')) {
-      return res.status(409).json(withResponseRequestId(res, { status: 'error', message: errorMessage(error) }));
+      const details = (error as { details?: unknown }).details;
+      return res.status(409).json(withResponseRequestId(res, {
+        status: 'error',
+        message: errorMessage(error),
+        ...(details !== undefined ? { details } : {}),
+      }));
     }
     const quotaBody = quotaFailureBody(error);
     if (quotaBody) {

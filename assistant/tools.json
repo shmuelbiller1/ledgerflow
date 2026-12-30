@@ -2445,6 +2445,9 @@
               "sizeBytes"
             ],
             "additionalProperties": false
+          },
+          "confirmDuplicate": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2809,6 +2812,9 @@
               "type": "string"
             },
             "additionalProperties": {}
+          },
+          "confirmDuplicate": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -4596,6 +4602,9 @@
             ],
             "additionalProperties": false
           },
+          "confirmDuplicate": {
+            "type": "boolean"
+          },
           "collection": {
             "type": "string",
             "enum": [
@@ -5409,6 +5418,9 @@
               "reason"
             ],
             "additionalProperties": false
+          },
+          "confirmDuplicate": {
+            "type": "boolean"
           },
           "id": {
             "type": "string",
@@ -7515,6 +7527,9 @@
               "reason"
             ],
             "additionalProperties": false
+          },
+          "confirmDuplicate": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -8025,6 +8040,9 @@
               "type": "string"
             },
             "additionalProperties": {}
+          },
+          "confirmDuplicate": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -8922,6 +8940,9 @@
               "date",
               "lines"
             ]
+          },
+          "confirmDuplicate": {
+            "type": "boolean"
           }
         },
         "required": [

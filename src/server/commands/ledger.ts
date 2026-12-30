@@ -20,6 +20,11 @@ import { asManualJournal } from '../journalEntryClass';
 import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { CommandContext, CommandDefinition } from './types';
+import { CommandRefusal } from '../utils/commandExecutor';
+import {
+  duplicateMessage, duplicateOverrideAudit, duplicateRefusal, findDuplicate,
+  journalDuplicateCandidate, type DuplicateMatch,
+} from '../../areas/accounting/server/duplicateDetector';
 
 const JournalEntryInputSchema = TransactionSchema.extend({
   uid: optionalText,
@@ -27,11 +32,11 @@ const JournalEntryInputSchema = TransactionSchema.extend({
   lines: z.array(TransactionLineSchema).min(2, 'At least 2 lines required').max(100),
 });
 
-export const journalCreateInput = z.object({ transaction: JournalEntryInputSchema }).strict();
+export const journalCreateInput = z.object({ transaction: JournalEntryInputSchema, confirmDuplicate: z.boolean().optional() }).strict();
 
 type JournalInput = z.output<typeof journalCreateInput>;
-type JournalPrepared = { transaction: Transaction; planned: BudgetWarning[] };
-type JournalResult = { transaction: Transaction; budgetWarnings: BudgetWarning[] };
+type JournalPrepared = { transaction: Transaction; planned: BudgetWarning[]; duplicateOverride?: DuplicateMatch };
+type JournalResult = { transaction: Transaction; budgetWarnings: BudgetWarning[]; duplicateOverride?: DuplicateMatch };
 
 async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: JournalInput): Promise<JournalPrepared> {
   const db = ctx.db;
@@ -67,7 +72,16 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   const missing = refusedLabels(validated, dimensions);
   if (missing.length > 0) throw new HttpError(refusedLabelsMessage(missing), 400);
   const planned = await budgetWarningsFor(db, validated.workspaceId, ctx.workspace, [validated]);
-  return { transaction: validated, planned };
+  const duplicate = await findDuplicate(db, ctx.workspaceId, journalDuplicateCandidate(validated, ctx.workspace.currency));
+  let duplicateOverride: DuplicateMatch | undefined;
+  if (duplicate) {
+    const { code, details } = duplicateRefusal(duplicate);
+    if (code === 'DUPLICATE_RECORD' || !input.confirmDuplicate) {
+      throw new CommandRefusal(duplicateMessage(duplicate), 409, code, details);
+    }
+    duplicateOverride = duplicate;
+  }
+  return { transaction: validated, planned, ...(duplicateOverride ? { duplicateOverride } : {}) };
 }
 
 function accountNameFor(line: Transaction['lines'][number], accounts: Array<Record<string, unknown>>): string | undefined {
@@ -84,7 +98,7 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
   // #1123 (S-5): a headerless retry through /api/v1/commands replays, as on POST /api/v1/transactions (ID-01)
   implicitIdempotency: true,
   prepare: prepareJournal,
-  async handler(ctx, tx) {
+  async handler(ctx, tx, input) {
     const prepared = ctx.prepared as JournalPrepared;
     const wsNow = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
     try {
@@ -92,6 +106,15 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
       const budgetWarnings = enforceBudgetControl(wsNow, freshWarnings);
       const ref = ctx.db.collection('transactions').doc(prepared.transaction.id);
       if ((await tx.get(ref)).exists) throw new HttpError('Duplicate request processing: Transaction ID already exists', 409);
+      let duplicateOverride = prepared.duplicateOverride;
+      const liveDuplicate = await findDuplicate(ctx.db, ctx.workspaceId, journalDuplicateCandidate(prepared.transaction, ctx.workspace.currency), tx);
+      if (liveDuplicate) {
+        const { code, details } = duplicateRefusal(liveDuplicate);
+        if (code === 'DUPLICATE_RECORD' || !input.confirmDuplicate) {
+          throw new CommandRefusal(duplicateMessage(liveDuplicate), 409, code, details);
+        }
+        duplicateOverride = liveDuplicate;
+      }
       await refuseEntryFromBilledFile(ctx.db, tx, { ...prepared.transaction });
       // QT1: the API transaction quota counts the entries these gated creates save, so the entry is stamped
       // here (the server's marker, never the client's) and nowhere else in the ledger
@@ -100,7 +123,7 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       }));
-      return { transaction: prepared.transaction, budgetWarnings };
+      return { transaction: prepared.transaction, budgetWarnings, ...(duplicateOverride ? { duplicateOverride } : {}) };
     } catch (error) {
       if (error instanceof BudgetBlocked) throw Object.assign(new HttpError(error.message, 409), { code: 'OVER_BUDGET' });
       throw error;
@@ -123,7 +146,11 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
       entityType: 'transaction',
       entityId: tx.id,
       description: `Created journal entry "${tx.description || tx.id}"`,
-      details: { totalAmountCents: tx.totalAmountCents, date: tx.date },
+      details: {
+        totalAmountCents: tx.totalAmountCents,
+        date: tx.date,
+        ...(result.duplicateOverride ? duplicateOverrideAudit(result.duplicateOverride) : {}),
+      },
     };
   },
   inverse() { return null; },

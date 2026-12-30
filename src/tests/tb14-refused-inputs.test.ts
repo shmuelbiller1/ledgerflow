@@ -3,7 +3,7 @@
  *
  *   1. a date that is not a day on the calendar ("2026-02-31");
  *   2. a currency that is not a currency ("XYZ");
- *   3. an invoice number already used by a live invoice — a warning, so the save goes on;
+ *   3. an invoice number already used by a live invoice — refused (F-8: no override);
  *   4. an invoice due before it was issued;
  *   5. invoice revenue on a bank account (the posting used to move it to Sales without saying so);
  *   6. an entry of nothing (every line zero);
@@ -24,7 +24,7 @@ import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 import {
   dueBeforeIssueProblem, emptyEntryProblem, impossibleDateProblem, missingPartyProblem,
-  partylessLedgerProblem, repeatedNumberWarning, revenueAccountProblem, unknownCurrencyProblem,
+  partylessLedgerProblem, revenueAccountProblem, unknownCurrencyProblem,
 } from '../areas/accounting/domain/entryInputGuards';
 
 const OWNER = 'owner-1';
@@ -88,26 +88,26 @@ describe('TB-14 the inputs that are refused', () => {
     assert.match(onInvoice.message, /"XYZ" is not a currency/);
   });
 
-  test('an invoice number already used by a live invoice is said out loud, and the save goes on', async () => {
+  test('an invoice number already used by a live invoice is refused, and confirmDuplicate cannot override it', async () => {
     const h = await harness();
     const first = await h.run(OWNER, 'invoice.create', { invoice: invoice() });
     assert.equal(first.status, 200);
+    const firstBody = await first.json() as { data?: { documentId?: string } };
     const again = await h.run(OWNER, 'invoice.create', { invoice: invoice({ date: '2026-03-11' }) });
-    assert.equal(again.status, 200, 'the number is a warning, not a refusal');
-    const body = await again.json() as { data?: { numberRepeated?: { documentId: string; number: string }; documentCurrency?: string } };
-    assert.equal(body.data?.numberRepeated?.number, 'INV-1');
-    // the reviewer's preview draws the warning beside the amounts, and draws them only with a currency: a document
-    // whose only warning is a repeated number still carries it (codex review), even with matching totals and prices
-    assert.equal(body.data?.documentCurrency, TEST_CURRENCY);
-    assert.ok(body.data?.numberRepeated?.documentId, 'the warning names the invoice that already has it');
-    const firstBody = await first.clone().json().catch(() => ({})) as { data?: { documentId?: string } };
-    assert.equal(body.data?.numberRepeated?.documentId, firstBody.data?.documentId);
-    // the invoice that already holds the number is not warned about itself when it is saved again
+    assert.equal(again.status, 409, 'a repeated invoice number is refused, not a warning');
+    const body = await again.json() as { message?: string; code?: string; details?: { duplicateKind?: string; duplicateOf?: string; allowOverride?: boolean } };
+    assert.equal(body.code, 'DUPLICATE_RECORD');
+    assert.match(String(body.message), /Invoice number "INV-1" is already used by invoice/);
+    assert.equal(body.details?.duplicateKind, 'invoice');
+    assert.equal(body.details?.allowOverride, false);
+    assert.equal(body.details?.duplicateOf, firstBody.data?.documentId);
+    // F-8: the person may confirm a repeated bill or journal, never a repeated invoice number
+    const forced = await h.run(OWNER, 'invoice.create', { invoice: invoice({ date: '2026-03-11' }), confirmDuplicate: true });
+    assert.equal(forced.status, 409);
+    assert.equal((await forced.json() as { code?: string }).code, 'DUPLICATE_RECORD');
+    // the invoice that already holds the number is not refused when it is saved again
     const kept = await h.run(OWNER, 'invoice.update', { id: String(firstBody.data?.documentId), data: { notes: 'checked' } });
     assert.equal(kept.status, 200);
-    // the invoice being saved keeps its own number: the warning (if any) names another document, never itself
-    const keptBody = await kept.json() as { data?: { numberRepeated?: { documentId: string } } };
-    assert.notEqual(keptBody.data?.numberRepeated?.documentId, String(firstBody.data?.documentId));
   });
 
   test('an invoice due before it was issued', async () => {
@@ -256,17 +256,12 @@ describe('TB-14 the rules themselves, worked by hand', () => {
     assert.equal(partylessLedgerProblem([{ accountId: 'ap', amountCents: 100 }], roleOf, {}), null);
   });
 
-  test('an invoice’s due date, its sales account, its customer, and a repeated number', () => {
+  test('an invoice’s due date, its sales account and its customer', () => {
     assert.match(String(dueBeforeIssueProblem('2026-03-10', '2026-03-01')), /is before the invoice date/);
     assert.equal(dueBeforeIssueProblem('2026-03-10', '2026-03-10'), null);
     assert.equal(revenueAccountProblem({ type: 'income', name: 'Sales' }), null);
     assert.equal(revenueAccountProblem({ type: 'asset', name: 'Harbor Bank' }), '"Harbor Bank" is not a sales account, so invoice revenue cannot go there; use an income account');
     assert.match(String(missingPartyProblem('customer', 'nobody', false)), /does not exist in these books/);
     assert.equal(missingPartyProblem('customer', 'c1', true), null);
-    assert.deepEqual(repeatedNumberWarning('inv-1', [{ id: 'a', number: 'INV-1', status: 'sent' }]), { documentId: 'a', number: 'inv-1' });
-    // a void invoice keeps its number out of the way, and a document never clashes with itself
-    assert.equal(repeatedNumberWarning('INV-1', [{ id: 'a', number: 'INV-1', status: 'void' }]), null);
-    assert.equal(repeatedNumberWarning('INV-1', [{ id: 'a', number: 'INV-1', status: 'draft' }], 'a'), null);
-    assert.equal(repeatedNumberWarning('INV-2', [{ id: 'a', number: 'INV-1', status: 'sent' }]), null);
   });
 });

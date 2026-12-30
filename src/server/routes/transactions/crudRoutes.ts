@@ -29,6 +29,10 @@ import { stripServerOwnedEntryFields } from '../../services/ledgerEditGuards';
 import { asManualJournal } from '../../journalEntryClass';
 import { refuseEntryFromBilledFile } from '../../services/billSourceGuard';
 import { settlesUnpostedRefusal } from '../../../areas/banking/server/reconciliationAudit';
+import {
+  duplicateMessage, duplicateOverrideAudit, duplicateRefusal, findDuplicate,
+  journalDuplicateCandidate, type DuplicateMatch,
+} from '../../../areas/accounting/server/duplicateDetector';
 
 function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>): { status: number; body: unknown } {
   const error = outcome.error as { currentTransaction?: unknown; missingLabels?: unknown } | undefined;
@@ -139,6 +143,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
   transactionRouter.post('/', requirePlanCapacity('transactions'), requireOpenPeriod('transactions'), enforceDoubleEntrySafety, async (req, res) => {
     const { transaction } = req.body || {};
     const workspaceId = transaction?.workspaceId || req.body?.workspaceId;
+    const confirmDuplicate = req.body?.confirmDuplicate === true;
     if (!workspaceId) {
       return res.status(400).json({ status: 'error', message: 'Workspace ID is required' });
     }
@@ -158,6 +163,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       }
     }
     let validatedTx: Transaction;
+    let duplicateOverride: DuplicateMatch | undefined;
     try {
       if (!transaction || !transaction.workspaceId) throw new HttpError('Invalid payload', 400);
       // a copy: req.body stays the client's JSON, which the idempotency fingerprint is computed from
@@ -179,6 +185,14 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       // OPEN-148 (BL1b): a new entry that is not posted cannot arrive cleared or reconciled
       const unposted = settlesUnpostedRefusal(String(validatedTx.id), null, validatedTx as unknown as DocumentData);
       if (unposted) throw new HttpError(unposted, 409);
+      const duplicate = await findDuplicate(db, validatedTx.workspaceId, journalDuplicateCandidate(validatedTx, wsData?.currency));
+      if (duplicate) {
+        const { code, details } = duplicateRefusal(duplicate);
+        if (code === 'DUPLICATE_RECORD' || !confirmDuplicate) {
+          throw Object.assign(new HttpError(duplicateMessage(duplicate), 409), { details, code });
+        }
+        duplicateOverride = duplicate;
+      }
     } catch (err) {
       // answered as executeLegacyCommand answers a refusal (an unexpected error: 500 without its words)
       const status = (err as { status?: number }).status || 500;
@@ -203,6 +217,14 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       if (doc.exists) {
         throw new HttpError('Duplicate request processing: Transaction ID already exists', 409);
       }
+      const liveDuplicate = await findDuplicate(db, validatedTx.workspaceId, journalDuplicateCandidate(validatedTx, wsNow?.currency), t);
+      if (liveDuplicate) {
+        const { code, details } = duplicateRefusal(liveDuplicate);
+        if (code === 'DUPLICATE_RECORD' || !confirmDuplicate) {
+          throw Object.assign(new HttpError(duplicateMessage(liveDuplicate), 409), { details, code });
+        }
+        duplicateOverride = liveDuplicate;
+      }
       await refuseEntryFromBilledFile(db, t, { ...validatedTx });
 
       // QT1: a gated journal create stamps the entry, so the API quota counts what it saved
@@ -222,6 +244,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
           description: `Created journal entry "${validatedTx.description || validatedTx.id}"`,
           totalAmountCents: validatedTx.totalAmountCents,
           date: validatedTx.date,
+          ...(duplicateOverride ? duplicateOverrideAudit(duplicateOverride) : {}),
         },
       }, { db, tx: t });
 

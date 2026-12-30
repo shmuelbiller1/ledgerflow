@@ -10,7 +10,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "required": COMMAND_SCHEMA_PARTS.part_bf96a156ec8a05adcf328491819b37e30d9b3d23c77d355d00116fd1578a9523
     },
     "postingDay": COMMAND_SCHEMA_PARTS.part27,
-    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part239
+    "creditLimitOverride": COMMAND_SCHEMA_PARTS.part239,
+    "confirmDuplicate": COMMAND_SCHEMA_PARTS.part30
   },
   "required": [
     "invoice"

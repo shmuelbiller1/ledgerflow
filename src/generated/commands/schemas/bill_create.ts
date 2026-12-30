@@ -92,7 +92,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "sizeBytes"
       ],
       "additionalProperties": false
-    }
+    },
+    "confirmDuplicate": COMMAND_SCHEMA_PARTS.part30
   },
   "required": [
     "bill"

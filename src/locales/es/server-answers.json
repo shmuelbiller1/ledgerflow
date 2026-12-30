@@ -3484,5 +3484,9 @@
   "estimateSignService.extrasFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo extras no es lo que ofrecía la página. Abre la página de nuevo, léelo y firma",
   "estimateSignService.totalFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo totalCents no coincide con los extras que elegiste. Abre la página de nuevo, léelo y firma",
   "estimateSignService.termsFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo terms no coincide con lo que leíste. Abre la página de nuevo, léelo y firma",
-  "ledgerBulk.entryOfBatch": "Asiento {index} de {transactions}: {problem}"
+  "ledgerBulk.entryOfBatch": "Asiento {index} de {transactions}: {problem}",
+  "duplicateDetector.invoiceNumberAlreadyUsed": "El número de factura \"{number}\" ya lo usa la factura {id}; dos facturas activas no pueden tener el mismo número",
+  "duplicateDetector.billMatchesExisting": "Esta factura de compra coincide con la factura {id}, con el mismo proveedor, número de factura \"{number}\" y fecha {date}. Si de verdad es una factura nueva, confirma para guardarla igualmente",
+  "duplicateDetector.journalMatchesExisting": "Este asiento de diario coincide con el asiento {id} del {date}, con las mismas cuentas e importes. Si de verdad es un asiento nuevo, confirma para guardarlo igualmente",
+  "duplicateDetector.bankLineAlreadyImported": "Esta línea bancaria coincide con una línea ya importada el {date} y se omitió"
 }

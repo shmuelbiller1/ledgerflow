@@ -56,7 +56,8 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "postingDay": COMMAND_SCHEMA_PARTS.part27,
     "creditLimitOverride": COMMAND_SCHEMA_PARTS.part239,
-    "opened": COMMAND_SCHEMA_PARTS.part169
+    "opened": COMMAND_SCHEMA_PARTS.part169,
+    "confirmDuplicate": COMMAND_SCHEMA_PARTS.part30
   },
   "required": COMMAND_SCHEMA_PARTS.part16,
   "additionalProperties": false

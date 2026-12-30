@@ -1,6 +1,7 @@
 import { runCommand, ServerCommandError } from './runCommand';
 import { guestSession, SAMPLE_UID } from './db/guestDatabase';
 import { startupWords } from '../locales/areas/startup';
+import { confirmDuplicateOverride } from '../areas/accounting/ui/duplicateConfirmation';
 
 /**
  * One command by name, from a module that is not a React hook.
@@ -23,6 +24,20 @@ export async function previewNamedCommand(name: string, input: Record<string, un
 }
 
 export async function runNamedCommand<T = unknown>(
+  name: string,
+  input: Record<string, unknown>,
+  options: { workspaceId?: string; operationId?: string; signal?: AbortSignal } = {},
+): Promise<T> {
+  try {
+    return await runNamedCommandOnce<T>(name, input, options);
+  } catch (error) {
+    // F-8: a repeated bill or journal entry is refused until the person confirms it is really new.
+    if (!confirmDuplicateOverride(error)) throw error;
+    return runNamedCommandOnce<T>(name, { ...input, confirmDuplicate: true }, options);
+  }
+}
+
+async function runNamedCommandOnce<T = unknown>(
   name: string,
   input: Record<string, unknown>,
   options: { workspaceId?: string; operationId?: string; signal?: AbortSignal } = {},
@@ -62,7 +77,8 @@ export async function runLabelCommand<T = unknown>(name: string, input: Record<s
   try {
     return await runNamedCommand<T>(name, input, options);
   } catch (error) {
-    if (!(error instanceof ServerCommandError) || (error.body as { code?: string } | null | undefined)?.code !== 'CONFIRM_REQUIRED') throw error;
+    const body = error instanceof ServerCommandError ? error.body as { code?: string; details?: { confirmDuplicate?: unknown } } | null | undefined : null;
+    if (!(error instanceof ServerCommandError) || body?.code !== 'CONFIRM_REQUIRED' || body.details?.confirmDuplicate === true) throw error;
     if (typeof window === 'undefined' || !window.confirm(error.message)) throw error;
     return runNamedCommand<T>(name, { ...input, confirmFormerName: true }, options);
   }

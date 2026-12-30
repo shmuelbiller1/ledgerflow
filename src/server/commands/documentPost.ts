@@ -4,6 +4,7 @@ import { commitPreparedDocumentPost, prepareDocumentRequest, previewDocumentPost
   type DocumentPostInput, type DocumentPostResult, type PreparedDocumentRequest } from '../services/documentPostService';
 import { requestPayloadHash } from '../utils/idempotency';
 import type { CommandContext, CommandDefinition } from './types';
+import { duplicateOverrideAudit } from '../../areas/accounting/server/duplicateDetector';
 
 export const postedDocumentType = z.enum(['invoices', 'bills', 'creditNotes', 'vendorCredits']);
 export const legacyDocumentBody = z.object({
@@ -13,6 +14,7 @@ export const legacyDocumentBody = z.object({
   // The service accepts a day only if within one day of its own (L-94).
   postingDay: z.string().max(10).optional(),
   creditLimitOverride: z.object({ reason: trimmedNonempty.max(500) }).strict().optional(),
+  confirmDuplicate: z.boolean().optional(),
 }).strict();
 
 const inputSchema = legacyDocumentBody.partial({ workspaceId: true }).extend({
@@ -47,7 +49,10 @@ export const documentPostCommand: CommandDefinition<typeof inputSchema, Document
     return {
       action: input.action === 'create' ? 'DOCUMENT_CREATED' : 'DOCUMENT_UPDATED', entityType: input.collection, entityId: input.docId,
       description: `${input.action === 'create' ? 'Created' : 'Updated'} ${input.collection}/${input.docId} using server posting`,
-      details: { postingCount: result.transactions.length },
+      details: {
+        postingCount: result.transactions.length,
+        ...(result.duplicateOverride ? duplicateOverrideAudit(result.duplicateOverride) : {}),
+      },
     };
   },
   risk: 'normal',

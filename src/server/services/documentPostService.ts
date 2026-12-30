@@ -33,6 +33,10 @@ import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
 import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import {
+  duplicateMessage, duplicateRefusal, findDuplicate,
+  type DuplicateCandidate, type DuplicateMatch,
+} from '../../areas/accounting/server/duplicateDetector';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -62,6 +66,8 @@ export interface DocumentPostInput {
   creditLimitOverride?: { reason: string };
   /** the document as the form showed it when it was opened, with its `updatedAt`: a colleague's later change is then not overwritten unseen */
   opened?: Record<string, unknown>;
+  /** F-8: save a repeated bill after the person confirmed it is really new (a repeated invoice number never allows this) */
+  confirmDuplicate?: boolean;
 }
 
 export interface DocumentPostResult {
@@ -75,6 +81,8 @@ export interface DocumentPostResult {
     event: 'requested' | 'approved' | 'rejected';
     invoiceSnapshot?: Record<string, unknown>;
   };
+  /** F-8: the repeated bill or journal entry this save confirmed as new */
+  duplicateOverride?: DuplicateMatch;
 }
 
 export interface DocumentPostExecutionOptions {
@@ -94,6 +102,7 @@ export interface PreparedDocumentPost {
   readonly beforeWrite?: BeforeWrite;
   readonly preflight: LedgerBulkPreflight;
   readonly cogsPendingReason?: string;
+  readonly duplicateOverride?: DuplicateMatch;
 }
 
 function mutationOf(collection: PostedDocumentType, docId: string, action: DocumentPostInput['action'], data?: Record<string, unknown>): EntityMutation {
@@ -355,6 +364,23 @@ function assertDocumentMutationAllowed(
  * Writes are still performed only by commitPreparedDocumentPost inside the caller's transaction.
  */
 /** A credit takes back its invoice's or bill's posting, so it may carry the rate that one was saved with. */
+function documentDuplicateCandidate(
+  collection: PostedDocumentType,
+  docId: string,
+  document: Record<string, unknown>,
+  homeCurrency: unknown,
+): DuplicateCandidate | null {
+  if (collection === 'invoices') return { kind: 'invoice', id: docId, number: document.number };
+  if (collection === 'bills') {
+    return {
+      kind: 'bill', id: docId, vendorId: document.vendorId, number: document.number,
+      amountCents: document.amountCents, date: document.date ?? document.issueDate,
+      currency: document.currency, homeCurrency,
+    };
+  }
+  return null;
+}
+
 async function creditedRate(db: Firestore, collection: PostedDocumentType, document: Record<string, unknown>): Promise<number | undefined> {
   const source = collection === 'creditNotes' ? { table: 'invoices', id: document.invoiceId }
     : collection === 'vendorCredits' ? { table: 'bills', id: document.billId } : undefined;
@@ -401,6 +427,19 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     const touched = existing ? new Set(Object.keys(sanitizedData)) : undefined;
     const refusal = await invoiceInputRefusal(db, workspaceId, document, touched, { parties: false });
     if (refusal) throw new BulkRefusal(refusal.status, { error: refusal.message, ...(refusal.details ? { details: refusal.details } : {}) }, refusal.code);
+  }
+  let duplicateOverride: DuplicateMatch | undefined;
+  const duplicateCandidate = action === 'delete' ? null
+    : documentDuplicateCandidate(collection, docId, document, workspace?.currency);
+  if (duplicateCandidate) {
+    const duplicate = await findDuplicate(db, workspaceId, duplicateCandidate);
+    if (duplicate) {
+      const { code, details } = duplicateRefusal(duplicate);
+      if (code === 'DUPLICATE_RECORD' || !input.confirmDuplicate) {
+        throw new BulkRefusal(409, { error: duplicateMessage(duplicate), ...details }, code);
+      }
+      duplicateOverride = duplicate;
+    }
   }
   const wsRecord = workspace || {};
   const context: LedgerPostContext = await loadPostingContext(db, { workspaceId, uid: user.uid, collection, docId, document, workspace: wsRecord, lockChecked: true });
@@ -588,6 +627,19 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     assertPaymentStateMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData, documentCurrency(state.existingEntity ?? sanitizedData, workspace));
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
+    const liveDocument = { ...(state.existingEntity || {}), ...(action === 'delete' ? {} : sanitizedData), id: docId, workspaceId };
+    const liveDuplicateCandidate = action === 'delete' ? null
+      : documentDuplicateCandidate(collection, docId, liveDocument, state.workspace?.currency);
+    if (liveDuplicateCandidate) {
+      const duplicate = await findDuplicate(db, workspaceId, liveDuplicateCandidate, t);
+      if (duplicate) {
+        const { code, details } = duplicateRefusal(duplicate);
+        if (code === 'DUPLICATE_RECORD' || !input.confirmDuplicate) {
+          throw new BulkRefusal(409, { error: duplicateMessage(duplicate), ...details }, code);
+        }
+        duplicateOverride = duplicate;
+      }
+    }
     await checkConsignmentSettlement(t, state.existingEntity);
     const wasIssued = Boolean(state.existingEntity) && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity?.status));
     if (collection === 'bills' && action !== 'delete' && !wasIssued) {
@@ -672,6 +724,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     beforeWrite,
     preflight,
     ...(cogsPendingReason ? { cogsPendingReason } : {}),
+    ...(duplicateOverride ? { duplicateOverride } : {}),
   };
 }
 
@@ -698,6 +751,7 @@ export async function commitPreparedDocumentPost(
     body: result.body,
     transactions: result.transactions,
     ...(prepared.cogsPendingReason ? { cogsPendingReason: prepared.cogsPendingReason } : {}),
+    ...(prepared.duplicateOverride ? { duplicateOverride: prepared.duplicateOverride } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
   };
 }
@@ -705,7 +759,11 @@ export async function commitPreparedDocumentPost(
 function documentRequestFingerprint(input: DocumentPostInput) {
   const { collection, docId, workspaceId, action } = input;
   const hashOf = { collection, docId, workspaceId, action, data: input.data };
-  return input.creditLimitOverride ? { ...hashOf, creditLimitOverride: input.creditLimitOverride } : hashOf;
+  return {
+    ...hashOf,
+    ...(input.creditLimitOverride ? { creditLimitOverride: input.creditLimitOverride } : {}),
+    ...(input.confirmDuplicate ? { confirmDuplicate: true } : {}),
+  };
 }
 
 export type PreparedDocumentRequest = { replay: DocumentPostResult } | { plan: PreparedDocumentPost };

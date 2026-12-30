@@ -193,7 +193,7 @@
   "workspaceActions.yearClosedNetProfitNow": "שנת {yearStart} נסגרה עם רווח נקי של {net} וכעת היא נעולה.",
   "workspaceActions.yearEndCloseFailed": "סגירת סוף השנה נכשלה.",
   "workspaceActions.youSureYouWantDelete": "למחוק את החשבון הזה? אי אפשר לבטל את הפעולה.",
-  "importActions.alreadyImported": "{count} כבר יובאו",
+  "importActions.alreadyImported": "{count} כבר יובאו, דולגו — הכסף לא השתנה",
   "importActions.lockedMonthLeftOut": "{count} בחודש נעול, לא נכללו",
   "integrityActions.networkError": "שגיאת רשת",
   "reconcileActions.errorOccurred": "אירעה שגיאה",

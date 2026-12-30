@@ -39,7 +39,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "date",
         "lines"
       ]
-    }
+    },
+    "confirmDuplicate": COMMAND_SCHEMA_PARTS.part30
   },
   "required": [
     "transaction"

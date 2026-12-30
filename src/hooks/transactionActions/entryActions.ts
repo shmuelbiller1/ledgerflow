@@ -1,4 +1,5 @@
 import { categoryLine, whatEntriesAreFor } from '../../areas/accounting/domain/accountForEntry';
+import { confirmDuplicateOverride } from '../../areas/accounting/ui/duplicateConfirmation';
 import { recategorizeLines } from '../../lib/accountChoices';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { commandErrorMessage, runCommand, runWrite, writeWasAccepted, ServerCommandError } from '../../lib/runCommand';
@@ -159,12 +160,20 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
       // `x-operation-id` is the idempotency key: a retry of this entry is recorded once, not twice
       // `runWrite`, not `runCommand`: an answer cut off mid-body still means the entry is committed, and
       // reporting that as a failure is what makes a person submit it a second time. A refusal still throws.
-      const answer = await runWrite<Record<string, unknown>>({
+      const send = (confirmDuplicate = false) => runWrite<Record<string, unknown>>({
         path: '/api/v1/transactions',
         method: 'POST',
         headers: { 'x-operation-id': finalTx.id },
-        body: { transaction: finalTx }
+        body: { transaction: finalTx, ...(confirmDuplicate ? { confirmDuplicate: true } : {}) }
       });
+      let answer;
+      try {
+        answer = await send();
+      } catch (error) {
+        // F-8: a journal entry that matches an existing one is refused until the person confirms it is really new.
+        if (!confirmDuplicateOverride(error)) throw error;
+        answer = await send(true);
+      }
       // EG-4: a refusal over the budget comes as a 409 that `runCommand` throws with the server's own
       // words; an entry *posted* over it still succeeds and lists budgetWarnings here
       showBudgetWarnings(answer);

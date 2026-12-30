@@ -1,4 +1,5 @@
 import { whatEntriesAreFor } from '../areas/accounting/domain/accountForEntry';
+import { confirmDuplicateOverride } from '../areas/accounting/ui/duplicateConfirmation';
 import { toast } from 'sonner';
 import { useCallback, useRef, useState } from 'react';
 import { db } from '../firebase';
@@ -132,22 +133,29 @@ export function useEntityOperations() {
   const role = useCurrentRole();
   const analyticalPatternCache = useLedgerStore(s => s.analyticalPatternCache);
 
-  const runDocumentCommand = (
+  const runDocumentCommand = async (
     name: string,
     workspaceId: string,
     input: Record<string, unknown>,
     extra?: Partial<CommandTransportContext>,
   ) => {
-    if (!user?.uid) return Promise.reject(new Error(t('useEntityOperations.signBeforeRunningDocumentCommand')));
+    if (!user?.uid) throw new Error(t('useEntityOperations.signBeforeRunningDocumentCommand'));
     const sampleSession = extra && 'sampleSession' in extra ? extra.sampleSession : guestSession();
     const transport = getWorkspaceCommandTransport(workspaceId, sampleSession);
-    return transport.execute(name, input, {
+    const context = {
       workspaceId,
       actorUid: user.uid,
       homeCurrency,
       sampleSession,
       ...extra,
-    });
+    };
+    try {
+      return await transport.execute(name, input, context);
+    } catch (error) {
+      // F-8: a repeated bill is refused until the person confirms it is really new; the retry carries the confirmation.
+      if (!confirmDuplicateOverride(error)) throw error;
+      return transport.execute(name, { ...input, confirmDuplicate: true }, context);
+    }
   };
 
   const syncEntityBalance = async (

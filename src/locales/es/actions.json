@@ -193,7 +193,7 @@
   "workspaceActions.yearClosedNetProfitNow": "El año {yearStart} se cerró con un beneficio neto de {net} y ya está bloqueado.",
   "workspaceActions.yearEndCloseFailed": "El cierre de año ha fallado.",
   "workspaceActions.youSureYouWantDelete": "¿Seguro que quieres eliminar esta cuenta? Esta acción es irreversible.",
-  "importActions.alreadyImported": "{count} ya importadas",
+  "importActions.alreadyImported": "{count} ya importadas, omitidas — no cambió el dinero",
   "importActions.lockedMonthLeftOut": "{count} en un mes bloqueado, fuera",
   "integrityActions.networkError": "Error de red",
   "reconcileActions.errorOccurred": "Se ha producido un error",

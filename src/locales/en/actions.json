@@ -193,7 +193,7 @@
   "workspaceActions.yearClosedNetProfitNow": "Year {yearStart} closed with a net profit of {net} and is now locked.",
   "workspaceActions.yearEndCloseFailed": "Year-end close failed.",
   "workspaceActions.youSureYouWantDelete": "Are you sure you want to delete this account? This action is irreversible.",
-  "importActions.alreadyImported": "{count} already imported",
+  "importActions.alreadyImported": "{count} already imported, skipped — no money changed",
   "importActions.lockedMonthLeftOut": "{count} in a locked month, left out",
   "integrityActions.networkError": "Network error",
   "reconcileActions.errorOccurred": "Error occurred",

@@ -67,7 +67,7 @@ test('PREV-6: every row already in the book is counted once as already imported,
     row('2026-10-05', 'Rent', { bankTransactionId: 'TX-77' }),
     row('2026-10-12', 'Deposit'),
   ]); });
-  assert.deepEqual(toasts.of('success'), ['Imported 1 transactions (1 already imported).']);
+  assert.deepEqual(toasts.of('success'), ['Imported 1 transactions (1 already imported, skipped — no money changed).']);
   const body = (await server.saveSent).body as { bankLines: Array<{ date: string }> };
   assert.deepEqual(body.bankLines.map(l => l.date), ['2026-10-12'], 'the row already in the book is not re-sent');
 });
@@ -81,7 +81,20 @@ test('PREV-6: a row the server recognises as already imported is not counted as 
     row('2026-10-05', 'Rent', { importIdentity: 'fp-rent-oct' }),
     row('2026-10-12', 'Deposit'),
   ]); });
-  assert.deepEqual(toasts.of('success'), ['Imported 1 transactions (1 already imported).']);
+  assert.deepEqual(toasts.of('success'), ['Imported 1 transactions (1 already imported, skipped — no money changed).']);
+});
+
+test('F-8: bank import reports how many lines were skipped and that no money changed', async () => {
+  const { toasts, result } = startImport('2026-09-30', {
+    scenario: serverScenarios.ok({ status: 'success', skippedDuplicates: 2, transactions: [{ id: 'written' }] }),
+  });
+
+  await act(async () => { await result.current.handleImportTransactions([
+    row('2026-10-05', 'Rent', { importIdentity: 'fp-rent-oct' }),
+    row('2026-10-06', 'Rent again', { importIdentity: 'fp-rent-oct-2' }),
+    row('2026-10-12', 'Deposit'),
+  ]); });
+  assert.deepEqual(toasts.of('success'), ['Imported 1 transactions (2 already imported, skipped — no money changed).']);
 });
 
 test('PREV-6: a file entirely inside the locked month imports nothing and says exactly that', async () => {

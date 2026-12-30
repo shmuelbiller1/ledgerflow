@@ -3484,5 +3484,9 @@
   "estimateSignService.extrasFieldChanged": "This estimate was changed after you opened it: the extras field is not what the page offered. Open the page again, read it and sign",
   "estimateSignService.totalFieldChanged": "This estimate was changed after you opened it: the totalCents field does not match the extras you chose. Open the page again, read it and sign",
   "estimateSignService.termsFieldChanged": "This estimate was changed after you opened it: the terms field does not match what you read. Open the page again, read it and sign",
-  "ledgerBulk.entryOfBatch": "Entry {index} of {transactions}: {problem}"
+  "ledgerBulk.entryOfBatch": "Entry {index} of {transactions}: {problem}",
+  "duplicateDetector.invoiceNumberAlreadyUsed": "Invoice number \"{number}\" is already used by invoice {id}; two live invoices cannot have the same number",
+  "duplicateDetector.billMatchesExisting": "This bill matches bill {id} with the same vendor, bill number \"{number}\" and date {date}. If this is really a new bill, confirm to save it anyway",
+  "duplicateDetector.journalMatchesExisting": "This journal entry matches entry {id} on {date} with the same accounts and amounts. If this is really a new entry, confirm to save it anyway",
+  "duplicateDetector.bankLineAlreadyImported": "This bank line matches a line already imported on {date} and was skipped"
 }

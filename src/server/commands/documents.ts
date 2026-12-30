@@ -25,8 +25,8 @@ import type { CommandContext, CommandDefinition, CommandPreview } from './types'
 import type { InventoryItem, Transaction as LedgerTransaction } from '../../types';
 import type { PriceList } from '../../lib/priceLists';
 
-import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import { duplicateOverrideAudit, type DuplicateMatch } from '../../areas/accounting/server/duplicateDetector';
 
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
 const requiredDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash');
@@ -61,6 +61,7 @@ export const invoiceCreateInput = z.object({
   invoice: InvoiceCreateDocumentSchema,
   postingDay: postingDayInput,
   creditLimitOverride: creditLimitOverrideInput,
+  confirmDuplicate: z.boolean().optional(),
 }).strict();
 
 const emailReceiptInput = z.object({
@@ -76,6 +77,7 @@ export const billCreateInput = z.object({
   bill: BillCreateDocumentSchema,
   postingDay: postingDayInput,
   emailReceipt: emailReceiptInput.optional(),
+  confirmDuplicate: z.boolean().optional(),
 }).strict();
 
 export const creditNoteCreateInput = z.object({
@@ -104,9 +106,10 @@ export const invoiceUpdateInput = z.object({
   postingDay: postingDayInput,
   creditLimitOverride: creditLimitOverrideInput,
   opened: openedInput,
+  confirmDuplicate: z.boolean().optional(),
 }).strict();
 
-export const billUpdateInput = z.object({ id: requiredDocumentId, data: billUpdateData, postingDay: postingDayInput, opened: openedInput }).strict();
+export const billUpdateInput = z.object({ id: requiredDocumentId, data: billUpdateData, postingDay: postingDayInput, opened: openedInput, confirmDuplicate: z.boolean().optional() }).strict();
 export const creditNoteUpdateInput = z.object({ id: requiredDocumentId, data: creditNoteUpdateData, postingDay: postingDayInput, opened: openedInput }).strict();
 export const vendorCreditUpdateInput = z.object({ id: requiredDocumentId, data: vendorCreditUpdateData, postingDay: postingDayInput, opened: openedInput }).strict();
 
@@ -126,8 +129,6 @@ type PreparedDocumentCommand = {
   plan: PreparedDocumentPost;
   /** a new invoice only: its lines that are not at this customer's price */
   prices?: PriceDifference[];
-  /** TB-14: the number this document repeats from another live one (a warning, not a refusal) */
-  numberRepeated?: { documentId: string; number: string };
 };
 
 type DocumentCommandResult = {
@@ -142,8 +143,7 @@ type DocumentCommandResult = {
   totalDifference?: TotalDifference;
   priceDifferences?: PriceDifference[];
   cogsPendingReason?: string;
-  /** TB-14: the number this document repeats from another live one (a warning, not a refusal) */
-  numberRepeated?: { documentId: string; number: string };
+  duplicateOverride?: DuplicateMatch;
   approvalNotice?: {
     invoiceId: string;
     event: 'requested' | 'approved' | 'rejected';
@@ -200,14 +200,6 @@ async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknow
   if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
 }
 
-/** TB-14: the number this invoice repeats from another live one, said out loud as a warning (the save goes on). */
-async function repeatedInvoiceNumber(ctx: PrepareContext, data: Record<string, unknown>, ownId: string) {
-  if (typeof data.number !== 'string' || !data.number.trim()) return undefined;
-  const others = (await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get()).docs
-    .map(doc => ({ id: doc.id, ...doc.data() } as Record<string, unknown>));
-  return repeatedNumberWarning(data.number, others.map(other => ({ id: String(other.id), number: other.number, status: other.status })), ownId) ?? undefined;
-}
-
 function preparePost(
   ctx: PrepareContext,
   collection: PostedDocumentType,
@@ -217,6 +209,7 @@ function preparePost(
   postingDay?: string,
   creditLimitOverride?: { reason: string },
   opened?: Record<string, unknown>,
+  confirmDuplicate?: boolean,
 ): Promise<PreparedDocumentCommand> {
   assertWorkspaceId(typeof data.workspaceId === 'string' ? data.workspaceId : undefined, ctx.workspaceId);
   const post: DocumentPostInput = {
@@ -228,6 +221,7 @@ function preparePost(
     ...(postingDay ? { postingDay } : {}),
     ...(creditLimitOverride ? { creditLimitOverride } : {}),
     ...(opened ? { opened } : {}),
+    ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
   };
   return prepareDocumentPost(ctx.db, ctx.user, post).then(plan => ({
     collection,
@@ -245,14 +239,13 @@ async function prepareCreate(
   postingDay?: string,
   creditLimitOverride?: { reason: string },
   options?: { partyKnown?: boolean },
+  confirmDuplicate?: boolean,
 ): Promise<PreparedDocumentCommand> {
   assertWorkspaceId(typeof data.workspaceId === 'string' ? data.workspaceId : undefined, ctx.workspaceId);
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
   if (collection === 'invoices') await refuseBadInvoice(ctx, document, undefined, options);
-  const prepared = await preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
-  const numberRepeated = collection === 'invoices' ? await repeatedInvoiceNumber(ctx, document, id) : undefined;
-  return numberRepeated ? { ...prepared, numberRepeated } : prepared;
+  return preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride, undefined, confirmDuplicate);
 }
 
 /** An invoice names few items; one with more is an import, and is not judged. */
@@ -278,7 +271,7 @@ function previewLines(prepared: PreparedDocumentCommand, workspace: { currency?:
     `${String(prepared.document.status || 'document')} — ${formatMoney(Number(prepared.document.amountCents) || 0, documentCurrency(prepared.document, workspace))}`,
     `${prepared.plan.transactions.length} ledger posting${prepared.plan.transactions.length === 1 ? '' : 's'} prepared`,
     `${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
-    ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices, numberRepeated: prepared.numberRepeated }, documentCurrency(prepared.document, workspace)),
+    ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices }, documentCurrency(prepared.document, workspace)),
   ];
 }
 
@@ -313,14 +306,12 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     documentNumber: String(prepared.document.number || prepared.documentId),
     body: result.body,
     transactions: result.transactions,
-    // a repeated number is a warning about the document, not about money: the reviewer's preview renders the amount
-    // lines only when a currency comes with them, so the currency goes out for that warning too (codex review)
-    ...(off || prepared.prices?.length || prepared.numberRepeated ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
+    ...(off || prepared.prices?.length || result.duplicateOverride ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
     ...(off ? { totalDifference: off } : {}),
     ...(prepared.prices?.length ? { priceDifferences: prepared.prices } : {}),
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
-    ...(prepared.numberRepeated ? { numberRepeated: prepared.numberRepeated } : {}),
+    ...(result.duplicateOverride ? { duplicateOverride: result.duplicateOverride } : {}),
   };
 }
 
@@ -335,6 +326,7 @@ function auditFor(result: DocumentCommandResult) {
       ...(typeof result.body.count === 'number' ? { postingCount: result.body.count } : {}),
       transactionIds: result.transactions.map(transaction => transaction.id),
       ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
+      ...(result.duplicateOverride ? duplicateOverrideAudit(result.duplicateOverride) : {}),
     },
   };
 }
@@ -401,6 +393,7 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
       typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
       inputRecord.creditLimitOverride as { reason: string } | undefined,
       (ctx as PrepareContext & { partyKnown?: boolean }).partyKnown === true ? { partyKnown: true } : undefined,
+      inputRecord.confirmDuplicate === true,
     );
     return collection === 'invoices' ? { ...prepared, prices: await pricesOf(ctx, prepared.document) } : prepared;
   };
@@ -445,6 +438,7 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
       inputRecord.creditLimitOverride as { reason: string } | undefined,
       inputRecord.opened as Record<string, unknown> | undefined,
+      inputRecord.confirmDuplicate === true,
     );
     if (collection !== 'invoices') return prepared;
     // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
@@ -454,8 +448,7 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       const merged = { ...(prepared.document as Record<string, unknown>), ...data };
       await refuseBadInvoice(ctx, merged, touched);
     }
-    const numberRepeated = 'number' in data ? await repeatedInvoiceNumber(ctx, { ...(prepared.document as Record<string, unknown>), ...data }, id) : undefined;
-    return numberRepeated ? { ...prepared, numberRepeated } : prepared;
+    return prepared;
   };
   return {
     name: config.name,
@@ -521,7 +514,7 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
     const id = `email-${digest}`;
     return prepareCreate(ctx, 'bills', { ...input.bill, id,
       metadata: { ...(input.bill.metadata || {}), receiptDocId: `${id}-receipt` },
-    }, input.postingDay);
+    }, input.postingDay, undefined, undefined, input.confirmDuplicate === true);
   },
   async handler(ctx, tx, input) {
     const receiptCheck = input.emailReceipt

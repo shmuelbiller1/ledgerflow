@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { guestSession } from '../../../lib/db/guestDatabase';
 import { isDefinitiveCommandRefusal } from '../../../lib/commandTransport';
+import { confirmDuplicateOverride } from '../../accounting/ui/duplicateConfirmation';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { commandErrorMessage } from '../../../lib/runCommand';
 import { identityScope } from '../../../lib/serverAction';
@@ -37,7 +38,13 @@ export function useManyBills() {
             current = { ...current, number, problem: undefined, sent: { bill, postingDay: postingToday() } };
             keep(current, false);
           }
-          await run('bill.create', { ...current.sent }, { localRecord: current.sent?.bill, operationId: current.operationId });
+          try {
+            await run('bill.create', { ...current.sent }, { localRecord: current.sent?.bill, operationId: current.operationId });
+          } catch (error) {
+            // F-8: a repeated bill is refused until the person confirms it is really new.
+            if (!confirmDuplicateOverride(error)) throw error;
+            await run('bill.create', { ...current.sent, confirmDuplicate: true }, { localRecord: current.sent?.bill, operationId: current.operationId });
+          }
           saved += 1;
           vendors.add(current.vendorId);
           keep(current, true);

@@ -12,6 +12,7 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "postingDay": COMMAND_SCHEMA_PARTS.part27,
     "creditLimitOverride": COMMAND_SCHEMA_PARTS.part239,
+    "confirmDuplicate": COMMAND_SCHEMA_PARTS.part30,
     "id": COMMAND_SCHEMA_PARTS.part112,
     "partCents": COMMAND_SCHEMA_PARTS.part144,
     "milestoneId": COMMAND_SCHEMA_PARTS.part109
