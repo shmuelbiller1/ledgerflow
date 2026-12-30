@@ -3,7 +3,7 @@ import { formatMoney } from '../../lib/moneyFormat';
 import { commandStageId } from '../db/pg/commandStage';
 import crypto from 'crypto';
 import { itemsExceedTotal } from '../../lib/documentItemsCheck';
-import { isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
+import { FieldValue, isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { postInvoiceLedger } from '../../services/ledgerPost/invoicePosting';
 import { postBillLedger } from '../../services/ledgerPost/billPosting';
@@ -394,9 +394,10 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // as /transactions/bulk: the save merges into what is saved (an update of a document not saved yet makes it); a
   // second live posting of the same document is refused at commit (INT-2)
   const document: Record<string, unknown> = { ...(existing || {}), ...(action === 'delete' ? {} : sanitizedData), id: docId, workspaceId };
+  // Fields that must be unset in storage when a bill's line-tax plan clears a stale value.
+  const clearedBillFields: string[] = [];
   // AI #3, item 7: a bill whose lines carry their own tax (code, rate or amount) gets its aggregate tax here,
-  // using the same line-tax rules the bill form uses. A caller that already saved the document tax explicitly
-  // is trusted as before, so a bill with one document-level tax code posts exactly as it did.
+  // using the same line-tax rules the bill form uses. A bill with no line tax fields never enters this path.
   if (collection === 'bills' && action !== 'delete' && Array.isArray(sanitizedData.splits)
       && sanitizedData.splits.some(isLineTaxMarked)) {
     const lines = (Array.isArray(document.splits) ? document.splits : []) as Array<Record<string, unknown>>;
@@ -427,21 +428,20 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
         taxVersion: 2,
         taxTreatment: plan.treatment,
         taxBreakdown: plan.components,
-        // Full replacement: clear a stale code or self-assessed amount when the new plan has none.
-        taxCodeId: plan.taxCodeId ?? headerTaxCodeId,
         selfAssessedTaxCents: plan.selfAssessedCents || 0,
       };
       Object.assign(sanitizedData, aggregate);
       Object.assign(document, aggregate);
+      const taxCodeId = plan.taxCodeId ?? headerTaxCodeId;
+      if (taxCodeId) {
+        sanitizedData.taxCodeId = taxCodeId;
+        document.taxCodeId = taxCodeId;
+      } else {
+        delete sanitizedData.taxCodeId;
+        delete document.taxCodeId;
+        if (typeof existing?.taxCodeId === 'string' && existing.taxCodeId) clearedBillFields.push('taxCodeId');
+      }
     }
-  } else if (collection === 'bills' && action !== 'delete' && Array.isArray(sanitizedData.splits)) {
-    // No line carries tax fields now: still replace stale line-tax aggregates from an earlier save.
-    const replacement: Record<string, unknown> = {
-      taxCodeId: typeof sanitizedData.taxCodeId === 'string' && sanitizedData.taxCodeId ? sanitizedData.taxCodeId : null,
-      selfAssessedTaxCents: Number(sanitizedData.selfAssessedTaxCents) || 0,
-    };
-    Object.assign(sanitizedData, replacement);
-    Object.assign(document, replacement);
   }
   // TB-14 (#2086): the post route the browser's own screen uses saves an invoice through this door, not through
   // invoice.create, so the invoice checks are asked here too — the same helper the document commands ask, on what
@@ -515,7 +515,10 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     throw new BulkRefusal(400, { error: `This ${NAMES[collection]} is in ${books}, the currency the books are kept in, so it has no exchange rate. Set the rate to 1.` });
   }
 
-  const mutation = mutationOf(collection, docId, action, action === 'delete' ? undefined : sanitizedData);
+  const mutationData = action === 'delete' ? undefined : clearedBillFields.length
+    ? { ...sanitizedData, ...Object.fromEntries(clearedBillFields.map(field => [field, FieldValue.delete()])) }
+    : sanitizedData;
+  const mutation = mutationOf(collection, docId, action, mutationData);
   const settlementMeta = collection === 'bills' && action !== 'delete'
     ? (document.metadata as Record<string, unknown> | undefined)?.consignmentSettlement
     : undefined;

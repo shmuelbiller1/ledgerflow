@@ -58,7 +58,9 @@ function lineTaxSum(doc: DocumentTaxInput): number | null {
   const splits = Array.isArray(doc.splits) ? doc.splits as DocumentTaxLineInput[] : null;
   const items = Array.isArray(doc.items) ? doc.items as DocumentTaxLineInput[] : null;
   const lines = splits && splits.length ? splits : items && items.length ? items : null;
-  if (!lines || !lines.some(line => line && (Object.hasOwn(line, 'taxRate') || Object.hasOwn(line, 'taxAmountCents') || Object.hasOwn(line, 'taxCodeId') || Object.hasOwn(line, 'taxTreatment')))) return null;
+  const ownTaxField = (line: DocumentTaxLineInput, field: keyof DocumentTaxLineInput) => Object.hasOwn(line, field) && line[field] !== undefined;
+  if (!lines || !lines.some(line => line && (ownTaxField(line, 'taxRate') || ownTaxField(line, 'taxAmountCents')
+    || ownTaxField(line, 'taxCodeId') || ownTaxField(line, 'taxTreatment')))) return null;
   const inclusive = doc.pricesIncludeTax ?? doc.taxInclusive ?? false;
   let sum = 0;
   for (const line of lines) {

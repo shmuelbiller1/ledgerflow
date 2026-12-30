@@ -279,7 +279,8 @@ export async function postBillLedger(
   // Inclusive bills carry each line's own net cost: gross split amounts would share a taxed line's
   // tax over an untaxed line. Use the saved plan's net per line, falling back to the line tax rules.
   const inclusive = billData.pricesIncludeTax ?? billData.taxInclusive ?? false;
-  if (weights && inclusive) {
+  // Only bills with a marked line-tax plan use line net costs; a document-tax bill keeps its old weights.
+  if (weights && inclusive && splits.some(isLineTaxMarked)) {
     const docAmounts = splits.map(sp => Math.max(0, Math.round(Number(sp.amountCents) || 0)));
     const lineNets = splits.map(sp => {
       if (sp.netAmountCents !== undefined && Number.isFinite(Number(sp.netAmountCents))) {

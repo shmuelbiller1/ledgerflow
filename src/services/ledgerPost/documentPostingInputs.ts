@@ -11,7 +11,7 @@ export const DOCUMENT_JOURNAL_INPUTS = [
   // amounts and how they are split
   'amountCents', 'discountCents', 'items', 'splits', 'lines', 'retainageCents', 'selfAssessedTaxCents',
   // tax
-  'taxAmountCents', 'taxRate', 'taxCents', 'salesTaxCents', 'taxInclusive', 'taxVersion',
+  'taxAmountCents', 'taxRate', 'taxCents', 'salesTaxCents', 'taxInclusive', 'pricesIncludeTax', 'taxVersion',
   'taxBreakdown', 'taxCodeId', 'taxTreatment', 'metadata.customTaxSource',
   // currency, conversion and date
   'currency', 'exchangeRate', 'metadata.rateUsed', 'date', 'issueDate',
