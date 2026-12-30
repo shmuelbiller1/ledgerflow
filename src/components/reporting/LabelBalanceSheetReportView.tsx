@@ -62,8 +62,9 @@ export default function LabelBalanceSheetReportView() {
   const report = shown?.report;
   const dimension = dimensions.find(d => d.id === dimensionId);
   const dimensionName = dimension ? displayDimensionName(dimension) : dimensionId;
-  // DIM-3: only a self-balancing label is expected to balance for each value
+  // DIM-3: only a self-balancing label is expected to balance for each value; a company always must.
   const role = labelRole(dimension || {});
+  const isCompany = dimension?.isWorld === true;
   const valueName = name(value);
   const money = (cents: number): BandCell => ({ className: "text-right font-mono py-1 px-2", content: cents ? formatCurrency(cents, currency) : '' });
   const total = (label: string, own: number, rest: number): BandRow => (
@@ -127,7 +128,9 @@ export default function LabelBalanceSheetReportView() {
           />
           {report.sheet.isBalanced
             ? <p className="mt-1 text-xs text-[var(--muted)]">{reportText('r.assets-liabilities-equity-for', 'Assets = liabilities + equity for')} <bdi>{valueName}</bdi>.</p>
-            : role === 'self-balancing'
+            : isCompany
+              ? <p role="alert" className="mt-1 text-xs text-[var(--neg)]">{reportText('r.company-does-not-balance-by', 'Company')} <bdi>{valueName}</bdi> {reportText('r.company-does-not-balance-amount', 'does not balance by')} {formatCurrency(report.sheet.totalAssets - report.sheet.totalClaims, currency)}.</p>
+              : role === 'self-balancing'
               ? <p role="alert" className="mt-1 text-xs text-[var(--neg)]">{reportText('r.this-sheet-does-not-balance-by', 'This sheet does not balance by')} {formatCurrency(report.sheet.totalAssets - report.sheet.totalClaims, currency)}{reportText('r.and-3', ', and')} {dimensionName} {reportText('r.is-self-balancing-some-entries-label-one-side-wi', 'is self-balancing: some entries label one side with')} <bdi>{valueName}</bdi> {reportText('r.and-not-the-other-they-are-listed-in-data-health', 'and not the other (they are listed in Data Health).')}</p>
               : <p role="status" className="mt-1 text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.this-sheet-does-not-balance-by', 'This sheet does not balance by')} {formatCurrency(report.sheet.totalAssets - report.sheet.totalClaims, currency)}{reportText('r.some-entries-label-one-side-with', ': some entries label one side with')} <bdi>{valueName}</bdi> {reportText('r.and-not-the-other', 'and not the other.')} {fill(reportText('r.dimension-is-role', '{dimension} is {role}'), { dimension: dimensionName, role: LABEL_ROLES[role].name.toLowerCase() })}{reportText('r.so-that-is-allowed-make-it-self-balancing-in-set', ', so that is allowed; make it self-balancing in Settings → Labels to have it checked.')}</p>}
           {(report.notLabelled.lines > 0 || report.notLabelled.openings > 0) && (

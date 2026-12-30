@@ -8,6 +8,7 @@
  */
 import { formatMoney } from '../../lib/moneyFormat';
 import { DoubleEntryValidator } from '../../kernel/validation/DoubleEntryValidator';
+import { companyBalanceRefusal } from '../../kernel/validation/companyBalance';
 import type { Transaction, TransactionLine } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { canonicalEntryDimensions } from '../../lib/canonicalLineDimensions';
@@ -45,6 +46,8 @@ export function checkLedgerEntry(entry: Record<string, unknown>, homeCurrency: s
     if (home !== 0) throw new LedgerDoorError(`The entry does not balance in the home currency (${formatMoney(home, homeCurrency)} over)`);
   }
   DoubleEntryValidator.validateJournalEntry(entry as unknown as Transaction);
+  const companyRefusal = companyBalanceRefusal(entry as unknown as Transaction, { homeCurrency });
+  if (companyRefusal) throw new LedgerDoorError(companyRefusal);
   const debits = lines.reduce((sum, l) => sum + Math.max(0, Number(l.amountCents)), 0);
   // #654: the validator writes the total in the home currency (#88/N15, FX-aware line amounts); older writers
   // put the entry currency's debits. Either matches; anything else is a total that does not fit its lines.

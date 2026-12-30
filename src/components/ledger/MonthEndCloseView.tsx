@@ -99,6 +99,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
   const journalEntries = useLedgerStore(s => s.journalEntries);
   const assets = useLedgerStore(s => s.assets);
+  const nodes = useLedgerStore(s => s.dimensionNodes);
   // Name the keys at the call so the on-demand collection guard can verify the subscriptions.
   useLedgerCollections('accounts', 'assets', 'bankLines', 'bills', 'creditNotes', 'invoices', 'journalEntries', 'transactions', 'vendorCredits');
   const dataHealth = useScreenDataHealth(CLOSE_INPUTS);
@@ -181,8 +182,8 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   // a month is not closed over a difference that is still being looked for
   const comparing = Boolean(workspaceId) && !isGuest && dataReady && agreed?.source !== agreementsSource;
   const items = useMemo(() => buildCloseChecklist({
-    month, baseCurrency, agreements, rates, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
-  }), [month, baseCurrency, agreements, rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
+    month, baseCurrency, agreements, rates, dimensions: workspace?.dimensions, nodes, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
+  }), [month, baseCurrency, agreements, rates, workspace?.dimensions, nodes, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
   const mismatches = useMemo(() => postingMismatchesThrough({ invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], transactions: transactions || [], baseCurrency }, monthEnd(month)), [invoices, bills, creditNotes, vendorCredits, transactions, baseCurrency, month]);
   const stepItems = useMemo(() => closeStepItems(workspace?.closeSteps, month, workspace?.fiscalYearStartMonth || 1), [workspace?.closeSteps, workspace?.fiscalYearStartMonth, month]);
   const signOffs = period?.signOffs || {};

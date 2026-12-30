@@ -238,7 +238,7 @@ export const balanceSheetReport = defineReport({
   contract: {
     dates: 'as-of', basis: ['accrual', 'cash'], currency: 'workspace-base', figures: 'balance', openingBalances: 'included',
     labels: { ...LEDGER_LABELS, openingBalancesWithLabels: 'excluded-unattributable', refusedOnBasis: ['cash'] },
-    notes: 'With a label filter: every labelled entry since the beginning, without the accounts\' own opening balances (they carry no label) and without unlabelled lines of the same entries, so it need not balance (isBalanced says). On cash basis a label filter is refused: the cash-basis sheet reworks whole entries.',
+    notes: 'With a label filter: every labelled entry since the beginning, without the accounts\' own opening balances (they carry no label) and without unlabelled lines of the same entries; a company filter must balance on its own and isBalanced says. On cash basis a label filter is refused: the cash-basis sheet reworks whole entries.',
   },
   columns: reportColsFromRows(registeredReportsRows, 'registeredReportsService', [['code', 'code', 'text'], ['account', 'account', 'text'], ['section', 'section', 'text'], ['balanceCents', 'balance', 'money_cents']]),
   emptyMessage: 'No non-zero asset, liability, or equity balances as of the selected date.',
@@ -259,7 +259,7 @@ export const balanceSheetReport = defineReport({
       const chart = chartWithoutOpenings(full.accounts);
       byId = new Map(chart.accounts.map(a => [a.id, a]));
       bs = computeBalanceSheet(chart.accounts, scopeTransactionsToExpression(full.transactions, labels), endDate, undefined, baseCurrency);
-      labelFilter = historyNote(labels, chart.excluded);
+      labelFilter = historyNote(labels, chart.excluded, { differenceCents: bs.totalAssets - bs.totalClaims, currency: baseCurrency });
     } else if (basis === 'accrual' && endDate) {
       const fast = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, endDate, endDate);
       const opening = await openingBefore(ctx.db, workspaceId, fast.accounts, endDate, { gross: true });
@@ -336,7 +336,7 @@ export const trialBalanceReport = defineReport({
   contract: {
     dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'balance', openingBalances: 'included',
     labels: { ...LEDGER_LABELS, openingBalancesWithLabels: 'excluded-unattributable' },
-    notes: 'With a label filter: gross debits and credits of every labelled line since the beginning, without the accounts\' own opening balances; unlabelled counterpart lines are not included, so it need not balance (isBalanced says).',
+    notes: 'With a label filter: gross debits and credits of every labelled line since the beginning, without the accounts\' own opening balances; unlabelled counterpart lines are not included; a company filter must balance on its own and isBalanced says.',
   },
   columns: reportColsFromRows(registeredReportsRows, 'registeredReportsService', [['code', 'code', 'text'], ['account', 'account', 'text'], ['type', 'type', 'text'], ['debitCents', 'debit', 'money_cents'], ['creditCents', 'credit', 'money_cents']]),
   emptyMessage: 'No posted debits or credits up to the selected date.',
@@ -344,8 +344,8 @@ export const trialBalanceReport = defineReport({
     const labels = await reportLabels(ctx, labelText);
     const loaded = await loadWorkspaceAccountsAndTransactions(ctx.db, ctx.scope.workspaceId, undefined, asOfDate);
     const chart = labels ? chartWithoutOpenings(loaded.accounts) : { accounts: loaded.accounts, excluded: 0 };
-    const labelFilter = labels ? historyNote(labels, chart.excluded) : undefined;
     const tb = computeTrialBalance(chart.accounts, scopeTransactionsToExpression(loaded.transactions, labels), asOfDate, undefined, ctx.scope.baseCurrency);
+    const labelFilter = labels ? historyNote(labels, chart.excluded, { differenceCents: tb.totalDebit - tb.totalCredit, currency: ctx.scope.baseCurrency }) : undefined;
     const rows: ReportRow[] = tb.accounts
       .filter(a => a.debit !== 0 || a.credit !== 0)
       .sort((a, b) => (a.code || a.name).localeCompare(b.code || b.name))

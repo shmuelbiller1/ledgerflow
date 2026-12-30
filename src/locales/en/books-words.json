@@ -214,5 +214,11 @@
   "cashMovement.moneyPaidOut2": "Money paid: {amount} out of {account}.",
   "intercompanyElimination.defaultEntity": "Default Entity",
   "cashMovement.moneyReceivedFrom": "Money received from {who}",
-  "cashMovement.moneyPaid2": "Money paid to {who}"
+  "cashMovement.moneyPaid2": "Money paid to {who}",
+  "ledgerHealthCheck.companyBalance": "Company balance",
+  "ledgerHealthCheck.everyCompanyBalancesOnItsOwn": "Every company balances on its own.",
+  "ledgerHealthCheck.companyDoesNotBalanceBy": "Company {company} does not balance by {amount}.",
+  "ledgerHealthCheck.companyDoesNotBalanceInBooks": "Company {company} does not balance by {entryAmount} ({homeAmount} in the books).",
+  "ledgerHealthCheck.companyEntryMixes": "Entry “{description}” mixes lines without a company and lines of more than one company ({names}).",
+  "ledgerHealthCheck.companyLineMissing": "Entry “{description}” has {lineCount} line(s) without a company; treated as {company}. Give the line a company."
 }

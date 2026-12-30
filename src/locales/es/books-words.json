@@ -214,5 +214,11 @@
   "cashMovement.moneyPaidOut2": "Dinero pagado: {amount} desde {account}.",
   "intercompanyElimination.defaultEntity": "Entidad predeterminada",
   "cashMovement.moneyReceivedFrom": "Dinero recibido de {who}",
-  "cashMovement.moneyPaid2": "Dinero pagado a {who}"
+  "cashMovement.moneyPaid2": "Dinero pagado a {who}",
+  "ledgerHealthCheck.companyBalance": "Cuadre por empresa",
+  "ledgerHealthCheck.everyCompanyBalancesOnItsOwn": "Todas las empresas cuadran por sí mismas.",
+  "ledgerHealthCheck.companyDoesNotBalanceBy": "La empresa {company} no cuadra por {amount}.",
+  "ledgerHealthCheck.companyDoesNotBalanceInBooks": "La empresa {company} no cuadra por {entryAmount} ({homeAmount} en los libros).",
+  "ledgerHealthCheck.companyEntryMixes": "El asiento “{description}” mezcla líneas sin empresa y líneas de más de una empresa ({names}).",
+  "ledgerHealthCheck.companyLineMissing": "El asiento “{description}” tiene {lineCount} línea(s) sin empresa; se contaron en {company}. Asigna una empresa a la línea."
 }

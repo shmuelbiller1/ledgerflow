@@ -46,6 +46,7 @@ export interface ReportScope {
     completeness: 'activity' | 'labelled-history';
     accountOpeningsExcluded: number;
     note: string;
+    company?: boolean;
   };
   readonly sandboxId?: string | null;
 }

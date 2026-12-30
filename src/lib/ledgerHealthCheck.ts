@@ -3,9 +3,11 @@
  * transactions and bank lines and says, check by check, whether they pass. The modal runs the
  * same function for its first scan and for "Run Again", so the two can never drift apart.
  */
-import type { BankStatementLine, Transaction } from '../types';
+import type { BankStatementLine, DimensionDefinition, DimensionNode, Transaction } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 import { booksWords } from '../locales/areas/books-words';
+import { checkCompanyBalances, type CompanyBalanceIssue } from '../kernel/validation/companyBalance';
+import { formatMoneyCode } from './moneyFormat';
 
 export type HealthCheckStatus = 'pass' | 'warn' | 'fail';
 
@@ -22,10 +24,48 @@ export interface HealthCheckReport {
   pending: number;
 }
 
+export interface HealthCheckOptions {
+  dimensions?: readonly DimensionDefinition[] | null;
+  nodes?: readonly DimensionNode[];
+}
+
+function companyIssueWords(issue: CompanyBalanceIssue): string {
+  if (issue.kind === 'mixed-company') {
+    return booksWords.t('ledgerHealthCheck.companyEntryMixes', {
+      description: issue.description || issue.transactionId || '',
+      names: (issue.companies || []).join(', '),
+    });
+  }
+  const company = issue.companyName || issue.company || '';
+  if (issue.kind === 'missing-company') {
+    return booksWords.t('ledgerHealthCheck.companyLineMissing', {
+      description: issue.description || issue.transactionId || '',
+      lineCount: issue.missingLines || 0,
+      company,
+    });
+  }
+  const entryCurrency = issue.entryCurrency || '';
+  const homeCurrency = issue.homeCurrency || '';
+  const entryDifference = issue.entryDifferenceCents || 0;
+  const homeDifference = issue.homeDifferenceCents || 0;
+  if (entryCurrency && homeCurrency && entryCurrency !== homeCurrency && entryDifference !== 0 && homeDifference !== 0) {
+    return booksWords.t('ledgerHealthCheck.companyDoesNotBalanceInBooks', {
+      company,
+      entryAmount: formatMoneyCode(Math.abs(entryDifference), entryCurrency),
+      homeAmount: formatMoneyCode(Math.abs(homeDifference), homeCurrency),
+    });
+  }
+  return booksWords.t('ledgerHealthCheck.companyDoesNotBalanceBy', {
+    company,
+    amount: formatMoneyCode(Math.abs(issue.differenceCents || 0), issue.currency || homeCurrency || entryCurrency),
+  });
+}
+
 export function buildHealthCheckReport(
   transactions: Transaction[],
   bankLines: BankStatementLine[],
   homeCurrency: string | undefined,
+  options: HealthCheckOptions = {},
 ): HealthCheckReport {
   let trialBalanceNet = 0;
   transactions.filter(isPostable).forEach(t => {
@@ -42,6 +82,15 @@ export function buildHealthCheckReport(
   // waiting; the same rule as the close checklist (closeChecklist.ts)
   const unreconciled = bankLines.filter(l => l.status === 'pending' || !l.matchedTransactionId).length;
   const balanced = Math.abs(trialBalanceNet) === 0;
+  // F-16: each company's own lines must balance, on the same rule the save and the checklist use.
+  const companyCheck = checkCompanyBalances(transactions.filter(isPostable), {
+    homeCurrency,
+    dimensions: options.dimensions,
+    nodes: options.nodes,
+  });
+  const companyMessage = companyCheck.issues.length
+    ? companyCheck.issues.map(companyIssueWords).join(' ')
+    : booksWords.t('ledgerHealthCheck.everyCompanyBalancesOnItsOwn');
 
   const results: HealthCheckResult[] = [
     {
@@ -51,6 +100,12 @@ export function buildHealthCheckReport(
       message: balanced
         ? booksWords.t('ledgerHealthCheck.yourBooksPerfectlyBalancedDebits')
         : booksWords.t('ledgerHealthCheck.yourBooksOutBalanceJournal')
+    },
+    {
+      id: 'company-balance',
+      title: booksWords.t('ledgerHealthCheck.companyBalance'),
+      status: companyCheck.issues.length ? 'fail' : 'pass',
+      message: companyMessage
     },
     {
       id: 'uncategorized',

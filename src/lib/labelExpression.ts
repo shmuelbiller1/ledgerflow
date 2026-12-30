@@ -150,6 +150,8 @@ export function singleLabelExpression(filter: (ScreenLabel & { and?: readonly Sc
 
 export interface LabelCatalog {
   dimensions: ReadonlyArray<{ id: string; name?: string }>;
+  /** the company axis id (the dimension marked isWorld, default world) */
+  worldAxis?: string;
   nodes: readonly DimensionNode[];
   /**
    * The books' currency. A split line with no stored home amount is split after conversion in it, so its parts add
@@ -175,6 +177,8 @@ export interface ResolvedClause {
 
 export interface ResolvedLabelExpression {
   clauses: ResolvedClause[];
+  /** the company axis id the filter was resolved for */
+  worldAxis?: string;
   /** canonical text form */
   text: string;
   /** in words, e.g. "Property is P1 or P2; Department is not Sales" */
@@ -277,7 +281,7 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
     const list = names.length > 1 ? recordShared.t('labelExpression.or', { names: names.slice(0, -1).join(', '), names2: names[names.length - 1] }) : names[0];
     return c.exclude ? c.beneath ? c.expandedCount === 1 ? recordShared.t('labelExpression.not1ValueBeneath', { dimensionName: c.dimensionName, list }) : recordShared.t('labelExpression.notValuesBeneath', { dimensionName: c.dimensionName, list, expandedCount: c.expandedCount }) : recordShared.t('labelExpression.not', { dimensionName: c.dimensionName, list }) : c.beneath ? c.expandedCount === 1 ? recordShared.t('labelExpression.1ValueBeneath', { dimensionName: c.dimensionName, list }) : recordShared.t('labelExpression.valuesBeneath', { dimensionName: c.dimensionName, list, expandedCount: c.expandedCount }) : recordShared.t('labelExpression.is', { dimensionName: c.dimensionName, list });
   };
-  return { clauses, text: formatLabelExpression(canonical), description: clauses.map(describe).join('; '), nodes: catalog.nodes, ...(catalog.homeCurrency ? { homeCurrency: catalog.homeCurrency } : {}) };
+  return { clauses, text: formatLabelExpression(canonical), description: clauses.map(describe).join('; '), nodes: catalog.nodes, ...(catalog.worldAxis ? { worldAxis: catalog.worldAxis } : {}), ...(catalog.homeCurrency ? { homeCurrency: catalog.homeCurrency } : {}) };
 }
 
 /** A line's value for a label, compared NFC-lowercased by node id ('' when it has none). */

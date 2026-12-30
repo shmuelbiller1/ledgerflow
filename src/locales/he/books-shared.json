@@ -270,5 +270,17 @@
   "closeChecklist.stockDiffer": "ב־{end} המלאי שווה {records}; בחשבונות המלאי יש {books} (הפרש {difference}). מלאי ← בדיקת מלאי מראה באילו פריטים.",
   "closeChecklist.ratesDone": "שערי סוף החודש נרשמו",
   "closeChecklist.ratesPosted": "החשבוניות הפתוחות במטבעות אחרים רשומות לפי השערים של {end}.",
-  "closeChecklist.ratesMissing": "{count} פתוחות ב־{currencies} ב־{end}: בספרים הן עדיין לפי השער שבו נוצרו. רשמו את שערי אותו יום בהגדרות ← מטבעות. אם זה כבר לא אפשרי (אחת מהן שולמה מאז, או שליום כבר יש שערים) או ששום דבר לא ישתנה, אשרו את השלב."
+  "closeChecklist.ratesMissing": "{count} פתוחות ב־{currencies} ב־{end}: בספרים הן עדיין לפי השער שבו נוצרו. רשמו את שערי אותו יום בהגדרות ← מטבעות. אם זה כבר לא אפשרי (אחת מהן שולמה מאז, או שליום כבר יש שערים) או ששום דבר לא ישתנה, אשרו את השלב.",
+  "closeChecklist.companyBalance": "כל חברה מתאזנת בעצמה",
+  "closeChecklist.companyBalancesOnTheirOwn": "כל חברה מתאזנת בעצמה.",
+  "closeChecklist.companyDoesNotBalanceBy": "החברה {company} אינה מתאזנת בפער של {amount}. יש לתקן את הרישומים שלה לפני הסגירה.",
+  "closeChecklist.companyDoesNotBalanceInBooks": "החברה {company} אינה מתאזנת בפער של {entryAmount} ({homeAmount} בספרים). יש לתקן את הרישומים שלה לפני הסגירה.",
+  "closeChecklist.companyEntryMixes": "הרישום “{description}” מערבב שורות בלי חברה ושורות של יותר מחברה אחת ({names}). יש לתת לכל שורה חברה לפני הסגירה.",
+  "closeChecklist.companyLineMissing": "ברישום “{description}” יש {lineCount} שורות בלי חברה; הן נספרו בחברה {company}. יש לתת לשורה חברה לפני הסגירה.",
+  "dataChecks.companyBalancesOnItsOwn": "כל חברה מתאזנת בעצמה",
+  "dataChecks.remedyCompanyBalances": "פתחו את הרישום ותנו לכל שורה את החברה שלה, כך שהחובה והזכות של כל חברה יתאימו.",
+  "dataChecks.companyDoesNotBalanceBy": "החברה {company} אינה מתאזנת בפער של {amount}.",
+  "dataChecks.companyDoesNotBalanceInBooks": "החברה {company} אינה מתאזנת בפער של {entryAmount} ({homeAmount} בספרים).",
+  "dataChecks.companyEntryMixes": "הרישום מערבב שורות בלי חברה ושורות של יותר מחברה אחת ({names}).",
+  "dataChecks.companyLineMissing": "ברישום יש {lineCount} שורות בלי חברה; הן נספרו בחברה {company}."
 }

@@ -3469,5 +3469,8 @@
   "emailInbox.fileCouldNotBeFetchedNow": "The file could not be fetched from the mail provider just now; try again later",
   "emailInbox.fileCouldNotBeKeptNow": "The file could not be kept just now; try again later",
   "emailInbox.replySendUnconfirmed": "We could not confirm whether that reply was sent. Pressing Send again will not send it twice",
-  "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again"
+  "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again",
+  "companyBalance.companyDoesNotBalance": "Company {company} does not balance by {amount}.",
+  "companyBalance.companyDoesNotBalanceInBooks": "Company {company} does not balance by {entryAmount} ({homeAmount} in the books).",
+  "companyBalance.mixedCompanies": "This entry mixes lines without a company and lines of more than one company ({names}). Give every line a company."
 }

@@ -17,7 +17,8 @@ import { labelRoleFindings } from './labelRoles';
 import { stockHistoryProblem, type StockMove } from './stockMoves';
 import { STOCK_INVARIANT_CHECKS, type StockClosing } from '../lib/stockInvariants';
 import { contactsMissingFilingDetails, filingDetailsSkippedChecks, itemsMissingPricing } from './dataQualityChecks';
-import { formatCurrency } from './moneyFormat';
+import { formatCurrency, formatMoneyCode } from './moneyFormat';
+import { checkEntryCompanyBalance, type CompanyBalanceIssue } from '../kernel/validation/companyBalance';
 import { openingDebitCents, resolveAccountRole } from './accountUtils';
 import type { RecordType } from './recordLinks';
 import { ledgerKeyOfCollection } from './ledgerCollections';
@@ -114,20 +115,51 @@ export const DATA_CHECKS: DataCheck[] = [
     id: 'unbalanced',
     get label() { return booksShared.t('dataChecks.entriesWhoseDebitsCreditsDiffer'); },
     get remedy() { return booksShared.t('dataChecks.openEntryCorrectItsLines'); },
-    run: ({ transactions, baseCurrency }) => transactions.filter(isPostable).flatMap(tx => {
+    run: ({ transactions, baseCurrency, dimensions }) => transactions.filter(isPostable).flatMap(tx => {
       const lines = tx.lines || [];
       if (lines.length === 0) return [];
+      const findings: CheckFinding[] = [];
       // balanced in the entry's own currency (the server's rule) or after each line's own rate.
       // Only the converted sum used to count, and rounding each converted line makes balanced
       // foreign entries look a cent off (+5.5 → 6, −5.5 → −5; see L-164).
       const sum = lines.reduce((s, l) => s + (l.amountCents || 0), 0);
-      if (sum === 0 || lines.reduce((s, l) => s + lineAmount(l, tx, baseCurrency), 0) === 0) return [];
-      return [{
-        id: `unbalanced-${tx.id}`, checkId: 'unbalanced', severity: 'high' as const,
-        title: booksShared.t('dataChecks.entryDoesNotBalance', { description: tx.description || tx.id }),
-        description: booksShared.t('dataChecks.itsDebitsExceedItsCredits', { amount: formatCurrency(sum, tx.currency), date: tx.date || 'no date' }),
-        record: { type: 'transaction' as const, id: tx.id },
-      }];
+      if (sum !== 0 && lines.reduce((s, l) => s + lineAmount(l, tx, baseCurrency), 0) !== 0) {
+        findings.push({
+          id: `unbalanced-${tx.id}`, checkId: 'unbalanced', severity: 'high' as const,
+          title: booksShared.t('dataChecks.entryDoesNotBalance', { description: tx.description || tx.id }),
+          description: booksShared.t('dataChecks.itsDebitsExceedItsCredits', { amount: formatCurrency(sum, tx.currency), date: tx.date || 'no date' }),
+          record: { type: 'transaction' as const, id: tx.id },
+        });
+      }
+      // F-16: the same company rule as the save and the health check, listed in Data Health.
+      const company = checkEntryCompanyBalance(tx, { dimensions, homeCurrency: baseCurrency });
+      company.issues.forEach((issue: CompanyBalanceIssue, index: number) => {
+        const companyName = issue.companyName || issue.company || '';
+        const entryCurrency = issue.entryCurrency || '';
+        const homeCurrency = issue.homeCurrency || '';
+        const entryDifference = issue.entryDifferenceCents || 0;
+        const homeDifference = issue.homeDifferenceCents || 0;
+        const amount = entryCurrency && homeCurrency && entryCurrency !== homeCurrency && entryDifference !== 0 && homeDifference !== 0
+          ? { entryAmount: formatMoneyCode(Math.abs(entryDifference), entryCurrency), homeAmount: formatMoneyCode(Math.abs(homeDifference), homeCurrency) }
+          : null;
+        const title = issue.kind === 'mixed-company'
+          ? booksShared.t('dataChecks.companyEntryMixes', { names: (issue.companies || []).join(', ') })
+          : issue.kind === 'missing-company'
+            ? booksShared.t('dataChecks.companyLineMissing', { lineCount: issue.missingLines || 0, company: companyName })
+            : amount
+              ? booksShared.t('dataChecks.companyDoesNotBalanceInBooks', { company: companyName, ...amount })
+              : booksShared.t('dataChecks.companyDoesNotBalanceBy', {
+                company: companyName,
+                amount: formatMoneyCode(Math.abs(issue.differenceCents || 0), issue.currency || homeCurrency || entryCurrency),
+              });
+        findings.push({
+          id: `unbalanced-company-${tx.id}-${index}`, checkId: 'unbalanced', severity: 'high' as const,
+          title,
+          description: tx.description || tx.id,
+          record: { type: 'transaction' as const, id: tx.id },
+        });
+      });
+      return findings;
     }),
   },
   {

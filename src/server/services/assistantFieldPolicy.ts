@@ -183,7 +183,11 @@ function stockByLocation(item: Row): Row {
 /** A balance by label is not the accounts' whole balance. Said in fixed words: the report's own note holds label names. */
 function labelledBalance(value: unknown): Row {
   const scope = row(value), left = num(scope.accountOpeningsExcluded) ?? 0;
-  return scope.completeness === 'labelled-history' ? { notCompleteBalances: `Only the lines with this label, since the beginning; they need not balance.${left > 0 ? ` The opening balances of ${left} account(s) carry no label and are left out.` : ''} Tell the person.` } : {};
+  if (scope.completeness !== 'labelled-history') return {};
+  if (scope.company === true) {
+    return { notCompleteBalances: `Only the lines with this company, since the beginning; the company must balance on its own, and the report's note gives its difference when it does not.${left > 0 ? ` The opening balances of ${left} account(s) carry no label and are left out.` : ''} Tell the person.` };
+  }
+  return { notCompleteBalances: `Only the lines with this label, since the beginning; they need not balance.${left > 0 ? ` The opening balances of ${left} account(s) carry no label and are left out.` : ''} Tell the person.` };
 }
 /** The screen warns about these; without it two lines that cancel out read as a clean report. The count only: a line names an entry. */
 const linesWithoutAccount = (d: Row): Row => (Array.isArray(d.orphanedLines) && d.orphanedLines.length > 0 ? { incomplete: `${d.orphanedLines.length} posted line(s) are on accounts that no longer exist and are in none of these totals, also when it says balanced. Tell the person.` } : {});

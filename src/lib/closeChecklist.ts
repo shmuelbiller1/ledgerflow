@@ -4,7 +4,7 @@
  * or blocks the close (drafts dated in the month would be stuck once it closes; an unbalanced
  * trial balance means the books are wrong). The server refuses a close with drafts in it too.
  */
-import type { Bill, CreditNote, FixedAsset, Invoice, Transaction, VendorCredit } from '../types';
+import type { Bill, CreditNote, DimensionDefinition, DimensionNode, FixedAsset, Invoice, Transaction, VendorCredit } from '../types';
 import { formatMoney } from './moneyFormat';
 import { isOpenInvoice, isPostable, lineAmount } from './txFilters';
 import { addDaysYMD } from './fiscalCalendar';
@@ -15,12 +15,15 @@ import { openDueDay } from '../areas/sales/domain/heldBack';
 import { findPostingMismatches } from './postingCheck';
 import type { PostingMismatch } from './postingCheck';
 import { booksShared } from '../locales/areas/books-shared';
+import { checkCompanyBalances, type CompanyBalanceIssue } from '../kernel/validation/companyBalance';
+import { formatMoneyCode } from './moneyFormat';
 
 export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'drafts', get title() { return booksShared.t('closeChecklist.draftsDatedMonth'); } },
   { id: 'categorize', get title() { return booksShared.t('closeChecklist.everyTransactionHasAccount'); } },
   { id: 'reconcile', get title() { return booksShared.t('closeChecklist.bankLinesMatched'); } },
   { id: 'trial-balance', get title() { return booksShared.t('closeChecklist.trialBalanceBalances'); } },
+  { id: 'company-balance', get title() { return booksShared.t('closeChecklist.companyBalance'); } },
   { id: 'anomalies', get title() { return booksShared.t('closeChecklist.flaggedTransactionsReviewed'); } },
   { id: 'aging', get title() { return booksShared.t('closeChecklist.oldReceivablesPayablesReviewed'); } },
   { id: 'depreciation', get title() { return booksShared.t('closeChecklist.depreciationPosted'); } },
@@ -73,6 +76,10 @@ export interface CloseChecklistInput {
   agreements?: readonly CloseAgreement[];
   /** worked out by the server, as the agreements are; left out when nothing in another currency was open */
   rates?: CloseRates;
+  /** the workspace's labels: the company axis is the one marked isWorld (default world) */
+  dimensions?: readonly DimensionDefinition[] | null;
+  /** the workspace's label values (company display names and default currencies) */
+  nodes?: readonly DimensionNode[];
 }
 
 const inMonth = (date: string | undefined, month: string) => !!date && date.slice(0, 7) === month;
@@ -96,7 +103,7 @@ export const closeRecord = (collection: string, record: unknown): CloseRecord =>
 const MISMATCHED = { invoice: 'invoices', bill: 'bills', 'credit-note': 'creditNotes', 'vendor-credit': 'vendorCredits' } as const;
 
 /** The records that keep each item from being done: the checklist counts these, and an app or Flo is told which they are. */
-export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | CloseAgreement['id']>, CloseRecord[]> {
+export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'company-balance' | 'rates' | CloseAgreement['id']>, CloseRecord[]> {
   const { month } = input;
   const end = monthEnd(month);
   const drafts = ([['transactions', input.transactions], ['invoices', input.invoices], ['bills', input.bills], ['journalEntries', input.journalEntries || []]] as const)
@@ -129,6 +136,43 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
     if (!isPostable(t) || !t.date || t.date.slice(0, 10) > end) continue;
     for (const l of t.lines || []) balance += lineAmount(l, t, input.baseCurrency);
   }
+  // F-16: no company may be out of balance when the month is called ready to close.
+  const companyCheck = checkCompanyBalances(
+    input.transactions.filter(t => isPostable(t) && !!t.date && t.date.slice(0, 10) <= end),
+    { homeCurrency: input.baseCurrency, dimensions: input.dimensions, nodes: input.nodes },
+  );
+  const companyIssues = companyCheck.issues;
+  const companyWords = (issue: CompanyBalanceIssue): string => {
+    if (issue.kind === 'mixed-company') {
+      return booksShared.t('closeChecklist.companyEntryMixes', {
+        description: issue.description || issue.transactionId || '',
+        names: (issue.companies || []).join(', '),
+      });
+    }
+    const company = issue.companyName || issue.company || '';
+    if (issue.kind === 'missing-company') {
+      return booksShared.t('closeChecklist.companyLineMissing', {
+        description: issue.description || issue.transactionId || '',
+        lineCount: issue.missingLines || 0,
+        company,
+      });
+    }
+    const entryCurrency = issue.entryCurrency || '';
+    const homeCurrency = issue.homeCurrency || '';
+    const entryDifference = issue.entryDifferenceCents || 0;
+    const homeDifference = issue.homeDifferenceCents || 0;
+    if (entryCurrency && homeCurrency && entryCurrency !== homeCurrency && entryDifference !== 0 && homeDifference !== 0) {
+      return booksShared.t('closeChecklist.companyDoesNotBalanceInBooks', {
+        company,
+        entryAmount: formatMoneyCode(Math.abs(entryDifference), entryCurrency),
+        homeAmount: formatMoneyCode(Math.abs(homeDifference), homeCurrency),
+      });
+    }
+    return booksShared.t('closeChecklist.companyDoesNotBalanceBy', {
+      company,
+      amount: formatMoneyCode(Math.abs(issue.differenceCents || 0), issue.currency || homeCurrency || entryCurrency),
+    });
+  };
 
   return [
     { id: 'drafts', title: title('drafts'), count: drafts,
@@ -143,6 +187,9 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
     { id: 'trial-balance', title: title('trial-balance'), count: balance === 0 ? 0 : 1,
       status: balance === 0 ? 'done' : 'blocker',
       detail: balance === 0 ? booksShared.t('closeChecklist.debitsEqualCreditsThroughEnd') : booksShared.t('closeChecklist.outBalanceCentsThroughEnd', { balance: formatMoney(balance, input.baseCurrency) }) },
+    { id: 'company-balance', title: title('company-balance'), count: companyIssues.length,
+      status: companyIssues.length ? 'blocker' : 'done',
+      detail: companyIssues.length ? companyIssues.map(companyWords).join(' ') : booksShared.t('closeChecklist.companyBalancesOnTheirOwn') },
     { id: 'anomalies', title: title('anomalies'), count: flagged,
       status: flagged ? 'attention' : 'done',
       detail: flagged ? (flagged === 1 ? booksShared.t('closeChecklist.1FlaggedTransactionReview') : booksShared.t('closeChecklist.flaggedTransactionsReview', { flagged })) : booksShared.t('closeChecklist.noFlaggedTransactions') },

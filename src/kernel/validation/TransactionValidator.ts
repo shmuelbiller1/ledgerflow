@@ -13,6 +13,7 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
+import { companyBalanceRefusal } from './companyBalance';
 
 export interface ValidationAccount {
   workspaceId?: string;
@@ -256,6 +257,9 @@ export class TransactionValidator {
     // Strict axis gates are opt-in. Advisory findings remain the default; an opted-in axis refuses
     // a post when any line lacks its value or a self-balancing value does not net to zero.
     const dimensions = (context.wsData as { dimensions?: DimensionDefinition[] } | undefined)?.dimensions || [];
+    // F-16: every entry balances inside each company, on the same rule every save path and report uses.
+    const companyRefusal = companyBalanceRefusal(validatedTx, { dimensions, homeCurrency });
+    if (companyRefusal) throw new PostingInputError(companyRefusal);
     const legacyExactReversal = options?.exactReversalOf ? isExactReversalOf(validatedTx, options.exactReversalOf) : false;
     if (!legacyExactReversal) {
       const strictRefusal = strictPostingRefusal(validatedTx, dimensions);

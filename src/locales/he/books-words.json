@@ -214,5 +214,11 @@
   "cashMovement.moneyPaidOut2": "שולם כסף: {amount} מתוך {account}.",
   "intercompanyElimination.defaultEntity": "ישות ברירת המחדל",
   "cashMovement.moneyReceivedFrom": "כסף שהתקבל מ-{who}",
-  "cashMovement.moneyPaid2": "כסף ששולם ל-{who}"
+  "cashMovement.moneyPaid2": "כסף ששולם ל-{who}",
+  "ledgerHealthCheck.companyBalance": "איזון לפי חברה",
+  "ledgerHealthCheck.everyCompanyBalancesOnItsOwn": "כל חברה מתאזנת בעצמה.",
+  "ledgerHealthCheck.companyDoesNotBalanceBy": "החברה {company} אינה מתאזנת בפער של {amount}.",
+  "ledgerHealthCheck.companyDoesNotBalanceInBooks": "החברה {company} אינה מתאזנת בפער של {entryAmount} ({homeAmount} בספרים).",
+  "ledgerHealthCheck.companyEntryMixes": "הרישום “{description}” מערבב שורות בלי חברה ושורות של יותר מחברה אחת ({names}).",
+  "ledgerHealthCheck.companyLineMissing": "ברישום “{description}” יש {lineCount} שורות בלי חברה; הן נספרו בחברה {company}. יש לתת לשורה חברה."
 }

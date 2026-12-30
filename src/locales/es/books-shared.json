@@ -270,5 +270,17 @@
   "closeChecklist.stockDiffer": "El {end} las existencias valen {records}; las cuentas de inventario tienen {books} (diferencia de {difference}). Inventario → Comprobación de existencias dice qué artículos.",
   "closeChecklist.ratesDone": "Los tipos de cambio de fin de mes están hechos",
   "closeChecklist.ratesPosted": "Las facturas abiertas en otras monedas están a los tipos del {end}.",
-  "closeChecklist.ratesMissing": "{count} abiertas en {currencies} el {end}: los libros aún las tienen al tipo con que se hicieron. Registra los tipos de ese día en Ajustes → Monedas. Si ya no se puede (una se pagó después o el día ya tiene sus tipos) o no cambiaría nada, da por revisado este paso."
+  "closeChecklist.ratesMissing": "{count} abiertas en {currencies} el {end}: los libros aún las tienen al tipo con que se hicieron. Registra los tipos de ese día en Ajustes → Monedas. Si ya no se puede (una se pagó después o el día ya tiene sus tipos) o no cambiaría nada, da por revisado este paso.",
+  "closeChecklist.companyBalance": "Cada empresa cuadra por sí misma",
+  "closeChecklist.companyBalancesOnTheirOwn": "Todas las empresas cuadran por sí mismas.",
+  "closeChecklist.companyDoesNotBalanceBy": "La empresa {company} no cuadra por {amount}. Corrige sus asientos antes de cerrar.",
+  "closeChecklist.companyDoesNotBalanceInBooks": "La empresa {company} no cuadra por {entryAmount} ({homeAmount} en los libros). Corrige sus asientos antes de cerrar.",
+  "closeChecklist.companyEntryMixes": "El asiento “{description}” mezcla líneas sin empresa y líneas de más de una empresa ({names}). Asigna una empresa a cada línea antes de cerrar.",
+  "closeChecklist.companyLineMissing": "El asiento “{description}” tiene {lineCount} línea(s) sin empresa; se contaron en {company}. Asigna una empresa a la línea antes de cerrar.",
+  "dataChecks.companyBalancesOnItsOwn": "Cada empresa cuadra por sí misma",
+  "dataChecks.remedyCompanyBalances": "Abre el asiento y asigna su empresa a cada línea, para que el debe y el haber de cada empresa coincidan.",
+  "dataChecks.companyDoesNotBalanceBy": "La empresa {company} no cuadra por {amount}.",
+  "dataChecks.companyDoesNotBalanceInBooks": "La empresa {company} no cuadra por {entryAmount} ({homeAmount} en los libros).",
+  "dataChecks.companyEntryMixes": "El asiento mezcla líneas sin empresa y líneas de más de una empresa ({names}).",
+  "dataChecks.companyLineMissing": "El asiento tiene {lineCount} línea(s) sin empresa; se contaron en {company}."
 }

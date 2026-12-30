@@ -5,6 +5,7 @@ import React, { useMemo } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { X, Activity, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { buildHealthCheckReport } from '../../lib/ledgerHealthCheck';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { systemWords } from '../../locales/areas/system';
@@ -21,11 +22,13 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const transactions = useLedgerStore(s => s.transactions);
   const bankLines = useLedgerStore(s => s.bankLines);
+  const dimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
+  const nodes = useLedgerStore(s => s.dimensionNodes);
   useLedgerCollections('bankLines');
 
   // read straight from the loaded books, so it is right the moment it opens and stays right while they change;
   // `t` is a dependency because the messages come out in the screen's language
-  const report = useMemo(() => { void t; return isOpen ? buildHealthCheckReport(transactions, bankLines, openBooksCurrency()) : null; }, [isOpen, t, transactions, bankLines]);
+  const report = useMemo(() => { void t; return isOpen ? buildHealthCheckReport(transactions, bankLines, openBooksCurrency(), { dimensions, nodes }) : null; }, [isOpen, t, transactions, bankLines, dimensions, nodes]);
 
   if (!isOpen) return null;
 

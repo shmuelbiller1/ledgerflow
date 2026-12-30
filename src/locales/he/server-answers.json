@@ -3469,5 +3469,8 @@
   "emailInbox.fileCouldNotBeFetchedNow": "אי אפשר היה להביא את הקובץ מספק הדוא״ל כרגע; נסו שוב מאוחר יותר",
   "emailInbox.fileCouldNotBeKeptNow": "אי אפשר היה לשמור את הקובץ כרגע; נסו שוב מאוחר יותר",
   "emailInbox.replySendUnconfirmed": "אי אפשר היה לאשר אם התשובה נשלחה. לחיצה נוספת על ״שליחה״ לא תשלח אותה פעמיים",
-  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב"
+  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב",
+  "companyBalance.companyDoesNotBalance": "החברה {company} אינה מתאזנת בפער של {amount}.",
+  "companyBalance.companyDoesNotBalanceInBooks": "החברה {company} אינה מתאזנת בפער של {entryAmount} ({homeAmount} בספרים).",
+  "companyBalance.mixedCompanies": "הרישום הזה מערבב שורות בלי חברה ושורות של יותר מחברה אחת ({names}). יש לתת לכל שורה חברה."
 }

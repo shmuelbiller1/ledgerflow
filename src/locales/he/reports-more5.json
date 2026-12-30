@@ -575,5 +575,7 @@
   "r.allocation-review": "לבדוק עם יועץ מס",
   "r.allocation-unknown": "לא ידוע: חסר נתון",
   "r.form856-excluded-invalid": "עם תאריך או סכומים לא תקינים:",
-  "r.uniform-nothing-to-write": "אין תנועות יומן או מסמכים בשנה זו — אין מה לכתוב בקובץ."
+  "r.uniform-nothing-to-write": "אין תנועות יומן או מסמכים בשנה זו — אין מה לכתוב בקובץ.",
+  "r.company-does-not-balance-by": "החברה",
+  "r.company-does-not-balance-amount": "אינה מתאזנת בפער של"
 }
