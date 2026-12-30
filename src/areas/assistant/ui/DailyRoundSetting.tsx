@@ -159,6 +159,7 @@ export default function DailyRoundSetting() {
         </div>
 
         <p className="text-xs text-[var(--muted)]">{t('round.timezone', { timezone })}</p>
+        <p className="text-xs text-[var(--muted)]" data-testid="daily-round-approximate">{t('round.approximate')}</p>
         {on && next && (
           <p className="text-xs font-semibold text-[var(--text)]" data-testid="daily-round-next">
             {t('round.next', { date: formatDate(next.dueAt.toISOString()), time: savedSchedule?.time ?? time })}

@@ -348,6 +348,100 @@ test('more than fifty eligible files stop at fifty, report more, and do not adva
   assert.equal(dailyRoundState(workspace(db)).lastCompletedAt, '2026-12-28T09:00:00.000Z', 'the watermark did not pass the unread file');
 });
 
+test('a file that lands after the read-files step is not skipped when the round resumes later', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, {
+    timezone: 'UTC', currency: 'USD', lockedUntilDate: '9999-12-31',
+    scheduledWorkflows: {
+      dailyRoundState: {
+        lastCompletedAt: '2026-12-28T09:00:00.000Z',
+        current: {
+          roundId: 'connected-ai:2026-12-29:resume-files', slot: '2026-12-29', trigger: 'connected-ai',
+          startedAt: '2026-12-29T09:00:00.000Z', since: '2026-12-28T09:00:00.000Z', actorUid: owner.uid,
+          pausedAt: '2026-12-29T09:00:02.000Z',
+          steps: { readFiles: { at: '2026-12-29T09:00:01.000Z', ok: true, data: { files: 0, started: 0, prepared: 0, questions: [], more: false, cutoff: '2026-12-29T09:00:00.000Z', failures: [] } } },
+        },
+      },
+    },
+  });
+  const bytes = Buffer.from('%PDF-1.4\nfile\n%%EOF\n').toString('base64');
+  const lateId = `${workspaceId}-late-file`;
+  const original = db.readRows.bind(db);
+  const documentSince: string[] = [];
+  db.readRows = (async (sql: string, params: unknown[]) => {
+    const rows = await original(sql, params) as Array<{ id: string; data?: Record<string, unknown> }>;
+    if (!sql.includes('from "documents"')) return rows;
+    documentSince.push(String(params[1]));
+    return rows.filter(({ data }) => {
+      const createdAt = String(data?.createdAt ?? '');
+      return createdAt >= String(params[1]) && createdAt > String(params[2]) && createdAt <= String(params[3]);
+    });
+  }) as typeof db.readRows;
+
+  // The file arrives after the first worker read files, while the round is paused.
+  db.seed(`documents/${lateId}`, {
+    id: lateId, workspaceId, uid: owner.uid, name: `${lateId}.pdf`, fileUrl: `data:application/pdf;base64,${bytes}`, mimeType: 'application/pdf', sizeBytes: 9,
+    tags: ['General'], source: 'vault', createdAt: '2026-12-29T10:00:00.000Z', updatedAt: '2026-12-29T10:00:00.000Z',
+    metadata: { ocrText: 'Vendor: Late Co\nInvoice #1\nDate: 2026-12-21\nTotal: $12.00' },
+  });
+  const resumed = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T11:00:00Z'),
+  });
+  assert.equal(resumed.status, 'completed');
+  const afterResume = dailyRoundState(workspace(db));
+  assert.equal(afterResume.lastCompletedAt, '2026-12-29T09:00:00.000Z', 'the cursor stays at the file-read cutoff, not the resume time');
+
+  const next = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T12:00:00Z'),
+  });
+  assert.equal(next.status, 'completed');
+  assert.equal(documentSince.at(-1), '2026-12-29T09:00:00.000Z', 'the next round looks from the file-read cutoff');
+  assert.ok(db.entries('agentRuns').some(entry => (entry.data.documentIds as string[] | undefined)?.includes(lateId)), 'the late file enters the next preparation run');
+});
+
+test('a company-scoped round does not advance the workspace file cursor for the next full round', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, {
+    timezone: 'UTC', currency: 'USD', lockedUntilDate: '9999-12-31', assistantWorldScope: 'north',
+    scheduledWorkflows: { dailyRoundState: { lastCompletedAt: '2026-12-28T09:00:00.000Z' } },
+  });
+  const bytes = Buffer.from('%PDF-1.4\nfile\n%%EOF\n').toString('base64');
+  const fileId = `${workspaceId}-unread-file`;
+  db.seed(`documents/${fileId}`, {
+    id: fileId, workspaceId, uid: owner.uid, name: `${fileId}.pdf`, fileUrl: `data:application/pdf;base64,${bytes}`, mimeType: 'application/pdf', sizeBytes: 9,
+    tags: ['General'], source: 'vault', createdAt: '2026-12-29T08:00:00.000Z', updatedAt: '2026-12-29T08:00:00.000Z',
+    metadata: { ocrText: 'Vendor: Unread Co\nInvoice #1\nDate: 2026-12-21\nTotal: $12.00' },
+  });
+  const original = db.readRows.bind(db);
+  const documentSince: string[] = [];
+  db.readRows = (async (sql: string, params: unknown[]) => {
+    const rows = await original(sql, params) as Array<{ id: string; data?: Record<string, unknown> }>;
+    if (!sql.includes('from "documents"')) return rows;
+    documentSince.push(String(params[1]));
+    return rows.filter(({ data }) => {
+      const createdAt = String(data?.createdAt ?? '');
+      return createdAt >= String(params[1]) && createdAt > String(params[2]) && createdAt <= String(params[3]);
+    });
+  }) as typeof db.readRows;
+
+  const scoped = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T09:00:00Z'),
+  });
+  assert.equal(scoped.status, 'completed');
+  if (scoped.status === 'completed') assert.equal(scoped.summary.steps.readFiles?.data.skipped, 'assistant_world_scope');
+  assert.equal(dailyRoundState(workspace(db)).lastCompletedAt, '2026-12-28T09:00:00.000Z', 'a round that skipped file reading keeps the old cursor');
+
+  const ws = workspace(db);
+  const { assistantWorldScope: _scope, ...unscoped } = ws;
+  db.seed(`workspaces/${workspaceId}`, unscoped);
+  const full = await runRoundForWorkspace(db as never, workspaceId, {
+    trigger: 'connected-ai', actorUid: owner.uid, now: new Date('2026-12-29T10:00:00Z'),
+  });
+  assert.equal(full.status, 'completed');
+  assert.equal(documentSince.at(-1), '2026-12-28T09:00:00.000Z', 'the next full round still looks from the old cursor');
+  assert.ok(db.entries('agentRuns').some(entry => (entry.data.documentIds as string[] | undefined)?.includes(fileId)), 'the earlier file enters the full round');
+});
+
 test('when there is something to say, the round ends with one notice and questions have proposed answers', async () => {
   const db = new MemoryDb();
   seedWorkspace(db, workspaceId, {

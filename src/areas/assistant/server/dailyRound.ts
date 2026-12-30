@@ -143,14 +143,15 @@ export async function runRoundForWorkspace(
     const state = storedState(workspace);
     if (state.current?.roundId !== current.roundId) return null;
     const summary = composeSummary(current, workspace, now);
-    // Keep the old watermark when files were left unread or the file step failed; the next round picks them up.
+    // Keep the old watermark when files were left unread, skipped, or failed; use the file step's own cutoff so a resumed round does not skip files that arrived meanwhile.
     const readFiles = current.steps.readFiles;
-    const watermarkReady = readFiles?.ok === true && readFiles.data.more !== true;
+    const cutoff = typeof readFiles?.data.cutoff === 'string' ? readFiles.data.cutoff : readFiles?.at;
+    const watermark = readFiles?.ok === true && readFiles.data.more !== true && !readFiles.data.skipped ? cutoff : undefined;
     return {
       ...state,
       current: undefined,
       last: summary,
-      ...(watermarkReady ? { lastCompletedAt: summary.completedAt } : {}),
+      ...(watermark ? { lastCompletedAt: watermark } : {}),
       ...(current.trigger === 'schedule' ? { scheduledSlot: current.slot } : {}),
     } as DailyRoundState;
   });
@@ -379,7 +380,7 @@ async function readFilesStep(db: Firestore, workspaceId: string, ctx: StepContex
       failures.push(`Prepared files could not be checked: ${messageOf(error)}`);
     }
   }
-  return { data: { files: result.files, started: result.started, prepared, questions, more: result.more === true }, failures };
+  return { data: { files: result.files, started: result.started, prepared, questions, more: result.more === true, cutoff: ctx.now.toISOString() }, failures };
 }
 
 async function matchStep(db: Firestore, workspaceId: string, workspace: WorkspaceData, worldScope?: string): Promise<StepData> {

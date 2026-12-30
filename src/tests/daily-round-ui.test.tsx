@@ -30,6 +30,7 @@ test('the round starts off, says what a Flo round costs and what a connected-AI 
   assert.match(screen.getByTestId('daily-round-cost').textContent ?? '', /Flo.*15 AI credits/);
   assert.match(screen.getByTestId('daily-round-cost').textContent ?? '', /connected AI uses no AI credits/);
   assert.match(screen.getByText(/America\/New_York/).textContent ?? '', /Time zone of the books/);
+  assert.match(screen.getByTestId('daily-round-approximate').textContent ?? '', /once a day.*around the hour you choose.*not at the exact time/i);
 
   await act(async () => { fireEvent.click(toggle); });
   await waitFor(() => assert.equal(toggle.checked, true));
