@@ -18,6 +18,9 @@ export interface ServerBalanceSheetData {
   totalLiabilities: number;
   totalEquity: number;
   netIncome: number;
+  /** F-19: Retained Earnings carried from closed years, and profit not yet closed (netIncome). */
+  retainedEarningsBroughtForward?: number;
+  profitForTheYear?: number;
   totalClaims: number;
   isBalanced: boolean;
   orphanedLines?: Array<{ accountId: string; transactionId?: string; date?: string; amountCents: number }>;

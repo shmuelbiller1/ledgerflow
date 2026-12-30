@@ -32,12 +32,12 @@ export const CLOSE_CHECKLIST_ITEMS = [
 ] as const;
 
 export type CloseItemId = typeof CLOSE_CHECKLIST_ITEMS[number]['id'];
-export const CLOSE_ITEM_IDS: readonly string[] = CLOSE_CHECKLIST_ITEMS.map(i => i.id);
+export const CLOSE_ITEM_IDS: readonly string[] = [...CLOSE_CHECKLIST_ITEMS.map(i => i.id), 'year-end'];
 
 export type CloseItemStatus = 'done' | 'attention' | 'blocker';
 
 export interface CloseItem {
-  id: CloseItemId;
+  id: CloseItemId | 'year-end';
   title: string;
   status: CloseItemStatus;
   detail: string;
@@ -73,6 +73,8 @@ export interface CloseChecklistInput {
   agreements?: readonly CloseAgreement[];
   /** worked out by the server, as the agreements are; left out when nothing in another currency was open */
   rates?: CloseRates;
+  /** F-19: whether the financial year end of this month's year is closed (shown at the year end and the month after) */
+  yearEndClose?: { yearEnd: string; closed: boolean; closedAt?: string };
 }
 
 const inMonth = (date: string | undefined, month: string) => !!date && date.slice(0, 7) === month;
@@ -167,6 +169,15 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
       id: 'rates', title: title('rates'), count: done ? 0 : open, status: done ? 'done' : 'attention',
       detail: done ? booksShared.t('closeChecklist.ratesPosted', { end }) : booksShared.t('closeChecklist.ratesMissing', { count: open, currencies: currencies.join(', '), end }),
     })) : []),
+    ...(input.yearEndClose ? [{
+      id: 'year-end' as const,
+      title: booksShared.t('closeChecklist.yearEndClose'),
+      count: input.yearEndClose.closed ? 0 : 1,
+      status: input.yearEndClose.closed ? 'done' as const : 'attention' as const,
+      detail: input.yearEndClose.closed
+        ? booksShared.t('closeChecklist.yearClosed', { year: input.yearEndClose.yearEnd.slice(0, 4), yearEnd: input.yearEndClose.yearEnd, closedAt: input.yearEndClose.closedAt ? input.yearEndClose.closedAt.slice(0, 10) : input.yearEndClose.yearEnd })
+        : booksShared.t('closeChecklist.yearNotClosed', { year: input.yearEndClose.yearEnd.slice(0, 4), yearEnd: input.yearEndClose.yearEnd }),
+    }] : []),
   ];
 }
 

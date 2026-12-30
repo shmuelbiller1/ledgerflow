@@ -270,5 +270,8 @@
   "closeChecklist.stockDiffer": "El {end} las existencias valen {records}; las cuentas de inventario tienen {books} (diferencia de {difference}). Inventario → Comprobación de existencias dice qué artículos.",
   "closeChecklist.ratesDone": "Los tipos de cambio de fin de mes están hechos",
   "closeChecklist.ratesPosted": "Las facturas abiertas en otras monedas están a los tipos del {end}.",
-  "closeChecklist.ratesMissing": "{count} abiertas en {currencies} el {end}: los libros aún las tienen al tipo con que se hicieron. Registra los tipos de ese día en Ajustes → Monedas. Si ya no se puede (una se pagó después o el día ya tiene sus tipos) o no cambiaría nada, da por revisado este paso."
+  "closeChecklist.ratesMissing": "{count} abiertas en {currencies} el {end}: los libros aún las tienen al tipo con que se hicieron. Registra los tipos de ese día en Ajustes → Monedas. Si ya no se puede (una se pagó después o el día ya tiene sus tipos) o no cambiaría nada, da por revisado este paso.",
+  "closeChecklist.yearEndClose": "Cierre del ejercicio",
+  "closeChecklist.yearClosed": "El año {year} está cerrado: sus cuentas de ingresos y gastos se trasladaron a Ganancias retenidas el {closedAt}.",
+  "closeChecklist.yearNotClosed": "El año {year} (que termina el {yearEnd}) aún no está cerrado: las cuentas de ingresos y gastos todavía recogen sus saldos. Cierra el año desde Cierre de mes."
 }

@@ -24,6 +24,7 @@ const schemaPart16 = ["id", "data"] as const;
 const schemaPart17 = ["invoiceId"] as const;
 const schemaPart18 = ["customerId"] as const;
 const schemaPart19 = { "percent": 50 } as const;
+const schemaPart_0a5ca6b2e65486ef0afe96b03e8dcd90d5707d34d58d49fddf8d1a99d9e6fd42 = ["closingDate"] as const;
 const schemaPart_e50bb370b0ab4f5a3eb37c0a913afe6d0abe1ea26e0edba6ef848c2218c5ba65 = ["soft", "hard"] as const;
 const schemaPart20 = ["start", "end"] as const;
 const schemaPart21 = { "type": "null" } as const;
@@ -1506,6 +1507,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part17: schemaPart17,
   part18: schemaPart18,
   part19: schemaPart19,
+  part_0a5ca6b2e65486ef0afe96b03e8dcd90d5707d34d58d49fddf8d1a99d9e6fd42: schemaPart_0a5ca6b2e65486ef0afe96b03e8dcd90d5707d34d58d49fddf8d1a99d9e6fd42,
   part_e50bb370b0ab4f5a3eb37c0a913afe6d0abe1ea26e0edba6ef848c2218c5ba65: schemaPart_e50bb370b0ab4f5a3eb37c0a913afe6d0abe1ea26e0edba6ef848c2218c5ba65,
   part20: schemaPart20,
   part21: schemaPart21,

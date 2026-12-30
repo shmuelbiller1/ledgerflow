@@ -29,6 +29,7 @@ import { fillNodes } from '../../locales/fillNodes';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
 import { stateWord } from '../../lib/stateWord';
+import { isRetainedEarningsAccount } from '../../areas/accounting/domain/yearEndClose';
 
 /** R-7: the one sentence above the accounts, in the reader's language. */
 function fillChangeSentence(
@@ -63,8 +64,8 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
   // Account groups (K-14): the same accounts, a group's children indented under their parent with a
   // subtotal under them. A group starts open, and the section totals below are the report's own.
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
-  const groupedSection = (type: ChartAccount['type'], balances: Record<string, number>) => {
-    const members = accounts.filter(account => account.type === type);
+  const groupedSection = (type: ChartAccount['type'], balances: Record<string, number>, membersOverride?: ChartAccount[]) => {
+    const members = membersOverride ?? accounts.filter(account => account.type === type);
     const compare = (a: ChartAccount, b: ChartAccount) => {
       const comp = sortBy === 'code' ? (a.code || '').localeCompare(b.code || '')
         : sortBy === 'name' ? (a.name || '').localeCompare(b.name || '')
@@ -78,7 +79,9 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
   };
   const assetGroups = groupedSection('asset', currentData.assets);
   const liabilityGroups = groupedSection('liability', currentData.liabilities);
-  const equityGroups = groupedSection('equity', currentData.equity);
+  // F-19: the Retained Earnings account is shown by the brought-forward row below, next to profit for the year.
+  const retainedEarningsAccountIds = accounts.filter(isRetainedEarningsAccount).map(account => account.id);
+  const equityGroups = groupedSection('equity', currentData.equity, accounts.filter(account => account.type === 'equity' && !isRetainedEarningsAccount(account)));
 
   // R-7: "what moved" between the two dates, from the sheet's own balances. The days between the two
   // dates are the movement, so the entries behind an account are exactly its change. Equity is left
@@ -392,14 +395,49 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                   onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
                   onDrillDown={setDrillDownTarget} transactions={transactions} asOfDate={asOfDate} />
 
-                {/* Retained Earnings Line Item */}
+                {/* F-19: Retained earnings brought forward and profit for the year, shown separately */}
+                <button
+                  type="button" onClick={() => {
+                    const matchedTxs = transactions.filter(t => isPostable(t) && isTransactionInDateRange(t, undefined, asOfDate) && t.lines?.some(l => retainedEarningsAccountIds.includes(l.accountId)));
+                    setDrillDownTarget({ accountName: labels.retainedEarningsBroughtForwardLabel, transactions: matchedTxs, explain: { accountIds: retainedEarningsAccountIds, endDate: asOfDate || undefined, expectedCents: currentData.retainedEarningsBroughtForward ?? 0, sign: -1 } });
+                  }}
+                  title={labels.retainedEarningsBroughtForwardLabel}
+                  disabled={cashBasis || retainedEarningsAccountIds.length === 0}
+                  className="w-full text-start flex justify-between items-center bg-[var(--surface)] hover:bg-[var(--panel)] text-[var(--text)] p-2 rounded-lg transition-all border border-[var(--line)] hover:border-[var(--brass)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] min-h-11 min-w-0 cursor-pointer group/row disabled:cursor-default"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 bg-[var(--panel)] text-[var(--text)] rounded-md flex items-center justify-center text-xs font-bold font-mono border border-[var(--line)] shrink-0">RE</div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight min-w-0 flex items-center gap-1.5">
+                        <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate">{labels.retainedEarningsBroughtForwardLabel}</span>
+                        <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/row:opacity-100 text-[var(--text)] transition-opacity" />
+                      </p>
+                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider [overflow-wrap:anywhere] sm:truncate">{words('balanceSheetView.capitalRetainedEarnings')}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end shrink-0 ms-2">
+                    <span className="font-mono font-bold text-xs text-[var(--text)] tabular-nums whitespace-nowrap">
+                      <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.retainedEarningsBroughtForward ?? 0, bookCurrency)}</bdi>
+                    </span>
+                    {isComparative && (
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.retainedEarningsBroughtForward ?? 0, bookCurrency)}</bdi> })}</span>
+                        {(prevData.retainedEarningsBroughtForward ?? 0) !== 0 && (
+                          <span className="text-xs font-bold text-[var(--text)]">
+                            {(percentOf((currentData.retainedEarningsBroughtForward ?? 0) - (prevData.retainedEarningsBroughtForward ?? 0), Math.abs(prevData.retainedEarningsBroughtForward ?? 0))).toFixed(1)}%
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </button>
                 <button
                   type="button" onClick={() => {
                     const matchedTxs = transactions.filter(t => isPostable(t) && isTransactionInDateRange(t, undefined, asOfDate) && t.lines?.some(l => {
                       const account = accounts.find(a => a.id === l.accountId);
                       return account && (account.type === 'income' || account.type === 'revenue' || account.type === 'expense' || account.type === 'cost_of_goods');
                     }));
-                    setDrillDownTarget({ accountName: words('balanceSheetReport.retainedEarningsIncomeExpenses'), transactions: matchedTxs, explain: { accountIds: earningsAccountIds, endDate: asOfDate || undefined, expectedCents: currentData.netIncome, sign: -1 } });
+                    setDrillDownTarget({ accountName: labels.profitForTheYearLabel, transactions: matchedTxs, explain: { accountIds: earningsAccountIds, endDate: asOfDate || undefined, expectedCents: currentData.profitForTheYear ?? currentData.netIncome, sign: -1 } });
                   }}
                   title={words('balanceSheetReport.clickDrillDownIntoRetained')}
                   className="w-full text-start flex justify-between items-center bg-[var(--brass-soft)] hover:bg-[var(--surface)] text-[var(--text)] p-2 rounded-lg transition-all border border-[var(--brass-line)] hover:border-[var(--brass)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] min-h-11 min-w-0 cursor-pointer group/row"
@@ -410,7 +448,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight min-w-0 flex items-center gap-1.5">
-                        <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate">{labels.retainedEarningsLabel}</span>
+                        <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate">{labels.profitForTheYearLabel}</span>
                         <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/row:opacity-100 text-[var(--text)] transition-opacity" />
                       </p>
                       <p className="text-xs font-bold text-[var(--text)] uppercase tracking-wider [overflow-wrap:anywhere] sm:truncate">{labels.retainedEarningsSub}</p>
@@ -418,14 +456,14 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                   </div>
                   <div className="flex flex-col items-end shrink-0 ms-2">
                     <span className="font-mono font-bold text-xs text-[var(--text)] tabular-nums whitespace-nowrap">
-                      <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.netIncome, bookCurrency)}</bdi>
+                      <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.profitForTheYear ?? currentData.netIncome, bookCurrency)}</bdi>
                     </span>
                     {isComparative && (
                       <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.netIncome, bookCurrency)}</bdi> })}</span>
-                        {prevData.netIncome !== 0 && (
+                        <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.profitForTheYear ?? prevData.netIncome, bookCurrency)}</bdi> })}</span>
+                        {(prevData.profitForTheYear ?? prevData.netIncome) !== 0 && (
                           <span className="text-xs font-bold text-[var(--text)]">
-                            {(percentOf(currentData.netIncome - prevData.netIncome, Math.abs(prevData.netIncome))).toFixed(1)}%
+                            {(percentOf((currentData.profitForTheYear ?? currentData.netIncome) - (prevData.profitForTheYear ?? prevData.netIncome), Math.abs(prevData.profitForTheYear ?? prevData.netIncome))).toFixed(1)}%
                           </span>
                         )}
                       </div>

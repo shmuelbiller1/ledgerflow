@@ -1,4 +1,5 @@
 import { chosenCashFlowSection, chosenKind } from '../../areas/accounting/domain/accountKind';
+import { isRetainedEarningsAccount } from '../../areas/accounting/domain/yearEndClose';
 import { calculateNetIncome, isPostable, isRevenueAccount, isExpenseAccount, lineAmount, isTransactionInDateRange } from "../../lib/txFilters";
 import { isUndepositedFundsAccount, openingDebitCents, resolveAccountRole } from "../../lib/accountUtils";
 import { byCodeUnit } from "../../lib/codeUnitOrder";
@@ -145,6 +146,12 @@ export function computeBalanceSheet(accounts: ChartAccount[], transactions: Tran
     }
   });
 
+  // F-19: after a real year-end close the equity accounts hold the profit brought forward, while
+  // the balance sheet's P&L line holds only profit not yet closed. They are shown separately; the
+  // old `netIncome` field stays for every existing caller and still equals profitForTheYear.
+  const retainedEarningsBroughtForward = accounts.reduce((sum, acc) =>
+    acc.type === 'equity' && isRetainedEarningsAccount(acc) ? sum + (equity[acc.id] || 0) : sum, 0);
+  const profitForTheYear = netIncome;
   // totalEquity stays equity-accounts-only, matching BalanceSheetView.tsx:182
   const totalClaims = totalLiabilities + totalEquity + netIncome;
   const isBalanced = totalAssets === totalClaims;
@@ -157,6 +164,8 @@ export function computeBalanceSheet(accounts: ChartAccount[], transactions: Tran
     totalLiabilities,
     totalEquity,
     netIncome,
+    retainedEarningsBroughtForward,
+    profitForTheYear,
     totalClaims,
     isBalanced,
     orphanedLines

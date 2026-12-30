@@ -12,6 +12,7 @@ import { monthCloseState, monthEnd, type MonthCloseState, type PeriodLockSetting
 import type { Firestore } from '../db/firestore';
 import { monthEndAgreements } from './monthEndAgreements';
 import { loadWorkspaceCollection } from './registeredReportCore';
+import { checklistYearEndDate, yearEndCloseStatus } from '../../areas/accounting/domain/yearEndClose';
 
 export interface MonthEndItem { id: string; title: string; status: CloseItemStatus; signedOff: boolean; count: number; detail: string; records: CloseRecord[] }
 export interface MonthEndChecklist { month: string; state: MonthCloseState; ready: boolean; items: MonthEndItem[]; agreements: readonly CloseAgreement[]; rates?: CloseRates }
@@ -33,7 +34,12 @@ export async function monthEndChecklist(db: Firestore, workspaceId: string, work
   // books without a currency hold no amounts that can be compared
   const agreements = baseCurrency ? await monthEndAgreements({ db, workspaceId, workspace, baseCurrency, transactions, asOf: monthEnd(month) }) : [];
   const foreign = baseCurrency ? await monthEndRates({ db, workspaceId, workspace, baseCurrency, transactions, invoices, bills, asOf: monthEnd(month) }) : undefined;
-  const input: CloseChecklistInput = { month, baseCurrency, agreements, rates: foreign?.rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets };
+  const checklistYearEnd = checklistYearEndDate(month, Number(books.fiscalYearStartMonth) || 1);
+  const yearEndStatus = checklistYearEnd ? yearEndCloseStatus(transactions, checklistYearEnd) : undefined;
+  const input: CloseChecklistInput = {
+    month, baseCurrency, agreements, rates: foreign?.rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets,
+    ...(yearEndStatus ? { yearEndClose: { yearEnd: checklistYearEnd!, closed: yearEndStatus.closed, ...(yearEndStatus.closedAt ? { closedAt: yearEndStatus.closedAt } : {}) } } : {}),
+  };
   const own = closeChecklistRecords(input);
   const records: Partial<Record<string, CloseRecord[]>> = { ...own, rates: foreign?.documents };
   const signOffs = ((period.exists ? period.data() : undefined) as { signOffs?: Record<string, SignOff> } | undefined)?.signOffs || {};

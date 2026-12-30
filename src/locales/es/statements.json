@@ -289,5 +289,7 @@
   "profitAndLossView.profitLoss": "Pérdidas y ganancias",
   "pivotSheet.setWorkspaceCurrencyFirst": "Fija la moneda del espacio de trabajo antes de crear este informe o documento: sus importes se guardan en ella.",
   "pivotSheetView.eachLineStillCountsOnce": "Cada línea sigue contando una vez en los totales.",
-  "pivotSheetView.addLowerLevelsIntoOnes": "Sumar los niveles inferiores en los de arriba"
+  "pivotSheetView.addLowerLevelsIntoOnes": "Sumar los niveles inferiores en los de arriba",
+  "balanceSheetView.retainedEarningsBroughtForward": "Ganancias retenidas acumuladas",
+  "balanceSheetView.profitForTheYear": "Resultado del ejercicio"
 }

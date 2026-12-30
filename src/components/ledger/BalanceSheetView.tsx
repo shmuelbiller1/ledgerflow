@@ -22,6 +22,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
+import { isRetainedEarningsAccount } from '../../areas/accounting/domain/yearEndClose';
 
 /**
  * One account's row in the exported sheet: its balance, and — when the report is comparative — the
@@ -132,6 +133,8 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
         equitySub: t('balanceSheetView.ownerCumulativeFinancialCapital'),
         retainedEarningsLabel: t('balanceSheetView.householdYtdNetSavings'),
         retainedEarningsSub: t('balanceSheetView.calculatedPeriodicSavingsDelta'),
+        retainedEarningsBroughtForwardLabel: t('balanceSheetView.retainedEarningsBroughtForward'),
+        profitForTheYearLabel: t('balanceSheetView.profitForTheYear'),
         totalClaimsLabel: t('balanceSheetView.totalLiabilitiesNetWorth'),
         totalClaimsSub: t('balanceSheetView.combinedClaimsDynamicSum'),
         isBalancedSuccess: t('balanceSheetView.equilibriumConfirmed'),
@@ -147,6 +150,8 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
         equitySub: t('balanceSheetView.donorReservesAccumulatedFunds'),
         retainedEarningsLabel: t('balanceSheetView.ytdOperatingSurplusDeficit'),
         retainedEarningsSub: t('balanceSheetView.periodicPerformanceChange'),
+        retainedEarningsBroughtForwardLabel: t('balanceSheetView.retainedEarningsBroughtForward'),
+        profitForTheYearLabel: t('balanceSheetView.profitForTheYear'),
         totalClaimsLabel: t('balanceSheetView.totalLiabilitiesNetAssets'),
         totalClaimsSub: t('balanceSheetView.aggregateClaimsAccountBalance'),
         isBalancedSuccess: t('balanceSheetView.fundBalanced'),
@@ -162,6 +167,8 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
         equitySub: t('balanceSheetView.capitalRetainedEarnings'),
         retainedEarningsLabel: t('balanceSheetView.retainedEarningsYtdNet'),
         retainedEarningsSub: t('balanceSheetView.profitDate'),
+        retainedEarningsBroughtForwardLabel: t('balanceSheetView.retainedEarningsBroughtForward'),
+        profitForTheYearLabel: t('balanceSheetView.profitForTheYear'),
         totalClaimsLabel: t('balanceSheetView.totalEquityLiabilities'),
         totalClaimsSub: t('balanceSheetView.mustEqualTotalAssets'),
         isBalancedSuccess: t('balanceSheetView.balanced'),
@@ -233,6 +240,8 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
     const totalLiabilities = Object.values(liabilities).reduce((sum, v) => sum + v, 0);
     const totalEquity = Object.values(equity).reduce((sum, v) => sum + v, 0);
     const { netIncome } = calculateNetIncome(entries, accounts, "1970-01-01", dateCutoff, baseCurrency);
+    const retainedEarningsBroughtForward = accounts.reduce((sum, acc) =>
+      acc.type === 'equity' && isRetainedEarningsAccount(acc) ? sum + (equity[acc.id] || 0) : sum, 0);
 
     const totalClaims = totalLiabilities + totalEquity + netIncome;
 
@@ -244,6 +253,8 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
       totalLiabilities,
       totalEquity,
       netIncome,
+      retainedEarningsBroughtForward,
+      profitForTheYear: netIncome,
       totalClaims,
       isBalanced: totalAssets === totalClaims,
       orphanedLines
@@ -327,17 +338,25 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
 
     pushSection(labels.equityLabel, 'equity', currentData.equity, prevData.equity);
 
-    const curRetEarn = currentData.netIncome;
-    const prvRetEarn = isComparative ? prevData.netIncome : 0;
-    const reVariance = curRetEarn - prvRetEarn;
-    const reVariancePct = prvRetEarn !== 0 ? (reVariance / Math.abs(prvRetEarn)) * 100 : 0;
+    const curBrought = currentData.retainedEarningsBroughtForward ?? 0;
+    const prvBrought = isComparative ? (prevData.retainedEarningsBroughtForward ?? 0) : 0;
+    const curProfit = currentData.profitForTheYear ?? currentData.netIncome;
+    const prvProfit = isComparative ? (prevData.profitForTheYear ?? prevData.netIncome) : 0;
     rows.push({
-      name: labels.retainedEarningsLabel,
+      name: labels.retainedEarningsBroughtForwardLabel,
+      code: 'RE',
+      balance: major(curBrought),
+      prior: isComparative ? major(prvBrought) : null,
+      variance: isComparative ? major(curBrought - prvBrought) : null,
+      variancePct: isComparative && prvBrought !== 0 ? (((curBrought - prvBrought) / Math.abs(prvBrought)) * 100).toFixed(1) + '%' : null
+    });
+    rows.push({
+      name: labels.profitForTheYearLabel,
       code: 'INC',
-      balance: major(curRetEarn),
-      prior: isComparative ? major(prvRetEarn) : null,
-      variance: isComparative ? major(reVariance) : null,
-      variancePct: isComparative && prvRetEarn !== 0 ? reVariancePct.toFixed(1) + '%' : null
+      balance: major(curProfit),
+      prior: isComparative ? major(prvProfit) : null,
+      variance: isComparative ? major(curProfit - prvProfit) : null,
+      variancePct: isComparative && prvProfit !== 0 ? (((curProfit - prvProfit) / Math.abs(prvProfit)) * 100).toFixed(1) + '%' : null
     });
 
     rows.push({

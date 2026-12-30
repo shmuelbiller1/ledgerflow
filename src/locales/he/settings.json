@@ -661,5 +661,9 @@
   "withholdingRates.removing": "מסיר {name}…",
   "brandingSettings.replyToEmail": "כתובת מייל לתשובות",
   "brandingSettings.replyToEmailPlaceholder": "invoices@example.com",
-  "brandingSettings.repliesGoHere": "תשובות לחשבוניות ולתזכורות נשלחות לכתובת הזו. אם משאירים ריק, נשלחות לכתובת ההתחברות של הבעלים."
+  "brandingSettings.repliesGoHere": "תשובות לחשבוניות ולתזכורות נשלחות לכתובת הזו. אם משאירים ריק, נשלחות לכתובת ההתחברות של הבעלים.",
+  "defaultsSettings.retainedEarnings": "רווחים שנצברו",
+  "defaultsSettings.retainedEarningsHint": "החשבון שאליו סגירת שנת הכספים מעבירה את הרווח או ההפסד של השנה. יש לבחור חשבון הון לפני סגירת שנה.",
+  "defaultsSettings.noRetainedEarningsChosen": "עדיין לא נבחר ולא נמצא חשבון רווחים שנצברו בתרשים החשבונות.",
+  "defaultsSettings.chooseRetainedEarnings": "בחר חשבון הון"
 }

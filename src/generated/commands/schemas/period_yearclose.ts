@@ -7,8 +7,6 @@ export const COMMAND_INPUT_SCHEMA = {
     "closingDate": COMMAND_SCHEMA_PARTS.part_c144d50cd250f723914d0477fbb7c8ae584ae8abceaf60bbc73e716356e7770e,
     "lockPeriod": COMMAND_SCHEMA_PARTS.part30
   },
-  "required": [
-    "closingDate"
-  ],
+  "required": COMMAND_SCHEMA_PARTS.part_0a5ca6b2e65486ef0afe96b03e8dcd90d5707d34d58d49fddf8d1a99d9e6fd42,
   "additionalProperties": false
 } as const;

@@ -6,6 +6,7 @@
 import type { BankStatementLine, Transaction } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 import { booksWords } from '../locales/areas/books-words';
+import { previousYearEndOn, yearEndCloseStatus } from '../areas/accounting/domain/yearEndClose';
 
 export type HealthCheckStatus = 'pass' | 'warn' | 'fail';
 
@@ -26,6 +27,7 @@ export function buildHealthCheckReport(
   transactions: Transaction[],
   bankLines: BankStatementLine[],
   homeCurrency: string | undefined,
+  options?: { today?: string; fiscalYearStartMonth?: number },
 ): HealthCheckReport {
   let trialBalanceNet = 0;
   transactions.filter(isPostable).forEach(t => {
@@ -43,6 +45,10 @@ export function buildHealthCheckReport(
   const unreconciled = bankLines.filter(l => l.status === 'pending' || !l.matchedTransactionId).length;
   const balanced = Math.abs(trialBalanceNet) === 0;
 
+  // F-19: whether the last financial year is closed, read from the posted closing entry itself
+  const today = options?.today || new Date().toISOString().slice(0, 10);
+  const lastYearEnd = previousYearEndOn(today, options?.fiscalYearStartMonth || 1);
+  const lastYearStatus = yearEndCloseStatus(transactions, lastYearEnd);
   const results: HealthCheckResult[] = [
     {
       id: 'trial-balance',
@@ -75,6 +81,14 @@ export function buildHealthCheckReport(
       message: anomalies === 0
         ? booksWords.t('ledgerHealthCheck.noSuspiciousPatternsDetected')
         : booksWords.t('ledgerHealthCheck.transactionsWereFlaggedReviewDue', { anomalies })
+    },
+    {
+      id: 'year-end-close',
+      title: booksWords.t('ledgerHealthCheck.yearEndClose'),
+      status: lastYearStatus.closed ? 'pass' : 'warn',
+      message: lastYearStatus.closed
+        ? booksWords.t('ledgerHealthCheck.lastYearClosed', { year: lastYearEnd.slice(0, 4), yearEnd: lastYearEnd, closedAt: (lastYearStatus.closedAt || lastYearEnd).slice(0, 10) })
+        : booksWords.t('ledgerHealthCheck.lastYearNotClosed', { year: lastYearEnd.slice(0, 4), yearEnd: lastYearEnd })
     }
   ];
 

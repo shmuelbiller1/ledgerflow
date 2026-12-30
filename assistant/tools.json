@@ -10288,6 +10288,56 @@
       }
     },
     {
+      "name": "propose_period_yearendclose",
+      "description": "Propose period.yearendclose for review; never apply it to the live books. Close a financial year by posting one balanced closing entry per company that moves every income and expense balance to Retained Earnings, dated the last day of the year. Refuses until the year passes every check; use period.yearendreopen to reverse it.\nExample input: {\"closingDate\":\"2026-12-31\"}\nINVALID_INPUT: The closing date is malformed, invalid, in the future, or the company is unknown. Choose a real ended date and a company in these books.\nROLE_REQUIRED: The caller is not the workspace owner or a platform administrator. Ask the owner to close the year.\nCONFLICT: A period is open, a draft waits in the year, an entry was posted in a closed period, a company is unbalanced, Retained Earnings is not set, or the year is already closed. Clear the named blocker first; reopen a closed year before closing it again.\nWORKSPACE_NOT_FOUND: The workspace no longer exists. Choose an existing workspace.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "closingDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          },
+          "company": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "closingDate"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_period_yearendreopen",
+      "description": "Propose period.yearendreopen for review; never apply it to the live books. Reopen a closed financial year by reversing its year-end closing entry with a reason and an audit trail. Owners and platform administrators only; period locks are unchanged.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"closingDate\":\"2026-12-31\",\"reason\":\"Correct a late supplier bill\"}\nINVALID_INPUT: The closing date or reason is malformed, or the company is unknown. Choose a real closed year and say why it is reopened.\nROLE_REQUIRED: The caller is not the workspace owner or a platform administrator. Ask the owner or a platform administrator to reopen the year.\nCONFLICT: The year is not closed, or its closing entry cannot be found. Check the year and company, and close the year before reopening it.\nWORKSPACE_NOT_FOUND: The workspace no longer exists. Choose an existing workspace.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "closingDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          },
+          "company": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "closingDate",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_portal_linkcreate",
       "description": "Propose portal.linkcreate for review; never apply it to the live books. Mint the private link a customer uses to see their own invoices and balance; do not send it to anyone but that customer — it is a way into their account.\nExample input: {\"customerId\":\"cus_1\"}\nNOT_FOUND: The customer is not in this workspace. Reload the customer list.\nFORBIDDEN: The caller is a viewer. Ask an owner, accountant or bookkeeper.",
       "parametersJsonSchema": {

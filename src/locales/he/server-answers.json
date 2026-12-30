@@ -3469,5 +3469,22 @@
   "emailInbox.fileCouldNotBeFetchedNow": "אי אפשר היה להביא את הקובץ מספק הדוא״ל כרגע; נסו שוב מאוחר יותר",
   "emailInbox.fileCouldNotBeKeptNow": "אי אפשר היה לשמור את הקובץ כרגע; נסו שוב מאוחר יותר",
   "emailInbox.replySendUnconfirmed": "אי אפשר היה לאשר אם התשובה נשלחה. לחיצה נוספת על ״שליחה״ לא תשלח אותה פעמיים",
-  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב"
+  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב",
+  "yearEndClose.chooseOneCompany": "בחר חברה אחת (עד 120 תווים) או השאר ריק כדי לסגור את כל הספרים",
+  "yearEndClose.noCompanyLabel": "לסביבת העבודה הזו אין תווית חברה; יש לסגור במקום זאת את כל הספרים",
+  "yearEndClose.ambiguousCompany": "יותר מחברה אחת נקראת {written}. יש לבחור אותה לפי הקוד שלה",
+  "yearEndClose.companyNotFound": "החברה {written} לא נמצאה בספרים האלה",
+  "yearEndClose.cannotCloseBecause": "לא ניתן לסגור את שנת {year}{suffix}: {blockers}",
+  "yearEndClose.onlyOwnerClose": "רק הבעלים יכולים לסגור שנה",
+  "yearEndClose.alreadyClosed": "לא ניתן לסגור את שנת {year}{which}: היא כבר נסגרה ב-{when}{by}. יש לפתוח אותה מחדש קודם",
+  "yearEndClose.noRetainedEarnings": "לא ניתן לסגור את שנת {year}{suffix}: לא הוגדר חשבון רווחים שנצברו בספרים האלה. יש לבחור חשבון רווחים שנצברו בהגדרות > ברירות מחדל קודם",
+  "yearEndClose.noBalancesToClose": "לא ניתן לסגור את שנת {year}{suffix}: אין יתרות הכנסות או הוצאות לסגור",
+  "yearEndClose.closedAuditSingular": "שנת {year}{forCompany} נסגרה: פורסמה רשומת סגירה {id} בתאריך {closingDate}, שהעבירה חשבון הכנסות והוצאות אחד ({lines}) ואת ה{resultWord} הנקי של {amount} לרווחים שנצברו",
+  "yearEndClose.closedAuditPlural": "שנת {year}{forCompany} נסגרה: פורסמה רשומת סגירה {id} בתאריך {closingDate}, שהעבירה {lines} חשבונות הכנסות והוצאות ואת ה{resultWord} הנקי של {amount} לרווחים שנצברו",
+  "yearEndClose.sayWhyReopen": "יש לומר למה השנה נפתחת מחדש (לפחות 5 תווים)",
+  "yearEndClose.onlyOwnerReopen": "רק בעלים ומנהלי מערכת יכולים לפתוח שנה סגורה",
+  "yearEndClose.yearNotClosed": "שנת {year}{suffix} אינה סגורה",
+  "yearEndClose.closingEntryNotFound": "רשומת סגירה לשנה הזו לא נמצאה. דבר לא השתנה",
+  "yearEndClose.reopenedAudit": "שנת {year}{forCompany} נפתחה מחדש: רשומת הסגירה {id} הופכה עם רשומת ההיפוך {id2}. סיבה: {originalReason} מה השתנה: חשבונות ההכנסות וההוצאות נושאים שוב את יתרות השנה; רווחים שנצברו אינם נושאים יותר את הרווח או ההפסד של השנה; נעילות התקופות נשארות ללא שינוי",
+  "yearEndClose.reasonExample": "תיקון חשבונית ספק שהגיעה באיחור"
 }

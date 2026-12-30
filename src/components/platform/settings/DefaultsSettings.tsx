@@ -7,6 +7,7 @@ import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import { DEFAULT_ACCOUNT_SLOTS, accountInUse, withDefault, type DefaultAccountSlot } from '../../../lib/accountDefaults';
 import type { ChartAccount } from '../../../types';
+import { RETAINED_EARNINGS_KEY, retainedEarningsAccountFor } from '../../../areas/accounting/domain/yearEndClose';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 
@@ -29,6 +30,24 @@ export default function DefaultsSettings() {
   const canEdit = role === 'owner' || role === 'accountant';
   const [saving, setSaving] = useState<string | null>(null);
   const mappings = workspace?.defaultAccountMappings;
+  const retained = retainedEarningsAccountFor(accounts, mappings);
+  const chosenRetained = accounts.find(a => a.id === mappings?.[RETAINED_EARNINGS_KEY] && a.type === 'equity');
+
+  const chooseRetainedEarnings = async (accountId: string) => {
+    if (!workspace || saving) return;
+    const next = withDefault(mappings, RETAINED_EARNINGS_KEY, accountId);
+    setSaving(RETAINED_EARNINGS_KEY);
+    try {
+      await saveWorkspaceSettings(workspace.id, { defaultAccountMappings: next });
+      useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => (w.id === workspace.id ? { ...w, defaultAccountMappings: next } : w)) }));
+      const chosen = accounts.find(a => a.id === accountId);
+      toast.success(`${t('defaultsSettings.retainedEarnings')}: ${chosen ? accountLabel(chosen) : t('defaultsSettings.automaticWord')}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSaving(null);
+    }
+  };
 
   const choose = async (slot: DefaultAccountSlot, accountId: string) => {
     if (!workspace || saving) return;
@@ -83,6 +102,27 @@ export default function DefaultsSettings() {
           );
         })}
       </ul>
+      <div className="pt-3 border-t border-[var(--line)] grid gap-2 sm:grid-cols-[1fr_minmax(0,18rem)] sm:items-center">
+        <div className="min-w-0">
+          <label htmlFor="default-retained-earnings" className="text-sm font-bold text-[var(--text)]">{t('defaultsSettings.retainedEarnings')}</label>
+          <p className="text-xs text-[var(--muted)]">{t('defaultsSettings.retainedEarningsHint')}</p>
+          {!retained && <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{t('defaultsSettings.noRetainedEarningsChosen')}</p>}
+        </div>
+        {canEdit ? (
+          <select
+            id="default-retained-earnings"
+            value={chosenRetained ? chosenRetained.id : ''}
+            disabled={saving !== null}
+            onChange={e => void chooseRetainedEarnings(e.target.value)}
+            className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
+          >
+            <option value="">{retained ? t('defaultsSettings.automatic', { accountLabel: accountLabel(retained) }) : t('defaultsSettings.chooseRetainedEarnings')}</option>
+            {accounts.filter(a => a.type === 'equity').map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
+          </select>
+        ) : (
+          <p id="default-retained-earnings" className="text-sm text-[var(--text)]">{retained ? accountLabel(retained) : '—'}{retained && !chosenRetained ? ` ${t('defaultsSettings.automatic2')}` : ''}</p>
+        )}
+      </div>
       <p className="text-xs text-[var(--muted)]">
         {t('defaultsSettings.paymentTermsNewInvoiceCome')}
       </p>

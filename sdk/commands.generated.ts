@@ -165,6 +165,8 @@ export const REGISTERED_COMMAND_NAMES = [
   "period.signoff",
   "period.unlock",
   "period.yearclose",
+  "period.yearendclose",
+  "period.yearendreopen",
   "portal.linkcreate",
   "portal.linkrevoke",
   "presence.beat",

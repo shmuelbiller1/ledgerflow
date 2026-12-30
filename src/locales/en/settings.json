@@ -661,5 +661,9 @@
   "withholdingRates.removing": "Removing {name}…",
   "brandingSettings.replyToEmail": "Reply-to email address",
   "brandingSettings.replyToEmailPlaceholder": "invoices@example.com",
-  "brandingSettings.repliesGoHere": "Replies to invoices and reminders go to this address. Leave it empty to use the owner's sign-in email."
+  "brandingSettings.repliesGoHere": "Replies to invoices and reminders go to this address. Leave it empty to use the owner's sign-in email.",
+  "defaultsSettings.retainedEarnings": "Retained earnings",
+  "defaultsSettings.retainedEarningsHint": "The account the year-end close moves each year’s profit or loss into. Choose an equity account before closing a year.",
+  "defaultsSettings.noRetainedEarningsChosen": "No retained earnings account is chosen or found in your chart yet.",
+  "defaultsSettings.chooseRetainedEarnings": "Choose an equity account"
 }

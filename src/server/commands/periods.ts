@@ -11,6 +11,7 @@ import { addDaysYMD, daysInMonth, formatTzDate } from '../../lib/calendarDate';
 import { periodBalancesReady, readSnapshotInputs, rebuildSnapshots, rebuildSnapshotsInTransaction, snapshotRebuildPlan, snapshotFromEntries, writeSnapshot } from '../services/balanceService';
 import { periodClosingsReady, readClosings, writeClosing } from '../services/periodClosingService';
 import { revaluateForeignBalances, undoRevaluation } from '../services/fxRevaluationService';
+import { closeYearEnd, previewYearEndClose, reopenYearEnd } from '../../areas/accounting/server/yearEndCloseService';
 import type { Transaction } from '../../types';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { DepreciationError, runDepreciation } from '../../areas/assets/server';
@@ -186,6 +187,87 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
     ],
   },
 };
+
+const yearEndCompany = z.string().trim().min(1).max(120).optional();
+
+export const periodYearEndCloseInput = z.object({ closingDate: fiscalYearCloseDate, company: yearEndCompany }).strict();
+type PeriodYearEndCloseInput = z.output<typeof periodYearEndCloseInput>;
+type PeriodYearEndCloseResult = Awaited<ReturnType<typeof closeYearEnd>>;
+
+export const periodYearEndCloseCommand: CommandDefinition<typeof periodYearEndCloseInput, PeriodYearEndCloseResult> = {
+  name: 'period.yearendclose', apiKeyScope: 'write:workspaces',
+  input: periodYearEndCloseInput,
+  roles: OWNERS,
+  allowPlatformAdmin: true,
+  async handler(ctx, tx, input: PeriodYearEndCloseInput) {
+    return closeYearEnd(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, admin: Boolean(ctx.user.admin) }, input, tx);
+  },
+  async preview(ctx, input) {
+    const preview = await previewYearEndClose(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, admin: Boolean(ctx.user.admin) }, input);
+    const fmt = (cents: number) => minorToMajor(cents, preview.currency).toFixed(currencyDigits(preview.currency));
+    return {
+      title: `Close the year ${preview.year}${preview.companyName ? ` for ${preview.companyName}` : ''}`,
+      lines: [
+        `One closing entry dated ${preview.closingDate} will move the income and expense balances to Retained Earnings (${preview.retainedEarningsAccountName}).`,
+        ...preview.plans.map(plan => `${plan.companyName || 'Whole books'}: net ${plan.netIncomeCents >= 0 ? 'profit' : 'loss'} ${fmt(Math.abs(plan.netIncomeCents))}; ${plan.lines.length} closing lines.`),
+      ],
+      accounts: preview.plans.flatMap(plan => plan.lines.map(line => ({ accountId: line.accountId, accountName: line.accountName, amountCents: line.amountCents, description: line.description }))),
+    };
+  },
+  audit() { return null; },
+  inverse() { return null; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Close a financial year by posting one balanced closing entry per company that moves every income and expense balance to Retained Earnings, dated the last day of the year. Refuses until the year passes every check; use period.yearendreopen to reverse it.',
+    example: { closingDate: '2026-12-31' },
+    refusals: [
+      { code: 'INVALID_INPUT', when: 'The closing date is malformed, invalid, in the future, or the company is unknown.', next: 'Choose a real ended date and a company in these books.' },
+      { code: 'ROLE_REQUIRED', when: 'The caller is not the workspace owner or a platform administrator.', next: 'Ask the owner to close the year.' },
+      { code: 'CONFLICT', when: 'A period is open, a draft waits in the year, an entry was posted in a closed period, a company is unbalanced, Retained Earnings is not set, or the year is already closed.', next: 'Clear the named blocker first; reopen a closed year before closing it again.' },
+      workspaceMissing,
+    ],
+  },
+};
+
+export const periodYearEndReopenInput = z.object({ closingDate: fiscalYearCloseDate, company: yearEndCompany, reason: z.string().trim().min(1).max(1000) }).strict();
+type PeriodYearEndReopenInput = z.output<typeof periodYearEndReopenInput>;
+type PeriodYearEndReopenResult = Awaited<ReturnType<typeof reopenYearEnd>>;
+
+export const periodYearEndReopenCommand: CommandDefinition<typeof periodYearEndReopenInput, PeriodYearEndReopenResult> = {
+  name: 'period.yearendreopen', apiKeyScope: 'write:workspaces',
+  input: periodYearEndReopenInput,
+  roles: OWNERS,
+  allowPlatformAdmin: true,
+  async handler(ctx, tx, input: PeriodYearEndReopenInput) {
+    return reopenYearEnd(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, admin: Boolean(ctx.user.admin) }, input, tx);
+  },
+  async preview(ctx, input) {
+    return {
+      title: `Reopen year ${fiscalYearCloseInputYear(input.closingDate)}${input.company ? ` for ${input.company}` : ''}`,
+      lines: [
+        'The closing entry will be reversed on the same date, with the reason in the audit trail.',
+        'Income and expense accounts will carry the year\'s balances again and Retained Earnings will no longer carry its profit. Period locks stay unchanged.',
+      ],
+    };
+  },
+  audit() { return null; },
+  inverse() { return null; },
+  risk: 'high',
+  describe: {
+    sentence: 'Reopen a closed financial year by reversing its year-end closing entry with a reason and an audit trail. Owners and platform administrators only; period locks are unchanged.',
+    example: { closingDate: '2026-12-31', reason: 'Correct a late supplier bill' },
+    refusals: [
+      { code: 'INVALID_INPUT', when: 'The closing date or reason is malformed, or the company is unknown.', next: 'Choose a real closed year and say why it is reopened.' },
+      { code: 'ROLE_REQUIRED', when: 'The caller is not the workspace owner or a platform administrator.', next: 'Ask the owner or a platform administrator to reopen the year.' },
+      { code: 'CONFLICT', when: 'The year is not closed, or its closing entry cannot be found.', next: 'Check the year and company, and close the year before reopening it.' },
+      workspaceMissing,
+    ],
+  },
+};
+
+function fiscalYearCloseInputYear(date: string): string {
+  return date.slice(0, 4);
+}
 
 export const periodBalancesRebuildInput = z.object({}).strict();
 type PeriodBalancesRebuildResult = Awaited<ReturnType<typeof rebuildSnapshotsInTransaction>> & { workspaceId: string };

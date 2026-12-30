@@ -31,6 +31,8 @@ import ClosingBalanceCheck from './ClosingBalanceCheck';
 import CloseStepsEditor from './CloseStepsEditor';
 import CloseJourneyPanel from './CloseJourneyPanel';
 import PeriodClosingPanel from './PeriodClosingPanel';
+import YearEndClosePanel from '../../areas/accounting/ui/YearEndClosePanel';
+import { checklistYearEndDate, yearEndCloseStatus } from '../../areas/accounting/domain/yearEndClose';
 import GroupCloseStatus from './GroupCloseStatus';
 import { closeStepItems } from '../../lib/closeSteps';
 import { closePackageSheets } from '../../lib/closePackage';
@@ -180,9 +182,12 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const { agreements, rates } = agreed?.source === agreementsSource ? agreed : {};
   // a month is not closed over a difference that is still being looked for
   const comparing = Boolean(workspaceId) && !isGuest && dataReady && agreed?.source !== agreementsSource;
+  const checklistYearEnd = useMemo(() => checklistYearEndDate(month, workspace?.fiscalYearStartMonth || 1), [month, workspace?.fiscalYearStartMonth]);
+  const checklistYearEndState = useMemo(() => checklistYearEnd ? yearEndCloseStatus(transactions || [], checklistYearEnd) : null, [checklistYearEnd, transactions]);
   const items = useMemo(() => buildCloseChecklist({
     month, baseCurrency, agreements, rates, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
-  }), [month, baseCurrency, agreements, rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
+    ...(checklistYearEnd && checklistYearEndState ? { yearEndClose: { yearEnd: checklistYearEnd, closed: checklistYearEndState.closed, ...(checklistYearEndState.closedAt ? { closedAt: checklistYearEndState.closedAt } : {}) } } : {}),
+  }), [month, baseCurrency, agreements, rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets, checklistYearEnd, checklistYearEndState]);
   const mismatches = useMemo(() => postingMismatchesThrough({ invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], transactions: transactions || [], baseCurrency }, monthEnd(month)), [invoices, bills, creditNotes, vendorCredits, transactions, baseCurrency, month]);
   const stepItems = useMemo(() => closeStepItems(workspace?.closeSteps, month, workspace?.fiscalYearStartMonth || 1), [workspace?.closeSteps, workspace?.fiscalYearStartMonth, month]);
   const signOffs = period?.signOffs || {};
@@ -595,6 +600,19 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
         {/* A-151: the month's path in order, read-only; signing off and closing stay above. */}
         {dataReady && <CloseJourneyPanel partial={partial} month={month} state={state} items={items} accounts={accounts} bankLines={bankLines}
           invoices={invoices} bills={bills} journalEntries={journalEntries} currency={baseCurrency} />}
+
+        {/* F-19: the real year-end close (one closing entry per company, or once for the whole books) */}
+        {isFiscalYearEnd && (
+          <YearEndClosePanel
+            key={`${end}-${workspaceId}`}
+            workspaceId={workspaceId}
+            closingDate={end}
+            company={activeWorld || undefined}
+            companyName={activeWorld || undefined}
+            role={role}
+            onChanged={() => setPeriodRetry(v => v + 1)}
+          />
+        )}
 
         {/* EG-3: the closing document of each closed year, every version, read-only and printable */}
         <PeriodClosingPanel key={`${workspace?.lockDate || ''}`} workspaceId={workspaceId} currency={workspace?.currency} onOpenMonth={chooseMonth} />

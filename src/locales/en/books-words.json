@@ -214,5 +214,8 @@
   "cashMovement.moneyPaidOut2": "Money paid: {amount} out of {account}.",
   "intercompanyElimination.defaultEntity": "Default Entity",
   "cashMovement.moneyReceivedFrom": "Money received from {who}",
-  "cashMovement.moneyPaid2": "Money paid to {who}"
+  "cashMovement.moneyPaid2": "Money paid to {who}",
+  "ledgerHealthCheck.yearEndClose": "Year-end close",
+  "ledgerHealthCheck.lastYearClosed": "The last year ({year}) is closed: its income and expense accounts were moved to Retained Earnings on {closedAt}.",
+  "ledgerHealthCheck.lastYearNotClosed": "The last year ({year}, ending {yearEnd}) is not closed yet: income and expense accounts still carry its balances. Close the year from Month-End Close."
 }

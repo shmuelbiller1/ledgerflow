@@ -120,7 +120,10 @@ type Stored = Array<{ id: string; data: PeriodClosing }>;
 /** Inside a transaction, before any write (the database reads first, then writes): the workspace's documents. */
 export async function readClosings(db: Firestore, t: DbTransaction, workspaceId: string): Promise<Stored> {
   const snap = await t.get(db.collection(PERIOD_CLOSINGS).where('workspaceId', '==', workspaceId));
-  return snap.docs.map(d => ({ id: d.id, data: d.data() as PeriodClosing }));
+  // F-19: the real year-end close keeps its records in the same table with kind 'yearEndClose';
+  // these legacy CA-07 readers and versions ignore them.
+  return snap.docs.filter(d => (d.data() as { kind?: string }).kind !== 'yearEndClose')
+    .map(d => ({ id: d.id, data: d.data() as PeriodClosing }));
 }
 
 /** Inside the close-year transaction, after readClosings: the next version for this year end (any version still current is superseded first). */
@@ -149,6 +152,7 @@ export async function supersedeClosings(db: Firestore, t: DbTransaction, input: 
 export async function listClosings(db: Firestore, workspaceId: string): Promise<Array<PeriodClosing & { id: string }>> {
   if (!(await periodClosingsReady(db))) return [];
   const snap = await db.collection(PERIOD_CLOSINGS).where('workspaceId', '==', workspaceId).get();
-  return snap.docs.map(d => ({ ...(d.data() as PeriodClosing), id: d.id }))
+  return snap.docs.filter(d => (d.data() as { kind?: string }).kind !== 'yearEndClose')
+    .map(d => ({ ...(d.data() as PeriodClosing), id: d.id }))
     .sort((a, b) => b.yearEnd.localeCompare(a.yearEnd) || b.version - a.version);
 }

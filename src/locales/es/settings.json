@@ -661,5 +661,9 @@
   "withholdingRates.removing": "Quitando {name}…",
   "brandingSettings.replyToEmail": "Correo para respuestas",
   "brandingSettings.replyToEmailPlaceholder": "invoices@example.com",
-  "brandingSettings.repliesGoHere": "Las respuestas a facturas y recordatorios van a esta dirección. Déjalo vacío para usar el correo de inicio de sesión del propietario."
+  "brandingSettings.repliesGoHere": "Las respuestas a facturas y recordatorios van a esta dirección. Déjalo vacío para usar el correo de inicio de sesión del propietario.",
+  "defaultsSettings.retainedEarnings": "Ganancias retenidas",
+  "defaultsSettings.retainedEarningsHint": "La cuenta a la que el cierre del ejercicio traslada el resultado de cada año. Elige una cuenta de patrimonio antes de cerrar un año.",
+  "defaultsSettings.noRetainedEarningsChosen": "Aún no se ha elegido ni encontrado una cuenta de ganancias retenidas en tu plan de cuentas.",
+  "defaultsSettings.chooseRetainedEarnings": "Elige una cuenta de patrimonio"
 }

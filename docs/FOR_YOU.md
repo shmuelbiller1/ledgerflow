@@ -14,6 +14,15 @@ removed from this list.
 
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+## 30 Dec — Year-end close: retained earnings and closing entries (F-19)
+
+The real year-end close is now on Month-End Close: it posts one closing entry dated the last day of the year, moving every income and expense balance to Retained Earnings, and an owner can reopen a closed year with a reversal and reason. These defaults are in use; tell me if you want another rule.
+
+- [ ] **One closing entry per company, or one for the whole books?** Today each company gets its own closing entry, and the whole-books action posts one entry per company in one go. **Safe default used now:** one closing entry per company; each entry carries only that company's balances.
+- [ ] **When is the closing entry dated?** Today it is dated the last day of the financial year (for example 2026-12-31). **Safe default used now:** the last day of the year; closing the same year again is refused until it is reopened.
+- [ ] **Must every period of the year be closed first?** Today the close refuses any year with an open period, naming the open months, and also refuses entries posted in a closed period, drafts waiting in the year, an unbalanced company, a year already closed, and books with no Retained Earnings account (it never creates one silently). **Safe default used now:** require the year's periods to be closed first; tell the person to pick a Retained Earnings account in Settings → Defaults if none is set.
+- [ ] **Should any year close by itself?** Today no year closes automatically; only the owner runs “Close the year”, and only the owner or a platform administrator can reopen it. **Safe default used now:** never auto-close a year; periods still close per month as before.
+
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 
 - [ ] **Choose how often the daily round can run.** Vercel's Hobby plan allows one cron run a day. The current safe default changes `/api/cron/round` to one run a day at 11:00 UTC (6am New York time); a workspace's daily round runs at the next daily check, so a time chosen later in the day waits for the next day's check.

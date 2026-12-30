@@ -214,5 +214,8 @@
   "cashMovement.moneyPaidOut2": "Dinero pagado: {amount} desde {account}.",
   "intercompanyElimination.defaultEntity": "Entidad predeterminada",
   "cashMovement.moneyReceivedFrom": "Dinero recibido de {who}",
-  "cashMovement.moneyPaid2": "Dinero pagado a {who}"
+  "cashMovement.moneyPaid2": "Dinero pagado a {who}",
+  "ledgerHealthCheck.yearEndClose": "Cierre del ejercicio",
+  "ledgerHealthCheck.lastYearClosed": "El último año ({year}) está cerrado: sus cuentas de ingresos y gastos se trasladaron a Ganancias retenidas el {closedAt}.",
+  "ledgerHealthCheck.lastYearNotClosed": "El último año ({year}, que termina el {yearEnd}) aún no está cerrado: las cuentas de ingresos y gastos todavía recogen sus saldos. Cierra el año desde Cierre de mes."
 }

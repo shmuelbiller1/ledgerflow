@@ -3469,5 +3469,22 @@
   "emailInbox.fileCouldNotBeFetchedNow": "The file could not be fetched from the mail provider just now; try again later",
   "emailInbox.fileCouldNotBeKeptNow": "The file could not be kept just now; try again later",
   "emailInbox.replySendUnconfirmed": "We could not confirm whether that reply was sent. Pressing Send again will not send it twice",
-  "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again"
+  "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again",
+  "yearEndClose.chooseOneCompany": "Choose one company (at most 120 characters) or leave it empty to close the whole books",
+  "yearEndClose.noCompanyLabel": "This workspace has no company label; close the whole books instead",
+  "yearEndClose.ambiguousCompany": "More than one company is called {written}. Choose it by its code",
+  "yearEndClose.companyNotFound": "Company {written} was not found in these books",
+  "yearEndClose.cannotCloseBecause": "Cannot close the year {year}{suffix}: {blockers}",
+  "yearEndClose.onlyOwnerClose": "Only the owner can close a year",
+  "yearEndClose.alreadyClosed": "Cannot close the year {year}{which}: it was already closed on {when}{by}. Reopen it first",
+  "yearEndClose.noRetainedEarnings": "Cannot close the year {year}{suffix}: no Retained Earnings account is set in these books. Pick a Retained Earnings account in Settings > Defaults first",
+  "yearEndClose.noBalancesToClose": "Cannot close the year {year}{suffix}: there are no income or expense balances to close",
+  "yearEndClose.closedAuditSingular": "Closed the year {year}{forCompany}: posted closing entry {id} dated {closingDate}, moving {lines} income and expense account and net {resultWord} of {amount} to Retained Earnings",
+  "yearEndClose.closedAuditPlural": "Closed the year {year}{forCompany}: posted closing entry {id} dated {closingDate}, moving {lines} income and expense accounts and net {resultWord} of {amount} to Retained Earnings",
+  "yearEndClose.sayWhyReopen": "Say why the year is reopened (at least 5 characters)",
+  "yearEndClose.onlyOwnerReopen": "Only owners and administrators can reopen a closed year",
+  "yearEndClose.yearNotClosed": "The year {year}{suffix} is not closed",
+  "yearEndClose.closingEntryNotFound": "A closing entry for this year was not found. Nothing was changed",
+  "yearEndClose.reopenedAudit": "Reopened the year {year}{forCompany}: reversed closing entry {id} with reversal entry {id2}. Reason: {originalReason} Changed: income and expense accounts carry the year's balances again; Retained Earnings no longer carries the year's profit or loss; period locks are unchanged",
+  "yearEndClose.reasonExample": "Correct a late supplier bill"
 }

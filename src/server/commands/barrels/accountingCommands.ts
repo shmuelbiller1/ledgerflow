@@ -31,6 +31,8 @@ import {
   periodSignOffCommand,
   periodUnlockCommand,
   periodYearCloseCommand,
+  periodYearEndCloseCommand,
+  periodYearEndReopenCommand,
 } from '../periods';
 import {
   bankLinePayCommand,
@@ -82,6 +84,8 @@ export const ACCOUNTING_DOMAIN_COMMANDS: readonly AnyCommandDefinition[] = [
   periodFxRevaluationCommand,
   periodFxRevaluationUndoCommand,
   periodYearCloseCommand,
+  periodYearEndCloseCommand,
+  periodYearEndReopenCommand,
   reconcileCommand,
   clearEntriesCommand,
   updateBankLineCommand,

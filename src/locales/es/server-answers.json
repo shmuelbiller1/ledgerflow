@@ -3469,5 +3469,22 @@
   "emailInbox.fileCouldNotBeFetchedNow": "El archivo no se pudo traer del proveedor de correo ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.fileCouldNotBeKeptNow": "El archivo no se pudo guardar ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.replySendUnconfirmed": "No se pudo confirmar si aquella respuesta se envió. Pulsar Enviar de nuevo no la enviará dos veces",
-  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo"
+  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo",
+  "yearEndClose.chooseOneCompany": "Elige una empresa (como máximo 120 caracteres) o déjalo vacío para cerrar todos los libros",
+  "yearEndClose.noCompanyLabel": "Este espacio de trabajo no tiene etiqueta de empresa; cierra todos los libros en su lugar",
+  "yearEndClose.ambiguousCompany": "Más de una empresa se llama {written}. Elígela por su código",
+  "yearEndClose.companyNotFound": "No se encontró la empresa {written} en estos libros",
+  "yearEndClose.cannotCloseBecause": "No se puede cerrar el año {year}{suffix}: {blockers}",
+  "yearEndClose.onlyOwnerClose": "Solo el propietario puede cerrar un año",
+  "yearEndClose.alreadyClosed": "No se puede cerrar el año {year}{which}: ya se cerró el {when}{by}. Reábrelo primero",
+  "yearEndClose.noRetainedEarnings": "No se puede cerrar el año {year}{suffix}: no hay una cuenta de Ganancias retenidas configurada en estos libros. Elige primero una cuenta de Ganancias retenidas en Configuración > Valores predeterminados",
+  "yearEndClose.noBalancesToClose": "No se puede cerrar el año {year}{suffix}: no hay saldos de ingresos o gastos que cerrar",
+  "yearEndClose.closedAuditSingular": "Año {year}{forCompany} cerrado: se publicó el asiento de cierre {id} con fecha {closingDate}, que trasladó {lines} cuenta de ingresos y gastos y el {resultWord} neto de {amount} a Ganancias retenidas",
+  "yearEndClose.closedAuditPlural": "Año {year}{forCompany} cerrado: se publicó el asiento de cierre {id} con fecha {closingDate}, que trasladó {lines} cuentas de ingresos y gastos y el {resultWord} neto de {amount} a Ganancias retenidas",
+  "yearEndClose.sayWhyReopen": "Di por qué se reabre el año (al menos 5 caracteres)",
+  "yearEndClose.onlyOwnerReopen": "Solo los propietarios y administradores pueden reabrir un año cerrado",
+  "yearEndClose.yearNotClosed": "El año {year}{suffix} no está cerrado",
+  "yearEndClose.closingEntryNotFound": "No se encontró un asiento de cierre para este año. No se cambió nada",
+  "yearEndClose.reopenedAudit": "Año {year}{forCompany} reabierto: se revirtió el asiento de cierre {id} con el asiento de reversión {id2}. Motivo: {originalReason} Qué cambia: las cuentas de ingresos y gastos vuelven a recoger los saldos del año; Ganancias retenidas ya no recoge el resultado del año; los bloqueos de períodos no cambian",
+  "yearEndClose.reasonExample": "Corregir una factura de proveedor tardía"
 }

@@ -214,5 +214,8 @@
   "cashMovement.moneyPaidOut2": "שולם כסף: {amount} מתוך {account}.",
   "intercompanyElimination.defaultEntity": "ישות ברירת המחדל",
   "cashMovement.moneyReceivedFrom": "כסף שהתקבל מ-{who}",
-  "cashMovement.moneyPaid2": "כסף ששולם ל-{who}"
+  "cashMovement.moneyPaid2": "כסף ששולם ל-{who}",
+  "ledgerHealthCheck.yearEndClose": "סגירת שנת כספים",
+  "ledgerHealthCheck.lastYearClosed": "השנה הקודמת ({year}) סגורה: חשבונות ההכנסות וההוצאות שלה הועברו לרווחים שנצברו ב-{closedAt}.",
+  "ledgerHealthCheck.lastYearNotClosed": "השנה הקודמת ({year}, המסתיימת ב-{yearEnd}) עדיין לא סגורה: חשבונות ההכנסות וההוצאות עדיין נושאים את היתרות שלה. יש לסגור את השנה מדוח סגירת החודש."
 }

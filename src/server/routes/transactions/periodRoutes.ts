@@ -14,6 +14,7 @@ import {
 } from '../../commands/periods';
 import { errorMessage, requestUser } from '../../auth/requestUser';
 import { FxRevaluationError, revaluateForeignBalances } from '../../services/fxRevaluationService';
+import { listYearEndClosings } from '../../../areas/accounting/server/yearEndCloseService';
 import { listClosings } from '../../services/periodClosingService';
 import { commandFailureResponse } from '../../utils/commandResponses';
 import { transactionResetCommand } from '../../commands/transactionHousekeeping';
@@ -197,7 +198,7 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
       return /not found/i.test(errorMessage(err)) ? res.status(404).json({ error: 'Workspace not found.' }) : res.status(403).json({ error: 'Forbidden' });
     }
     try {
-      res.json({ status: 'ok', closings: await listClosings(db, workspaceId) });
+      res.json({ status: 'ok', closings: await listClosings(db, workspaceId), yearEndClosings: await listYearEndClosings(db, workspaceId) });
     } catch (e) {
       res.status(500).json({ error: errorMessage(e) });
     }

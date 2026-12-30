@@ -10,6 +10,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { systemWords } from '../../locales/areas/system';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { useArea } from '../../locales/useArea';
+import { useAuthStore } from '../../stores/useAuthStore';
 
 interface HealthCheckModalProps {
   isOpen: boolean;
@@ -21,11 +22,12 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const transactions = useLedgerStore(s => s.transactions);
   const bankLines = useLedgerStore(s => s.bankLines);
+  const fiscalYearStartMonth = useAuthStore(s => s.getCurrentWorkspace()?.fiscalYearStartMonth || 1);
   useLedgerCollections('bankLines');
 
   // read straight from the loaded books, so it is right the moment it opens and stays right while they change;
   // `t` is a dependency because the messages come out in the screen's language
-  const report = useMemo(() => { void t; return isOpen ? buildHealthCheckReport(transactions, bankLines, openBooksCurrency()) : null; }, [isOpen, t, transactions, bankLines]);
+  const report = useMemo(() => { void t; return isOpen ? buildHealthCheckReport(transactions, bankLines, openBooksCurrency(), { fiscalYearStartMonth }) : null; }, [isOpen, t, transactions, bankLines, fiscalYearStartMonth]);
 
   if (!isOpen) return null;
 
