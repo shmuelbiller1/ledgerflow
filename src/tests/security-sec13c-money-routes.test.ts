@@ -1,9 +1,10 @@
 /**
- * SEC-13 slice (c): Route authorization tests for all 38 previously-untested
+ * SEC-13 slice (c): Route authorization tests for all 39 previously-untested
  * money, ledger, reconciliation, fixed-asset, payroll, and stock/landed-cost
- * Express routes across 12 route modules:
+ * Express routes across 13 route modules:
  *   - badDebtRoutes.ts (2)
  *   - accountMergeRoutes.ts (2)
+ *   - assetCreateRoutes.ts (1)
  *   - assetDisposalRoutes.ts (2)
  *   - assetTransferRoutes.ts (2)
  *   - placeInServiceRoutes.ts (2)
@@ -28,6 +29,7 @@ process.env.SESSION_SECRET ||= 'sec13c-test-session-secret-32-characters!!';
 import { apiAuthenticate } from '../server/auth/apiAuthenticate';
 import { badDebtRouter } from '../server/routes/badDebtRoutes';
 import { accountMergeRouter } from '../server/routes/accountMergeRoutes';
+import { assetCreateRouter } from '../areas/assets/routes/assetCreateRoutes';
 import { assetDisposalRouter } from '../areas/assets/routes/assetDisposalRoutes';
 import { assetTransferRouter } from '../areas/assets/routes/assetTransferRoutes';
 import { placeInServiceRouter } from '../areas/assets/routes/placeInServiceRoutes';
@@ -42,6 +44,7 @@ import { requireLedgerWriter } from '../server/middleware/requireLedgerWriter';
 import { invoiceWriteOffCommand, invoiceWriteOffReverseCommand } from '../server/commands/documentAdjustments';
 import { accountMergeCommand, accountMergePreviewCommand } from '../server/commands/workspaceHousekeeping';
 import {
+  assetCreateCommand,
   assetDisposeCommand,
   assetPlaceInServiceCommand,
   assetTransferCommand,
@@ -114,6 +117,21 @@ const SLICE_C_ROUTES: readonly Sec13RouteSpec[] = [
     path: (ws) => `/api/v1/workspaces/${ws}/chart-accounts/merge`,
     body: () => ({ fromId: 'acc_a', intoId: 'acc_b' }),
     refusedRole: 'bookkeeper',
+  },
+  // assetCreateRoutes.ts (1) — owner / accountant / bookkeeper
+  {
+    label: 'assetCreateRoutes POST /',
+    method: 'POST',
+    path: (ws) => `/api/v1/workspaces/${ws}/assets`,
+    body: () => ({
+      name: 'Delivery Van',
+      assetAccountId: 'acc_equip',
+      paymentAccountId: 'acc_bank',
+      costCents: 1200,
+      boughtDate: '2026-07-15',
+      usefulLifeMonths: 24,
+    }),
+    refusedRole: 'viewer',
   },
   // assetDisposalRoutes.ts (2) — owner / accountant / bookkeeper
   {
@@ -387,6 +405,7 @@ describe('SEC-13(c) Money routes — signed-out HTTP gate & command role contrac
     const wsRouter = express.Router();
     wsRouter.use('/:workspaceId/invoices', badDebtRouter);
     wsRouter.use('/:workspaceId/chart-accounts', accountMergeRouter);
+    wsRouter.use('/:workspaceId/assets', assetCreateRouter);
     wsRouter.use('/:workspaceId/assets/:assetId/disposal', assetDisposalRouter);
     wsRouter.use('/:workspaceId/assets/:assetId/transfer', assetTransferRouter);
     wsRouter.use('/:workspaceId/assets/:assetId/in-service', placeInServiceRouter);
@@ -417,8 +436,8 @@ describe('SEC-13(c) Money routes — signed-out HTTP gate & command role contrac
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
-  test('all 38 money routes refuse signed-out and bad-token callers with 401 before reaching handlers', async () => {
-    assert.equal(SLICE_C_ROUTES.length, 38);
+  test('all 39 money routes refuse signed-out and bad-token callers with 401 before reaching handlers', async () => {
+    assert.equal(SLICE_C_ROUTES.length, 39);
     await verifyUnauthenticatedGate(baseUrl, SLICE_C_ROUTES);
   });
 
@@ -449,6 +468,7 @@ describe('SEC-13(c) Money routes — signed-out HTTP gate & command role contrac
     }
 
     for (const cmd of [
+      assetCreateCommand,
       assetDisposeCommand,
       assetUndoDisposalCommand,
       assetTransferCommand,
@@ -511,7 +531,7 @@ describe(
       if (ctx) await ctx.close(['payRuns', 'assets', 'invoices', 'bankLines']);
     });
 
-    test('all 38 money routes refuse cross-workspace and under-privileged callers with 403', async () => {
+    test('all 39 money routes refuse cross-workspace and under-privileged callers with 403', async () => {
       await verifyCrossWorkspaceAndRoleGates(ctx, SLICE_C_ROUTES);
 
       // Cross-workspace transaction reversal by ID (even without body.workspaceId) must be refused and leave wsB untouched

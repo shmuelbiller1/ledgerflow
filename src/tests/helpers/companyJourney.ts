@@ -35,7 +35,7 @@ export interface CompanySetup {
 }
 
 const ROWS = ['employees', 'payRuns', 'bankLines', 'reconciliations', 'payments', 'transactions', 'journalEntries', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'estimates', 'purchaseOrders', 'leads', 'deals',
-  'inventory', 'stockMoves', 'customers', 'vendors', 'budgets', 'projects', 'documents', 'dimensionNodes', 'taxRates', 'periods', 'notifications', 'outboxEvents', 'idempotencyKeys', 'auditLogs', 'chartAccounts'];
+  'inventory', 'stockMoves', 'customers', 'vendors', 'budgets', 'projects', 'documents', 'dimensionNodes', 'taxRates', 'periods', 'notifications', 'outboxEvents', 'idempotencyKeys', 'auditLogs', 'chartAccounts', 'assets'];
 
 /** Sign-in tokens, signed as Supabase signs them now (a public key, not the shared secret). */
 async function signInDesk(kid: string) {

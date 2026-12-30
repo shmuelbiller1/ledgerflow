@@ -53,7 +53,7 @@ test('adding an asset posts a balanced entry, writes an audit row, and a second 
 
   const audit = (await c.rows('auditLogs')).find(a => a.action === 'ASSET_ADDED' && a.entityId === added.assetId) as Row;
   assert.ok(audit, 'an audit row is written for the new asset');
-  assert.match(String(audit.description || ''), /Delivery van/);
+  assert.match(String(audit.details?.description || audit.description || ''), /Delivery van/);
   assert.equal(audit.transactionId ?? audit.details?.transactionId, added.transactionId);
 
   // A second new asset can come from the owner's contribution instead of a bank account.
