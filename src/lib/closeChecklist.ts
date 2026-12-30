@@ -46,7 +46,7 @@ export interface CloseItem {
   count: number;
 }
 
-interface DatedDoc { date?: string; status?: string; deletedAt?: unknown }
+interface DatedDoc { id?: string; number?: string; date?: string; status?: string; deletedAt?: unknown }
 
 /**
  * What the records add up to on the last day of the month beside what their account holds then: open invoices and
@@ -69,7 +69,10 @@ export interface CloseChecklistInput {
   /** #643: checked against the ledger like invoices and bills */
   creditNotes?: CreditNote[];
   vendorCredits?: VendorCredit[];
+  payments?: DatedDoc[];
   journalEntries?: DatedDoc[];
+  /** Drafts waiting for review in an open sandbox, with the date each carries. */
+  waitingDrafts?: CloseRecord[];
   assets?: FixedAsset[];
   /** left out where they are not known: those steps are then not in the list */
   agreements?: readonly CloseAgreement[];
@@ -106,8 +109,9 @@ const MISMATCHED = { invoice: 'invoices', bill: 'bills', 'credit-note': 'creditN
 export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | 'health' | CloseAgreement['id']>, CloseRecord[]> {
   const { month } = input;
   const end = monthEnd(month);
-  const drafts = ([['transactions', input.transactions], ['invoices', input.invoices], ['bills', input.bills], ['journalEntries', input.journalEntries || []]] as const)
+  const drafts: CloseRecord[] = ([['transactions', input.transactions], ['invoices', input.invoices], ['bills', input.bills], ['creditNotes', input.creditNotes || []], ['vendorCredits', input.vendorCredits || []], ['payments', input.payments || []], ['journalEntries', input.journalEntries || []]] as const)
     .flatMap(([collection, rows]) => (rows as DatedDoc[]).filter(d => d.status === 'draft' && !d.deletedAt && inMonth(d.date, month)).map(d => closeRecord(collection, d)));
+  drafts.push(...(input.waitingDrafts || []).filter(d => inMonth(d.date, month)));
   const posted = input.transactions.filter(t => isPostable(t) && inMonth(t.date, month));
   const cutoff = addDaysYMD(end, -60);
   const isOld = (d: Invoice | Bill) => isOpenInvoice(d) && calculateAmountDue(d) > 0

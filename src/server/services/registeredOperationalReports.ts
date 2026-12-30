@@ -9,6 +9,8 @@ import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '
 import { computeGeneralLedger } from '../reports/computeReports';
 import { cashBasisEntries } from '../reports/cashBasis';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/partyReports';
+import { calculateDocumentNet, CREDIT_NOTE_IS_ISSUED, invoiceLineNets } from '../reports/itemReports';
+import { isOpeningBalanceDocument } from '../../lib/partyOpeningBalance';
 import type { ReportRow } from '../reports/registry';
 import { openingBefore } from '../reports/reportOpening';
 import {
@@ -308,7 +310,9 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
     contract: {
       dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable',
       labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'not-applicable' },
-      notes: 'Issued documents dated in the period, converted per document. With a label filter: the part of each document under those labels, tax included, as the receivable (payable) side of its own entry divides it, so a label changed later on the income (cost) line alone shows in profit-and-loss and not here; the count is of the documents with such a part.',
+      notes: isCust
+        ? 'Issued documents dated in the period, converted per document; sales are before tax, as in sales by product and profit-and-loss. With a label filter: the part of each document under those labels, before tax, as the receivable side of its own entry divides it, so a label changed later on the income line alone shows in profit-and-loss and not here; the count is of the documents with such a part.'
+        : 'Issued documents dated in the period, converted per document. With a label filter: the part of each document under those labels, tax included, as the payable side of its own entry divides it, so a label changed later on the cost line alone shows in profit-and-loss and not here; the count is of the documents with such a part.',
     },
     columns: [
       reportCol(partyCol, isCust ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isCust ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text', undefined, isCust ? registeredReportsRows['registeredOperationalReports.customer'].es : registeredReportsRows['registeredOperationalReports.vendor'].es),
@@ -346,20 +350,35 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
       };
 
       const issued: ReadonlySet<string> = isCust ? INVOICE_IS_ISSUED : BILL_IS_ISSUED;
-      for (const doc of docs) {
-        if (issued.has(doc.status) && inOptionalDateRange(effectiveDocDate(doc), startDate, endDate)) {
-          const cents = counted(isCust ? 'invoices' : 'bills', doc, toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency));
-          if (cents === undefined) continue;
-          const agg = ensure(doc as unknown as Record<string, unknown>);
-          agg.count += 1;
-          agg.gross += cents;
+      const netDocumentCents = (doc: Invoice | Bill | CreditNote | VendorCredit): number => {
+        if (isCust && 'items' in doc && Array.isArray(doc.items) && doc.items.length > 0) {
+          return invoiceLineNets(doc as Invoice, baseCurrency).reduce((sum, amount) => sum + amount, 0);
         }
+        const net = calculateDocumentNet({
+          amountCents: doc.amountCents,
+          taxAmountCents: doc.taxAmountCents,
+          taxInclusive: doc.taxInclusive,
+          taxVersion: doc.taxVersion,
+        });
+        return toBaseCents(net, doc.exchangeRate, doc.currency, baseCurrency);
+      };
+      for (const doc of docs) {
+        if (!issued.has(doc.status) || !inOptionalDateRange(effectiveDocDate(doc), startDate, endDate)) continue;
+        if (isCust && isOpeningBalanceDocument(doc as Invoice)) continue;
+        const gross = isCust ? netDocumentCents(doc) : toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency);
+        const cents = counted(isCust ? 'invoices' : 'bills', doc, gross);
+        if (cents === undefined) continue;
+        const agg = ensure(doc as unknown as Record<string, unknown>);
+        agg.count += 1;
+        agg.gross += cents;
       }
       for (const cr of credits) {
-        if (cr.status !== 'void' && cr.status !== 'draft' && inOptionalDateRange(effectiveDocDate(cr), startDate, endDate)) {
-          const cents = counted(isCust ? 'creditNotes' : 'vendorCredits', cr, toBaseCents(cr.amountCents || 0, cr.exchangeRate, cr.currency, baseCurrency));
-          if (cents !== undefined) ensure(cr as unknown as Record<string, unknown>).creds += cents;
-        }
+        if (isCust) {
+          if (!CREDIT_NOTE_IS_ISSUED.has(cr.status) || !inOptionalDateRange(effectiveDocDate(cr), startDate, endDate) || isOpeningBalanceDocument(cr as CreditNote)) continue;
+        } else if (cr.status === 'void' || cr.status === 'draft' || !inOptionalDateRange(effectiveDocDate(cr), startDate, endDate)) continue;
+        const credit = isCust ? netDocumentCents(cr) : toBaseCents(cr.amountCents || 0, cr.exchangeRate, cr.currency, baseCurrency);
+        const cents = counted(isCust ? 'creditNotes' : 'vendorCredits', cr, credit);
+        if (cents !== undefined) ensure(cr as unknown as Record<string, unknown>).creds += cents;
       }
 
       const list = [...byId.values()]

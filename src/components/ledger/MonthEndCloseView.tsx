@@ -15,7 +15,7 @@ import { formatDate, cn, formatCurrency, getCurrencyFractionDigits, getLocalDate
 import { downloadWorkbook, createWorkbook } from '../../lib/excelExport';
 import { buildCloseChecklist, postingMismatchesThrough, readyToClose } from '../../lib/closeChecklist';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
-import type { CloseAgreement, CloseItem, CloseRates } from '../../lib/closeChecklist';
+import type { CloseAgreement, CloseItem, CloseRates, CloseRecord } from '../../lib/closeChecklist';
 import { useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { identityScope } from '../../lib/serverAction';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
@@ -174,7 +174,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
 
   const baseCurrency = useBookCurrency();
   // what was open on a past day needs every settlement since, so the server compares it with the accounts
-  const [agreed, setAgreed] = useState<{ source: object; agreements?: CloseAgreement[]; rates?: CloseRates; failed?: true }>();
+  const [agreed, setAgreed] = useState<{ source: object; agreements?: CloseAgreement[]; rates?: CloseRates; waitingDrafts?: CloseRecord[]; failed?: true }>();
   const [agreementsRetry, setAgreementsRetry] = useState(0);
   // a new object whenever something it was worked out from changes: an answer to an older one is not shown
   const agreementsSource = useMemo(() => [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits], [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits]);
@@ -183,18 +183,18 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
     let live = true;
     // many changes in a row (posting again in bulk) ask once
     const wait = setTimeout(() => {
-      runCommand<{ metadata?: { agreements?: CloseAgreement[]; rates?: CloseRates } }>({ path: `/api/v1/reports/registry/month-end-checklist?${new URLSearchParams({ workspaceId, asOfDate: monthEnd(month), _read: String(Date.now()) })}` })
-        .then(report => { if (live) setAgreed(Array.isArray(report?.metadata?.agreements) ? { source: agreementsSource, agreements: report.metadata.agreements, rates: report.metadata.rates } : { source: agreementsSource, failed: true }); })
+      runCommand<{ metadata?: { agreements?: CloseAgreement[]; rates?: CloseRates; waitingDrafts?: CloseRecord[] } }>({ path: `/api/v1/reports/registry/month-end-checklist?${new URLSearchParams({ workspaceId, asOfDate: monthEnd(month), _read: String(Date.now()) })}` })
+        .then(report => { if (live) setAgreed(Array.isArray(report?.metadata?.agreements) ? { source: agreementsSource, agreements: report.metadata.agreements, rates: report.metadata.rates, waitingDrafts: Array.isArray(report.metadata.waitingDrafts) ? report.metadata.waitingDrafts : [] } : { source: agreementsSource, failed: true }); })
         .catch(() => { if (live) setAgreed({ source: agreementsSource, failed: true }); });
     }, 400);
     return () => { live = false; clearTimeout(wait); };
   }, [workspaceId, isGuest, dataReady, month, agreementsSource]);
-  const { agreements, rates } = agreed?.source === agreementsSource ? agreed : {};
+  const { agreements, rates, waitingDrafts } = agreed?.source === agreementsSource ? agreed : {};
   // a month is not closed over a difference that is still being looked for
   const comparing = Boolean(workspaceId) && !isGuest && dataReady && agreed?.source !== agreementsSource;
   const items = useMemo(() => buildCloseChecklist({
-    month, baseCurrency, agreements, rates, health: { findings: healthFindings }, dimensionNodes, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [], dimensions: workspace?.dimensions,
-  }), [month, baseCurrency, agreements, rates, healthFindings, dimensionNodes, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets, workspace?.dimensions]);
+    month, baseCurrency, agreements, rates, health: { findings: healthFindings }, dimensionNodes, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [], dimensions: workspace?.dimensions, waitingDrafts: waitingDrafts || [],
+  }), [month, baseCurrency, agreements, rates, healthFindings, dimensionNodes, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets, workspace?.dimensions, waitingDrafts]);
   const mismatches = useMemo(() => postingMismatchesThrough({ invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], transactions: transactions || [], baseCurrency }, monthEnd(month)), [invoices, bills, creditNotes, vendorCredits, transactions, baseCurrency, month]);
   const stepItems = useMemo(() => closeStepItems(workspace?.closeSteps, month, workspace?.fiscalYearStartMonth || 1), [workspace?.closeSteps, workspace?.fiscalYearStartMonth, month]);
   const signOffs = period?.signOffs || {};

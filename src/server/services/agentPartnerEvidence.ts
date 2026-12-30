@@ -168,6 +168,25 @@ async function canonicalPartnerDocument(
 
 const sameFile = (a: PartnerFile, b: PartnerFile) => a.externalId === b.externalId || (a.contentHash !== undefined && a.contentHash === b.contentHash);
 
+/** The same bill can arrive again under a new external id: compare the bill itself, never only the source id. */
+const comparableText = (value: unknown) => (typeof value === 'string' ? value.trim().toLowerCase().replace(/\s+/g, ' ') : '');
+export function sameEvidenceBill(record: Pick<AgentEvidenceRecord, 'vendorName' | 'invoiceNumber' | 'date' | 'amountCents' | 'currency'>, input: Pick<PartnerEvidenceInput, 'vendorName' | 'invoiceNumber' | 'date' | 'amountCents' | 'currency'>): boolean {
+  return comparableText(record.vendorName) === comparableText(input.vendorName)
+    && comparableText(record.invoiceNumber) === comparableText(input.invoiceNumber)
+    && record.date.slice(0, 10) === input.date.slice(0, 10)
+    && record.amountCents === input.amountCents
+    && record.currency.toUpperCase() === input.currency.toUpperCase();
+}
+
+/** One of the incoming files is already a page of the existing bill: that is a conflict, not a plain duplicate. */
+function sharesEvidenceFile(record: AgentEvidenceRecord, input: PartnerEvidenceInput, clientId: string): boolean {
+  const mine = record.clientId === clientId && record.source === input.source;
+  const same = (a: PartnerFile, b: PartnerFile) => (mine && a.externalId === b.externalId) || (a.contentHash !== undefined && a.contentHash === b.contentHash);
+  const theirs = record.moreFiles ?? [], ours = input.moreFiles ?? [];
+  return ours.some(file => [record.sourceRef, ...theirs].some(other => same(file, other)))
+    || theirs.some(file => same(file, input.sourceRef));
+}
+
 /**
  * The other files of a bill, each known as one document of these books. A file without a digest is known by the name the
  * app gave it, so the same page sent again is the same document.
@@ -292,7 +311,8 @@ export async function submitPartnerEvidence(
     const duplicate = records.find(record => record.id !== recordId && (
       record.canonicalSourceId === canonicalSourceId
       || ((record.sourceRef?.subdocumentId ?? undefined) === subdocument
-        && (record.documentContentHash ?? record.contentHash) === documentContentHash)));
+        && (record.documentContentHash ?? record.contentHash) === documentContentHash)
+      || (sameEvidenceBill(record, input) && !sharesEvidenceFile(record, input, context.grant.clientId))));
     if (duplicate) {
       if ((duplicate.canonicalSourceId === canonicalSourceId && duplicate.contentHash !== contentHash)
         || figuresDifferFrom(duplicate, input)) {
