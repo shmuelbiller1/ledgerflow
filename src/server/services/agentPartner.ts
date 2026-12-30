@@ -157,6 +157,13 @@ export async function runPartnerOperation<T>(
   if (operation === 'setup.prepare' && configuredAssistantWorldScope(context.workspace)) {
     throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so setup is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
+  if ((operation === 'drafts.prepare' || operation === 'drafts.record' || operation === 'bills.propose')
+    && configuredAssistantWorldScope(context.workspace)) {
+    const message = operation === 'drafts.record'
+      ? 'The owner keeps assistants to one company of these books, so recording without a person is not available.'
+      : 'The owner keeps assistants to one company of these books, so drafting is not available.';
+    throw new AgentGrantRefused(message, 403, 'ASSISTANT_WORLD_SCOPE');
+  }
   await consumeAgentGrantBudget(db, { grantId: context.grant.id, workspaceId: context.workspaceId, kind: options.budgetKind ?? 'request', now });
   // Refusals are recorded once at the request boundary (HTTP error handler or MCP tool handler).
   return fn();
@@ -458,6 +465,9 @@ export async function proposePartnerBill(
   now = Date.now(),
 ): Promise<PartnerProposalResult> {
   requireAgentOperation(context, 'bills.propose');
+  if (configuredAssistantWorldScope(context.workspace)) {
+    throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so drafting is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
+  }
   const parsed = partnerBillProposalSchema.safeParse(rawInput);
   if (!parsed.success) throw new AgentGrantRefused('Invalid bill proposal input', 400, 'INVALID_INPUT', parsed.error.issues);
   const input = parsed.data;

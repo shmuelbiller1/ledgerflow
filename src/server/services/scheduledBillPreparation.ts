@@ -7,6 +7,7 @@ import { normalizeEvidenceSource, type EvidenceSourceDocument } from '../integra
 import { NIGHT_KEY } from '../jobs/backgroundJobs';
 import { startEvidenceIntakeRun } from './agentRuns';
 import { addDays, RUN_KEPT_DAYS } from './agentRunWorkerSupport';
+import { isAssistantWorldScoped } from './agentOperations';
 
 const MAX_FILES = 50;
 /** Files that turn out to be unusable are looked past, up to this many a day. */
@@ -27,7 +28,7 @@ export async function startScheduledBillPreparation(db: Firestore, now = new Dat
   for (const { id: workspaceId, data } of found) {
     result.workspaces++;
     const { byUid, at } = (data.scheduledWorkflows as { prepareBills: ScheduledWorkSwitch }).prepareBills;
-    if (booksAtRest(data) || automationStopped(data) || !byUid || !at || !WRITERS.includes(String(workspaceRole(data as never, byUid)))) { result.skipped++; continue; }
+    if (booksAtRest(data) || automationStopped(data) || isAssistantWorldScoped(data) || !byUid || !at || !WRITERS.includes(String(workspaceRole(data as never, byUid)))) { result.skipped++; continue; }
     try {
       const files = await db.readRows<{ id: string }>(
         `select d.id from ${db.tableSource('documents')} d

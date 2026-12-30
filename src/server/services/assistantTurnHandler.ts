@@ -435,7 +435,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       : assistantToolsFor(commands, question)[0].functionDeclarations
         .filter(tool => !['list_proposals', 'preview_proposal', 'remembered_choices'].includes(String(tool.name)))
         .map(tool => LIVE_READ_TOOLS.has(String(tool.name)) ? liveToolDeclaration(tool, false) : tool))
-      .filter(tool => !worldScope || !LIVE_READ_TOOLS.has(String(tool.name)) || WORLD_SCOPED_READ_TOOLS.has(String(tool.name))) as FunctionDeclaration[];
+      .filter(tool => !worldScope || WORLD_SCOPED_READ_TOOLS.has(String(tool.name))) as FunctionDeclaration[];
 
     // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
@@ -511,10 +511,12 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         : helpers.readOnly ? 'This is a read-only assistant; this tool is not available.' : 'This tool is not available to the assistant.' };
       if (helpers.readOnly && !LIVE_READ_TOOLS.has(name)) return { error: 'This is a read-only assistant; this tool is not available.' };
       if (name === 'find_command' && !helpers.readOnly) {
+        if (worldScope) return { error: 'Drafting is unavailable under the assistant world boundary.' };
         const parsed = findCommandInput.safeParse(args);
         return parsed.success ? { matches: findAssistantCommands(commands, parsed.data.words, parsed.data.limit) } : { error: 'Invalid command search.' };
       }
       if (name === 'propose_batch' && !helpers.readOnly) {
+        if (worldScope) return { error: 'Drafting is unavailable under the assistant world boundary.' };
         const parsed = proposeBatchInput.safeParse(args);
         if (!parsed.success) return { error: 'Nothing was drafted: invalid batch. Give 1 to 50 steps with a command and its input.' };
         // A generic batch must not bypass the role, two-step, workspace state, or payroll/privacy
@@ -551,6 +553,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       }
       const proposal = PROPOSE.exec(name);
       if (proposal) {
+        if (worldScope) return { error: 'Drafting is unavailable under the assistant world boundary.' };
         const command = commands.find(c => c.name === `${proposal[1]}.${proposal[2]}`);
         const which = command ? await cashQuestion([args]) ?? await sameBillQuestion([args]) ?? await learnedHint([{ command: command.name, input: args }]) : null;
         if (which) return which;

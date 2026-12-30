@@ -179,14 +179,17 @@ export function draftableCommands(workspace: Record<string, unknown>, user: Requ
   const role = roleInWorkspace(workspace, user.uid);
   if (!LEDGER_WRITER_ROLES.includes(role) || (issuedRole !== undefined && !LEDGER_WRITER_ROLES.includes(issuedRole))) return [];
   if (!meetsTwoStep(workspace, user)) return [];
-  try { assertWorkspaceActiveForCommand(workspace, 'sandbox.review'); }
-  catch (error) { if (error instanceof CommandRefusal) return []; throw error; }
+  try {
+    assertWorkspaceActiveForCommand(workspace, 'sandbox.review');
+    if (configuredAssistantWorldScope(workspace)) return [];
+  } catch (error) { if (error instanceof CommandRefusal) return []; throw error; }
   return stepCommandNames().map(stepCommand).filter(command =>
     command.roles.some(r => r === role) && (issuedRole === undefined || command.roles.some(r => r === issuedRole))).map(floDefinition);
 }
 
 /** The one admission check for a caller attempting a draft operation. */
 export function allowedDraftOperation(caller: AgentCaller, name: string): AnyCommandDefinition {
+  assertAssistantWorldUnscoped(caller.workspace, 'draft');
   const command = stepCommand(name);
   const role = roleInWorkspace(caller.workspace, caller.user.uid);
   if (!LEDGER_WRITER_ROLES.includes(role) || (caller.issuedRole !== undefined && !LEDGER_WRITER_ROLES.includes(caller.issuedRole))
@@ -362,6 +365,25 @@ export function configuredAssistantWorldScope(workspace: Record<string, unknown>
     throw new CommandRefusal('The assistant world boundary is invalid. Ask a workspace owner to correct it.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
   return value.trim();
+}
+
+/** True when an assistant world boundary is configured or malformed (fail closed). */
+export function isAssistantWorldScoped(workspace: Record<string, unknown>): boolean {
+  try { return Boolean(configuredAssistantWorldScope(workspace)); } catch { return true; }
+}
+
+/** Drafts, draft previews, and recording without a person cannot guarantee a single-world boundary. */
+export function assertAssistantWorldUnscoped(
+  workspace: Record<string, unknown>,
+  reason: 'draft' | 'preview' | 'recording' = 'draft',
+): void {
+  if (!configuredAssistantWorldScope(workspace)) return;
+  const message = reason === 'recording'
+    ? 'Recording without a person is unavailable while an assistant world boundary is active.'
+    : reason === 'preview'
+      ? 'Draft previews are unavailable while an assistant world boundary is active.'
+      : 'Drafting is unavailable while an assistant world boundary is active.';
+  throw new CommandRefusal(message, 403, 'ASSISTANT_WORLD_SCOPE');
 }
 
 export const LIVE_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview', 'offer_page']);
