@@ -12,7 +12,12 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added; F-8 duplicate detection choices added).
+
+## 30 Dec — Duplicate detection: matching choices (F-8 from #2086)
+
+- [ ] **Is the description part of the bank-line duplicate match?** **Safe default used now:** yes. A bank import line is marked a likely duplicate when the account, date, amount and description match a line already in the books (case and spacing ignored). A line with the same account, date and amount but a different description is not marked. Tell me if the account, date and amount alone should be enough.
+- [ ] **Is the bill-number warning case and space insensitive?** **Safe default used now:** yes. Bill `INV-42` and ` inv-42 ` count as the same number for the same vendor, and the warning names the existing live bill. Tell me if the match should be exact characters only.
 
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 

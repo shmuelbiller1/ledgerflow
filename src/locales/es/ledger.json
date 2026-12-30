@@ -640,5 +640,6 @@
   "accountKind.cost_of_goods": "Coste de lo vendido",
   "accountKind.operating_expense": "Gasto corriente",
   "journalEntryModal.savingTemplate": "Guardando…",
-  "journalView.reversing": "Reversando…"
+  "journalView.reversing": "Reversando…",
+  "journalEntryModal.likelyDuplicateEntry": "Esto parece un duplicado del asiento activo “{description}” con fecha {date}. El guardado seguirá adelante."
 }

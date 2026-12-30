@@ -97,6 +97,22 @@ function referenceOf(bill: ReviewBill): string {
 export const sameBillNumber = (a: { number?: string }, b: { number?: string }) => Boolean(comparable(a.number)) && comparable(a.number) === comparable(b.number);
 
 /**
+ * F-8: the live bill of the same vendor that already holds this bill number, if any. Void,
+ * cancelled and rejected bills do not hold their number. Case and spacing are ignored, using
+ * sameBillNumber. Never refuses a save: the form only warns and names the existing bill.
+ */
+export function liveBillWithSameNumber(
+  bills: readonly ReviewBill[],
+  candidate: { id?: string; vendorId?: string; number?: string },
+): ReviewBill | undefined {
+  if (!clean(candidate.vendorId) || !clean(candidate.number)) return undefined;
+  return bills.find(bill => bill.id !== candidate.id
+    && clean(bill.vendorId) === clean(candidate.vendorId)
+    && !NON_PAYABLE_STATUSES.has(clean(bill.status).toLowerCase())
+    && sameBillNumber(bill, candidate));
+}
+
+/**
  * Whether a bill in the books looks like one read from a file, whose vendor is only a name: the same amount in the same
  * currency, and either the same number, or the same vendor name at most three days apart. A bill without a currency
  * matches nothing.

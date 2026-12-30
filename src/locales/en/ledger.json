@@ -640,5 +640,6 @@
   "accountKind.cost_of_goods": "Cost of what is sold",
   "accountKind.operating_expense": "Running cost",
   "journalEntryModal.savingTemplate": "Saving…",
-  "journalView.reversing": "Reversing…"
+  "journalView.reversing": "Reversing…",
+  "journalEntryModal.likelyDuplicateEntry": "This looks like a duplicate of the live entry “{description}” dated {date}. The save will still go ahead."
 }

@@ -264,5 +264,11 @@
   "bankLineActionDialog.removeLine": "Quitar esta línea",
   "bankLineActionDialog.severalPaymentsNote": "Cada cliente recibe un pago y un solo asiento los lleva todos al banco.",
   "bankLineActionDialog.takenOff": "Descontado (comisión o reembolso)",
-  "bankLineActionDialog.waitingPayments": "Pagos en espera de depósito"
+  "bankLineActionDialog.waitingPayments": "Pagos en espera de depósito",
+  "statementImporter.previewCounts": "Filas a añadir: {added}. Filas a rechazar: {refused}. Filas a omitir por duplicadas: {skipped}.",
+  "statementImporter.likelyDuplicateReason": "Probable duplicado: los libros ya tienen una línea con la misma cuenta, fecha, importe y descripción.",
+  "statementImporter.willBeRefused": "Se rechazará",
+  "statementImporter.refuseDate": "falta la fecha o no es una fecha real",
+  "statementImporter.refuseDescription": "falta la descripción",
+  "statementImporter.refuseAmount": "falta el importe o es cero"
 }

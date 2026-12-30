@@ -640,5 +640,6 @@
   "accountKind.cost_of_goods": "עלות המכר",
   "accountKind.operating_expense": "הוצאה שוטפת",
   "journalEntryModal.savingTemplate": "שומרים…",
-  "journalView.reversing": "מבטלים…"
+  "journalView.reversing": "מבטלים…",
+  "journalEntryModal.likelyDuplicateEntry": "הרישום הזה נראה כמועתק של הרישום החי “{description}” מתאריך {date}. השמירה עדיין תתבצע."
 }

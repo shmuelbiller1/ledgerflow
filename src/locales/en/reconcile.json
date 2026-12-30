@@ -264,5 +264,11 @@
   "bankLineActionDialog.removeLine": "Remove this line",
   "bankLineActionDialog.severalPaymentsNote": "Each customer gets a payment, and one entry takes them all to the bank.",
   "bankLineActionDialog.takenOff": "Taken off (a fee or refund)",
-  "bankLineActionDialog.waitingPayments": "Payments waiting in Undeposited Funds"
+  "bankLineActionDialog.waitingPayments": "Payments waiting in Undeposited Funds",
+  "statementImporter.previewCounts": "Rows to add: {added}. Rows to refuse: {refused}. Rows to skip as duplicates: {skipped}.",
+  "statementImporter.likelyDuplicateReason": "Likely duplicate: the books already have a line with the same account, date, amount and description.",
+  "statementImporter.willBeRefused": "Will be refused",
+  "statementImporter.refuseDate": "the date is missing or not a real date",
+  "statementImporter.refuseDescription": "the description is missing",
+  "statementImporter.refuseAmount": "the amount is missing or zero"
 }

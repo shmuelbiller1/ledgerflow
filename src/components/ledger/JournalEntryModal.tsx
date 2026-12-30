@@ -50,6 +50,7 @@ import { attachFiles, attachSummary } from '../../services/attachmentActions';
 import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { requiredLabelRules, requiredLabelWarnings } from '../../lib/requiredLabels';
+import { findDuplicateEntry } from '../../areas/accounting/domain/duplicateEntry';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { serverAnswer } from '../../locales/serverAnswer';
@@ -285,6 +286,22 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     const credit = lines.reduce((sum, l) => sum + (l.credit || 0), 0);
     return { debit, credit, isBalanced: debit === credit && (debit > 0 || (lines.length >= 2 && lines.some(l => l.accountId))) };
   }, [lines]);
+  // F-8: warn when this date and these account-and-amount lines match a live entry. The save goes on.
+  const duplicateEntry = useMemo(() => {
+    if (!date || !totals.isBalanced) return undefined;
+    const rate = transactionCurrency === baseCurrency ? 1 : exchangeRate;
+    if (!(rate && rate > 0)) return undefined;
+    const shaped = lines
+      .filter(l => l.accountId && ((l.debit || 0) > 0 || (l.credit || 0) > 0))
+      .map(l => {
+        const signed = (l.debit || 0) > 0 ? (l.debit || 0) : -(l.credit || 0);
+        return { accountId: l.accountId, amountCents: transactionCurrency === baseCurrency ? signed : convertMinorUnits(signed, rate, transactionCurrency, baseCurrency) };
+      });
+    return findDuplicateEntry(transactions, { date, lines: shaped }, baseCurrency);
+  }, [transactions, date, lines, transactionCurrency, baseCurrency, exchangeRate, totals.isBalanced]);
+  const duplicateEntryText = duplicateEntry
+    ? tx('journalEntryModal.likelyDuplicateEntry', { description: duplicateEntry.description || duplicateEntry.id, date: formatDate(duplicateEntry.date) })
+    : '';
   const labelWarnings = requiredLabelWarnings(lines, date, workspace?.dimensions, accounts);
   // a line on an account that needs a label shows the label columns, so the warning can be acted on
   const labelRuleAccounts = useMemo(() => new Set(requiredLabelRules(workspace?.dimensions).flatMap(r => [...r.accountIds])), [workspace?.dimensions]);
@@ -404,6 +421,10 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
           ? convertMinorUnits(totals.debit, appliedRate, transactionCurrency, baseCurrency)
           : totals.debit);
 
+      const savedDuplicate = findDuplicateEntry(transactions, { date, lines: mappedLines.map(l => ({ accountId: l.accountId, amountCents: l.amountCents })) }, baseCurrency);
+      if (savedDuplicate) {
+        toast.warning(tx('journalEntryModal.likelyDuplicateEntry', { description: savedDuplicate.description || savedDuplicate.id, date: formatDate(savedDuplicate.date) }));
+      }
       const entryId = `tx_je_${crypto.randomUUID()}`;
       const payload = {
         id: entryId,
@@ -727,6 +748,10 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   <p className="text-lg font-bold font-mono tracking-tight tabular-nums">{formatCurrency(Math.abs(totals.debit - totals.credit), activeCurrency)}</p>
                 </div>
               </div>
+              {/* F-8: a likely duplicate of a live entry (a warning; saving still works) */}
+              {duplicateEntry && (
+                <p role="status" className="p-3 rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/10 text-xs text-[var(--warn)] dark:text-[var(--warn)]">{duplicateEntryText}</p>
+              )}
               {/* Z-12: labels the workspace requires on these accounts (a warning; saving still works) */}
               {labelWarnings.length > 0 && (
                 <ul role="status" aria-label={tx('journalEntryModal.requiredLabelsMissing')} className="p-3 rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/10 text-xs text-[var(--warn)] dark:text-[var(--warn)] space-y-0.5">

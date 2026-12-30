@@ -47,6 +47,7 @@ import { billDecision, billToSave, copyBillLine } from '../../areas/purchases/do
 import BillFooter from '../../areas/purchases/ui/BillFooter';
 import { purchases } from '../../locales/areas/purchases';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { liveBillWithSameNumber } from '../../lib/duplicateBills';
 
 /** What the dialog saves: the bill, and for a new one whether it repeats (BE-08; never stored on the bill). */
 export type BillDraft = Partial<Bill> & { recurringInterval?: 'weekly' | 'monthly' | 'quarterly' | 'yearly'; attachmentFiles?: File[] };
@@ -102,6 +103,13 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   }));
 
   const editingExisting = Boolean(initialBill?.id);
+  // F-8: warn when this vendor already has a live bill with this number, and name that bill. The save goes on.
+  const duplicateBill = liveBillWithSameNumber(storeBills, { id: initialBill?.id, vendorId: bill.vendorId, number: bill.number });
+  const duplicateBillText = duplicateBill
+    ? duplicateBill.date
+      ? t('billModal.numberTakenByBill', { number: duplicateBill.number || duplicateBill.id, date: duplicateBill.date })
+      : t('billModal.numberTakenByBillNoDate', { number: duplicateBill.number || duplicateBill.id })
+    : '';
   // I-23: true once a due date was chosen on purpose (typed, given by the caller, or restored from a draft)
   const [dueTyped, setDueTyped] = useState(false);
   // the rate fills itself in for another currency until the person types one (BA-06, I-23)
@@ -298,6 +306,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
       });
     }
 
+    if (duplicateBill) toast.warning(duplicateBillText);
     setIsSubmitting(true);
     try {
       await onSave({
@@ -523,7 +532,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
           </div>
 
           <CustomFieldInputs definitions={billCustomFields} entityType="bill" values={billCustomValues} onChange={values => setBill(prev => ({ ...prev, metadata: { ...prev.metadata, customFields: values } }))} />
-          <DocumentMoreOptions kind="bill" documentKey={initialBill?.id || "new"} hasValues={hasBillOptions(bill, workspaceCurrency, { memo, repeat, attachments: attachments.length }) || Boolean(fieldErrors['bill-number'])}>
+          <DocumentMoreOptions kind="bill" documentKey={initialBill?.id || "new"} hasValues={hasBillOptions(bill, workspaceCurrency, { memo, repeat, attachments: attachments.length }) || Boolean(fieldErrors['bill-number']) || Boolean(duplicateBill)}>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -533,11 +542,11 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                   type="text"
                   required
                   aria-invalid={Boolean(fieldErrors['bill-number'])}
-                  aria-describedby={fieldErrors['bill-number'] ? 'bill-number-error' : undefined}
+                  aria-describedby={fieldErrors['bill-number'] ? 'bill-number-error' : duplicateBill ? 'bill-number-taken' : undefined}
                   value={bill.number}
                   onChange={(e) => setBill({ ...bill, number: e.target.value })}
                   className="input-field w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono font-bold"
-                />{fieldError('bill-number')}
+                />{duplicateBill && <p id="bill-number-taken" role="status" className="text-xs text-[var(--warn)]">{duplicateBillText}</p>}{fieldError('bill-number')}
               </div>
               <div className="space-y-2">
                 <label htmlFor="bill-status" className="micro-label">{t('billModal.status')}</label>

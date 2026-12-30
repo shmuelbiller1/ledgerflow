@@ -19,7 +19,7 @@ import {
   Zap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Transaction, ChartAccount, AutoRule } from '../../types';
+import { Transaction, ChartAccount, AutoRule, BankStatementLine } from '../../types';
 import { aiService } from '../../services/aiService';
 import { IntentResolver } from '../../lib/intentResolver';
 import { cn, getLocalDateISO, formatDate, formatCurrency, getCurrencyDivisor } from '../../lib/utils';
@@ -28,7 +28,7 @@ import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { MinHash, AnalyticalMatcher, generateImportIdentity } from '../../lib/algorithms';
+import { MinHash, AnalyticalMatcher } from '../../lib/algorithms';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { Labelled } from '../ui/Labelled';
 import { parseQIFStatementWithLines, type QIFDateOrder } from '../../lib/qifParser';
@@ -39,7 +39,9 @@ import { parseUsBankCsvWithLines, type UsBankCsvFormat } from '../../areas/banki
 import { readIsraeliBankCsvWithLines, type IsraeliBankDateOrder } from '../../areas/banking/domain/israeliBankCsv';
 import StatementFormatControls from './StatementFormatControls';
 import StatementBankAccount from '../../areas/banking/ui/StatementBankAccount';
-import { openBankAccounts } from '../../lib/statementLines';
+import { linesHadAlready, openBankAccounts, statementIdentities, type StatementLine } from '../../lib/statementLines';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useLedgerStore } from '../../stores/useLedgerStore';
 
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
@@ -63,6 +65,8 @@ interface StatementImporterProps {
   /** Resolves `false` when nothing was stored: the review then stays open with the selection kept. */
   onImport: (transactions: ParsedTx[]) => void | boolean | Promise<void | boolean>;
   existingTransactions: Transaction[];
+  /** F-8: bank lines already in the books, for the duplicate preview. */
+  existingBankLines?: BankStatementLine[];
   businessContext: string;
   accounts: ChartAccount[];
   autoRules?: AutoRule[];
@@ -82,6 +86,9 @@ interface ParsedTx {
   /** Physical start line reported by the browser for mapped CSV records. */
   importRow?: number;
   isDuplicate?: boolean;
+  duplicateReason?: 'statementImporter.likelyDuplicateReason';
+  /** F-8: a row that cannot be imported (missing or unreadable date, description or amount). */
+  refuseReason?: 'statementImporter.refuseDate' | 'statementImporter.refuseDescription' | 'statementImporter.refuseAmount';
   selected: boolean;
   hasResolvedEntity?: boolean;
   resolutionScore?: number;
@@ -111,7 +118,9 @@ export default function StatementImporter(props: StatementImporterProps) {
       setVersion(scopeVersion.current);
     }
   }), []);
-  return <StatementImporterContent key={JSON.stringify([uid, workspaceId, version])} scopeVersion={scopeVersion} {...props} />;
+  useLedgerCollections('bankLines');
+  const storedBankLines = useLedgerStore(s => s.bankLines);
+  return <StatementImporterContent key={JSON.stringify([uid, workspaceId, version])} scopeVersion={scopeVersion} {...props} existingBankLines={props.existingBankLines ?? storedBankLines} />;
 }
 
 function StatementImporterContent({
@@ -120,6 +129,7 @@ function StatementImporterContent({
   onClose, 
   onImport, 
   existingTransactions,
+  existingBankLines = [],
   businessContext,
   accounts,
   patternCache
@@ -399,26 +409,61 @@ function StatementImporterContent({
       sig: minHash.createSignature(et.description)
     }));
     
-    // Two payments that say the same are two payments: a line is in the books already only as often as they have it
-    const keyOf = (date: string, cents: number, description: string) => `${date}-${Math.abs(cents)}-${description.toLowerCase().trim()}`;
-    const inBooks = new Map<string, number>();
-    existingTransactions.forEach(et => { const key = keyOf(et.date, et.totalAmountCents, et.description); inBooks.set(key, (inBooks.get(key) ?? 0) + 1); });
-
-    const occurrences: Record<string, number> = {};
+    // F-8: reuse the shared statement-line matcher (same account, date, amount and description).
+    // Two payments that say the same are two payments: a line is in the books already only as often as they have it.
+    const identities = statementIdentities(results.map(tx => ({ date: String(tx.date ?? ''), amountCents: Number(tx.amountCents) || 0, description: String(tx.description ?? '') })));
+    const candidates: StatementLine[] = results.map((tx, index) => ({
+      date: String(tx.date ?? '').slice(0, 10),
+      amountCents: Number(tx.amountCents) || 0,
+      description: String(tx.description ?? ''),
+      accountId: bankAccount?.id,
+      importIdentity: identities[index],
+    }));
+    const cashIds = new Set(bankAccounts.map(a => a.id));
+    const storedLines: StatementLine[] = existingBankLines.map(line => ({
+      id: line.id,
+      date: line.date,
+      amountCents: line.amountCents,
+      description: line.description,
+      accountId: line.accountId,
+      importIdentity: line.importIdentity,
+    }));
+    // Older transactions may have no lines: only their absolute total is known, so match them by amount
+    // either way, the way the importer always did. Transactions with a bank line keep their direction.
+    const unsignedLines: StatementLine[] = [];
+    existingTransactions.forEach(et => {
+      const explicit = (et as Transaction & { bankAccountId?: string }).bankAccountId
+        || (typeof et.metadata?.bankAccountId === 'string' ? et.metadata.bankAccountId : undefined);
+      const txLines = et.lines || [];
+      const bankLine = txLines.find(l => l.accountId === explicit)
+        || txLines.find(l => cashIds.has(l.accountId))
+        || (bankAccount ? txLines.find(l => l.accountId === bankAccount.id) : undefined);
+      if (bankLine) {
+        storedLines.push({ id: et.id, date: et.date, amountCents: bankLine.amountCents, description: et.description, accountId: bankLine.accountId });
+      } else {
+        unsignedLines.push({ id: et.id, date: et.date, amountCents: Math.abs(et.totalAmountCents || 0), description: et.description, accountId: explicit });
+      }
+    });
+    const duplicates = linesHadAlready(candidates, storedLines, true);
+    if (unsignedLines.length) {
+      const unsignedCandidates = candidates.map(c => ({ ...c, amountCents: Math.abs(c.amountCents || 0) }));
+      for (const i of linesHadAlready(unsignedCandidates, unsignedLines, true)) duplicates.add(i);
+    }
+    const refusalOf = (tx: StatementResult): ParsedTx['refuseReason'] => {
+      const date = String(tx.date ?? '').slice(0, 10);
+      const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date;
+      if (!dateOk) return 'statementImporter.refuseDate';
+      if (!String(tx.description ?? '').trim()) return 'statementImporter.refuseDescription';
+      const cents = Number(tx.amountCents);
+      if (!Number.isSafeInteger(cents) || cents === 0) return 'statementImporter.refuseAmount';
+      return undefined;
+    };
 
     const processed = results.map((tx, index) => {
-      const txKey = keyOf(tx.date, tx.amountCents, tx.description);
-      const occIndex = occurrences[txKey] || 0;
-      occurrences[txKey] = occIndex + 1;
-
-      // Deterministic import fingerprint
-      const importIdentity = generateImportIdentity('statement_csv', 'line', {
-        date: tx.date,
-        amountCents: tx.amountCents,
-        description: tx.description,
-      }, occIndex);
-      
-      const isDuplicate = occIndex < (inBooks.get(txKey) ?? 0);
+      const importIdentity = identities[index];
+      const refuseReason = refusalOf(tx);
+      const isDuplicate = !refuseReason && duplicates.has(index);
+      const duplicateReason = isDuplicate ? 'statementImporter.likelyDuplicateReason' as const : undefined;
 
       // 1. Check Analytical Memory/Cache for learned patterns (Project + Account)
       const learned = AnalyticalMatcher.predict(tx.description, patternCache as Parameters<typeof AnalyticalMatcher.predict>[1]);
@@ -443,13 +488,15 @@ function StatementImporterContent({
         ...(importRows?.[index] && importRows[index] <= 1_000_000 ? { importRow: importRows[index] } : {}),
         importIdentity,
         isDuplicate,
+        duplicateReason,
+        refuseReason,
         hasResolvedEntity: isLearned || similarity > 0.85,
         isLearned,
         suggestedAccount,
         suggestedProjectId,
         suggestedProject,
         resolutionScore: isLearned ? (learned?.confidence || 1.0) : similarity,
-        selected: !isDuplicate
+        selected: !isDuplicate && !refuseReason
       };
     });
     
@@ -460,7 +507,7 @@ function StatementImporterContent({
   const [importing, setImporting] = useState(false);
   const handleImport = async () => {
     if (importing || importPending.current) return; importPending.current = true;
-    const toImport = parsedTxs.filter(t => t.selected);
+    const toImport = parsedTxs.filter(t => t.selected && !t.refuseReason);
     const sameSession = captureSession();
     setImporting(true);
     let stored: void | boolean;
@@ -482,13 +529,17 @@ function StatementImporterContent({
   };
 
   const toggleSelect = (index: number) => {
-    setParsedTxs(prev => prev.map((t, i) => i === index ? { ...t, selected: !t.selected } : t));
+    setParsedTxs(prev => prev.map((t, i) => i === index && !t.refuseReason ? { ...t, selected: !t.selected } : t));
   };
 
   const toggleAll = () => {
-    const allSelected = parsedTxs.every(t => t.selected);
-    setParsedTxs(prev => prev.map(t => ({ ...t, selected: !allSelected })));
+    const selectable = parsedTxs.filter(t => !t.refuseReason);
+    const allSelected = selectable.length > 0 && selectable.every(t => t.selected);
+    setParsedTxs(prev => prev.map(t => t.refuseReason ? t : ({ ...t, selected: !allSelected })));
   };
+  const rowsToAdd = parsedTxs.filter(t => t.selected && !t.refuseReason).length;
+  const rowsRefused = parsedTxs.filter(t => t.refuseReason).length;
+  const rowsSkipped = parsedTxs.filter(t => t.isDuplicate && !t.selected).length;
 
   if (!isOpen) return null;
 
@@ -644,7 +695,7 @@ function StatementImporterContent({
                       onClick={toggleAll}
                       className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest link-affordance"
                      >
-                      {parsedTxs.every(t => t.selected) ? words('reconciliationView.deselectAll') : words('reconciliationView.selectAll')}
+                      {parsedTxs.filter(t => !t.refuseReason).length > 0 && parsedTxs.filter(t => !t.refuseReason).every(t => t.selected) ? words('reconciliationView.deselectAll') : words('reconciliationView.selectAll')}
                     </button>
                     <span className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">
                       {words('statementImporter.selected', { count: parsedTxs.filter(t => t.selected).length })}
@@ -655,6 +706,10 @@ function StatementImporterContent({
                     {words('statementImporter.potentialDuplicates', { count: parsedTxs.filter(t => t.isDuplicate).length })}
                   </div>
                 </div>
+
+                <p role="status" className="px-2 text-xs font-bold text-[var(--muted)]">
+                  {words('statementImporter.previewCounts', { added: rowsToAdd, refused: rowsRefused, skipped: rowsSkipped })}
+                </p>
 
                 <div className="space-y-2">
                   {withOccurrenceKeys(parsedTxs, tx => JSON.stringify([tx.importIdentity, tx.date, tx.description, tx.amountCents])).map(({ item: tx, key }, idx) => (
@@ -673,6 +728,8 @@ function StatementImporterContent({
                           <button type="button"
                             aria-label={words('statementImporter.select', { description: tx.description, date: formatDate(tx.date) })}
                             aria-pressed={tx.selected}
+                            disabled={Boolean(tx.refuseReason)}
+                            aria-disabled={Boolean(tx.refuseReason) || undefined}
                             onClick={(e) => { e.stopPropagation(); toggleSelect(idx); }}
                             className={cn(
                               "option-state min-h-11 min-w-11 rounded-lg border flex items-center justify-center transition-all cursor-pointer",
@@ -699,6 +756,12 @@ function StatementImporterContent({
                               />
                             </div>
                             <p className="text-sm font-bold text-[var(--text)]">{tx.description}</p>
+                            {tx.isDuplicate && tx.duplicateReason && (
+                              <p className="text-xs font-medium text-[var(--neg)]">{words(tx.duplicateReason)}</p>
+                            )}
+                            {tx.refuseReason && (
+                              <p className="text-xs font-medium text-[var(--neg)]">{words('statementImporter.willBeRefused')}: {words(tx.refuseReason)}</p>
+                            )}
                           </div>
                         </div>
                         <div className="text-right">
@@ -788,7 +851,7 @@ function StatementImporterContent({
                 className="px-8 py-3 bg-[var(--brass)] text-[var(--ink)] rounded-xl font-bold hover:opacity-90 transition-all flex items-center gap-2 shadow-md text-xs uppercase tracking-wider cursor-pointer"
               >
                 <Check aria-hidden="true" size={16} />
-                {words('statementImporter.importEntries', { count: parsedTxs.filter(t => t.selected).length })}
+                {words('statementImporter.importEntries', { count: rowsToAdd })}
               </AsyncButton>
             )}
           </div>

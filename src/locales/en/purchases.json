@@ -538,5 +538,7 @@
   "purchaseOrdersView.saving": "Saving…",
   "purchaseOrdersView.takingBack": "Taking back…",
   "receiptFollowUpInbox.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.",
-  "vendorUploads.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it."
+  "vendorUploads.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.",
+  "billModal.numberTakenByBill": "This vendor already has live bill {number} dated {date}. The save will still go ahead.",
+  "billModal.numberTakenByBillNoDate": "This vendor already has live bill {number}. The save will still go ahead."
 }

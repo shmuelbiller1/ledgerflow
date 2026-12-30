@@ -538,5 +538,7 @@
   "purchaseOrdersView.saving": "שומר…",
   "purchaseOrdersView.takingBack": "מחזיר…",
   "receiptFollowUpInbox.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו.",
-  "vendorUploads.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו."
+  "vendorUploads.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו.",
+  "billModal.numberTakenByBill": "לספק הזה כבר יש חשבון ספק חי {number} מתאריך {date}. השמירה עדיין תתבצע.",
+  "billModal.numberTakenByBillNoDate": "לספק הזה כבר יש חשבון ספק חי {number}. השמירה עדיין תתבצע."
 }

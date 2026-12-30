@@ -538,5 +538,7 @@
   "purchaseOrdersView.saving": "Guardando…",
   "purchaseOrdersView.takingBack": "Retirando…",
   "receiptFollowUpInbox.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió.",
-  "vendorUploads.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió."
+  "vendorUploads.lockedPdfWarning": "Este PDF está bloqueado, así que no pudimos revisar qué contiene. Ábrelo solo si sabes quién lo envió.",
+  "billModal.numberTakenByBill": "Este proveedor ya tiene la factura activa {number} con fecha {date}. El guardado seguirá adelante.",
+  "billModal.numberTakenByBillNoDate": "Este proveedor ya tiene la factura activa {number}. El guardado seguirá adelante."
 }

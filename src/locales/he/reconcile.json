@@ -264,5 +264,11 @@
   "bankLineActionDialog.removeLine": "הסרת השורה",
   "bankLineActionDialog.severalPaymentsNote": "לכל לקוח נרשם תשלום, ורישום אחד מעביר את כולם לבנק.",
   "bankLineActionDialog.takenOff": "ירד מההפקדה (עמלה או החזר)",
-  "bankLineActionDialog.waitingPayments": "תשלומים שממתינים להפקדה"
+  "bankLineActionDialog.waitingPayments": "תשלומים שממתינים להפקדה",
+  "statementImporter.previewCounts": "שורות להוספה: {added}. שורות לדחייה: {refused}. שורות לדילוג ככפולים: {skipped}.",
+  "statementImporter.likelyDuplicateReason": "כנראה כפול: בספרים כבר יש שורה עם אותו חשבון, תאריך, סכום ותיאור.",
+  "statementImporter.willBeRefused": "תידחה",
+  "statementImporter.refuseDate": "התאריך חסר או אינו תאריך אמיתי",
+  "statementImporter.refuseDescription": "התיאור חסר",
+  "statementImporter.refuseAmount": "הסכום חסר או אפס"
 }
