@@ -105,6 +105,7 @@ import {
 } from '../workspaceSettings';
 import { workspaceSettingsCommand } from '../workspaceSettingsPanel';
 import { setupPlanCommand } from '../../../areas/setup/server/setupPlanCommand';
+import { setupPlanAnswersCommand } from '../../../areas/setup/server/setupPlanAnswersCommand';
 
 /** Workspace administration, collaboration, API keys, dimensions, assistant memory, and housekeeping commands. */
 export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = [
@@ -156,6 +157,7 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   workspaceRetentionCommand,
   workspaceSetupCompleteCommand,
   setupPlanCommand,
+  setupPlanAnswersCommand,
   workspaceStandardCostingCommand,
   workspaceInviteRevokeCommand,
   workspaceCancelDeletionCommand,
