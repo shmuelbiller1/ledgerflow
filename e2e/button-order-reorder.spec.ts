@@ -36,10 +36,9 @@ const mountSidebar = async (page: Page, workspaceId: string) => {
     ] });
   });
   const all = page.getByRole('navigation', { name: 'All tools', exact: true });
-  const everyDay = all.locator('details').filter({ has: page.locator('summary', { hasText: 'Every day' }) });
-  await expect(everyDay).toHaveAttribute('open', '');
-  await expect(everyDay.locator('[data-reorder-item]')).toHaveCount(5);
-  return { ...handle, all, everyDay };
+  const primary = all.getByTestId('menu-primary');
+  await expect(primary.locator('[data-reorder-item]')).toHaveCount(2);
+  return { ...handle, all, primary };
 };
 
 const labels = async (root: ReturnType<Page['locator']>) =>
@@ -60,25 +59,25 @@ const dragMouse = async (page: Page, source: ReturnType<Page['locator']>, target
   await page.mouse.up();
 };
 
-test('sidebar category order uses real pointer input, survives reload, stays workspace-scoped, and Escape cancels the held release', async ({ page }) => {
+test('sidebar top-page order uses real pointer input, survives reload, stays workspace-scoped, and Escape cancels the held release', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.addInitScript(() => {
     localStorage.setItem('isGuest', 'false');
     localStorage.setItem('has_seen_onboarding', 'true');
   });
-  const { all, everyDay, errors } = await mountSidebar(page, 'order-workspace-a');
-  const standard = await labels(everyDay);
-  expect(standard).toEqual(['Overview', 'To Review', 'All my books', 'Ask your books', 'Tasks']);
+  const { all, primary, errors } = await mountSidebar(page, 'order-workspace-a');
+  const standard = await labels(primary);
+  expect(standard).toEqual(['Overview', 'To Review']);
 
-  // Drag Tasks before Overview through the real browser's pointer lifecycle; the drop must not activate it.
-  await dragMouse(page, everyDay.locator('[data-reorder-item="tasks"]'), everyDay.locator('[data-reorder-item="dashboard"]'));
-  const workspaceAOrder = ['Tasks', ...standard.slice(0, -1)];
-  await expect(everyDay.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
+  // Drag To Review before Overview through the real browser's pointer lifecycle; the drop must not activate it.
+  await dragMouse(page, primary.locator('[data-reorder-item="inbox"]'), primary.locator('[data-reorder-item="dashboard"]'));
+  const workspaceAOrder = ['To Review', 'Overview'];
+  await expect(primary.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
   expect(await captured(page, 'tab')).toEqual([]);
 
   // Cancel after the gesture has become a drag, while the mouse is still down, then release over its source.
-  const source = everyDay.locator('[data-reorder-item="tasks"]');
-  const target = everyDay.locator('[data-reorder-item="inbox"]');
+  const source = primary.locator('[data-reorder-item="inbox"]');
+  const target = primary.locator('[data-reorder-item="dashboard"]');
   const from = await center(source);
   const to = await center(target);
   await page.mouse.move(from.x, from.y);
@@ -88,38 +87,38 @@ test('sidebar category order uses real pointer input, survives reload, stays wor
   await page.keyboard.press('Escape');
   await page.mouse.move(from.x, from.y);
   await page.mouse.up();
-  await expect(everyDay.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
+  await expect(primary.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
   expect(await captured(page, 'tab')).toEqual([]);
   // The cancellation guard expires with the pointer sequence; an ordinary click still navigates.
   await source.click();
-  expect(await captured(page, 'tab')).toEqual([['tasks']]);
+  expect(await captured(page, 'tab')).toEqual([['inbox']]);
   expect(errors).toEqual([], 'the real mouse-drag, cancel, and click phase must not throw');
 
   // A browser reload discards React state; remount the same signed-in user/workspace from localStorage.
   await page.reload();
   await page.unrouteAll({ behavior: 'wait' });
   const reloaded = await mountSidebar(page, 'order-workspace-a');
-  await expect(reloaded.everyDay.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
+  await expect(reloaded.primary.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
 
   // Switch only the active workspace. It has no custom order until the user changes it there.
   await page.evaluate(async () => {
     const { useAuthStore } = await import('/src/stores/useAuthStore.ts');
     useAuthStore.setState({ currentWorkspaceId: 'order-workspace-b' });
   });
-  await expect(reloaded.everyDay.locator('[data-reorder-item]')).toHaveText(standard);
-  await dragMouse(page, reloaded.everyDay.locator('[data-reorder-item="tasks"]'), reloaded.everyDay.locator('[data-reorder-item="dashboard"]'));
-  await expect(reloaded.everyDay.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
+  await expect(reloaded.primary.locator('[data-reorder-item]')).toHaveText(standard);
+  await dragMouse(page, reloaded.primary.locator('[data-reorder-item="inbox"]'), reloaded.primary.locator('[data-reorder-item="dashboard"]'));
+  await expect(reloaded.primary.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
 
   await page.evaluate(async () => {
     const { useAuthStore } = await import('/src/stores/useAuthStore.ts');
     useAuthStore.setState({ currentWorkspaceId: 'order-workspace-a' });
   });
-  await expect(reloaded.everyDay.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
+  await expect(reloaded.primary.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
   await page.evaluate(async () => {
     const { useAuthStore } = await import('/src/stores/useAuthStore.ts');
     useAuthStore.setState({ currentWorkspaceId: 'order-workspace-b' });
   });
-  await expect(reloaded.everyDay.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
+  await expect(reloaded.primary.locator('[data-reorder-item]')).toHaveText(workspaceAOrder);
   await expect(all).toBeVisible();
   expect(reloaded.errors).toEqual([]);
 });
@@ -132,7 +131,7 @@ test('phone touch swipe scrolls the sidebar; a long press then drag reorders wit
       localStorage.setItem('isGuest', 'false');
       localStorage.setItem('has_seen_onboarding', 'true');
     });
-    const { all, everyDay, errors } = await mountSidebar(page, 'order-workspace-a');
+    const { all, primary, errors } = await mountSidebar(page, 'order-workspace-a');
     const sidebarNav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
     const scroller = sidebarNav.locator(':scope > div').nth(1);
     const cdp = await context.newCDPSession(page);
@@ -148,7 +147,7 @@ test('phone touch swipe scrolls the sidebar; a long press then drag reorders wit
     const scrollMetrics = await scroller.evaluate(element => ({ client: element.clientHeight, total: element.scrollHeight }));
     expect(scrollMetrics.total).toBeGreaterThan(scrollMetrics.client);
     const initialScroll = await scroller.evaluate(element => element.scrollTop);
-    const swipeButton = await center(everyDay.locator('[data-reorder-item="inbox"]'));
+    const swipeButton = await center(primary.locator('[data-reorder-item="inbox"]'));
     const swipeX = swipeButton.x;
     const swipeStart = swipeButton.y;
     await touch('touchStart', swipeX, swipeStart);
@@ -172,19 +171,19 @@ test('phone touch swipe scrolls the sidebar; a long press then drag reorders wit
       };
       requestAnimationFrame(check);
     }));
-    await everyDay.locator('[data-reorder-item="tasks"]').scrollIntoViewIfNeeded();
-    await everyDay.locator('[data-reorder-item="dashboard"]').scrollIntoViewIfNeeded();
-    const before = await labels(everyDay);
-    const from = await center(everyDay.locator('[data-reorder-item="tasks"]'));
-    const target = await center(everyDay.locator('[data-reorder-item="dashboard"]'));
+    await primary.locator('[data-reorder-item="inbox"]').scrollIntoViewIfNeeded();
+    await primary.locator('[data-reorder-item="dashboard"]').scrollIntoViewIfNeeded();
+    const before = await labels(primary);
+    const from = await center(primary.locator('[data-reorder-item="inbox"]'));
+    const target = await center(primary.locator('[data-reorder-item="dashboard"]'));
     const scrollBeforeHold = await scroller.evaluate(element => element.scrollTop);
     await touch('touchStart', from.x, from.y);
     await page.waitForTimeout(450); // use the hook's real 350ms long-press threshold
     await touch('touchMove', target.x, target.y - target.box.height * 0.35);
-    await expect(everyDay.locator('[data-reorder-item="tasks"]')).toHaveAttribute('data-reorder-dragging', 'true');
-    await expect(everyDay.locator('[data-reorder-item="dashboard"]')).toHaveAttribute('data-reorder-drop', 'before');
+    await expect(primary.locator('[data-reorder-item="inbox"]')).toHaveAttribute('data-reorder-dragging', 'true');
+    await expect(primary.locator('[data-reorder-item="dashboard"]')).toHaveAttribute('data-reorder-drop', 'before');
     await touch('touchEnd');
-    await expect(everyDay.locator('[data-reorder-item]')).toHaveText(['Tasks', ...before.slice(0, -1)]);
+    await expect(primary.locator('[data-reorder-item]')).toHaveText(['To Review', ...before.slice(0, -1)]);
     expect(await scroller.evaluate(element => element.scrollTop)).toBe(scrollBeforeHold);
     await expect(all).toBeVisible();
     expect(errors).toEqual([]);

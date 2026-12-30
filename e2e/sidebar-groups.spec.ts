@@ -33,20 +33,32 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {
     const bookmarks = nav.getByRole('region', { name: layout('bookmarksGroup.bookmarks'), exact: true });
     await expect(bookmarks).toBeVisible();
     expect(await bookmarks.evaluate((bookmark, categories) => Boolean(bookmark.compareDocumentPosition(categories!) & Node.DOCUMENT_POSITION_FOLLOWING), await all.elementHandle())).toBe(true);
-    const topics = ['everyDay', 'sales', 'purchases', 'bank', 'bookkeeping', 'monthEnd', 'payrollLoans', 'reports', 'settingsHelp'];
+    const topics = ['sales', 'purchases', 'bank', 'bookkeeping', 'monthEnd', 'payrollLoans', 'reports', 'settingsHelp'];
     const summaries = all.locator('summary');
     await expect(summaries).toHaveCount(topics.length);
+    await expect(all.locator('summary').filter({ hasText: topic('everyDay') })).toHaveCount(0);
     for (const id of topics) {
       const summary = all.locator('summary').filter({ hasText: topic(id) });
       await expect(summary).toHaveCount(1);
       await expect(summary.locator('svg').first()).toBeVisible();
     }
-    const everyDay = all.locator('details').filter({ has: page.locator('summary', { hasText: topic('everyDay') }) });
-    await expect(everyDay).toHaveAttribute('open', '');
-    const overview = all.locator('[data-reorder-item="dashboard"]');
+    const primary = all.getByTestId('menu-primary');
+    await expect(primary.locator('[data-reorder-item]')).toHaveCount(2);
+    const firstCategory = all.locator('details').first();
+    expect(await primary.evaluate((list, categories) => Boolean(list.compareDocumentPosition(categories!) & Node.DOCUMENT_POSITION_FOLLOWING), await firstCategory.elementHandle())).toBe(true);
+    const overview = primary.locator('[data-reorder-item="dashboard"]');
+    const review = primary.locator('[data-reorder-item="inbox"]');
     await expect(overview).toHaveAttribute('aria-current', 'page');
     await expect(overview).toHaveAttribute('title', label('overview'));
+    await expect(review).toHaveAttribute('title', words(lang, 'menu', 'registry.inbox.label'));
     expect(Number((await overview.boundingBox())!.height.toFixed(3))).toBeGreaterThanOrEqual(44);
+    const clipped = await all.locator('summary span.break-words, [data-testid="menu-primary"] button > span').evaluateAll(spans =>
+      spans.filter(span => {
+        const element = span as HTMLElement;
+        return element.classList.contains('truncate') || element.scrollWidth > element.clientWidth + 1;
+      }).map(span => span.textContent),
+    );
+    expect(clipped, 'long names wrap and are not cut off').toEqual([]);
     await expect(nav.getByRole('heading', { name: layout('sidebar.balancesAccountType'), exact: true })).toHaveCount(1);
     await expect(nav.getByText(layout('sidebar.totalEveryAccountEachType'), { exact: true })).toHaveCount(1);
     await expect(nav.getByText('Worlds', { exact: true })).toHaveCount(0);

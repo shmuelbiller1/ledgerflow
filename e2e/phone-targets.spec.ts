@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openTool } from './support/openTool';
 test('phone navigation, transaction controls and selection targets are at least 44px', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/**', route => route.fulfill({ status: 200, json: {} }));
@@ -13,8 +14,7 @@ test('phone navigation, transaction controls and selection targets are at least 
   await page.getByRole('button', { name: 'Pin this page', exact: true }).click();
   const pinned = page.getByRole('navigation', { name: 'Pinned pages' }).getByRole('button', { name: '1 Transactions', exact: true });
   await expect.poll(async () => (await pinned.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await page.getByRole('button', { name: 'Open navigation menu' }).click();
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Reports', exact: true }).click();
+  await openTool(page, 'Reports');
   await expect(page).toHaveURL(/#reports/);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   expect(overflow).toBe(false);

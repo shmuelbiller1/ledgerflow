@@ -141,7 +141,7 @@ function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspac
       <div className="flex items-center gap-1 px-2 py-1">
         <button type="button" disabled={!page} aria-label={starLabel} aria-pressed={Boolean(starred)} onClick={toggle} title={label} className="option-state btn-quiet btn-icon border-0 text-[var(--text)]"><Star size={18} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} /></button>
         <button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open} className="flex min-h-11 flex-1 items-center gap-2 rounded-lg px-1 text-start text-sm font-semibold text-[var(--text)]">
-          <span className="flex-1 truncate">{words('bookmarksGroup.bookmarks')}</span>
+          <span className="min-w-0 flex-1 break-words leading-snug">{words('bookmarksGroup.bookmarks')}</span>
           <DisclosureChevron open={open} size={18} className="shrink-0 text-[var(--muted)]" />
         </button>
       </div>

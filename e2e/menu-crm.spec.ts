@@ -6,7 +6,7 @@ import { initGuest, setThemeAndLanguage } from './helpers/phase9Matrix';
 test.use({ reducedMotion: 'reduce', timezoneId: 'UTC' });
 
 const SHOTS = path.resolve('docs/verification/images/menu-crm');
-const TOPIC_NAMES = ['Every day', 'Sales', 'Purchases', 'Bank', 'Bookkeeping', 'Month end', 'Payroll and loans', 'Reports', 'Settings and help'];
+const TOPIC_NAMES = ['Sales', 'Purchases', 'Bank', 'Bookkeeping', 'Month end', 'Payroll and loans', 'Reports', 'Settings and help'];
 
 async function openSidebar(page: Page) {
   if (await page.getByLabel('Find a tool').isVisible().catch(() => false)) return;
@@ -120,6 +120,9 @@ test('menu by topic: keyboard, persistence, one heading each, widths, themes and
   await expect(nav.getByRole('region', { name: 'Bookmarks' })).toBeVisible();
   await expect(nav.getByRole('navigation', { name: 'Daily tools' })).toHaveCount(0);
   const summaryTexts = await nav.locator('summary').allTextContents();
+  expect(summaryTexts.filter(text => text.trim() === 'Every day')).toEqual([]);
+  const primary = nav.getByTestId('menu-primary');
+  await expect(primary.locator('[data-reorder-item]')).toHaveCount(2);
   for (const topic of TOPIC_NAMES) {
     expect(summaryTexts.filter(text => text.trim() === topic).length, `${topic} heading appears once`).toBe(1);
   }

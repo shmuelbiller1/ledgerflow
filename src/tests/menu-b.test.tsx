@@ -65,6 +65,38 @@ test('MENU-B: one categorized menu has every tool with an icon, bookmarks at the
   assert.ok(screen.getByRole('heading', { name: 'Balances by account type' }));
 });
 
+test('MENU-B UI-1: Overview and To review stand alone at the top, the selected page is highlighted, and long names are not cut off', () => {
+  useUIStore.setState({ isSidebarOpen: true, language: 'en' });
+  const { rerender } = render(sidebar('dashboard'));
+  const all = screen.getByRole('navigation', { name: 'All tools' });
+  const primary = screen.getByTestId('menu-primary');
+  const firstCategory = all.querySelector('details')!;
+  assert.equal(screen.queryByText('Every day'), null, 'there is no Every day group');
+  assert.equal(all.querySelectorAll('summary').length, TOOL_TOPICS.length, 'only the remaining categories have summaries');
+  assert.ok(primary.compareDocumentPosition(firstCategory) & Node.DOCUMENT_POSITION_FOLLOWING, 'the two primary pages sit above the categories');
+
+  const overview = screen.getByTestId('nav-dashboard');
+  const review = screen.getByTestId('nav-inbox');
+  assert.equal(overview.textContent?.trim(), 'Overview');
+  assert.equal(review.textContent?.trim(), 'To Review');
+  assert.equal(overview.getAttribute('aria-current'), 'page');
+  assert.match(overview.className, /option-state/);
+  assert.equal(review.getAttribute('aria-current'), null);
+  assert.ok(overview.querySelector('svg') && review.querySelector('svg'), 'both primary pages have an icon');
+
+  for (const span of all.querySelectorAll('summary span.break-words, button > span')) {
+    assert.equal(span.classList.contains('truncate'), false, `${span.textContent} is not cut off`);
+    assert.match(span.className, /break-words/, `${span.textContent} wraps instead of clipping`);
+  }
+  for (const name of ['Payroll and loans', 'Settings and help']) {
+    assert.ok([...all.querySelectorAll('summary')].some(summary => summary.textContent?.trim() === name), `${name} is shown in full`);
+  }
+
+  rerender(sidebar('inbox'));
+  assert.equal(screen.getByTestId('nav-inbox').getAttribute('aria-current'), 'page');
+  assert.equal(screen.getByTestId('nav-dashboard').getAttribute('aria-current'), null);
+});
+
 test('MENU-B: the selected page opens its category on load, stays open across language and RTL, and opens a new category on navigation', () => {
   useUIStore.setState({ isSidebarOpen: true, language: 'en' });
   localStorage.setItem('ledgerflow:all-tools-topics:v1', JSON.stringify(['sales']));

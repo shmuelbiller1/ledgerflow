@@ -48,7 +48,11 @@ test('MENU-B: screenshots of the open menu, closed menu and transactions table a
         const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
         await expect(nav.getByLabel('Find a tool')).toBeVisible();
         await expect(nav.getByRole('region', { name: 'Bookmarks', exact: true })).toBeVisible();
-        await expect(nav.getByRole('navigation', { name: 'All tools', exact: true }).locator('summary')).toHaveCount(9);
+        const all = nav.getByRole('navigation', { name: 'All tools', exact: true });
+        await expect(all.locator('summary')).toHaveCount(8);
+        await expect(all.getByTestId('menu-primary').locator('[data-reorder-item]')).toHaveCount(2);
+        await expect(all.getByTestId('nav-dashboard')).toHaveAttribute('aria-current', 'page');
+        await expect(all.locator('summary').filter({ hasText: 'Every day' })).toHaveCount(0);
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
         await page.screenshot({ path: path.join(SHOTS, `menu-open-${width}-${theme}.png`) });
 
