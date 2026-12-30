@@ -32,6 +32,12 @@ export function isInvoiceSalesAccount(account: ChartAccount): boolean {
   return resolveAccountRole(account) === 'revenue' && isIncomeAccount(account);
 }
 
+/** Imported charts can retain title-case account types. */
+function isInvoiceReceivable(account: ChartAccount): boolean {
+  return !account.isArchived && account.isActive !== false
+    && isCustomersAccount({ ...account, type: account.type.toLowerCase() as ChartAccount['type'] });
+}
+
 /** A configured mapping must resolve to an eligible account, even when another account could be guessed. */
 function invoiceControlAccounts(accounts: ChartAccount[], mappings: Record<string, string>, keys: string[],
   eligible: (account: ChartAccount) => boolean, label: string,
@@ -113,11 +119,11 @@ export async function postInvoiceLedger(
   const settledAt = Number(invoiceData.settledByRecordsCents) > 0
     ? postedControl(liveDocumentPostings(getTransactions(context), t => t.metadata?.invoiceId === invoiceId), accounts, invoiceData) : undefined;
   const arAccount = settledAt || resolveAccount(
-    tradeFirst(invoiceControlAccounts(accounts, mappings, RECEIVABLE_KEYS, a => !a.isArchived && a.isActive !== false && isCustomersAccount(a), 'Accounts Receivable (A/R)',
-      a => !a.isArchived && a.isActive !== false && (isCustomersAccount(a) || (a.type === 'asset' && a.role === 'intercompany')))),
+    tradeFirst(invoiceControlAccounts(accounts, mappings, RECEIVABLE_KEYS, isInvoiceReceivable, 'Accounts Receivable (A/R)',
+      a => !a.isArchived && a.isActive !== false && (isInvoiceReceivable(a) || (a.type.toLowerCase() === 'asset' && a.role === 'intercompany')))),
     mappings,
     RECEIVABLE_KEYS,
-    isCustomersAccount,
+    isInvoiceReceivable,
     'Accounts Receivable (A/R)'
   );
 

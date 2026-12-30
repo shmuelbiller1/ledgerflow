@@ -3476,5 +3476,9 @@
   "emailInbox.fileCouldNotBeKeptNow": "El archivo no se pudo guardar ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.replySendUnconfirmed": "No se pudo confirmar si aquella respuesta se envió. Pulsar Enviar de nuevo no la enviará dos veces",
   "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo",
-  "ledgerBulk.entryOfBatch": "Asiento {index} de {transactions}: {problem}"
+  "ledgerBulk.entryOfBatch": "Asiento {index} de {transactions}: {problem}",
+  "tb.creditNeedsInvoice": "Un invoiceLineId requiere la factura acreditada (invoiceId)",
+  "tb.creditInvalidInvoiceLine": "El invoiceLineId no es una línea de la factura acreditada. Elige una línea de esa factura o indica líneas propias para el crédito",
+  "tb.creditNeedsLines": "Este crédito no tiene líneas ni una línea de factura elegida. Elige la línea de factura (invoiceLineId) o indica líneas de crédito con cuenta y etiquetas",
+  "tb.documentTotalMismatch": "El total {total} no coincide con las líneas y el impuesto: líneas {lines} más impuesto {tax}, menos descuento {discount} y retención {retainage}, son {expected}, una diferencia de {difference}. Calcula el total de nuevo y guarda"
 }

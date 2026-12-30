@@ -354,9 +354,11 @@ export function totalMismatchMessage(document: Record<string, unknown>, moneyCur
   const mismatch = totalDifference(document as never);
   if (!mismatch) return null;
   const money = (cents: number) => formatMoney(cents, moneyCurrency);
-  return `The total ${money(mismatch.totalCents)} does not equal its lines plus tax: lines ${money(mismatch.linesCents)} plus tax ${money(mismatch.taxCents)}`
-    + `${mismatch.discountCents ? ` less discount ${money(mismatch.discountCents)}` : ''}${mismatch.retainageCents ? ` less retainage ${money(mismatch.retainageCents)}` : ''}`
-    + ` is ${money(mismatch.linesCents + mismatch.taxCents - mismatch.discountCents - mismatch.retainageCents)}, a difference of ${money(mismatch.differenceCents)}. Work out the total again and save.`;
+  const total = money(mismatch.totalCents), lines = money(mismatch.linesCents), tax = money(mismatch.taxCents);
+  const discount = money(mismatch.discountCents), retainage = money(mismatch.retainageCents);
+  const expected = money(mismatch.linesCents + mismatch.taxCents - mismatch.discountCents - mismatch.retainageCents);
+  const difference = money(mismatch.differenceCents);
+  return `The total ${total} does not equal its lines plus tax: lines ${lines} plus tax ${tax}, less discount ${discount} and retainage ${retainage}, is ${expected}, a difference of ${difference}. Work out the total again and save.`;
 }
 
 /**
