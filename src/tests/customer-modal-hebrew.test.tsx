@@ -5,7 +5,9 @@ import React from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import CustomerModal from '../components/sales/CustomerModal';
 import type { Customer } from '../types';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 
+useDataNeedsStore.setState({ loaded: { customers: true, vendors: true }, failed: {} });
 afterEach(cleanup);
 
 test('customer dialog saves mixed-language contact fields and clears the form', () => {

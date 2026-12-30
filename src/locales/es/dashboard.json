@@ -208,5 +208,8 @@
   "practiceView.openQuestions": "preguntas pendientes en {name}: abrir",
   "practiceView.openDrafts": "borradores en {name}: abrir",
   "practiceView.openBillsWithoutFile": "facturas de proveedor sin archivo en {name}: abrir",
-  "practiceView.openSeriousProblems": "problemas graves en {name}: abrir"
+  "practiceView.openSeriousProblems": "problemas graves en {name}: abrir",
+  "closeMonthCard.title": "Cerrar {month}",
+  "closeMonthCard.line": "El mes ha terminado. Revisa lo que queda en Cierre de mes y cierra los libros.",
+  "closeMonthCard.open": "Abrir Cierre de mes"
 }

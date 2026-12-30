@@ -4,6 +4,7 @@ import { RowTable } from '../ui/RowTable';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { parseCsvCheckedWithLines } from '../../lib/csv';
 import { assertReadableText, mapBankCsvRows } from '../../areas/banking/domain/bankCsvRows';
+import { detectBankCsvColumns, isCompleteBankMapping } from '../../areas/banking/domain/bankCsvMapping';
 import { headerSignature, mappingToSaved, savedToMapping } from '../../lib/importColumnMaps';
 import type { LedgerState } from '../../stores/useLedgerStore';
 import type { ColumnMapping } from '../../lib/importColumnMaps';
@@ -47,15 +48,7 @@ import { reconcileWords } from '../../locales/areas/reconcile';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
-function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
-  const occurrences = new Map<string, number>();
-  return items.map(item => {
-    const content = identity(item);
-    const occurrence = occurrences.get(content) ?? 0;
-    occurrences.set(content, occurrence + 1);
-    return { item, key: JSON.stringify([content, occurrence]) };
-  });
-}
+import { withOccurrenceKeys, type ParsedTx, type StatementResult } from '../../areas/banking/domain/statementImportModel';
 
 interface StatementImporterProps {
   isOpen: boolean;
@@ -67,36 +60,6 @@ interface StatementImporterProps {
   accounts: ChartAccount[];
   autoRules?: AutoRule[];
   patternCache?: LedgerState['analyticalPatternCache'];
-}
-
-type StatementResult = Omit<ParsedTx, 'selected'> & { categorySuggestion?: string };
-
-interface ParsedTx {
-  date: string;
-  description: string;
-  amountCents: number;
-  importIdentity?: string;
-  bankAccountId?: string;
-  /** Filename supplied by the browser, not a verified server fact. */
-  importFile?: string;
-  /** Physical start line reported by the browser for mapped CSV records. */
-  importRow?: number;
-  isDuplicate?: boolean;
-  selected: boolean;
-  hasResolvedEntity?: boolean;
-  resolutionScore?: number;
-  suggestedAccount?: string;
-  suggestedProjectId?: string;
-  suggestedProject?: string;
-  isLearned?: boolean;
-  lines?: Array<{
-    description: string;
-    amountCents: number;
-    quantity?: number;
-    unitPriceCents?: number;
-    category?: string;
-    tags?: string[];
-  }>;
 }
 
 /** Never keep a staged statement when the person or books change. */
@@ -170,6 +133,9 @@ function StatementImporterContent({
   const csvHeaders = withOccurrenceKeys(csvData[0] || [], column => column);
   const csvPreview = withOccurrenceKeys(csvData.slice(1, 21), row => JSON.stringify(row));
   const [mapping, setMapping] = useState({ date: -1, description: -1, amount: -1, debit: -1, credit: -1, payee: -1, memo: -1, skipRows: 1 });
+  const [mappingConfident, setMappingConfident] = useState(false);
+  const [mappingFromSaved, setMappingFromSaved] = useState(false);
+  const [mappingOpen, setMappingOpen] = useState(false);
 
   // #101: the shared RFC 4180 reader — only double quotes quote, so "O'Brien" stays one cell, and
   // quoted commas, line breaks and doubled quotes are kept
@@ -266,33 +232,22 @@ function StatementImporterContent({
           setCsvData(rows);
           setCsvLines(lines);
           setCsvFile(reportedFile);
-          // Auto detect headers
-          const header = rows[0].map(h => h.toLowerCase());
-          const dateIdx = header.findIndex(h => h.includes('date') || h.includes('time') || h.includes('posted'));
-          const descIdx = header.findIndex(h => h.includes('desc') || h.includes('narrat') || h.includes('payee') || h.includes('title') || h.includes('name') || h.includes('merchant'));
-          const amtIdx = header.findIndex(h => h.includes('amount') || h.includes('total') || h.includes('net') || h.includes('sum'));
-          const debitIdx = header.findIndex(h => h.includes('debit') || h.includes('withdraw') || h.includes('out'));
-          const creditIdx = header.findIndex(h => h.includes('credit') || h.includes('deposit') || h.includes('in'));
-          const payeeIdx = header.findIndex(h => h.includes('payee') || h.includes('vendor') || h.includes('party'));
-          const memoIdx = header.findIndex(h => h.includes('memo') || h.includes('note') || h.includes('comment'));
-
           const savedLayout = useAuthStore.getState().getCurrentWorkspace()?.importColumnMaps?.[headerSignature(rows[0])];
           if (savedLayout) {
-            setMapping(savedToMapping(savedLayout, rows[0]));
+            const saved = savedToMapping(savedLayout, rows[0]);
+            setMapping(saved);
+            setMappingFromSaved(true);
+            setMappingConfident(isCompleteBankMapping(saved));
+            setMappingOpen(false);
             setStep('mapping');
             toast.success(words('statementImporter.loadedRecordsFromUsingBanks', { count: rows.length - 1, name: file.name }), { id: loader });
             return;
           }
-          setMapping({
-            date: dateIdx !== -1 ? dateIdx : 0,
-            description: descIdx !== -1 ? descIdx : (rows[0].length > 1 ? 1 : 0),
-            amount: amtIdx !== -1 ? amtIdx : -1,
-            debit: debitIdx !== -1 ? debitIdx : -1,
-            credit: creditIdx !== -1 ? creditIdx : -1,
-            payee: payeeIdx !== -1 ? payeeIdx : -1,
-            memo: memoIdx !== -1 ? memoIdx : -1,
-            skipRows: 1
-          });
+          const detected = detectBankCsvColumns(rows[0]);
+          setMapping(detected.mapping);
+          setMappingFromSaved(false);
+          setMappingConfident(detected.confident);
+          setMappingOpen(!detected.confident);
 
           setStep('mapping');
           toast.success(words('statementImporter.loadedRecordsFromVerifyMapping', { count: rows.length - 1, name: file.name }), { id: loader });
@@ -478,8 +433,10 @@ function StatementImporterContent({
 
   const removeChosenFile = () => {
     if (importing) return;
-    setChosenFileName(''); setCsvData([]); setCsvFile(undefined); setCsvLines([]); setParsedTxs([]); setFileError(''); setMappingError(''); setStep('input');
+    setChosenFileName(''); setCsvData([]); setCsvFile(undefined); setCsvLines([]); setParsedTxs([]); setFileError(''); setMappingError(''); setMappingConfident(false); setMappingFromSaved(false); setMappingOpen(false); setStep('input');
   };
+  const shownColumns = [mapping.date, mapping.description, ...(mapping.amount >= 0 ? [mapping.amount] : [mapping.debit, mapping.credit])]
+    .filter(idx => idx >= 0).map(idx => csvHeaders[idx]?.item || words('statementImporter.column2', { idx: idx + 1 }));
 
   const toggleSelect = (index: number) => {
     setParsedTxs(prev => prev.map((t, i) => i === index ? { ...t, selected: !t.selected } : t));
@@ -580,8 +537,8 @@ function StatementImporterContent({
                 className="space-y-8"
               >
                 <div className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
-                  <h3 className="text-xl font-black mb-1 uppercase tracking-tight">{words('statementImporter.mapFileColumns')}</h3>
-                  <p className="text-xs text-[var(--muted)] font-medium">{words('statementImporter.matchEachColumnYourFile', { product: BRAND_NAME })}</p>
+                  <h3 className="text-xl font-black mb-1 uppercase tracking-tight">{mappingConfident && !mappingOpen ? words('statementImporter.columnsReadTitle') : words('statementImporter.mapFileColumns')}</h3>
+                  <p className="text-xs text-[var(--muted)] font-medium">{mappingConfident && !mappingOpen ? words('statementImporter.columnsReadBody') : words('statementImporter.matchEachColumnYourFile', { product: BRAND_NAME })}</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -590,22 +547,42 @@ function StatementImporterContent({
                       <input type="number" min="0" value={mapping.skipRows} onChange={(e) => setMapping({...mapping, skipRows: Number.parseInt(e.target.value) || 0})} className="input-field w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--focus)]" />
                     </Labelled>
                   </div>
-                  {(['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo'] as const).map(field => (
-                    <div key={field} className="space-y-3">
-                      <Labelled labelClassName="micro-label !text-[var(--text)] capitalize" label={<>{words('statementImporter.column', { field })}</>}>
-                        <select 
-                          value={mapping[field]}
-                          onChange={(e) => setMapping({...mapping, [field]: Number.parseInt(e.target.value, 10)})}
-                          className="input-field w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--focus)] cursor-pointer"
-                        >
-                          <option value={-1}>{words('statementImporter.selectColumn')}</option>
-                          {csvHeaders.map(({ item: col, key }, idx) => (
-                            <option key={key} value={idx}>{col || words('statementImporter.column2', { idx: idx + 1 })}</option>
-                          ))}
-                        </select>
-                      </Labelled>
+                  {mappingConfident && !mappingOpen ? (
+                    <div className="md:col-span-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
+                      <p className="text-sm font-semibold text-[var(--text)]">
+                        {words(mappingFromSaved ? 'statementImporter.columnsUsedFromSavedLayout' : 'statementImporter.columnsReadFromFile', { columns: shownColumns.join(' · ') })}
+                      </p>
+                      <button type="button" onClick={() => setMappingOpen(true)} className="btn-tonal min-h-11 shrink-0">
+                        {words('statementImporter.changeColumns')}
+                      </button>
                     </div>
-                  ))}
+                  ) : (
+                    <>
+                      {(['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo'] as const).map(field => (
+                        <div key={field} className="space-y-3">
+                          <Labelled labelClassName="micro-label !text-[var(--text)] capitalize" label={<>{words('statementImporter.column', { field })}</>}>
+                            <select 
+                              value={mapping[field]}
+                              onChange={(e) => setMapping({...mapping, [field]: Number.parseInt(e.target.value, 10)})}
+                              className="input-field w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--focus)] cursor-pointer"
+                            >
+                              <option value={-1}>{words('statementImporter.selectColumn')}</option>
+                              {csvHeaders.map(({ item: col, key }, idx) => (
+                                <option key={key} value={idx}>{col || words('statementImporter.column2', { idx: idx + 1 })}</option>
+                              ))}
+                            </select>
+                          </Labelled>
+                        </div>
+                      ))}
+                      {mappingConfident && (
+                        <div className="md:col-span-3">
+                          <button type="button" onClick={() => setMappingOpen(false)} className="btn-tonal min-h-11">
+                            {words('statementImporter.useColumnsShown')}
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
 
                 <div className="border border-[var(--line)] rounded-2xl overflow-hidden">

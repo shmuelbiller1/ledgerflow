@@ -250,6 +250,8 @@ export const BankLineUpdateSchema = /* @__PURE__ */ (() => z.object({
   // OPEN-148: 'reconciled' is set only by completing a reconciliation, never by a client update
   status: z.enum(['matched', 'unmatched', 'excluded', 'pending', 'ignored']).optional(),
   matchedTransactionId: z.string().nullable().optional(),
+  /** entries shown with the matched one (a posting and its reversal) that the same match reconciled */
+  matchedCompanionTransactionIds: z.array(z.string().min(1)).max(20).nullable().optional(),
   ruleId: z.string().nullable().optional(),
   category: optionalShortText,
   notes: optionalReason,

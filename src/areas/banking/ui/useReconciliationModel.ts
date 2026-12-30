@@ -2,7 +2,7 @@ import { errorMessage } from '../../../lib/errorRemedies';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useTransactionActions } from '../../../hooks/useTransactionActions';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 
 import { parseLocalDate } from '../../../lib/utils';
 import { useTimeout } from '../../../hooks/useTimeout';
@@ -13,6 +13,8 @@ import { toast } from 'sonner';
 import { isPostable, lineAmount } from '../../../lib/txFilters';
 import { waitsForBankLine } from '../domain/bankAgreement';
 import { cashLegForBankLine, cashLegFromLegs, cashLegsOf, type CashLegs } from '../domain/reconciliationSuggestions';
+import { buildMatchingLedgerItems, companionEntryIds } from '../domain/matchingEntries';
+import { setCleared } from './clearanceActions';
 
 import type { BankLineActionTarget } from './BankLineActionDialog';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
@@ -24,14 +26,14 @@ export function useReconciliationModel() {
   const t = useArea(reconcileWords);
   const user = useAuthStore(s => s.user);
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
-  useAuthStore(s => s.currentWorkspaceId);
+  const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const transactions = useLedgerStore(s => s.transactions);
   const bankLines = useLedgerStore(s => s.bankLines || []);
   const accounts = useLedgerStore(s => s.accounts);
   const agreements = useLedgerStore(s => s.reconciliations);
   useLedgerCollections('bankLines', 'reconciliations', 'payments');
   const txActions = useTransactionActions();
-  const onMatch = txActions.handleReconcileMatch;
+  const rawMatch = txActions.handleReconcileMatch;
   const onIgnore = txActions.handleReconcileIgnore;
   const onAddFromBank = txActions.handleReconcileCreate;
   const onAutoReconcile = txActions.handleAutoReconcile;
@@ -80,18 +82,23 @@ export function useReconciliationModel() {
     return total === 0 ? 0 : Math.round(percentOf(matched, total));
   }, [matchedBankLines, unmatchedBankLines]);
 
-  // Uncleared internal ledger transactions (excluding void and reconciled)
-  const unclearedLedgerTransactions = useMemo(() => {
+  // Uncleared internal ledger transactions (excluding void, reconciled and cleared entries),
+  // grouped so a posting and the reversal it replaced are shown and cleared as one item.
+  const ledgerItems = useMemo(() => {
     const waits = waitsForBankLine(safeBankLines, selectedAccountId === 'all' ? cashAccountIds : new Set([selectedAccountId]), agreements ?? []);
-    return safeTransactions.filter(tx => {
-      if (!isPostable(tx) || !waits(tx)) return false;
+    const waiting = safeTransactions.filter(tx => {
+      if (!isPostable(tx) || !waits(tx) || tx.isCleared) return false;
       if (selectedAccountId !== 'all') {
         const touchesAccount = tx.lines?.some((l) => l.accountId === selectedAccountId);
         if (!touchesAccount) return false;
       }
       return true;
     });
+    return buildMatchingLedgerItems(waiting, safeTransactions);
   }, [safeTransactions, safeBankLines, cashAccountIds, selectedAccountId, agreements]);
+
+  // The posting that stands for each item: what suggestions and automatic matching compare.
+  const unclearedLedgerTransactions = useMemo(() => ledgerItems.map(item => item.entry), [ledgerItems]);
 
   // AI/Heuristic dynamic suggestion index maps.
   // #891 (A10-H1-01): a suggested pair is a *cash* movement. The candidate amount is the entry's own
@@ -218,8 +225,46 @@ export function useReconciliationModel() {
     }
   }, [showAutoConfirm, unmatchedBankLines, optimizedMatches, setSafeTimeout]);
 
+  // One match at a time: a second press while a match is being saved does nothing.
+  const matchLock = useRef(false);
+  const clearLock = useRef(false);
+  const [isMatchingLedger, setIsMatchingLedger] = useState(false);
+  const [clearingPair, setClearingPair] = useState(false);
+  const onMatch = async (bankLineId: string, ledgerId: string) => {
+    if (matchLock.current) return;
+    matchLock.current = true;
+    setIsMatchingLedger(true);
+    try {
+      await rawMatch(bankLineId, ledgerId, companionEntryIds(ledgerItems, ledgerId));
+    } finally {
+      matchLock.current = false;
+      setIsMatchingLedger(false);
+    }
+  };
+
+  /** Clear a paired item once: both entries are cleared in one request. */
+  const clearPairOnce = async (clearIds: string[]): Promise<boolean> => {
+    if (!currentWorkspaceId || !clearIds.length || clearLock.current) return false;
+    clearLock.current = true;
+    setClearingPair(true);
+    try {
+      await setCleared(currentWorkspaceId, clearIds, { cleared: true });
+      const updateTransaction = useLedgerStore.getState().updateTransaction;
+      for (const id of clearIds) updateTransaction(id, { isCleared: true });
+      toast.success(t('reconciliationView.clearPairDone'));
+      return true;
+    } catch (err) {
+      toast.error(t('reconciliationView.clearPairFailed', { errorMessage: errorMessage(err) || t('useReconciliationModel.networkError') }));
+      return false;
+    } finally {
+      clearLock.current = false;
+      setClearingPair(false);
+    }
+  };
+
   // Execute confirmation for selected batch elements
   const executeSelectedBatchMatches = async () => {
+    if (isProcessing) return;
     setIsProcessing(true);
     let matchedCount = 0;
 
@@ -255,8 +300,10 @@ export function useReconciliationModel() {
   const handleAutoReconcile = async () => {
     setIsAutoReconciling(true);
     try {
+       // The entry that stands and its reversal (when shown as one item) clear together.
+       const alsoIdsByEntry = new Map(ledgerItems.filter(item => item.paired).map(item => [item.id, item.clearIds.slice(1)]));
        // The action layer reports its own completion toasts (with the applied count, or no-match).
-       await onAutoReconcile({ bankLines: unmatchedBankLines, transactions: unclearedLedgerTransactions });
+       await onAutoReconcile({ bankLines: unmatchedBankLines, transactions: unclearedLedgerTransactions, alsoIdsByEntry });
     } catch (e) {
         toast.error(t('useReconciliationModel.couldNotFinishAutomaticMatching'), {
           description: t('useReconciliationModel.pleaseTryAgain', { errorMessage: errorMessage(e) || t('useReconciliationModel.networkError') })
@@ -374,13 +421,13 @@ export function useReconciliationModel() {
     );
   }, [unmatchedBankLines, matchedBankLines, searchQuery, viewMode]);
 
-  const filteredLedgerEntries = useMemo(() => {
-    if (!searchQuery) return unclearedLedgerTransactions;
-    return unclearedLedgerTransactions.filter(l =>
-      l.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      l.totalAmountCents.toString().includes(searchQuery)
+  const filteredLedgerItems = useMemo(() => {
+    if (!searchQuery) return ledgerItems;
+    return ledgerItems.filter(item =>
+      item.entry.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.entry.totalAmountCents.toString().includes(searchQuery)
     );
-  }, [unclearedLedgerTransactions, searchQuery]);
+  }, [ledgerItems, searchQuery]);
 
-  return { bankLines, accounts, onMatch, onIgnore, onAddFromBank, selectedBankId, setSelectedBankId, selectedLedgerId, setSelectedLedgerId, showAutoConfirm, setShowAutoConfirm, isProcessing, isAutoReconciling, viewMode, setViewMode, searchQuery, setSearchQuery, bankLineAction, setBankLineAction, selectedAccountId, setSelectedAccountId, selectedBatchIds, setSelectedBatchIds, safeTransactions, cashAccounts, cashAccountIds, unmatchedBankLines, matchedBankLines, reconciledPercent, unclearedLedgerTransactions, optimizedMatches, executeSelectedBatchMatches, handleAutoReconcile, handleUndoAlignment, selectedBankLine, selectedLedgerTx, checkSimilarity, filteredBankFeed, filteredLedgerEntries };
+  return { bankLines, accounts, onMatch, onIgnore, onAddFromBank, selectedBankId, setSelectedBankId, selectedLedgerId, setSelectedLedgerId, showAutoConfirm, setShowAutoConfirm, isProcessing, isAutoReconciling, viewMode, setViewMode, searchQuery, setSearchQuery, bankLineAction, setBankLineAction, selectedAccountId, setSelectedAccountId, selectedBatchIds, setSelectedBatchIds, safeTransactions, cashAccounts, cashAccountIds, unmatchedBankLines, matchedBankLines, reconciledPercent, unclearedLedgerTransactions, ledgerItems, filteredLedgerItems, optimizedMatches, executeSelectedBatchMatches, handleAutoReconcile, handleUndoAlignment, selectedBankLine, selectedLedgerTx, checkSimilarity, filteredBankFeed, isMatchingLedger, clearingPair, clearPairOnce };
 }
