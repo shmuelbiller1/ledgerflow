@@ -284,6 +284,9 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                            <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'pay', line: btx }); }} className="btn-tonal px-2 text-xs font-bold uppercase tracking-wider" title={btx.amountCents > 0 ? words('reconciliationView.depositPaysInvoices') : words('reconciliationView.paymentPaysBills')}>
                              {btx.amountCents > 0 ? words('reconciliationView.invoices') : words('reconciliationView.bills')}
                            </button>
+                           <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'categorize', line: btx }); }} className="btn-tonal px-2 text-xs font-bold uppercase tracking-wider" title={words('reconciliationView.categorizeOneAccount')}>
+                             {words('reconciliationView.categorize')}
+                           </button>
                            <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'split', line: btx }); }} className="btn-tonal px-2 text-xs font-bold uppercase tracking-wider" title={words('reconciliationView.splitOverSeveralAccounts')}>
                              {words('bankLineActionDialog.split')}
                            </button>
