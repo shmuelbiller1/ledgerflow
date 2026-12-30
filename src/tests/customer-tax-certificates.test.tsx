@@ -3,7 +3,7 @@ import test,{afterEach,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import {act,cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
-import {customerTaxCertificates} from '../lib/customerTaxCertificates';
+import {customerTaxCertificates} from '../areas/tax/domain/customerTaxCertificates';
 import CustomerTaxCertificatesView from '../components/reporting/CustomerTaxCertificatesView';
 import {useAuthStore} from '../stores/useAuthStore';
 import {useLedgerStore} from '../stores/useLedgerStore';

@@ -173,6 +173,7 @@ const Sidebar = React.memo(({
 
   return (
     <div 
+      id="app-sidebar"
       role="navigation"
       aria-label={words('sidebar.mainNavigation')}
       data-mobile-sheet={uiStore.isSidebarOpen ? "open" : "closed"}
@@ -241,7 +242,7 @@ const Sidebar = React.memo(({
            <AllToolsMenu key={`all:${uid}:${currentWorkspaceId}`} onSelect={setActiveTab} activeTab={activeTab} />
            {hasUnfinished && <LazyOverlayBoundary quiet key={`unfinished:${uid}:${currentWorkspaceId}`} label="Unfinished work"><UnfinishedWorkPanel /></LazyOverlayBoundary>}
          </>}
-         {!uiStore.isSidebarOpen && <button type="button" aria-label={words('allToolsMenu.showAllTools')} title={words('allToolsMenu.showAllTools')} className="min-h-11 w-full rounded-lg" onClick={() => uiStore.setSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>}
+         {!uiStore.isSidebarOpen && <button type="button" aria-label={words('allToolsMenu.showAllTools')} title={words('allToolsMenu.showAllTools')} className="min-h-11 w-full rounded-lg" onClick={() => uiStore.setDesktopSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>}
 
          {/* D-92: projects or account-type balances, named and explained (the old "Worlds" box) */}
          {uiStore.isSidebarOpen && (

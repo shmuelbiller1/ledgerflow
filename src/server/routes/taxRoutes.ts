@@ -11,8 +11,8 @@
 import express from 'express';
 import { z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
-import { computeWorkspaceTaxReturn, listTaxReturns, TaxReturnError } from '../services/taxReturnService';
-import { taxFileCommand } from '../commands/tagAndTax';
+import { computeWorkspaceTaxReturn, listTaxReturns, TaxReturnError } from '../../areas/tax/server/taxReturnService';
+import { taxFileCommand } from '../../areas/tax/commands/tagAndTax';
 import { executeCommand } from '../utils/commandExecutor';
 
 export const taxRouter = express.Router({ mergeParams: true });

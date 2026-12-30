@@ -2,15 +2,26 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Link2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useOwnPages, type OwnPagesProblem } from '../../hooks/useOwnPages';
-import { MAX_OWN_PAGES, MAX_PAGE_NAME, ownPageFromLink, ownPageLink, withoutOwnPage, type OwnPage, type OwnPagePart } from '../../lib/ownPages';
+import { MAX_OWN_PAGES, MAX_PAGE_NAME, linkedOwnPage, ownPageFromLink, ownPageLink, withoutOwnPage, type OwnPage, type OwnPagePart, type PageRecipe } from '../../lib/ownPages';
 import { OwnPageEditor } from './ownPages/OwnPageEditor';
 import { OwnPagePartView } from './ownPages/OwnPagePartView';
+import { PersonalPageBricks } from '../../areas/reports/ui/PersonalPageBricks';
+import { FloOwnPageOffer } from '../../areas/reports/ui/FloOwnPageOffer';
+import { useValuesWithProjects } from '../../areas/reports/ui/useLabelValues';
 import { useOwnPageWords } from './ownPages/useOwnPageWords';
 import { ownPagesWords } from '../../locales/areas/own-pages';
 import { useArea } from '../../locales/useArea';
+import { guestOfferRecipe } from '../../areas/reports/domain/personalPages/guestOffer';
+
+import FirstPageView from '../../areas/reports/ui/FirstPageView';
+import { firstPageWords } from '../../locales/areas/first-page';
+import { firstPageTrialOpen, setFirstPageTrialOpen } from '../../areas/reports/ui/firstPageTrial';
 
 const quiet = 'btn-tonal inline-flex min-h-11 items-center gap-1 px-3 text-sm';
+
 
 /** The same report can stand on a page twice, even with the same dates. */
 function withKeys(parts: readonly OwnPagePart[]) {
@@ -28,17 +39,32 @@ function withKeys(parts: readonly OwnPagePart[]) {
  * the same page to somebody else in the books, who sees it with their own rights and may keep it.
  */
 export default function OwnPagesView() {
-  const { pages, newer, save, remove, scope } = useOwnPages();
+  const { pages, recipes, newer, save, remove, scope } = useOwnPages();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   if (!workspaceId) return null;
-  return <Pages key={scope} pages={pages} newer={newer} save={save} remove={remove} workspaceId={workspaceId} />;
+  return <Pages key={scope} pages={pages} recipes={recipes} newer={newer} save={save} remove={remove} workspaceId={workspaceId} />;
 }
 
-function Pages({ pages, newer, save, remove: removeKept, workspaceId }: { pages: OwnPage[]; newer: string[]; save: ReturnType<typeof useOwnPages>['save']; remove: ReturnType<typeof useOwnPages>['remove']; workspaceId: string }) {
+function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }: { pages: OwnPage[]; recipes: PageRecipe[]; newer: string[]; save: ReturnType<typeof useOwnPages>['save']; remove: ReturnType<typeof useOwnPages>['remove']; workspaceId: string }) {
   const { t } = useOwnPageWords();
   const pageWords = useArea(ownPagesWords);
+  const firstWords = useArea(firstPageWords);
+  const isGuest = useAuthStore(s => s.isGuest && !s.user);
+  const [showFirst, setShowFirst] = useState(firstPageTrialOpen);
+  const openFirst = (on: boolean) => {
+    setShowFirst(on);
+    setFirstPageTrialOpen(on);
+  };
+  const [showOffer, setShowOffer] = useState(false);
+  useLedgerCollections('vendors', 'accounts');
+  const accounts = useLedgerStore(s => s.accounts);
+  const vendors = useLedgerStore(s => s.vendors);
+  const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const nodes = useValuesWithProjects(true);
+  const offer = isGuest ? guestOfferRecipe({ accounts: accounts || [], vendors: vendors || [], dimensions: workspace?.dimensions || [], nodes }, pageWords) : null;
   const [offered, setOffered] = useState(() => ownPageFromLink(window.location.search));
   const [chosen, setChosen] = useState('');
+  const [picks, setPicks] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<{ page: OwnPage; replaces?: string } | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -49,6 +75,7 @@ function Pages({ pages, newer, save, remove: removeKept, workspaceId }: { pages:
   const linked = offered && offered !== 'invalid' && !elsewhere ? offered.page : null;
   const theirs = others.find(w => w.id === elsewhere);
   const page = linked ?? pages.find(p => p.name === chosen) ?? pages[0];
+  const recipe = !linked && page ? recipes.find(r => r.name === page.name) : undefined;
 
   const why = (problem: OwnPagesProblem | 'not-stored') => ({
     name: t('ownPages.needsName'), duplicate: t('ownPages.nameTaken'), empty: t('ownPages.cannotRead'),
@@ -76,17 +103,30 @@ function Pages({ pages, newer, save, remove: removeKept, workspaceId }: { pages:
     toast(t('ownPages.removed', { name: gone.name }), { action: { label: t('ownPages.undo'), onClick: () => { if (!result.undo()) setError(t('ownPages.notStored')); } } });
   };
   const copy = async (shown: OwnPage) => {
-    try { await navigator.clipboard.writeText(ownPageLink(shown, workspaceId, window.location.href)); setNotice(t('ownPages.linkCopied')); }
+    // a link carries the choices as they are on screen: the chosen shop goes into the labels of every part that listens
+    const linked = recipe ? linkedOwnPage(recipe, picks, nodes) : shown;
+    // a part that cannot show this choice would be missing from the link, and the other person would not know
+    if (recipe && linked.parts.length < recipe.bricks.filter(brick => brick.kind === 'report').length) { setNotice(`${t('ownPages.linkNotCopied')} ${pageWords('choiceConflict')}`); return; }
+    try { await navigator.clipboard.writeText(ownPageLink(linked, workspaceId, window.location.href)); setNotice(t('ownPages.linkCopied')); }
     catch { setNotice(t('ownPages.linkNotCopied')); }
   };
   const start = () => { setError(''); setEditing({ page: { name: '', parts: [{ report: 'profit-and-loss', period: 'this-month', compare: 'lastYear', labels: '' }] } }); };
 
+  if (showFirst) return <FirstPageView onBack={() => openFirst(false)} />;
   if (editing) return <OwnPageEditor page={editing.page} error={error} onSave={next => { keep(next, editing.replaces); }} onCancel={() => { setEditing(null); setError(''); }} />;
   return (
     <section aria-labelledby="own-pages-title" className="space-y-4">
+      <div data-print-hide className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3" data-testid="first-page-try">
+        <div className="min-w-0 space-y-1">
+          <button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:feedback'))} className="min-h-11 text-sm underline">{pageWords('newFeedback')}</button>
+          <p className="font-semibold">{firstWords('tryTitle')}</p>
+          <p className="text-sm text-[var(--muted)]">{firstWords('tryHelp')}</p>
+        </div>
+        <button type="button" onClick={() => openFirst(true)} className="btn-tonal min-h-11 shrink-0 px-4 text-sm">{firstWords('tryIt')}</button>
+      </div>
       <div data-print-hide className="flex flex-wrap items-center gap-2">
         {!linked && pages.length > 1 && <label className="text-sm font-semibold">{t('ownPages.page')}{' '}
-          <select className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" value={page?.name ?? ''} onChange={e => { setChosen(e.target.value); setNotice(''); }}>
+          <select className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" value={page?.name ?? ''} onChange={e => { setChosen(e.target.value); setPicks({}); setNotice(''); }}>
             {pages.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
           </select>
         </label>}
@@ -110,6 +150,12 @@ function Pages({ pages, newer, save, remove: removeKept, workspaceId }: { pages:
       </div>}
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       <p role="status" className="text-sm text-[var(--muted)]">{notice}</p>
+      {isGuest && offer && <div className="space-y-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm" data-testid="guest-sample-offer">
+        <p className="text-[var(--muted)]">{pageWords('guestOfferHelp')}</p>
+        <button type="button" className="btn-tonal" onClick={() => setShowOffer(true)}>{pageWords('guestOfferTry')}</button>
+        {showOffer && <FloOwnPageOffer key={`${workspaceId}:${JSON.stringify(offer)}`} recipe={offer} workspaceId={workspaceId} />}
+
+      </div>}
       {newer.length > 0 && <div role="note" className="space-y-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm">
         <p>{pageWords('newerReadOnly')}</p>
         <ul className="list-disc ps-5">{(() => { const seen = new Map<string, number>(); return newer.map(name => {
@@ -119,7 +165,8 @@ function Pages({ pages, newer, save, remove: removeKept, workspaceId }: { pages:
       </div>}
       {page ? <>
         <h2 id="own-pages-title" className="text-xl font-bold"><bdi>{page.name}</bdi></h2>
-        {withKeys(page.parts).map(({ part, key }) => <OwnPagePartView key={key} part={part} workspaceId={workspaceId} />)}
+        {recipe ? <PersonalPageBricks recipe={recipe} workspaceId={workspaceId} picks={picks} onPick={(choiceId, value) => setPicks(previous => ({ ...previous, [choiceId]: value }))} />
+          : withKeys(page.parts).map(({ part, key }) => <OwnPagePartView key={key} part={part} workspaceId={workspaceId} />)}
       </> : <div className="space-y-2">
         <h2 id="own-pages-title" className="text-xl font-bold">{t('ownPages.title')}</h2>
         <p className="max-w-prose text-sm text-[var(--muted)]">{t('ownPages.explain')}</p>

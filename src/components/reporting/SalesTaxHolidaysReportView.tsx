@@ -7,12 +7,12 @@ import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import {
   HOLIDAY_CSV_HEADERS, bandCapWords, holidayCsvRows, holidayItemAnswer, holidayRowsInForce, holidayStates,
   US_SALES_TAX_HOLIDAYS, type HolidayBand,
-} from '../../lib/tax/usSalesTaxHolidays';
+} from '../../areas/tax/domain/tax/usSalesTaxHolidays';
 import ReportSchedule from './ReportSchedule';
 import {
   HOLIDAY_CALENDAR_CSV_HEADERS, HOLIDAY_CALENDAR_NOT_STATED, US_SALES_TAX_HOLIDAY_CALENDAR,
   holidayCalendarCsvRows, holidayCalendarMonthsForYear, holidayCalendarStatesForYear, holidayCalendarYears, nextHolidayWindow,
-} from '../../lib/tax/usSalesTaxHolidayCalendar';
+} from '../../areas/tax/domain/tax/usSalesTaxHolidayCalendar';
 import { useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { monthTitle } from '../../lib/monthTitle';

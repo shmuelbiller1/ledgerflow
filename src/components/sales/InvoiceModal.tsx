@@ -28,8 +28,8 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
-import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../lib/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../lib/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
-import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, taxPercentShown as percentShown, taxPercentStored as percentStored, TAX_TREATMENTS } from '../../lib/taxCodes';
+import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../areas/tax/domain/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../areas/tax/domain/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
+import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, taxPercentShown as percentShown, taxPercentStored as percentStored, TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import DocumentLineEditor, { type InvoiceEditorLine } from '../common/DocumentLineEditor';
@@ -195,7 +195,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     const v = (initialInvoice?.metadata as Record<string, unknown> | undefined)?.[key];
     return typeof v === 'string' ? v : '';
   };
-  const [memo, setMemo] = useState(() => savedText('memo'));
+  // a new invoice starts with the business's default note; an edited one keeps exactly what was saved
+  const [memo, setMemo] = useState(() => savedText('memo') || (initialInvoice?.id ? '' : (currentWorkspace as { defaultNotes?: string } | undefined)?.defaultNotes ?? ''));
   const [terms, setTerms] = useState(() => savedText('terms'));
   const [emailSubject, setEmailSubject] = useState(() => savedText('emailSubject'));
   const [emailBody] = useState(() => savedText('emailBody'));

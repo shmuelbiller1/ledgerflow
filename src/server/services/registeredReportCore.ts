@@ -139,6 +139,8 @@ export function defineReport<TSchema extends z.ZodType, TMeta = Record<string, u
 }
 
 const REGISTRY = new Map<string, RegisteredReportDefinition<z.ZodType, unknown>>();
+/** Reports only a connected AI grant may run; they are not part of the screens' report list or personal pages. */
+const PARTNER_REGISTRY = new Map<string, RegisteredReportDefinition<z.ZodType, unknown>>();
 
 export function registerReport<TSchema extends z.ZodType, TMeta = Record<string, unknown>>(
   definition: RegisteredReportDefinition<TSchema, TMeta>,
@@ -147,9 +149,16 @@ export function registerReport<TSchema extends z.ZodType, TMeta = Record<string,
   return definition;
 }
 
+export function registerPartnerReport<TSchema extends z.ZodType, TMeta = Record<string, unknown>>(
+  definition: RegisteredReportDefinition<TSchema, TMeta>,
+): RegisteredReportDefinition<TSchema, TMeta> {
+  PARTNER_REGISTRY.set(definition.id, definition as unknown as RegisteredReportDefinition<z.ZodType, unknown>);
+  return definition;
+}
+
 /** The parameters a report takes, by name, read from its own schema. */
 export function reportParameterNames(reportId: string): string[] {
-  const schema = getRegisteredReport(reportId)?.paramsSchema;
+  const schema = (getRegisteredReport(reportId) ?? getPartnerReport(reportId))?.paramsSchema;
   return schema instanceof z.ZodObject ? Object.keys(schema.shape) : [];
 }
 
@@ -157,6 +166,12 @@ export function getRegisteredReport(
   reportId: string,
 ): RegisteredReportDefinition<z.ZodType, unknown> | undefined {
   return REGISTRY.get(reportId);
+}
+
+export function getPartnerReport(
+  reportId: string,
+): RegisteredReportDefinition<z.ZodType, unknown> | undefined {
+  return PARTNER_REGISTRY.get(reportId);
 }
 
 export function listRegisteredReportsMetadata(): RegisteredReportMetadata[] {

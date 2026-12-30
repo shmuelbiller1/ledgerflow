@@ -12,6 +12,7 @@ import { currentPage, pageKey } from '../../lib/pinnedPages';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { useArea } from '../../locales/useArea';
 import { cn } from '../../lib/utils';
+import { topicLabelForTab } from '../../ui/toolTopics';
 
 interface FeatureSearchResultsProps {
   query: string;
@@ -91,7 +92,7 @@ export default function FeatureSearchResults({ query, language, onDone, compact 
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-[var(--text)]">{name}</span>
                 <span className="block text-xs text-[var(--muted)]">
-                  {featureAreaLabel(entry.area, language)}
+                  {topicLabelForTab(entry.page?.tab, language) || featureAreaLabel(entry.area, language)}
                   {description ? ` · ${description}` : ''}
                 </span>
                 {unavailable && (

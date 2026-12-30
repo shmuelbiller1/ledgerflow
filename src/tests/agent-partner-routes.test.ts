@@ -4,7 +4,7 @@
  * existing tokens, cached answers, jobs/status links; the existing accounting client keeps working.
  * Runs only when LF_TEST_DATABASE_URL is set (CI provides it).
  */
-import { after, before, describe, test } from 'node:test';
+import { after, before, describe, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
@@ -50,6 +50,8 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   };
 
   before(async () => {
+    // Keep the daily budgets and waiting notices on one UTC day, even when this file runs across midnight.
+    mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
     savedEnv = saveEnv();
     const savedRate = process.env.LF_AGENT_RATE_LIMIT_PER_MIN;
     const savedPoolMax = process.env.PG_POOL_MAX;
@@ -88,6 +90,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   });
 
   after(async () => {
+    mock.timers.reset();
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     if (savedEnv.PG_POOL_MAX === undefined) delete process.env.PG_POOL_MAX;
     restoreEnv(savedEnv);
@@ -233,6 +236,9 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.ok(capBody.prohibited.includes('accept'));
     assert.equal(capBody.mcp.endpoint, '/api/v1/agent/v1/mcp');
     assert.match(caps.headers.get('x-correlation-id') || '', /corr-exit-1/);
+    assert.doesNotMatch(caps.text, /providerCostCents|costCents|"markup"/, 'a connected app never sees AI cost fields');
+    assert.equal((await api(base, 'GET', `/api/v1/workspaces/${ws}/usage`, partnerToken)).status, 401, 'a connected app cannot read the customer usage answer');
+    assert.equal((await api(base, 'GET', '/api/v1/admin/ai-costs?month=2026-11', partnerToken)).status, 401, 'a connected app cannot read the admin cost page');
 
     const generatedCorrelation = await api(base, 'GET', '/api/v1/agent/v1/capabilities', partnerToken);
     assert.equal(generatedCorrelation.status, 200);
@@ -708,6 +714,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   });
 
   test('one refresh token can rotate only once under concurrent requests', async () => {
+    await restartServer();
     const { res, verifier } = await consent('refresh-race-app');
     assert.equal(res.status, 201, res.text);
     const body = res.json as { grant: { id: string }; authorizationCode: string };
@@ -815,6 +822,57 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(new Set(proposals.map(result => (result.json as { sandboxId: string }).sandboxId)).size, 1, 'parallel proposals share one review sandbox');
     const ownerRead = await api(base, 'GET', `/api/v1/reports/profit-and-loss?workspaceId=${ws}`, ownerToken);
     assert.equal(ownerRead.status, 200, ownerRead.text);
+  });
+
+  test('one-world limit refuses setup read and prepare over HTTP and MCP', async () => {
+    await restartServer();
+    const { res, verifier } = await consent('setup-boundary-app', { operations: [...ALL_OPERATIONS, 'setup.prepare'] });
+    assert.equal(res.status, 201, res.text);
+    const body = res.json as { grant: { id: string }; authorizationCode: string };
+    const exchanged = await exchange(body.grant.id, body.authorizationCode, verifier, 'setup-boundary-app');
+    assert.equal(exchanged.status, 200, exchanged.text);
+    const token = (exchanged.json as { access_token: string }).access_token;
+    const north = `${ws}_setup_world_north`, south = `${ws}_setup_world_south`;
+    const northTx = `${ws}_setup_world_north_tx`, southTx = `${ws}_setup_world_south_tx`;
+    for (const [id, name] of [[north, 'North Co'], [south, 'South Co']] as const) {
+      await db.collection('dimensionNodes').doc(id).set({ id, workspaceId: ws, dimensionId: 'world', description: name, status: 'active' });
+    }
+    for (const [id, world] of [[northTx, north], [southTx, south]] as const) {
+      await db.collection('transactions').doc(id).set({
+        id, workspaceId: ws, date: '2026-03-10', status: 'completed', description: `Entry for ${world}`,
+        lines: [{ accountId: `${ws}_rev`, amountCents: -1000, dimensions: { world } }, { accountId: `${ws}_cash`, amountCents: 1000, dimensions: { world } }],
+      });
+    }
+    const plan = { business: { currency: 'USD' }, labels: [], accounts: [{ code: '1100', name: 'Customers', type: 'asset', kind: 'receivable' }], oldAccounts: [], rules: [], owners: [], whatGoesWhere: [], questions: [] };
+    const mcpCall = async (name: string, args: Record<string, unknown>) => {
+      const response = await api(base, 'POST', '/api/v1/agent/v1/mcp', token, { jsonrpc: '2.0', id: name, method: 'tools/call', params: { name, arguments: args } }, { Accept: 'application/json, text/event-stream' });
+      assert.equal(response.status, 200, response.text);
+      return ((response.json as { result?: { structuredContent?: { error?: { code?: string } } } }).result?.structuredContent?.error?.code) ?? '';
+    };
+    await db.collection('workspaces').doc(ws).update({ assistantWorldScope: 'world-north' });
+    try {
+      for (const [label, call] of [
+        ['HTTP setup read', () => api(base, 'GET', '/api/v1/agent/v1/setup', token)],
+        ['HTTP setup prepare', () => api(base, 'POST', '/api/v1/agent/v1/setup', token, { plan })],
+      ] as const) {
+        const result = await call();
+        assert.equal(result.status, 403, `${label}: ${result.text}`);
+        assert.equal(errorCode(result), 'ASSISTANT_WORLD_SCOPE', label);
+      }
+      for (const [label, name, args] of [
+        ['MCP setup read', 'ledgerflow_setup_read', {}],
+        ['MCP setup prepare', 'ledgerflow_setup_prepare', { plan }],
+      ] as const) {
+        assert.equal(await mcpCall(name, args), 'ASSISTANT_WORLD_SCOPE', label);
+      }
+      const caps = await api(base, 'GET', '/api/v1/agent/v1/capabilities', token);
+      assert.equal(caps.status, 200, caps.text);
+      assert.equal('setup' in caps.json, false, 'capabilities does not read setup under a world boundary');
+    } finally {
+      await db.collection('workspaces').doc(ws).update({ assistantWorldScope: null });
+      await db.pool.query('delete from public."transactions" where id = any($1)', [[northTx, southTx]]).catch(() => {});
+      await db.pool.query('delete from public."dimensionNodes" where id = any($1)', [[north, south]]).catch(() => {});
+    }
   });
 
   test('one-world limit and viewer role refuse partner reads and writes', async () => {

@@ -4,7 +4,7 @@
  * numbers" — the watch that compares a seller's year to it is `nexusWatch` in A-27's module, and no
  * rule here says a seller must register.
  */
-import { US_NEXUS_THRESHOLDS } from '../../tax/usNexus';
+import { US_NEXUS_THRESHOLDS } from '../../../areas/tax/domain/tax/usNexus';
 import { rateRule, where, slug, type TaxEffect, type TaxRulePack, type NexusEffect } from './shared';
 import type { Rule } from '../rules';
 import { taxWords } from '../../../locales/areas/tax-words';

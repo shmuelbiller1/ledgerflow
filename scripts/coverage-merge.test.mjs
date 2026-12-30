@@ -151,7 +151,7 @@ test('D-40: the CI gate keeps the per-folder report and the tax and rules folder
   const pkg = JSON.parse(await import('node:fs').then(fs => fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')));
   const gate = pkg.scripts['coverage:gate'];
   assert.match(gate, /--report=coverage\/folders(\s|$)/);
-  for (const folder of ['src/lib/tax', 'src/lib/rules']) assert.match(gate, new RegExp(`--folder=${folder}:\\d+`), folder);
+  for (const folder of ['src/lib/tax', 'src/areas/tax/domain/tax', 'src/lib/rules']) assert.match(gate, new RegExp(`--folder=${folder}:\\d+`), folder);
   const ci = (await import('node:fs')).readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.match(ci, /coverage\/folders\.md >> "\$GITHUB_STEP_SUMMARY"/);
   assert.match(ci, /name: coverage-per-folder/);

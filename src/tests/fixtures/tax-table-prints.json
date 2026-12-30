@@ -198,7 +198,7 @@
     "a6256593f2",
     "5262bacc94",
     "7ae7cc1bd3",
-    "a20856c27e"
+    "51aad42669"
    ]
   }
  },
@@ -912,7 +912,7 @@
    "unmapped": []
   }
  },
- "src/lib/tax/usFederalPayroll.ts": {
+ "src/areas/tax/domain/tax/usFederalPayroll.ts": {
   "PAY_PERIODS_PER_YEAR": {
    "weekly": "41cfc0d1f2",
    "biweekly": "5f9c4ab08c",
@@ -946,7 +946,7 @@
    "9404fbafd3"
   ]
  },
- "src/lib/tax/usSalesTaxHolidayCalendar.ts": {
+ "src/areas/tax/domain/tax/usSalesTaxHolidayCalendar.ts": {
   "HOLIDAY_CALENDAR_CSV_HEADERS": [
    "077ab647cf",
    "22fca88810",
@@ -1042,7 +1042,7 @@
   ],
   "usSalesTaxHolidayCalendarProblems()": []
  },
- "src/lib/tax/usSalesTaxHolidays.ts": {
+ "src/areas/tax/domain/tax/usSalesTaxHolidays.ts": {
   "HOLIDAY_CSV_HEADERS": [
    "077ab647cf",
    "22fca88810",
@@ -1068,9 +1068,9 @@
    "97c2977cb0"
   ]
  },
- "src/lib/tax/stateLocalRateImporters.ts": {},
- "src/lib/tax/salesTaxByPlace.ts": {},
- "src/lib/tax/gsaPerDiemImport.ts": {
+ "src/areas/tax/domain/tax/stateLocalRateImporters.ts": {},
+ "src/areas/tax/domain/tax/salesTaxByPlace.ts": {},
+ "src/areas/tax/domain/tax/gsaPerDiemImport.ts": {
   "GSA_LOCALITIES_CSV_HEADERS": [
    "8a6fc8de8a",
    "077ab647cf",
@@ -1083,7 +1083,7 @@
   ],
   "GSA_PER_DIEM_FILES_URL": "31f602d342"
  },
- "src/lib/tax/expenseRateTables.ts": {
+ "src/areas/tax/domain/tax/expenseRateTables.ts": {
   "COUNTRY_NAMES": {
    "US": "4a69f705fc",
    "GB": "72633eb322"
@@ -1110,7 +1110,7 @@
    "84c50e8586"
   ]
  },
- "src/lib/tax/usProductTaxability.ts": {
+ "src/areas/tax/domain/tax/usProductTaxability.ts": {
   "TAX_TREATMENT_LABELS": {
    "taxable": "ed8f84060c",
    "exempt": "9ace48559e",
@@ -1593,7 +1593,7 @@
    "341f5cb137"
   ]
  },
- "src/lib/tax/usNexusWatch.ts": {
+ "src/areas/tax/domain/tax/usNexusWatch.ts": {
   "US_NEXUS_SUPPORTED_STATES": [
    "58dd5028dd",
    "e1a0af1eb0",
@@ -1602,7 +1602,7 @@
    "a85d32e4db"
   ]
  },
- "src/lib/tax/usDigitalTaxability.ts": {
+ "src/areas/tax/domain/tax/usDigitalTaxability.ts": {
   "DIGITAL_GOODS_TAXABLE_STATES": [
    "ee7a55bd84",
    "a85d32e4db",
@@ -1827,7 +1827,7 @@
    "9a8e9726ca"
   ]
  },
- "src/lib/tax/usStateSalesTax.ts": {
+ "src/areas/tax/domain/tax/usStateSalesTax.ts": {
   "NO_STATE_SALES_TAX": [
    "ae71543a89",
    "47ea5efa31",
@@ -2019,7 +2019,7 @@
   ],
   "usStateSalesTaxRateTable()": "cabb8ba69c"
  },
- "src/lib/tax/usNexus.ts": {
+ "src/areas/tax/domain/tax/usNexus.ts": {
   "NEXUS_WARNING_RATIO": "1e9d7c27c8",
   "US_NEXUS_STATES": [
    "5e54fcc594",
@@ -2138,7 +2138,7 @@
    "36d2c87cdf"
   ]
  },
- "src/lib/tax/usExemptionCertificates.ts": {
+ "src/areas/tax/domain/tax/usExemptionCertificates.ts": {
   "CERTIFICATE_TYPE_IDS": [
    "64274d2bc0",
    "0a6359ee89",
@@ -2195,7 +2195,7 @@
   ],
   "exemptionCertificateProblems()": []
  },
- "src/lib/tax/usFilingCalendar.ts": {
+ "src/areas/tax/domain/tax/usFilingCalendar.ts": {
   "NO_STATE_FILING": [
    "ae71543a89",
    "47ea5efa31",
@@ -2311,7 +2311,7 @@
   ],
   "filingCalendarProblems()": []
  },
- "src/lib/tax/usInvoiceTax.ts": {
+ "src/areas/tax/domain/tax/usInvoiceTax.ts": {
   "US_SUPPORTED_STATES": [
    "58dd5028dd",
    "e1a0af1eb0",
@@ -2320,7 +2320,7 @@
    "a85d32e4db"
   ]
  },
- "src/lib/tax/usMileageRates.ts": {
+ "src/areas/tax/domain/tax/usMileageRates.ts": {
   "US_MILEAGE_RATES": [
    "cc26858f24",
    "2ca000de4e",
@@ -2334,7 +2334,7 @@
   ],
   "usMileageRateProblems()": []
  },
- "src/lib/tax/us1099Thresholds.ts": {
+ "src/areas/tax/domain/tax/us1099Thresholds.ts": {
   "US_1099_THRESHOLDS": [
    "815c49020a",
    "d7e8a7c4be",
@@ -2347,7 +2347,7 @@
   ],
   "us1099ThresholdProblems()": []
  },
- "src/lib/tax/usW2Review.ts": {
+ "src/areas/tax/domain/tax/usW2Review.ts": {
   "US_W2_REVIEW_HEADERS": [
    "3ffc564155",
    "dcc05b046b",
@@ -2365,14 +2365,14 @@
    "894636b182"
   ]
  },
- "src/lib/tax/us1099Preview.ts": {
+ "src/areas/tax/domain/tax/us1099Preview.ts": {
   "US1099_THRESHOLDS": [
    "7b488d2912",
    "8e81b4487b"
   ]
  },
- "src/lib/tax/usTaxIdFormat.ts": {},
- "src/lib/tax/usMarketplaceFacilitator.ts": {
+ "src/areas/tax/domain/tax/usTaxIdFormat.ts": {},
+ "src/areas/tax/domain/tax/usMarketplaceFacilitator.ts": {
   "US_MARKETPLACE_FACILITATORS": [
    "d863da282f",
    "cc9b7a1299",
@@ -2429,8 +2429,8 @@
    "50fd6080ad"
   ]
  },
- "src/lib/tax/certificateReminder.ts": {},
- "src/lib/tax/ilForeignResidentServices.ts": {
+ "src/areas/tax/domain/tax/certificateReminder.ts": {},
+ "src/areas/tax/domain/tax/ilForeignResidentServices.ts": {
   "FOREIGN_RESIDENT_SERVICES_CSV_HEADERS": [
    "98d68066d9",
    "ca5c1d736c",
@@ -2454,7 +2454,7 @@
    "unmapped": []
   }
  },
- "src/lib/tax/ilAdvanceTaxCalendar.ts": {
+ "src/areas/tax/domain/tax/ilAdvanceTaxCalendar.ts": {
   "IL_ADVANCE_TAX_CALENDAR_CSV_HEADERS": [
    "3414a9361b",
    "36db79ddd1",
@@ -2474,7 +2474,7 @@
   ],
   "ilAdvanceTaxProblems()": []
  },
- "src/lib/tax/ilSelfEmploymentNationalInsurance.ts": {
+ "src/areas/tax/domain/tax/ilSelfEmploymentNationalInsurance.ts": {
   "IL_NI_SECTION_345_DEDUCTION_BP": "6cf69ce9e7",
   "IL_SELF_EMPLOYMENT_NI_ROWS": [
    "a8053f71df",
@@ -2482,8 +2482,8 @@
   ],
   "ilSelfEmploymentNiProblems()": []
  },
- "src/lib/tax/ilAllocationReport.ts": {},
- "src/lib/tax/ilWithholdingDefaults.ts": {
+ "src/areas/tax/domain/tax/ilAllocationReport.ts": {},
+ "src/areas/tax/domain/tax/ilWithholdingDefaults.ts": {
   "IL_VENDOR_PAYMENT_TYPES": [
    "de5ea17110",
    "a4f6d6f23b",
@@ -2502,7 +2502,7 @@
    "645c5b100a"
   ]
  },
- "src/lib/tax/ilImportServices.ts": {
+ "src/areas/tax/domain/tax/ilImportServices.ts": {
   "IMPORT_BILLS_CSV_HEADERS": [
    "5768882331",
    "97b4c11a47",
@@ -2527,7 +2527,7 @@
    "unmapped": []
   }
  },
- "src/lib/tax/ilVatFilingFrequency.ts": {
+ "src/areas/tax/domain/tax/ilVatFilingFrequency.ts": {
   "IL_BIMONTHLY_TURNOVER_CEILING_CENTS": "44b20510b3",
   "IL_VAT_REPORT_FREQUENCY": [
    "47fbd33e53",
@@ -2544,7 +2544,7 @@
   },
   "ilVatFrequencyProblems()": []
  },
- "src/lib/tax/ilOsekPaturThresholds.ts": {
+ "src/areas/tax/domain/tax/ilOsekPaturThresholds.ts": {
   "IL_OSEK_PATUR_CEILINGS": [
    "1fe0194715",
    "526e0f2c5b",
@@ -2559,14 +2559,14 @@
   ],
   "osekPaturCeilingProblems()": []
  },
- "src/lib/tax/ilVatEquipment.ts": {},
- "src/lib/tax/ilVatRates.ts": {
+ "src/areas/tax/domain/tax/ilVatEquipment.ts": {},
+ "src/areas/tax/domain/tax/ilVatRates.ts": {
   "IL_VAT_STANDARD": [
    "f18af14137",
    "1abc0fc4f2"
   ]
  },
- "src/lib/tax/euTradeReports.ts": {
+ "src/areas/tax/domain/tax/euTradeReports.ts": {
   "EC_SALES_LIST_CSV_HEADERS": [
    "040f5ca4da",
    "a63872a62b",
@@ -2584,9 +2584,9 @@
    "005300a0ad"
   ]
  },
- "src/lib/tax/returnsByRegistration.ts": {},
- "src/lib/tax/profile.ts": {},
- "src/lib/tax/ukVatSchemes.ts": {
+ "src/areas/tax/domain/tax/returnsByRegistration.ts": {},
+ "src/areas/tax/domain/tax/profile.ts": {},
+ "src/areas/tax/domain/tax/ukVatSchemes.ts": {
   "UK_FRS_CATEGORIES": [
    "07d69e3331",
    "17508a973f",
@@ -2641,7 +2641,7 @@
   ],
   "ukSchemeProblems()": []
  },
- "src/lib/tax/vatNumberFormat.ts": {
+ "src/areas/tax/domain/tax/vatNumberFormat.ts": {
   "VAT_COUNTRIES": [
    "8599779c2f",
    "e8a6cb7c2c",
@@ -2705,7 +2705,7 @@
    "XI": "ff7afdb9ea"
   }
  },
- "src/lib/tax/caFilingCalendar.ts": {
+ "src/areas/tax/domain/tax/caFilingCalendar.ts": {
   "CA_FILING_CALENDAR": [
    "d34b563da8",
    "126e681197",
@@ -2731,7 +2731,7 @@
   },
   "caFilingCalendarProblems()": []
  },
- "src/lib/tax/registrationThresholds.ts": {
+ "src/areas/tax/domain/tax/registrationThresholds.ts": {
   "REGISTRATION_THRESHOLDS": [
    "6012f3452b",
    "7ffb3d0c44",
@@ -2789,8 +2789,8 @@
    "golden-tax-fixtures": "feff497c4d"
   }
  },
- "src/lib/tax/entityFilings.ts": {},
- "src/lib/tax/taxCategories.ts": {
+ "src/areas/tax/domain/tax/entityFilings.ts": {},
+ "src/areas/tax/domain/tax/taxCategories.ts": {
   "TAX_CATEGORIES": [
    "9414a5bdef",
    "847e6d383a",
@@ -2814,12 +2814,12 @@
    "521b1f954f"
   ]
  },
- "src/lib/tax/taxSuggestions.ts": {},
- "src/lib/tax/ruleRateTable.ts": {
+ "src/areas/tax/domain/tax/taxSuggestions.ts": {},
+ "src/areas/tax/domain/tax/ruleRateTable.ts": {
   "ruleRateTable()": "cabb8ba69c"
  },
- "src/lib/tax/filedReturns.ts": {},
- "src/lib/tax/taxTableLastDays.ts": {
+ "src/areas/tax/domain/tax/filedReturns.ts": {},
+ "src/areas/tax/domain/tax/taxTableLastDays.ts": {
   "TAX_TABLES": {
    "us-federal-payroll": "0deb538b7e",
    "us-1099-thresholds": "0deb538b7e",
@@ -2861,9 +2861,9 @@
    "f9568b387c",
    "759acce4b7",
    "788037649d",
-   "20e793880d"
+   "172d277376"
   ],
-  "unmappedTaxRows()": "47cc3c2e22",
+  "unmappedTaxRows()": "ee939fb0d8",
   "usUseTaxPack()": {
    "id": "us-use-tax",
    "name": "US state use tax on uncollected purchases",

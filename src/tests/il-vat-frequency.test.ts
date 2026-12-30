@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import {
   IL_VAT_REPORT_FREQUENCY, IL_BIMONTHLY_TURNOVER_CEILING_CENTS,
   assignedFrequency, frequencyCheck, ilVatFrequencyPack, ilVatFrequencyProblems,
-} from '../lib/tax/ilVatFilingFrequency';
+} from '../areas/tax/domain/tax/ilVatFilingFrequency';
 import { taxRulePackProblems } from '../lib/rules/packs/index';
 
 const DATE = '2026-10-13';

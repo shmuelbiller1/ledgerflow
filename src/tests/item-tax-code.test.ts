@@ -1,7 +1,7 @@
 /** A-7 (CA-16): choosing an item fills its default tax code, once, and only a code the workspace still has. */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { taxCodeToFillFromItem } from '../lib/itemTaxCode';
+import { taxCodeToFillFromItem } from '../areas/tax/domain/itemTaxCode';
 
 const codes = ['gst', 'zero'];
 

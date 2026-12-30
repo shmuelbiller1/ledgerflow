@@ -3,3 +3,4 @@ export { assetCandidates, isFixedAssetAccount, type AssetCandidate } from './dom
 export { ASSET_REGISTER_HEADERS, assetRegisterRows } from './reads/assetRegisterExport';
 export { assetRegisterReport, type AssetRegisterReport } from './reads/assetRegisterReport';
 export { depreciationLedger, type DepreciationLedgerRow } from './reads/depreciationLedger';
+export { assetRegisterAsOf, depreciationLedgerOver } from './reads/assetRegisterOver';

@@ -9,7 +9,7 @@
 import { mentionedPeople, type Mentionable } from './mentions';
 import { recordWords } from '../locales/areas/record-words';
 
-export type CommentEntityType = 'customer' | 'project' | 'vendor' | 'item' | 'invoice' | 'bill' | 'estimate';
+export type CommentEntityType = 'customer' | 'project' | 'vendor' | 'item' | 'invoice' | 'bill' | 'estimate' | 'lead' | 'deal';
 
 export interface CommentAuthor {
   uid: string;

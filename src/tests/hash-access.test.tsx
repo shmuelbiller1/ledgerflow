@@ -24,6 +24,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import type { WorkspaceRole } from '../hooks/useCurrentRole';
 import { setComponentWorkspace } from './helpers/componentFixtures';
+import { stubFetchWithBodies } from './helpers/dom';
 import { getSupabase } from '../lib/db/client';
 
 function workspaceWith(role: WorkspaceRole = 'owner', modules?: Record<string, boolean>, isAdmin = false) {
@@ -241,6 +242,9 @@ describe('Hash access: one guard closes every way into a screen', () => {
 
   test('command palette: a result on a switched-off module is refused; the same result opens when the module is on', async () => {
     const restore = probeFor('inventory');
+    const send = globalThis.fetch;
+    // the palette also asks the server: it finds nothing here, and must not answer "not available" in the middle of the test
+    stubFetchWithBodies(200, { hits: [], count: 0, terms: [] });
     try {
       workspaceWith('owner', { inventory: false });
       useLedgerStore.setState({
@@ -263,7 +267,7 @@ describe('Hash access: one guard closes every way into a screen', () => {
       await act(async () => { fireEvent.click(screen.getByText('Blue Bolt (SKU-500)')); });
       assert.ok(await screen.findByText('Screen mounted: inventory'));
       assert.equal(screen.queryByRole('alert'), null);
-    } finally { restore(); }
+    } finally { globalThis.fetch = send; restore(); }
   });
 
   test('back and forward: a forbidden hash shows the refusal, and going back opens the allowed screen again', async () => {

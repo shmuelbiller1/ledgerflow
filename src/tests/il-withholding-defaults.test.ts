@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import {
   IL_WITHHOLDING_DEFAULTS, IL_VENDOR_PAYMENT_TYPES, ilWithholdingDefault, ilWithholdingDefaultRows,
   suggestedWithholdingRate, suggestedWithholdingForVendor,
-} from '../lib/tax/ilWithholdingDefaults';
+} from '../areas/tax/domain/tax/ilWithholdingDefaults';
 import { ilWithholdingPack } from '../lib/rules/packs/ilWithholdingPack';
 import { taxRulePacks, taxRulePackProblems } from '../lib/rules/packs/index';
 import { evaluateRules } from '../lib/rules/rules';

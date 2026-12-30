@@ -12,7 +12,7 @@ import { getRecord, listRecords, redact } from '../services/sandboxTools';
 import { defaultAssistantTools, draftableCommands } from '../services/assistantCatalog';
 import { ASSISTANT_READ_TOOL_NAMES, configuredAssistantWorldScope, executeAgentRead, stepRisk } from '../services/agentOperations';
 import { memoryCostRange } from '../services/conversationMemory';
-import { countMessages, exportMessages, MEMORY_RETENTION_DAYS, readMemorySettings } from '../services/conversationStore';
+import { countMessages, exportChats, exportMessages, listChats, MEMORY_RETENTION_DAYS, readChat, readKeepChats, readMemorySettings } from '../services/conversationStore';
 import { listRemembered, suggestionFrom } from '../services/rememberedDecisions';
 import type { ToolCache } from '../services/assistantReadCache';
 import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
@@ -351,14 +351,32 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
     const uid = requestUser(req).uid;
     const settings = await readMemorySettings(live.pool, workspaceId, uid);
     const saved = await countMessages(live.pool, workspaceId, uid);
-    res.json({ settings, savedMessages: saved, extraTokensPerQuestion: memoryCostRange(settings), retentionDays: MEMORY_RETENTION_DAYS });
+    res.json({ settings, keepChats: await readKeepChats(live.pool, workspaceId, uid), savedMessages: saved, extraTokensPerQuestion: memoryCostRange(settings), retentionDays: MEMORY_RETENTION_DAYS });
   }));
-  // turning memory on/off and deleting saved messages are the commands assistant.setmemory / assistant.forgetmemory
+  // Old chats: only the signed-in person, only their own chats in this workspace. No API key, developer or assistant token.
+  router.get('/chats', floRouteLimiter, guarded(async (req, res) => {
+    const workspaceId = await memberWorkspace(req);
+    const uid = requestUser(req).uid;
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    const [chats, keepChats] = await Promise.all([listChats(live.pool, workspaceId, uid, q), readKeepChats(live.pool, workspaceId, uid)]);
+    res.set('Cache-Control', 'no-store');
+    res.json({ chats, keepChats, retentionDays: MEMORY_RETENTION_DAYS });
+  }));
+  router.get('/chats/:chatId', floRouteLimiter, guarded(async (req, res) => {
+    const workspaceId = await memberWorkspace(req);
+    const uid = requestUser(req).uid;
+    const found = await readChat(live.pool, workspaceId, uid, param(req, 'chatId'));
+    if (!found) throw new CommandRefusal('Chat not found', 404, 'CHAT_NOT_FOUND');
+    res.set('Cache-Control', 'no-store');
+    res.json({ chat: found.chat, messages: found.messages });
+  }));
+  // turning memory/keeping on or off and deleting chats are commands assistant.setmemory / assistant.renamechat / assistant.deletechat / assistant.forgetmemory
   router.get('/memory/export', floRouteLimiter, guarded(async (req, res) => {
     const workspaceId = await memberWorkspace(req);
     const uid = requestUser(req).uid;
     res.setHeader('Content-Disposition', 'attachment; filename="flo-memory.json"');
     res.json({ workspaceId, exportedAt: new Date().toISOString(), settings: await readMemorySettings(live.pool, workspaceId, uid),
+      keepChats: await readKeepChats(live.pool, workspaceId, uid), chats: await exportChats(live.pool, workspaceId, uid),
       messages: await exportMessages(live.pool, workspaceId, uid) });
   }));
 

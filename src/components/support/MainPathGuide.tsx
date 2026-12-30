@@ -18,7 +18,7 @@ export default function MainPathGuide() {
       <p className="text-sm text-[var(--muted)]">{fillNodes(t('mainPathGuide.twelveStepsKeepingBooksOrder'), { product: BRAND_NAME, docsCapabilitiesMd: <code>docs/CAPABILITIES.md</code> })}</p>
       <nav aria-label={t('mainPathGuide.mainPathSteps')}>
         <ol className="flex flex-wrap gap-2 text-xs">
-          {MAIN_PATH.map(step => <li key={step.id}><a href={`#main-path-${step.id}`} className="link-affordance">{step.title}</a></li>)}
+          {MAIN_PATH.map(step => <li key={step.id}><a href={`#main-path-${step.id}`} className="link-affordance single-link">{step.title}</a></li>)}
         </ol>
       </nav>
       {MAIN_PATH.map(step => (

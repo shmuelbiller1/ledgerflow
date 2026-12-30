@@ -10,11 +10,15 @@ for (const width of [390, 1280]) test(`EU-F1 daily menu and all tools ${width}px
   await page.getByLabel('Find a tool').fill('journal');
   await expect(page.getByRole('button', { name: 'Ledger & Journal', exact: true })).toBeVisible();
   await page.getByLabel('Find a tool').fill('');
+  const all = page.getByRole('navigation', { name: 'All tools', exact: true });
+  // Every topic starts closed except the open page's topic; open them before walking every tool.
+  for (const summary of await all.locator('summary').all()) {
+    if (!(await summary.evaluate(el => (el.parentElement as HTMLDetailsElement).open))) await summary.click();
+  }
   const eligible = await page.evaluate(async () => {
     const { APP_TABS } = await import('/src/config/registry.tsx');
     return APP_TABS.filter(t => !t.requiresOwner && !t.developerOnly).map(t => ({ id: t.id, name: t.label.en }));
   });
-  const all = page.getByRole('navigation', { name: 'All tools', exact: true });
   for (const tool of eligible) {
     await all.getByRole('button', { name: tool.name, exact: true }).click();
     expect((await captured(page, 'tab')).at(-1)).toEqual([tool.id]);

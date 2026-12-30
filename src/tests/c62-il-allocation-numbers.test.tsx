@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import IlAllocationNumbersReportView from '../components/reporting/IlAllocationNumbersReportView';
-import { buildIlAllocationReport } from '../lib/tax/ilAllocationReport';
+import { buildIlAllocationReport } from '../areas/tax/domain/tax/ilAllocationReport';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';

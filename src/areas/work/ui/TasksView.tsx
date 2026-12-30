@@ -1,4 +1,5 @@
 import { runCommand } from '../../../lib/runCommand';
+
 import React, { useEffect, useRef, useState } from 'react';
 import { ListChecks } from 'lucide-react';
 import { toast } from 'sonner';
@@ -179,10 +180,10 @@ export default function TasksView() {
                     {t.due ? <> · <span className={isLate(t, today) ? 'font-semibold text-[var(--neg)]' : ''}>{words(isLate(t, today) ? 'tasksView.lateWasDue' : 'tasksView.by2', { date: formatDate(t.due) })}</span></> : ''}
                     {t.status === 'done' && t.doneAt ? ` ${words('tasksView.done2', { date: formatDate(t.doneAt.slice(0, 10)) })}` : ''}
                   </p>
-                  {t.record && <button type="button" onClick={() => openRecord({ type: t.record!.type, id: t.record!.id })} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"><bdi>{t.record.label}</bdi></button>}
+                  {t.record && <button type="button" onClick={() => openRecord({ type: t.record!.type, id: t.record!.id })} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"><bdi>{t.record.label}</bdi></button>}
                   {t.note && <p className="mt-1 whitespace-pre-line text-xs text-[var(--text)]"><bdi>{t.note}</bdi></p>}
                 </div>
-                {(role === 'owner' || t.createdBy === uid) && <button type="button" disabled={taskBusy === t.id} aria-busy={taskBusy === t.id || undefined} onClick={() => void remove(t)} className="text-xs text-[var(--neg)] hover:underline disabled:opacity-50">{taskBusy === t.id ? words('tasksView.removing') : words('tasksView.remove')}<span className="sr-only"> {t.title}</span></button>}
+                {(role === 'owner' || t.createdBy === uid) && <button type="button" disabled={taskBusy === t.id} aria-busy={taskBusy === t.id || undefined} onClick={() => void remove(t)} className="text-xs text-[var(--neg)] link-affordance disabled:opacity-50">{taskBusy === t.id ? words('tasksView.removing') : words('tasksView.remove')}<span className="sr-only"> {t.title}</span></button>}
               </li>
             ))}
           </ul>

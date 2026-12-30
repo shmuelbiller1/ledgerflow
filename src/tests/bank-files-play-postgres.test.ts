@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { generateImportIdentity } from '../lib/algorithms';
-import { bankClearance } from '../lib/bankClearance';
+import { bankClearance } from '../areas/banking/domain/bankClearance';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
 import { dice, playsOf } from './helpers/dice';
 

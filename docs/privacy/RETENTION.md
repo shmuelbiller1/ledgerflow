@@ -13,6 +13,7 @@ How long each kind of data is kept, as the code does it today. Decisions still o
 | Filed tax returns (`taxReturns`) | With the workspace; a backup restore never removes them | Purged with the workspace |
 | Notifications | Read ones 60 days, all 180 days (`pruneNotifications`) | Deleted daily |
 | Personal data of a deleted account (profile, templates, notifications, sign-in log) | Until the account is deleted | Deleted at once (`accountDeletionService.ts`; audit pseudonymisation design in [ERASE_AND_PSEUDONYMISE.md](ERASE_AND_PSEUDONYMISE.md)) |
+| Flo old chats (`assistant."conversationChats"`, `assistant."conversationMessages"`) | 365 days by default, only the person who wrote them in that workspace sees them; keeping can be turned off (stops new saves) | Deleted daily for everyone, also people who never return, and on each read of that person's chats; one chat or all can be deleted at once; export, account deletion and workspace purge include them |
 | Browser error reports (`errorLogs`) | 90 days, *setting* 30–365 (reports from before sign-in: 90 days) | Deleted daily |
 | Email send log (`emailEvents`: sent, failed, delivered) | 2 years, *setting* 90 days–10 years or forever | Deleted daily |
 | Bounce and spam reports (`emailEvents`: bounced, complaint) | Permanently (they keep those addresses from being emailed again) | Purged with the workspace |

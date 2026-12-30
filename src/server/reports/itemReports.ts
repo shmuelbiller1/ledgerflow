@@ -6,7 +6,8 @@ import { toBaseCents } from './partyReports';
 import { isOpeningBalanceDocument } from '../../lib/partyOpeningBalance';
 import { validStandardCost } from '../../lib/standardCostSettings';
 import { calculateDocumentNet } from '../../lib/documentMath';
-import { splitMinorUnits } from '../../lib/tax/euTradeReports';
+export { calculateDocumentNet };
+import { splitMinorUnits } from '../../areas/tax/domain/tax/euTradeReports';
 import { shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
 import { REPOST_COGS_TYPE, stockWorthCents } from '../../lib/averageCost';
@@ -51,7 +52,7 @@ export interface SalesByItemInput {
   costCache?: { posted?: Map<string, number> };
 }
 
-const CREDIT_NOTE_IS_ISSUED = new Set<string>(['open', 'applied', 'partially_applied']);
+export const CREDIT_NOTE_IS_ISSUED = new Set<string>(['open', 'applied', 'partially_applied']);
 
 function marginPct(salesCents: number, marginCents: number): number | null {
   return salesCents > 0 ? (marginCents / salesCents) * 100 : null;

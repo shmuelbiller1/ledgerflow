@@ -4,8 +4,8 @@
  * for: the zero area replaces the 18% for a line in Eilat, and the outcome says both (applied and
  * displaced), so the evidence trail shows why the line is 0.
  */
-import { IL_VAT_SPECIAL_AREAS, ilVatAreaNames } from '../../tax/ilVat';
-import { IL_VAT_STANDARD } from '../../tax/ilVatRates';
+import { IL_VAT_SPECIAL_AREAS, ilVatAreaNames } from '../../../areas/tax/domain/tax/ilVat';
+import { IL_VAT_STANDARD } from '../../../areas/tax/domain/tax/ilVatRates';
 import { rateRule, where, slug, type TaxRulePack } from './shared';
 import { chosenLanguage } from '../../../locales/table';
 import { localized } from '../../../locales/config';

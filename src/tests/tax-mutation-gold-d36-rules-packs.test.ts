@@ -9,7 +9,7 @@ import { canadaVatPack } from '../lib/rules/packs/canadaVatPack';
 import { filingPack } from '../lib/rules/packs/filingPack';
 import { marketplaceChannelPack, marketplaceRuleId } from '../lib/rules/packs/marketplacePack';
 import { usSalesTaxPack } from '../lib/rules/packs/usSalesTaxPack';
-import { US_MARKETPLACE_FACILITATORS } from '../lib/tax/usMarketplaceFacilitator';
+import { US_MARKETPLACE_FACILITATORS } from '../areas/tax/domain/tax/usMarketplaceFacilitator';
 
 const CRA = 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses.html';
 

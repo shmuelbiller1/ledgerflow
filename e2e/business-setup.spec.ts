@@ -16,6 +16,8 @@ for (const width of [390, 1280]) {
     await expect(page.getByLabel('E-Commerce / Retail', { exact: true })).toBeChecked();
     await expect(page.getByLabel('Logistics & Fleet Transport', { exact: true })).toBeChecked();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Connect your own AI' })).toBeVisible();
+    await page.getByRole('button', { name: 'Not now', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Your books are set up' })).toBeVisible();
     expect(journey.requests.some(r => r.url.endsWith('/setup-complete'))).toBe(true);
     expect(journey.requests.some(r => r.url.endsWith('/opening-balances'))).toBe(false);

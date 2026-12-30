@@ -16,7 +16,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import type { Workspace } from '../types';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 import type { FactSources } from '../lib/rules/facts';
 
 let workspace: Workspace;

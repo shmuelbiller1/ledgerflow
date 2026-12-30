@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assessAllocationNumber, needsAllocationNumber } from '../lib/tax/ilAllocation';
+import { assessAllocationNumber, needsAllocationNumber } from '../areas/tax/domain/tax/ilAllocation';
 import { ilAllocationCases } from '../lib/israelMonthJourney';
 
 const business = { buyerVatNumber: '514000000' };

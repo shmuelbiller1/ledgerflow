@@ -32,6 +32,7 @@
   "bookAlerts.cashAmountMustBePositive": "סכום המזומן חייב להיות חיובי",
   "bookAlerts.now": "עכשיו",
   "bookAlerts.reminderDayMustBeBetween": "יום התזכורת חייב להיות בין 1 ל־28",
+  "cashForecast13Week.chooseRealAssessmentDay": "בחרו יום הערכה אמיתי.",
   "closingSnapshot.removedAccount": "חשבון שהוסר ({id})",
   "code128.use1PrintableEnglishLetters": "השתמשו ב־1 עד {code128MaxLength} אותיות באנגלית, ספרות או סימני פיסוק שניתנים להדפסה, לתג Code 128.",
   "commandFormSchema.notRegisteredCommand": "\"{command}\" אינה פקודה רשומה.",

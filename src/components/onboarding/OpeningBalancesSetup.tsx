@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -71,7 +72,7 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
             <p className="text-sm text-[var(--muted)]">
               {t('openingBalancesSetup.whatBusinessHadOwedDay', { product: BRAND_NAME })}
             </p>
-            <button type="button" className="btn-tonal min-h-11 px-4 text-sm" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onClose(); }} disabled={busy} aria-busy={busy || undefined}>
+            <button type="button" className="btn-tonal min-h-11 px-4 text-sm" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onClose(); }} disabled={busy} aria-busy={false}>
               {t('openingBalancesSetup.fromOldProgram')}
             </button>
             <div className="space-y-1">
@@ -104,7 +105,7 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
               </p>
             )}
             <div className="flex flex-wrap justify-between gap-2">
-              <button type="button" className="btn-tonal min-h-11" onClick={onClose} disabled={busy} aria-busy={busy || undefined}>{t('openingBalancesSetup.cancel')}</button>
+              <button type="button" className="btn-tonal min-h-11" onClick={onClose} disabled={busy} aria-busy={false}>{t('openingBalancesSetup.cancel')}</button>
               <div className="flex gap-2">
                 <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={recordBalances} disabled={busy || !equity || !preview || preview.lines.length === 0} aria-busy={busy || undefined}>
                   {busy ? t('openingBalancesSetup.recording') : t('openingBalancesSetup.recordOpeningBalances')}

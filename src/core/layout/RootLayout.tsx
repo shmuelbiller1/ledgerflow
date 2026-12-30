@@ -61,7 +61,7 @@ export function RootLayout() {
   // #102: every dialog (statement importer, migration, entry tools) starts fresh on a book switch, so
   // rows parsed or read for one workspace can never be imported into another
   const dialogScope = useAuthStore(state => `${state.user?.uid ?? ''}:${state.currentWorkspaceId ?? ''}`);
-  const canUseAssistant = useAuthStore(state => !!state.user && !state.user.isAnonymous && !state.isGuest && !!state.currentWorkspaceId);
+  const canUseAssistant = useAuthStore(state => !!state.currentWorkspaceId && (state.isGuest ? !state.user : !!state.user && !state.user.isAnonymous && !state.isGuest));
   const workspaces = useAuthStore(state => state.workspaces);
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   // the screen setup (button order, columns, bookmarks…) follows the person across sign-outs and devices

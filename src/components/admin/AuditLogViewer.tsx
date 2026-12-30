@@ -1,6 +1,7 @@
 import { askFor } from '../../areas/platform/ui/askFor';
 import React, { useState, useEffect, useId, useRef } from 'react';
-import { History, Search, User, Building, Calendar, ChevronDown, ChevronUp, Filter, ArrowRight } from 'lucide-react';
+import { History, Search, User, Building, Calendar, Filter, ArrowRight } from 'lucide-react';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { auditDescription, auditTime } from '../../lib/auditFormat';
@@ -293,7 +294,7 @@ function AuditLogViewerForUser() {
                       "p-2 rounded-lg transition-all",
                       expandedId === log.id ? "bg-[var(--elevated)]" : "bg-[var(--surface)]"
                     )}>
-                      {expandedId === log.id ? <ChevronUp aria-hidden="true" size={14} /> : <ChevronDown aria-hidden="true" size={14} />}
+                      <DisclosureChevron open={expandedId === log.id} size={14} />
                     </div>
                   </div>
                 </button>

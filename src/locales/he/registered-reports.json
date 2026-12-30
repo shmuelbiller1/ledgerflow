@@ -44,6 +44,7 @@
   "registeredOperationalReports.account": "חשבון",
   "registeredOperationalReports.description": "תיאור",
   "registeredOperationalReports.reference": "אסמכתא",
+  "registeredOperationalReports.openingBalance": "יתרת פתיחה",
   "registeredOperationalReports.debit": "חובה",
   "registeredOperationalReports.credit": "זכות",
   "registeredOperationalReports.runningBalance": "יתרה מצטברת",
@@ -145,5 +146,14 @@
   "openDocuments.invoice": "חשבונית",
   "openDocuments.bill": "חשבון ספק",
   "openDocuments.creditNote": "הודעת זיכוי",
-  "openDocuments.vendorCredit": "זיכוי מספק"
+  "openDocuments.vendorCredit": "זיכוי מספק",
+  "salesByProduct.title": "מכירות לפי מוצר",
+  "salesByProduct.product": "מוצר",
+  "salesByProduct.sku": "מק״ט",
+  "salesByProduct.quantity": "כמות",
+  "salesByProduct.invoiceCount": "חשבוניות",
+  "salesByProduct.grossSalesCents": "מכירות ברוטו",
+  "salesByProduct.creditNotesCents": "חשבוניות זיכוי",
+  "salesByProduct.netSalesCents": "מכירות נטו",
+  "salesByProduct.shareBps": "חלק"
 }

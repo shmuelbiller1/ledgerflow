@@ -5,7 +5,7 @@ import { parseMT940Statement } from '../lib/mt940Parser';
 import { explainNetProfit } from '../lib/algorithms/number-explainer';
 import { StrategicEngine } from '../services/strategicEngine';
 import { preparePayrollJournals } from '../server/services/payrollImportService';
-import { plaidRowsAsBankLines } from '../server/services/plaidIngest';
+import { plaidRowsAsBankLines } from '../areas/banking/server/plaidIngest';
 import { subscribedPlan } from '../server/services/subscriptionLifecycleService';
 import { PLANS } from '../lib/plans';
 import type { ChartAccount, Transaction } from '../types';

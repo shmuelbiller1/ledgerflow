@@ -16,14 +16,7 @@ export const COMMAND_INPUT_SCHEMA = {
           "isWorld": COMMAND_SCHEMA_PARTS.part30,
           "sortOrder": COMMAND_SCHEMA_PARTS.part26,
           "systemDefault": COMMAND_SCHEMA_PARTS.part30,
-          "role": {
-            "type": "string",
-            "enum": [
-              "informational",
-              "attributed",
-              "self-balancing"
-            ]
-          },
+          "role": COMMAND_SCHEMA_PARTS.part_39ca5c30f33791e441be0115af4cebe5372a03e4b07c55b068fdabca00dcdc6d,
           "enforceOnPost": COMMAND_SCHEMA_PARTS.part30,
           "onlyWhereUsed": COMMAND_SCHEMA_PARTS.part30,
           "requiredOn": {

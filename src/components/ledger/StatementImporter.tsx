@@ -3,7 +3,7 @@ import { ModalShell } from '../ui/ModalShell';
 import { RowTable } from '../ui/RowTable';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { parseCsvCheckedWithLines } from '../../lib/csv';
-import { assertReadableText, mapBankCsvRows } from '../../lib/bankCsvRows';
+import { assertReadableText, mapBankCsvRows } from '../../areas/banking/domain/bankCsvRows';
 import { headerSignature, mappingToSaved, savedToMapping } from '../../lib/importColumnMaps';
 import type { LedgerState } from '../../stores/useLedgerStore';
 import type { ColumnMapping } from '../../lib/importColumnMaps';
@@ -35,10 +35,10 @@ import { parseQIFStatementWithLines, type QIFDateOrder } from '../../lib/qifPars
 import { parseBAI2StatementWithLines } from '../../lib/bai2Parser';
 import { parseOFXStatementWithLines } from '../../lib/ofxParser';
 import { parseCamt053ImportWithLines } from '../../lib/camt053Import';
-import { parseUsBankCsvWithLines, type UsBankCsvFormat } from '../../lib/usBankCsv';
-import { readIsraeliBankCsvWithLines, type IsraeliBankDateOrder } from '../../lib/israeliBankCsv';
+import { parseUsBankCsvWithLines, type UsBankCsvFormat } from '../../areas/banking/domain/usBankCsv';
+import { readIsraeliBankCsvWithLines, type IsraeliBankDateOrder } from '../../areas/banking/domain/israeliBankCsv';
 import StatementFormatControls from './StatementFormatControls';
-import StatementBankAccount from './StatementBankAccount';
+import StatementBankAccount from '../../areas/banking/ui/StatementBankAccount';
 import { openBankAccounts } from '../../lib/statementLines';
 
 import { BRAND_NAME } from '../../config/brand';
@@ -642,7 +642,7 @@ function StatementImporterContent({
                   <div className="flex items-center gap-4">
                     <button 
                       onClick={toggleAll}
-                      className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest hover:underline"
+                      className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest link-affordance"
                      >
                       {parsedTxs.every(t => t.selected) ? words('reconciliationView.deselectAll') : words('reconciliationView.selectAll')}
                     </button>

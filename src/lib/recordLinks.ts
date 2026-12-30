@@ -3,7 +3,7 @@
  * `#sales/invoice/abc123`. Opening such a link shows the screen and highlights the record there
  * (useUIStore.focusRecord). Data Health, notifications and search results use these links.
  */
-export type RecordType = 'transaction' | 'invoice' | 'bill' | 'recurring' | 'account' | 'item' | 'bankLine' | 'customer' | 'vendor' | 'project' | 'estimate' | 'purchaseOrder' | 'payment' | 'creditNote' | 'vendorCredit' | 'asset' | 'loan' | 'journalEntry' | 'period' | 'document' | 'reconciliation' | 'stockMove' | 'budget' | 'taxRate';
+export type RecordType = 'transaction' | 'invoice' | 'bill' | 'recurring' | 'account' | 'item' | 'bankLine' | 'customer' | 'vendor' | 'project' | 'estimate' | 'purchaseOrder' | 'payment' | 'creditNote' | 'vendorCredit' | 'asset' | 'loan' | 'journalEntry' | 'period' | 'document' | 'reconciliation' | 'stockMove' | 'budget' | 'taxRate' | 'lead' | 'deal';
 export interface RecordRef { type: RecordType; id: string }
 
 /** Where a record opens: the screen, and the record id to highlight there. */
@@ -13,6 +13,7 @@ export const RECORD_TABS: Record<RecordType, string> = {
   estimate: 'estimates', purchaseOrder: 'purchase-orders', payment: 'payments', creditNote: 'credit-notes',
   vendorCredit: 'credit-notes', asset: 'assets', loan: 'loans', journalEntry: 'ledger', period: 'fiscal-periods',
   document: 'vault', reconciliation: 'reconciliation', stockMove: 'inventory', budget: 'budgets', taxRate: 'taxes',
+  lead: 'crm', deal: 'crm',
 };
 
 /** Creation links are separate from saved-record IDs; no durable record uses the sentinel. */

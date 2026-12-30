@@ -1,4 +1,4 @@
-import { creditTaxFrom } from './taxCodes';
+import { creditTaxFrom } from '../areas/tax/domain/taxCodes';
 import type { CreditNote, Invoice } from '../types';
 import { tradeWords } from '../locales/areas/trade-words';
 

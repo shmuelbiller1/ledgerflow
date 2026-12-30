@@ -5,12 +5,13 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { type Attachment, type AttachmentTarget, MAX_ATTACHMENT_BYTES, attachmentPreviewKind, formatBytes, mayRemoveAttachment } from '../../lib/attachments';
-import { attachFiles, attachSummary, loadAttachments, removeAttachment } from '../../services/attachmentActions';
+import { attachFiles, attachSummary, downloadCleanedCopy, loadAttachments, removeAttachment } from '../../services/attachmentActions';
 import { formatDate, safeConfirm } from '../../lib/utils';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { ATTACHMENTS_TEXT } from '../../lib/i18n/screens/attachmentsText';
 import { commonWords } from '../../locales/areas/common';
+import PdfCleanedNotice from '../../areas/platform/ui/PdfCleanedNotice';
 import { useArea } from '../../locales/useArea';
 
 
@@ -129,6 +130,13 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
     }
   };
 
+  const downloadCopy = (file: Attachment) => {
+    if (!workspaceId) return;
+    void downloadCleanedCopy(workspaceId, file.id, file.name).catch(err => {
+      if (mounted.current) toast.error(err instanceof Error ? err.message : String(err));
+    });
+  };
+
   const onDrop = (event: React.DragEvent<HTMLElement>) => {
     event.preventDefault();
     setDragActive(false);
@@ -149,13 +157,14 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
             <Paperclip className="w-3.5 h-3.5" aria-hidden="true" /> {attachText('attach.title', 'Files')}{files && files.length > 0 ? ` (${files.length})` : ''}
           </h3>
           {canAttach && (
-            <label htmlFor={inputId} aria-busy={busy} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
+            <label htmlFor={inputId} aria-busy={busy} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
               {busy ? attachText('attach.busy', 'Attaching…') : attachText('attach.choose', 'Choose files')}
               <input id={inputId} type="file" multiple className="sr-only" aria-label={attachText('attach.input', 'Attach files to {label}', { label: target.label })}
                 onChange={e => { void add(e.target.files); e.target.value = ''; }} />
             </label>
           )}
         </div>
+        {canAttach && <p className="text-xs text-[var(--muted)]">{commonWords.t('pdfCleaned.beforeSave')}</p>}
         {canAttach && (
           <div
             role="group"
@@ -192,6 +201,8 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
                 <li key={file.id} className="flex flex-wrap items-center gap-2 py-1.5">
                   <span className="flex-1 min-w-0 truncate" title={file.name}><bdi>{file.name}</bdi></span>
                   <span className="text-[var(--muted)] tabular-nums shrink-0">{file.sizeBytes ? formatBytes(file.sizeBytes) : ''} · {formatDate(String(file.createdAt).slice(0, 10))}</span>
+                  {file.pdfLocked && <p role="status" className="w-full font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{t('attachmentsPanel.lockedPdfWarning')}</p>}
+                  {file.pdfCleaned && <PdfCleanedNotice mark={file} className="w-full" onDownload={workspaceId ? () => downloadCopy(file) : undefined} downloadName={file.name} />}
                   {canPreview && <button type="button" onClick={() => setPreview(file)} className="btn-quiet btn-icon" aria-label={attachText('attach.previewOf', 'Preview {name}', { name: file.name })} title={attachText('attach.preview', 'Preview')}>
                     <Eye className="w-4 h-4" aria-hidden="true" />
                   </button>}
@@ -199,7 +210,7 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
                     <Download className="w-4 h-4" aria-hidden="true" />
                   </a> : <span className="text-[var(--muted)]">{attachText('attach.noLink', 'File link unavailable')}</span>}
                   {mayRemoveAttachment(role, uid, file) && (
-                    <button type="button" disabled={isRemoving} aria-busy={isRemoving} onClick={() => void remove(file)} className="btn-danger btn-icon" aria-label={attachText('attach.remove', 'Remove {name}', { name: file.name })}>
+                    <button type="button" disabled={isRemoving} aria-busy={isRemoving} onClick={() => void remove(file)} className="btn-danger btn-icon" aria-label={isRemoving ? commonWords.t('deleting') : attachText('attach.remove', 'Remove {name}', { name: file.name })}>
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
@@ -219,6 +230,8 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </header>
+            {preview.pdfLocked && <p role="status" className="border-b border-[var(--warn-line)] bg-[var(--warn-soft)] px-4 py-2 text-sm font-semibold text-[var(--warn)]">{t('attachmentsPanel.lockedPdfWarning')}</p>}
+            {preview.pdfCleaned && <PdfCleanedNotice mark={preview} className="m-3" onDownload={workspaceId ? () => downloadCopy(preview) : undefined} downloadName={preview.name} />}
             <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-3">
               {previewKind === 'image'
                 ? <img src={previewSrc} alt={preview.name} className="max-h-[78vh] max-w-full object-contain" />

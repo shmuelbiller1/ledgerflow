@@ -13,7 +13,7 @@ import { checkoutIdempotencyKey, checkoutParamsFingerprint, getStripe, isIdempot
 import { publicPortalRouter } from './customerPortalRoutes';
 import { publicEstimateRouter } from './estimateSignRoutes';
 import { recordInvoiceView, recordOpenedBy } from '../services/invoiceViewService';
-import { connectedPaymentAccount } from '../services/onlinePaymentAccount';
+import { connectedPaymentRails } from '../services/onlinePaymentAccount';
 import { recordForCode } from '../services/publicLinkCodes';
 import { documentCompany, labelBranding, type PdfWorkspace } from '../services/pdfService';
 import { howToPayFor } from '../../lib/brandingConstants';
@@ -101,7 +101,8 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
     }
     // the button is shown only when pressing it can work: the same checks as POST /pay
     const payNow = payNowCents(invoice, todayOf(books));
-    const payOnline = Boolean(bookCurrencyFrom(books)) && (toStripeAmount(payNow, currency) ?? toStripeAmount(remainingBalance, currency)) !== null && Boolean(await connectedPaymentAccount(db, invoice.workspaceId));
+    const payments = await connectedPaymentRails(db, invoice.workspaceId);
+    const payOnline = Boolean(bookCurrencyFrom(books)) && (toStripeAmount(payNow, currency) ?? toStripeAmount(remainingBalance, currency)) !== null && Boolean(payments?.accountId);
 
     // EASE P-16: the business's own words on paying, while something is owed
     const howToPay = remainingBalance > 0 ? howToPayFor(labelBranding(invoice, books as PdfWorkspace | undefined), currency) : null;
@@ -132,6 +133,8 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
         paymentToken: token,
         // the business connected its own Stripe account: only then can this invoice be paid online
         payOnline,
+        // the business's Stripe account can take US bank transfers only when Stripe says the ACH capability is active
+        bankPayOnline: payOnline && payments?.bankTransfer === true,
         ...(howToPay ? { howToPay } : {}),
         lines: Array.isArray(invoice.lines) ? (invoice.lines as RawInvoiceLine[]).map((l: RawInvoiceLine) => ({
           description: l.description,
@@ -181,8 +184,9 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     const origin = getTrustedAppUrl(req);
 
     const wsData = await workspaceOf(db, invoice.workspaceId);
-    const connectDestination = await connectedPaymentAccount(db, invoice.workspaceId);
-    if (!connectDestination) {
+    const payments = await connectedPaymentRails(db, invoice.workspaceId);
+    const connectedAccountId = payments?.accountId;
+    if (!connectedAccountId) {
       return res.status(409).json({
         error: 'This business has not set up online payments yet. Contact them to pay this invoice.',
         code: 'ONLINE_PAYMENTS_NOT_SET_UP',
@@ -193,6 +197,12 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     // A Checkout session must offer exactly the rail used for its application-fee quote.
     // Existing callers without a choice retain card, rather than silently offering ACH at card rates.
     const feeRail = parsedBody.data.paymentMethod ?? 'card';
+    if (feeRail === 'us_bank_account' && payments?.bankTransfer !== true) {
+      return res.status(409).json({
+        error: 'This business cannot take US bank transfer payments yet. Pay by card or contact the business.',
+        code: 'US_BANK_PAYMENTS_NOT_AVAILABLE',
+      });
+    }
     // An invoice that names no currency is charged in its books'. Books that name none cannot take a payment: booking it
     // is refused (paymentService), and by then the customer would have paid.
     if (!bookCurrencyFrom(wsData)) {
@@ -243,15 +253,21 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
         rail: feeRail,
         railSelectionVersion: '1',
       },
-      // the money goes to the business's own Stripe account; the platform keeps only its fee
+      // CR-D1: a direct charge on the business's own Stripe account. Stripe takes its processing fee from that
+      // account, not from LedgerFlow; LedgerFlow keeps only its quoted application fee. The account must be one
+      // whose Stripe fees it pays itself (connectedPaymentAccount checks that), so no card fee is guessed here.
       payment_intent_data: {
         ...(feeQuote.platformFeeCents > 0 ? { application_fee_amount: toStripeAmount(feeQuote.platformFeeCents, invoiceCurrency) ?? 0 } : {}),
-        transfer_data: { destination: connectDestination },
+        metadata: {
+          invoiceId: doc.id,
+          workspaceId: invoice.workspaceId,
+          rail: feeRail,
+        },
       },
     } satisfies Parameters<typeof stripe.checkout.sessions.create>[0];
     // the same parameters get the same key; changed ones (another amount, a renamed invoice) a new one
-    const idempotencyKey = checkoutIdempotencyKey(doc.id, remainingBalance, token.slice(-16), checkoutParamsFingerprint(params));
-    const session = await stripe.checkout.sessions.create(params, { idempotencyKey });
+    const idempotencyKey = checkoutIdempotencyKey(doc.id, remainingBalance, token.slice(-16), checkoutParamsFingerprint({ ...params, stripeAccount: connectedAccountId }));
+    const session = await stripe.checkout.sessions.create(params, { idempotencyKey, stripeAccount: connectedAccountId });
 
     res.json({ url: session.url, feeQuote });
 

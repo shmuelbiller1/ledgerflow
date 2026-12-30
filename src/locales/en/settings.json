@@ -476,9 +476,16 @@
   "scheduledReportsSettings.youExampleComAccountantExample": "you@example.com, accountant@example.com",
   "settings.accounting": "Accounting",
   "settings.automation": "Automation",
-  "settings.dataDeveloper": "Data & developer",
-  "settings.documentsSales": "Documents & sales",
+  "settings.dataDeveloper": "Data and developer",
+  "settings.documentsSales": "Documents and sales",
   "settings.workspace": "Workspace",
+  "settings.workspaceAbout": "Your profile, team, security, plan and shortcuts.",
+  "settings.accountingAbout": "Chart of accounts, tax profiles, entities, currencies and tags.",
+  "settings.documentsSalesAbout": "Invoices, payments, templates, price lists, stages and sales reps.",
+  "settings.automationAbout": "Rules, emails, schedules, alerts and incoming events.",
+  "settings.dataDeveloperAbout": "Import, export and developer tools.",
+  "settings.more": "More",
+  "settings.backToGroups": "Back to all settings",
   "shortcutSettings.activeSpeedDials": "Active Speed Dials",
   "shortcutSettings.addNewSpeedDial": "Add New Speed Dial",
   "shortcutSettings.alt": "Alt + {key}",
@@ -651,5 +658,8 @@
   "withholdingRates.notSaved": "The rates were not saved. Try again.",
   "emailSettings.saving": "Saving…",
   "withholdingRates.adding": "Adding…",
-  "withholdingRates.removing": "Removing {name}…"
+  "withholdingRates.removing": "Removing {name}…",
+  "brandingSettings.replyToEmail": "Reply-to email address",
+  "brandingSettings.replyToEmailPlaceholder": "invoices@example.com",
+  "brandingSettings.repliesGoHere": "Replies to invoices and reminders go to this address. Leave it empty to use the owner's sign-in email."
 }

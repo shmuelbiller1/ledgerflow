@@ -7,8 +7,8 @@
  * business's declaration and FRS itself is an HMRC approval; status 'calculation' throughout, and
  * the GOV.UK table governs a category this pack does not list.
  */
-import { UK_VAT_RATES } from '../../tax/ukVat';
-import { UK_FRS_CATEGORIES, UK_FRS_FIRST_YEAR_DISCOUNT_POINTS, UK_VAT_SCHEME_THRESHOLDS } from '../../tax/ukVatSchemes';
+import { UK_VAT_RATES } from '../../../areas/tax/domain/tax/ukVat';
+import { UK_FRS_CATEGORIES, UK_FRS_FIRST_YEAR_DISCOUNT_POINTS, UK_VAT_SCHEME_THRESHOLDS } from '../../../areas/tax/domain/tax/ukVatSchemes';
 import { rateRule, where, slug, type FlatRateSchemeEffect, type SchemeThresholdEffect, type TaxRulePack } from './shared';
 import { taxWords } from '../../../locales/areas/tax-words';
 

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveLineTax, type RateTable } from '../lib/tax/resolveLineTax';
-import type { ResolvedProfile, TaxPlace } from '../lib/tax/profile';
+import { resolveLineTax, type RateTable } from '../areas/tax/domain/tax/resolveLineTax';
+import type { ResolvedProfile, TaxPlace } from '../areas/tax/domain/tax/profile';
 
 function createRng(seed = 456789123) {
   let s = seed;

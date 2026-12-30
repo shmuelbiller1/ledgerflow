@@ -287,14 +287,14 @@ function ScopedFxRevaluationPanel() {
           <button type="button" disabled={busy || nothingToPost || !canRun} onClick={() => run('run')}
             title={canRun ? t('fxRevaluationPanel.postsEntryOneReversesTomorrow') : t('fxRevaluationPanel.ownersAccountantsPostLedgerEntries')}
             className="rounded-lg bg-[var(--brass)] px-3 py-2 text-xs font-bold text-[var(--on-brass)] disabled:opacity-50">
-            {t('fxRevaluationPanel.post')}
+            {busy ? t('fxRevaluationPanel.working') : t('fxRevaluationPanel.post')}
           </button>
         )}
         {plan?.posted && (
           <button type="button" disabled={busy || !canRun || !undoable} onClick={() => run('undo')}
             title={undoable ? t('fxRevaluationPanel.postsMirrorEntryTodayCancels') : t('fxRevaluationPanel.alreadyReversedItself', { reversalDate: formatDate(plan.reversalDate) })}
             className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-bold text-[var(--text)] disabled:opacity-50">
-            {t('fxRevaluationPanel.undo')}
+            {busy ? t('fxRevaluationPanel.working') : t('fxRevaluationPanel.undo')}
           </button>
         )}
         {plan?.posted && (

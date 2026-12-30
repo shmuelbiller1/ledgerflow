@@ -55,7 +55,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
   });
   after(async () => {
     server?.close();
-    for (const table of ['documents', 'invoices', 'notifications', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    for (const table of ['documents', 'invoices', 'notifications', 'leads', 'deals', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     await db.terminate();
   });
 
@@ -82,6 +82,27 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     await runWatches(db);
     assert.equal((await notices()).at(-1)?.title, 'Invoice INV-7 was deleted');
     assert.equal(((await call('view-1', 'GET')).body.watches as Watch[]).length, 0, 'the watch ended');
+  });
+
+  test('a lead and a deal can be watched, and a change notice opens the CRM', async () => {
+    const leadId = `${ws}_lead`, dealId = `${ws}_deal`;
+    await db.collection('leads').doc(leadId).set({ workspaceId: ws, name: 'Lead Dana' });
+    await db.collection('deals').doc(dealId).set({ workspaceId: ws, title: 'Deal refit' });
+    const leadWatch = await call('view-1', 'POST', '', { record: { type: 'lead', id: leadId, label: 'Lead Dana' } });
+    assert.equal(leadWatch.status, 200, JSON.stringify(leadWatch.body));
+    const dealWatch = await call('view-1', 'POST', '', { record: { type: 'deal', id: dealId, label: 'Deal refit' } });
+    assert.equal(dealWatch.status, 200, JSON.stringify(dealWatch.body));
+    await new Promise(r => setTimeout(r, 20));
+    await db.collection('leads').doc(leadId).update({ name: 'Lead Dana 2' });
+    await db.collection('deals').doc(dealId).update({ title: 'Deal refit 2' });
+    await runWatches(db);
+    const rows = await notices();
+    const leadNotice = rows.find(n => n.recordId === `lead/${leadId}`);
+    const dealNotice = rows.find(n => n.recordId === `deal/${dealId}`);
+    assert.equal(leadNotice?.title, 'Lead Dana changed');
+    assert.equal(dealNotice?.title, 'Deal refit changed');
+    assert.equal(leadNotice?.linkTab, 'crm');
+    assert.equal(dealNotice?.linkTab, 'crm');
   });
 });
 

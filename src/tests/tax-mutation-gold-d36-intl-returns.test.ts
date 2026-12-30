@@ -9,15 +9,15 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { israelVatReturnWithBoxes, type IlVatDocument } from '../lib/tax/ilVatReturn';
-import type { TaxProfiles } from '../lib/tax/profile';
+import { israelVatReturnWithBoxes, type IlVatDocument } from '../areas/tax/domain/tax/ilVatReturn';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 import {
   buildReturnsByRegistration,
   listActiveRegistrations,
   prepareUsSalesTaxReturn,
   type BuildRegistrationReturnsInput,
-} from '../lib/tax/returnsByRegistration';
-import { usSalesTaxReturnBoxes, type UsSalesDocument } from '../lib/tax/usSalesTaxReturn';
+} from '../areas/tax/domain/tax/returnsByRegistration';
+import { usSalesTaxReturnBoxes, type UsSalesDocument } from '../areas/tax/domain/tax/usSalesTaxReturn';
 
 const profiles: TaxProfiles = {
   books: {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   classifyIsraeliDocument, israeliDocumentTitle, type IsraeliDocumentEvidence,
-} from '../lib/tax/israeliDocumentTypes';
+} from '../areas/tax/domain/tax/israeliDocumentTypes';
 
 const invoice: IsraeliDocumentEvidence = {
   source: 'invoice', lifecycle: 'issued', issuedAs: 'tax-invoice', vatStatus: 'registered',

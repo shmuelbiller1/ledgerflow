@@ -7,7 +7,7 @@ import type { Invoice } from '../types';
 import { civilDateParts } from './calendarDate';
 import { currencyDigits, WORLD_CURRENCIES } from './currencyMinorUnits';
 import { lineAmountCents } from './invoiceLines';
-import { documentTotals, percentRateCode, taxPercentStored, type TaxRounding } from './taxCodes';
+import { documentTotals, percentRateCode, taxPercentStored, type TaxRounding } from '../areas/tax/domain/taxCodes';
 import { isEmailShape } from './textShape';
 import { tradeShared } from '../locales/areas/trade-shared';
 

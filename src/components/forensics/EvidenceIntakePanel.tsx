@@ -251,7 +251,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
                     ? <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: step.billId! })} aria-label={t('evidenceIntakePanel.openDraftBill', { name: step.name })} className="btn-quiet h-10 px-1 font-bold">{t('evidenceIntakePanel.openDraft')}</button>
                     : step.staged
                       ? step.sandboxUrl
-                        ? <a href={step.sandboxUrl} className="link-affordance h-10 px-1 font-bold">{say('Review draft')}</a>
+                        ? <a href={step.sandboxUrl} className="link-affordance single-link h-10 px-1 font-bold">{say('Review draft')}</a>
                         : <button type="button" disabled={materializing} onClick={() => void materialize()} className="btn-quiet h-10 px-1 font-bold">{say('Move to review')}</button>
                       : <span className="text-[var(--muted)]">{stateWord(step.status)}</span>}
                   {step.stages && <span className="w-full text-[var(--muted)]">{stageText(step.stages, say)}</span>}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSellerInvoiceDraft, computeSellerCharges, meterSellerUsage } from '../lib/sellerBilling';
 
-import { documentTotals, customRateCode } from '../lib/taxCodes';
+import { documentTotals, customRateCode } from '../areas/tax/domain/taxCodes';
 
 const books = [
   { id: 'b1', name: 'Alpha', currency: 'KWD', members: ['u1', { uid: 'u2', active: true }, { uid: 'u3', active: false }] },

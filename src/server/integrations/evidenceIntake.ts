@@ -10,7 +10,7 @@ import {
   type ExternalLinkProvider,
 } from './externalLinks';
 import { quarantineSyncException } from './syncQuarantine';
-import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
+import { assertStorableUpload, StoredFileRefused } from '../services/storedFileCheck';
 import { printedAmountToMinor } from '../services/receiptOcr';
 import { readScannedText } from '../../lib/scanText';
 import { evidenceContentHash, evidenceSourceVersion, uploadIdentity } from './evidenceIdentity';
@@ -119,8 +119,7 @@ export function assertEvidenceFile(doc: EvidenceSourceDocument): void {
   const name = normalizeEvidenceName(doc.name);
   if (!name) throw new StoredFileRefused('The selected file has no name.');
   try {
-    assertStorableName(name);
-    assertStorableFile(doc.fileUrl, normalizeEvidenceMimeType(doc.mimeType));
+    assertStorableUpload({ name, fileUrl: doc.fileUrl, mimeType: normalizeEvidenceMimeType(doc.mimeType) });
   } catch (err) {
     if (err instanceof StoredFileRefused) throw new StoredFileRefused(err.message);
     throw err;

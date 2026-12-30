@@ -12,7 +12,7 @@
  * "exclude" the task asks for; the buyer's own country taxes the supply instead. Status
  * 'calculation': a planning answer with its evidence trail, never a filed position.
  */
-import { EU_VAT_RATES } from '../../tax/euVat';
+import { EU_VAT_RATES } from '../../../areas/tax/domain/tax/euVat';
 import type { Condition } from '../rules';
 import type { FactAttribute } from '../facts';
 import { rateRule, where, slug, type ReverseChargeEffect, type TaxRulePack } from './shared';

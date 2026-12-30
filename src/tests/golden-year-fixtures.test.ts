@@ -5,12 +5,12 @@ import {
   GOLDEN_TX_REGISTRATION, GOLDEN_TX_YEAR, goldenIlYearTotals, goldenTxYearTotals,
   verifyGoldenYearFixtures, verifyIlGoldenYear, verifyTxGoldenYear,
 } from '../lib/goldenYearFixtures';
-import { israelVatReturn } from '../lib/tax/ilVatReturn';
-import { usSalesTaxReturn } from '../lib/tax/usSalesTaxReturn';
+import { israelVatReturn } from '../areas/tax/domain/tax/ilVatReturn';
+import { usSalesTaxReturn } from '../areas/tax/domain/tax/usSalesTaxReturn';
 import {
   US_1099_THRESHOLDS, is1099Reportable, threshold1099CentsFor, threshold1099Row, us1099ThresholdProblems,
-} from '../lib/tax/us1099Thresholds';
-import { threshold1099Cents } from '../lib/tax/us1099Preview';
+} from '../areas/tax/domain/tax/us1099Thresholds';
+import { threshold1099Cents } from '../areas/tax/domain/tax/us1099Preview';
 
 // ---------------------------------------------------------------------------------------------
 // A-198 — the Israeli year

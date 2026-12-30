@@ -2,7 +2,7 @@
  * Independent audit Pass A — AF-001 durable bank cursor.
  * The route's pagination helper (syncAllPages) has executable tests in plaid-sync-cursor.test.ts.
  * Fixed (#151, AI #1): /sync stores the downloaded rows as bank lines in the same database
- * transaction that moves syncCursor (src/server/services/plaidIngest.ts; behaviour proved against a
+ * transaction that moves syncCursor (src/areas/banking/server/plaidIngest.ts; behaviour proved against a
  * real database in plaid-sync-ingest.test.ts). This file pins that contract in the source so the
  * cursor can never again be saved on its own.
  * Evidence: audit/function-audit/AF-001-bank-cursor-durability.md
@@ -17,7 +17,7 @@ const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 
 test('AF-001-F1 (fixed): /sync saves syncCursor only together with the rows, in one transaction', () => {
   const route = read('src/server/routes/plaidRoutes.ts');
-  const ingest = read('src/server/services/plaidIngest.ts');
+  const ingest = read('src/areas/banking/server/plaidIngest.ts');
   // the cursor is part of the update handed to storePlaidSync, never a bank update of its own
   assert.match(route, /storePlaidSync\(db,[\s\S]*bankUpdate:[\s\S]*syncCursor:\s*nextCursor/, 'cursor travels with the rows');
   assert.equal(/doc\.ref\.update\(\{[^}]*syncCursor/.test(route), false, 'no bank update saves the cursor on its own');
@@ -34,7 +34,7 @@ test('AF-001-F2: the Banking screen "Sync Feed" path needs no rows of its own (t
 });
 
 test('AF-001-F3: the legacy feed importer no longer books the rows the server already stored', () => {
-  const importer = read('src/components/ledger/BankFeedImport.tsx');
+  const importer = read('src/areas/banking/ui/BankFeedImport.tsx');
   // the call is still here; since part 3 it names its path in runCommand rather than typing its own fetch
   assert.match(importer, /path: '\/api\/v1\/plaid\/sync'/, 'the importer calls sync');
   // the rows are bank lines on the server; mapping them into the review list would book them twice (Codex on #439)

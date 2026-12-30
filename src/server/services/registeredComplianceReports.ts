@@ -8,7 +8,7 @@ import { budgetAccount, budgetForMonths, budgetInForce, type SavedBudget } from 
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';
-import { creditsOfSellers } from '../../lib/tax/profile';
+import { creditsOfSellers } from '../../areas/tax/domain/tax/profile';
 import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { FULL_LABEL_SUPPORT } from '../../lib/labelExpression';
 import { documentLabelShares, type LabelledDocuments } from '../../areas/reports/server/documentLabelShares';
@@ -537,7 +537,7 @@ export const paymentLedgerReport = defineReport({
           baseSettledCents: settled,
           realizedFxCents: fx,
         },
-        ...(r.documentId ? { drilldown: { kind: 'document', targetId: r.documentId } } : {}),
+        ...(r.documentId ? { drilldown: { kind: 'document', targetId: r.documentId, ...(r.documentType === 'invoice' || r.documentType === 'bill' ? { recordType: r.documentType } : {}) } } : {}),
       };
     });
 

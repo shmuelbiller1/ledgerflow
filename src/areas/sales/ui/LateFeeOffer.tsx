@@ -116,7 +116,7 @@ export function LateFeeOffer({ invoice, currency, canEdit, onPrepare }: { invoic
     <div>
       <p className="text-xs text-[var(--muted)] mb-1">{words('lateFee.title')}</p>
       {fees.map(({ invoice: fee, mark }) => (
-        <button key={fee.id} type="button" onClick={() => openRecord({ type: 'invoice', id: fee.id })} className="block text-start text-sm font-semibold text-[var(--brass-text)] hover:underline">
+        <button key={fee.id} type="button" onClick={() => openRecord({ type: 'invoice', id: fee.id })} className="block text-start text-sm font-semibold text-[var(--brass-text)] link-affordance">
           {words(fee.status === 'draft' ? 'lateFee.madeDraft' : 'lateFee.made', { number: fee.number || fee.id, amount: formatMoney(fee.amountCents || 0, fee.currency || currency), to: formatDate(mark.through) })}
         </button>
       ))}

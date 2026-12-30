@@ -7,6 +7,8 @@ import type { DocumentData } from "../db/firestore";
 import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSchema, AdminWorkspaceDefaultsApplySchema, AdminWorkspaceDefaultsPreviewSchema } from "../../schemas";
 import { platformGrantCoversWorkspace } from "../../lib/entitlements";
 import { buildWorkspaceTelemetry, workspaceAdminDetail, workspacePage } from "../services/adminTelemetryService";
+import { buildAdminAiCosts } from "../../areas/platform/server/adminAiCosts";
+import { EmailTestError, emailSendingView, sendTestEmail } from "../../areas/platform/server/emailSending";
 import { AuditExportSchema, AuditFilterSchema, auditMetadataCsv, auditQuery, pageLimit, WorkspacePageQuerySchema } from "../services/adminAuditRead";
 import { TruthEngine } from "../../modules/integrity/TruthEngine";
 import { getDb } from "../db/firestore";
@@ -55,6 +57,46 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       if (search && !startAfter) await logAdminView(db, req, `workspace list${asked(req)}`);
       res.json({ status: "success", ...page, liveLogs: apiLogs });
     } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // Owner, 27 Dec 2026: real AI provider cost beside charged credits, for LedgerFlow's admins only.
+  app.get("/api/v1/admin/ai-costs", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+    try {
+      const raw = req.query.month;
+      if (raw !== undefined && (typeof raw !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(raw))) {
+        return sendError(res, 'Invalid month', 400);
+      }
+      const month = typeof raw === 'string' ? raw : new Date().toISOString().slice(0, 7);
+      const db = getDb();
+      const report = await buildAdminAiCosts(db, month);
+      await logAdminView(db, req, `AI costs${asked(req)}`);
+      res.json({ status: "success", ...report });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // Owner, 29 Dec 2026: is email sending on, from which address, domain checks, test button, last failures.
+  app.get("/api/v1/admin/email-sending", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+    try {
+      const db = getDb();
+      const view = await emailSendingView(db);
+      await logAdminView(db, req, `Email sending${asked(req)}`);
+      res.json({ status: "success", ...view });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post("/api/v1/admin/email-sending/test", authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
+    try {
+      const user = (req as AuthenticatedRequest).user;
+      const result = await sendTestEmail(getDb(), { uid: user.uid, email: user.email });
+      res.json({ status: "success", ...result });
+    } catch (err) {
+      if (err instanceof EmailTestError) return sendError(res, err.message, err.status);
       handleApiError(res, err);
     }
   });

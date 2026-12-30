@@ -5,11 +5,21 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import OwnPagesView from '../components/reporting/OwnPagesView';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useLedgerStore } from '../stores/useLedgerStore';
 import { ownPageLink } from '../lib/ownPages';
+import { endGuestDatabase, initializeGuestDatabase, startGuestDatabase } from '../lib/db/guestDatabase';
+import { buildGuestSampleBook, loadGuestSampleBook } from '../areas/reports/domain/personalPages/guestSampleBooks';
+import { useUIStore } from '../stores/useUIStore';
+import { registerAreaText, setChosenLanguage } from '../locales/table';
+import heOwnPages from '../locales/he/own-pages.json' with { type: 'json' };
+import esOwnPages from '../locales/es/own-pages.json' with { type: 'json' };
 
+registerAreaText('he', 'own-pages', heOwnPages);
+registerAreaText('es', 'own-pages', esOwnPages);
 const realFetch = globalThis.fetch;
 const authBefore = useAuthStore.getState();
-afterEach(() => { cleanup(); globalThis.fetch = realFetch; localStorage.clear(); window.history.pushState({}, '', '/'); useAuthStore.setState(authBefore, true); });
+const ledgerBefore = useLedgerStore.getState();
+afterEach(() => { cleanup(); globalThis.fetch = realFetch; localStorage.clear(); endGuestDatabase(); window.history.pushState({}, '', '/'); useAuthStore.setState(authBefore, true); useLedgerStore.setState(ledgerBefore, true); setChosenLanguage('en'); useUIStore.setState({ language: 'en' }); });
 
 const answers: string[] = [];
 function books() {
@@ -80,7 +90,7 @@ test('a link with a part that cannot be read says so and asks nothing', () => {
 
 test('a page from a newer version is shown for reading only and is kept when another page is saved', async () => {
   books();
-  const future = { version: 3, name: 'From the future', bricks: [{ id: 'x1', kind: 'sheet' }] };
+  const future = { version: 4, name: 'From the future', bricks: [{ id: 'x1', kind: 'sheet' }] };
   const key = `ledgerflow:own-pages:v2:${JSON.stringify(['test-user', 'component-workspace'])}`;
   localStorage.setItem(key, JSON.stringify({ version: 2, pages: [future] }));
   render(<OwnPagesView />);
@@ -94,6 +104,28 @@ test('a page from a newer version is shown for reading only and is kept when ano
   assert.ok(stored.pages.some(p => JSON.stringify(p) === JSON.stringify(future)), 'the newer page is not rewritten');
   assert.ok(stored.pages.some(p => JSON.stringify(p).includes('Fresh')), 'the new page is kept beside it');
 });
+
+for (const [language, rows] of [['he', heOwnPages], ['es', esOwnPages]] as const) {
+  test(`the guest sample offer follows the screen language (${language})`, async () => {
+    startGuestDatabase();
+    initializeGuestDatabase({ workspaces: { guest: { id: 'guest', name: 'old', currency: 'USD' } }, chartAccounts: {}, transactions: {}, dimensionNodes: {}, payments: {}, paymentAllocations: {} });
+    const book = buildGuestSampleBook('five-shops');
+    useAuthStore.setState({ user: null, isGuest: true, currentWorkspaceId: 'guest', workspaces: [{ id: 'guest', name: book.name, currency: 'USD', dimensions: book.dimensions }] } as never);
+    loadGuestSampleBook('five-shops');
+    useUIStore.setState({ language });
+    setChosenLanguage(language);
+    render(<OwnPagesView />);
+    const offer = await screen.findByTestId('guest-sample-offer', {}, { timeout: 15000 });
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: rows.guestOfferTry })), { timeout: 15000 });
+    fireEvent.click(screen.getByRole('button', { name: rows.guestOfferTry }));
+    const name = await screen.findByLabelText(rows.offerName) as HTMLInputElement;
+    assert.equal(name.value, rows.fiveShopsPageName);
+    for (const choice of [rows.fiveShopsShop, rows.fiveShopsWhen, rows.fiveShopsCompare]) {
+      assert.ok(screen.getByRole('combobox', { name: `${rows.offerChoice} ${choice}` }), `choice ${choice} follows the language`);
+    }
+    assert.ok(offer);
+  });
+}
 
 test('a report that cannot do what a page asks says "Not possible here" with the reason and asks the server nothing', async () => {
   books();

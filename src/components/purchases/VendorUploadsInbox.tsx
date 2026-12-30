@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import PdfCleanedNotice from '../../areas/platform/ui/PdfCleanedNotice';
+
 import { Check, Download, Inbox, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { collection, doc, getDoc, getDocs, query, where } from '../../lib/db/firestore';
@@ -140,6 +142,8 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                   {row.note && <span><bdi>{row.note}</bdi></span>}
                 </p>
               )}
+              {row.pdfLocked && <p role="status" className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{t('vendorUploads.lockedPdfWarning')}</p>}
+              {row.pdfCleaned && <PdfCleanedNotice mark={row} />}
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={() => void download(row)} className="btn-tonal"
                   aria-label={`${purchasesText('vendorUploads.download', 'Download')} ${row.fileName}`}>
@@ -166,7 +170,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                     </button>
                   </form>
                 ) : (
-                  <button type="button" disabled={busy !== null} aria-busy={busy?.id === row.id} onClick={() => { setRejecting(row.id); setReason(''); }} className="btn-danger"
+                  <button type="button" disabled={busy !== null} aria-busy={false} onClick={() => { setRejecting(row.id); setReason(''); }} className="btn-danger"
                     aria-label={`${purchasesText('vendorUploads.reject', 'Reject')}: ${row.fileName}`}>
                     <X className="w-4 h-4" aria-hidden="true" />{purchasesText('vendorUploads.reject', 'Reject')}
                   </button>

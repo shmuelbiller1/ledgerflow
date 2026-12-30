@@ -43,5 +43,6 @@
   "alone.open": "See the setting",
   "why.otherSplit": "It could also be part of another one, or two of them together.",
   "why.noRate": "The exchange rate of that day, or of the document, is not there. Record the payment on the invoice or bill itself.",
-  "why.rateApart": "The exchange rate on the invoice or bill is far from the rate of its day."
+  "why.rateApart": "The exchange rate on the invoice or bill is far from the rate of its day.",
+  "why.unmatched": "The line does not fit an open invoice or bill and no approved rule covers it."
 }

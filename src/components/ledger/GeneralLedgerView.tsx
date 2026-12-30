@@ -23,6 +23,7 @@ import { isTransactionInDateRange } from '../../lib/txFilters';
 import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { ownFieldValue, type CustomFieldDef } from '../../lib/customFields';
 import { stateWord } from '../../lib/stateWord';
@@ -197,7 +198,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
       const through = (allTransactions || []).filter(t => !endDate || isTransactionInDateRange(t, undefined, endDate));
       return { transactions: scopeTransactionsToExpression(through, resolveLabelExpression(expr, { dimensions: labelDimensions, nodes, homeCurrency: booksCurrency })) };
     } catch (err) {
-      if (err instanceof LabelExpressionError) return { refusal: err.message };
+      if (err instanceof LabelExpressionError) return { refusal: serverAnswer(err.message) };
       throw err;
     }
   }, [capped, labelFilter, allTransactions, labelDimensions, nodes, booksCurrency, endDate]);

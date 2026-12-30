@@ -1,5 +1,6 @@
 import React, { useId, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import { Field } from './Field';
 import { buildCommandInput, formForCommand, type SchemaField } from '../../lib/commandFormSchema';
 import { commonWords } from '../../locales/areas/common';
@@ -121,7 +122,7 @@ export default function CommandForm({ command, onSubmit, submitLabel = commonWor
             aria-expanded={more}
             className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)]"
           >
-            {more ? <ChevronDown aria-hidden="true" size={14} /> : <ChevronRight aria-hidden="true" size={14} />}
+            <DisclosureChevron open={more} size={14} />
             {more ? t('commandForm.fewerOptions') : t('commandForm.moreOptions', { count: form.optional.length })}
           </button>
           {more && <div className="mt-3 space-y-4">{form.optional.map(draw)}</div>}

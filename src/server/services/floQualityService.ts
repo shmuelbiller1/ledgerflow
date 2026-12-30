@@ -513,7 +513,10 @@ export function ticketBody(body: string): string {
   return body.slice(0, LIMIT - tail.length).trimEnd() + tail;
 }
 
-/** The technical summary attached to a report: content-free by construction. */
+/**
+ * The technical summary attached to a report: content-free by construction, and without our cost or
+ * model name. Customers see AI credits only; the admin execution trace keeps those two fields.
+ */
 export function summarizeDiagnostics(record: FloExecutionRecord): string {
   return [
     `app=${record.versions.appVersion}`,
@@ -522,10 +525,8 @@ export function summarizeDiagnostics(record: FloExecutionRecord): string {
     `tools=${record.versions.toolSchemaVersion}`,
     `routing=${record.versions.routingVersion}`,
     `path=${record.route.path}`,
-    `model=${record.models.resolved ?? 'none'}`,
     `tier=${record.route.modelTier ?? 'n/a'}`,
     `latencyMs=${record.latency.totalMs}`,
-    `costCents=${record.cost.cents ?? 'unknown'}`,
     `toolsCalled=${record.tools.map(tool => tool.name).join(',') || 'none'}`,
     `verification=${JSON.stringify(record.verification)}`,
     `signals=${record.signals.map(signal => signal.code).join(',') || 'none'}`,

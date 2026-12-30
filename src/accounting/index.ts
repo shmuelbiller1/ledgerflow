@@ -10,6 +10,6 @@ export * as documents from './documents';
 export * as allocations from './allocations';
 export * as depreciation from '../areas/assets/domain/depreciationEngine';
 export * as fx from './fx';
-export * as tax from './tax';
+export * as tax from '../areas/tax/public';
 export * as close from './close';
 export * as inventory from '../areas/stock/domain/inventory';

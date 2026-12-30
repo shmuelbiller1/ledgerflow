@@ -12,7 +12,7 @@ import { diffRuleSnapshots, packDiffMarkdown, type RuleSnapshot } from '../lib/r
 import { ruleLintSummary } from '../lib/rules/lint';
 import { localRateKey, usLocalRatePack } from '../lib/rules/packs/usLocalRatePack';
 import { resolveInvoiceDestination, resolveLineUnitPriceUsdCents } from '../lib/rules/outcomeRuleSelection';
-import type { StateLocalRateRow } from '../lib/tax/stateLocalRateImporters';
+import type { StateLocalRateRow } from '../areas/tax/domain/tax/stateLocalRateImporters';
 
 describe('D-36 every rule effect in words', () => {
   test('each of the thirteen kinds reads as the outcome viewer shows it', () => {

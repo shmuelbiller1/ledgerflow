@@ -109,7 +109,7 @@ export default function TagsSettings() {
                   </span>
                   {canChange && editing !== t.tag && (
                     <>
-                      <button type="button" onClick={() => { setEditing(t.tag); setName(t.tag); }} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" aria-label={words('tagsSettings.rename', { tag: t.tag })}>{words('tagsSettings.rename2')}</button>
+                      <button type="button" onClick={() => { setEditing(t.tag); setName(t.tag); }} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance" aria-label={words('tagsSettings.rename', { tag: t.tag })}>{words('tagsSettings.rename2')}</button>
                       <button type="button" disabled={busy} onClick={() => { if (safeConfirm(words('tagsSettings.removeTagFromRecords', { tag: t.tag, total: t.total }))) void change(t.tag, null); }}
                         className="text-xs text-[var(--muted)] hover:text-[var(--neg)]" aria-label={words('tagsSettings.remove', { tag: t.tag })}>{words('allocationRulesSettings.remove')}</button>
                     </>
@@ -122,7 +122,7 @@ export default function TagsSettings() {
                       className="px-2 py-1 text-xs rounded bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">
                       {merging ? words('tagsSettings.mergeInto', { merging }) : words('tagsSettings.renameEverywhere')}
                     </button>
-                    <button type="button" onClick={() => setEditing(null)} className="text-xs text-[var(--muted)] hover:underline">{words('allocationRulesSettings.cancel')}</button>
+                    <button type="button" onClick={() => setEditing(null)} className="text-xs text-[var(--muted)] link-affordance">{words('allocationRulesSettings.cancel')}</button>
                   </div>
                 )}
               </li>

@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { certificateReminderDraft, certificateReminderRows, needsCertificateReminder } from '../lib/tax/certificateReminder';
+import { certificateReminderDraft, certificateReminderRows, needsCertificateReminder } from '../areas/tax/domain/tax/certificateReminder';
 
 const options = { entityName: 'ספרים בע"מ', today: '2026-10-27' };
 

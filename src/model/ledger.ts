@@ -1,4 +1,4 @@
-import type { TaxComponent, TaxTreatment } from '../lib/taxCodes';
+import type { TaxComponent, TaxTreatment } from '../areas/tax/domain/taxCodes';
 import type { Invoice } from './documents';
 
 // The ledger: entries and their lines, accounts, dimensions, rules, budgets, periods, bank lines, tax rates.
@@ -51,6 +51,23 @@ export interface ConsignorLocationMark {
 
 export type ConsignmentLocationMark = ConsigneeLocationMark | ConsignorLocationMark;
 
+/** Optional facts about a label value that are not its name, parent, aliases or currency (kept once, on the value). */
+export interface DimensionNodeDetails {
+  personInCharge?: string;
+  startDate?: string;
+  endDate?: string;
+  customer?: string;
+  owners?: Array<{ name: string; percent: number }>;
+  paper?: {
+    supplierNumber?: string;
+    customerNumber?: string;
+    meterNumber?: string;
+    deliveryAddress?: string;
+    bankAccount?: string;
+    card?: string;
+  };
+}
+
 export interface DimensionNode {
   id: string;            // The short code, e.g. "V12"
   dimensionId: string;   // Maps to DimensionDefinition.id, e.g. "vehicle"
@@ -64,6 +81,8 @@ export interface DimensionNode {
   consignment?: ConsignmentLocationMark | null;
   /** ANY-7: the currency a new document carrying this value starts in (lib/currencyDefaults.ts); values under it follow it */
   defaultCurrency?: string | null;
+  /** Setup details: who runs it, when, owners and how it appears on a paper. Legal name, address and tax ids stay in entityProfiles. */
+  details?: DimensionNodeDetails;
 }
 
 export interface SplitAllocation {
@@ -479,7 +498,7 @@ export interface BankStatementLine {
   /** EG-9: the statement line's source fingerprint; one bank line per fingerprint */
   importIdentity?: string;
   /** EG-9: what the bank rules suggest (server-written; nothing is posted until accepted) */
-  suggestion?: import('../lib/bankRules').BankRuleSuggestion | null;
+  suggestion?: import('../areas/banking/domain/bankRules').BankRuleSuggestion | null;
   /** AF-001: the line's own currency (a Plaid row may differ from the books'); amountCents is in its minor units */
   currency?: string;
   /** AF-001 / B-5: where the line came from ('plaid' for the bank feed, 'statement_import' for a file); empty on older lines */
@@ -536,7 +555,7 @@ export interface TaxRate {
   name: string;
   rate: number; // Current baseline rate
   type: 'Sales' | 'Income' | 'Payroll';
-  /** Tax codes (src/lib/taxCodes.ts): how amounts are reported, and the parts (GST + PST…). */
+  /** Tax codes (src/areas/tax/domain/taxCodes.ts): how amounts are reported, and the parts (GST + PST…). */
   treatment?: TaxTreatment;
   components?: TaxComponent[];
   /** Where it can be used: sales, purchases or both (default both). */
