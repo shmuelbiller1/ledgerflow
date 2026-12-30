@@ -6,8 +6,6 @@ import { taxProfilesSaveCommand } from '../server/commands/savedLists';
 import { entityProfilesSaveCommand } from '../server/commands/entityProfiles';
 import { dimensionAxesCommand, dimensionNodeCommand } from '../server/commands/dimensions';
 import type { AnyCommandDefinition } from '../server/commands/types';
-import { executeCommand } from '../server/utils/commandExecutor';
-import { accountMergeCommand } from '../server/commands/workspaceHousekeeping';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 
 function setup() { const db = new MemoryDb(); seedWorkspace(db, workspaceId, { plan: 'growth', members: [owner.uid, 'staff'], roles: { staff: 'bookkeeper' } }); return db; }
