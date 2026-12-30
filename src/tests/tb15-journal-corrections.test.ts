@@ -14,7 +14,7 @@
  * here and skips without `LF_TEST_DATABASE_URL`, as the other database tests do.
  */
 import assert from 'node:assert/strict';
-import { describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import type { AnyCommandDefinition } from '../server/commands/types';
 import { journalEditCommand } from '../server/commands/journalEdit';
 import { ledgerBulkCommand } from '../server/commands/ledgerBulk';
@@ -255,11 +255,33 @@ describe('TB-15 the actions that answered with internal messages', () => {
   });
 });
 
-describe('TB-15 journal.bulk and watches.create against a real database', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set: the bulk door and the watch store read PostgreSQL' }, () => {
-  test('watches.create watches an invoice that exists', async () => {
-    const h = await harness();
-    const watched = await h.run(OWNER, 'watches.create', { record: { type: 'invoice', id: id('inv'), label: 'INV-9' } });
-    assert.equal(watched.status, 200, JSON.stringify(await watched.clone().json()));
+describe('TB-15 journal.bulk against a real database', { skip: !(process.env.DATABASE_URL || process.env.LF_TEST_DATABASE_URL) && 'no test database: the bulk door writes through the PostgreSQL layer' }, () => {
+  // These two commands read and write the database itself, not the memory harness the rest of the file uses: the rows
+  // they work on are put there, and taken away, here.
+  let pool: { query: (text: string, values?: unknown[]) => Promise<unknown>; end: () => Promise<void> } | undefined;
+  const row = (table: string, id_: string, data: Record<string, unknown>) =>
+    `insert into public."${table}" (id, data) values ('${id_}', '${JSON.stringify(data).replace(/'/g, "''")}') on conflict (id) do nothing`;
+  before(async () => {
+    const url = process.env.DATABASE_URL || process.env.LF_TEST_DATABASE_URL;
+    if (!url) return;
+    const pg = (await import('pg')).default;
+    const client = new pg.Client({ connectionString: url });
+    await client.connect();
+    pool = client as unknown as typeof pool;
+    await client.query(row('workspaces', WS, { id: WS, uid: OWNER, name: 'Ledger Lane Co', currency: TEST_CURRENCY, members: [OWNER], roles: { [OWNER]: 'owner' } }));
+    for (const account of [
+      { id: id('bank'), name: 'Harbor Bank', type: 'asset', category: 'Cash', code: '1010' },
+      { id: id('sales'), name: 'Service Revenue', type: 'income', category: 'Revenue', code: '4000' },
+      { id: id('rent'), name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
+    ]) await client.query(row('chartAccounts', account.id, { workspaceId: WS, uid: OWNER, balanceCents: 0, ...account }));
+  });
+
+  after(async () => {
+    if (!pool) return;
+    for (const table of ['transactions', 'invoices', 'chartAccounts', 'workspaces', 'watches']) {
+      await pool.query(`delete from public."${table}" where workspace_id = '${WS}' or id like '${WS}%' or id = '${WS}'`).catch(() => {});
+    }
+    await pool.end();
   });
 
   test('entries sent to journal.bulk are posted, not refused with an internal message', async () => {

@@ -12,7 +12,8 @@ import type { DocumentReference, Firestore } from '../db/firestore';
 import { evidenceBillId, evidenceCanonicalDocumentId } from '../integrations/evidenceIntake';
 import { evidenceSourceVersion } from '../integrations/evidenceIdentity';
 import { isUnresolved } from '../commands/sandboxReviewPlan';
-import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
+import { listOpenSandboxes, stepsOf, waitingDraftsInBooks, type StoredStep } from '../db/pg/sandboxReviewStore';
+import { consumePartnerDraft, releasePartnerDraft } from '../../areas/connect-ai/server/partnerDraftUsage';
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
 import type express from 'express';
 import { agentGrantKey } from '../auth/agentSecrets';
@@ -530,6 +531,10 @@ export async function proposePartnerBill(
       });
     }
 
+    // TB-18 (#2086): a bill proposal is a draft like any other, so it takes a place in the books' own allowance and
+    // waits behind the review pause. The id is the bill's, so a retry of the same evidence takes no second place.
+    const waiting = await waitingDraftsInBooks(db.pool, context.workspaceId);
+    await consumePartnerDraft(db, { workspaceId: context.workspaceId, waiting, now, draftId: `bp_${billId}` });
     const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personBehindGrant(liveGrant), at);
     const partnerReq = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
     const sourceRef = `${evidence.canonicalSourceId ?? `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`}`;
@@ -556,6 +561,8 @@ export async function proposePartnerBill(
     const step = review.steps.find(candidate => isBillStepForEvidence(candidate, evidence.id));
     if (!step) throw new Error('The bill proposal step was not drafted');
     const saved = await recordProposal(db, context, evidence, sandboxId, step, at, input.accountId);
+    // the step is saved, so the queue counts the draft itself from now on
+    await releasePartnerDraft(db, { workspaceId: context.workspaceId, draftId: `bp_${billId}` });
     return proposalAnswer(db, saved, true);
   } finally {
     await releaseEvidenceProposalClaim(db, input.evidenceId, claimId).catch(() => { /* the claim expires on its own */ });
