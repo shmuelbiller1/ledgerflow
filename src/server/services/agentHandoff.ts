@@ -13,7 +13,7 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import { z } from 'zod';
-import type { Firestore, Transaction } from '../db/firestore';
+import type { DocumentReference, Firestore, Transaction } from '../db/firestore';
 import { isWorkspaceMemberData } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { isUnresolved, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
@@ -532,6 +532,10 @@ export async function prepareHandoffAction(
       const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(row.id);
       reads.push({ row, ref, isProjection, isOriginal, stepId, fresh: (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined });
     }
+    // Plan every write first. All reads on the transaction connection, including each item's
+    // source-grant check, must finish before the first write is queued.
+    const writes: Array<{ ref: DocumentReference; data: Record<string, unknown> }> = [];
+    const pending: Array<{ row: HandoffEvidenceRecord; ref: DocumentReference; fresh: HandoffEvidenceRecord; stepId: string; claim: HandoffDecisionClaim }> = [];
     for (const { row, ref, isOriginal, stepId, fresh } of reads) {
       if (!fresh?.handoff) continue;
       if (isOriginal) {
@@ -545,7 +549,7 @@ export async function prepareHandoffAction(
       if (!isDecision) throw new CommandRefusal('Handed-off items are immutable in the accountant projection', 409, 'HANDOFF_ITEM_IMMUTABLE', { stepId });
       // Clearing an ended copy away decides nothing: the bill itself went back to the person.
       if (intent.kind === 'reject' && !fresh.handoff.decision && effectiveHandoffStatus(fresh.handoff, now) !== 'active') {
-        if (fresh.decisionClaim && !beingDecided(fresh.decisionClaim, now)) tx.set(ref, { ...fresh, decisionClaim: null, updatedAt: at }, { merge: false });
+        if (fresh.decisionClaim && !beingDecided(fresh.decisionClaim, now)) writes.push({ ref, data: { ...fresh, decisionClaim: null, updatedAt: at } });
         continue;
       }
       if (fresh.handoff.status === 'revoked') throw new CommandRefusal('This handoff was revoked', 409, 'HANDOFF_NOT_FOUND');
@@ -559,14 +563,20 @@ export async function prepareHandoffAction(
       }
       // Pressing Accept or Reject is the claim: the review page needs no step before it.
       const claim: HandoffDecisionClaim = held ?? { id: `claim_${crypto.randomUUID()}`, handoffId: fresh.handoff.id, evidenceId: row.id, claimantId: actor.uid, at, expiresAt: at, state: 'active' };
+      pending.push({ row, ref, fresh, stepId, claim });
+    }
+    for (const { fresh } of pending) {
       try {
         await requireSourceGrantActive(db, fresh, now, tx);
       } catch (error) {
         if (error instanceof AgentGrantRefused) throw new CommandRefusal(error.message, error.status, error.code, error.details);
         throw error;
       }
+    }
+    for (const { ref, data } of writes) tx.set(ref, data, { merge: false });
+    for (const { row, ref, fresh, stepId, claim } of pending) {
       tx.set(ref, { ...fresh, decisionClaim: { ...claim, state: 'applying', expiresAt: new Date(now + 60_000).toISOString() }, updatedAt: at }, { merge: false });
-      decisions.push({ evidenceId: row.id, handoffId: fresh.handoff.id, claimId: claim.id, stepId, outcome: intent.kind === 'accept' ? 'applied' : 'rejected' });
+      decisions.push({ evidenceId: row.id, handoffId: fresh.handoff!.id, claimId: claim.id, stepId, outcome: intent.kind === 'accept' ? 'applied' : 'rejected' });
     }
   });
   return { decisions, consumedAt, isCopy: retired.length > 0 || rows.some(row => row.handoff?.projection?.sandboxId === sandboxId) };
