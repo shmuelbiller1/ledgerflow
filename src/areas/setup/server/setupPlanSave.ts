@@ -454,7 +454,27 @@ export async function saveSetupPlan(
       valueCodes = valueCodeMap(plan, fresh.labels.nodes);
       accountId = accountMap(effectivePlan, fresh.accounts);
       const rules = [...plan.rules].sort((a, b) => b.contains.length - a.contains.length);
-      for (const [i, r] of rules.entries()) {
+      const savedRules = (await db.collection("autoRules").where("workspaceId", "==", input.workspaceId).get()).docs.map((doc) => ({ id: doc.id, ...(doc.data() as Record<string, unknown>) }));
+      const isSetupRule = (saved: Record<string, unknown>, contains: string) => {
+        const condition = saved.condition as Record<string, unknown> | undefined;
+        const action = saved.action as Record<string, unknown> | undefined;
+        return saved.name === contains.slice(0, 200)
+          && plainWords(String(condition?.descriptionContains ?? "")) === plainWords(contains)
+          && action?.type === "categorize"
+          && Object.keys(action).every((key) => key === "type" || key === "targetAccountId" || key === "targetDimensions")
+          && typeof saved.priority === "number" && saved.priority <= 99;
+      };
+      const occurrences = new Map<string, number>();
+      const entries = rules.map((r, i) => {
+        const key = plainWords(r.contains);
+        const occurrence = occurrences.get(key) ?? 0;
+        occurrences.set(key, occurrence + 1);
+        const ruleId = occurrence === 0 ? `setup-${hashOf([input.workspaceId, key])}` : `setup-${hashOf([input.workspaceId, key, occurrence])}`;
+        return { r, i, ruleId };
+      });
+      const claimed = new Set<string>();
+      const planned: string[] = [];
+      for (const { r, i, ruleId } of entries) {
         const targetAccountId = accountId.get(r.account);
         if (!targetAccountId) {
           leftOut.push(`The rule for"${r.contains}"was left out:its account is not in the books.`);
@@ -472,8 +492,21 @@ export async function saveSetupPlan(
             ...(Object.keys(targetDimensions).length ? { targetDimensions } : {}),
           },
         };
-        await callCommand(db, input.actor.uid, input.workspaceId, "autorule.create", { rule }, `setup-rule-${opSuffix}-${hashOf([input.workspaceId, rule])}`);
+        const existing = savedRules.find((saved) => saved.id === ruleId)
+          ?? savedRules.find((saved) => !claimed.has(saved.id) && !saved.id.startsWith("setup-") && isSetupRule(saved, r.contains));
+        const ruleOp = `setup-rule-${opSuffix}-${hashOf([input.workspaceId, rule])}`;
+        if (existing) {
+          await callCommand(db, input.actor.uid, input.workspaceId, "autorule.update", { id: existing.id, data: rule }, ruleOp);
+          claimed.add(existing.id);
+        } else {
+          await callCommand(db, input.actor.uid, input.workspaceId, "autorule.create", { rule: { ...rule, id: ruleId } }, ruleOp);
+        }
+        planned.push(r.contains);
         rulesSaved++;
+      }
+      for (const saved of savedRules) {
+        if (claimed.has(saved.id) || saved.isActive === false || !planned.some((contains) => isSetupRule(saved, contains))) continue;
+        await callCommand(db, input.actor.uid, input.workspaceId, "autorule.update", { id: saved.id, data: { isActive: false } }, `setup-rule-retire-${opSuffix}-${saved.id}`);
       }
       await markStep("rules");
     }
