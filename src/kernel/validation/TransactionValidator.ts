@@ -5,7 +5,8 @@ import { Transaction, type ChartAccount, type DimensionDefinition } from '../../
 import { DoubleEntryValidator, PostingInputError } from './DoubleEntryValidator';
 import { getDb, type Firestore } from '../../server/db/firestore';
 import { TransactionSchema } from '../../schemas';
-import { getAbsoluteTotal, isCashAccount } from '../../lib/txFilters';
+import { getAbsoluteTotal } from '../../lib/txFilters';
+import { holdsMoney } from '../../lib/accountUtils';
 import { UNNAMED_BOOKS_CURRENCY } from '../../lib/currencyMinorUnits';
 import { SecurityService } from '../../services/securityService';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
@@ -42,7 +43,8 @@ function crossCurrencyTransferRefusal(
   const cash = new Map<string, ValidationAccount>();
   for (const line of transaction.lines || []) {
     const account = accountsMap.get(line.accountId);
-    if (account && isCashAccount(account as ChartAccount)) cash.set(line.accountId, account);
+    // holdsMoney, not isCashAccount: a "Bank loan" liability must not count as a cash account.
+    if (account && holdsMoney(account as ChartAccount)) cash.set(line.accountId, account);
   }
   if (cash.size < 2) return null;
   const books = String(homeCurrency || UNNAMED_BOOKS_CURRENCY).trim().toUpperCase() || UNNAMED_BOOKS_CURRENCY;
