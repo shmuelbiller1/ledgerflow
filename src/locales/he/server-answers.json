@@ -3497,5 +3497,7 @@
   "agentPartner.draftPreviewsUnavailableWorldBoundary": "הבעלים מגביל עוזרים לחברה אחת בספרים האלה, ולכן תצוגה מקדימה של טיוטות אינה זמינה",
   "agentPartner.recordingUnavailableWorldBoundary": "הבעלים מגביל עוזרים לחברה אחת בספרים האלה, ולכן רישום ללא אדם אינו זמין",
   "chartAccounts.invalidRegisterId": "מזהה החשבון מכיל תווים לא תקינים",
-  "chartAccounts.reservedSystemAccountId": "מזהה החשבון הזה שמור לחשבונות תשלום אוטומטיים; בחרו מזהה אחר או השאירו ריק"
+  "chartAccounts.reservedSystemAccountId": "מזהה החשבון הזה שמור לחשבונות תשלום אוטומטיים; בחרו מזהה אחר או השאירו ריק",
+  "onlinePaymentService.couldNotAllocateStripeClearing": "לא ניתן להקצות חשבון סליקת Stripe",
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "לא ניתן להקצות חשבון מקדמות לקוחות"
 }

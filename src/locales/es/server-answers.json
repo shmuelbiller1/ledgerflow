@@ -3497,5 +3497,7 @@
   "agentPartner.draftPreviewsUnavailableWorldBoundary": "El propietario limita los asistentes a una sola empresa de estos libros, por lo que las vistas previas de borradores no están disponibles",
   "agentPartner.recordingUnavailableWorldBoundary": "El propietario limita los asistentes a una sola empresa de estos libros, por lo que el registro sin una persona no está disponible",
   "chartAccounts.invalidRegisterId": "El identificador de la cuenta contiene caracteres no válidos",
-  "chartAccounts.reservedSystemAccountId": "Ese identificador de cuenta está reservado para las cuentas automáticas de pagos; elige otro identificador u omítelo"
+  "chartAccounts.reservedSystemAccountId": "Ese identificador de cuenta está reservado para las cuentas automáticas de pagos; elige otro identificador u omítelo",
+  "onlinePaymentService.couldNotAllocateStripeClearing": "No se pudo asignar la cuenta de compensación de Stripe",
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "No se pudo asignar la cuenta de depósitos de clientes"
 }

@@ -109,34 +109,72 @@ test('onlinePaymentService never reuses foreign-owned deterministic clearing or 
     dueDate: '2026-12-30',
   });
 
-  // clearingAccountId allocates a workspace-owned account and reuses it on repeat calls
-  const resolved = await clearingAccountId(db as unknown as Firestore, victimWs);
-  assert.notEqual(resolved, `${victimWs}_stripe_clearing`, 'must not return foreign-owned account ID');
-  assert.equal(db.read(`chartAccounts/${resolved}`)?.workspaceId, victimWs);
+  // Concurrent clearingAccountId calls under a squatted primary ID converge on one fallback account
+  const [first, second, third] = await Promise.all([
+    clearingAccountId(db as unknown as Firestore, victimWs),
+    clearingAccountId(db as unknown as Firestore, victimWs),
+    clearingAccountId(db as unknown as Firestore, victimWs),
+  ]);
+  assert.equal(first, second, 'concurrent callers must receive identical clearing account ID');
+  assert.equal(second, third, 'all concurrent callers must converge on one clearing account');
+  assert.notEqual(first, `${victimWs}_stripe_clearing`, 'must not return foreign-owned account ID');
+  assert.equal(db.read(`chartAccounts/${first}`)?.workspaceId, victimWs);
   assert.equal(db.read(`chartAccounts/${victimWs}_stripe_clearing`)?.workspaceId, attackerWs, 'foreign row untouched');
-  assert.equal(await clearingAccountId(db as unknown as Firestore, victimWs), resolved, 'repeat call reuses victim clearing account');
+  const victimClearingAccounts = db.entries('chartAccounts').filter(e => e.data.workspaceId === victimWs && /stripe/i.test(String(e.data.name || '')));
+  assert.equal(victimClearingAccounts.length, 1, 'concurrent callers must persist exactly one clearing account');
+  assert.equal(await clearingAccountId(db as unknown as Firestore, victimWs), first, 'repeat call reuses victim clearing account');
 
-  // An online overpayment books cleanly using victim-owned clearing and Customer Deposits accounts
-  const result = await recordStripeInvoicePayment(
-    db as unknown as Firestore,
-    'evt_overpay_1',
-    'checkout.session.completed',
-    {
-      id: 'cs_overpay_1',
-      payment_status: 'paid',
-      amount_total: 12_500,
-      currency: 'usd',
-      payment_intent: 'pi_overpay_1',
-      metadata: { invoiceId: `${victimWs}_inv1`, workspaceId: victimWs, railSelectionVersion: '1', rail: 'card' },
-    },
-  );
-  assert.equal(result.status, 'recorded');
-  if (result.status === 'recorded') {
-    assert.equal(result.overpaidCents, 2_500);
-  }
+  // Seed a second invoice so two concurrent online overpayments race on fallback Customer Deposits allocation
+  db.seed(`invoices/${victimWs}_inv2`, {
+    id: `${victimWs}_inv2`,
+    workspaceId: victimWs,
+    number: 'INV-101',
+    customerId: 'cust_1',
+    customerName: 'Harbor Cafe',
+    amountCents: 10_000,
+    amountPaidCents: 0,
+    currency: 'USD',
+    status: 'sent',
+    date: '2026-12-10',
+    dueDate: '2026-12-30',
+  });
+
+  // Concurrent online overpayments book cleanly using one victim-owned clearing account and one Customer Deposits account
+  const [result1, result2] = await Promise.all([
+    recordStripeInvoicePayment(
+      db as unknown as Firestore,
+      'evt_overpay_1',
+      'checkout.session.completed',
+      {
+        id: 'cs_overpay_1',
+        payment_status: 'paid',
+        amount_total: 12_500,
+        currency: 'usd',
+        payment_intent: 'pi_overpay_1',
+        metadata: { invoiceId: `${victimWs}_inv1`, workspaceId: victimWs, railSelectionVersion: '1', rail: 'card' },
+      },
+    ),
+    recordStripeInvoicePayment(
+      db as unknown as Firestore,
+      'evt_overpay_2',
+      'checkout.session.completed',
+      {
+        id: 'cs_overpay_2',
+        payment_status: 'paid',
+        amount_total: 11_000,
+        currency: 'usd',
+        payment_intent: 'pi_overpay_2',
+        metadata: { invoiceId: `${victimWs}_inv2`, workspaceId: victimWs, railSelectionVersion: '1', rail: 'card' },
+      },
+    ),
+  ]);
+  assert.equal(result1.status, 'recorded');
+  assert.equal(result2.status, 'recorded');
+  if (result1.status === 'recorded') assert.equal(result1.overpaidCents, 2_500);
+  if (result2.status === 'recorded') assert.equal(result2.overpaidCents, 1_000);
   const victimAccounts = db.entries('chartAccounts').filter(e => e.data.workspaceId === victimWs);
-  const victimDeposits = victimAccounts.find(e => /customer deposits/i.test(String(e.data.name || '')));
-  assert.ok(victimDeposits, 'victim workspace gets its own Customer Deposits account');
-  assert.notEqual(victimDeposits.id, `${victimWs}_customer_deposits`);
+  const victimDepositAccounts = victimAccounts.filter(e => /customer deposits/i.test(String(e.data.name || '')));
+  assert.equal(victimDepositAccounts.length, 1, 'concurrent overpayments must persist exactly one Customer Deposits account');
+  assert.notEqual(victimDepositAccounts[0].id, `${victimWs}_customer_deposits`);
   assert.equal(db.read(`chartAccounts/${victimWs}_customer_deposits`)?.workspaceId, attackerWs, 'foreign deposits row untouched');
 });

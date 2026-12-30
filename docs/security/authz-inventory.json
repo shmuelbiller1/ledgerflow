@@ -25185,7 +25185,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "surface.post '/daily-round'",
-      "fingerprint": "c44c52d66606ade976b184d9aa95899bee01a5a3f44a0981abc42d9afcc0cdb9",
+      "fingerprint": "3c456b7da2b377baa19ac9804d21ce5051de1d9c726fd19f124188636eaf341d",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

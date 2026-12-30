@@ -149,7 +149,7 @@ export async function runPartnerOperation<T>(
   context: AgentGrantContext,
   operation: Parameters<typeof requireAgentOperation>[1],
   fn: () => Promise<T>,
-  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number; requires?: readonly Parameters<typeof requireAgentOperation>[1][] } = {},
+  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number; requires?: readonly Parameters<typeof requireAgentOperation>[1][]; allowWorldScoped?: boolean } = {},
 ): Promise<T> {
   const now = options.now ?? Date.now();
   // Re-check live grant state before any work: a request that started before revocation must stop.
@@ -159,7 +159,8 @@ export async function runPartnerOperation<T>(
   if (operation === 'setup.prepare' && configuredAssistantWorldScope(context.workspace)) {
     throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so setup is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
-  if ((operation === 'drafts.prepare' || operation === 'drafts.record' || operation === 'bills.propose')
+  if (!options.allowWorldScoped
+    && (operation === 'drafts.prepare' || operation === 'drafts.record' || operation === 'bills.propose')
     && configuredAssistantWorldScope(context.workspace)) {
     const message = operation === 'drafts.record'
       ? 'The owner keeps assistants to one company of these books, so recording without a person is not available.'

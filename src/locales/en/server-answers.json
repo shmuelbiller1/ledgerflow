@@ -3497,5 +3497,7 @@
   "agentPartner.draftPreviewsUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so draft previews are not available",
   "agentPartner.recordingUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so recording without a person is not available",
   "chartAccounts.invalidRegisterId": "Account ID contains invalid characters",
-  "chartAccounts.reservedSystemAccountId": "That account ID is reserved for automatic payment accounts; choose another ID or omit it"
+  "chartAccounts.reservedSystemAccountId": "That account ID is reserved for automatic payment accounts; choose another ID or omit it",
+  "onlinePaymentService.couldNotAllocateStripeClearing": "Could not allocate Stripe clearing account",
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "Could not allocate Customer Deposits account"
 }

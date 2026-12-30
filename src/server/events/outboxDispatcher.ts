@@ -589,11 +589,9 @@ export async function sweepPendingOutboxEvents(
     if (!existing.has('outboxEvents')) {
       return { scanned: 0, delivered: 0, retried: 0, deadLettered: 0, skipped: 0 };
     }
-    const outboxTable = db.tableSource('outboxEvents');
-    const workspacesTable = db.tableSource('workspaces');
     const { rows: dueWsRows } = await db.pool.query<{ workspace_id: string }>(
       `select distinct workspace_id
-         from ${outboxTable}
+         from ${db.tableSource('outboxEvents')}
         where workspace_id is not null
           and (
             (data->>'status' in ('pending', 'retry') and data->>'nextAttemptAt' is not null and data->>'nextAttemptAt' <= $1)
@@ -605,7 +603,7 @@ export async function sweepPendingOutboxEvents(
     const restingWorkspaceIds: string[] = [];
     if (dueWorkspaceIds.length > 0 && existing.has('workspaces')) {
       const { rows: wsRows } = await db.pool.query<{ id: string; data: string }>(
-        `select id, data::text as data from ${workspacesTable} where id = any($1::text[])`,
+        `select id, data::text as data from ${db.tableSource('workspaces')} where id = any($1::text[])`,
         [dueWorkspaceIds],
       );
       const loaded = new Map<string, Record<string, unknown>>();
@@ -622,7 +620,7 @@ export async function sweepPendingOutboxEvents(
     const [pendingRes, retryRes, staleRes] = await Promise.all([
       db.pool.query<{ id: string; data: string }>(
         `select id, data::text as data
-           from ${outboxTable}
+           from ${db.tableSource('outboxEvents')}
           where data->>'status' = 'pending'
             and data->>'nextAttemptAt' is not null
             and data->>'nextAttemptAt' <= $1
@@ -633,7 +631,7 @@ export async function sweepPendingOutboxEvents(
       ),
       db.pool.query<{ id: string; data: string }>(
         `select id, data::text as data
-           from ${outboxTable}
+           from ${db.tableSource('outboxEvents')}
           where data->>'status' = 'retry'
             and data->>'nextAttemptAt' is not null
             and data->>'nextAttemptAt' <= $1
@@ -644,7 +642,7 @@ export async function sweepPendingOutboxEvents(
       ),
       db.pool.query<{ id: string; data: string }>(
         `select id, data::text as data
-           from ${outboxTable}
+           from ${db.tableSource('outboxEvents')}
           where data->>'status' = 'processing'
             and data->>'processingStartedAt' is not null
             and data->>'processingStartedAt' <= $1
