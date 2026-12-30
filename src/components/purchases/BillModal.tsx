@@ -33,6 +33,7 @@ import { billLimitFor, mayDecideHeldBills } from '../../lib/billApproval';
 import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { addComment } from '../../lib/commentService';
 import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
+import { isLineTaxMarked, planLineTaxes } from '../../areas/tax/domain/lineTax';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { usePartyRanking } from '../../hooks/useBestFirst';
@@ -198,7 +199,19 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const taxCode = purchaseCodes.find(c => c.id === bill.taxCodeId) || null;
   const pricesIncludeTax = bill.pricesIncludeTax ?? true;
   const taxRounding = useAuthStore(s => s.getCurrentWorkspace()?.taxRounding) || 'half_up';
-  const totals = documentTotals(total, 0, taxCode, pricesIncludeTax, taxRounding);
+  const baseTotals = documentTotals(total, 0, taxCode, pricesIncludeTax, taxRounding);
+  const lineTaxPlan = planLineTaxes(splits, {
+    pricesIncludeTax, rounding: taxRounding, codes: purchaseCodes, defaultCode: taxCode,
+  });
+  const totals = lineTaxPlan ? {
+    ...baseTotals,
+    treatment: lineTaxPlan.treatment,
+    netCents: lineTaxPlan.netCents,
+    taxCents: lineTaxPlan.taxCents,
+    components: lineTaxPlan.components,
+    selfAssessedCents: lineTaxPlan.selfAssessedCents,
+    amountCents: lineTaxPlan.amountCents,
+  } : baseTotals;
   const billCurrency = bill.currency || workspaceCurrency;
   const currencyText = useArea(currencyDefaultText);
   const currencyParty = safeVendors.find(v => v.id === bill.vendorId);
@@ -300,9 +313,15 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
     setIsSubmitting(true);
     try {
+      // a line that carries its own tax keeps the exact cents the plan worked out
+      const savedLines = lineTaxPlan ? splits.map((line, i) => isLineTaxMarked(line)
+        ? { ...line, taxAmountCents: lineTaxPlan.lines[i].taxCents }
+        : line) : splits;
       await onSave({
         ...billToSave({
-          bill, saved: initialBill, lines: splits, decision, currency: billCurrency, home: workspaceCurrency, totals, taxCode, pricesIncludeTax,
+          bill, saved: initialBill, lines: savedLines, decision, currency: billCurrency, home: workspaceCurrency, totals, taxCode,
+          lineTax: lineTaxPlan ? { taxCodeId: lineTaxPlan.taxCodeId, treatment: lineTaxPlan.treatment } : undefined,
+          pricesIncludeTax,
           customFields: billCustomValues, memo, labels: useLedgerStore.getState().dimensionNodes || [],
         }),
         ...(repeat ? { recurringInterval: repeat } : {}),
@@ -482,6 +501,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               fillDefaults={defaults.fill}
               onFieldEdit={defaults.mark}
               taxCodeIds={purchaseCodes.map(code => code.id)}
+              taxCodes={purchaseCodes}
               onTaxCodeFill={taxCodeId => { if (defaults.taxAvailable()) setBill(prev => prev.taxCodeId ? prev : { ...prev, taxCodeId }); }}
               accounts={safeAccounts}
               currency={billCurrency}
