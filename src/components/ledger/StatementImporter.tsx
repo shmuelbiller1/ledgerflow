@@ -48,7 +48,7 @@ import { reconcileWords } from '../../locales/areas/reconcile';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
-import { withOccurrenceKeys, type ParsedTx, type StatementResult } from './statementImportModel';
+import { withOccurrenceKeys, type ParsedTx, type StatementResult } from '../../areas/banking/domain/statementImportModel';
 
 interface StatementImporterProps {
   isOpen: boolean;
