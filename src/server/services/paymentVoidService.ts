@@ -14,7 +14,7 @@ import { assertPostingOpen, postingLock, workspaceRole, worldValuesOfEntry } fro
 import type { DocumentData, DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
-import { allocationLedgerReady, liveStoredRowsOfSource, reverseAllocation } from './allocationLedger';
+import { allocationLedgerReady, liveStoredRowsOf, liveStoredRowsOfSource, reverseAllocation } from './allocationLedger';
 import { PaymentApplyError } from './paymentService';
 import { planReturn, sharedLabels, type ReturnedByBank } from '../../areas/sales/server/returnedPayment';
 
@@ -151,6 +151,23 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       const normalized = folded
         ? { ...doc, amountPaidCents: documentPaidCents(doc), settledByRecordsCents: documentSettledByRecordsCents(doc), paidExcludesWriteOff: true }
         : doc;
+      // The write-off's own base figure, from its recorded allocation row or its original entry:
+      // reconverting the written-off part at the document rate can be a cent off the base the
+      // write-off actually cleared (the final settlement takes the remaining base, rounding
+      // included), and that cent would move to the payment being voided here.
+      let authoritativeWoBase = 0;
+      if (folded && books) {
+        if (ledgerReady) {
+          const woRows = (await liveStoredRowsOf(db, tx, workspaceId, documentId))
+            .filter(row => row.data.kind === 'write_off' && (!doc.writeOffTransactionId || row.data.sourceId === doc.writeOffTransactionId));
+          authoritativeWoBase = woRows.reduce((sum, row) => sum + (Number(row.data.baseClearedCents) || 0), 0);
+        }
+        if (!authoritativeWoBase && doc.writeOffTransactionId) {
+          const original = (await tx.get(db.collection('transactions').doc(String(doc.writeOffTransactionId)))).data();
+          if (original?.workspaceId === workspaceId) authoritativeWoBase = Math.abs(Number(original.totalAmountCents) || 0);
+        }
+        if (!authoritativeWoBase) authoritativeWoBase = writtenOffBaseCents(doc, books);
+      }
       const paid = Math.max(0, (Number(normalized.amountPaidCents) || 0) - cents);
       const overdue = doc.dueDate && String(doc.dueDate).slice(0, 10) < today;
       // a document that is not issued (void, draft, cancelled, rejected…) keeps its status: only the settled amounts go
@@ -163,9 +180,9 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
         amountPaidCents: paid,
         settledByRecordsCents: Math.max(0, (Number(normalized.settledByRecordsCents) || 0) - cents),
         ...(books && (typeof doc.settledByRecordsBaseCents === 'number' || clearedBaseByDoc.has(documentId))
-          ? { settledByRecordsBaseCents: Math.max(0, recordsClearedBaseCents(doc, books) - reversedBase - (folded ? writtenOffBaseCents(doc, books) : 0)) } : {}),
+          ? { settledByRecordsBaseCents: Math.max(0, recordsClearedBaseCents(doc, books) - reversedBase - authoritativeWoBase) } : {}),
         // the write-off's own base figure now stands on its own field, out of the settled base above
-        ...(folded ? { paidExcludesWriteOff: true, ...(books ? { writtenOffBaseCents: writtenOffBaseCents(doc, books) } : {}) } : {}),
+        ...(folded ? { paidExcludesWriteOff: true, ...(books ? { writtenOffBaseCents: authoritativeWoBase } : {}) } : {}),
         status,
         updatedAt: new Date().toISOString(),
       } });

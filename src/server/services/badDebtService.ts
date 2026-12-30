@@ -205,7 +205,10 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     const books = bookCurrency(workspace);
     const docRate = typeof invoice.exchangeRate === 'number' && invoice.exchangeRate > 0 ? invoice.exchangeRate : 1;
+    // the base the write-off entry itself cleared (its allocation row, else its entry total):
+    // reconverting the written-off part can be a cent off that remaining-base figure
     const writtenOffBase = rows.reduce((sum, row) => sum + (Number(row.data.baseClearedCents) || 0), 0)
+      || Math.abs(Number(original.totalAmountCents) || 0)
       || convertMinorUnits(writtenOff, docRate, String(invoice.currency || books), books);
     const folded = writtenOffFoldedIntoPaid(invoice);
     t.update(ref, {

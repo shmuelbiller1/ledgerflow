@@ -128,6 +128,7 @@ export function recordsClearedBaseCents(
 interface WrittenOffFields {
   amountCents?: number;
   amountPaidCents?: number;
+  settledByRecordsCents?: number;
   depositCents?: number;
   writtenOffCents?: number;
   /**
@@ -149,19 +150,25 @@ function roundedCents(value?: number): number {
  * counters). Detect that stored shape so reads and repairs of old records show the same two figures
  * as new ones. New write-offs keep them apart at the source and say so with `paidExcludesWriteOff`.
  *
- * The marker is the durable signal: the inequality below only holds for a folded document nobody has
- * touched since, because voiding one of its payments lowers the folded counters by the payment and
- * the sum no longer exceeds the obligation. The services that lower those counters (payment voids,
- * write-off reversal) normalize a folded document and set the marker in the same write, so a reader
- * never has to guess which shape it is holding.
+ * The marker is the durable signal. Without it the document predates the split, and every writer
+ * from then folded the write-off into both counters: untouched, paid + writtenOff exceeds the
+ * obligation; after a payment was voided under the old rules the counters were lowered by the
+ * payment but still contain the written-off part (each at least it), which is the second shape
+ * below. A document whose paid counter never contained the write-off (paid below it) is not
+ * folded. The services that lower those counters (payment voids, write-off reversal) normalize a
+ * folded document and set the marker in the same write.
  */
 export function writtenOffFoldedIntoPaid(doc: WrittenOffFields): boolean {
   if (doc.paidExcludesWriteOff === true) return false;
   const writtenOff = roundedCents(doc.writtenOffCents);
   if (writtenOff === 0) return false;
   const paid = roundedCents(doc.amountPaidCents);
+  const settled = roundedCents(doc.settledByRecordsCents);
   const netObligation = Math.max(0, roundedCents(doc.amountCents) - depositAppliedCents(doc));
-  return paid + writtenOff > netObligation;
+  if (paid + writtenOff > netObligation) return true;
+  // Folded, then a payment voided under the old rules: the void lowered both counters by the
+  // payment, but the written-off part is still inside each of them.
+  return paid >= writtenOff && settled >= writtenOff;
 }
 
 /**

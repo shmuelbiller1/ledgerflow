@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { Firestore, Transaction } from '../db/firestore';
 import { SecurityService } from '../../services/securityService';
-import { ALL_STOPPED } from '../../lib/scheduledWork';
+import { ALL_STOPPED, automationStopped, booksAtRest } from '../../lib/scheduledWork';
 import { ANY_EMAIL, replaceEmails } from '../../lib/replaceEmails';
 
 /**
@@ -273,8 +273,15 @@ export async function claimBackgroundJobs(
       const conditions = [
         `(((status in ('queued', 'failed_retryable')) and next_run_at <= $1)
            or (status = 'running' and lease_expires_at <= $1 and attempt < max_attempts))`,
-        `not (starts_with(data->>'idempotencyKey', $2) and exists (select 1 from ${db.tableSource('workspaces')} books
-           where books.id = ${db.tableSource('backgroundJobs')}.workspace_id and books.data#>>$3 = 'true'))`,
+        // a stopped owner pauses only the nightly round's own jobs; books at rest claim nothing at
+        // all (`pausedByOwner` still re-checks after a claim, for a workspace frozen mid-run)
+        `not exists (select 1 from ${db.tableSource('workspaces')} books
+           where books.id = ${db.tableSource('backgroundJobs')}.workspace_id and (
+             (starts_with(${db.tableSource('backgroundJobs')}.data->>'idempotencyKey', $2) and books.data#>>$3 = 'true')
+             or coalesce(books.data->>'deletedAt', '') not in ('', 'null')
+             or books.data->>'status' = 'pending_deletion'
+             or coalesce(books.data->>'movedTo', '') not in ('', 'null')
+             or books.data->>'concurrentUserLimit' = '0'))`,
       ];
       const params: unknown[] = [nowIso, NIGHT_KEY, ['scheduledWorkflows', ALL_STOPPED, 'enabled']];
       if (input.kind) {
@@ -329,9 +336,17 @@ export async function claimBackgroundJobs(
   // In-memory test database: one serializable transaction; Firestore requires reads before writes.
   return db.runTransaction(async tx => {
     const snap = await db.collection('backgroundJobs').get();
+    const workspaces = (await db.collection('workspaces').get()).docs.map(doc => ({ ...doc.data(), id: doc.id }));
+    const workspaceById = new Map(workspaces.map(ws => [String(ws.id), ws]));
     const candidates = snap.docs
       .map(doc => ({ ref: doc.ref, job: asJob(doc.data()) }))
       .filter((entry): entry is { ref: typeof entry.ref; job: BackgroundJobRecord } => Boolean(entry.job))
+      .filter(({ job }) => {
+        const ws = workspaceById.get(job.workspaceId);
+        if (booksAtRest(ws)) return false;
+        if (startedByNight(job) && automationStopped(ws)) return false;
+        return true;
+      })
       .filter(({ job }) => (!input.kind || job.kind === input.kind) && (!input.workspaceId || job.workspaceId === input.workspaceId))
       .filter(({ job }) => (
         ((job.status === 'queued' || job.status === 'failed_retryable') && Date.parse(job.nextRunAt) <= now.getTime())

@@ -32,7 +32,8 @@ test('the database gives a view-only member the last four characters, and writer
     await client.query('insert into public.workspaces (id,data) values ($1,$2)', [tag, { uid: people.owner, name: 'Print shop', roles: {
       [people.owner]: 'owner', [people.accountant]: 'accountant', [people.bookkeeper]: 'bookkeeper', [people.viewer]: 'viewer', [people.oldRole]: 'admin' } }]);
     await vendor(`${tag}_1`, { email: 'pay@paper.example', taxId: '12-3456789', taxNumber: 'A-1234', bankDetails: { accountName: 'Paper Co', accountNumber: NUMBER, routingCode: 'WESTGB2L' },
-      metadata: { terms: 'Net 30', vatNumber: 'GB123456780', taxid: '12-3456789', taxnumber: '99-8877665', accountnumber: NUMBER, bankaccount: NUMBER, ein: 987654321, 'Tax ID': { odd: 1 }, vat_reg_no: '', taxPlace: { country: 'GB' }, bankAccount: NUMBER, IBAN: NUMBER, account_number: NUMBER, nested: { ok: 1 } } });
+      metadata: { terms: 'Net 30', vatNumber: 'GB123456780', taxid: '12-3456789', taxnumber: '99-8877665', accountnumber: NUMBER, bankaccount: NUMBER, ein: 987654321, 'Tax ID': { odd: 1 }, vat_reg_no: '', taxPlace: { country: 'GB' }, bankAccount: NUMBER, IBAN: NUMBER, account_number: NUMBER, nested: { ok: 1 },
+        customFields: { transitTime: 3, taxRateCode: 'standard', transitNumber: '021000021', bankTransit: '021000021' }, tax: { number: '12-3456789' } } });
     await vendor(`${tag}_2`, { bankDetails: { accountName: 'Short', accountNumber: '12-34 5' } });
     await vendor(`${tag}_3`, {});
 
@@ -43,7 +44,8 @@ test('the database gives a view-only member the last four characters, and writer
       assert.equal(await read(uid, 'vendors', `${tag}_1`), undefined, 'the full row is not readable');
       const seen = await read(uid, 'vendorDirectory', `${tag}_1`);
       assert.deepEqual(seen.bankDetails, { accountName: 'Paper Co', accountNumberEnding: '5432', routingCode: 'WESTGB2L' });
-      assert.deepEqual(seen.metadata, { terms: 'Net 30', vatNumber: '••••6780', taxid: '••••6789', taxnumber: '••••7665', ein: '••••4321', 'Tax ID': '••••', vat_reg_no: '', taxPlace: { country: 'GB' }, nested: { ok: 1 } });
+      assert.deepEqual(seen.metadata, { terms: 'Net 30', vatNumber: '••••6780', taxid: '••••6789', taxnumber: '••••7665', ein: '••••4321', 'Tax ID': '••••', vat_reg_no: '', taxPlace: { country: 'GB' }, nested: { ok: 1 },
+        customFields: { transitTime: 3, taxRateCode: 'standard' }, tax: { number: '••••6789' } }, 'a transit time and a tax rate code are ordinary custom fields, while transit numbers and a nested tax number stay protected');
       assert.deepEqual([seen.taxId, seen.taxNumber], ['••••6789', '••••'], 'a short number would be given away by its last four');
       assert.equal(seen.email, 'pay@paper.example');
       assert.ok(!JSON.stringify(seen).includes('1234 5698'), 'the number is nowhere in the row');

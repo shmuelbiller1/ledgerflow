@@ -233,7 +233,10 @@ class MemoryQuery {
       return a.id.localeCompare(b.id);
     };
     const filtered = this.db.entries(this.collectionName).filter(row => this.filters.every(filter => matches(row, filter)));
-    if (this.orders.length > 0 || this.afterCursor) {
+    // Production answers in document-id order by default, including a limited first page:
+    // sorting only once a cursor appears would make page two skip everything before the
+    // first page's last (insertion-ordered) row.
+    if (this.orders.length > 0 || this.afterCursor || this.max !== undefined) {
       filtered.sort(compareRows);
     }
     const afterRow = this.afterCursor ? { id: this.afterCursor.id, data: this.afterCursor.data() || {} } : undefined;

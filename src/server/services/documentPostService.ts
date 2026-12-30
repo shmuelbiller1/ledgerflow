@@ -431,6 +431,9 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   }
   const wsRecord = workspace || {};
   const context: LedgerPostContext = await loadPostingContext(db, { workspaceId, uid: user.uid, collection, docId, document, workspace: wsRecord, lockChecked: true });
+  // The invoice as already saved: invoice posting matches id-less update lines back to these
+  // saved lines (by content, not by their new position) before it assigns stored line ids.
+  if (collection === 'invoices' && existing) context.invoices = [{ ...existing, id: docId } as unknown as Invoice];
   context.today = agreedPostingDay(context.today || todayIn(wsRecord.timezone as string | undefined), input.postingDay);
   const key = DOCUMENT_ENTRY_KEY[collection];
   const reversedIds = new Set(

@@ -36005,6 +36005,45 @@
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229232000_invoice_writeoff_split_fields.sql:public.lf_document_settlement_guard#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229232000_invoice_writeoff_split_fields.sql",
+      "operation": "public.lf_document_settlement_guard",
+      "fingerprint": "4e7e1a6eba8cab2d90a486932dc9cf548e7ea0e65fe4a95e58733575375c42f8",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229234000_vendor_masking_safe_fields.sql:private.lf_is_bank_detail_field#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229234000_vendor_masking_safe_fields.sql",
+      "operation": "private.lf_is_bank_detail_field",
+      "fingerprint": "9a912364cedf83dad4ee0de57afce98b9d813e8776c7ace910186ba4dce7247a",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229234000_vendor_masking_safe_fields.sql:private.lf_is_tax_number_field#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229234000_vendor_masking_safe_fields.sql",
+      "operation": "private.lf_is_tax_number_field",
+      "fingerprint": "1da29ecc5b93f31efc3a3dae66f9c4df453551516855be212153e93e54f7b200",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
     }
   ]
 }

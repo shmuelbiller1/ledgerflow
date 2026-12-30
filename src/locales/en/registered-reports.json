@@ -12,6 +12,7 @@
   "registeredComplianceReports.documents": "Documents",
   "registeredComplianceReports.taxableBase": "Taxable Base",
   "registeredComplianceReports.taxAmountSignedLiability": "Tax Amount (Signed Liability)",
+  "registeredComplianceReports.taxCharged": "Tax Charged",
   "registeredComplianceReports.inventory-valuation.title": "Inventory Valuation Summary",
   "registeredComplianceReports.sku": "SKU",
   "registeredComplianceReports.item": "Item",

@@ -16,8 +16,13 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetch } from './helpers/dom';
-import { moneyMatcher, expectedMoney } from './helpers/currencyExpectations';
+import { moneyMatcher } from './helpers/currencyExpectations';
 import { startCompanies, type Companies, type Company } from './helpers/companyJourney';
+
+/** These fixtures are explicitly USD books, independent of the currency the suite runs under. */
+const usdMoney = (minor: number) => new Intl.NumberFormat('en-US', {
+  style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2,
+}).format(minor / 100);
 
 describe('TB-21: written-off is not paid', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
   let app: Companies;
@@ -84,8 +89,8 @@ describe('TB-21: written-off is not paid', { skip: !process.env.LF_TEST_DATABASE
       />,
     );
     assert.ok(screen.getAllByText(/written off/i).length >= 1, 'the screen has a written-off figure');
-    assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(100_00))).length >= 1, 'the screen shows paid 100.00');
-    assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(150_00))).length >= 1, 'the screen shows written off 150.00');
+    assert.ok(screen.getAllByText(moneyMatcher(usdMoney(100_00))).length >= 1, 'the screen shows paid 100.00');
+    assert.ok(screen.getAllByText(moneyMatcher(usdMoney(150_00))).length >= 1, 'the screen shows written off 150.00');
     cleanup();
   });
 });
@@ -107,6 +112,23 @@ describe('TB-21 write-off storage shapes (no database)', () => {
     assert.equal(writtenOffFoldedIntoPaid(normalizedAfterVoid), false, 'the marker, not the figures, says the counters are split');
     assert.equal(documentPaidCents(normalizedAfterVoid), 0);
     assert.equal(calculateAmountDue(normalizedAfterVoid), 8_000, 'reversing the write-off reopens the full 8,000, not 6,000');
+  });
+
+  test('a folded write-off whose payment was voided before the split still reads as folded', () => {
+    // the old void lowered paid/settled by the 8,000 payment but left the 2,000 write-off inside both
+    const voidedBeforeSplit = { amountCents: 10_000, amountPaidCents: 2_000, settledByRecordsCents: 2_000, writtenOffCents: 2_000 };
+    assert.equal(writtenOffFoldedIntoPaid(voidedBeforeSplit), true, 'both counters still contain the written-off part');
+    assert.equal(documentPaidCents(voidedBeforeSplit), 0, 'no fictitious payment remains');
+    assert.equal(documentSettledByRecordsCents(voidedBeforeSplit), 0);
+    assert.equal(calculateAmountDue(voidedBeforeSplit), 8_000, 'the voided payment is due again, the write-off is not paid');
+  });
+
+  test('a write-off recorded without paid counters was never folded into them', () => {
+    const countersAbsent = { amountCents: 5_000, writtenOffCents: 5_000 };
+    assert.equal(writtenOffFoldedIntoPaid(countersAbsent), false);
+    assert.equal(documentPaidCents(countersAbsent), 0);
+    assert.equal(calculateAmountDue(countersAbsent), 0);
+    assert.equal(openBaseCents(countersAbsent, 'USD'), 0);
   });
 
   test('a separate write-off comes off the base-currency open balance at its stored base figure', () => {
@@ -164,8 +186,8 @@ describe('TB-21 invoice screen figures (no database)', () => {
       />,
     );
     assert.ok(screen.getByText(/deposit received/i), 'the applied deposit is shown as its own figure');
-    assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(50_00))).length >= 1, 'the screen shows the 50.00 deposit');
-    assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(100_00))).length >= 2, 'the screen shows paid 100.00 and written off 100.00');
+    assert.ok(screen.getAllByText(moneyMatcher(usdMoney(50_00))).length >= 1, 'the screen shows the 50.00 deposit');
+    assert.ok(screen.getAllByText(moneyMatcher(usdMoney(100_00))).length >= 2, 'the screen shows paid 100.00 and written off 100.00');
     assert.ok(screen.getAllByText(/written off/i).length >= 2, 'the written-off state is shown in the badge and the status metric, not "paid"');
     cleanup();
   });
