@@ -277,6 +277,8 @@ describe('TB-15 journal.bulk against a real database', { skip: !(process.env.DAT
   before(async () => {
     const url = process.env.DATABASE_URL || process.env.LF_TEST_DATABASE_URL;
     if (!url) return;
+    // the bulk door writes through the PostgreSQL layer, which reads DATABASE_URL: CI provides only the test URL
+    if (!process.env.DATABASE_URL) process.env.DATABASE_URL = url;
     const pg = (await import('pg')).default;
     const client = new pg.Client({ connectionString: url });
     await client.connect();
