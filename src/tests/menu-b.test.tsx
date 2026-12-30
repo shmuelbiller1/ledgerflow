@@ -97,6 +97,43 @@ test('MENU-B UI-1: Overview and To review stand alone at the top, the selected p
   assert.equal(screen.getByTestId('nav-dashboard').getAttribute('aria-current'), null);
 });
 
+test('MENU-B UI-1: planted long names wrap with the full name on hover in English, Hebrew and Spanish', () => {
+  const planted = {
+    en: 'Northwind Harbour Freight and Customs Reporting',
+    he: 'דוחות הובלה ומכסים של נמל צפון רוח',
+    es: 'Informes de transporte y aduanas de Puerto Brisa del Norte',
+  } as const;
+  const tab = APP_TABS.find(item => item.id === 'reports')!;
+  const originalLabel = tab.label;
+  try {
+    tab.label = { ...originalLabel, ...planted };
+    useUIStore.setState({ isSidebarOpen: true, language: 'en' });
+    const { rerender } = render(sidebar('dashboard'));
+    for (const [language, direction] of [['en', 'ltr'], ['he', 'rtl'], ['es', 'ltr']] as const) {
+      document.documentElement.lang = language;
+      document.documentElement.dir = direction;
+      act(() => { useUIStore.setState({ language }); });
+      rerender(sidebar('dashboard'));
+      const all = screen.getByTestId('nav-reports').closest('div[role="navigation"]')!;
+      const button = screen.getByTestId('nav-reports');
+      const label = button.querySelector('span')!;
+      assert.equal(button.getAttribute('title'), planted[language], `${language}: full name on hover`);
+      assert.equal(button.textContent?.trim(), planted[language], `${language}: full name shown`);
+      assert.match(label.className, /break-words/, `${language}: long name wraps`);
+      assert.equal(label.classList.contains('truncate'), false, `${language}: long name is not clipped`);
+      assert.ok(button.className.includes('text-start'), `${language}: label starts on the reading side`);
+      assert.equal(document.documentElement.dir, direction, `${language}: page direction`);
+      for (const summary of all.querySelectorAll('summary')) {
+        assert.equal(summary.getAttribute('title'), summary.textContent?.trim(), `${language}: category full name on hover`);
+      }
+    }
+  } finally {
+    tab.label = originalLabel;
+    document.documentElement.lang = 'en';
+    document.documentElement.dir = 'ltr';
+  }
+});
+
 test('MENU-B: the selected page opens its category on load, stays open across language and RTL, and opens a new category on navigation', () => {
   useUIStore.setState({ isSidebarOpen: true, language: 'en' });
   localStorage.setItem('ledgerflow:all-tools-topics:v1', JSON.stringify(['sales']));
