@@ -45,15 +45,21 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
   };
   const confirmedReconciledChange = () => window.confirm(actionsWords.t('reconcileActions.undoReconciledPeriod'));
 
-  const handleReconcileMatch = async (bankLineId: string, transactionId: string) => {
+  /**
+   * Match a bank line to one ledger entry. `alsoTransactionIds` clears the entries shown with it
+   * as one item (a posting and its reversal) in the same request, so one press clears both.
+   */
+  const handleReconcileMatch = async (bankLineId: string, transactionId: string, alsoTransactionIds: string[] = []) => {
     const state = useLedgerStore.getState();
     const line = (state.bankLines ?? []).find(l => l.id === bankLineId);
-    if (inReconciledPeriod(line, transactionId) && !confirmedReconciledChange()) return;
+    const also = [...new Set(alsoTransactionIds.filter(id => id && id !== transactionId))];
+    if ((inReconciledPeriod(line, transactionId) || also.some(id => inReconciledPeriod(line, id))) && !confirmedReconciledChange()) return;
     setIsSyncing(true);
     try {
       await postReconcile([
         { type: 'updateBankLine', id: bankLineId, data: { status: 'matched', matchedTransactionId: transactionId } },
         { type: 'updateTransaction', id: transactionId, data: { status: 'reconciled' } },
+        ...also.map(id => ({ type: 'updateTransaction' as const, id, data: { status: 'reconciled' } })),
       ]);
       toast.success(actionsWords.t('reconcileActions.matchSaved'));
     } catch (error) {
@@ -204,7 +210,7 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
    * It used to reload both from the database filtered to the signed-in person's own records, so
    * lines imported by the server or a teammate were never matched (L-175).
    */
-  const handleAutoReconcile = async (scope?: { bankLines: BankStatementLine[]; transactions: Transaction[] }) => {
+  const handleAutoReconcile = async (scope?: { bankLines: BankStatementLine[]; transactions: Transaction[]; alsoIdsByEntry?: Map<string, string[]> }) => {
     if (!user || !currentWorkspaceId) return;
     setIsSyncing(true);
     const loader = toast.loading(actionsWords.t('reconcileActions.autoMatching'));
@@ -303,9 +309,11 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
 
       // 3. Apply Matches
       optimalMatches.forEach((txId, blId) => {
+        const also = (scope?.alsoIdsByEntry?.get(txId) ?? []).filter(id => id && id !== txId);
         batchReconcile.push(
           { type: 'updateBankLine', id: blId, data: { status: 'matched', matchedTransactionId: txId } },
-          { type: 'updateTransaction', id: txId, data: { status: 'reconciled' } }
+          { type: 'updateTransaction', id: txId, data: { status: 'reconciled' } },
+          ...also.map(id => ({ type: 'updateTransaction' as const, id, data: { status: 'reconciled' as const } }))
         );
         matchCount++;
       });
