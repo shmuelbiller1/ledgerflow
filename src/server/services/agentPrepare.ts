@@ -221,6 +221,9 @@ export const partnerActionNames = (context: AgentGrantContext): string[] => comm
 
 export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown; neededByCollection?: Record<string, string[]> }>; available?: string[]; next?: string; doneByAPerson?: { what: string; page: string; instead?: string }; notInLedgerFlow?: { what: string; instead?: string } } {
   requireAgentOperation(context, 'drafts.prepare');
+  if (configuredAssistantWorldScope(context.workspace)) {
+    throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so drafting is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
+  }
   const parsed = partnerFindInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
   const commands = commandsFor(context);
@@ -487,6 +490,12 @@ async function withLearned<T extends object>(db: Firestore, context: AgentGrantC
 export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantContext, raw: unknown, idempotencyKeyHeader: unknown, now = Date.now()): Promise<PartnerDraftView | PartnerTryOutView> {
   requireAgentOperation(context, 'drafts.prepare');
   requirePartnerWriter(context, 'This person’s role cannot prepare drafts');
+  if (configuredAssistantWorldScope(context.workspace)) {
+    const message = triesOut(raw)
+      ? 'The owner keeps assistants to one company of these books, so draft previews are not available.'
+      : 'The owner keeps assistants to one company of these books, so drafting is not available.';
+    throw new AgentGrantRefused(message, 403, 'ASSISTANT_WORLD_SCOPE');
+  }
   const parsed = partnerPrepareInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Give 1 to 50 steps, each with an action and its input', 400, 'INVALID_INPUT', parsed.error.issues);
   const tryOut = triesOut(parsed.data), { steps: sent } = parsed.data;
@@ -597,6 +606,9 @@ export const partnerRecordInput = z.object({ revision: z.string().trim().min(1).
 export async function partnerRecordDraft(db: Firestore, context: AgentGrantContext, draftIdRaw: unknown, raw: unknown, now = Date.now()): Promise<PartnerDraftView> {
   requireAgentOperation(context, 'drafts.record');
   requirePartnerWriter(context, 'This person’s role cannot record work');
+  if (configuredAssistantWorldScope(context.workspace)) {
+    throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so recording without a person is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
+  }
   const parsedId = z.string().trim().min(1).max(100).safeParse(draftIdRaw);
   if (!parsedId.success) throw new AgentGrantRefused('Expected a draft id', 400, 'INVALID_INPUT', parsedId.error.issues);
   const parsed = partnerRecordInput.safeParse(raw ?? {});
@@ -645,6 +657,9 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
 
 /** How a draft stands: every step's own answer, and one word for all of them. */
 export async function draftStatus(db: Firestore, context: AgentGrantContext, draft: AgentPreparedDraft): Promise<PartnerStatusView> {
+  if (configuredAssistantWorldScope(context.workspace)) {
+    throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so draft previews are not available.', 403, 'ASSISTANT_WORLD_SCOPE');
+  }
   const steps = await stepsOfDraft(db, draft);
   const views = await stepsView(db, context, steps) as PartnerDraftStep[];
   const states = new Set(views.map(step => step.status));

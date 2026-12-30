@@ -505,6 +505,22 @@ type RegisteredAccount = {
   isActive: boolean; tags: string[]; createdAt: string;
 };
 
+const SAFE_REGISTER_ACCOUNT_ID = /^[A-Za-z0-9_.:-]{1,200}$/;
+const RESERVED_SYSTEM_ACCOUNT_ID = /_(?:stripe_clearing|customer_deposits)(?:_[A-Za-z0-9]+)?$/i;
+
+function assertRegisterAccountIdAllowed(id: string | undefined): void {
+  if (!id) return;
+  if (!SAFE_REGISTER_ACCOUNT_ID.test(id)) {
+    throw Object.assign(new HttpError('Account ID contains invalid characters.', 400), { code: 'INVALID_INPUT' });
+  }
+  if (RESERVED_SYSTEM_ACCOUNT_ID.test(id)) {
+    throw Object.assign(
+      new HttpError('That account ID is reserved for automatic payment accounts; choose another ID or omit it.', 400),
+      { code: 'INVALID_INPUT' },
+    );
+  }
+}
+
 function accountIdConflict() {
   return Object.assign(new HttpError('Chart account ID already exists', 409), { code: 'CONFLICT' });
 }
@@ -522,6 +538,7 @@ export const chartAccountRegisterCommand: CommandDefinition<typeof chartAccountR
     }
   },
   async handler(ctx, tx, input) {
+    assertRegisterAccountIdAllowed(input.id);
     const id = input.id || `acc_${randomUUID().replace(/-/g, '')}`;
     const ref = ctx.db.collection('chartAccounts').doc(id);
     if ((await tx.get(ref)).exists) throw accountIdConflict();
@@ -536,6 +553,7 @@ export const chartAccountRegisterCommand: CommandDefinition<typeof chartAccountR
     return { account };
   },
   async preview(ctx, input) {
+    assertRegisterAccountIdAllowed(input.id);
     if (input.id && (await ctx.db.collection('chartAccounts').doc(input.id).get()).exists) throw accountIdConflict();
     return { title: `Register the account “${input.name}”`, lines: [input.type, 'Adds chart metadata only; no opening balance is set.'] };
   },

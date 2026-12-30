@@ -39,11 +39,21 @@ export function automationStopped(workspace: { scheduledWorkflows?: unknown } | 
 }
 
 /**
- * Books that wait to be deleted, or that moved to another home currency and live on in new books. A person can still read
- * them, but nothing works by itself in them: no repeating invoice, no reminder to a customer who is dealt with elsewhere.
+ * Books that wait to be deleted, are administratively frozen (`concurrentUserLimit === 0`), or that moved to
+ * another home currency and live on in new books. A person can still read them where allowed, but nothing works
+ * by itself in them: no repeating invoice, no reminder, no digest, no onboarding mail, no metering, no outbox sweep.
  */
-export function booksAtRest(workspace: { deletedAt?: unknown; status?: unknown; movedTo?: unknown } | null | undefined): boolean {
-  return Boolean(workspace && (workspace.deletedAt || workspace.status === 'pending_deletion' || workspace.movedTo));
+export function booksAtRest(
+  workspace: { deletedAt?: unknown; status?: unknown; movedTo?: unknown; concurrentUserLimit?: unknown } | null | undefined,
+): boolean {
+  return Boolean(
+    workspace && (
+      workspace.deletedAt ||
+      workspace.status === 'pending_deletion' ||
+      workspace.movedTo ||
+      workspace.concurrentUserLimit === 0
+    ),
+  );
 }
 
 /** Anything but a stored `true` is off. */

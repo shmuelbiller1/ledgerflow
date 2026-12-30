@@ -17,6 +17,7 @@ import {
   type SellerMeteringPreviewInput,
 } from './sellerMeteringService';
 import type { SellerRatePlan } from '../../lib/sellerBilling';
+import { booksAtRest } from '../../lib/scheduledWork';
 
 export const SELLER_BILLING_PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -155,6 +156,7 @@ export async function runDailySellerMetering(now = new Date(), dbOverride?: Fire
   const result: DailySellerMeteringResult = { period, sellersScanned: snap.docs.length, created: 0, replayed: 0, skipped: [] };
   for (const doc of snap.docs) {
     const ws = doc.data() || {};
+    if (booksAtRest(ws)) { result.skipped.push({ workspaceId: doc.id, reason: 'Workspace is at rest' }); continue; }
     const settings = (ws.sellerBillingPlan || {}) as Record<string, unknown>;
     const plan = settings.plan as SellerRatePlan | undefined;
     const problem = sellerPlanProblem(plan);

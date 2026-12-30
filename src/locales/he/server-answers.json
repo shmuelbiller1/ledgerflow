@@ -3484,5 +3484,20 @@
   "estimateSignService.extrasFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה extras אינו מה שהדף הציע. יש לפתוח את הדף מחדש, לקרוא ולחתום",
   "estimateSignService.totalFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה totalCents אינו תואם את התוספות שבחרת. יש לפתוח את הדף מחדש, לקרוא ולחתום",
   "estimateSignService.termsFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה terms אינו תואם את מה שקראת. יש לפתוח את הדף מחדש, לקרוא ולחתום",
-  "ledgerBulk.entryOfBatch": "רשומה {index} מתוך {transactions}: {problem}"
+  "ledgerBulk.entryOfBatch": "רשומה {index} מתוך {transactions}: {problem}",
+  "documentPostService.changeTotalPaidOrPartiallyPaid": "לא ניתן לשנות את הסכום הכולל של {collection} ששולם או שולם חלקית. בטלו או הסירו קודם תשלומים, זיכויים או מחיקות",
+  "documentPostService.changeDepositPaidOrPartiallyPaid": "לא ניתן לשנות את המקדמה של {collection} ששולם או שולם חלקית. בטלו או הסירו קודם תשלומים, זיכויים או מחיקות",
+  "sellerBillingRunService.workspaceAtRest": "הספרים במצב מנוחה",
+  "attachments.pendingVendorUpload": "הקובץ הזה ממתין בתיבת העלאות הספקים. קודם יש לאשר או לדחות את ההעלאה",
+  "agentOperations.draftingUnavailableWorldBoundary": "אי אפשר להכין טיוטות בזמן שגבול עולם לעוזר פעיל",
+  "agentOperations.draftPreviewsUnavailableWorldBoundary": "תצוגה מקדימה של טיוטות אינה זמינה בזמן שגבול עולם לעוזר פעיל",
+  "agentOperations.recordingUnavailableWorldBoundary": "רישום ללא אדם אינו זמין בזמן שגבול עולם לעוזר פעיל",
+  "assistantTurnHandler.draftingUnavailableWorldBoundary": "אי אפשר להכין טיוטות תחת גבול העולם של העוזר",
+  "agentPartner.draftingUnavailableWorldBoundary": "הבעלים מגביל עוזרים לחברה אחת בספרים האלה, ולכן אי אפשר להכין טיוטות",
+  "agentPartner.draftPreviewsUnavailableWorldBoundary": "הבעלים מגביל עוזרים לחברה אחת בספרים האלה, ולכן תצוגה מקדימה של טיוטות אינה זמינה",
+  "agentPartner.recordingUnavailableWorldBoundary": "הבעלים מגביל עוזרים לחברה אחת בספרים האלה, ולכן רישום ללא אדם אינו זמין",
+  "chartAccounts.invalidRegisterId": "מזהה החשבון מכיל תווים לא תקינים",
+  "chartAccounts.reservedSystemAccountId": "מזהה החשבון הזה שמור לחשבונות תשלום אוטומטיים; בחרו מזהה אחר או השאירו ריק",
+  "onlinePaymentService.couldNotAllocateStripeClearing": "לא ניתן להקצות חשבון סליקת Stripe",
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "לא ניתן להקצות חשבון מקדמות לקוחות"
 }
