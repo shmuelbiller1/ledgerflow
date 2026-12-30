@@ -270,5 +270,14 @@
   "closeChecklist.stockDiffer": "On {end} the stock is worth {records}; the inventory accounts hold {books} ({difference} apart). Inventory → Stock check says which items.",
   "closeChecklist.ratesDone": "Month-end rates are done",
   "closeChecklist.ratesPosted": "Open invoices and bills in other currencies stand at the rates of {end}.",
-  "closeChecklist.ratesMissing": "{count} open in {currencies} on {end}: the books still hold them at the rates they were made with. Post that day's rates in Settings → Currencies. If that can't be done any more (one was paid since, or the day already has its rates) or nothing would change, sign this off."
+  "closeChecklist.ratesMissing": "{count} open in {currencies} on {end}: the books still hold them at the rates they were made with. Post that day's rates in Settings → Currencies. If that can't be done any more (one was paid since, or the day already has its rates) or nothing would change, sign this off.",
+  "dataChecks.companyBalanceLabel": "Entries out of balance by company",
+  "dataChecks.companyBalanceRemedy": "Label each line with its company and balance the debits and credits for each company.",
+  "dataChecks.companyBalanceFinding": "{description} does not balance for {company}: off by {amount}",
+  "dataChecks.companyLabelOneSide": "{description}: Company label on one side only (line {line} has no company)",
+  "dataChecks.companyOtherCostLabel": "One company paying another company cost",
+  "dataChecks.companyOtherCostRemedy": "Label the cost to the company that pays, or record a recharge between the companies.",
+  "dataChecks.companyOtherCostFinding": "{description}: {payer} paid a cost labelled to {company}",
+  "closeChecklist.companyOutOfBalance": "Company {company} does not balance through {end}",
+  "closeChecklist.companyLabelOneSide": "Line {line} has no company label through {end}"
 }

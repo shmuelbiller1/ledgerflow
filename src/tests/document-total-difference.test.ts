@@ -1,4 +1,4 @@
-/** SF-14: a total its lines do not explain is said to who records it; tax, a discount or money kept back explain one. */
+/** SF-14 + TB-8: a total its lines plus tax do not explain is refused; tax, a discount or money kept back explain one. */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { totalDifference } from '../lib/documentItemsCheck';
@@ -37,18 +37,23 @@ describe('it is told with the draft and with the answer', { skip: !process.env.L
   before(async () => { app = await startCompanies('total-difference'); });
   after(async () => { await app?.stop(); });
 
-  for (const [currency, unit, said] of [['EUR', 100, /lines are €90\.00, but the total is €100\.00: a difference of €10\.00/], ['JPY', 1, /lines are ¥90, but the total is ¥100: a difference of ¥10/]] as const) {
+  for (const [currency, unit, said] of [['EUR', 100, /does not equal its lines plus tax: lines €90\.00 plus tax €0\.00 is €90\.00, a difference of €10\.00/], ['JPY', 1, /does not equal its lines plus tax: lines ¥90 plus tax ¥0 is ¥90, a difference of ¥10/]] as const) {
     test(currency, { timeout: 60_000 }, async () => {
       const c = await app.company({ name: `Alder ${currency}`, kinds: ['service'], currency, timezone: 'Europe/Dublin', labels: {} });
       await c.importRows('vendors', [{ name: 'Claywork' }]);
       const vendorId = (await c.rows('vendors'))[0].id;
       const costs = (await c.rows('chartAccounts')).find(a => a.type === 'expense')!.id;
       const bill = (number: string, lines: number) => ({ bill: { id: `${number}-${currency}`, workspaceId: c.id, vendorId, vendorName: 'Claywork', number, date: '2026-03-02', dueDate: '2026-04-01', status: 'approved', currency, amountCents: 100 * unit, splits: [{ accountId: costs, amountCents: lines * unit }] } });
-      const dry = async (number: string, lines: number) => JSON.stringify((await c.refused('bill.create/preview', bill(number, lines))).body);
-      assert.match(await dry('B-1', 90), said);
-      assert.doesNotMatch(await dry('B-1', 100), /difference/);
-      const answer = JSON.stringify(await c.run('bill.create', bill('B-1', 90)));
-      assert.match(answer, new RegExp(`"differenceCents":${10 * unit}`));
+      const dry = async (number: string, lines: number) => c.refused('bill.create/preview', bill(number, lines));
+      const preview = await dry('B-1', 90);
+      assert.ok(preview.status >= 400, `a total its lines do not explain is refused: ${preview.status} ${JSON.stringify(preview.body)}`);
+      assert.match(JSON.stringify(preview.body), said);
+      const allowed = await dry('B-1', 100);
+      assert.ok(allowed.status < 300, `a total its lines explain is allowed: ${allowed.status} ${JSON.stringify(allowed.body)}`);
+      assert.doesNotMatch(JSON.stringify(allowed.body), /difference/);
+      const answer = await c.refused('bill.create', bill('B-1', 90));
+      assert.ok(answer.status >= 400, `a bill whose total disagrees is refused: ${answer.status} ${JSON.stringify(answer.body)}`);
+      assert.match(JSON.stringify(answer.body), said);
       assert.doesNotMatch(JSON.stringify(await c.run('bill.create', bill('B-2', 100))), /totalDifference/);
     });
   }

@@ -266,6 +266,34 @@ async function pricesOf(ctx: PrepareContext, invoice: Record<string, unknown>): 
   return priceDifferences(invoice, items, ctx.workspace.priceLists as PriceList[] | undefined, ctx.workspace);
 }
 
+/**
+ * TB-4: a credit against an invoice whose lines belong to different labels or accounts must say which line it belongs
+ * to (invoiceLineId) or give its own lines. Without that the posting would guess a spread across every line.
+ */
+export async function checkCreditNoteSource(ctx: PrepareContext, creditNote: Record<string, unknown>): Promise<void> {
+  const hasLines = Array.isArray(creditNote.lines) && creditNote.lines.length > 0;
+  const chosenLineId = typeof creditNote.invoiceLineId === 'string' && creditNote.invoiceLineId ? creditNote.invoiceLineId : '';
+  const hasGoods = Array.isArray(creditNote.returnedGoods) && creditNote.returnedGoods.length > 0;
+  const invoiceId = typeof creditNote.invoiceId === 'string' ? creditNote.invoiceId : '';
+  if (chosenLineId && !invoiceId) throw new CommandRefusal('An invoiceLineId needs the credited invoice (invoiceId).', 400, 'INVALID_INPUT');
+  if (!invoiceId) return;
+  const snap = await ctx.db.collection('invoices').doc(invoiceId).get();
+  const invoice = snap.exists ? snap.data() as Record<string, unknown> | undefined : undefined;
+  if (!invoice || invoice.workspaceId !== ctx.workspaceId) return;
+  const items = Array.isArray(invoice.items) ? invoice.items as Array<{ id?: string; accountId?: string; dimensions?: Record<string, string> }> : [];
+  if (chosenLineId && !items.some(line => line.id === chosenLineId)) {
+    throw new CommandRefusal('The invoiceLineId is not a line of the credited invoice. Choose a line of that invoice, or give the credit its own lines.', 400, 'INVALID_INPUT');
+  }
+  if (hasLines || chosenLineId || hasGoods) return;
+  const targets = new Set(items.map(line => JSON.stringify([
+    String(line.accountId || ''),
+    Object.entries(line.dimensions || {}).filter(([k, v]) => k && typeof v === 'string' && v.trim() !== '').map(([k, v]) => [k, v.trim()]).sort(),
+  ])));
+  if (targets.size > 1) {
+    throw new CommandRefusal('This credit has no lines and no chosen invoice line. Choose the invoice line it belongs to (invoiceLineId), or give the credit lines with an account and labels.', 400, 'INVALID_INPUT');
+  }
+}
+
 /** Only a bill or an invoice has lines of its own that its total can disagree with. */
 function differenceOf(prepared: PreparedDocumentCommand): TotalDifference | null {
   return prepared.action !== 'delete' && (prepared.collection === 'bills' || prepared.collection === 'invoices') ? totalDifference(prepared.document as never) : null;
@@ -434,6 +462,7 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
       inputRecord.creditLimitOverride as { reason: string } | undefined,
       (ctx as PrepareContext & { partyKnown?: boolean }).partyKnown === true ? { partyKnown: true } : undefined,
     );
+    if (collection === 'creditNotes') await checkCreditNoteSource(ctx, prepared.document);
     return collection === 'invoices' ? { ...prepared, prices: await pricesOf(ctx, prepared.document) } : prepared;
   };
   return {

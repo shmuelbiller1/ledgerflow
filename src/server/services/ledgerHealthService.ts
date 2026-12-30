@@ -21,6 +21,7 @@ import { byCodeUnit } from '../../lib/codeUnitOrder';
  * finishes; workspaces checked longest ago go first, the rest the next night.
  */
 export const LEDGER_HEALTH_SOURCES = {
+  dimensionNodes: { table: 'dimensionNodes', cap: 10000 },
   transactions: { table: 'transactions', cap: 20000 },
   accounts: { table: 'chartAccounts', cap: 2000 },
   invoices: { table: 'invoices', cap: 10000 },

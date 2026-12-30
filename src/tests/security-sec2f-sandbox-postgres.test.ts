@@ -191,17 +191,20 @@ describePostgresEs256('SEC-2f: sandbox accept authority and replay (HTTP/Postgre
     assert.equal((await f.reader.query('SELECT data->>\'name\' AS name FROM public.customers WHERE id = $1', [pending.steps[0].preview.entityId])).rows[0].name, 'Person approved edit');
   });
 
-  it('says in the draft a person accepts that a line is not at the price of its item, and that the total is not that of the lines', async t => {
+  it('explains a draft price difference and refuses a total inconsistent with its lines', async t => {
     const f = await setup(t);
     const customer = id('price-customer'), lamp = id('price-lamp');
     await f.db.doc(`customers/${customer}`).create({ workspaceId: f.wsA, name: 'Price customer' });
     await f.db.doc(`inventory/${lamp}`).create({ workspaceId: f.wsA, name: 'Desk lamp', type: 'service', unitPriceCents: 9000 });
     const invoice = (rateCents: number, amountCents: number) => ({ invoice: { customerId: customer, date: '2026-10-01', status: 'sent', currency: TEST_CURRENCY, amountCents,
       items: [{ itemId: lamp, description: 'Desk lamp', quantity: 1, rateCents, amountCents: rateCents }] } });
-    const pending = await f.add('invoice.create', invoice(8000, 12500));
+    const pending = await f.add('invoice.create', invoice(8000, 8000));
     const lines = pending.steps[0].preview.lines.join('\n');
     assert.ok(lines.includes(`Desk lamp is ${formatMoney(8000, TEST_CURRENCY)} here; its own price is ${formatMoney(9000, TEST_CURRENCY)}.`), lines);
-    assert.ok(lines.includes(`but the total is ${formatMoney(12500, TEST_CURRENCY)}: a difference of ${formatMoney(4500, TEST_CURRENCY)}`), lines);
+    const invalid = await f.call('POST', '/steps', { command: 'invoice.create', input: invoice(8000, 12500) });
+    assert.equal(invalid.status, 400, invalid.text);
+    assert.ok(invalid.text.includes(formatMoney(4500, TEST_CURRENCY)), invalid.text);
+    assert.ok(invalid.text.includes('does not equal its lines plus tax'), invalid.text);
     assert.deepEqual((await f.add('invoice.create', invoice(9000, 9000))).steps[1].preview.lines, []);
   });
 

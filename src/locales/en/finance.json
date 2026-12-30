@@ -106,6 +106,8 @@
   "creditNotesView.chooseVendor": "-- Choose Vendor --",
   "creditNotesView.costAccountOptional": "Cost account it lowers (optional)",
   "creditNotesView.creditedBillOptional": "Credited bill (optional)",
+  "creditNotesView.creditedLine": "Invoice line to credit",
+  "creditNotesView.chooseCreditedLine": "Choose a line when accounts or labels differ",
   "creditNotesView.creditNote": "credit note",
   "creditNotesView.creditNote2": "Credit note {number}",
   "creditNotesView.creditNoteIssued": "Credit Note {number} issued",

@@ -121,14 +121,24 @@ export async function postCreditNoteLedger(
   const net = amount - cnTax;
   const credited = getInvoices(context).find(i => i.id === creditNoteData.invoiceId);
   const invoiced = (credited?.items || []).map(l => ({ id: l.id, quantity: l.quantity, amountCents: l.amountCents, dimensions: l.dimensions, account: returnsTo ?? accountOf(l, accounts, isIncomeAccount) }));
+  const chosenLineId = typeof creditNoteData.invoiceLineId === 'string' && creditNoteData.invoiceLineId ? creditNoteData.invoiceLineId : undefined;
+  const chosen = chosenLineId ? invoiced.find(l => l.id === chosenLineId) : undefined;
+  if (chosenLineId && !chosen) throw new Error('The chosen invoice line was not found on the credited invoice. Choose a line of that invoice or give the credit its own lines.');
+  const statedLines = (creditNoteData.lines || []).map(l => ({
+    amountCents: Number(l.amountCents) || 0,
+    dimensions: lineLabels(l),
+    account: accountOf(l, accounts, isIncomeAccount) ?? returnsTo ?? salesReturnAccount,
+  })).filter(l => l.amountCents > 0);
   const priced = (creditNoteData.returnedGoods || []).filter(g => g.quantity > 0).map(g => {
     const line = invoiced.find(l => l.id === g.invoiceLineId);
     const units = Number(line?.quantity) || 0;
     return { amountCents: units > 0 ? roundConverted((Number(line?.amountCents) || 0) * rate * g.quantity / units) : 0, dimensions: line?.dimensions, account: line?.account };
   });
   const goodsCents = Math.min(net, priced.reduce((s, g) => s + g.amountCents, 0));
-  const whole = wholeInvoice(ofInvoice.find(t => t.metadata?.type === 'invoice-accrual'), accounts, cnTaxAccount?.id, { net, tax: cnTax }, invoiced);
-  const netShares: LabelShare[] = whole?.net ?? [...(goodsCents > 0 ? sharesOver(priced, goodsCents) : []), ...(net > goodsCents ? sharesOver(invoiced, net - goodsCents) : [])];
+  const whole = statedLines.length || chosen ? undefined : wholeInvoice(ofInvoice.find(t => t.metadata?.type === 'invoice-accrual'), accounts, cnTaxAccount?.id, { net, tax: cnTax }, invoiced);
+  const netShares: LabelShare[] = statedLines.length > 0 ? sharesOver(statedLines, net)
+    : chosen ? sharesOver([chosen], net)
+    : whole?.net ?? [...(goodsCents > 0 ? sharesOver(priced, goodsCents) : []), ...(net > goodsCents ? sharesOver(invoiced, net - goodsCents) : [])];
 
   const cnTx = {
     uid,
@@ -148,7 +158,7 @@ export async function postCreditNoteLedger(
     },
     lines: creditEntryLines([
       { account: salesReturnAccount, description: 'Sales Return / Discount', shares: netShares },
-      ...(cnTax > 0 && cnTaxAccount ? [{ account: cnTaxAccount, description: 'Sales tax reversed by the credit', shares: whole ? whole.tax : netShares.length ? sharesLike(netShares, cnTax, -1) : [{ cents: cnTax }] }] : []),
+      ...(cnTax > 0 && cnTaxAccount ? [{ account: cnTaxAccount, description: 'Sales tax reversed by the credit', shares: whole && !chosen ? whole.tax : netShares.length ? sharesLike(netShares, cnTax, -1) : [{ cents: cnTax }] }] : []),
     ], { account: arAccount, description: 'Accounts Receivable Credit' })
   };
   txsToPost.push(inBaseCurrency(cnTx, workspaceId, context, creditNoteData.metadata?.rateUsed as never));

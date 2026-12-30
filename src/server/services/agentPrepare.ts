@@ -446,6 +446,49 @@ async function accountsOfSteps(db: Firestore, context: AgentGrantContext, steps:
   throw new AgentGrantRefused('That account is not in these books. Read chartAccounts and send the id of the account.', 422, 'ACCOUNT_NOT_FOUND', { ...wrong, ...(didYouMean.length ? { didYouMean } : {}) });
 }
 
+/** Every `vendorId` in the steps is a vendor of these books, or one an earlier step makes. */
+export async function vendorsOfSteps(db: Firestore, context: AgentGrantContext, steps: ReadonlyArray<{ action: string; input: Record<string, unknown> }>): Promise<void> {
+  const { workspaceId } = context;
+  const made = new Set<string>(), used: Array<{ step: number; field: string; vendorId: string }> = [];
+  const madeBy = (action: string, input: unknown): void => {
+    const id = objectOf(objectOf(input)?.vendor)?.id;
+    if (action === 'vendor.create' && typeof id === 'string' && id.trim()) made.add(id.trim());
+  };
+  steps.forEach((step, index) => {
+    const walk = (value: unknown, path: string): void => {
+      if (Array.isArray(value)) { value.forEach((inner, i) => walk(inner, `${path}[${i}]`)); return; }
+      if (!value || typeof value !== 'object') return;
+      for (const [key, inner] of Object.entries(value)) {
+        const at = path ? `${path}.${key}` : key;
+        if (key === 'vendorId' && typeof inner === 'string' && inner.trim()) used.push({ step: index, field: at, vendorId: inner.trim() });
+        else walk(inner, at);
+      }
+    };
+    madeBy(step.action, step.input);
+    walk(step.input, '');
+  });
+  const isThere = async (id: string): Promise<boolean> => {
+    if (id.includes('/')) return false;
+    const row = (await db.collection('vendors').doc(id).get()).data();
+    return row?.workspaceId === workspaceId;
+  };
+  const unknown = async () => {
+    const ids = [...new Set(used.map(row => row.vendorId))].filter(id => !made.has(id));
+    const found = new Map(await Promise.all(ids.map(async id => [id, await isThere(id)] as const)));
+    return used.find(row => found.get(row.vendorId) === false);
+  };
+  let missing = await unknown();
+  if (!missing) return;
+  for (const open of await listOpenSandboxes(db.pool, workspaceId, context.personId)) for (const step of await stepsOf(db.pool, open.id)) madeBy(step.command, step.input);
+  missing = await unknown();
+  if (!missing) return;
+  throw new AgentGrantRefused('That vendor is not in these books. Read vendors and send the id of a vendor.', 422, 'VENDOR_NOT_FOUND', missing);
+}
+
+function objectOf(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+}
+
 /** Every `fileNumber` in the steps names a file handed in to these books through a connected app; a bill, invoice or other draft can name it. */
 async function filesOfSteps(db: Firestore, context: AgentGrantContext, steps: ReadonlyArray<{ action: string; input: Record<string, unknown> }>): Promise<void> {
   const wanted = new Map<string, { step: number; field: string }>();
@@ -542,6 +585,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   const asRefusal = (error: unknown): unknown => (error instanceof CommandRefusal ? new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details) : error);
   const grantRequest = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
   if (tryOut) {
+    await vendorsOfSteps(db, context, sent);
     await filesOfSteps(db, context, sent);
     await accountsOfSteps(db, context, sent);
     // beside the work that already waits from this app, as the real call would be
@@ -564,6 +608,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     }
   }
   // after the look for the same work sent before: that one is answered as it stands
+  await vendorsOfSteps(db, context, sent);
   await filesOfSteps(db, context, sent);
   await accountsOfSteps(db, context, sent);
   const open = earlier && (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).some(row => row.id === earlier.sandboxId);

@@ -589,6 +589,17 @@ export const CreditNoteSchema = /* @__PURE__ */ (() => z.object({
   customerName: optionalText,
   number: optionalText,
   invoiceId: optionalText,
+  /** TB-4: the credited invoice line this credit belongs to, so its labels land only there. */
+  invoiceLineId: id200.optional(),
+  /** TB-4: explicit credit lines with an account and labels; used instead of spreading over the invoice. */
+  lines: z.array(z.object({
+    description: optionalText,
+    quantity: optionalPositiveNumber,
+    rateCents: optionalCents,
+    amountCents: nonnegativeCents,
+    accountId: optionalText,
+    dimensions: z.record(z.string(), z.string()).optional(),
+  })).max(500).optional(),
   amountCents: positiveCents,
   remainingCents: optionalCents,
   date: isoDay,
