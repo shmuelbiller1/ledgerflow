@@ -207,5 +207,8 @@
   "practiceView.openQuestions": "questions waiting in {name}: open",
   "practiceView.openDrafts": "drafts in {name}: open",
   "practiceView.openBillsWithoutFile": "bills without a file in {name}: open",
-  "practiceView.openSeriousProblems": "serious problems in {name}: open"
+  "practiceView.openSeriousProblems": "serious problems in {name}: open",
+  "closeMonthCard.title": "Close {month}",
+  "closeMonthCard.line": "The month ended. Check what is left on Month-End Close and close the books.",
+  "closeMonthCard.open": "Open Month-End Close"
 }
