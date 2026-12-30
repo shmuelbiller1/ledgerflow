@@ -287,6 +287,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/admin/email-sending"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/email-sending/test"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/admin/error-logs"
     },
     {
@@ -1620,6 +1628,10 @@
     {
       "method": "DELETE",
       "path": "/api/v1/workspaces/:workspaceId/attachments/:attachmentId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/attachments/:attachmentId/cleaned-copy"
     },
     {
       "method": "GET",
@@ -8128,7 +8140,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": true,
@@ -8154,7 +8166,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": true,
@@ -10815,7 +10827,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "setNewPassword",
-      "fingerprint": "99e2f8da49dab795fcb2ad27aea359249c4ab7d31ba15ffee1f5c03267f7dde4",
+      "fingerprint": "4f256040c97d88fb3cbfa4ab010914a8ee27063daf655c904bd1ceb5cba85b05",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10825,7 +10837,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "signInWithEmailAndPassword",
-      "fingerprint": "5285df252d0ce07cea54bbe043c8e53e168ab44571231c1303e366075dfbb3de",
+      "fingerprint": "af3d38a8e77b816e680d1650e78dba559532b52344bbf980aa730284c2da8f1c",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -15364,7 +15376,7 @@
       "kind": "command",
       "operation": "estimate.convert",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
+      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15391,7 +15403,7 @@
       "kind": "command",
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
+      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15418,7 +15430,7 @@
       "kind": "command",
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
+      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15445,7 +15457,7 @@
       "kind": "command",
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
+      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16414,7 +16426,7 @@
       "kind": "command",
       "operation": "numbering.update",
       "source": "src/server/commands/numbering.ts",
-      "fingerprint": "5a5393b5336f0d7ede0433064e38d19818f91745b9f87f078d58103811eae201",
+      "fingerprint": "0313bcbe2675349daf38a66f12ace8017472469f49ee12264c13a4e2b3d54b33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16915,7 +16927,7 @@
       "kind": "command",
       "operation": "record.delete",
       "source": "src/server/commands/plainRecords.ts",
-      "fingerprint": "8641428406de7a548ba54caa09550175ecf4ce3e7e0734e0fe40b0242d7d94a8",
+      "fingerprint": "b8ad655c87cb4c3ed0658476b04b1660a8d179906a4baa3562d4e2b235aa0c80",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16942,7 +16954,7 @@
       "kind": "command",
       "operation": "record.save",
       "source": "src/server/commands/plainRecords.ts",
-      "fingerprint": "8641428406de7a548ba54caa09550175ecf4ce3e7e0734e0fe40b0242d7d94a8",
+      "fingerprint": "b8ad655c87cb4c3ed0658476b04b1660a8d179906a4baa3562d4e2b235aa0c80",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18596,7 +18608,7 @@
       "kind": "command",
       "operation": "account.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18622,7 +18634,7 @@
       "kind": "command",
       "operation": "account.mergepreview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18648,7 +18660,7 @@
       "kind": "command",
       "operation": "contact.delete",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18675,7 +18687,7 @@
       "kind": "command",
       "operation": "contact.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18701,7 +18713,7 @@
       "kind": "command",
       "operation": "estimate.signlink",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18728,7 +18740,7 @@
       "kind": "command",
       "operation": "journaltemplate.remove",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18755,7 +18767,7 @@
       "kind": "command",
       "operation": "journaltemplate.save",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18782,7 +18794,7 @@
       "kind": "command",
       "operation": "portal.linkcreate",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18809,7 +18821,7 @@
       "kind": "command",
       "operation": "portal.linkrevoke",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18836,7 +18848,7 @@
       "kind": "command",
       "operation": "reportschedule.preview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18862,7 +18874,7 @@
       "kind": "command",
       "operation": "reportschedule.send",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18888,7 +18900,7 @@
       "kind": "command",
       "operation": "security.twoperson",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18897,7 +18909,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": true,
@@ -18913,7 +18925,7 @@
       "kind": "command",
       "operation": "security.twostep",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18922,7 +18934,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": true,
@@ -18938,7 +18950,7 @@
       "kind": "command",
       "operation": "workspace.branding",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18964,7 +18976,7 @@
       "kind": "command",
       "operation": "workspace.brandingprofiles",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "12b53ec09a22be3f2496eaeeb4fc5588312f5e71c3f41bf62f4e97504ab57dee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19196,7 +19208,7 @@
       "kind": "command",
       "operation": "workspace.settings",
       "source": "src/server/commands/workspaceSettingsPanel.ts",
-      "fingerprint": "fa00682d245b681db2ce246228896f63787bfb8ab7e23c26edacdcde3b218fc8",
+      "fingerprint": "e5db58a13e5c214c8bbd475f607ba5faf3e9815adc7a5649c5f0b8559ae4cb4f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24061,6 +24073,26 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/email-sending\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "operation": "app.get \"/api/v1/admin/email-sending\"",
+      "fingerprint": "b52036ff042ffb76ad5c97a13fda55d4088d51efe1be4395a4297eb48590e029",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/admin/email-sending\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
@@ -24172,6 +24204,27 @@
       "details": {
         "method": "POST",
         "pathExpression": "\"/api/v1/admin/audit-logs/export\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin",
+          "requireAdminStepUp"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/email-sending/test\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "operation": "app.post \"/api/v1/admin/email-sending/test\"",
+      "fingerprint": "8589f35025a3a0688a9ae3c77af2a14aa7428b5fcc5caecc2bb6a8ca6562a98e",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/admin/email-sending/test\"",
         "middleware": [
           "authenticate",
           "requireAdmin",
@@ -25541,6 +25594,23 @@
         "guardCallCandidates": [
           "executeCommand"
         ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/attachmentRoutes.ts:attachmentRouter.get '/:attachmentId/cleaned-copy'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/attachmentRoutes.ts",
+      "operation": "attachmentRouter.get '/:attachmentId/cleaned-copy'",
+      "fingerprint": "b23046a59056b18cde12eb822c78cbea19093a8055a37297eb91d1f79d33b8a6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:attachmentId/cleaned-copy'",
+        "middleware": [],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -26917,7 +26987,7 @@
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
       "operation": "emailWebhookRouter.post '/'",
-      "fingerprint": "9f6288b3754c43bedf331975c9b69c2bc980c0181c23d450019d0649e0c197ae",
+      "fingerprint": "4492854ca1924c66542ae714c94a24f08e4d86b2ed11e231dd776ea683bf56b7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -32416,10 +32486,10 @@
       "kind": "outbound-call-candidate",
       "source": "src/lib/db/auth.ts",
       "operation": "fetch",
-      "fingerprint": "d12f2f892f74a6c5c4f604caba897e35584759532be97460ab8662adfc693d59",
+      "fingerprint": "56dfe5acea9e47377b9e24f78d3247dec8a571869de4f9d9e1f03517ec96c684",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "'/api/v1/auth/password-sign-in'",
+        "targetExpression": "path",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
@@ -33547,7 +33617,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
       "operation": "safeFetch",
-      "fingerprint": "f9f43faa2b097e154a842b129b14f26ecea15eefa4247121d7ae2ae195116bb3",
+      "fingerprint": "92c3f798f7348e99dfbf6b17968cfd72923b87e79d12aec6f11bcea4af2ffcb6",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.sendgrid.com/v3/mail/send'",

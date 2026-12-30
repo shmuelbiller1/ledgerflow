@@ -34,6 +34,7 @@ import { isEmailShape, trimEndChar } from '../../lib/textShape';
 import { ensurePayCode } from './publicLinkCodes';
 import { assertEmailAllowance, PlanLimitError } from './planLimitEnforcement';
 import { APPROVED_LINK, approvedInvoice, bookCurrencyOf, CHANGED_SINCE, EmailSendError, emailCurrency, invoiceEmailFacts, invoiceEmailText, NOT_ISSUED, signatureForSending } from '../../areas/sales/server/invoiceEmailText';
+import { businessMailIdentity, replyToFromWorkspace } from '../../areas/platform/domain/emailIdentity';
 export { EmailSendError };
 
 /**
@@ -63,10 +64,63 @@ export async function isSuppressed(db: Firestore, address: string): Promise<bool
   return !snap.empty;
 }
 
+/** Business name as sender, replies to the business, platform verified address underneath. */
+async function businessMailFor(db: Firestore, workspace: DocumentData, companyName: string) {
+  let ownerEmail: string | undefined;
+  if (!replyToFromWorkspace(workspace) && typeof workspace.uid === 'string' && workspace.uid) {
+    const owner = (await db.collection('users').doc(workspace.uid).get()).data();
+    ownerEmail = typeof owner?.email === 'string' ? owner.email : undefined;
+  }
+  return businessMailIdentity({ workspace, companyName, ownerEmail });
+}
+
+/** Keep the latest invoice email state visible on the invoice: sent, arrived or bounced. */
+export async function recordInvoiceEmailState(
+  db: Firestore,
+  workspaceId: string,
+  invoiceId: string,
+  state: 'sent' | 'arrived' | 'bounced',
+  at = new Date().toISOString(),
+  messageId?: string | null,
+): Promise<void> {
+  try {
+    const ref = db.collection('invoices').doc(invoiceId);
+    await db.runTransaction(async tx => {
+      const invoice = (await tx.get(ref)).data();
+      if (!invoice || invoice.workspaceId !== workspaceId) return;
+      const kept = (invoice.metadata ?? {}) as Record<string, unknown>;
+      if (messageId && kept.emailMessageId && kept.emailMessageId !== messageId) return;
+      tx.update(ref, { metadata: { ...kept, emailState: state, emailStateAt: at }, updatedAt: at });
+    });
+  } catch {
+    // A delivery report must still be recorded even if the invoice row cannot be updated now.
+  }
+}
+
 export async function logEmailEvent(db: Firestore, event: DocumentData, id = db.collection('emailEvents').doc().id) {
   const ref = db.collection('emailEvents').doc(id);
   await ref.set({ id: ref.id, ...event, recipient: String(event.recipient || '').toLowerCase(), timestamp: new Date().toISOString() });
   return ref.id;
+}
+
+/** A delivery report already recorded for a message: a bounce wins over a delivery report. */
+function invoiceReportState(rows: Array<Record<string, unknown>>): { state: 'arrived' | 'bounced'; at: string } | undefined {
+  const terminal = rows.filter(row => row.event === 'bounced' || row.event === 'complaint');
+  const delivered = rows.filter(row => row.event === 'delivered');
+  const chosen = terminal.length ? terminal : delivered;
+  if (!chosen.length) return undefined;
+  const latest = chosen.reduce((a, b) => String(b.timestamp || '') > String(a.timestamp || '') ? b : a, chosen[0]);
+  return { state: terminal.length ? 'bounced' : 'arrived', at: String(latest.timestamp || '') || new Date().toISOString() };
+}
+
+/** Reconcile a report that arrived while the send was being committed, so a late replay is not lost. */
+async function reconcileInvoiceEmailReport(db: Firestore, workspaceId: string, invoiceId: string, messageId: string): Promise<void> {
+  const snap = await db.collection('emailEvents')
+    .where('messageId', '==', messageId)
+    .where('event', 'in', ['delivered', 'bounced', 'complaint'])
+    .get();
+  const report = invoiceReportState(snap.docs.map(doc => doc.data() as Record<string, unknown>));
+  if (report) await recordInvoiceEmailState(db, workspaceId, invoiceId, report.state, report.at, messageId);
 }
 
 export interface EmailInvoiceInput {
@@ -98,7 +152,8 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     throw new EmailSendError(409, invoice.status === 'draft' ? 'Save the invoice as final (not a draft) before sending it' : `The invoice is ${invoice.status}`);
   }
 
-  const customer = invoice.customerId ? (await db.collection('customers').doc(String(invoice.customerId)).get()).data() : undefined;
+  const customerSnap = invoice.customerId ? (await db.collection('customers').doc(String(invoice.customerId)).get()).data() : undefined;
+  const customer = customerSnap && customerSnap.workspaceId === input.workspaceId ? customerSnap : undefined;
   const to = String(input.to || customer?.email || '').trim().toLowerCase();
   if (!isEmailShape(to)) throw new EmailSendError(400, 'The customer has no valid email address');
   if (await isSuppressed(db, to)) throw new EmailSendError(409, `${to} bounced or reported an earlier email as spam; update the customer's email address`);
@@ -220,9 +275,10 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     attachments = undefined;
   }
 
+  const sender = await businessMailFor(db, workspace, documentCompany(invoice, workspace));
   let result;
   try {
-    result = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments, ...(providerKey ? { idempotencyKey: providerKey } : {}) });
+    result = await sendMail({ from: sender.from, ...(sender.replyTo ? { replyTo: sender.replyTo } : {}), to, subject: message.subject, html: message.html, text: message.text, attachments, ...(providerKey ? { idempotencyKey: providerKey } : {}) });
   } catch (err) {
     // the provider said no: it did not go, and may be approved again
     if (input.approved && claimRef && err instanceof MailRejected && err.notSent) await claimRef.update({ event: 'failed', error: err.message.slice(0, 300) });
@@ -235,7 +291,10 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   else await logEmailEvent(db, { ...logBase, ...delivery }, eventId);
 
   const now = new Date().toISOString();
-  const metadata: Record<string, unknown> = { lastSentAt: now, sentTo: to };
+  const metadata: Record<string, unknown> = {
+    lastSentAt: now, sentTo: to,
+    emailState: 'sent', emailStateAt: now, emailMessageId: result.messageId || null, emailProvider: result.provider,
+  };
   let nextDunningLog: DunningLogEntry[] | undefined;
   if (input.template === 'dunning' && dunningStep) {
     nextDunningLog = [
@@ -259,7 +318,17 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     const fresh = (await tx.get(invoiceRef)).data();
     if (!fresh) return;
     const kept = (fresh.metadata ?? {}) as Record<string, unknown>;
-    const sentNow = { ...metadata, sendCount: (Number(kept.sendCount) || 0) + 1, ...(input.template === 'reminder' ? { lastReminderAt: now, remindersSent: (Number(kept.remindersSent) || 0) + 1 } : {}) };
+    const reportRows = result.messageId
+      ? (await tx.get(db.collection('emailEvents').where('messageId', '==', result.messageId).where('event', 'in', ['delivered', 'bounced', 'complaint']))).docs
+        .map(doc => doc.data() as Record<string, unknown>)
+      : [];
+    const report = invoiceReportState(reportRows);
+    const sentNow = {
+      ...metadata,
+      ...(report ? { emailState: report.state, emailStateAt: report.at } : {}),
+      sendCount: (Number(kept.sendCount) || 0) + 1,
+      ...(input.template === 'reminder' ? { lastReminderAt: now, remindersSent: (Number(kept.remindersSent) || 0) + 1 } : {}),
+    };
     tx.update(invoiceRef, {
       // pending/approved → sent (all are issued, already in the books); other statuses stay
       ...(fresh.status === 'pending' || fresh.status === 'approved' ? { status: 'sent' } : {}),
@@ -270,6 +339,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       updatedAt: now,
     });
   });
+  if (result.messageId) await reconcileInvoiceEmailReport(db, input.workspaceId, input.invoiceId, result.messageId);
   if (input.template === 'invoice') {
     await notify(db, {
       workspaceId: input.workspaceId, workspace, kind: 'invoice.sent',
@@ -377,7 +447,8 @@ async function sendReceipt(
 ): Promise<string> {
   const invoice = (await db.collection('invoices').doc(invoiceId).get()).data();
   if (!invoice || invoice.workspaceId !== workspaceId) return 'no invoice';
-  const customer = invoice.customerId ? (await db.collection('customers').doc(String(invoice.customerId)).get()).data() : undefined;
+  const customerSnap = invoice.customerId ? (await db.collection('customers').doc(String(invoice.customerId)).get()).data() : undefined;
+  const customer = customerSnap && customerSnap.workspaceId === workspaceId ? customerSnap : undefined;
   const to = String(customer?.email || '').trim().toLowerCase();
   if (!isEmailShape(to)) return 'no email';
   if (await isSuppressed(db, to)) return 'suppressed';
@@ -406,7 +477,8 @@ async function sendReceipt(
   const receiptLanguage = documentLanguage(labelBranding({ ...invoice, id: invoiceId }, workspace), customer);
   const message = renderEmail(resolveTemplate('receipt', workspace.emailTemplates as EmailTemplates | undefined, receiptLanguage), values, { language: receiptLanguage });
   await ensureEmailAllowance(db, workspaceId, workspace);
-  const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text });
+  const sender = await businessMailFor(db, workspace, documentCompany(invoice, workspace));
+  const sent = await sendMail({ from: sender.from, ...(sender.replyTo ? { replyTo: sender.replyTo } : {}), to, subject: message.subject, html: message.html, text: message.text });
   await logEmailEvent(db, {
     workspaceId,
     documentType: 'invoice',

@@ -658,5 +658,8 @@
   "withholdingRates.notSaved": "No se guardaron las retenciones. Inténtelo de nuevo.",
   "emailSettings.saving": "Guardando…",
   "withholdingRates.adding": "Añadiendo…",
-  "withholdingRates.removing": "Quitando {name}…"
+  "withholdingRates.removing": "Quitando {name}…",
+  "brandingSettings.replyToEmail": "Correo para respuestas",
+  "brandingSettings.replyToEmailPlaceholder": "invoices@example.com",
+  "brandingSettings.repliesGoHere": "Las respuestas a facturas y recordatorios van a esta dirección. Déjalo vacío para usar el correo de inicio de sesión del propietario."
 }

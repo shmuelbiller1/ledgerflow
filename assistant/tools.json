@@ -15714,6 +15714,20 @@
             },
             "additionalProperties": {}
           },
+          "defaultNotes": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "invoiceSettings": {
+            "type": "object",
+            "properties": {
+              "defaultNotes": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "additionalProperties": false
+          },
           "reportNotes": {
             "type": "object",
             "propertyNames": {

@@ -510,5 +510,9 @@
   "invoiceRecordPage.emailUnknownItArrived": "Llegó",
   "invoiceRecordPage.emailUnknownWorking": "Guardando…",
   "invoiceRecordPage.emailUnknownCleared": "El correo está liberado. Se puede aprobar de nuevo.",
-  "invoiceRecordPage.emailUnknownFailed": "No se cambió el estado del correo. Revisa la evidencia e inténtalo de nuevo."
+  "invoiceRecordPage.emailUnknownFailed": "No se cambió el estado del correo. Revisa la evidencia e inténtalo de nuevo.",
+  "invoiceRecordPage.emailState": "Correo",
+  "invoiceRecordPage.emailState.sent": "Enviado",
+  "invoiceRecordPage.emailState.arrived": "Llegó",
+  "invoiceRecordPage.emailState.bounced": "Rebotó"
 }

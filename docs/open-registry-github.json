@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T00:43:21.705Z",
+  "generatedAt": "2026-12-30T03:01:12.913Z",
   "issues": [
     {
       "number": 150,
@@ -4282,8 +4282,8 @@
       "checkboxes": [
         {
           "id": "TB-1",
-          "checked": false,
-          "text": "TB-1 (High) Waiting drafts count as done. With a credit prepared but waiting for approval, a payment of 452.99 was refused (\"only 344.13 left\") although the invoice screen showed 452.99 open. A waiting draft should not reduce what is open (or the refusal and the screen must say the same and name the draft)."
+          "checked": true,
+          "text": "TB-1 (High) Waiting drafts count as done. With a credit prepared but waiting for approval, a payment of 452.99 was refused (\"only 344.13 left\") although the invoice screen showed 452.99 open. A waiting draft should not reduce what is open (or the refusal and the screen must say the same and name the draft). — fixed in #2098"
         },
         {
           "id": "TB-2",
@@ -4327,8 +4327,8 @@
         },
         {
           "id": "TB-10",
-          "checked": false,
-          "text": "TB-10 (Low) General ledger: Reference column empty for journal entries saved with one; the Opening/Closing Summary row shows period debit next to closing balance. Balance sheet by label leaves out several account names."
+          "checked": true,
+          "text": "TB-10 (Low) General ledger: Reference column empty for journal entries saved with one; the Opening/Closing Summary row shows period debit next to closing balance. Balance sheet by label leaves out several account names. (done in #2091)"
         },
         {
           "id": "TB-11",

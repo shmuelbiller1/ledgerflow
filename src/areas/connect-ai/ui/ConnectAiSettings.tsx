@@ -63,7 +63,7 @@ export default function ConnectAiSettings() {
   useEffect(() => {
     if (!workspaceId || !userId) return;
     let live = true;
-    recordConnectAiSeen(workspaceId, userId);
+    void recordConnectAiSeen(workspaceId, userId);
     if (role === 'owner') void Promise.resolve().then(() => { if (live) void load(); });
     return () => { live = false; requestSeq.current += 1; };
   }, [role, workspaceId, userId, load]);

@@ -2,6 +2,7 @@ import type { Firestore } from '../db/firestore';
 import { getDb, isWorkspaceMemberData } from '../db/firestore';
 import { writeServerAuditLog } from './auditLogService';
 import { notify } from './notificationService';
+import { sendSecurityEmail } from '../../areas/platform/server/securityEmail';
 
 // 'two_step_check': a password-only session asked whether it must set up two-step (SEC-12: the server read the code)
 export type AuthAuditEventType = 'login' | 'logout' | 'failed_login' | 'password_reset' | 'token_refresh' | 'two_step_check';
@@ -56,6 +57,13 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
 
     await docRef.set(rec);
 
+    if (eventData.event === 'password_reset') {
+      await sendSecurityEmail(db, {
+        uid: eventData.uid, email: eventData.email, kind: 'newPassword',
+        values: { time: `${timestamp.slice(0, 16).replace('T', ' ')} UTC` },
+      }).catch(() => undefined);
+    }
+
     if (eventData.event === 'login' || eventData.event === 'failed_login') {
       const books = await resolveUserWorkspaces(db, eventData.uid, eventData.workspaceId);
       const recipientsFor = (ownerUid: string | null) =>
@@ -75,6 +83,10 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
               }),
             ),
           );
+          await sendSecurityEmail(db, {
+            uid: eventData.uid, email: eventData.email, kind: 'newDevice',
+            values: { ip, time: `${timestamp.slice(0, 16).replace('T', ' ')} UTC` },
+          }).catch(() => undefined);
         }
         if (removedSince) {
           await alertTwoStepRemoved(db, { uid: eventData.uid, email: eventData.email, ip, timestamp, removedSince, auditId: docRef.id });
@@ -226,6 +238,10 @@ async function alertTwoStepRemoved(db: Firestore, input: {
   uid: string; email?: string; ip: string; timestamp: string; removedSince: { id: string; timestamp: string }; auditId: string;
 }): Promise<void> {
   const books = await resolveUserWorkspaces(db, input.uid);
+  await sendSecurityEmail(db, {
+    uid: input.uid, email: input.email, kind: 'twoStepOff',
+    values: { time: `${input.timestamp.slice(0, 16).replace('T', ' ')} UTC` },
+  }).catch(() => undefined);
   await Promise.all(books.map(async ({ workspaceId, ownerUid }) => {
     await notify(db, {
       workspaceId,

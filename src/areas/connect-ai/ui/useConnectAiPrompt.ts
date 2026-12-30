@@ -58,7 +58,7 @@ function subscribe(scope: string, listener: () => void): () => void {
 function startCheck(scope: string, workspaceId: string, userId: string): void {
   const entry = readEntry(scope);
   if (entry.promise) return;
-  recordConnectAiSeen(workspaceId, userId);
+  void recordConnectAiSeen(workspaceId, userId);
   entry.promise = runCommand<{ grants?: PartnerGrantPublic[] }>({ path: `/api/v1/workspaces/${workspaceId}/connected-apps` })
     .then(body => {
       if (entries.get(scope) !== entry) return;
