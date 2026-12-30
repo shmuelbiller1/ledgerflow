@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PageHeader } from './ui/PageHeader';
 import NeedsAttentionCard from './dashboard/NeedsAttentionCard';
+import CloseMonthCard from './dashboard/CloseMonthCard';
 import BooksSafeCard from './dashboard/BooksSafeCard';
 import InviteAccountantCard from './dashboard/InviteAccountantCard';
 import { Plus } from 'lucide-react';
@@ -166,6 +167,7 @@ export default function Dashboard() {
       {!isGuest && !checklistVisible && <ConnectAiCard />}
       <DashboardWidgets viewsBar={<SavedViewsBar />}>
         <SinceLastVisitCard />
+        <CloseMonthCard />
         <NeedsAttentionCard />
         <BooksSafeCard />
         <InviteAccountantCard />

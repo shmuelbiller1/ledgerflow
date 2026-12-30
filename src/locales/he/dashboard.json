@@ -208,5 +208,8 @@
   "practiceView.openQuestions": "שאלות ממתינות ב־{name}: פתיחה",
   "practiceView.openDrafts": "טיוטות ב־{name}: פתיחה",
   "practiceView.openBillsWithoutFile": "חשבונות ספקים בלי קובץ ב־{name}: פתיחה",
-  "practiceView.openSeriousProblems": "בעיות חמורות ב־{name}: פתיחה"
+  "practiceView.openSeriousProblems": "בעיות חמורות ב־{name}: פתיחה",
+  "closeMonthCard.title": "סגירת {month}",
+  "closeMonthCard.line": "החודש הסתיים. בדקו מה נותר בסגירת חודש וסגרו את הספרים.",
+  "closeMonthCard.open": "פתיחת סגירת חודש"
 }
