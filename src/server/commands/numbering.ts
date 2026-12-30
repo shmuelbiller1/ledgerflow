@@ -17,13 +17,16 @@ import {
 } from '../services/numberingService';
 import type { CommandDefinition } from './types';
 
+/** What a document number may start with; set-up checks it before it saves anything. */
+export const NUMBER_PREFIX_PATTERN = /^[\p{L}\p{N} _\-/.#]*$/u;
+
 export const numberingTypeInput = z.enum(NUMBERED_TYPES as unknown as [NumberedType, ...NumberedType[]]);
 export const numberingEntityInput = trimmedNonempty.max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -');
 export const numberingLanguageInput = z.enum(LANGUAGES);
 
 /** The same strict series shape accepted by PUT /numbering/:type, plus optional A-131 entity & language scope. */
 export const numberingSeriesInput = z.object({
-  prefix: z.string().max(20).regex(/^[\p{L}\p{N} _\-/.#]*$/u, 'Use letters, digits, spaces and - _ / . #'),
+  prefix: z.string().max(20).regex(NUMBER_PREFIX_PATTERN, 'Use letters, digits, spaces and - _ / . #'),
   nextNumber: integer.min(1).max(999_999_999),
   padding: integer.min(1).max(10),
   entityId: numberingEntityInput.optional(),

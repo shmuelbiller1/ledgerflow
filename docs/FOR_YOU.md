@@ -24,6 +24,10 @@ Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian
 
 The migration `20261229030000_search_fold_unicode_and_crm_grants.sql` rebuilds the stored search text of existing rows in bounded batches, and any index on the fold function. Rows written before it are found after it. No decision is needed.
 
+## 30 Dec — invoice number and notes settings (#2107): applied
+
+`20261229050000_workspace_invoice_settings` was applied to the live database after the merge and checked: the three new business settings can be saved. Nothing for you to do.
+
 ## 30 Dec — database function permissions (#2101): applied
 
 `20261229040000_revoke_trigger_function_execute` was applied to the live database after the merge and checked: browser roles can no longer call the three guard functions, and their triggers are still on. Nothing for you to do.

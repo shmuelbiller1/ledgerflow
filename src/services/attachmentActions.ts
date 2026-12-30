@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { saveDocument } from '../lib/recordWrites';
 import { db } from '../firebase';
 import { getSupabase } from '../lib/db/client';
-import { runCommand } from '../lib/runCommand';
+import { runBlobCommand, runCommand } from '../lib/runCommand';
 import { type Attachment, type AttachmentCollection, type AttachmentTarget, MAX_FILES_AT_ONCE, attachmentProblem, attachmentRecord, attachmentsOf } from '../lib/attachments';
 import { shellWords } from '../locales/areas/shell-words';
 
@@ -205,6 +205,22 @@ export async function removeAttachment(workspaceId: string, attachmentId: string
     path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/attachments/${encodeURIComponent(attachmentId)}`,
     method: 'DELETE',
   });
+}
+
+/** SF-49: download the cleaned copy of a stored PDF through the workspace-checked route. */
+export async function downloadCleanedCopy(workspaceId: string, attachmentId: string, fileName?: string): Promise<void> {
+  const blob = await runBlobCommand({
+    path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/attachments/${encodeURIComponent(attachmentId)}/cleaned-copy`,
+    method: 'GET',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName ? (/\\.pdf$/i.test(fileName) ? fileName.replace(/\\.pdf$/i, '-cleaned.pdf') : `${fileName}-cleaned.pdf`) : 'cleaned.pdf';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /** One line saying what happened, for a toast. */

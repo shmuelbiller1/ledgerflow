@@ -65,6 +65,9 @@ const settingsSchema = z.object({
   emailTemplates: optionalDict,
   reminderSettings: optionalDict,
   invoiceApproval: optionalDict,
+  /** default invoice notes, also accepted inside invoiceSettings; the number prefix belongs to numbering.update */
+  defaultNotes: text(500).optional(),
+  invoiceSettings: z.object({ defaultNotes: text(500).optional() }).strict().optional(),
   /** one note per report and period; `null` deletes that note rather than storing an empty one */
   reportNotes: z.record(z.string(), z.union([z.string().max(2000), z.null()])).optional(),
 }).strict();
@@ -190,6 +193,13 @@ export const workspaceSettingsCommand: CommandDefinition<typeof workspaceSetting
         const stored = (before.invoiceApproval ?? {}) as Record<string, unknown>;
         const kept = Object.fromEntries(['billThresholdCents', 'raisedClaimsWait'].filter(name => stored[name] !== undefined).map(name => [name, stored[name]]));
         patch[key] = { ...kept, ...(value as Record<string, unknown>) };
+      } else if (key === 'invoiceSettings') {
+        const stored = (before.invoiceSettings ?? {}) as Record<string, unknown>;
+        patch[key] = { ...stored, ...(value as Record<string, unknown>) };
+        // screens read the flat fields: a value sent only inside the map is saved there too
+        for (const [name, nested] of Object.entries(value as Record<string, unknown>)) {
+          if ((input as Record<string, unknown>)[name] === undefined) patch[name] = nested;
+        }
       } else {
         patch[key] = key === 'currency' ? String(value).toUpperCase() : value;
       }
