@@ -552,5 +552,7 @@
   "billModal.possibleDuplicateTitle": "This could be the same bill",
   "billModal.possibleDuplicateBody": "A bill already in the books looks the same: {list}. Nothing was saved. If this is the same bill, edit that one instead.",
   "billModal.possibleDuplicateBack": "Go back",
-  "billModal.possibleDuplicateDifferent": "This is a different bill — save it"
+  "billModal.possibleDuplicateDifferent": "This is a different bill — save it",
+  "billModal.someoneElseApprovesBillEntered": "Someone else must approve this bill: you entered it.",
+  "billModal.approveRecordsOnceNoPayment": "Approve Bill records and approves this bill in one step. It does not pay it."
 }

@@ -552,5 +552,7 @@
   "billModal.possibleDuplicateTitle": "Esta podría ser la misma factura",
   "billModal.possibleDuplicateBody": "Una factura que ya está en los libros es igual: {list}. No se guardó nada. Si es la misma factura, edita esa en su lugar.",
   "billModal.possibleDuplicateBack": "Volver",
-  "billModal.possibleDuplicateDifferent": "Es otra factura: guárdala"
+  "billModal.possibleDuplicateDifferent": "Es otra factura: guárdala",
+  "billModal.someoneElseApprovesBillEntered": "Otra persona debe aprobar esta factura: tú la registraste.",
+  "billModal.approveRecordsOnceNoPayment": "Aprobar factura registra y aprueba esta factura en un solo paso. No la paga."
 }

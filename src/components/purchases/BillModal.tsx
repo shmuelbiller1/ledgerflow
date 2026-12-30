@@ -50,6 +50,7 @@ import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { usualAccountForVendor } from '../../areas/purchases/domain/billHints';
 import { BillReviewCard } from '../../areas/purchases/ui/BillReviewCard';
 import { billsLikeNew, type ReviewBill } from '../../lib/duplicateBills';
+import { someoneElseMustApprove } from '../../areas/purchases/domain/billApprovalNotice';
 
 /** What the dialog saves: the bill, and for a new one whether it repeats (BE-08; never stored on the bill). */
 export type BillDraft = Partial<Bill> & { recurringInterval?: 'weekly' | 'monthly' | 'quarterly' | 'yearly'; attachmentFiles?: File[] };
@@ -216,6 +217,12 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const currencyText = useArea(currencyDefaultText);
   const currencyParty = safeVendors.find(v => v.id === bill.vendorId);
   const savedCurrency = initialBill?.currency || workspaceCurrency;
+  // Step 12: say once, before the press, when someone else must approve this bill.
+  const approvalBySomeoneElse = someoneElseMustApprove({
+    workspace, uid, isGuest, nowIso: new Date().toISOString(), homeCurrency: workspaceCurrency,
+    invoiceApproval: workspace?.invoiceApproval, saved: initialBill,
+    bill: { amountCents: totals.amountCents, currency: billCurrency, exchangeRate: bill.exchangeRate, status: bill.status },
+  });
   const starting = useStartingCurrency({
     isOpen, isNew: !editingExisting && !initialBill?.currency, party: currencyParty, lines: splits, home: workspaceCurrency, current: billCurrency,
     untouched: [...splits, ...(initialBill?.splits || [])].every(sp => !sp.amountCents),
@@ -705,7 +712,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
           />
         </div>
 
-        <BillFooter totals={totals} currency={billCurrency} pricesIncludeTax={pricesIncludeTax} mayApprove={mayApproveBill} busy={isSubmitting} onCancel={requestClose} onSave={handleAction} />
+        <BillFooter totals={totals} currency={billCurrency} pricesIncludeTax={pricesIncludeTax} mayApprove={mayApproveBill} approveBlockedByOther={approvalBySomeoneElse} busy={isSubmitting} onCancel={requestClose} onSave={handleAction} />
       </motion.div>
     </div>
   );
