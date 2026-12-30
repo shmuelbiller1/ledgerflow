@@ -74,6 +74,7 @@
   "partyDetailButton.viewDetails": "View details",
   "partyDetailView.back": "Back to {partyPlural}",
   "partyDetailView.contactListCouldNotBe": "The contact list could not be loaded yet.",
+  "partyDetailView.creditBalanceHint": "Unapplied payments and open credit notes only. Unpaid invoices are not part of this.",
   "partyDetailView.dateDue": "Date: {date} | Due: {dueDate}",
   "partyDetailView.dateMethod": "Date: {date} | Method: {method}",
   "partyDetailView.noDocumentsLoadedPreview": "No documents in the loaded preview.",

@@ -12,7 +12,8 @@ import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { printElementById } from '../../lib/printRoot';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import type { Bill, CreditNote, Invoice, Payment, VendorCredit } from '../../types';
+import type { Bill, CreditNote, Customer, Invoice, Payment, VendorCredit } from '../../types';
+import { convertStatementDocuments } from '../../areas/reports/domain/statementCurrency';
 import { Labelled } from '../ui/Labelled';
 import { resolveStatementScope } from '../../lib/statementScope';
 import {
@@ -112,11 +113,29 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
 
   // #1293 audit S1: what the statement leaves out is stated in the same currency computeStatement uses (#1300 audit S1)
   const homeCurrency = useBookCurrency();
-  const scoped = useMemo(
-    // a credit note carries no labels of its own: it belongs to the invoice or bill it credits
-    () => scopeStatementDocuments(contactDocuments, activeEntity, entityDimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency, startDate: scopeStart || undefined, endDate: scopeEnd || undefined, direction: type === 'customer' ? 'received' : 'made' }),
-    [contactDocuments, activeEntity, entityDimensionId, homeCurrency, scopeStart, scopeEnd, type],
+  // F-4: a customer with its own currency gets the statement in that currency, converted at each
+  // document's own date; a missing rate keeps the whole statement in the books' currency.
+  const rateSources = useMemo(
+    () => [...invoices, ...bills, ...payments, ...creditNotes, ...vendorCredits].map(doc => ({
+      currency: doc.currency,
+      exchangeRate: (doc as { exchangeRate?: number }).exchangeRate,
+      date: doc.date,
+    })),
+    [invoices, bills, payments, creditNotes, vendorCredits],
   );
+  const customerCurrency = type === 'customer' ? (selectedContact as Customer | null)?.currency : undefined;
+  const converted = useMemo(
+    () => convertStatementDocuments(contactDocuments, { homeCurrency, customerCurrency, rateSources }),
+    [contactDocuments, homeCurrency, customerCurrency, rateSources],
+  );
+  const statementCurrency = converted.ok ? converted.currency : homeCurrency;
+  const scoped = useMemo(() => {
+    const statementDocuments = converted.ok
+      ? { invoices: converted.invoices, bills: converted.bills, payments: converted.payments, credits: converted.credits }
+      : contactDocuments;
+    // a credit note carries no labels of its own: it belongs to the invoice or bill it credits
+    return scopeStatementDocuments(statementDocuments, activeEntity, entityDimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency: statementCurrency, startDate: scopeStart || undefined, endDate: scopeEnd || undefined, direction: type === 'customer' ? 'received' : 'made' });
+  }, [converted, contactDocuments, activeEntity, entityDimensionId, statementCurrency, scopeStart, scopeEnd, type]);
 
   // C-78: the PDF, its preview and the e-mail carry the period and the entity on screen, so they show its figures
   const pdfScope = scope ? { ...scope, ...(activeEntity ? { entity: activeEntity } : {}) } : null;
@@ -132,9 +151,9 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
       scopeEnd,
       type,
       scoped.credits,
-      homeCurrency
+      statementCurrency
     );
-  }, [selectedContact, scoped, scopeStart, scopeEnd, type, homeCurrency]);
+  }, [selectedContact, scoped, scopeStart, scopeEnd, type, statementCurrency]);
 
   // H-7/AI #10: print the statement sheet, not the application shell around it. Until this change
   // the statement had no print root, so `window.print()` produced the sidebar, the header, the
@@ -295,11 +314,11 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
             entity: activeEntity,
             paymentsWithoutScope: scoped.paymentsWithoutScope,
             paymentsWithoutScopeCents: scoped.paymentsWithoutScopeCents,
-            formattedMissing: scoped.paymentsWithoutScopeCents ? formatCurrency(scoped.paymentsWithoutScopeCents, homeCurrency) : undefined,
+            formattedMissing: scoped.paymentsWithoutScopeCents ? formatCurrency(scoped.paymentsWithoutScopeCents, statementCurrency) : undefined,
             allocatedElsewhereCents: scoped.allocatedElsewhereCents,
-            formattedElsewhere: scoped.allocatedElsewhereCents ? formatCurrency(scoped.allocatedElsewhereCents, homeCurrency) : undefined,
+            formattedElsewhere: scoped.allocatedElsewhereCents ? formatCurrency(scoped.allocatedElsewhereCents, statementCurrency) : undefined,
             unappliedCents: scoped.unappliedCents,
-            formattedUnapplied: scoped.unappliedCents ? formatCurrency(scoped.unappliedCents, homeCurrency) : undefined,
+            formattedUnapplied: scoped.unappliedCents ? formatCurrency(scoped.unappliedCents, statementCurrency) : undefined,
             mixedLabelDocuments: scoped.mixedLabelDocuments,
           })}
         </p>
@@ -331,6 +350,16 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
             <div>
               <h2 className="text-2xl font-black text-[var(--text)] tracking-tight">{reportText('r.statement-of-account', 'STATEMENT OF ACCOUNT')}</h2>
               <p className="text-xs text-[var(--muted)] mt-1">{reportText('r.period-2', 'Period:')} {formatDate(statementData.startDate)} {reportText('r.to-2', 'to')} {formatDate(statementData.endDate)}</p>
+              {converted.ok && converted.currency !== homeCurrency && (
+                <p data-testid="statement-currency" className="text-xs text-[var(--muted)] mt-1">
+                  {t('statementView.customerCurrencyNote', { currency: converted.currency })}
+                </p>
+              )}
+              {!converted.ok && (
+                <p data-testid="statement-currency-note" role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)] mt-1">
+                  {t('statementView.customerCurrencyFallback', { currency: converted.requestedCurrency, date: converted.missingRates[0]?.date || '', bookCurrency: homeCurrency })}
+                </p>
+              )}
               {activeEntity && (
                 <p className="text-xs text-[var(--muted)] mt-1">
                   {reportText('r.entity', 'Entity:')} {activeEntity} {reportText('r.this-statement-covers-this-entity-only-not-the-w', '— this statement covers this entity only, not the whole account.')}
@@ -348,21 +377,21 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
             <div className="p-4 rounded-xl bg-[var(--surface)]/50 border border-[var(--line)]">
               <span className="text-xs text-[var(--muted)] uppercase font-semibold">{reportText('r.opening-balance', 'Opening Balance')}</span>
               <div className="text-lg font-bold font-mono text-[var(--text)] mt-1">
-                {formatCurrency(statementData.openingBalanceCents, homeCurrency)}
+                {formatCurrency(statementData.openingBalanceCents, statementCurrency)}
               </div>
             </div>
 
             <div className="p-4 rounded-xl bg-[var(--surface)]/50 border border-[var(--line)]">
               <span className="text-xs text-[var(--muted)] uppercase font-semibold">{reportText('r.total-period-billed', 'Total Period Billed')}</span>
               <div className="text-lg font-bold font-mono text-[var(--brass-text)] dark:text-[var(--brass-text)] mt-1">
-                {formatCurrency(statementData.entries.reduce((sum, e) => sum + (e.debitCents || 0), 0), homeCurrency)}
+                {formatCurrency(statementData.entries.reduce((sum, e) => sum + (e.debitCents || 0), 0), statementCurrency)}
               </div>
             </div>
 
             <div className="p-4 rounded-xl bg-[var(--brass)]/10 border border-[var(--brass-line)]/20">
               <span className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] uppercase font-bold">{reportText('r.ending-outstanding-balance', 'Ending Outstanding Balance')}</span>
               <div className="text-xl font-bold font-mono text-[var(--brass-text)] dark:text-[var(--brass-text)] mt-1">
-                {formatCurrency(statementData.endingBalanceCents, homeCurrency)}
+                {formatCurrency(statementData.endingBalanceCents, statementCurrency)}
               </div>
             </div>
           </div>
@@ -386,16 +415,16 @@ bodyStart={<tr className="bg-[var(--surface)]/50 dark:bg-[var(--surface)]/30 fon
                   <td className="py-2.5 px-4 text-[var(--muted)]">{formatDate(statementData.startDate)}</td>
                   <td className="py-2.5 px-4 font-sans italic text-[var(--muted)]" colSpan={4}>{reportText('r.opening-balance-brought-forward', 'Opening Balance Brought Forward')}</td>
                   <td className="py-2.5 px-4 text-right font-bold text-[var(--text)]">
-                    {formatCurrency(statementData.openingBalanceCents, homeCurrency)}
+                    {formatCurrency(statementData.openingBalanceCents, statementCurrency)}
                   </td>
                 </tr>}
 columns={[
 { header: reportText('r.date-2', 'Date'), headClassName: "py-3 px-4", className: "py-2.5 px-4 text-[var(--muted)]", cell: entry => formatDate(entry.date) },
 { header: reportText('r.transaction-type', 'Transaction Type'), headClassName: "py-3 px-4", className: "py-2.5 px-4 font-sans font-medium text-[var(--text)]", cell: entry => (entry.type) },
 { header: reportText('r.reference-no', 'Reference / #'), headClassName: "py-3 px-4", className: "py-2.5 px-4 text-[var(--muted)]", cell: entry => (<>#{entry.reference}</>) },
-{ header: reportText('r.amount-billed', 'Amount Billed'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right text-[var(--text)]", cell: entry => (entry.debitCents > 0 ? formatCurrency(entry.debitCents, homeCurrency) : '-') },
-{ header: reportText('r.amount-paid', 'Amount Paid'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right text-[var(--pos)] dark:text-[var(--pos)]", cell: entry => (entry.creditCents > 0 ? formatCurrency(entry.creditCents, homeCurrency) : '-') },
-{ header: reportText('r.running-balance', 'Running Balance'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right font-bold text-[var(--text)]", cell: entry => (formatCurrency(entry.runningBalanceCents, homeCurrency)) }
+{ header: reportText('r.amount-billed', 'Amount Billed'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right text-[var(--text)]", cell: entry => (entry.debitCents > 0 ? formatCurrency(entry.debitCents, statementCurrency) : '-') },
+{ header: reportText('r.amount-paid', 'Amount Paid'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right text-[var(--pos)] dark:text-[var(--pos)]", cell: entry => (entry.creditCents > 0 ? formatCurrency(entry.creditCents, statementCurrency) : '-') },
+{ header: reportText('r.running-balance', 'Running Balance'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right font-bold text-[var(--text)]", cell: entry => (formatCurrency(entry.runningBalanceCents, statementCurrency)) }
 ]}
 />
           </div>

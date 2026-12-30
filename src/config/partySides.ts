@@ -19,6 +19,7 @@ export interface PartySideConfig {
     overdueLabel: string;
     lifetimeLabel: string;
     paymentsLabel: string;
+    creditLabel: string;
     paymentsHeading: string;
     paymentSign: '+' | '-';
     emptyDocuments: string;
@@ -44,6 +45,7 @@ export const PARTY_SIDES: Record<PartySide, PartySideConfig> = {
       get overdueLabel() { return partyWords.t('partySides.overdueAmount'); },
       get lifetimeLabel() { return partyWords.t('partySides.lifetimeSales'); },
       get paymentsLabel() { return partyWords.t('partySides.totalReceivedPayments'); },
+      get creditLabel() { return partyWords.t('partySides.customerCreditBalance'); },
       get paymentsHeading() { return partyWords.t('partySides.paymentsReceived'); },
       paymentSign: '+',
       get emptyDocuments() { return partyWords.t('partySides.noInvoicesRecordedCustomerYet'); },
@@ -67,6 +69,7 @@ export const PARTY_SIDES: Record<PartySide, PartySideConfig> = {
       get overdueLabel() { return partyWords.t('partySides.overdueBalance'); },
       get lifetimeLabel() { return partyWords.t('partySides.lifetimePurchases'); },
       get paymentsLabel() { return partyWords.t('partySides.totalDisbursements'); },
+      get creditLabel() { return partyWords.t('partySides.customerCreditBalance'); },
       get paymentsHeading() { return partyWords.t('partySides.paymentsMade'); },
       paymentSign: '-',
       get emptyDocuments() { return partyWords.t('partySides.noBillsRecordedVendorYet'); },

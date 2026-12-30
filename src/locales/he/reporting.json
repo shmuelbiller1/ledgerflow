@@ -465,6 +465,8 @@
   "agedReceivablesByRepReportView.noSalesRep": "ללא איש מכירות",
   "salesByTerritoryReportView.unassigned": "לא משויך",
   "cycleCountReportView.countPostingNote": "סימון גיליון כמוכן לא רושם אותו: התאמת ספירת המלאי נרשמת דרך ספירת המלאי במסך המלאי (השרת כותב את הרישום ואת היסטוריית תנועות המלאי).",
+  "statementView.customerCurrencyFallback": "מוצג ב־{bookCurrency}: הלקוח מוגדר ל־{currency}, אבל בספרים אין שער ל־{currency} בתאריך {date} או לפניו. דף החשבון נשאר במטבע הספרים ולא משתמש בשער משוער.",
+  "statementView.customerCurrencyNote": "ב־{currency}, המטבע של הלקוח. כל שורה לפי השער בתאריך שלה.",
   "statementView.noEntityLabel": "(ללא תגית ישות)",
   "forensicAuditor.title": "בדיקות תנועות",
   "forensicAuditor.intro": "בדיקות מהירות של התנועות. הן מראות במה כדאי להסתכל; הן אינן מוכיחות טעות או הונאה.",

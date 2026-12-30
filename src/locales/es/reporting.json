@@ -465,6 +465,8 @@
   "agedReceivablesByRepReportView.noSalesRep": "Sin comercial",
   "salesByTerritoryReportView.unassigned": "Sin asignar",
   "cycleCountReportView.countPostingNote": "Marcar una hoja como lista no la contabiliza: el ajuste del recuento de existencias se contabiliza desde el recuento de inventario en la pantalla Inventario (el servidor escribe el asiento y el historial de movimientos de existencias).",
+  "statementView.customerCurrencyFallback": "Se muestra en {bookCurrency}: este cliente está configurado en {currency}, pero los libros no tienen un tipo de cambio de {currency} en la fecha {date} ni antes. El extracto se queda en la moneda de los libros en lugar de usar un tipo estimado.",
+  "statementView.customerCurrencyNote": "En {currency}, la moneda del cliente. Cada fila usa el tipo de cambio de su propia fecha.",
   "statementView.noEntityLabel": "(sin etiqueta de entidad)",
   "forensicAuditor.title": "Comprobaciones de asientos",
   "forensicAuditor.intro": "Comprobaciones rápidas de los asientos. Señalan qué revisar; no prueban un error ni un fraude.",

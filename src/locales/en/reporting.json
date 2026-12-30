@@ -465,6 +465,8 @@
   "agedReceivablesByRepReportView.noSalesRep": "No sales rep",
   "salesByTerritoryReportView.unassigned": "Unassigned",
   "cycleCountReportView.countPostingNote": "Marking a sheet ready does not post it: the stock-count adjustment is posted by the inventory count on the Inventory screen (the server writes the entry and the stock-moves history).",
+  "statementView.customerCurrencyFallback": "Shown in {bookCurrency}: this customer is set to {currency}, but the books have no {currency} rate on or before {date}. The statement stays in the books' currency rather than using a guessed rate.",
+  "statementView.customerCurrencyNote": "In {currency}, the customer's currency. Each row uses the rate on its own date.",
   "statementView.noEntityLabel": "(no entity label)",
   "forensicAuditor.title": "Entry checks",
   "forensicAuditor.intro": "Quick checks of the entries. They point at what to look at; they do not prove a mistake or a fraud.",

@@ -18,7 +18,7 @@ let fail = false;
 let calls = 0;
 beforeEach(() => {
   setComponentWorkspace('viewer', 'USD');
-  markComponentCollectionsLoaded('bills', 'customers', 'invoices', 'payments', 'vendors');
+  markComponentCollectionsLoaded('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendors');
   useLedgerStore.setState({ customers: [], vendors: [], invoices: [], bills: [], payments: [], accounts: [], truncatedCollections: { customers: true, vendors: true } });
   useUIStore.setState({ language: 'en' });
   answer = null; fail = false; calls = 0;
@@ -127,7 +127,7 @@ test('guest direct subscription follows updates and deletion without returning a
   try {
     act(() => {
       useAuthStore.setState({ user: null, isGuest: true, currentWorkspaceId: 'guest' });
-      useDataNeedsStore.setState({ loadedWorkspaceId: 'guest', loaded: { customers: true, invoices: true, bills: true, payments: true, vendors: true, accounts: true } });
+      useDataNeedsStore.setState({ loadedWorkspaceId: 'guest', loaded: { customers: true, invoices: true, bills: true, payments: true, creditNotes: true, vendors: true, accounts: true } });
     });
     render(<PartyDetailView side="customer" partyId="p1" scopedLink onBack={() => {}} />);
     assert.ok(await screen.findByRole('heading', { name: 'Sample contact', level: 1 }));

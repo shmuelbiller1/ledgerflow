@@ -74,6 +74,7 @@
   "partyDetailButton.viewDetails": "Ver detalles",
   "partyDetailView.back": "Volver a {partyPlural}",
   "partyDetailView.contactListCouldNotBe": "Aún no se pudo cargar la lista de contactos.",
+  "partyDetailView.creditBalanceHint": "Solo pagos sin aplicar y facturas rectificativas abiertas. Las facturas impagadas no forman parte de esto.",
   "partyDetailView.dateDue": "Fecha: {date} | Vence: {dueDate}",
   "partyDetailView.dateMethod": "Fecha: {date} | Método: {method}",
   "partyDetailView.noDocumentsLoadedPreview": "No hay documentos en la vista previa cargada.",

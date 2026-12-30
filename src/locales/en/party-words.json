@@ -1,6 +1,7 @@
 {
   "partySides.creditMemo": "Credit Memo",
   "partySides.creditMemos": "Credit Memos",
+  "partySides.customerCreditBalance": "Credit Balance",
   "partySides.lifetimePurchases": "Lifetime Purchases",
   "partySides.lifetimeSales": "Lifetime Sales",
   "partySides.noBillsRecordedVendorYet": "No bills recorded for this vendor yet.",

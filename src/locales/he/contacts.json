@@ -74,6 +74,7 @@
   "partyDetailButton.viewDetails": "הצגת פרטים",
   "partyDetailView.back": "חזרה אל {partyPlural}",
   "partyDetailView.contactListCouldNotBe": "עדיין לא ניתן היה לטעון את רשימת אנשי הקשר.",
+  "partyDetailView.creditBalanceHint": "תשלומים שטרם שויכו והודעות זיכוי פתוחות בלבד. חשבוניות שלא שולמו אינן חלק מזה.",
   "partyDetailView.dateDue": "תאריך: {date} | פירעון: {dueDate}",
   "partyDetailView.dateMethod": "תאריך: {date} | אמצעי תשלום: {method}",
   "partyDetailView.noDocumentsLoadedPreview": "אין מסמכים בתצוגה המקדימה שנטענה.",

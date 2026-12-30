@@ -1,6 +1,7 @@
 {
   "partySides.creditMemo": "זיכוי",
   "partySides.creditMemos": "זיכויים",
+  "partySides.customerCreditBalance": "יתרת זיכוי",
   "partySides.lifetimePurchases": "רכישות מאז ומעולם",
   "partySides.lifetimeSales": "מכירות מאז ומעולם",
   "partySides.noBillsRecordedVendorYet": "עדיין לא נרשמו חשבונות ספק לספק הזה.",

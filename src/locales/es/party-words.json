@@ -1,6 +1,7 @@
 {
   "partySides.creditMemo": "Factura rectificativa",
   "partySides.creditMemos": "Facturas rectificativas",
+  "partySides.customerCreditBalance": "Saldo a favor",
   "partySides.lifetimePurchases": "Compras totales",
   "partySides.lifetimeSales": "Ventas totales",
   "partySides.noBillsRecordedVendorYet": "Aún no hay facturas de proveedor registradas para este proveedor.",

@@ -12,7 +12,16 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-30 (F-4 customer credit and statement currency choices added; Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 30 Dec — F-4: customer credit balance and statements in the customer's currency
+
+The design note is [`docs/design/F-4-customer-credit-and-statements.md`](design/F-4-customer-credit-and-statements.md). The branch uses the safe defaults below. All three are money choices, so the owner can change any of them.
+
+- [ ] **Which rate for a customer statement in the customer's own currency?** Today a row converts at the latest rate the workspace itself recorded for that currency on or before the row's date (document date for an invoice or credit note, payment date for a payment). A document already in the customer's currency keeps its own amount. **Safe default used now:** workspace rate on or before the row's own date; no live daily rate and no guessed rate. Tell me if you want another rate source.
+- [ ] **What happens when the rate is missing for one row?** Today the whole statement stays in the books' currency and a note names the customer's currency and the first missing date. **Safe default used now:** show the books' currency with a clear note, never convert only some rows and never guess a rate. Tell me if you want the customer-currency view refused instead.
+- [ ] **Rounding difference and the currency of the credit card.** Today each converted row is rounded half away from zero and the totals add the converted rows; the customer page's Credit Balance card is in the books' currency so it ties to the ledger. **Safe default used now:** convert each row separately and show credit in the books' currency; the statement total is the sum of its rows. Tell me if you want the credit card shown in the customer's currency or the statement converted on the total instead.
+
 
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 

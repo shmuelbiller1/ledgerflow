@@ -1,4 +1,6 @@
 import { booksCurrency } from '../../lib/bookCurrency';
+import { currencyCode } from '../../lib/currencyDefaults';
+import { convertStatementDocuments, type StatementCurrencyRateSource } from '../../areas/reports/domain/statementCurrency';
 import type { Firestore } from '../db/firestore';
 import type { PdfDocument } from './pdfService';
 import type { Bill, CreditNote, Customer, Invoice, Payment, Vendor, VendorCredit } from '../../types';
@@ -20,6 +22,8 @@ export interface LoadedStatement {
   pdf: PdfDocument;
   /** C-78: present only when the statement is for one entity — what it is and what was left out of it */
   entity?: StatementEntitySummary;
+  /** F-4: set when the customer's currency could not be used because no rate was on record */
+  currencyFallback?: { requestedCurrency: string; missingDate: string };
 }
 
 /**
@@ -120,12 +124,41 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
   const dimensionId = statementEntityDimension(workspace);
   const bookCurrency = booksCurrency(workspace);
   let documents = { invoices, bills, payments, credits };
+  let statementCurrency = bookCurrency;
+  let currencyFallback: { requestedCurrency: string; missingDate: string } | undefined;
+  // F-4: a customer's statement is shown in the customer's own currency when one is set. The rate is
+  // the workspace's own recorded rate on or before each document's date; a missing rate keeps the
+  // whole statement in the books' currency with a note, never a guessed rate.
+  const customerCurrency = contactType === 'customer' ? currencyCode((contact as Customer).currency) : '';
+  if (customerCurrency && customerCurrency !== bookCurrency) {
+    const ratedRows = async (collection: string) =>
+      (await db.collection(collection).where('workspaceId', '==', workspaceId).where('currency', '==', customerCurrency).get())
+        .docs.map(d => d.data() as Record<string, unknown>);
+    const [rateInvoices, rateBills, ratePayments, rateCredits] = await Promise.all([
+      ratedRows('invoices'), ratedRows('bills'), ratedRows('payments'), ratedRows('creditNotes'),
+    ]);
+    const rateSources: StatementCurrencyRateSource[] = [...rateInvoices, ...rateBills, ...ratePayments, ...rateCredits]
+      .map(row => ({
+        currency: typeof row.currency === 'string' ? row.currency : '',
+        exchangeRate: typeof row.exchangeRate === 'number' ? row.exchangeRate : undefined,
+        date: typeof row.date === 'string' ? row.date : undefined,
+        issueDate: typeof row.issueDate === 'string' ? row.issueDate : undefined,
+      }));
+    const converted = convertStatementDocuments(documents, { homeCurrency: bookCurrency, customerCurrency, rateSources });
+    if (converted.ok) {
+      documents = { invoices: converted.invoices, bills: converted.bills, payments: converted.payments, credits: converted.credits };
+      statementCurrency = converted.currency;
+    } else {
+      currencyFallback = { requestedCurrency: converted.requestedCurrency, missingDate: converted.missingRates[0]?.date || '' };
+    }
+  }
+  const wholeDocuments = documents;
   let entity: StatementEntitySummary | undefined;
   if (scope.entity) {
     if (!statementEntityChoices([...invoices, ...bills, ...credits], dimensionId).includes(scope.entity)) {
       throw new StatementEntityError("That entity is not on this contact's documents");
     }
-    const scoped = scopeStatementDocuments(documents, scope.entity, dimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency: bookCurrency, startDate: scope.startDate, endDate: scope.endDate, direction: contactType === 'customer' ? 'received' : 'made' });
+    const scoped = scopeStatementDocuments(documents, scope.entity, dimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency: statementCurrency, startDate: scope.startDate, endDate: scope.endDate, direction: contactType === 'customer' ? 'received' : 'made' });
     documents = { invoices: scoped.invoices, bills: scoped.bills, payments: scoped.payments, credits: scoped.credits };
     const unlabelled = scope.entity === UNLABELLED_ENTITY;
     entity = {
@@ -137,10 +170,10 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
       allocatedElsewhereCents: scoped.allocatedElsewhereCents,
       unappliedCents: scoped.unappliedCents,
       mixedLabelDocuments: scoped.mixedLabelDocuments,
-      accountBalanceCents: computeStatement(contact, invoices, bills, payments, scope.startDate, scope.endDate, contactType, credits, bookCurrency).endingBalanceCents,
+      accountBalanceCents: computeStatement(contact, wholeDocuments.invoices, wholeDocuments.bills, wholeDocuments.payments, scope.startDate, scope.endDate, contactType, wholeDocuments.credits, statementCurrency).endingBalanceCents,
     };
   }
-  const stmt = computeStatement(contact, documents.invoices, documents.bills, documents.payments, scope.startDate, scope.endDate, contactType, documents.credits, bookCurrency);
+  const stmt = computeStatement(contact, documents.invoices, documents.bills, documents.payments, scope.startDate, scope.endDate, contactType, documents.credits, statementCurrency);
   return {
     contactType,
     contact,
@@ -148,6 +181,7 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
     scope,
     statement: stmt,
     ...(entity ? { entity } : {}),
+    ...(currencyFallback ? { currencyFallback } : {}),
     pdf: {
       number: `STMT-${contactId.substring(0, 6).toUpperCase()}`,
       // C-78: the entity's label picks its branding (AUP-01 labelBranding) and its name is printed with the period

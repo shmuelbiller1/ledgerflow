@@ -22,6 +22,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import type { Bill, Customer, Invoice, Vendor } from '../../types';
+import { customerCreditBalance } from '../../areas/reports/domain/customerCredit';
 import CustomerTaxCertificatesButton from '../sales/CustomerTaxCertificatesButton';
 import CustomerPortalLink from '../sales/CustomerPortalLink';
 import CustomerActivityTimeline from '../sales/CustomerActivityTimeline';
@@ -60,12 +61,13 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
   const payments = useLedgerStore(s => s.payments);
+  const creditNotes = useLedgerStore(s => s.creditNotes);
   const baseCurrency = useBookCurrency();
   const [, setStatementSide] = useKeptState<PartySide>(STATEMENT_SIDE, 'customer');
   const [, setStatementContact] = useKeptState(STATEMENT_CONTACT, '');
   // Literal keys keep the collection-loading guard able to audit this shared, two-sided screen.
-  const { loading } = useLedgerCollections('bills', 'customers', 'invoices', 'payments', 'vendors');
-  const dataHealth = useScreenDataHealth(['bills', 'customers', 'invoices', 'payments', 'vendors']);
+  const { loading } = useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendors');
+  const dataHealth = useScreenDataHealth(['bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendors']);
   const partyKey = side === 'customer' ? 'customers' : 'vendors';
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const guest = useAuthStore(s => s.isGuest && !s.user);
@@ -76,9 +78,9 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
   const capped = Boolean(truncated?.[partyKey]);
   const current = !scopedLink || (!!workspaceId && loadedWorkspace === workspaceId && (guest || !!userId));
   const docKey = side === 'customer' ? 'invoices' : 'bills';
-  const totalsReady = !dataHealth.loadingKeys.some(key => key === docKey || key === 'payments')
-    && !dataHealth.failedKeys.some(key => key === docKey || key === 'payments')
-    && !truncated?.[docKey] && !truncated?.payments;
+  const totalsReady = !dataHealth.loadingKeys.some(key => key === docKey || key === 'payments' || key === 'creditNotes')
+    && !dataHealth.failedKeys.some(key => key === docKey || key === 'payments' || key === 'creditNotes')
+    && !truncated?.[docKey] && !truncated?.payments && !truncated?.creditNotes;
   const dataNotice = <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message}
     onRetry={dataHealth.retry} what={t('partyDetailView.this', { partySingular: config.partySingular.toLowerCase() })} />;
 
@@ -102,6 +104,14 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
   const stats = useMemo(
     () => partyStats(documents, partyPayments, side, today, baseCurrency),
     [documents, partyPayments, side, today, baseCurrency],
+  );
+  const partyCreditNotes = useMemo(() => creditNotes.filter(note =>
+    note.customerId === partyId && (!scopedLink || note.workspaceId === workspaceId)
+  ), [creditNotes, partyId, scopedLink, workspaceId]);
+  // F-4: a customer's credit balance — unapplied posted payments and open credit notes only.
+  const credit = useMemo(
+    () => side === 'customer' ? customerCreditBalance({ customerId: partyId, payments: partyPayments, creditNotes: partyCreditNotes, baseCurrency }) : null,
+    [side, partyId, partyPayments, partyCreditNotes, baseCurrency],
   );
 
   // A deep link can arrive before the on-demand contact list: distinguish loading, a failed
@@ -142,6 +152,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
     { id: 'overdue', label: config.detail.overdueLabel, value: formatCurrency(stats.overdueCents, baseCurrency), tone: stats.overdueCents > 0 ? 'danger' : 'default' },
     { id: 'lifetime', label: config.detail.lifetimeLabel, value: formatCurrency(stats.lifetimeCents, baseCurrency), tone: side === 'customer' ? 'positive' : 'default' },
     { id: 'payments', label: config.detail.paymentsLabel, value: formatCurrency(stats.paymentsCents, baseCurrency), tone: 'positive' },
+    ...(credit ? [{ id: 'credit', label: config.detail.creditLabel, value: formatCurrency(credit.creditCents, baseCurrency), tone: credit.creditCents > 0 ? 'positive' as const : 'default' as const, hint: t('partyDetailView.creditBalanceHint') }] : []),
   ] satisfies RecordMetric[]).map(metric => totalsReady ? metric : { ...metric, value: t('partyDetailView.notAvailable'), tone: 'default', hint: t('partyDetailView.relatedListsIncomplete') });
 
   return (

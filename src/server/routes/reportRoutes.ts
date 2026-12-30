@@ -706,7 +706,12 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       const loaded = await loadStatement(db, workspaceId, contactId, { startDate, endDate, entity }, type);
       if (!loaded) return sendError(res, "Contact not found", 404);
       // C-78: a by-entity statement also says which entity and what posted money it leaves out (as the screen's note)
-      res.json(loaded.entity ? { ...loaded.statement, entity: loaded.entity } : loaded.statement);
+      // F-4: a customer's currency request that had no rate says so, and the statement stays in the books' currency
+      res.json({
+        ...loaded.statement,
+        ...(loaded.entity ? { entity: loaded.entity } : {}),
+        ...(loaded.currencyFallback ? { currencyFallback: loaded.currencyFallback } : {}),
+      });
     } catch (error) {
       if (error instanceof StatementScopeError) return sendError(res, error.message, 400);
       reportError(res, error, "Failed to generate Statement");
