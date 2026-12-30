@@ -16,6 +16,7 @@ import type { MailMessage } from '../server/services/mailer';
 import { parseProviderReports } from '../server/routes/emailRoutes';
 import { normalizeReminderSettings, remindersDue } from '../lib/reminders';
 import type { Firestore } from '../server/db/pgFirestore';
+import { MemoryDb } from './helpers/commandTestUtils';
 
 describe('Email templates', () => {
   test('the workspace text wins; empty fields fall back to the default', () => {
@@ -46,6 +47,28 @@ describe('Provider reports', () => {
     assert.deepEqual(parseProviderReports([{ event: 'bounce', email: 'c@x.test', sg_message_id: 's1.filter' }, { event: 'open', email: 'c@x.test' }]), [{ event: 'bounced', recipient: 'c@x.test', messageId: 's1' }]);
     assert.deepEqual(parseProviderReports({ hello: 'world' }), []);
   });
+});
+
+test('remittance advice never names a bill from another workspace', async () => {
+  const { emailRemittance } = await import('../server/services/documentEmailService');
+  const db = new MemoryDb();
+  let sent: MailMessage | undefined;
+  setMailTransportForTests(async m => { sent = m; return { delivered: true, provider: 'test', messageId: 'm-remit' }; });
+  db.seed('workspaces/ws_remit', { id: 'ws_remit', uid: 'owner', members: ['owner'], roles: { owner: 'owner' }, name: 'Remit Co', currency: 'USD' });
+  db.seed('vendors/v1', { workspaceId: 'ws_remit', name: 'Paper Co', email: 'ap@paper.test' });
+  db.seed('bills/own', { workspaceId: 'ws_remit', vendorId: 'v1', number: 'OUR-1', amountCents: 100, currency: 'USD' });
+  db.seed('bills/other', { workspaceId: 'other-workspace', vendorId: 'v2', number: 'SECRET-9', amountCents: 100, currency: 'USD' });
+  try {
+    const result = await emailRemittance(db as never, {
+      id: 'p1', workspaceId: 'ws_remit', direction: 'made', contactId: 'v1', contactName: 'Paper Co', amountCents: 200, currency: 'USD', date: '2026-03-20',
+      allocations: [{ documentId: 'own', documentType: 'bill', amountCents: 100 }, { documentId: 'other', documentType: 'bill', amountCents: 100 }],
+    });
+    assert.equal(result, 'sent');
+    assert.match(String(sent?.text), /OUR-1/);
+    assert.doesNotMatch(String(sent?.text), /SECRET-9/);
+  } finally {
+    setMailTransportForTests(null);
+  }
 });
 
 describe('Reminder schedule', () => {

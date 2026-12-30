@@ -302,8 +302,11 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     assert.deepEqual(first, { status: 200, json: { status: 'success', errorId: id } });
     assert.deepEqual(again, first);
     assert.equal((await ws.rows('errorLogs')).size, 1);
-    assert.equal((await trace.get()).data()?.userId, owner.uid);
+    assert.equal((await trace.get()).data()?.workspaceId, 'unauthenticated', 'an existing report is never overwritten');
+    assert.equal((await trace.get()).data()?.userId, undefined, 'an existing report is never overwritten');
     assert.equal((await ws.rows('auditLogs')).size, 0);
+    const tooMuch = await post(path, owner.token, { workspaceId: ws.id, message: 'Large metadata', metadata: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`k${i}`, 'v'])) });
+    assert.equal(tooMuch.status, 400);
   });
 
   test('OCR uses the assistant meter; other legacy AI routes refuse without model calls or charges; classification remains available without posting', async t => {

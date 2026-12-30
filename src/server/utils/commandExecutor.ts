@@ -373,7 +373,9 @@ export async function runRegisteredCommand(
   if ('refused' in access) return errorOutcome(access.refused, command.name);
   const { user, personScope, workspaceId, db, role, workspace } = access;
 
-  if (command.risk === 'high' && !invocation.legacyRoute && (user.developerWorkspaceId || user.aal !== 'aal2')) {
+  const legacySkipsTwoStep = invocation.legacyRoute
+    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge';
+  if (command.risk === 'high' && !legacySkipsTwoStep && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
   }
   if (command.recentSignInSec && !signedInWithin(user.auth_time, command.recentSignInSec)) {
@@ -589,7 +591,9 @@ export async function previewCommand(
   if ('refused' in access) return previewErrorOutcome(access.refused, command.name);
   const { user, workspaceId, db, role, workspace } = access;
 
-  if (command.risk === 'high' && !invocation.legacyRoute && (user.developerWorkspaceId || user.aal !== 'aal2')) {
+  const legacySkipsTwoStep = invocation.legacyRoute
+    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge';
+  if (command.risk === 'high' && !legacySkipsTwoStep && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
   }
 

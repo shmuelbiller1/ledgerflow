@@ -26,8 +26,8 @@ import {
   reportSchedulePreviewCommand, reportScheduleSendCommand, twoPersonCommand, twoStepCommand,
 } from '../server/commands/workspaceHousekeeping';
 import { legacyAnswer } from '../server/utils/legacyCommandRoute';
-import { runRegisteredCommand } from '../server/utils/commandExecutor';
-import { MemoryDb, runnerDependencies, type TestCounters } from './helpers/commandTestUtils';
+import { previewCommand, runRegisteredCommand } from '../server/utils/commandExecutor';
+import { fakeRequest, MemoryDb, runnerDependencies, type TestCounters } from './helpers/commandTestUtils';
 
 const OWNER = 'owner-1';
 const ACCOUNTANT = 'acct-1';
@@ -86,6 +86,27 @@ async function createHarness() {
     async close() { await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); },
   };
 }
+
+test('high-risk housekeeping commands require two-step verification even through an older route, and refuse API keys', async () => {
+  const db = new MemoryDb();
+  seed(db);
+  const oneStep = { uid: OWNER, email: 'owner@example.test', displayName: 'Owner', aal: 'aal1' } as RequestUser;
+  for (const definition of [accountMergeCommand, contactMergeCommand]) {
+    const outcome = await runRegisteredCommand(fakeRequest(oneStep, { workspaceId: WS, input: definition.describe.example }), {
+      definition, workspaceId: WS, input: definition.describe.example, legacyRoute: true,
+    }, runnerDependencies(db));
+    assert.equal(outcome.ok, false, definition.name);
+    if (!outcome.ok) assert.equal(outcome.code, 'TWO_STEP_REQUIRED', definition.name);
+    const preview = await previewCommand(fakeRequest(oneStep, { workspaceId: WS, input: definition.describe.example }), {
+      definition, workspaceId: WS, input: definition.describe.example, legacyRoute: true,
+    }, runnerDependencies(db));
+    assert.equal(preview.ok, false, `${definition.name} preview`);
+    if (!preview.ok) assert.equal(preview.code, 'TWO_STEP_REQUIRED', `${definition.name} preview`);
+  }
+  for (const command of [accountMergeCommand, accountMergePreviewCommand, contactMergeCommand, contactDeleteCommand]) {
+    assert.equal(command.peopleOnly, true, command.name);
+  }
+});
 
 test('the fifteen commands publish a schema, roles, a parseable example and refusals', () => {
   assert.equal(COMMANDS.length, 15);
