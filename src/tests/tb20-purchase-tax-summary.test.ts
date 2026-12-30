@@ -1,0 +1,164 @@
+/**
+ * TB-20: purchase tax stays in a bill's cost when the books' setting says it cannot be reclaimed (US sales tax),
+ * but the tax summary still shows it as tax on purchases and the net tax owed is not lowered. Where VAT/GST can
+ * be reclaimed, tax is a separate tax line and the cost leaves it out.
+ *
+ * Worked figures, USD books, invoice net 100.00 + tax 8.00, bill net 50.00 + tax 4.00:
+ * - US sales tax: bill expense 54.00, no input tax line, summary output 8.00, purchase tax 4.00, tax in cost 4.00,
+ *   recoverable 0.00, net tax owed 8.00; return box 4 = 0.00, box 5 = 8.00, box 7 = 50.00.
+ * - VAT: bill expense 50.00 and a separate tax line 4.00, summary output 8.00, purchase tax 4.00, recoverable 4.00,
+ *   tax in cost 0.00, net tax owed 4.00; return box 4 = 4.00, box 5 = 4.00, box 7 = 50.00.
+ */
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import type { Firestore } from '../server/db/firestore';
+import { executeRegisteredReport } from '../server/services/registeredReportsService';
+import { computeWorkspaceTaxReturn } from '../areas/tax/server/taxReturnService';
+import { buildTaxReturn, taxByRate, type TaxableDocument } from '../lib/taxReturnDocs';
+
+const US = { taxProfiles: { books: { place: { country: 'US', state: 'OH' }, registrations: [{ kind: 'sales_tax', number: '1', place: { country: 'US', state: 'OH' }, filing: 'quarterly' }] } } };
+const VAT = { taxProfiles: { books: { place: { country: 'IE' }, registrations: [{ kind: 'vat', number: 'IE1', place: { country: 'IE' }, filing: 'bimonthly' }] } } };
+const DAY = '2026-10-21';
+
+const billDoc = { id: 'b', status: 'pending', date: '2026-10-05', currency: 'USD', amountCents: 5_400, taxAmountCents: 400, taxVersion: 2 } as unknown as TaxableDocument;
+const period = { startDate: '2026-10-01', endDate: '2026-10-31', baseCurrency: 'USD' };
+const box = (boxes: Array<{ key: string; cents: number }>, key: string) => boxes.find(b => b.key === key)?.cents;
+
+describe('TB-20: purchase tax in the tax summary', () => {
+  test('non-reclaimable purchase tax shows as tax without lowering net tax owed', () => {
+    const ret = buildTaxReturn({ invoices: [], bills: [billDoc], claimable: () => false, ...period });
+    assert.deepEqual([ret.purchases.standard.netCents, ret.purchases.standard.taxCents], [5_000, 400]);
+    assert.deepEqual(['4', '5', '7'].map(key => box(ret.boxes, key)), [0, 0, 5_000]);
+    const rates = taxByRate({ invoices: [], bills: [billDoc], claimable: () => false, ...period });
+    assert.deepEqual(rates.map(r => [r.purchasesNetCents, r.purchasesTaxCents, r.purchasesTaxInCostCents, r.netTaxCents]), [[5_000, 400, 400, 0]]);
+  });
+
+  test('claimable purchase tax is separate income tax and lowers net tax owed', () => {
+    const ret = buildTaxReturn({ invoices: [], bills: [billDoc], claimable: () => true, ...period });
+    assert.deepEqual([ret.purchases.standard.netCents, ret.purchases.standard.taxCents], [5_000, 400]);
+    assert.deepEqual(['4', '5', '7'].map(key => box(ret.boxes, key)), [400, -400, 5_000]);
+    const rates = taxByRate({ invoices: [], bills: [billDoc], claimable: () => true, ...period });
+    assert.deepEqual(rates.map(r => [r.purchasesNetCents, r.purchasesTaxCents, r.purchasesTaxInCostCents ?? 0, r.netTaxCents]), [[5_000, 400, 0, -400]]);
+  });
+});
+
+const url = process.env.LF_TEST_DATABASE_URL;
+
+describe('TB-20: bill expense and tax summary under each books setting (PostgreSQL)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
+  const OWNER = `owner-${crypto.randomUUID()}`;
+  const made: string[] = [];
+  let db: Firestore;
+  let server: Server;
+  let base = '';
+
+  before(async () => {
+    process.env.DATABASE_URL = url;
+    db = (await import('../server/db/firestore')).getDb();
+    const express = (await import('express')).default;
+    const { documentRouter } = await import('../server/routes/documentRoutes');
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: OWNER }; next(); });
+    app.use('/api/v1/documents', documentRouter);
+    server = app.listen(0);
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  after(async () => {
+    server?.close();
+    for (const table of ['transactions', 'invoices', 'bills', 'vendorCredits', 'chartAccounts', 'idempotencyKeys', 'auditLogs']) {
+      await db.pool.query(`delete from public."${table}" where workspace_id = any($1)`, [made]).catch(() => undefined);
+    }
+    await db.pool.query('delete from public.workspaces where id = any($1)', [made]);
+    await db.terminate();
+  });
+
+  async function books(over: Record<string, unknown>) {
+    const id = `tb20-${crypto.randomUUID()}`;
+    made.push(id);
+    await db.doc(`workspaces/${id}`).set({ uid: OWNER, name: 'TB20 Books', members: [OWNER], roles: { [OWNER]: 'owner' }, currency: 'USD', timezone: 'UTC', ...over });
+    for (const [code, name, type, category] of [['1000', 'Bank', 'asset', 'Cash'], ['1100', 'Accounts Receivable', 'asset', 'Receivables'], ['2000', 'Accounts Payable', 'liability', 'Payables'], ['2100', 'Sales Tax Payable', 'liability', 'Taxes'], ['4000', 'Sales', 'income', 'Income'], ['5000', 'Kitchen Goods', 'expense', 'Expense']]) {
+      await db.doc(`chartAccounts/${id}-${code}`).set({ id: `${id}-${code}`, workspaceId: id, code, name, type, category });
+    }
+    const post = async (type: string, name: string, data: Record<string, unknown>) => {
+      const res = await fetch(`${base}/api/v1/documents/${type}/${id}-${name}/post`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID() },
+        body: JSON.stringify({ workspaceId: id, action: 'create', data: { id: `${id}-${name}`, workspaceId: id, number: name, date: DAY, dueDate: '2026-11-20', currency: 'USD', taxVersion: 2, taxTreatment: 'standard', ...data } }),
+      });
+      assert.equal(res.status, 200, await res.text());
+    };
+    const balances = async () => Object.fromEntries((await db.pool.query(
+      'select account_id, sum(amount_cents)::int as cents from public.transaction_lines where workspace_id = $1 group by 1 having sum(amount_cents) <> 0', [id],
+    )).rows.map(row => [String(row.account_id).slice(-4), row.cents]));
+    const billLines = async (billId: string) => {
+      const rows = (await db.collection('transactions').where('workspaceId', '==', id).get()).docs.map(d => d.data());
+      const accrual = rows.find(t => t.metadata?.billId === billId && t.metadata?.type === 'bill-accrual')!;
+      return accrual.lines as Array<{ accountId: string; amountCents: number; description?: string }>;
+    };
+    const summary = async () => {
+      const wsDoc = await db.doc(`workspaces/${id}`).get();
+      const result = await executeRegisteredReport({ db, authorize: async () => ({ wsDoc, data: wsDoc.data()! }) }, { uid: OWNER } as never, id, 'tax-summary', { startDate: '2026-10-01', endDate: '2026-10-31' });
+      return { rows: result.rows as unknown as Array<{ cells: Record<string, unknown> }>, metadata: result.metadata as Record<string, unknown> };
+    };
+    return { id, post, balances, billLines, summary };
+  }
+
+  const sale = { customerId: 'c', customerName: 'Fern Cafe', status: 'sent', amountCents: 10_800, taxAmountCents: 800, items: [{ id: '1', description: 'Pans', quantity: 1, rateCents: 10_000, amountCents: 10_000 }] };
+  const purchase = (id: string) => ({ vendorId: 'v', vendorName: 'Tin & Copper Supply', status: 'pending', amountCents: 5_400, taxAmountCents: 400, splits: [{ accountId: `${id}-5000`, amountCents: 5_000, description: 'Stock' }] });
+
+  test('US sales tax cannot be reclaimed: cost is 54.00, summary shows 4.00 purchase tax, net owed stays 8.00', async () => {
+    const b = await books(US);
+    await b.post('invoices', 'INV-1', sale);
+    await b.post('bills', 'BILL-1', purchase(b.id));
+
+    const held = await b.balances();
+    assert.deepEqual([held['5000'], held['2100'], held['2000']], [5_400, -800, -5_400], 'bill expense includes 4.00 tax; tax account holds only output tax');
+    const lines = await b.billLines(`${b.id}-BILL-1`);
+    assert.deepEqual(lines.filter(l => /^Input tax recoverable on Bill /.test(l.description || '')), [], 'no separate input tax line');
+    assert.equal(lines.find(l => l.accountId === `${b.id}-5000`)?.amountCents, 5_400, 'expense line includes the 4.00 tax');
+
+    const { rows, metadata } = await b.summary();
+    const input = rows.find(r => r.cells.direction === 'Input Tax (Purchases)');
+    assert.ok(input, 'tax summary has a purchase tax row');
+    assert.deepEqual([input.cells.taxableBaseCents, input.cells.taxCents], [5_000, -400], 'purchase tax is shown as tax');
+    assert.deepEqual(
+      [metadata.outputTaxCents, metadata.inputTaxCents, metadata.recoverableInputTaxCents, metadata.inputTaxInCostCents, metadata.netTaxLiabilityCents],
+      [800, 400, 0, 400, 800],
+      'purchase tax is counted; only recoverable tax lowers what is owed',
+    );
+
+    const ret = await computeWorkspaceTaxReturn(db, b.id, '2026-10-01', '2026-10-31');
+    assert.deepEqual([ret.purchases.standard.netCents, ret.purchases.standard.taxCents], [5_000, 400]);
+    assert.deepEqual(['1', '4', '5', '7'].map(key => box(ret.boxes, key)), [800, 0, 800, 5_000]);
+  });
+
+  test('VAT can be reclaimed: cost is 50.00, separate tax line 4.00, summary shows 4.00 and net owed 4.00', async () => {
+    const b = await books(VAT);
+    await b.post('invoices', 'INV-1', sale);
+    await b.post('bills', 'BILL-1', purchase(b.id));
+
+    const held = await b.balances();
+    assert.deepEqual([held['5000'], held['2100'], held['2000']], [5_000, -400, -5_400], 'bill expense excludes tax; tax line carries it');
+    const lines = await b.billLines(`${b.id}-BILL-1`);
+    const inputTax = lines.find(l => /^Input tax recoverable on Bill /.test(l.description || ''));
+    assert.equal(inputTax?.amountCents, 400, 'claimable tax is a separate tax line');
+    assert.equal(lines.find(l => l.accountId === `${b.id}-5000`)?.amountCents, 5_000, 'expense line leaves tax out');
+
+    const { rows, metadata } = await b.summary();
+    const input = rows.find(r => r.cells.direction === 'Input Tax (Purchases)');
+    assert.ok(input, 'tax summary has a purchase tax row');
+    assert.deepEqual([input.cells.taxableBaseCents, input.cells.taxCents], [5_000, -400], 'claimable purchase tax is shown as tax');
+    assert.deepEqual(
+      [metadata.outputTaxCents, metadata.inputTaxCents, metadata.recoverableInputTaxCents, metadata.inputTaxInCostCents, metadata.netTaxLiabilityCents],
+      [800, 400, 400, 0, 400],
+      'recoverable purchase tax lowers what is owed',
+    );
+
+    const ret = await computeWorkspaceTaxReturn(db, b.id, '2026-10-01', '2026-10-31');
+    assert.deepEqual([ret.purchases.standard.netCents, ret.purchases.standard.taxCents], [5_000, 400]);
+    assert.deepEqual(['1', '4', '5', '7'].map(key => box(ret.boxes, key)), [800, 400, 400, 5_000]);
+  });
+});
