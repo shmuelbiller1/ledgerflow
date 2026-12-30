@@ -16,6 +16,7 @@ import { currencyDefaultText } from '../../locales/areas/currency-default';
 import { useArea } from '../../locales/useArea';
 import { toast } from 'sonner';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { possibleDuplicateBillPairs } from '../../lib/billPayment';
 import { describePaymentRefusal } from '../../lib/paymentRefusals';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { savedInOtherWorkspace, workspaceChangedSince } from '../../lib/saveWorkspace';
@@ -175,6 +176,12 @@ export default function ReceivePaymentModal({
 
   const unappliedCents = Math.max(0, paymentAmountCents - totalAllocatedCents);
 
+  // The bills this payment would settle: the ones with an amount applied to them. A bill is only
+  // ever applied what it still owes (the input's max is its remaining due, and the server refuses more).
+  const allocatedBills = direction === 'made'
+    ? (bills || []).filter(b => minorIn(allocationsMap[b.id] || '', currencyDigits((b.currency || homeCurrency).toUpperCase())) > 0)
+    : [];
+
   const isForeign = payCurrency !== homeCurrency;
   // applied to nothing, the amount is in the books' currency although the documents are not: say so by the amount
   const unappliedForeign = !payDoc && paymentAmountCents > 0 && openDocs.some(d => d.currency !== homeCurrency);
@@ -259,6 +266,16 @@ export default function ReceivePaymentModal({
     }
     if (!contactId) {
       toast.error(direction === 'received' ? words('receivePaymentModal.pleaseSelectCustomer') : words('receivePaymentModal.pleaseSelectVendor'));
+      return;
+    }
+    // Two entries that could be the same bill are never both paid by one payment: stop and ask
+    // which one is real. The amount is the bill's own (never more); this only stops a double pay.
+    const duplicatePair = direction === 'made' ? possibleDuplicateBillPairs(allocatedBills, homeCurrency)[0] : undefined;
+    if (duplicatePair) {
+      const billName = (b: { id: string; number?: string }) => b.number || b.id;
+      toast.error(words('receivePaymentModal.twoBillsCouldBeSameBill', { first: billName(duplicatePair[0]), second: billName(duplicatePair[1]) }), {
+        description: words('receivePaymentModal.checkWhichBillRealBeforePaying'),
+      });
       return;
     }
     // A document with an amount typed against it that left the open list (paid, voided or changed by a refresh)
@@ -362,6 +379,29 @@ export default function ReceivePaymentModal({
   };
 
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
+  // What the button will record, in plain words, from what the books already hold: the bills
+  // still owed, the date and account chosen, and that recording a payment sends no money.
+  const billPaymentPlainly = (() => {
+    if (direction !== 'made' || allocatedBills.length === 0 || paymentAmountCents <= 0 || totalAllocatedCents <= 0 ||
+        !date || !selectedDepositAccountId || !contactId) return '';
+    const vendorName = (vendors || []).find(v => v.id === contactId)?.name || '';
+    const accountName = cashAccounts.find(a => a.id === selectedDepositAccountId)?.name || '';
+    const billsText = allocatedBills.map(b => b.number || b.id).join(', ');
+    const paidInFull = allocatedBills.every(b => {
+      const doc = openDocs.find(d => d.id === b.id);
+      return Boolean(doc) && minorIn(allocationsMap[b.id] || '', currencyDigits(doc!.currency)) >= doc!.remainingCents;
+    });
+    const line = words(
+      paidInFull ? 'receivePaymentModal.payBillsRecordsPlainly' : 'receivePaymentModal.payBillsAppliesPlainly',
+      {
+        amount: formatCurrency(paymentAmountCents, payCurrency), vendor: vendorName, date: formatDate(date),
+        account: accountName, applied: formatCurrency(totalAllocatedCents, payCurrency), bills: billsText,
+      },
+    );
+    return unappliedCents > 0
+      ? `${line} ${words('receivePaymentModal.unappliedStaysPlainly', { amount: formatCurrency(unappliedCents, payCurrency) })}`
+      : line;
+  })();
   if (!isOpen) return null;
 
   return (
@@ -632,6 +672,8 @@ export default function ReceivePaymentModal({
               allocations={Object.fromEntries(Object.entries(allocationsMap).map(([k, v]) => [k, toMinor(v)]))}
               onChange={w => patchDraft({ withholding: w })} onUserEdit={() => setDirty(true)} />
           )}
+
+          {billPaymentPlainly && <p role="status" className="text-xs text-[var(--muted)]">{billPaymentPlainly}</p>}
 
           {/* Payment Summary Footer */}
           <div className="flex flex-wrap items-center justify-between p-3 bg-[var(--surface)]/40 rounded-lg border border-[var(--line)] text-xs gap-4">
