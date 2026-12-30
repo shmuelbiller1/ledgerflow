@@ -464,5 +464,10 @@
   "askForPart.of": "Amount asked for now on {invLabel}",
   "askForPart.tooMuch": "Enter an amount up to {amount}, which is what is due.",
   "askForPart.saved": "The amount asked for was saved",
-  "askForPart.help": "Type a part, for example a first half: the pay link then asks for that part first. Type 0 to ask for all of it again."
+  "askForPart.help": "Type a part, for example a first half: the pay link then asks for that part first. Type 0 to ask for all of it again.",
+  "salesColumns.dueInDays": "Due in {days} days",
+  "salesColumns.dueInOneDay": "Due in 1 day",
+  "salesColumns.dueToday": "Due today",
+  "salesColumns.overdueDays": "{days} days overdue",
+  "salesColumns.overdueOneDay": "1 day overdue"
 }

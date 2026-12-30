@@ -464,5 +464,10 @@
   "askForPart.of": "Importe que se pide ahora en {invLabel}",
   "askForPart.tooMuch": "Escribe un importe de hasta {amount}, que es lo pendiente.",
   "askForPart.saved": "Se guardó el importe que se pide",
-  "askForPart.help": "Escribe una parte, por ejemplo una primera mitad: el enlace de pago pedirá primero esa parte. Escribe 0 para volver a pedirlo todo."
+  "askForPart.help": "Escribe una parte, por ejemplo una primera mitad: el enlace de pago pedirá primero esa parte. Escribe 0 para volver a pedirlo todo.",
+  "salesColumns.dueInDays": "Vence en {days} días",
+  "salesColumns.dueInOneDay": "Vence en 1 día",
+  "salesColumns.dueToday": "Vence hoy",
+  "salesColumns.overdueDays": "Vencida hace {days} días",
+  "salesColumns.overdueOneDay": "Vencida hace 1 día"
 }

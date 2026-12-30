@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { differenceInDays } from 'date-fns/differenceInDays';
+import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { toast } from 'sonner';
 import {
   Bell, BellOff, Ban, Copy, DollarSign, Download, Eye, Mail, Pencil, Plus, Trash2, Undo2, Users,
@@ -22,6 +22,7 @@ import { StageChip } from '../collaboration/StageChip';
 import { PartyDetailButton } from '../common/PartyDetailButton';
 import PartyRowActions, { ArchivedBadge } from '../common/PartyRowActions';
 import { salesWords } from '../../locales/areas/sales';
+import type { Language } from '../../locales/config';
 import { freshCopy } from '../../lib/freshCopy';
 
 export type SalesTextFn = (key: string, fallback: string) => string;
@@ -59,6 +60,22 @@ function getStatusColor(status: Invoice['status']) {
     case 'void': return 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)] line-through';
     default: return 'bg-[var(--ink)] text-[var(--muted)] border-[var(--line)]';
   }
+}
+
+/**
+ * The due-date phrase under an open invoice's due date: "10 days overdue" (red) when the date
+ * has passed, "Due today", or "Due in 10 days". Plain words, right plurals, no T-Days placeholder.
+ */
+export function invoiceDuePhrase(dueDate: string, today: Date = new Date(), language?: Language): { overdue: boolean; text: string } | null {
+  const day = (dueDate || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const days = differenceInCalendarDays(parseLocalDate(day), today);
+  if (days < 0) {
+    const late = -days;
+    return { overdue: true, text: late === 1 ? salesWords.t('salesColumns.overdueOneDay', undefined, language) : salesWords.t('salesColumns.overdueDays', { days: late }, language) };
+  }
+  if (days === 0) return { overdue: false, text: salesWords.t('salesColumns.dueToday', undefined, language) };
+  return { overdue: false, text: days === 1 ? salesWords.t('salesColumns.dueInOneDay', undefined, language) : salesWords.t('salesColumns.dueInDays', { days }, language) };
 }
 
 export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice, unknown>[] {
@@ -127,11 +144,14 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               onSave={v => updateEntity('invoices', inv.id, { dueDate: String(v) }, salesWords.t('salesColumns.dueDateSaved'))}
               className={cn('whitespace-nowrap font-semibold text-[var(--text)]', inv.status === 'overdue' && 'text-[var(--neg)]')}
             />
-            {inv.status === 'pending' && (
-              <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 opacity-60">
-                {differenceInDays(parseLocalDate(inv.dueDate), new Date())} {salesText('status.daysLeft', 'T-Days Left')}
-              </span>
-            )}
+            {inv.dueDate && (inv.status === 'pending' || inv.status === 'overdue') && (() => {
+              const due = invoiceDuePhrase(inv.dueDate);
+              return due ? (
+                <span className={cn('text-xs font-bold uppercase tracking-widest mt-0.5', due.overdue ? 'text-[var(--neg)]' : 'text-[var(--muted)] opacity-60')}>
+                  {due.text}
+                </span>
+              ) : null;
+            })()}
           </div>
         );
       },
