@@ -23,6 +23,13 @@ import type { Deal, Lead } from '../model';
 import { dealScope } from './shared';
 import { scopedDeal, workspaceOf, refuse, notFound, assertInWorkspace } from './shared';
 
+let estimateReadHookForTests: ((estimateId: string) => Promise<void> | void) | null = null;
+/** Test-only pause after an unconverted estimate is read, so a competing conversion can commit first. */
+export function setConvertEstimateReadHookForTests(hook: ((estimateId: string) => Promise<void> | void) | null): void {
+  if (process.env.NODE_ENV !== 'test') throw new Error('setConvertEstimateReadHookForTests is for tests only');
+  estimateReadHookForTests = hook;
+}
+
 export type ConvertKind = 'estimate' | 'invoice';
 export interface ConvertResult {
   dealId: string;
@@ -331,6 +338,7 @@ export async function convertDealToDocument(ctx: CommandContext, tx: Transaction
       const estData = target.data;
       const estId = target.id;
       const convertedAlready = String(estData.status || '').toLowerCase() === 'converted' || Boolean(estData.convertedInvoiceId);
+      if (!convertedAlready && estimateReadHookForTests) await estimateReadHookForTests(estId);
       const numberPlan = await planNumbersInTransaction(ctx.db, tx, ctx.workspaceId, 'invoice', 1, date);
       const number = numberPlan.numbers[0];
       const invoiceId = ctx.db.collection('invoices').doc().id;

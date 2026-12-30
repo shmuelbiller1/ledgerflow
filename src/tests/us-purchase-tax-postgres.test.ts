@@ -7,9 +7,8 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import type { AddressInfo } from 'node:net';
-import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/firestore';
+import { startDocumentRoutes, type DocumentRoutes } from './helpers/pgLedgerFixture';
 import { executeRegisteredReport } from '../server/services/registeredReportsService';
 import { recomputeDocumentTax } from '../areas/tax/server/taxRecomputeService';
 import { computeWorkspaceTaxReturn } from '../areas/tax/server/taxReturnService';
@@ -20,28 +19,16 @@ const VAT = { currency: 'EUR', taxProfiles: { books: { place: { country: 'IE' },
 const DAY = '2026-10-21';
 
 describe('tax on supplier bills, by country (PostgreSQL)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
-  const OWNER = `owner-${crypto.randomUUID()}`;
-  const made: string[] = [];
-  let db: Firestore; let server: Server; let base = '';
+  let routes: DocumentRoutes;
+  let OWNER = '';
+  let made: string[] = [];
+  let db: Firestore; let base = '';
 
   before(async () => {
-    process.env.DATABASE_URL = url;
-    db = (await import('../server/db/firestore')).getDb();
-    const express = (await import('express')).default;
-    const { documentRouter } = await import('../server/routes/documentRoutes');
-    const app = express();
-    app.use(express.json());
-    app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: OWNER }; next(); });
-    app.use('/api/v1/documents', documentRouter);
-    server = app.listen(0);
-    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    routes = await startDocumentRoutes('ptx');
+    db = routes.db; base = routes.base; OWNER = routes.owner; made = routes.made;
   });
-  after(async () => {
-    server?.close();
-    for (const table of ['transactions', 'invoices', 'bills', 'vendorCredits', 'chartAccounts', 'idempotencyKeys', 'auditLogs']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1)`, [made]).catch(() => {});
-    await db.pool.query('delete from public.workspaces where id = any($1)', [made]);
-    await db.terminate();
-  });
+  after(async () => { await routes?.close(); });
 
   async function books(over: Record<string, unknown>) {
     const id = `ptx-${crypto.randomUUID()}`; made.push(id);

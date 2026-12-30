@@ -15,6 +15,9 @@ describe('evidence link is written with the posted entry (PostgreSQL)', { skip: 
   const DOC = `${WS}_receipt`;
   const DOC_OTHER = `${WS}_foreign`;
   const DOC_LINKED = `${WS}_already_linked`;
+  const DOC_DELETE = `${WS}_rejected_vendor_file`;
+  const DOC_UNPOSTABLE = `${WS}_unpostable`;
+  const DOC_DEMOTED = `${WS}_demoted`;
   let routes: TransactionRoutes;
 
   const entry = (id: string) => ({
@@ -29,17 +32,22 @@ describe('evidence link is written with the posted entry (PostgreSQL)', { skip: 
 
   before(async () => {
     routes = await startTransactionRoutes(WS, OWNER, 'Evidence link routes');
+    // A workspace with another owner, so OWNER acts as an accountant and can be demoted to bookkeeper.
+    await routes.db.collection('workspaces').doc(WS).update({ uid: `${OWNER}_workspace_owner`, roles: { [OWNER]: 'accountant' } });
     for (const [id, data] of [
       [DOC, document(DOC)],
       [DOC_OTHER, { ...document(DOC_OTHER), workspaceId: OTHER }],
       [DOC_LINKED, document(DOC_LINKED, { linkedTransactionId: 'tx-prior' })],
+      [DOC_DELETE, document(DOC_DELETE, { deleteAfter: '2026-12-31T00:00:00.000Z' })],
+      [DOC_UNPOSTABLE, document(DOC_UNPOSTABLE)],
+      [DOC_DEMOTED, document(DOC_DEMOTED)],
     ] as const) {
       await routes.db.collection('documents').doc(id).set(data);
     }
   });
   after(async () => {
     if (!routes) return;
-    for (const id of [DOC, DOC_OTHER, DOC_LINKED]) await routes.db.collection('documents').doc(id).delete();
+    for (const id of [DOC, DOC_OTHER, DOC_LINKED, DOC_DELETE, DOC_UNPOSTABLE, DOC_DEMOTED]) await routes.db.collection('documents').doc(id).delete();
     await routes.close();
   });
 
@@ -65,5 +73,66 @@ describe('evidence link is written with the posted entry (PostgreSQL)', { skip: 
     assert.equal(linked?.linkedTransactionId, 'tx-prior', 'an existing link is not overwritten');
     const original = (await routes.db.collection('documents').doc(DOC).get()).data();
     assert.equal(original?.linkedTransactionId, `${WS}_posted`, 'the positive link is unchanged');
+  });
+
+  test('a link is refused when the entry being created is not postable', async () => {
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ['draft', { status: 'draft' }],
+      ['void', { status: 'void' }],
+      ['failed', { status: 'failed' }],
+      ['forecast', { type: 'forecast' }],
+      ['reversal', { type: 'reversal', metadata: { vaultDocId: DOC_UNPOSTABLE, isReversal: true, reversesTxId: 'tx-original' } }],
+      ['reversed', { reversalEventId: 'tx-reversal' }],
+    ];
+    for (const [label, extra] of cases) {
+      const id = `${WS}_unpostable_${label}`;
+      const res = await routes.post('/api/v1/transactions', {
+        workspaceId: WS, transaction: { ...entry(id), ...extra }, documentId: DOC_UNPOSTABLE,
+      });
+      assert.equal(res.status, 409, `${label}: ${JSON.stringify(res.body)}`);
+      assert.equal(await routes.stored(id), undefined, `${label}: transaction is not stored`);
+    }
+    const doc = (await routes.db.collection('documents').doc(DOC_UNPOSTABLE).get()).data();
+    assert.equal(doc?.linkedTransactionId, undefined, 'an unpostable entry does not link the document');
+  });
+
+  test('linking a rejected vendor file clears deleteAfter so daily cleanup does not delete it', async () => {
+    const id = `${WS}_delete_after`;
+    const res = await routes.post('/api/v1/transactions', { workspaceId: WS, transaction: entry(id), documentId: DOC_DELETE });
+    assert.ok(res.status < 300, JSON.stringify(res.body));
+    const doc = (await routes.db.collection('documents').doc(DOC_DELETE).get()).data();
+    assert.equal(doc?.linkedTransactionId, id);
+    assert.equal(doc?.deleteAfter, null);
+  });
+
+  test('a person demoted between prepare and save cannot link evidence', async () => {
+    const id = `${WS}_demoted`;
+    const { setBeforeEvidenceLinkSaveForTests } = await import('../server/routes/transactions/crudRoutes');
+    let release!: () => void;
+    let pausedSeen!: () => void;
+    const paused = new Promise<void>(resolve => { pausedSeen = resolve; });
+    const resume = new Promise<void>(resolve => { release = resolve; });
+    let pausedOnce = false;
+    setBeforeEvidenceLinkSaveForTests(async (workspaceId, uid) => {
+      if (workspaceId !== WS || uid !== OWNER || pausedOnce) return;
+      pausedOnce = true;
+      pausedSeen();
+      await resume;
+    });
+    try {
+      const pending = routes.post('/api/v1/transactions', { workspaceId: WS, transaction: entry(id), documentId: DOC_DEMOTED });
+      await paused;
+      await routes.db.collection('workspaces').doc(WS).update({ roles: { [OWNER]: 'bookkeeper' } });
+      release();
+      const res = await pending;
+      assert.equal(res.status, 403, JSON.stringify(res.body));
+      assert.equal(await routes.stored(id), undefined, 'transaction is not stored');
+      const doc = (await routes.db.collection('documents').doc(DOC_DEMOTED).get()).data();
+      assert.equal(doc?.linkedTransactionId, undefined, 'document is not linked');
+    } finally {
+      release();
+      setBeforeEvidenceLinkSaveForTests(null);
+      await routes.db.collection('workspaces').doc(WS).update({ roles: { [OWNER]: 'accountant' } });
+    }
   });
 });

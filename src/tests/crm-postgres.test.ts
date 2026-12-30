@@ -72,21 +72,44 @@ describe('AI #3 CRM on PostgreSQL', { skip: !process.env.LF_TEST_DATABASE_URL &&
   });
 
   test('two simultaneous converts of one deal estimate always return the same one invoice', async () => {
-    for (let round = 0; round < 4; round++) {
-      const lead = await c.run('crm.leadcreate', { lead: { name: `Simultaneous ${round}`, companyName: `Simultaneous ${round} Ltd`, email: `simultaneous-${round}@example.test` } });
-      const deal = await c.run('crm.dealcreate', { deal: { title: `Simultaneous convert ${round}`, leadId: lead.lead.id, expectedAmountCents: 90000 + round, expectedCloseDate: '2027-01-31', labels: {} } });
-      const estimate = await c.run('crm.dealestimate', { dealId: deal.deal.id });
-      const invoicesBefore = (await c.rows('invoices')).length;
-      const [a, b] = await Promise.all([
-        c.run('crm.dealinvoice', { dealId: deal.deal.id }),
-        c.run('crm.dealinvoice', { dealId: deal.deal.id }),
-      ]);
-      assert.equal([a.created, b.created].filter(Boolean).length, 1, `round ${round}: exactly one caller made the invoice`);
-      assert.equal(a.invoiceId, b.invoiceId, `round ${round}: both callers get the same invoice`);
-      assert.equal(a.number, b.number, `round ${round}: both callers get the same number`);
-      assert.equal((await c.rows('invoices')).length, invoicesBefore + 1, `round ${round}: one invoice row`);
+    const lead = await c.run('crm.leadcreate', { lead: { name: 'Simultaneous', companyName: 'Simultaneous Ltd', email: 'simultaneous@example.test' } });
+    const deal = await c.run('crm.dealcreate', { deal: { title: 'Simultaneous convert', leadId: lead.lead.id, expectedAmountCents: 90000, expectedCloseDate: '2027-01-31', labels: {} } });
+    const estimate = await c.run('crm.dealestimate', { dealId: deal.deal.id });
+    const invoicesBefore = (await c.rows('invoices')).length;
+    const { setConvertEstimateReadHookForTests } = await import('../areas/crm/server/convertService');
+    let release!: () => void;
+    let pausedSeen!: () => void;
+    const paused = new Promise<void>(resolve => { pausedSeen = resolve; });
+    const resume = new Promise<void>(resolve => { release = resolve; });
+    let pausedOnce = false;
+    setConvertEstimateReadHookForTests(async estimateId => {
+      if (estimateId !== estimate.estimateId || pausedOnce) return;
+      pausedOnce = true;
+      pausedSeen();
+      await resume;
+    });
+    try {
+      // Caller A reads the unconverted estimate and pauses; caller B converts and commits;
+      // A resumes on the stale read, conflicts, retries and opens B's invoice.
+      const aRun = c.run('crm.dealinvoice', { dealId: deal.deal.id });
+      await paused;
+      const b = await c.run('crm.dealinvoice', { dealId: deal.deal.id });
+      release();
+      const a = await aRun;
+      assert.equal([a.created, b.created].filter(Boolean).length, 1, 'exactly one caller made the invoice');
+      assert.equal(b.created, true, 'the caller that ran while the other was paused made the invoice');
+      assert.equal(a.created, false, 'the paused caller opened the committed invoice');
+      assert.equal(a.invoiceId, b.invoiceId, 'both callers get the same invoice');
+      assert.equal(a.number, b.number, 'both callers get the same number');
+      assert.equal((await c.rows('invoices')).length, invoicesBefore + 1, 'one invoice row');
       const storedEstimate = (await c.rows('estimates')).find(row => row.id === estimate.estimateId);
-      assert.equal(storedEstimate?.convertedInvoiceId, a.invoiceId, `round ${round}: estimate links the shared invoice`);
+      assert.equal(storedEstimate?.status, 'converted');
+      assert.equal(storedEstimate?.convertedInvoiceId, a.invoiceId, 'estimate links the shared invoice');
+      const storedDeal = (await c.rows('deals')).find(row => row.id === deal.deal.id);
+      assert.deepEqual(storedDeal?.invoiceIds, [a.invoiceId]);
+    } finally {
+      release();
+      setConvertEstimateReadHookForTests(null);
     }
   });
 
