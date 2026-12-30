@@ -48,5 +48,6 @@
   "actionWords.receipt": "שמור קבלה, צלם קבלה, העלה קבלה",
   "actionWords.returnedCheck": "שיק חוזר, צ'ק חוזר, המחאה חוזרת",
   "actionWords.vendorCredit": "זיכוי מספק, זיכוי ספק, חשבונית זיכוי מספק",
-  "actionWords.dispose": "מכור רכוש קבוע, מכירת רכוש קבוע"
+  "actionWords.dispose": "מכור רכוש קבוע, מכירת רכוש קבוע",
+  "actionWords.amend": "תיקון רישום מופקד, תקן רישום מופקד"
 }

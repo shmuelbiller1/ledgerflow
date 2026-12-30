@@ -640,5 +640,14 @@
   "accountKind.cost_of_goods": "עלות המכר",
   "accountKind.operating_expense": "הוצאה שוטפת",
   "journalEntryModal.savingTemplate": "שומרים…",
-  "journalView.reversing": "מבטלים…"
+  "journalView.reversing": "מבטלים…",
+  "journalView.amend": "תקן את {description} מתאריך {date}",
+  "journalView.amendAction": "תיקון",
+  "journalView.amendPostedEntry": "תקן את הרישום המופקד עם היפוך ועותק מתוקן",
+  "journalView.correctedEntry": "רישום מתוקן",
+  "journalView.linkedEntries": "רישומים מקושרים",
+  "journalView.originalEntry": "רישום מקורי",
+  "journalView.replaced": "הוחלף",
+  "journalView.replacement": "מחליף",
+  "journalView.reversalEntry": "רישום היפוך"
 }

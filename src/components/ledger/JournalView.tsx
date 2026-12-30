@@ -5,7 +5,9 @@ import { normalizeSearchText } from '../../lib/textNormalization';
 import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { RowTable } from '../ui/RowTable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Paperclip, Printer, Repeat, Undo2 } from 'lucide-react';
+import { Copy, FilePenLine, Paperclip, Printer, Repeat, Undo2 } from 'lucide-react';
+import AmendEntryDialog from '../../areas/accounting/ui/AmendEntryDialog';
+import { useUIStore } from '../../stores/useUIStore';
 import { DisclosureChevron } from '../ui/ExpandableSection';
 import { useKeptState } from '../../hooks/useKeptState';
 import { JournalEntry } from '../../types';
@@ -31,6 +33,14 @@ export type JournalListEntry = JournalEntry & {
   kind?: string;
   isReversal?: boolean;
   reversedBy?: string;
+  /** F-21: a corrected copy of another entry, and the links among original, reversal and corrected copy */
+  isCorrection?: boolean;
+  correctionOf?: string;
+  reversalOf?: string;
+  amendmentReversalId?: string;
+  amendmentCorrectedId?: string;
+  /** the latest corrected copy of this original entry */
+  amendedBy?: string;
   autoReverseOn?: string;
   /** written in another currency than the books' */
   foreign?: boolean;
@@ -82,6 +92,8 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
   const [open, setOpen] = useState<string | null>(null);
   const [filesOpenId, setFilesOpenId] = useState<string | null>(null);
   const [reversing, setReversing] = useState<string | null>(null);
+  const [amending, setAmending] = useState<JournalListEntry | null>(null);
+  const openRecord = useUIStore(s => s.openRecord);
   const [reversingBusy, setReversingBusy] = useState(false);
   const [reverseOn, setReverseOn] = useState(getLocalDateISO());
   const [reason, setReason] = useState('');
@@ -176,6 +188,15 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
           {entries.slice(0, shown).map(e => {
             const isOpen = open === e.id;
             const canReverse = canEdit && (e.kind === 'journal' || e.deposit || e.refund) && !e.undoneElsewhere && !e.isReversal && !e.reversedBy && Boolean(onReverse);
+            const canAmend = canEdit && (e.kind === 'journal' || e.kind === 'actual' || e.kind === 'adjustment') && !e.undoneElsewhere && !e.isReversal && !e.isCorrection && !e.reversedBy && !e.amendedBy && !e.deposit && !e.refund;
+            const related = [
+              e.isReversal ? { role: words('journalView.originalEntry'), id: e.reversalOf } : null,
+              !e.isReversal && !e.isCorrection && e.reversedBy ? { role: words('journalView.reversalEntry'), id: e.reversedBy } : null,
+              !e.isReversal && !e.isCorrection && e.amendedBy ? { role: words('journalView.correctedEntry'), id: e.amendedBy } : null,
+              e.isCorrection ? { role: words('journalView.originalEntry'), id: e.correctionOf } : null,
+              e.isCorrection && e.amendmentReversalId ? { role: words('journalView.reversalEntry'), id: e.amendmentReversalId } : null,
+              e.isReversal && e.amendmentCorrectedId ? { role: words('journalView.correctedEntry'), id: e.amendmentCorrectedId } : null,
+            ].filter((item): item is { role: string; id: string } => Boolean(item?.id));
             return (
               <li key={e.id} className="text-sm">
                 <div className="flex flex-wrap items-center gap-x-3 px-4 py-2">
@@ -190,7 +211,9 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     {e.reference && e.reference !== e.id && <span className="text-[var(--muted)]"> · {e.reference}</span>}
                     {e.adjusting && <span className="ml-2 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">{words('journalView.adjusting')}</span>}
                     {e.isReversal && <span className="ml-2 text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{words('journalView.reversal')}</span>}
+                    {e.isCorrection && <span className="ml-2 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">{words('journalView.replacement')}</span>}
                     {e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">{words('journalView.reversed')}</span>}
+                    {e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">{words('journalView.replaced')}</span>}
                     {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">{words('journalView.reverses', { autoReverseOn: formatDate(e.autoReverseOn) })}</span>}
                   </span>
                   <span className="font-mono font-semibold tabular-nums">{formatCurrency(debits(e), bookCurrency)}</span>
@@ -213,12 +236,27 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     <button type="button" onClick={() => setRepeating(repeating === e.id ? null : e.id)} aria-expanded={repeating === e.id} title={words('repeatEntry.title')} aria-label={words('repeatEntry.repeat', { description: e.description || words('journalView.entry'), date: formatDate(e.date) })}
                       className="btn-quiet btn-icon"><Repeat className="w-4 h-4" aria-hidden="true" /></button>
                   )}
+                  {canAmend && (
+                    <button type="button" onClick={() => setAmending(e)} title={words('journalView.amendPostedEntry')}
+                      aria-label={words('journalView.amend', { description: e.description || words('journalView.entry'), date: formatDate(e.date) })} className="btn-quiet text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]"><FilePenLine className="w-4 h-4" aria-hidden="true" /><span>{words('journalView.amendAction')}</span></button>
+                  )}
                   {canReverse && (
                     <button type="button" onClick={() => { setReversing(e.id); setReverseOn(getLocalDateISO()); setReason(''); }} title={e.deposit ? words('journalView.undoDepositItsPaymentsWait') : e.refund ? words('journalView.undoRefundCreditOpen') : words('journalView.undoMirrorEntry')}
                       aria-label={words('journalView.reverse', { description: e.description || words('journalView.entry'), date: formatDate(e.date) })} className="btn-quiet btn-icon text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                   </span>
                 </div>
+                {related.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 px-4 pb-2 pl-12 text-xs text-[var(--muted)]" data-testid={`entry-links-${e.id}`}>
+                    <span>{words('journalView.linkedEntries')}:</span>
+                    {related.map(item => (
+                      <button key={`${item.role}-${item.id}`} type="button" onClick={() => openRecord({ type: 'transaction', id: item.id })}
+                        className="link-affordance font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">
+                        {item.role} {item.id}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {repeating === e.id && <RepeatEntryForm foreign={Boolean(e.foreign)} onCancel={() => setRepeating(null)}
                   onSave={async repeat => { if (await onRepeat?.(e, repeat)) setRepeating(null); }} />}
                 {reversing === e.id && (
@@ -269,6 +307,7 @@ columns={[
           })}
         </ul>
       )}
+      {amending && <AmendEntryDialog key={amending.id} entry={amending} onClose={() => setAmending(null)} />}
       {entries.length > shown && (
         <button type="button" onClick={() => setShown(n => n + PAGE)} className="btn-quiet m-3 self-center text-[var(--brass-text)]">
           {words('journalView.showMore', { min: Math.min(PAGE, entries.length - shown), count: entries.length - shown })}

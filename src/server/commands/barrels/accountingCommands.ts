@@ -9,6 +9,7 @@ import { ledgerBulkCommand } from '../ledgerBulk';
 import { journalIntercompanyCommand } from '../journalIntercompany';
 import { journalDeleteCommand, journalEditCommand } from '../journalEdit';
 import { journalReverseCommand } from '../journalReverse';
+import { journalAmendCommand } from '../../../areas/accounting/server/journalAmend';
 import {
   paymentApplyCommand,
   paymentCreditApplyCommand,
@@ -62,6 +63,7 @@ export const ACCOUNTING_DOMAIN_COMMANDS: readonly AnyCommandDefinition[] = [
   ledgerBulkCommand,
   journalIntercompanyCommand,
   journalReverseCommand,
+  journalAmendCommand,
   journalEditCommand,
   journalDeleteCommand,
   paymentReceiveCommand,

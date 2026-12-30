@@ -12,6 +12,7 @@ import { transactionsWords } from '../../locales/areas/transactions';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 import { baseAbsoluteTotal } from '../../lib/txFilters';
+import type { Transaction } from '../../types';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -22,6 +23,42 @@ async function call<T = CommandBody>(workspaceId: string, path: string, method: 
     method,
     ...(body === undefined ? {} : { body }),
   }) ?? {} as T;
+}
+
+type AmendLinkRole = 'original' | 'reversal' | 'correction';
+type AmendLink = { id: string; role: AmendLinkRole };
+
+/** F-21: links among the original entry, its reversal and its corrected copy, derived from their stored links. */
+function amendmentLinks(transactions: Transaction[], transactionId: string): AmendLink[] {
+  const byId = new Map(transactions.map(tx => [tx.id, tx]));
+  const current = byId.get(transactionId);
+  if (!current) return [];
+  const meta = (current.metadata || {}) as Record<string, unknown>;
+  const found = new Map<string, AmendLinkRole>();
+  const add = (id: unknown, role: AmendLinkRole) => { if (typeof id === 'string' && id && id !== transactionId && byId.has(id)) found.set(id, role); };
+  const isReversal = current.type === 'reversal' || meta.isReversal === true;
+  const originalId = typeof meta.correctsTxId === 'string' ? meta.correctsTxId
+    : typeof meta.amendmentOf === 'string' ? meta.amendmentOf
+      : typeof meta.reversesTxId === 'string' ? meta.reversesTxId : '';
+  if (isReversal) {
+    add(meta.reversesTxId || meta.reversalOf, 'original');
+    add(meta.amendmentCorrectedId, 'correction');
+    if (!meta.amendmentCorrectedId && originalId) {
+      for (const tx of transactions) if (tx.metadata?.amendmentReversalId === transactionId) add(tx.id, 'correction');
+    }
+  } else if (typeof meta.correctsTxId === 'string' || meta.isCorrection === true || meta.isAmendment === true) {
+    add(meta.correctsTxId || meta.amendmentOf, 'original');
+    add(meta.amendmentReversalId, 'reversal');
+    const original = originalId ? byId.get(originalId) : undefined;
+    if (!meta.amendmentReversalId && original) add((original as { reversalEventId?: string }).reversalEventId, 'reversal');
+  } else {
+    add((current as { reversalEventId?: string }).reversalEventId, 'reversal');
+    for (const tx of transactions) {
+      const m = (tx.metadata || {}) as Record<string, unknown>;
+      if ((m.isCorrection === true || m.isAmendment === true) && (m.correctsTxId === transactionId || m.amendmentOf === transactionId)) add(tx.id, 'correction');
+    }
+  }
+  return [...found.entries()].map(([id, role]) => ({ id, role }));
 }
 
 /**
@@ -47,6 +84,7 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
   const readKey = JSON.stringify([workspaceId, uid, transactionId, version]);
   const currentRead = read?.key === readKey ? read : null;
   const links = currentRead?.links || [];
+  const amendLinks = amendmentLinks(transactions || [], transactionId);
   const [other, setOther] = useState('');
   const [note, setNote] = useState('');
   const [adding, setAdding] = useState(false);
@@ -70,7 +108,11 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
     return () => { live = false; };
   }, [workspaceId, uid, transactionId, readKey]);
 
-  if (!workspaceId || !uid || (!canLink && currentRead?.links && links.length === 0)) return null;
+  if (!workspaceId || !uid) return null;
+  const showManual = canLink || !currentRead?.links || links.length > 0;
+  if (!showManual && amendLinks.length === 0) return null;
+  const amendRole = (role: AmendLinkRole) => role === 'original' ? words('entryLinks.originalEntry')
+    : role === 'reversal' ? words('entryLinks.reversalEntry') : words('entryLinks.correctedEntry');
   const describe = (id: string) => {
     const t = (transactions || []).find(x => x.id === id);
     return t ? `${formatDate(t.date)} · ${t.description || words('entryLinks.entry')} · ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}` : words('entryLinks.entryNotLoadedHere');
@@ -113,7 +155,22 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
   };
 
   return (
-    <section aria-label={words('entryLinks.linkedEntries')} className="space-y-2 rounded-xl border border-[var(--line)] p-3 text-sm">
+    <>
+    {amendLinks.length > 0 && (
+      <section aria-label={words('entryLinks.amendmentLinks')} className="space-y-2 rounded-xl border border-[var(--line)] p-3 text-sm">
+        <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]"><Link2 className="w-3.5 h-3.5" aria-hidden="true" /> {words('entryLinks.amendmentLinks')}</h3>
+        <ul className="space-y-1">
+          {amendLinks.map(link => (
+            <li key={`${link.role}-${link.id}`}>
+              <button type="button" onClick={() => openRecord({ type: 'transaction', id: link.id })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">
+                <bdi>{amendRole(link.role)}: {link.id}</bdi>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    {showManual && (<section aria-label={words('entryLinks.linkedEntries')} className="space-y-2 rounded-xl border border-[var(--line)] p-3 text-sm">
       <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]"><Link2 className="w-3.5 h-3.5" aria-hidden="true" /> {words('entryLinks.linkedEntries2', { count: currentRead?.links ? links.length : '…' })}</h3>
       {currentRead?.error ? <div role="alert" className="text-xs text-[var(--neg)]">{fillNodes(words('entryLinks.couldNotLoadLinkedEntries'), { error: currentRead.error, link: <button type="button" className="min-h-11 underline" onClick={() => setVersion(v => v + 1)}>{words('entryLinks.retryLoadingLinkedEntries')}</button> })}</div> : !currentRead?.links && <p className="text-xs text-[var(--muted)]">{words('entryLinks.loadingLinkedEntries')}</p>}
       <ul className="space-y-1">
@@ -144,6 +201,7 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
           <button type="button" onClick={() => setAdding(false)} className="text-xs text-[var(--muted)] link-affordance">{words('entryLinks.cancel')}</button>
         </div>
       )}
-    </section>
+    </section>)}
+    </>
   );
 }

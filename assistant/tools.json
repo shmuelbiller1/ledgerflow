@@ -8077,6 +8077,86 @@
       }
     },
     {
+      "name": "propose_journal_amend",
+      "description": "Propose journal.amend for review; never apply it to the live books. Amend a posted hand-written journal entry by posting a linked reversal and corrected copy together in one atomic step; never edit a posted entry in place, and do not use this for payments, bank items or document postings.\nExample input: {\"id\":\"tx_123\",\"reason\":\"Wrong account and amount\",\"date\":\"2026-12-01\",\"description\":\"Corrected supplies\",\"lines\":[{\"accountId\":\"acc_expense\",\"amountCents\":1200},{\"accountId\":\"acc_cash\",\"amountCents\":-1200}]}\nROLE_REQUIRED: The caller cannot edit entries. Ask an owner, accountant or bookkeeper.\nPERIOD_LOCKED: The original or the corrected copy is in a locked period. Reopen the period first, then amend.\nCONFLICT: The entry is already amended, is a reversal or amendment, or belongs to a payment, bank item or document. Amend the latest corrected entry, or use the entry type’s own path.\nINVALID_INPUT: The reason is missing or the corrected entry does not balance. Type a reason and make debits equal credits.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "requestedWorkspaceId": {
+            "type": "string"
+          },
+          "reason": {},
+          "date": {
+            "type": "string"
+          },
+          "reversalDate": {
+            "type": "string"
+          },
+          "replacement": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "description": {
+            "type": "string"
+          },
+          "payee": {
+            "type": "string"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "vendorId": {
+            "type": "string"
+          },
+          "companyId": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "exchangeRate": {},
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "lines": {},
+          "metadata": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    {
       "name": "propose_journal_batchupdate",
       "description": "Propose journal.batchupdate for review; never apply it to the live books. Change the notes, labels, flags, dimensions or review state of many entries at once; do not use it to change an amount, a date or an account — that is one entry at a time in the editor.\nExample input: {\"workspaceId\":\"ws_1\",\"updates\":[{\"id\":\"tx_123\",\"data\":{\"isReviewed\":true}}]}\nINVALID_INPUT: The list is empty, too long, an entry is listed twice, or a field is not one a batch may change. Send distinct entries and only the fields a batch accepts.\nCONFLICT: An entry changed since it was read, or is in a closed period. Reload and try again.\nFORBIDDEN: The caller is a viewer. Ask an owner, accountant or bookkeeper.",
       "parametersJsonSchema": {

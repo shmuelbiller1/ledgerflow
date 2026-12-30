@@ -126,6 +126,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "invoice.update",
   "invoice.writeoff",
   "invoice.writeoffreverse",
+  "journal.amend",
   "journal.batchupdate",
   "journal.bulk",
   "journal.create",

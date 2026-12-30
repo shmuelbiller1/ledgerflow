@@ -48,5 +48,6 @@
   "actionWords.receipt": "recibo, subir recibo",
   "actionWords.returnedCheck": "cheque devuelto",
   "actionWords.vendorCredit": "nota de crédito de proveedor, abono de proveedor",
-  "actionWords.dispose": "vender activo fijo"
+  "actionWords.dispose": "vender activo fijo",
+  "actionWords.amend": "enmendar asiento contabilizado, enmendar un asiento contabilizado"
 }

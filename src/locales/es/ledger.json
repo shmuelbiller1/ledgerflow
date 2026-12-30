@@ -640,5 +640,14 @@
   "accountKind.cost_of_goods": "Coste de lo vendido",
   "accountKind.operating_expense": "Gasto corriente",
   "journalEntryModal.savingTemplate": "Guardando…",
-  "journalView.reversing": "Reversando…"
+  "journalView.reversing": "Reversando…",
+  "journalView.amend": "Corregir {description} del {date}",
+  "journalView.amendAction": "Corregir",
+  "journalView.amendPostedEntry": "Corregir este asiento contabilizado con una reversión y una copia corregida",
+  "journalView.correctedEntry": "Asiento corregido",
+  "journalView.linkedEntries": "Asientos vinculados",
+  "journalView.originalEntry": "Asiento original",
+  "journalView.replaced": "Reemplazado",
+  "journalView.replacement": "Reemplazo",
+  "journalView.reversalEntry": "Asiento de reversión"
 }

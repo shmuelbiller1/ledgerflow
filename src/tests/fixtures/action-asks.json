@@ -62,5 +62,9 @@
   "payment.void": {
     "he": "בטל תשלום",
     "es": "anular pago"
+  },
+  "journal.amend": {
+    "he": "תיקון רישום מופקד",
+    "es": "enmendar un asiento contabilizado"
   }
 }

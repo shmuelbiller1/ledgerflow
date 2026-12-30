@@ -48,5 +48,6 @@
   "actionWords.receipt": "receipt",
   "actionWords.returnedCheck": "void payment",
   "actionWords.vendorCredit": "vendor credit",
-  "actionWords.dispose": "dispose"
+  "actionWords.dispose": "dispose",
+  "actionWords.amend": "amend"
 }

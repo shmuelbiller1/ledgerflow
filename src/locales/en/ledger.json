@@ -640,5 +640,14 @@
   "accountKind.cost_of_goods": "Cost of what is sold",
   "accountKind.operating_expense": "Running cost",
   "journalEntryModal.savingTemplate": "Saving…",
-  "journalView.reversing": "Reversing…"
+  "journalView.reversing": "Reversing…",
+  "journalView.amend": "Amend {description} on {date}",
+  "journalView.amendAction": "Amend",
+  "journalView.amendPostedEntry": "Amend this posted entry with a reversal and corrected copy",
+  "journalView.correctedEntry": "Corrected entry",
+  "journalView.linkedEntries": "Linked entries",
+  "journalView.originalEntry": "Original entry",
+  "journalView.replaced": "Replaced",
+  "journalView.replacement": "Replacement",
+  "journalView.reversalEntry": "Reversal entry"
 }

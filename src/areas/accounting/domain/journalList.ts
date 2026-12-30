@@ -8,12 +8,37 @@ import type { ChartAccount, DimensionNode, Project, Transaction } from '../../..
 /** The posted entries as the general journal lists them, in the books' currency, each account by its name today and each line with its labels. */
 export function journalList(transactions: readonly Transaction[], accounts: readonly ChartAccount[], bookCurrency: string): JournalListEntry[] {
   const names = new Map(accounts.map(account => [account.id, account.name]));
-  return transactions.filter(isPostable).map(tx => ({
+  // One amended original shows its latest corrected copy, so the list and the entry links can point at it.
+  const correctionsByOriginal = new Map<string, string>();
+  for (const tx of transactions) {
+    if (!isPostable(tx)) continue;
+    const meta = (tx.metadata || {}) as Record<string, unknown>;
+    const originalId = typeof meta.correctsTxId === 'string' ? meta.correctsTxId
+      : typeof meta.amendmentOf === 'string' ? meta.amendmentOf : '';
+    const isCorrection = meta.isCorrection === true || meta.isAmendment === true || Boolean(originalId);
+    if (!originalId || !isCorrection) continue;
+    const previous = correctionsByOriginal.get(originalId);
+    if (!previous || String(tx.createdAt || tx.date || '').localeCompare(String(transactions.find(t => t.id === previous)?.createdAt || transactions.find(t => t.id === previous)?.date || '')) >= 0) {
+      correctionsByOriginal.set(originalId, tx.id);
+    }
+  }
+  return transactions.filter(isPostable).map(tx => {
+    const meta = (tx.metadata || {}) as Record<string, unknown>;
+    const correctedId = typeof meta.correctsTxId === 'string' ? meta.correctsTxId
+      : typeof meta.amendmentOf === 'string' ? meta.amendmentOf : undefined;
+    const reversalOf = typeof meta.reversesTxId === 'string' ? meta.reversesTxId : undefined;
+    return {
     id: tx.id,
     kind: tx.type,
-    isReversal: Boolean(tx.metadata?.isReversal),
-    deposit: (tx.metadata as { type?: unknown } | undefined)?.type === 'bank-deposit',
-    refund: (tx.metadata as { type?: unknown } | undefined)?.type === 'credit-refund',
+    isReversal: Boolean(meta.isReversal),
+    isCorrection: Boolean(meta.isCorrection || meta.isAmendment || correctedId) && !meta.isReversal,
+    correctionOf: correctedId,
+    reversalOf,
+    amendmentReversalId: typeof meta.amendmentReversalId === 'string' ? meta.amendmentReversalId : undefined,
+    amendmentCorrectedId: typeof meta.amendmentCorrectedId === 'string' ? meta.amendmentCorrectedId : undefined,
+    amendedBy: correctionsByOriginal.get(tx.id),
+    deposit: meta.type === 'bank-deposit',
+    refund: meta.type === 'credit-refund',
     undoneElsewhere: Boolean(recordEntry(tx) && !recordEntry(tx)?.reverse),
     reversedBy: (tx as { reversalEventId?: string }).reversalEventId || undefined,
     autoReverseOn: typeof tx.metadata?.autoReverseOn === 'string' ? tx.metadata.autoReverseOn : undefined,
@@ -36,7 +61,8 @@ export function journalList(transactions: readonly Transaction[], accounts: read
       };
     }),
     createdAt: tx.createdAt || ''
-  }));
+    };
+  });
 }
 
 /** An entry's lines to start a copy with: each label by its name, or by its code where the name would be read as another value. */

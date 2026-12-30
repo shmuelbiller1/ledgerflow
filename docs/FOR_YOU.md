@@ -14,6 +14,10 @@ removed from this list.
 
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+## 30 Dec — Amend a posted journal entry (F-21, #1697)
+
+- [ ] **Should a posted journal entry be corrected by one Amend action that posts a linked reversal and corrected copy together?** The Amend action never edits the original in place, requires the person to type a reason, requires both the original and corrected dates to be in an open period, and allows only one amendment at a time. Payments and bank items keep their own paths and are refused with the path named. **Safe default used now:** amend by reversal plus corrected copy; never edit a posted entry in place; require a reason; require an open period; one amendment at a time. Tell me if you want a different rule, for example allowing an amendment after the original's period is closed.
+
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 
 - [ ] **Choose how often the daily round can run.** Vercel's Hobby plan allows one cron run a day. The current safe default changes `/api/cron/round` to one run a day at 11:00 UTC (6am New York time); a workspace's daily round runs at the next daily check, so a time chosen later in the day waits for the next day's check.
