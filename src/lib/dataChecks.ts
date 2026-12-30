@@ -23,7 +23,7 @@ import type { RecordType } from './recordLinks';
 import { ledgerKeyOfCollection } from './ledgerCollections';
 import { amountMoved } from './openParts';
 import { booksShared } from '../locales/areas/books-shared';
-import { companyOutOfBalanceProblems, duplicateEntryProblems, negativeSavingsProblems } from './bookProblems';
+import { companyOutOfBalanceProblems, duplicateEntryProblems, negativeSavingsProblems, personalCostProblems } from './bookProblems';
 
 export { RECORD_TABS } from './recordLinks';
 export type { RecordType } from './recordLinks';
@@ -656,6 +656,21 @@ export const DATA_CHECKS: DataCheck[] = [
         record: problem.transactionId ? { type: 'transaction' as const, id: problem.transactionId } : undefined,
       };
     }),
+  },
+  {
+    id: 'personal-cost',
+    get label() { return booksShared.t('dataChecks.personalCostsPaidBusinessAccounts'); },
+    get remedy() { return booksShared.t('dataChecks.movePersonalCostsOwnerDrawings'); },
+    run: ({ accounts, transactions, baseCurrency }) => personalCostProblems(transactions, accounts, baseCurrency).map(problem => ({
+      id: problem.id, checkId: 'personal-cost', severity: 'high' as const,
+      title: booksShared.t('dataChecks.personalExpensePaidFromBusinessAccount', {
+        account: problem.accountName, amount: formatCurrency(problem.amountCents, baseCurrency), source: problem.sourceAccountName,
+      }),
+      description: booksShared.t('dataChecks.personalCostCompanyMoneyCheckOwner', {
+        description: problem.description, date: problem.date,
+      }),
+      record: { type: 'transaction' as const, id: problem.transactionId },
+    })),
   },
 ];
 

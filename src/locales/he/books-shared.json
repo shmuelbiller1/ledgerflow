@@ -289,5 +289,12 @@
   "dataChecks.savingsAccountsNegativeBalance": "חשבונות חיסכון עם יתרה שלילית",
   "dataChecks.findEntriesOpeningMakeSavingsNegative": "מצאו את התנועות או יתרת הפתיחה שגורמות לחשבון החיסכון להיות שלילי ותקנו אותן.",
   "dataChecks.savingsAccountHasNegativeBalance": "לחשבון החיסכון \"{account}\" יש יתרה שלילית של {amount}",
-  "dataChecks.balanceBelowZeroCheckEntries": "היתרה שלו נמוכה מאפס ב־{amount}. בדקו את התנועות ואת יתרת הפתיחה בחשבון."
+  "dataChecks.balanceBelowZeroCheckEntries": "היתרה שלו נמוכה מאפס ב־{amount}. בדקו את התנועות ואת יתרת הפתיחה בחשבון.",
+  "closeChecklist.personalCostsPaidCompanyMoney": "עלויות אישיות ששולמו מכספי החברה",
+  "closeChecklist.noPersonalCostsFound": "לא נמצאו עלויות שנראות אישיות ששולמו מחשבונות העסק.",
+  "closeChecklist.personalCostThrough": "{account} בסך {amount} נראית כהוצאה אישית ששולמה מ־{source} נכון ל־{end}. מצאו את התנועה והעבירו אותה למשיכות הבעלים לפני הסגירה.",
+  "dataChecks.personalCostsPaidBusinessAccounts": "עלויות אישיות ששולמו מחשבונות העסק",
+  "dataChecks.movePersonalCostsOwnerDrawings": "העבירו עלויות אישיות למשיכות הבעלים או רשמו את ההחזר של הבעלים.",
+  "dataChecks.personalExpensePaidFromBusinessAccount": "{account} בסך {amount} נראית כהוצאה אישית ששולמה מ־{source}",
+  "dataChecks.personalCostCompanyMoneyCheckOwner": "התנועה \"{description}\" מתאריך {date} משתמשת בכספי החברה. אם זו הוצאה אישית של הבעלים, רשמו אותה כמשיכה או כהחזר."
 }

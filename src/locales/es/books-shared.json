@@ -289,5 +289,12 @@
   "dataChecks.savingsAccountsNegativeBalance": "Cuentas de ahorro con saldo negativo",
   "dataChecks.findEntriesOpeningMakeSavingsNegative": "Busca los asientos o el saldo inicial que dejan la cuenta de ahorro en negativo y corrígelos.",
   "dataChecks.savingsAccountHasNegativeBalance": "La cuenta de ahorro \"{account}\" tiene un saldo negativo de {amount}",
-  "dataChecks.balanceBelowZeroCheckEntries": "Su saldo está por debajo de cero en {amount}. Revisa los asientos y el saldo inicial de esta cuenta."
+  "dataChecks.balanceBelowZeroCheckEntries": "Su saldo está por debajo de cero en {amount}. Revisa los asientos y el saldo inicial de esta cuenta.",
+  "closeChecklist.personalCostsPaidCompanyMoney": "Costes personales pagados con dinero de la empresa",
+  "closeChecklist.noPersonalCostsFound": "No se encontraron costes que parezcan personales pagados desde cuentas de negocio.",
+  "closeChecklist.personalCostThrough": "{account} por {amount} parece un coste personal pagado desde {source} hasta el {end}. Busca el asiento y pásalo a retiradas del propietario antes de cerrar.",
+  "dataChecks.personalCostsPaidBusinessAccounts": "Costes personales pagados desde cuentas de la empresa",
+  "dataChecks.movePersonalCostsOwnerDrawings": "Pasa los costes personales a retiradas del propietario o registra el reembolso del propietario.",
+  "dataChecks.personalExpensePaidFromBusinessAccount": "{account} por {amount} parece un coste personal pagado desde {source}",
+  "dataChecks.personalCostCompanyMoneyCheckOwner": "El asiento \"{description}\" del {date} usa dinero de la empresa. Si es un coste personal del propietario, regístralo como retirada o reembolso."
 }

@@ -17,6 +17,7 @@ const accounts = (): ChartAccount[] => [
   makeChartAccount({ id: 'sales', name: 'Sales', type: 'income' }),
   makeChartAccount({ id: 'supplies', name: 'Office Supplies', type: 'expense' }),
   makeChartAccount({ id: 'savings', name: 'Personal Savings', type: 'asset', category: 'Cash', subtype: 'savings' }),
+  makeChartAccount({ id: 'groceries', name: 'Owner Personal Groceries', type: 'expense', category: 'Personal' }),
 ];
 
 const context = (transactions: Transaction[], dimensions: DimensionDefinition[] = companyAxis): CheckContext => ({
@@ -100,6 +101,37 @@ describe('TB-25: planted book problems', () => {
     assert.equal(item.status, 'blocker');
     assert.match(item.detail, /Personal Savings/);
     assert.match(item.detail, /\$18,500\.00/);
+    assert.equal(readyToClose(items).ready, false);
+  });
+
+  test('company money pays a personal-looking cost', () => {
+    const tx = makeTransaction({
+      id: 'personal-1', date: '2026-09-18', description: 'Supermarket', currency: 'USD',
+      lines: [{ accountId: 'groceries', amountCents: 12_450 }, { accountId: 'bank', amountCents: -12_450 }],
+    });
+    const business = makeTransaction({
+      id: 'business-1', date: '2026-09-19', description: 'Printer paper', currency: 'USD',
+      lines: [{ accountId: 'supplies', amountCents: 12_450 }, { accountId: 'bank', amountCents: -12_450 }],
+    });
+    assert.equal(runDataChecks(context([business])).filter(f => f.checkId === 'personal-cost').length, 0);
+    const finding = runDataChecks(context([tx])).find(f => f.checkId === 'personal-cost');
+    assert.ok(finding);
+    assert.equal(finding.record?.id, tx.id);
+    assert.match(finding.title, /Owner Personal Groceries/);
+    assert.match(finding.title, /\$124\.50/);
+    assert.match(finding.title, /Business Checking/);
+    const he = hebrew('dataChecks.personalExpensePaidFromBusinessAccount', {
+      account: 'Owner Personal Groceries', amount: '$124.50', source: 'Business Checking',
+    });
+    assert.match(he, /Owner Personal Groceries/);
+    assert.match(he, /\$124\.50/);
+    assert.match(he, /Business Checking/);
+    const items = checklist([tx]);
+    const item = items.find(i => i.id === 'personal-cost')!;
+    assert.equal(item.status, 'blocker');
+    assert.match(item.detail, /Owner Personal Groceries/);
+    assert.match(item.detail, /\$124\.50/);
+    assert.match(item.detail, /Business Checking/);
     assert.equal(readyToClose(items).ready, false);
   });
 });

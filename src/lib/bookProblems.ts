@@ -175,3 +175,67 @@ export function negativeSavingsProblems(
     }));
 }
 
+export interface PersonalCostProblem {
+  id: string;
+  transactionId: string;
+  date: string;
+  description: string;
+  accountId: string;
+  accountName: string;
+  sourceAccountId?: string;
+  sourceAccountName: string;
+  amountCents: number;
+}
+
+/** An expense account whose name or category says it is personal, not a business cost. */
+export function isPersonalExpenseAccount(account: ChartAccount): boolean {
+  if (account.type !== 'expense' && resolveAccountRole(account) !== 'expense') return false;
+  const words = `${account.name || ''} ${account.subtype || ''} ${account.category || ''}`;
+  return /\b(personal|household|grocer(?:y|ies)|drawings?|private|family|non[- ]?business)\b/i.test(words)
+    || /\b(owner['\u2019]?s?\s+draw(?:ing|ings)?)\b/i.test(words);
+}
+
+/** Posted entries that take a personal-looking cost out of a business bank, cash or savings account. */
+export function personalCostProblems(
+  transactions: Transaction[],
+  accounts: ChartAccount[] | undefined,
+  baseCurrency: string,
+  end?: string,
+): PersonalCostProblem[] {
+  const list = accounts || [];
+  const personalIds = new Set(list.filter(isPersonalExpenseAccount).map(account => account.id));
+  if (personalIds.size === 0) return [];
+  const byId = new Map(list.map(account => [account.id, account]));
+  const cashIds = new Set(list.filter(account => resolveAccountRole(account) === 'cash').map(account => account.id));
+  const problems: PersonalCostProblem[] = [];
+  for (const tx of transactions) {
+    if (!isPostable(tx)) continue;
+    const date = transactionDate(tx);
+    if (!date || (end && date > end)) continue;
+    const lines = tx.lines || [];
+    const personal = lines.map((line, index) => ({ line, index, amount: lineAmount(line, tx, baseCurrency) }))
+      .filter(({ line, amount }) => personalIds.has(line.accountId) && amount > 0);
+    if (personal.length === 0) continue;
+    const source = lines.map((line, index) => ({ line, index, amount: lineAmount(line, tx, baseCurrency) }))
+      .find(({ line, amount }) => amount < 0 && (cashIds.has(line.accountId) || (!byId.has(line.accountId) && /bank|checking|cash|savings/i.test(line.accountName || ''))));
+    if (!source) continue;
+    const sourceAccount = byId.get(source.line.accountId);
+    const sourceAccountName = sourceAccount?.name || source.line.accountName || source.line.accountId;
+    for (const item of personal) {
+      const account = byId.get(item.line.accountId);
+      problems.push({
+        id: `personal-cost-${tx.id}-${item.index}`,
+        transactionId: tx.id,
+        date,
+        description: tx.description || tx.id,
+        accountId: item.line.accountId,
+        accountName: account?.name || item.line.accountName || item.line.accountId,
+        sourceAccountId: source.line.accountId,
+        sourceAccountName,
+        amountCents: item.amount,
+      });
+    }
+  }
+  return problems;
+}
+
