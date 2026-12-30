@@ -6,6 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { postCreditNoteLedger } from '../services/ledgerPost/creditPosting';
 import { checkCreditNoteSource } from '../server/commands/documents';
+import { creditInvoiceLineId, creditNoteSourceProblem } from '../areas/accounting/domain/creditSource';
+import { scopeTaxReturnDocuments } from '../lib/reportLabelScope';
 import { MemoryDb } from './helpers/commandTestUtils';
 import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
 import type { ChartAccount, CreditNote, Invoice, Transaction, Workspace } from '../types';
@@ -82,4 +84,77 @@ test('TB-4: a credit against a two-project invoice must choose a line or give it
     checkCreditNoteSource(ctx, { invoiceId: 'i1', invoiceLineId: 'missing', customerId: 'c1', date: '2026-09-20', amountCents: 9_250 }),
     /not a line of the credited invoice/,
   );
+});
+
+test('TB-4: an invoice line without an id can still be chosen by its stable position', async () => {
+  const noIds = {
+    id: 'i-noid', workspaceId: ws, currency: 'USD',
+    items: [
+      { description: 'Project A fee', quantity: 1, amountCents: 10_000, accountId: 'sales', dimensions: { project: 'A' } },
+      { description: 'Project B fee', quantity: 1, amountCents: 10_000, accountId: 'sales', dimensions: { project: 'B' } },
+    ],
+  } as unknown as Invoice;
+  const chosen = creditInvoiceLineId(noIds.items![1], 1);
+  assert.equal(creditNoteSourceProblem(noIds, { invoiceId: 'i-noid', invoiceLineId: chosen }), null);
+  assert.match(creditNoteSourceProblem(noIds, { invoiceId: 'i-noid' }) || '', /no lines and no chosen invoice line/);
+  const lines = await postedLines(
+    { invoiceId: 'i-noid', invoiceLineId: chosen, date: '2026-09-20', status: 'open', currency: 'USD', amountCents: 10_000 } as Partial<CreditNote>,
+    { invoice: noIds },
+  );
+  assert.ok(lines.some(line => line.dimensions?.project === 'B'));
+  assert.equal(lines.some(line => line.dimensions?.project === 'A'), false);
+});
+
+test('TB-4: explicit credit lines must explain the total, carry usable accounts and preserve their amounts', async () => {
+  await assert.rejects(
+    postedLines({
+      invoiceId: 'i1', date: '2026-09-20', status: 'open', currency: 'USD', amountCents: 10_000,
+      lines: [
+        { description: 'A', amountCents: 6_000, accountId: 'sales', dimensions: { project: 'A' } },
+        { description: 'B', amountCents: 3_000, accountId: 'sales', dimensions: { project: 'B' } },
+      ],
+    } as Partial<CreditNote>),
+    /add up to/,
+  );
+  await assert.rejects(
+    postedLines({
+      invoiceId: 'i1', date: '2026-09-20', status: 'open', currency: 'USD', amountCents: 10_000,
+      lines: [{ description: 'B only', amountCents: 0, accountId: 'sales', dimensions: { project: 'B' } }],
+    } as Partial<CreditNote>),
+    /positive amount/,
+  );
+  await assert.rejects(
+    postedLines({
+      invoiceId: 'i1', date: '2026-09-20', status: 'open', currency: 'USD', amountCents: 10_000,
+      lines: [{ description: 'Wrong account', amountCents: 10_000, accountId: 'ar', dimensions: { project: 'B' } }],
+    } as Partial<CreditNote>),
+    /income account/,
+  );
+  const lines = await postedLines({
+    invoiceId: 'i1', date: '2026-09-20', status: 'open', currency: 'USD', amountCents: 10_000,
+    lines: [
+      { description: 'A', amountCents: 6_000, accountId: 'sales', dimensions: { project: 'A' } },
+      { description: 'B', amountCents: 4_000, accountId: 'sales', dimensions: { project: 'B' } },
+    ],
+  } as Partial<CreditNote>);
+  assert.equal(lines.find(line => line.dimensions?.project === 'A' && line.accountId === 'sales')?.amountCents, 6_000);
+  assert.equal(lines.find(line => line.dimensions?.project === 'B' && line.accountId === 'sales')?.amountCents, 4_000);
+});
+
+test('TB-4: scoped tax reports follow the chosen invoice line or explicit credit lines', () => {
+  const taxInvoice = {
+    id: 'i-tax', status: 'sent', date: '2026-09-01', currency: 'USD', amountCents: 22_000,
+    taxVersion: 2, taxAmountCents: 2_000,
+    items: [
+      { id: 'ta', description: 'A', amountCents: 10_000, accountId: 'sales', dimensions: { project: 'A' } },
+      { id: 'tb', description: 'B', amountCents: 10_000, accountId: 'sales', dimensions: { project: 'B' } },
+    ],
+  };
+  const credit = { id: 'cn-tax', invoiceId: 'i-tax', invoiceLineId: 'tb', status: 'open', date: '2026-09-20', currency: 'USD', amountCents: 11_000, taxVersion: 2, taxAmountCents: 1_000 };
+  const filterB = { dimensionId: 'project', value: 'B' };
+  const scopedB = scopeTaxReturnDocuments({ invoices: [taxInvoice as never], bills: [], creditNotes: [credit as never], vendorCredits: [] }, filterB);
+  assert.equal(scopedB.creditNotes.length, 1);
+  assert.equal((scopedB.creditNotes[0] as { amountCents?: number }).amountCents, 11_000);
+  const scopedA = scopeTaxReturnDocuments({ invoices: [taxInvoice as never], bills: [], creditNotes: [credit as never], vendorCredits: [] }, { dimensionId: 'project', value: 'A' });
+  assert.equal(scopedA.creditNotes.length, 0, 'a credit for Project B is not reported under Project A');
 });

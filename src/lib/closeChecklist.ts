@@ -130,10 +130,16 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
 
   let balance = 0;
   let companyGap: ReturnType<typeof companyBalanceGaps>[number] | undefined;
+  const reversedBy = new Set(input.transactions.flatMap(reversal => {
+    if (!isPostable(reversal) || reversal.metadata?.isReversal !== true || (reversal.date && reversal.date.slice(0, 10) > end)) return [];
+    const original = typeof reversal.metadata?.reversesTxId === 'string' ? reversal.metadata.reversesTxId
+      : typeof reversal.metadata?.reversedTransactionId === 'string' ? reversal.metadata.reversedTransactionId : '';
+    return original ? [original] : [];
+  }));
   for (const t of input.transactions) {
     if (!isPostable(t) || !t.date || t.date.slice(0, 10) > end) continue;
-    if (!companyGap && !(t.reversalEventId || t.metadata?.isReversal || t.metadata?.reversesTxId || t.metadata?.reversedTransactionId)) {
-      companyGap = companyBalanceGaps(t, input.dimensions, input.dimensionNodes)[0];
+    if (!companyGap && !reversedBy.has(t.id) && !(t.reversalEventId || t.metadata?.isReversal || t.metadata?.reversesTxId || t.metadata?.reversedTransactionId)) {
+      companyGap = companyBalanceGaps(t, input.dimensions, input.dimensionNodes, input.baseCurrency)[0];
     }
     for (const l of t.lines || []) balance += lineAmount(l, t, input.baseCurrency);
   }

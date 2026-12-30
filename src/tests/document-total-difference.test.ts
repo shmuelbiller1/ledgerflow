@@ -37,7 +37,7 @@ describe('it is told with the draft and with the answer', { skip: !process.env.L
   before(async () => { app = await startCompanies('total-difference'); });
   after(async () => { await app?.stop(); });
 
-  for (const [currency, unit, said] of [['EUR', 100, /does not equal its lines plus tax: lines €90\.00 plus tax €0\.00 is €90\.00, a difference of €10\.00/], ['JPY', 1, /does not equal its lines plus tax: lines ¥90 plus tax ¥0 is ¥90, a difference of ¥10/]] as const) {
+  for (const [currency, unit, said] of [['EUR', 100, /does not equal its lines plus tax: lines €90\.00 plus tax €0\.00, less discount €0\.00 and retainage €0\.00, is €90\.00, a difference of €10\.00/], ['JPY', 1, /does not equal its lines plus tax: lines ¥90 plus tax ¥0, less discount ¥0 and retainage ¥0, is ¥90, a difference of ¥10/]] as const) {
     test(currency, { timeout: 60_000 }, async () => {
       const c = await app.company({ name: `Alder ${currency}`, kinds: ['service'], currency, timezone: 'Europe/Dublin', labels: {} });
       await c.importRows('vendors', [{ name: 'Claywork' }]);

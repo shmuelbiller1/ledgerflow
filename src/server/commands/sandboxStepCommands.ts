@@ -122,15 +122,17 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
       throw new CommandRefusal('Flo can only create a new active label value without consignment or timestamps', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
     const currentWorkspace = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
-    if (!labelAxisIdForWorkspace(currentWorkspace, node.dimensionId)) {
+    const axis = labelAxisIdForWorkspace(currentWorkspace, node.dimensionId);
+    if (!axis) {
       throw new CommandRefusal('Choose a label axis in this workspace', 409, 'SANDBOX_LINK_NOT_FOUND');
     }
     if (typeof node.parentId === 'string') {
-      const parent = (await tx.get(db.collection('dimensionNodes').doc(`${workspaceId}_${node.dimensionId}_${node.parentId}`))).data();
-      if (!parent || parent.workspaceId !== workspaceId || parent.dimensionId !== node.dimensionId || parent.id !== node.parentId || parent.status === 'archived') {
+      const parent = (await tx.get(db.collection('dimensionNodes').doc(`${workspaceId}_${axis}_${node.parentId}`))).data();
+      if (!parent || parent.workspaceId !== workspaceId || parent.dimensionId !== axis || parent.id !== node.parentId || parent.status === 'archived') {
         throw new CommandRefusal('Choose an active parent label in this workspace and axis', 409, 'SANDBOX_LINK_NOT_FOUND');
       }
     }
+    if (fields && node.dimensionId !== axis) fields.node = { ...node, dimensionId: axis };
   }
   if (command.name === 'workspace.dimensionaxes') {
     const current = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
@@ -159,24 +161,28 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
     const ws = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
     if (!Array.isArray(nodes) || nodes.length > 50) throw new CommandRefusal('Flo can create at most 50 label values at once', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     const rowIds = new Set<string>();
+    const resolved: Array<Record<string, unknown>> = [];
     for (const value of nodes) {
       const node = object(value);
+      const axis = node ? labelAxisIdForWorkspace(ws, node.dimensionId) : undefined;
       if (!node || node.consignment !== undefined || node.createdAt !== undefined || node.updatedAt !== undefined ||
-        (node.status !== undefined && node.status !== 'active') || !labelAxisIdForWorkspace(ws, node.dimensionId)) {
+        (node.status !== undefined && node.status !== 'active') || !axis) {
         throw new CommandRefusal('Flo can only create active non-consignment values on existing axes', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
       }
-      const rowId = `${workspaceId}_${String(node.dimensionId)}_${String(node.id)}`;
+      const rowId = `${workspaceId}_${axis}_${String(node.id)}`;
       if (rowIds.has(rowId) || (await tx.get(db.collection('dimensionNodes').doc(rowId))).exists) {
         throw new CommandRefusal('Every label in the batch must have a new, distinct code', 409, 'DUPLICATE_RECORD');
       }
       rowIds.add(rowId);
       if (typeof node.parentId === 'string') {
-        const parent = (await tx.get(db.collection('dimensionNodes').doc(`${workspaceId}_${node.dimensionId}_${node.parentId}`))).data();
-        if (!parent || parent.workspaceId !== workspaceId || parent.dimensionId !== node.dimensionId || parent.id !== node.parentId || parent.status === 'archived') {
+        const parent = (await tx.get(db.collection('dimensionNodes').doc(`${workspaceId}_${axis}_${node.parentId}`))).data();
+        if (!parent || parent.workspaceId !== workspaceId || parent.dimensionId !== axis || parent.id !== node.parentId || parent.status === 'archived') {
           throw new CommandRefusal('Choose an existing active parent in the same workspace and axis', 409, 'SANDBOX_LINK_NOT_FOUND');
         }
       }
+      resolved.push(node.dimensionId !== axis ? { ...node, dimensionId: axis } : node);
     }
+    if (fields) fields.nodes = resolved;
   }
   if (command.name === 'workspace.restoremaps') {
     // Legacy or malformed map data can contain fields the standard layout preview cannot name.

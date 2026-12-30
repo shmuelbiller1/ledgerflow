@@ -4,7 +4,9 @@
  * and the month-end close checklist.
  */
 import type { ChartAccount, DimensionDefinition, DimensionNode, Transaction } from '../../../types';
-import { storedLineDimension, resolveDimensionLabel } from '../../../lib/dimensionUtils';
+import { storedLineDimension, resolveDimensionLabel, stableLabelValue } from '../../../lib/dimensionUtils';
+import { lineAmount } from '../../../lib/txFilters';
+import { lineLabelShares, UNLABELLED } from '../../../lib/labelShares';
 import { worldAxisIdOf } from '../../../lib/periodLock';
 import { holdsMoney, resolveAccountRole } from '../../../lib/accountUtils';
 
@@ -25,36 +27,91 @@ export function companyValueOfLine(line: Transaction['lines'][number], tx: Trans
   return written && written !== 'Unassigned' ? written : '';
 }
 
+/** A stored Company value (id, current name or old alias) as its stable node id, or '' when the line names none. */
+function companyCode(raw: string | null | undefined, axis: string, nodes?: DimensionNode[]): string {
+  if (typeof raw !== 'string') return '';
+  const written = raw.trim();
+  if (!written || written === 'Unassigned' || written === UNLABELLED) return '';
+  const stable = stableLabelValue(written, axis, nodes).trim();
+  return stable && stable !== 'Unassigned' ? stable : '';
+}
+
 /** Company values that do not balance within an entry, or lines missing a Company when others have one. */
-export function companyBalanceGaps(tx: Transaction, dimensions: DimensionDefinition[] | undefined, nodes?: DimensionNode[]): CompanyBalanceGap[] {
+export function companyBalanceGaps(tx: Transaction, dimensions: DimensionDefinition[] | undefined, nodes?: DimensionNode[], baseCurrency?: string): CompanyBalanceGap[] {
   const axis = companyAxisId(dimensions);
   const lines = tx.lines || [];
   if (!axis || !lines.length) return [];
-  const values = lines.map(line => companyValueOfLine(line, tx, axis));
-  const labelled = values.filter(Boolean).length;
+  const perLine = lines.map(line => lineLabelShares(line, tx, axis, baseCurrency));
+  const labelledLine = perLine.map(shares => shares.some(share => Boolean(companyCode(share.value, axis, nodes))));
+  const labelled = labelledLine.filter(Boolean).length;
   if (!labelled) return [];
   // a Company label on one side only: the other side paid for no company at all
-  const missing = values.findIndex(value => !value);
+  const missing = labelledLine.findIndex(value => !value);
   if (missing >= 0) return [{ kind: 'missing-company', line: missing + 1 }];
-  const net = new Map<string, { native: number; home: number; label: string }>();
-  lines.forEach((line, index) => {
-    const company = values[index];
-    const native = Number(line.amountCents) || 0;
-    const home = Number.isInteger(line.baseAmountCents) ? Number(line.baseAmountCents) : native;
-    const label = resolveDimensionLabel(nodes, axis, company);
-    const key = label.normalize('NFC').toLowerCase().trim();
-    const at = net.get(key) || { native: 0, home: 0, label };
-    net.set(key, { native: at.native + native, home: at.home + home, label: at.label });
+  const net = new Map<string, { native: number; home: number; label: string; lines: number }>();
+  perLine.forEach(shares => {
+    for (const share of shares) {
+      const company = companyCode(share.value, axis, nodes);
+      if (!company) continue;
+      const native = Math.trunc(Number(share.line.amountCents) || 0);
+      const home = Number.isInteger(share.line.baseAmountCents)
+        ? Number(share.line.baseAmountCents)
+        : baseCurrency ? lineAmount(share.line, tx, baseCurrency) : native;
+      const key = company.normalize('NFC').toLowerCase();
+      const label = resolveDimensionLabel(nodes, axis, company);
+      const at = net.get(key) || { native: 0, home: 0, label, lines: 0 };
+      net.set(key, { native: at.native + native, home: at.home + home, label: at.label, lines: at.lines + 1 });
+    }
   });
   return [...net.entries()]
-    .filter(([, sums]) => sums.native !== 0 || sums.home !== 0)
+    .filter(([, sums]) => {
+      if (sums.native !== 0) return true;
+      if (sums.home === 0) return false;
+      // Each converted line can be off by at most half a minor unit by rounding.
+      return Math.abs(sums.home) * 2 > sums.lines;
+    })
     .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
     .map(([, sums]) => ({ kind: 'unbalanced' as const, company: sums.label, cents: sums.native !== 0 ? sums.native : sums.home }));
 }
 
+/**
+ * TB-7: settle the home-currency rounding cent within each Company before checking its home amounts. A single
+ * company's rounding remainder is put on that company's largest line, so a balanced entry stays balanced per company.
+ */
+export function settleCompanyRounding(tx: Transaction, dimensions: DimensionDefinition[] | undefined, nodes?: DimensionNode[], baseCurrency?: string): void {
+  const axis = companyAxisId(dimensions);
+  const lines = tx.lines || [];
+  if (!axis || !lines.length || !lines.every(line => Number.isInteger(line.baseAmountCents))) return;
+  const groups = new Map<string, { native: number; home: number; entries: Array<{ line: Transaction['lines'][number]; home: number }> }>();
+  for (const line of lines) {
+    const shares = lineLabelShares(line, tx, axis, baseCurrency);
+    // A line split across companies has one stored home amount for several slices; leave it to the tolerance above.
+    if (shares.length !== 1) return;
+    const company = companyCode(shares[0].value, axis, nodes);
+    if (!company) return;
+    const native = Math.trunc(Number(shares[0].line.amountCents) || 0);
+    const home = Math.trunc(Number(shares[0].line.baseAmountCents) || 0);
+    const key = company.normalize('NFC').toLowerCase();
+    const at = groups.get(key) || { native: 0, home: 0, entries: [] };
+    at.native += native;
+    at.home += home;
+    at.entries.push({ line, home });
+    groups.set(key, at);
+  }
+  for (const group of groups.values()) {
+    if (group.native !== 0 || group.home === 0) continue;
+    // A gap larger than per-line rounding is a real currency imbalance, not a rounding cent.
+    if (Math.abs(group.home) * 2 > group.entries.length) continue;
+    const largest = group.entries.reduce((best, entry) => (Math.abs(entry.home) > Math.abs(best.home) ? entry : best), group.entries[0]);
+    if (!largest) continue;
+    const next = Number(largest.line.baseAmountCents) - group.home;
+    if (Number.isSafeInteger(next)) largest.line.baseAmountCents = next;
+  }
+}
+
 /** Why a new journal entry is refused, or null when every Company it names balances. */
-export function companyBalanceRefusal(tx: Transaction, dimensions: DimensionDefinition[] | undefined, nodes?: DimensionNode[]): string | null {
-  const gaps = companyBalanceGaps(tx, dimensions, nodes);
+export function companyBalanceRefusal(tx: Transaction, dimensions: DimensionDefinition[] | undefined, nodes?: DimensionNode[], baseCurrency?: string): string | null {
+  const gaps = companyBalanceGaps(tx, dimensions, nodes, baseCurrency);
   const first = gaps[0];
   if (!first) return null;
   if (first.kind === 'missing-company') {

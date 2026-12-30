@@ -31,6 +31,8 @@ describe('TB-8 invoice posting guards', () => {
     assert.match(message, /\$120\.00/);
     assert.match(message, /difference of \$10\.00/);
     assert.equal(totalMismatchMessage({ amountCents: 11000, taxAmountCents: 1000, taxVersion: 2, items: [{ description: 'Work', amountCents: 10000 }] }, 'USD'), null);
+    assert.ok(totalMismatchMessage({ amountCents: 10000, taxAmountCents: 1000, taxVersion: 2, items: [{ description: 'Work', amountCents: 10000 }] }, 'USD'), 'a stated tax cannot be ignored to make the total fit');
+    assert.equal(totalMismatchMessage({ amountCents: 10800, taxAmountCents: 800, taxVersion: 2, taxInclusive: true, items: [{ description: 'Work', amountCents: 10800 }] }, 'USD'), null);
   });
 
   test('an invoice with no receivable or sales account is refused instead of using unrelated accounts', async () => {

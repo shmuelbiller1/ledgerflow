@@ -578,7 +578,7 @@ export const DATA_CHECKS: DataCheck[] = [
     run: ({ transactions, dimensions, dimensionNodes, baseCurrency }) => {
       const reversed = new Set(transactions.map(t => t.metadata?.reversesTxId || t.metadata?.reversedTransactionId).filter(Boolean));
       return transactions.filter(tx => isPostable(tx) && !(tx.reversalEventId || tx.metadata?.isReversal || tx.metadata?.reversesTxId || reversed.has(tx.id))).flatMap(tx => {
-        const gaps = companyBalanceGaps(tx, dimensions, dimensionNodes);
+        const gaps = companyBalanceGaps(tx, dimensions, dimensionNodes, baseCurrency);
         if (!gaps.length) return [];
         const first = gaps[0];
         const title = first.kind === 'missing-company'

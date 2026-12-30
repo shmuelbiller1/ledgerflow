@@ -65,6 +65,16 @@ test('the exact reversal bypass is limited to a matching server reversal, not or
     TransactionValidator.validateAndPrepare(wrongReversal, context, undefined, undefined, { exactReversalOf: original }),
     /strict Property dimension policy/, 'lines that are not exact opposites do not get the reversal bypass',
   );
+  const documentReversal = {
+    ...entry(false), id: 'tx_document_reversal', type: 'actual',
+    metadata: { isReversal: true, reversesTxId: original.id },
+    lines: [
+      { accountId: 'cash', accountName: 'Cash', amountCents: -100 },
+      { accountId: 'income', accountName: 'Income', amountCents: 100 },
+    ],
+  };
+  const reversed = await TransactionValidator.validateAndPrepare(documentReversal, context, undefined, undefined, { exactReversalOf: original });
+  assert.equal(reversed.lines.length, 2, 'a document reversal posted as an actual entry is still an exact reversal');
 });
 
 test('the default advisory mode does not refuse an entry for a missing informational-axis value', async () => {

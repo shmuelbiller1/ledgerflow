@@ -13,7 +13,7 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
-import { companyBalanceGaps, companyBalanceRefusal, companyAxisId } from '../../areas/accounting/domain/companyBooks';
+import { companyBalanceGaps, companyBalanceRefusal, companyAxisId, settleCompanyRounding } from '../../areas/accounting/domain/companyBooks';
 
 export interface ValidationAccount {
   workspaceId?: string;
@@ -100,7 +100,7 @@ export interface ValidationOptions {
 
 /** Narrow check for a server-built exact reversal of a pre-strict original (same labels and opposite amounts). */
 function isExactReversalOf(tx: Transaction, original: Transaction): boolean {
-  if (tx.type !== 'reversal' || tx.metadata?.isReversal !== true) return false;
+  if ((tx.type !== 'reversal' && tx.type !== 'actual') || tx.metadata?.isReversal !== true) return false;
   if (String(tx.metadata?.reversesTxId || '') !== String(original.id || '')) return false;
   if (tx.workspaceId !== original.workspaceId) return false;
   const lines = tx.lines || [];
@@ -268,12 +268,21 @@ export class TransactionValidator {
       // Never trust metadata supplied by a journal caller to grant this exception.
       const elimination = options?.consolidationElimination === true
         && validatedTx.metadata?.consolidationOnly === true && validatedTx.metadata?.isPathBElimination === true;
-      if (!elimination && companyBalanceGaps(validatedTx, dimensions).length) {
-        const axis = companyAxisId(dimensions);
-        const nodes = axis ? (await db.collection('dimensionNodes').where('workspaceId', '==', context.workspaceId)
-          .where('dimensionId', '==', axis).get()).docs.map(doc => doc.data() as unknown as import('../../types').DimensionNode) : [];
-        const companyRefusal = companyBalanceRefusal(validatedTx, dimensions, nodes);
-        if (companyRefusal) throw new PostingInputError(companyRefusal);
+      if (!elimination) {
+        settleCompanyRounding(validatedTx, dimensions, undefined, homeCurrency);
+        let companyNodes: import('../../types').DimensionNode[] | undefined;
+        let gaps = companyBalanceGaps(validatedTx, dimensions, companyNodes, homeCurrency);
+        if (gaps.length) {
+          const axis = companyAxisId(dimensions);
+          companyNodes = axis ? (await db.collection('dimensionNodes').where('workspaceId', '==', context.workspaceId)
+            .where('dimensionId', '==', axis).get()).docs.map(doc => doc.data() as unknown as import('../../types').DimensionNode) : [];
+          settleCompanyRounding(validatedTx, dimensions, companyNodes, homeCurrency);
+          gaps = companyBalanceGaps(validatedTx, dimensions, companyNodes, homeCurrency);
+        }
+        if (gaps.length) {
+          const companyRefusal = companyBalanceRefusal(validatedTx, dimensions, companyNodes, homeCurrency);
+          if (companyRefusal) throw new PostingInputError(companyRefusal);
+        }
       }
     }
     // #654: settling can move a rounding cent onto a line; the total follows the settled home amounts

@@ -11,6 +11,7 @@ import { lineLabelShares } from './labelShares';
 import { isTransactionInDateRange } from './txFilters';
 import { calculateDocumentNet, calculateDocumentTax, includedTaxExact, normalizeTaxRate, type DocumentTaxInput } from './documentMath';
 import { documentEntityLabels } from '../areas/tax/domain/tax/ilVatReturn';
+import { creditInvoiceLineId } from '../areas/accounting/domain/creditSource';
 
 export interface ReportLabelFilterValue {
   dimensionId: string;
@@ -277,7 +278,7 @@ function labelBreakdown(parts: Array<{ name: string; rate: number; taxCents: num
 export function scopeTaxReturnDocuments<
   I extends AllocatableDocument & { id: string },
   B extends AllocatableDocument & { id: string },
-  C extends AllocatableDocument & { id: string; invoiceId?: string },
+  C extends AllocatableDocument & { id: string; invoiceId?: string; invoiceLineId?: string; lines?: Array<LabelledDocumentLine & { amountCents?: number }> },
   V extends AllocatableDocument & { id: string; billId?: string },
 >(
   all: { invoices: readonly I[]; bills: readonly B[]; creditNotes: readonly C[]; vendorCredits: readonly V[] },
@@ -301,17 +302,42 @@ export function scopeTaxReturnDocuments<
   };
   const invoices = scope(all.invoices);
   const bills = scope(all.bills);
-  const credits = <D extends AllocatableDocument>(documents: readonly D[], parent: (d: D) => string | undefined, splits: Map<string, LabelSplit | null>) =>
-    documents.flatMap(d => {
-      const id = parent(d) || '';
-      if (!splits.has(id)) return [];
-      const split = splits.get(id);
-      return [split ? allocate(d, split) : d];
-    });
+  const invoicesById = new Map(all.invoices.map(invoice => [invoice.id, invoice]));
+  const creditOwnSplit = (credit: C, parentDoc: AllocatableDocument | undefined): LabelSplit | null | false | undefined => {
+    const rawLines = Array.isArray(credit.lines) ? credit.lines.filter(line => Number(line.amountCents) > 0) : [];
+    if (rawLines.length) {
+      const weights = rawLines.map(line => Number(line.amountCents) || 0);
+      const covered = rawLines.map(line => lineHasLabel(line as Parameters<typeof lineHasLabel>[0], undefined, filter, nodes));
+      if (covered.every(Boolean)) return null;
+      if (!covered.some(Boolean)) return false;
+      return { netWeights: weights, taxWeights: weights, covered };
+    }
+    if (credit.invoiceLineId) {
+      const parentLines = parentDoc?.items || parentDoc?.splits || [];
+      const line = parentLines.find((item, index) => creditInvoiceLineId(item as { id?: string }, index) === credit.invoiceLineId);
+      if (line) return lineHasLabel(line as Parameters<typeof lineHasLabel>[0], undefined, filter, nodes) ? null : false;
+    }
+    return undefined;
+  };
+  const creditNotes = all.creditNotes.flatMap(credit => {
+    const id = credit.invoiceId || '';
+    if (!invoices.splits.has(id)) return [];
+    const own = creditOwnSplit(credit, invoicesById.get(id));
+    if (own === false) return [];
+    if (own === null) return [credit];
+    const split = own ?? invoices.splits.get(id);
+    return [split ? allocate(credit, split) : credit];
+  });
+  const vendorCredits = all.vendorCredits.flatMap(credit => {
+    const id = credit.billId || '';
+    if (!bills.splits.has(id)) return [];
+    const split = bills.splits.get(id);
+    return [split ? allocate(credit, split) : credit];
+  });
   return {
     invoices: invoices.kept,
     bills: bills.kept,
-    creditNotes: credits(all.creditNotes, c => c.invoiceId, invoices.splits),
-    vendorCredits: credits(all.vendorCredits, v => v.billId, bills.splits),
+    creditNotes,
+    vendorCredits,
   };
 }

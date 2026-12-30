@@ -29,6 +29,7 @@ import { nextDocumentNumber } from '../../services/documentNumbers';
 import { suggestionsFrom } from '../../lib/inlineEdit';
 import type { ChartAccount } from '../../types';
 import { creditDateEditable, billedAccounts, duplicateNumber, isVendorCreditAccount } from '../../lib/creditEdits';
+import { creditInvoiceLineId } from '../../areas/accounting/domain/creditSource';
 import { returnableLines, returnProblem } from '../../lib/salesReturns';
 import ReturnedGoodsFields from './ReturnedGoodsFields';
 import VendorReturnFields from './VendorReturnFields';
@@ -495,15 +496,18 @@ columns={[
                       {invoiceId && (() => {
                         const invoice = invoices.find(i => i.id === invoiceId);
                         return invoice ? (<>
-                          {invoice.items?.some(item => item.id) && (
+                          {(invoice.items?.length ?? 0) > 0 && (
                             <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={t('creditNotesView.creditedLine')}>
                               <select className="input-field w-full" value={invoiceLineId} onChange={e => setInvoiceLineId(e.target.value)}>
                                 <option value="">{t('creditNotesView.chooseCreditedLine')}</option>
-                                {invoice.items.filter(item => item.id).map(item => (
-                                  <option key={item.id} value={item.id}>
-                                    {item.description || item.id} · {formatDecimal(item.amountCents, invoice.currency || workspaceCurrency)}
-                                  </option>
-                                ))}
+                                {(invoice.items || []).map((item, index) => {
+                                  const lineId = creditInvoiceLineId(item, index);
+                                  return (
+                                    <option key={lineId} value={lineId}>
+                                      {item.description || lineId} · {formatDecimal(item.amountCents, invoice.currency || workspaceCurrency)}
+                                    </option>
+                                  );
+                                })}
                               </select>
                             </Labelled>
                           )}

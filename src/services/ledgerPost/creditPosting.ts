@@ -16,6 +16,7 @@ import { isBillTaxLine, purchaseTaxClaimable, TAX_ADJUSTMENT_TYPE } from '../../
 import { validStandardCost } from '../../lib/standardCostSettings';
 import { accountOf, creditEntryLines, lineLabels, sharesLike, sharesOver, wholeInvoice, type LabelShare } from './creditLabels';
 import type { EntityMutation, LedgerPostContext, PostableTransaction } from './postingCore';
+import { creditInvoiceLineId, creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 
 /**
  * The book's currency for a credit note or vendor credit that names none of its own: the workspace's,
@@ -120,15 +121,46 @@ export async function postCreditNoteLedger(
   const returnsTo = findAccount(accounts, mappings, ['sales returns'], () => false);
   const net = amount - cnTax;
   const credited = getInvoices(context).find(i => i.id === creditNoteData.invoiceId);
-  const invoiced = (credited?.items || []).map(l => ({ id: l.id, quantity: l.quantity, amountCents: l.amountCents, dimensions: l.dimensions, account: returnsTo ?? accountOf(l, accounts, isIncomeAccount) }));
+  const sourceProblem = creditNoteSourceProblem(credited as never, creditNoteData as Record<string, unknown>);
+  if (sourceProblem) throw new Error(sourceProblem);
+  const invoiced = (credited?.items || []).map((l, index) => ({ id: creditInvoiceLineId(l, index), quantity: l.quantity, amountCents: l.amountCents, dimensions: l.dimensions, account: returnsTo ?? accountOf(l, accounts, isIncomeAccount) }));
   const chosenLineId = typeof creditNoteData.invoiceLineId === 'string' && creditNoteData.invoiceLineId ? creditNoteData.invoiceLineId : undefined;
   const chosen = chosenLineId ? invoiced.find(l => l.id === chosenLineId) : undefined;
   if (chosenLineId && !chosen) throw new Error('The chosen invoice line was not found on the credited invoice. Choose a line of that invoice or give the credit its own lines.');
-  const statedLines = (creditNoteData.lines || []).map(l => ({
-    amountCents: Number(l.amountCents) || 0,
-    dimensions: lineLabels(l),
-    account: accountOf(l, accounts, isIncomeAccount) ?? returnsTo ?? salesReturnAccount,
-  })).filter(l => l.amountCents > 0);
+  const rawLines = Array.isArray(creditNoteData.lines) ? creditNoteData.lines : [];
+  const rawTax = creditNoteData.taxVersion === 2 ? Math.min(rawAmount, Math.max(0, Math.round(Number(creditNoteData.taxAmountCents) || 0))) : 0;
+  const rawNet = Math.max(0, rawAmount - rawTax);
+  let statedLines: Array<{ amountCents: number; dimensions?: Record<string, string>; account?: { id: string; name: string } }> = [];
+  if (rawLines.length > 0) {
+    const normalized = rawLines.map(line => ({ line, rawAmount: Number(line.amountCents) || 0 }));
+    if (normalized.some(({ rawAmount: cents }) => cents < 0)) throw new Error('Credit line amounts cannot be negative.');
+    if (!normalized.some(({ rawAmount: cents }) => cents > 0)) throw new Error('Give the credit at least one line with a positive amount.');
+    const suppliedTotal = normalized.reduce((sum, { rawAmount: cents }) => sum + cents, 0);
+    let rawLineNets: number[];
+    if (suppliedTotal === rawNet) rawLineNets = normalized.map(({ rawAmount: cents }) => cents);
+    else if (rawTax > 0 && suppliedTotal === rawAmount) rawLineNets = sharesOver(normalized.map(({ line, rawAmount: cents }) => ({ ...line, amountCents: cents })), rawNet).map(share => share.cents);
+    else {
+      const currency = creditNoteData.currency || creditBookCurrency(currentWs);
+      throw new Error(`The credit lines add up to ${formatMoney(suppliedTotal, currency)}, but this credit is ${formatMoney(rawNet, currency)} before tax. Correct the lines or the total.`);
+    }
+    const converted = rawLineNets.map(cents => roundConverted(cents * rate));
+    let residual = net - converted.reduce((sum, cents) => sum + cents, 0);
+    for (let guard = 0; residual !== 0 && guard < converted.length + 1; guard += 1) {
+      let largest = -1;
+      converted.forEach((cents, index) => { if (cents > 0 && (largest < 0 || cents > converted[largest])) largest = index; });
+      if (largest < 0) break;
+      if (residual > 0) { converted[largest] += residual; residual = 0; }
+      else { const take = Math.min(converted[largest], -residual); converted[largest] -= take; residual += take; }
+    }
+    if (residual !== 0) throw new Error('The credit lines could not be converted to the books currency.');
+    const prepared = normalized.map(({ line }, index) => {
+      const suppliedAccountId = typeof line.accountId === 'string' && line.accountId.trim() !== '';
+      const account = suppliedAccountId ? accountOf(line, accounts, isIncomeAccount) : undefined;
+      if (suppliedAccountId && !account) throw new Error('Choose an income account of these books for the credit line, or leave accountId out for the default sales account.');
+      return { rawNet: rawLineNets[index], amountCents: converted[index], dimensions: lineLabels(line), account: account ?? returnsTo ?? salesReturnAccount };
+    });
+    statedLines = prepared.filter(line => line.rawNet > 0 && line.amountCents > 0).map(({ rawNet: _rawNet, ...line }) => line);
+  }
   const priced = (creditNoteData.returnedGoods || []).filter(g => g.quantity > 0).map(g => {
     const line = invoiced.find(l => l.id === g.invoiceLineId);
     const units = Number(line?.quantity) || 0;
@@ -136,7 +168,8 @@ export async function postCreditNoteLedger(
   });
   const goodsCents = Math.min(net, priced.reduce((s, g) => s + g.amountCents, 0));
   const whole = statedLines.length || chosen ? undefined : wholeInvoice(ofInvoice.find(t => t.metadata?.type === 'invoice-accrual'), accounts, cnTaxAccount?.id, { net, tax: cnTax }, invoiced);
-  const netShares: LabelShare[] = statedLines.length > 0 ? sharesOver(statedLines, net)
+  const netShares: LabelShare[] = statedLines.length > 0
+    ? statedLines.map(line => ({ cents: line.amountCents, ...(line.dimensions ? { dimensions: line.dimensions } : {}), ...(line.account ? { account: line.account } : {}) }))
     : chosen ? sharesOver([chosen], net)
     : whole?.net ?? [...(goodsCents > 0 ? sharesOver(priced, goodsCents) : []), ...(net > goodsCents ? sharesOver(invoiced, net - goodsCents) : [])];
 

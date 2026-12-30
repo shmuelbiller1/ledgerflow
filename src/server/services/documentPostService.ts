@@ -2,7 +2,8 @@ import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
 import { commandStageId } from '../db/pg/commandStage';
 import crypto from 'crypto';
-import { itemsExceedTotal, totalDifference } from '../../lib/documentItemsCheck';
+import { itemsExceedTotal, strictTotalDifference } from '../../lib/documentItemsCheck';
+import { creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 import { isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { postInvoiceLedger } from '../../services/ledgerPost/invoicePosting';
@@ -351,7 +352,7 @@ function assertDocumentMutationAllowed(
 
 /** Why a document's total is refused: it does not equal its lines plus tax, discount or retainage. */
 export function totalMismatchMessage(document: Record<string, unknown>, moneyCurrency: string): string | null {
-  const mismatch = totalDifference(document as never);
+  const mismatch = strictTotalDifference(document as never);
   if (!mismatch) return null;
   const money = (cents: number) => formatMoney(cents, moneyCurrency);
   const total = money(mismatch.totalCents), lines = money(mismatch.linesCents), tax = money(mismatch.taxCents);
@@ -413,6 +414,15 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     const touched = existing ? new Set(Object.keys(sanitizedData)) : undefined;
     const refusal = await invoiceInputRefusal(db, workspaceId, document, touched, { parties: false });
     if (refusal) throw new BulkRefusal(refusal.status, { error: refusal.message, ...(refusal.details ? { details: refusal.details } : {}) }, refusal.code);
+  }
+  if (collection === 'creditNotes' && action !== 'delete') {
+    const invoiceId = typeof document.invoiceId === 'string' ? document.invoiceId : '';
+    const invoice = invoiceId ? (await db.collection('invoices').doc(invoiceId).get()).data() : undefined;
+    const problem = creditNoteSourceProblem(
+      invoice && invoice.workspaceId === workspaceId ? invoice as { items?: Array<{ id?: string; accountId?: string; dimensions?: Record<string, string> }> } : undefined,
+      document,
+    );
+    if (problem) throw new BulkRefusal(400, { error: problem }, 'INVALID_INPUT');
   }
   const wsRecord = workspace || {};
   const context: LedgerPostContext = await loadPostingContext(db, { workspaceId, uid: user.uid, collection, docId, document, workspace: wsRecord, lockChecked: true });
@@ -575,13 +585,15 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   for (const transaction of transactions) {
     transaction.uid = user.uid;
     transaction.workspaceId = workspaceId;
+    const reversedId = transaction.metadata?.isReversal === true && typeof transaction.metadata?.reversesTxId === 'string' ? transaction.metadata.reversesTxId : undefined;
+    const reversalOf = reversedId ? (context.transactions || []).find(original => original.id === reversedId) : undefined;
     validatedTransactions.push(await TransactionValidator.validateAndPrepare(transaction, {
       db,
       workspaceId,
       user: { uid: user.uid, admin: user.admin },
       wsData: wsRecord,
       ...(accountsMap ? { accountsMap } : {}),
-    }));
+    }, undefined, undefined, reversalOf ? { exactReversalOf: reversalOf } : undefined));
   }
   // EG-4: budget reads happen before the command runner opens its database transaction.
   const plannedBudgetWarnings: BudgetWarning[] = await budgetWarningsFor(db, workspaceId, wsRecord, validatedTransactions);

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { ChartAccount, DimensionDefinition, Transaction } from '../types';
-import { companyBalanceGaps, companyBalanceRefusal } from '../areas/accounting/domain/companyBooks';
+import { companyBalanceGaps, companyBalanceRefusal, settleCompanyRounding } from '../areas/accounting/domain/companyBooks';
 import { DATA_CHECKS, runDataChecks } from '../lib/dataChecks';
 import { buildCloseChecklist, readyToClose } from '../lib/closeChecklist';
+import { settleHomeCurrency } from '../lib/txFilters';
 
 const dimensions = [{ id: 'world', name: 'Company', isWorld: true }, { id: 'project', name: 'Project' }] as DimensionDefinition[];
 const tx = (id: string, lines: Transaction['lines'], extra: Partial<Transaction> = {}) => ({
@@ -95,5 +96,62 @@ describe('TB-7 books per company must balance', () => {
     assert.equal(trial.status, 'blocker');
     assert.match(trial.detail, /Alpha|Beta/);
     assert.equal(readyToClose(items).ready, false);
+  });
+
+  test('a reversed original does not block the close checklist', () => {
+    const original = tx('bad', [line('expense', 10000, 'Alpha'), line('bank', -10000, 'Beta')]);
+    const reversal = tx('rev', [line('expense', -10000, 'Alpha'), line('bank', 10000, 'Beta')], {
+      metadata: { isReversal: true, reversesTxId: 'bad' },
+    });
+    const items = buildCloseChecklist({
+      month: '2026-12', baseCurrency: 'USD', transactions: [original, reversal], bankLines: [], invoices: [], bills: [], dimensions,
+    });
+    assert.equal(items.find(item => item.id === 'trial-balance')!.status, 'done');
+  });
+
+  test('split allocations expand before the company balance check', () => {
+    const entry = tx('split-alloc', [
+      { accountId: 'expense', amountCents: 10000, splitAllocations: [
+        { weight: 0.6, dimensions: { world: 'Alpha' } },
+        { weight: 0.4, dimensions: { world: 'Beta' } },
+      ] },
+      line('bank', -6000, 'Alpha'), line('bank', -4000, 'Beta'),
+    ]);
+    assert.equal(companyBalanceRefusal(entry, dimensions), null);
+  });
+
+  test('different company ids with the same description never cancel each other', () => {
+    const nodes = [
+      { id: 'A', dimensionId: 'world', description: 'Twin' },
+      { id: 'B', dimensionId: 'world', description: 'Twin' },
+    ] as never;
+    const entry = tx('twins', [line('expense', 10000, 'A'), line('bank', -10000, 'B')]);
+    assert.equal(companyBalanceGaps(entry, dimensions, nodes).length, 2);
+  });
+
+  test('unstored home amounts are converted before comparing each company', () => {
+    const entry = tx('fx-home', [
+      { accountId: 'expense', amountCents: 100, exchangeRate: 2, dimensions: { world: 'Alpha' } },
+      { accountId: 'bank', amountCents: -100, exchangeRate: 1, dimensions: { world: 'Alpha' } },
+      { accountId: 'expense', amountCents: 100, exchangeRate: 1, dimensions: { world: 'Beta' } },
+      { accountId: 'bank', amountCents: -100, exchangeRate: 2, dimensions: { world: 'Beta' } },
+    ], { currency: 'EUR' });
+    assert.equal(entry.lines.reduce((sum, l) => sum + (l.amountCents || 0), 0), 0);
+    assert.equal(companyBalanceGaps(entry, dimensions, undefined, 'USD').length, 2);
+  });
+
+  test('home rounding is settled within each company instead of refusing balanced entries', () => {
+    const entry = tx('rounded', [
+      { accountId: 'expense', amountCents: 4, dimensions: { world: 'Alpha' } },
+      { accountId: 'bank', amountCents: -2, dimensions: { world: 'Alpha' } },
+      { accountId: 'bank', amountCents: -2, dimensions: { world: 'Alpha' } },
+      { accountId: 'expense', amountCents: 2, dimensions: { world: 'Beta' } },
+      { accountId: 'bank', amountCents: -1, dimensions: { world: 'Beta' } },
+      { accountId: 'bank', amountCents: -1, dimensions: { world: 'Beta' } },
+    ], { currency: 'EUR', exchangeRate: 0.6 });
+    settleHomeCurrency(entry, 'USD');
+    settleCompanyRounding(entry, dimensions, undefined, 'USD');
+    assert.equal(companyBalanceGaps(entry, dimensions, undefined, 'USD').length, 0);
+    assert.equal(entry.lines.reduce((sum, l) => sum + (l.baseAmountCents || 0), 0), 0);
   });
 });
