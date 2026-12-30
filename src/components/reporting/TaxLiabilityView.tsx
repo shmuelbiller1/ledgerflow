@@ -317,10 +317,10 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
       </div>
       {byRate.length > 0 && (
         <div className="min-w-0 overflow-x-auto print:overflow-visible" role="region"
-          aria-label={reportText('r.tax-by-rate-collected-minus-paid', 'Tax by rate (collected minus paid)')} tabIndex={0}>{/* NOSONAR: S6845 — keyboard access to the wide table */}
+          aria-label={reportText('r.tax-by-rate-collected-minus-reclaimable', 'Tax by rate (collected minus reclaimable paid)')} tabIndex={0}>{/* NOSONAR: S6845 — keyboard access to the wide table */}
           <RowTable
             rowHeaderColumn={false}
-            caption={(<>{reportText('r.tax-by-rate-collected-minus-paid', 'Tax by rate (collected minus paid)')}</>)}
+            caption={(<>{reportText('r.tax-by-rate-collected-minus-reclaimable', 'Tax by rate (collected minus reclaimable paid)')}</>)}
             rows={byRate}
             rowKey={r => `${r.name}|${r.rate}`}
             captionClassName="text-start font-semibold p-2"
@@ -332,6 +332,10 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
               { header: reportText('r.collected', 'Collected'), align: 'right', className: "p-2 font-mono tabular-nums", headClassName: "p-2", cell: (r) => renderMoney(r.salesTaxCents) },
               { header: reportText('r.taxable-purchases', 'Taxable purchases'), align: 'right', className: "p-2 font-mono tabular-nums", headClassName: "p-2", cell: (r) => renderMoney(r.purchasesNetCents) },
               { header: reportText('r.paid', 'Paid'), align: 'right', className: "p-2 font-mono tabular-nums", headClassName: "p-2", cell: (r) => renderMoney(r.purchasesTaxCents) },
+              // tax kept in costs is part of Paid above but is not subtracted: Net is collected minus the reclaimable part of Paid
+              ...(byRate.some(r => (r.purchasesTaxInCostCents || 0) !== 0) ? [
+                { header: reportText('r.in-costs', 'In costs'), align: 'right' as const, className: "p-2 font-mono tabular-nums", headClassName: "p-2", cell: (r) => renderMoney(r.purchasesTaxInCostCents || 0) },
+              ] : []),
               { header: reportText('r.net', 'Net'), align: 'right', className: "p-2 font-mono tabular-nums font-semibold", headClassName: "p-2", cell: (r) => renderMoney(r.netTaxCents) },
             ]}
           />

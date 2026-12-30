@@ -19,6 +19,9 @@ import { executeRegisteredReport } from '../server/services/registeredReportsSer
 import { computeWorkspaceTaxReturn } from '../areas/tax/server/taxReturnService';
 import { buildTaxReturn, taxByRate, type TaxableDocument } from '../lib/taxReturnDocs';
 import { shapeAgentToolResult } from '../server/services/assistantFieldPolicy';
+import { documentLabelShares } from '../areas/reports/server/documentLabelShares';
+import { MemoryDb } from './helpers/commandTestUtils';
+import type { ResolvedLabelExpression } from '../lib/labelExpression';
 
 const US = { taxProfiles: { books: { place: { country: 'US', state: 'OH' }, registrations: [{ kind: 'sales_tax', number: '1', place: { country: 'US', state: 'OH' }, filing: 'quarterly' }] } } };
 const VAT = { taxProfiles: { books: { place: { country: 'IE' }, registrations: [{ kind: 'vat', number: 'IE1', place: { country: 'IE' }, filing: 'bimonthly' }] } } };
@@ -66,6 +69,52 @@ describe('TB-20: purchase tax in the tax summary', () => {
     };
     const shaped = shapeAgentToolResult('run_report', body, 'registry/tax-summary') as { taxes: Array<Record<string, unknown>> };
     assert.deepEqual(shaped.taxes.map(t => [t.addsToTaxOwedCents, t.taxChargedCents, t.claimableTaxCents]), [[0, -400, 0], [-400, -400, -400]]);
+  });
+
+  test('a purchase row without a claimable figure never tells Flo it lowers tax owed', () => {
+    const body = {
+      rows: [{ cells: { direction: 'Input Tax (Purchases)', taxName: 'Ohio 8%', documentCount: 1, taxableBaseCents: 5_000, taxCents: -400 } }],
+      metadata: { outputTaxCents: 0, inputTaxCents: 400, recoverableInputTaxCents: 0, inputTaxInCostCents: 400, netTaxLiabilityCents: 0 },
+    };
+    const shaped = shapeAgentToolResult('run_report', body, 'registry/tax-summary') as { taxes: Array<Record<string, unknown>> };
+    assert.deepEqual(shaped.taxes.map(t => [t.addsToTaxOwedCents, t.claimableTaxCents]), [[0, 0]]);
+  });
+
+  test('ask_books figures are read from the nested answer object agentOperations returns', () => {
+    const shaped = shapeAgentToolResult('ask_books', {
+      question: 'What tax do I owe?', today: '2026-10-21', reading: { sense: 'owed' },
+      answer: { totalCents: 12_345, answerCents: -12_345, sense: 'owed' },
+    }, undefined) as { answer: unknown };
+    assert.deepEqual(shaped.answer, { answerCents: -12_345 }, 'the nested figure reaches the model instead of answer: null');
+  });
+
+  test('a vendor credit without splits shares its tax over the labels its entry took back', async () => {
+    // non-reclaimable credit: its entry has no tax line (the tax stays in the cost taken back), and
+    // the credit itself carries no splits. The entry's payable lines carry the bill's Location label,
+    // so the credit's tax belongs there too, not on Unassigned.
+    const db = new MemoryDb();
+    const ws = 'ws-labels';
+    db.seed(`chartAccounts/${ws}-ap`, { id: `${ws}-ap`, workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables' });
+    db.seed(`chartAccounts/${ws}-expense`, { id: `${ws}-expense`, workspaceId: ws, name: 'Kitchen Goods', type: 'expense', category: 'Expense' });
+    db.seed('transactions/vc-entry', {
+      id: 'vc-entry', workspaceId: ws, status: 'completed', type: 'actual', currency: 'USD', exchangeRate: 1,
+      metadata: { type: 'vendor-credit-issuance', vendorCreditId: 'vc1' },
+      lines: [
+        { accountId: `${ws}-ap`, amountCents: 5_400, debitCents: 5_400, creditCents: 0, description: 'Accounts payable — Tin & Copper', dimensions: { location: 'North' } },
+        { accountId: `${ws}-expense`, amountCents: -5_400, debitCents: 0, creditCents: 5_400, description: 'Stock returned', dimensions: { location: 'North' } },
+      ],
+    });
+    const labels = {
+      clauses: [{ dimensionId: 'location', dimensionName: 'Location', values: ['North'], keys: new Set(['north']), exclude: false, beneath: false, expandedCount: 0 }],
+      text: 'Location is North', description: 'Location is North', nodes: [],
+    } as unknown as ResolvedLabelExpression;
+    const shares = await documentLabelShares(db as never, ws, { currency: 'USD' }, labels);
+    const credit = { id: 'vc1', amountCents: 5_400 } as never;
+    assert.deepEqual(
+      shares.ofTax('vendorCredits', credit, { totalCents: 5_400, taxableCents: 5_000, taxCents: 400 }, []),
+      { taxableCents: 5_000, taxCents: 400 },
+      'the credited tax sits under the bill branch its payable lines carry',
+    );
   });
 });
 

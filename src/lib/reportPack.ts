@@ -167,10 +167,16 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
     }
     const meta = data.metadata;
     const outputCents = meta?.outputTaxCents ?? outputTaxCents;
-    const inputCents = meta?.recoverableInputTaxCents ?? meta?.inputTaxCents ?? inputTaxCents;
-    const netCents = meta?.netTaxLiabilityCents ?? outputCents - inputCents;
+    // Total input tax is the tax on all purchases (what the detail rows above add up to). Only the
+    // reclaimable part lowers what is owed, and the rest stays in the purchases' costs: both parts
+    // are printed, so the total, its parts and the net liability agree on the page.
+    const allInputCents = meta?.inputTaxCents ?? inputTaxCents;
+    const reclaimableCents = meta?.recoverableInputTaxCents ?? allInputCents - (meta?.inputTaxInCostCents ?? 0);
+    const netCents = meta?.netTaxLiabilityCents ?? outputCents - reclaimableCents;
     row(reportWords.t('reportPack.totalOutputTax'), outputCents, true);
-    row(reportWords.t('reportPack.totalInputTax'), inputCents, true);
+    row(reportWords.t('reportPack.totalInputTax'), allInputCents, true);
+    if (meta?.recoverableInputTaxCents !== undefined) row(reportWords.t('reportPack.claimableInputTax'), reclaimableCents);
+    if (meta?.inputTaxInCostCents !== undefined) row(reportWords.t('reportPack.inputTaxInCosts'), meta.inputTaxInCostCents);
     row(reportWords.t('reportPack.netTaxLiability'), netCents, true);
   } else if (kind === 'ilvat') {
     // C-64: one block per Israeli registration; the figures are `israelVatReturn`'s own numbers,

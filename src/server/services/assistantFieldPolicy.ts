@@ -271,9 +271,12 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
   'registry/expenses-by-vendor': d => partyVolume(d, 'vendor'),
   'registry/tax-summary': d => {
     const total = row(d.metadata);
-    return { ...labelledPart(d), ...capped('taxes', rows(d.rows).map(r => row(r.cells)).map(c => ({ side: c.direction === 'Output Tax (Sales)' ? 'sales' : 'purchases', taxName: str(c.taxName), documentCount: num(c.documentCount),
-      beforeTaxCents: num(c.taxableBaseCents), taxCents: num(c.taxCents), taxChargedCents: num(c.taxCents), claimableTaxCents: num(c.claimableTaxCents ?? c.taxCents),
-      addsToTaxOwedCents: num(c.claimableTaxCents ?? c.taxCents) }))),
+    // addsToTaxOwedCents is the row's effect on the liability: for purchases only the claimable part
+    // moves it (tax kept in costs moves it by zero), so a missing claimable figure on a purchase row
+    // reads as zero, never as the whole tax charged. Sales rows always count in full.
+    return { ...labelledPart(d), ...capped('taxes', rows(d.rows).map(r => row(r.cells)).map(c => { const sales = c.direction === 'Output Tax (Sales)'; const claimable = num(c.claimableTaxCents ?? (sales ? c.taxCents : 0)); return { side: sales ? 'sales' : 'purchases', taxName: str(c.taxName), documentCount: num(c.documentCount),
+      beforeTaxCents: num(c.taxableBaseCents), taxCents: num(c.taxCents), taxChargedCents: num(c.taxCents), claimableTaxCents: claimable,
+      addsToTaxOwedCents: claimable }; })),
       taxOnSalesCents: num(total.outputTaxCents), taxOnPurchasesCents: num(total.inputTaxCents), taxClaimedOnPurchasesCents: num(total.recoverableInputTaxCents ?? total.inputTaxCents), taxInCostCents: num(total.inputTaxInCostCents), taxOwedCents: num(total.netTaxLiabilityCents), amountsAre: 'tax on documents dated in the period; payments already made to the tax office are not taken off' };
   },
   // the steps of the month's checklist and, for each, which records are left: their number and id, never their text
@@ -343,9 +346,10 @@ export function shapeAgentToolResult(name: string, body: unknown, report?: unkno
   }
   if (name === 'explain_number') return typeof data.totalCents === 'number' ? { totalCents: data.totalCents, ...figureScope } : {};
   if (name === 'ask_books') {
+    // agentOperations returns the figure nested: answer.answerCents (with its sense beside it)
     const answer = data.answer && typeof data.answer === 'object' ? data.answer as Record<string, unknown> : null;
     return { question: data.question, today: data.today, reading: data.reading,
-      answer: answer && typeof data.answerCents === 'number' ? { answerCents: data.answerCents } : null, ...figureScope };
+      answer: answer && typeof answer.answerCents === 'number' ? { answerCents: answer.answerCents } : null, ...figureScope };
   }
   return body;
 }
