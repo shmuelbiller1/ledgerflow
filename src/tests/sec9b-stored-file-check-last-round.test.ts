@@ -438,3 +438,24 @@ test('SF-47: a web page does not get through by calling itself a bank statement'
   }
   assert.doesNotThrow(check('new.ofx', '<?xml version="1.0"?><?OFX OFXHEADER="200"?><OFX><SIGNONMSGSRSV1/></OFX>'));
 });
+
+test('SF-50: a PDF with very deeply nested dictionaries is refused with a plain sentence', () => {
+  const nested = `${'/A<<'.repeat(400_000)}${'>>'.repeat(400_000)}`;
+  const pdf = Buffer.from(`%PDF-1.7\n1 0 obj << /Type /Catalog ${nested} >>\nstream\n\nendstream\nendobj\n%%EOF\n`, 'latin1');
+  refused(() => assertStorableFile(dataUrl('application/pdf', pdf), 'application/pdf', 'nested.pdf'), /too many nested dictionaries/);
+});
+
+test('SF-51: page text that names endstream and /JavaScript is read to the stream length', () => {
+  const content = 'BT (before endstream /JavaScript after) Tj ET';
+  const pdf = Buffer.concat([
+    Buffer.from(`%PDF-1.7\n1 0 obj << /Length ${content.length} >>\nstream\n`, 'latin1'),
+    Buffer.from(content, 'latin1'),
+    Buffer.from('\nendstream\nendobj\n%%EOF\n', 'latin1'),
+  ]);
+  assert.doesNotThrow(() => assertStorableFile(dataUrl('application/pdf', pdf), 'application/pdf', 'page.pdf'));
+});
+
+test('SF-52: a real PDF in a data:image/png address with PDF name and type is refused', () => {
+  const pdf = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n', 'latin1');
+  refused(() => assertStorableFile(dataUrl('image/png', pdf), 'application/pdf', 'scan.pdf'), /says it is PNG/);
+});

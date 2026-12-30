@@ -85,10 +85,11 @@ emailRouter.get('/log/:documentId', async (req, res) => {
 
 /**
  * Delivery reports from the email provider (BL-01): bounces and spam complaints are logged, and
- * that address is then skipped (suppression list). Public URL, protected by a secret token:
- *   Preferred: X-Email-Webhook-Secret request header (EMAIL_WEBHOOK_SECRET).
- *   Legacy query tokens remain supported for existing provider configurations; never log their values.
- * Understands Resend, Postmark and SendGrid report formats.
+ * that address is then skipped (suppression list). Public URL, protected by a shared secret in the
+ * `X-Email-Webhook-Secret` request header only (EMAIL_WEBHOOK_SECRET); a token in the query string is
+ * ignored. The provider sends that header on its delivery-report webhook POST (configure a custom
+ * webhook header with the secret; if the provider cannot set one, a proxy in front adds it).
+ * Never log the secret value. Understands Resend, Postmark and SendGrid report formats.
  */
 export const emailWebhookRouter = express.Router();
 
@@ -132,8 +133,8 @@ function tokenOk(provided: unknown): boolean {
 }
 
 emailWebhookRouter.post('/', async (req, res) => {
-  // Prefer a header: URLs with tokens may also be recorded by upstream HTTP proxies.
-  if (!tokenOk(req.get('x-email-webhook-secret') || req.query.token)) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+  // Header only: URLs with tokens may also be recorded by upstream HTTP proxies.
+  if (!tokenOk(req.get('x-email-webhook-secret'))) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
   const db = getDb();
   const reports = parseProviderReports(req.body);
   for (const r of reports) {

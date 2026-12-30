@@ -123,7 +123,7 @@ const MONTHS: Record<string, number> = {
 export function foldSearchText(text: string): string {
   return normalizeSearchText(text)
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\p{M}+/gu, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -143,7 +143,7 @@ export function foldSearchTextWithOffsets(text: string): { folded: string; start
     const rawPiece = text.slice(i, i + step);
     const piece = normalizeSearchText(rawPiece)
       .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\p{M}+/gu, '')
       .replace(/[^\p{L}\p{N}]+/gu, ' ');
     for (const ch of piece) {
       if (/\s/.test(ch)) {
@@ -170,7 +170,7 @@ export function foldSearchTextWithOffsets(text: string): { folded: string; start
 }
 
 export function foldSearchWord(text: string): string {
-  return text.normalize('NFC').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019']/g, '');
+  return text.normalize('NFC').toLocaleLowerCase().normalize('NFD').replace(/\p{M}+/gu, '').replace(/[\u2018\u2019']/g, '');
 }
 
 export function searchTokens(text: string): string[] {
