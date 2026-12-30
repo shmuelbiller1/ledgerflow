@@ -532,5 +532,10 @@
   "invoiceModal.reviewNoLines": "No lines yet",
   "invoiceModal.reviewNoCustomer": "No customer chosen yet",
   "invoiceModal.reviewNumberTaken": "This number is already used by another invoice.",
-  "invoiceModal.reviewTotal": "Total"
+  "invoiceModal.reviewTotal": "Total",
+"salesColumns.dueInDays": "Due in {days} days",
+  "salesColumns.dueInOneDay": "Due in 1 day",
+  "salesColumns.dueToday": "Due today",
+  "salesColumns.overdueDays": "{days} days overdue",
+  "salesColumns.overdueOneDay": "1 day overdue"
 }

@@ -532,5 +532,10 @@
   "invoiceModal.reviewNoLines": "Aún no hay líneas",
   "invoiceModal.reviewNoCustomer": "Aún no has elegido un cliente",
   "invoiceModal.reviewNumberTaken": "Otra factura ya usa este número.",
-  "invoiceModal.reviewTotal": "Total"
+  "invoiceModal.reviewTotal": "Total",
+"salesColumns.dueInDays": "Vence en {days} días",
+  "salesColumns.dueInOneDay": "Vence en 1 día",
+  "salesColumns.dueToday": "Vence hoy",
+  "salesColumns.overdueDays": "Vencida hace {days} días",
+  "salesColumns.overdueOneDay": "Vencida hace 1 día"
 }
