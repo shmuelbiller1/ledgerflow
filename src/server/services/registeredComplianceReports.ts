@@ -289,11 +289,10 @@ export const taxSummaryReport = defineReport({
     type Direction = 'Output Tax (Sales)' | 'Input Tax (Purchases)';
     const buckets = new Map<
       string,
-      { key: string; direction: Direction; taxName: string; documentCount: number; taxableBaseCents: number; signedTaxCents: number }
+      { key: string; direction: Direction; taxName: string; documentCount: number; taxableBaseCents: number; signedTaxCents: number; signedClaimableTaxCents: number }
     >();
     const acc = (direction: Direction, kind: LabelledDocuments, doc: TaxBearingDoc & { id: string }, sign: 1 | -1, liabSign: 1 | -1) => {
-      // tax that cannot be claimed back is part of the price, not input tax: such a purchase is not on this report
-      if (direction === 'Input Tax (Purchases)' && !purchaseTaxClaimable(ctx.workspaceData, doc)) return;
+      const claimable = direction === 'Output Tax (Sales)' || purchaseTaxClaimable(ctx.workspaceData, doc);
       const rawTax = calculateDocumentTax(doc);
       const rawNet = docTaxableNet(doc, rawTax);
       if (rawNet === null || (rawTax === 0 && rawNet === 0)) return;
@@ -303,10 +302,12 @@ export const taxSummaryReport = defineReport({
       if (!part) return;
       const taxName = typeof doc.taxRateName === 'string' && doc.taxRateName.trim() ? doc.taxRateName.trim() : 'Standard';
       const key = `${direction}::${taxName}`;
-      const b = buckets.get(key) ?? { key, direction, taxName, documentCount: 0, taxableBaseCents: 0, signedTaxCents: 0 };
+      const b = buckets.get(key) ?? { key, direction, taxName, documentCount: 0, taxableBaseCents: 0, signedTaxCents: 0, signedClaimableTaxCents: 0 };
       b.documentCount += 1;
       b.taxableBaseCents += sign * part.taxableCents;
-      b.signedTaxCents += sign * liabSign * part.taxCents;
+      const signedTax = sign * liabSign * part.taxCents;
+      b.signedTaxCents += signedTax;
+      if (claimable) b.signedClaimableTaxCents += signedTax;
       buckets.set(key, b);
     };
 
@@ -318,13 +319,18 @@ export const taxSummaryReport = defineReport({
     const sorted = [...buckets.values()].sort((a, b) => a.direction.localeCompare(b.direction) || a.taxName.localeCompare(b.taxName));
     let outputTaxCents = 0;
     let inputTaxCents = 0;
+    let recoverableInputTaxCents = 0;
     let totalDocs = 0;
     for (const item of sorted) {
       totalDocs += item.documentCount;
       if (item.direction === 'Output Tax (Sales)') outputTaxCents += item.signedTaxCents;
-      else inputTaxCents += -item.signedTaxCents;
+      else {
+        inputTaxCents += -item.signedTaxCents;
+        recoverableInputTaxCents += -item.signedClaimableTaxCents;
+      }
     }
-    const netTaxLiabilityCents = outputTaxCents - inputTaxCents;
+    const inputTaxInCostCents = inputTaxCents - recoverableInputTaxCents;
+    const netTaxLiabilityCents = outputTaxCents - recoverableInputTaxCents;
 
     return {
       rows: sorted.map(item => ({
@@ -338,7 +344,7 @@ export const taxSummaryReport = defineReport({
         },
       })),
       totals: { direction: 'Net Tax Liability', taxName: '', documentCount: totalDocs, taxableBaseCents: null, taxCents: netTaxLiabilityCents },
-      metadata: { outputTaxCents, inputTaxCents, netTaxLiabilityCents, documentCount: totalDocs },
+      metadata: { outputTaxCents, inputTaxCents, recoverableInputTaxCents, inputTaxInCostCents, netTaxLiabilityCents, documentCount: totalDocs },
       scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labels ? { labelFilter: { ...activityNote(labels), note: `Only the part of each document where ${labels.description}, with its tax.` } } : {}) },
     };
   },
