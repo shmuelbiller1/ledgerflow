@@ -188,17 +188,50 @@ function dictTrailer(dict: Map<string, XValue>): { prev: number | null; xrefStm:
   return { prev: numberOf(dict.get('Prev')), xrefStm: numberOf(dict.get('XRefStm')) };
 }
 
-function parseClassicSection(
+type XrefTrailer = { prev: number | null; xrefStm: number | null };
+
+/** Applies the first decision for an object number: newer sections come first, so later ones do not change it. */
+function recordXrefEntry(number: number, isFree: boolean, free: Set<number>, decided: Set<number>): void {
+  if (decided.has(number)) return;
+  decided.add(number);
+  if (isFree) free.add(number);
+}
+
+/** Shared entry limit and deadline check for both classic tables and cross-reference streams. */
+function xrefEntriesExhausted(seen: number, deadline: number): boolean {
+  if (seen > MAX_ENTRIES) return true;
+  if ((seen & 0x3ff) === 0 && Date.now() > deadline) throw new PdfXrefLimitError();
+  return false;
+}
+
+function validXrefRange(start: number, count: number): boolean {
+  return count <= MAX_ENTRIES && start + count <= PDF_MAX_OBJECT_NUMBER + 1;
+}
+
+/** Reads one xref section, choosing a classic table or a cross-reference stream from its first bytes. */
+function parseSection(
   bytes: Uint8Array,
   offset: number,
   free: Set<number>,
   decided: Set<number>,
   deadline: number,
-): { prev: number | null; xrefStm: number | null } | null {
+): XrefTrailer | null {
   const c: Cursor = { bytes, at: offset, end: bytes.length };
   skipSpace(c);
-  if (!startsWith(bytes, c.at, 'xref')) return null;
-  c.at += 4;
+  if (startsWith(bytes, c.at, 'xref')) {
+    c.at += 4;
+    return parseClassicSection(c, bytes, free, decided, deadline);
+  }
+  return parseStreamSection(c, bytes, free, decided, deadline);
+}
+
+function parseClassicSection(
+  c: Cursor,
+  bytes: Uint8Array,
+  free: Set<number>,
+  decided: Set<number>,
+  deadline: number,
+): XrefTrailer | null {
   let seen = 0;
   while (true) {
     skipSpace(c);
@@ -209,21 +242,16 @@ function parseClassicSection(
     }
     const start = parseUInt(c);
     const count = parseUInt(c);
-    if (start === null || count === null || start + count > PDF_MAX_OBJECT_NUMBER + 1 || count > MAX_ENTRIES) return null;
+    if (start === null || count === null || !validXrefRange(start, count)) return null;
     if (count > bytes.length - c.at) return null;
     for (let i = 0; i < count; i++) {
-      if (++seen > MAX_ENTRIES) return null;
-      if ((seen & 0x3ff) === 0 && Date.now() > deadline) throw new PdfXrefLimitError();
+      if (xrefEntriesExhausted(++seen, deadline)) return null;
       const entryOffset = parseUInt(c);
       const generation = parseUInt(c);
       skipSpace(c);
       const type = c.bytes[c.at++];
       if (entryOffset === null || generation === null || (type !== 0x66 && type !== 0x6e)) return null;
-      const number = start + i;
-      if (!decided.has(number)) {
-        decided.add(number);
-        if (type === 0x66) free.add(number);
-      }
+      recordXrefEntry(start + i, type === 0x66, free, decided);
     }
   }
 }
@@ -249,14 +277,12 @@ function decodeStream(bytes: Uint8Array, start: number, end: number, dict: Map<s
 }
 
 function parseStreamSection(
+  c: Cursor,
   bytes: Uint8Array,
-  offset: number,
   free: Set<number>,
   decided: Set<number>,
   deadline: number,
-): { prev: number | null; xrefStm: number | null } | null {
-  const c: Cursor = { bytes, at: offset, end: bytes.length };
-  skipSpace(c);
+): XrefTrailer | null {
   const objectNumber = parseUInt(c);
   const generation = parseUInt(c);
   if (objectNumber === null || generation === null) return null;
@@ -307,17 +333,12 @@ function parseStreamSection(
   for (let pair = 0; pair < index.length; pair += 2) {
     const start = index[pair];
     const count = index[pair + 1];
-    if (count > MAX_ENTRIES || start + count > PDF_MAX_OBJECT_NUMBER + 1) return null;
+    if (!validXrefRange(start, count)) return null;
     if (at + count * entryWidth > decoded.length) return null;
     for (let i = 0; i < count; i++) {
-      if (++seen > MAX_ENTRIES) return null;
-      if ((seen & 0x3ff) === 0 && Date.now() > deadline) throw new PdfXrefLimitError();
+      if (xrefEntriesExhausted(++seen, deadline)) return null;
       const type = w0 === 0 ? 1 : readField(at, w0);
-      const number = start + i;
-      if (!decided.has(number)) {
-        decided.add(number);
-        if (type === 0) free.add(number);
-      }
+      recordXrefEntry(start + i, type === 0, free, decided);
       at += entryWidth;
     }
   }
@@ -358,13 +379,13 @@ export function readXrefFreeObjects(bytes: Uint8Array, deadline = Infinity): Set
     if (startsWith(bytes, offset, 'xref')) {
       const sectionFree = new Set<number>();
       const sectionDecided = new Set<number>();
-      const next = parseClassicSection(bytes, offset, sectionFree, sectionDecided, deadline);
+      const next = parseSection(bytes, offset, sectionFree, sectionDecided, deadline);
       if (!next) continue;
       // In a hybrid file the stream supplements the classic table at the same revision. Its entries win over the
       // classic table (old readers may list compressed objects as free), so read it before applying the table.
       if (next.xrefStm !== null && !seenOffsets.has(next.xrefStm)) {
         seenOffsets.add(next.xrefStm);
-        const supplement = parseStreamSection(bytes, next.xrefStm, free, decided, deadline);
+        const supplement = parseStreamSection({ bytes, at: next.xrefStm, end: bytes.length }, bytes, free, decided, deadline);
         if (supplement?.xrefStm !== null && supplement?.xrefStm !== undefined) pending.unshift(supplement.xrefStm);
         if (supplement?.prev !== null && supplement?.prev !== undefined) pending.push(supplement.prev);
       }
@@ -376,7 +397,7 @@ export function readXrefFreeObjects(bytes: Uint8Array, deadline = Infinity): Set
       if (next.prev !== null) pending.push(next.prev);
       continue;
     }
-    const next = parseStreamSection(bytes, offset, free, decided, deadline);
+    const next = parseSection(bytes, offset, free, decided, deadline);
     if (!next) continue;
     if (next.xrefStm !== null) pending.unshift(next.xrefStm);
     if (next.prev !== null) pending.push(next.prev);
