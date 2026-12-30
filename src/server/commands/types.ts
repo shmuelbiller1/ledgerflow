@@ -29,6 +29,12 @@ export interface CommandPreview {
   accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>;
   /** The numbers in `lines`, for a screen that says them in the person's own language. */
   counts?: Record<string, number>;
+  /** F-17: what a risky account change affects, for the account screen's confirmation. */
+  impact?: {
+    entries: number; balanceCents: number; currency: string; earliestDate: string | null; latestDate: string | null;
+    openItems: number; recurring: number; budgetLines: number; assetSchedules: number;
+    warning?: string; refusal?: string;
+  };
 }
 
 export interface CommandAuditSummary {

@@ -19,6 +19,9 @@ import { AccountGroupToggle } from './AccountGroupControls';
 import { EmptyState } from '../ui/EmptyState';
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { saveChartAccount } from '../../lib/recordWrites';
+import { runCommand } from '../../lib/runCommand';
+import { serverAnswer, serverAnswersReady } from '../../locales/serverAnswer';
+import { formatMoneyCode } from '../../lib/moneyFormat';
 import { useReportText } from '../reporting/useReportText';
 import { useScopedRecord } from '../../hooks/useScopedRecord';
 import { useGuestSessionKey } from '../../hooks/useGuestSessionKey';
@@ -49,10 +52,28 @@ async function saveAccountParent(account: ChartAccount, parentId: string | null)
   toast.success(parentId ? ledgerWords.t('chartOfAccountsView.movedIntoItsGroup', { name: account.name }) : ledgerWords.t('chartOfAccountsView.movedTopLevel', { name: account.name }));
 }
 
-/** Archive (hidden from pickers and this list; history kept) or bring an account back (I-22). */
-async function setAccountArchived(account: ChartAccount, archived: boolean) {
-  await saveChartAccount(account.workspaceId, { id: account.id, archived });
-  toast.success(archived ? ledgerWords.t('chartOfAccountsView.archived', { name: account.name }) : ledgerWords.t('chartOfAccountsView.restored', { name: account.name }));
+/** F-17: what the server says an archive or kind change affects. */
+interface ChangeImpact {
+  entries: number;
+  balanceCents: number;
+  currency: string;
+  earliestDate: string | null;
+  latestDate: string | null;
+  openItems: number;
+  recurring: number;
+  budgetLines: number;
+  assetSchedules: number;
+  warning?: string;
+  refusal?: string;
+}
+
+interface PendingChange {
+  account: ChartAccount;
+  patch: Record<string, unknown> & { id: string };
+  impact: ChangeImpact;
+  success: string;
+  resolve: () => void;
+  reject: (error: unknown) => void;
 }
 
 /** The chart's own order: by account code. */
@@ -101,8 +122,73 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
   // merging moves every entry of an account to another (CA-33): owners and accountants
   const canMerge = role === 'owner' || role === 'accountant';
   const [merging, setMerging] = useState<ChartAccount | null>(null);
+  const [pendingChange, setPendingChange] = useState<PendingChange | null>(null);
+  const [confirmStep, setConfirmStep] = useState<'impact' | 'warning'>('impact');
   const categories = React.useMemo(() => suggestionsFrom(accounts, a => a.category), [accounts]);
   const codes = React.useMemo(() => new Map(accounts.map(a => [a.code, a.id])), [accounts]);
+
+  const applyChange = async (patch: Record<string, unknown> & { id: string }, success: string) => {
+    if (!workspaceId) return;
+    await saveChartAccount(workspaceId, patch);
+    toast.success(success);
+  };
+
+  /** Every archive and kind change asks the shared guard what it affects before writing. */
+  const beginChange = async (account: ChartAccount, patch: Record<string, unknown> & { id: string }, success: string): Promise<void> => {
+    if (!workspaceId || guest) {
+      await applyChange(patch, success);
+      return;
+    }
+    let answer: { impact?: ChangeImpact; warning?: string; refusal?: string } | null = null;
+    try {
+      answer = await runCommand<{ impact?: ChangeImpact; warning?: string; refusal?: string } | null>({
+        path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/chart-accounts/${encodeURIComponent(account.id)}/change-impact`,
+        method: 'POST',
+        body: patch,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+      throw err;
+    }
+    // an answer without a preview (a test stub or an older server) falls back to the guarded command
+    if (!answer?.impact) {
+      await applyChange(patch, success);
+      return;
+    }
+    await serverAnswersReady();
+    const impact: ChangeImpact = { ...answer.impact, warning: answer.warning ?? answer.impact.warning, refusal: answer.refusal ?? answer.impact.refusal };
+    const hasImpact = Boolean(impact.refusal || impact.warning || impact.entries > 0 || impact.balanceCents !== 0 || impact.openItems > 0
+      || impact.recurring > 0 || impact.budgetLines > 0 || impact.assetSchedules > 0);
+    if (!hasImpact) {
+      await applyChange(patch, success);
+      return;
+    }
+    setConfirmStep('impact');
+    await new Promise<void>((resolve, reject) => {
+      setPendingChange({ account, patch, impact, success, resolve, reject });
+    });
+  };
+
+  const closePending = () => {
+    const current = pendingChange;
+    setPendingChange(null);
+    setConfirmStep('impact');
+    current?.resolve();
+  };
+
+  const confirmPending = async () => {
+    const current = pendingChange;
+    if (!current) return;
+    try {
+      await applyChange(current.patch, current.success);
+      setPendingChange(null);
+      current.resolve();
+    } catch (err) {
+      setPendingChange(null);
+      toast.error(err instanceof Error ? err.message : String(err));
+      current.reject(err);
+    }
+  };
 
   const toggleExpand = (id: string) => {
     const next = new Set(expandedIds);
@@ -265,7 +351,7 @@ columns={[
               <InlineEdit kind="select" value={chosenKind(account) || ''} label={t('accountKind.of', { name: account.name })} canEdit={canEdit && !kindIsFixed(account)}
                 display={t(`accountKind.${chosenKind(account) || 'byNameShort'}`)}
                 options={[{ value: '', label: t('accountKind.byName') }, ...kindsForType(account.type).map(kind => ({ value: kind, label: t(`accountKind.${kind}`) }))]}
-                onSave={value => saveAccountField(account, 'subtype', String(value) || null)} />
+                onSave={value => beginChange(account, { id: account.id, subtype: String(value) || null }, t('chartOfAccountsView.saved'))} />
             </div>}</>) },
 { header: reportText('r.category', 'Category'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4 text-[var(--muted)] text-xs font-medium", cell: ({ account, parent }) => (<><InlineEdit value={account.category} label={t('chartOfAccountsView.category', { name: account.name })} placeholder={t('chartOfAccountsView.uncategorized')} canEdit={canEdit}
               suggestions={categories} onSave={v => saveAccountField(account, 'category', v)} />
@@ -302,7 +388,13 @@ columns={[
                     className="absolute right-4 top-10 w-44 bg-[var(--surface)] border border-[var(--line)] rounded-lg shadow-md z-[110] overflow-hidden p-1"
                   >
                     <button type="button"
-                      onClick={() => { void setAccountArchived(account, !account.isArchived); setShowOptionsId(null); }}
+                      onClick={() => {
+                        setShowOptionsId(null);
+                        const archived = !account.isArchived;
+                        void beginChange(account, { id: account.id, archived }, archived
+                          ? t('chartOfAccountsView.archived', { name: account.name })
+                          : t('chartOfAccountsView.restored', { name: account.name })).catch(() => {});
+                      }}
                       className="btn-quiet w-full justify-start text-xs font-bold uppercase tracking-wider"
                     >
                       {account.isArchived ? <ArchiveRestore aria-hidden="true" size={12} /> : <Archive aria-hidden="true" size={12} />}
@@ -336,6 +428,37 @@ columns={[
 />
       </div>
       {merging && <MergeAccountDialog account={merging} accounts={accounts} onClose={() => setMerging(null)} />}
+      {pendingChange && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="account-change-impact-title" className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
+            <h2 id="account-change-impact-title" className="text-lg font-bold p-5 pb-2">{t('chartOfAccountsView.changeImpactTitle', { name: pendingChange.account.name })}</h2>
+            <div className="p-5 pt-0 space-y-3 text-sm">
+              <p role="status">{t('chartOfAccountsView.changeImpactEntries', { entries: pendingChange.impact.entries })}</p>
+              <p>{t('chartOfAccountsView.changeImpactBalance', { balance: formatMoneyCode(pendingChange.impact.balanceCents, pendingChange.impact.currency) })}</p>
+              <p>{t('chartOfAccountsView.changeImpactDates', { earliest: pendingChange.impact.earliestDate || '—', latest: pendingChange.impact.latestDate || '—' })}</p>
+              <p>{t('chartOfAccountsView.changeImpactOpenItems', { openItems: pendingChange.impact.openItems })}</p>
+              <p>{t('chartOfAccountsView.changeImpactUses', { recurring: pendingChange.impact.recurring, budgets: pendingChange.impact.budgetLines, assets: pendingChange.impact.assetSchedules })}</p>
+              {pendingChange.impact.refusal && (
+                <p role="alert" className="text-xs text-[var(--neg)] border border-[var(--neg)]/30 rounded-lg p-3">{serverAnswer(pendingChange.impact.refusal)}</p>
+              )}
+              {pendingChange.impact.warning && confirmStep === 'warning' && (
+                <div className="space-y-2">
+                  <p role="alert" className="text-xs text-[var(--warn)] border border-[var(--warn-line)] rounded-lg p-3">{serverAnswer(pendingChange.impact.warning)}</p>
+                  <p className="text-xs text-[var(--muted)]">{t('chartOfAccountsView.changeImpactRecorded')}</p>
+                </div>
+              )}
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={closePending} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">
+                  {t('chartOfAccountsView.changeImpactClose')}
+                </button>
+                {!pendingChange.impact.refusal && (confirmStep === 'impact' && pendingChange.impact.warning
+                  ? <button type="button" onClick={() => setConfirmStep('warning')} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--warn)] text-[var(--on-warn)]">{t('chartOfAccountsView.changeImpactContinue')}</button>
+                  : <button type="button" onClick={() => { void confirmPending(); }} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--warn)] text-[var(--on-warn)]">{confirmStep === 'warning' ? t('chartOfAccountsView.changeImpactConfirmWarning') : t('chartOfAccountsView.changeImpactContinue')}</button>)}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

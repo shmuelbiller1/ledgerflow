@@ -12,6 +12,8 @@ import { replaceAccountId } from '../../lib/accountMerge';
 import { describeUsage } from '../services/contactMergeService';
 import { rowsNaming } from '../services/namedRows';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
+import { checkAccountChange, changeImpactLines } from '../../areas/accounting/server/accountChangeGuard';
+import { isKindChange } from '../../areas/accounting/domain/accountChangeGuard';
 import type { CommandContext, CommandDefinition } from './types';
 
 const accountMissing = { code: 'NOT_FOUND', when: 'The account is not in the selected workspace.', next: 'Reload the chart and choose an account in this workspace.' };
@@ -61,7 +63,12 @@ export const chartAccountUpdateInput = z.object({
 const ROLES = ['owner', 'accountant'] as const;
 type UpdateInput = z.output<typeof chartAccountUpdateInput>;
 type AccountRow = Record<string, unknown> & { id?: string; name?: string; type?: string; isSystem?: boolean };
-export type AccountSaved = { id: string; fields: string[] };
+export type AccountSaved = {
+  id: string;
+  fields: string[];
+  warning?: string;
+  impact?: import('../../areas/accounting/server/accountChangeGuard').AccountChangeImpact;
+};
 
 /** The chart as the grouping rule reads it: id, name, type and where each account currently sits. */
 async function chartOf(ctx: CommandContext, tx?: { get: (ref: never) => Promise<unknown> }): Promise<AccountGroupMember[]> {
@@ -173,14 +180,41 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
     }
 
     if (changed.length === 0) return { id, fields: [] };
+
+    // F-17: one shared check for archiving and kind changes; no path may write around it.
+    const nextType = (fields as { type?: string }).type;
+    const guarding = fields.archived === true || isKindChange(existing as never, { type: nextType, subtype: fields.subtype });
+    const guard = guarding
+      ? await checkAccountChange(ctx.db, tx, ctx.workspaceId, ctx.actor, { ...(existing as Record<string, unknown>), id } as never, {
+        archived: fields.archived, type: nextType, subtype: fields.subtype,
+      })
+      : undefined;
+    if (guard?.refusal) throw Object.assign(new HttpError(guard.refusal, 409), { code: 'CONFLICT' });
+
     tx.update(ref, { ...patch, updatedAt: new Date().toISOString() });
-    return { id, fields: changed };
+    return { id, fields: changed, ...(guard?.warning ? { warning: guard.warning } : {}), ...(guard ? { impact: guard.impact } : {}) };
   },
   async preview(ctx: CommandContext, input: UpdateInput) {
     const snapshot = await ctx.db.collection('chartAccounts').doc(input.id).get();
     const existing = snapshot.data() as AccountRow | undefined;
     if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
       throw new HttpError('This account is not in the selected workspace.', 404);
+    }
+    const fields = input;
+    const nextType = (fields as { type?: string }).type;
+    const guarding = fields.archived === true || isKindChange(existing as never, { type: nextType, subtype: fields.subtype });
+    if (guarding) {
+      const guard = await checkAccountChange(ctx.db, undefined, ctx.workspaceId, ctx.actor, { ...(existing as Record<string, unknown>), id: input.id } as never, {
+        archived: fields.archived, type: nextType, subtype: fields.subtype,
+      });
+      const lines = changeImpactLines(guard.impact);
+      if (guard.warning) lines.push(guard.warning);
+      if (guard.refusal) lines.push(guard.refusal);
+      return {
+        title: `Change ${String(existing?.name || input.id)}`,
+        lines,
+        impact: { ...guard.impact, warning: guard.warning, refusal: guard.refusal },
+      };
     }
     return {
       title: `Change ${String(existing?.name || input.id)}`,
@@ -193,7 +227,7 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
       entityType: 'chartAccounts',
       entityId: result.id,
       description: result.fields.length ? `Changed ${result.fields.join(', ')} on account ${result.id}` : `Saved account ${result.id} with no change`,
-      details: { fields: result.fields },
+      details: { fields: result.fields, ...(result.warning ? { warning: result.warning } : {}) },
     };
   },
   inverse() { return null; },
@@ -360,14 +394,14 @@ export const chartAccountDeleteCommand: CommandDefinition<typeof chartAccountDel
     if (account?.isSystem) {
       throw Object.assign(new HttpError('A system account cannot be deleted; archive it instead.', 409), { code: 'CONFLICT' });
     }
+    const name = String(account?.name || input.id);
     const collection = describeUsage(await whatNames(ctx, tx, input.id, account ?? {}));
     if (collection) {
       throw Object.assign(
-        new HttpError(`This account is named by ${collection}, so it cannot be deleted. Archive it instead.`, 409),
+        new HttpError(`"${name}" cannot be deleted: it is named by ${collection}. Archive it instead.`, 409),
         { code: 'CONFLICT' },
       );
     }
-    const name = String(account?.name || '');
     tx.delete(ref);
     return { id: input.id, name };
   },
