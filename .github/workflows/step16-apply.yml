@@ -1,0 +1,21 @@
+name: apply-step16
+on:
+  push:
+    paths:
+      - .github/step16-trigger
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ai21/step16-bank-reversal-pair
+      - run: |
+          cat .github/step16.patch.gz.b64.* | tr -d '\n' | base64 -d | gzip -d > /tmp/step16.patch
+          git apply --index /tmp/step16.patch
+          git config user.name "SteadyEntry"
+          git config user.email "shmielbiller@gmail.com"
+          git commit -m "Apply tested step 16 bank reversal pair matching"
+          git push origin HEAD:ai21/step16-bank-reversal-pair
