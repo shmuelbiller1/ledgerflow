@@ -110,6 +110,11 @@ describe('a restore while apps are connected', { skip: !process.env.LF_TEST_DATA
     assert.equal((await app('/capabilities', gone.bearer)).status, 401, 'a disconnected app stays disconnected');
     assert.equal((await app('/drafts', kept.bearer, paper(ws, 100, 'During the stop'))).json.code, 'AUTOMATION_STOPPED');
     await run('workspace.automationstop', { stopped: false });
+    // assistantWorldScope survived the restore and continues blocking drafts/recording until cleared
+    const blocked = await app('/drafts', kept.bearer, paper(ws, 300, 'Blocked by world scope'));
+    assert.equal(blocked.status, 403);
+    assert.equal(blocked.json.code, 'ASSISTANT_WORLD_SCOPE');
+    await db.collection('workspaces').doc(ws).update({ assistantWorldScope: null });
     assert.equal((await app('/drafts', kept.bearer, paper(ws, 300, 'After the restore'))).json.recorded, true);
     // the same request once more: its entry went with the restore. It is not made a second time behind the owner's back.
     const again = await app('/drafts', kept.bearer, paper(ws, 2_000, 'After the backup'), 'after-backup-01');

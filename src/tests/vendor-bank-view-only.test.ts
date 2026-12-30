@@ -32,7 +32,7 @@ test('the database gives a view-only member the last four characters, and writer
     await client.query('insert into public.workspaces (id,data) values ($1,$2)', [tag, { uid: people.owner, name: 'Print shop', roles: {
       [people.owner]: 'owner', [people.accountant]: 'accountant', [people.bookkeeper]: 'bookkeeper', [people.viewer]: 'viewer', [people.oldRole]: 'admin' } }]);
     await vendor(`${tag}_1`, { email: 'pay@paper.example', taxId: '12-3456789', taxNumber: 'A-1234', bankDetails: { accountName: 'Paper Co', accountNumber: NUMBER, routingCode: 'WESTGB2L' },
-      metadata: { terms: 'Net 30', vatNumber: 'GB123456780', ein: 987654321, 'Tax ID': { odd: 1 }, vat_reg_no: '', taxPlace: { country: 'GB' }, bankAccount: NUMBER, IBAN: NUMBER, account_number: NUMBER, nested: { ok: 1 } } });
+      metadata: { terms: 'Net 30', vatNumber: 'GB123456780', taxid: '12-3456789', taxnumber: '99-8877665', accountnumber: NUMBER, bankaccount: NUMBER, ein: 987654321, 'Tax ID': { odd: 1 }, vat_reg_no: '', taxPlace: { country: 'GB' }, bankAccount: NUMBER, IBAN: NUMBER, account_number: NUMBER, nested: { ok: 1 } } });
     await vendor(`${tag}_2`, { bankDetails: { accountName: 'Short', accountNumber: '12-34 5' } });
     await vendor(`${tag}_3`, {});
 
@@ -43,7 +43,7 @@ test('the database gives a view-only member the last four characters, and writer
       assert.equal(await read(uid, 'vendors', `${tag}_1`), undefined, 'the full row is not readable');
       const seen = await read(uid, 'vendorDirectory', `${tag}_1`);
       assert.deepEqual(seen.bankDetails, { accountName: 'Paper Co', accountNumberEnding: '5432', routingCode: 'WESTGB2L' });
-      assert.deepEqual(seen.metadata, { terms: 'Net 30', vatNumber: '••••6780', ein: '••••4321', 'Tax ID': '••••', vat_reg_no: '', taxPlace: { country: 'GB' }, nested: { ok: 1 } });
+      assert.deepEqual(seen.metadata, { terms: 'Net 30', vatNumber: '••••6780', taxid: '••••6789', taxnumber: '••••7665', ein: '••••4321', 'Tax ID': '••••', vat_reg_no: '', taxPlace: { country: 'GB' }, nested: { ok: 1 } });
       assert.deepEqual([seen.taxId, seen.taxNumber], ['••••6789', '••••'], 'a short number would be given away by its last four');
       assert.equal(seen.email, 'pay@paper.example');
       assert.ok(!JSON.stringify(seen).includes('1234 5698'), 'the number is nowhere in the row');
@@ -212,21 +212,24 @@ test('the latest vendorDirectory masking migration recurses into nested objects 
   const bankRes = extractRegexes(bankFn);
   const taxRes = extractRegexes(taxFn);
   assert.ok(bankRes.length > 0 && taxRes.length > 0);
-  const isBank = (k: string) => bankRes.some(r => r.test(normalize(k)));
-  const isTax = (k: string) => taxRes.some(r => r.test(normalize(k)));
+  const isBank = (k: string) => bankRes.some(r => r.test(k) || r.test(normalize(k)));
+  const isTax = (k: string) => taxRes.some(r => r.test(k) || r.test(normalize(k)));
 
   for (const field of [
-    'bankAccount', 'IBAN', 'account_number', 'accountNo2', 'acctNum', 'primaryAcctNumber',
-    'routingNumber', 'sortCode', 'swiftCode', 'bic', 'aba', 'bsb', 'ifsc', 'clabe', 'transitNumber',
-    'branchCode', 'wireDetails', 'achRouting', 'directDeposit', 'checkingAccount', 'savingsNumber',
-    'payoutAccount', 'clearingCode', 'institutionNo', 'stripeConnectAccountId', 'paymentAccount',
-    'account_no', 'settlement_acct_num',
+    'bankAccount', 'bankaccount', 'IBAN', 'account_number', 'accountnumber', 'accountno', 'accountNo2',
+    'acctNum', 'acctnum', 'primaryAcctNumber', 'routingNumber', 'routingnumber', 'sortCode', 'sortcode',
+    'swiftCode', 'bic', 'aba', 'bsb', 'ifsc', 'clabe', 'transitNumber', 'transitnumber',
+    'branchCode', 'branchcode', 'wireDetails', 'achRouting', 'directDeposit', 'directdeposit',
+    'checkingAccount', 'savingsNumber', 'payoutAccount', 'clearingCode', 'institutionNo',
+    'stripeConnectAccountId', 'paymentAccount', 'remittanceaccount', 'account_no', 'settlement_acct_num',
   ]) {
     assert.equal(isBank(field), true, `bank field should match: ${field} (${normalize(field)})`);
   }
 
   for (const field of [
-    'taxId', 'taxNumber', 'vatNumber', 'ein', 'Tax ID', 'vat_reg_no', 'federalTaxId', 'us_ein',
+    'taxId', 'taxid', 'taxNumber', 'taxnumber', 'taxno', 'vatNumber', 'vatnumber', 'vatid', 'gstnumber',
+    'suppliertaxid', 'vendortaxnumber', 'businessnumber', 'companynumber', 'socialsecuritynumber', 'nationalid',
+    'taxpayerid', 'ein', 'Tax ID', 'vat_reg_no', 'federalTaxId', 'us_ein',
     'w9Tin', 'osekMorshe', 'hetPe', 'taxRef', 'vatReference', 'fiscalCode', 'ustIdNr', 'partita_iva',
     'codiceFiscale', 'steuernummer', 'cnpj', 'rfc', 'companyRegNo', 'socialSecurityNumber',
     'tax_id', 'tax_details_number', 'vat_no',
