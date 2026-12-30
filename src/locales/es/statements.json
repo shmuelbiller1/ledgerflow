@@ -17,6 +17,7 @@
   "balanceSheetReport.cashBasisWhatCustomersOwe": "Base de caja: lo que deben los clientes y lo que se debe a los proveedores no aparece, y el beneficio hasta la fecha es el beneficio por base de caja (las facturas y facturas de proveedor cuentan cuando se pagan).",
   "balanceSheetReport.cashWhenPaid": "Caja (cuando se paga)",
   "balanceSheetReport.clickDrillDownIntoRetained": "Haz clic para ver el detalle de los movimientos de Reservas",
+  "balanceSheetReport.clickDrillDownIntoNetIncome": "Haz clic para ver el detalle de los movimientos del Resultado neto de este ejercicio",
   "balanceSheetReport.comparativeYearYear": "Comparativa interanual",
   "balanceSheetReport.comparison": "Comparación",
   "balanceSheetReport.driftAlert": "No cuadra",

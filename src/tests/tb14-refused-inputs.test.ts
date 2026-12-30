@@ -138,18 +138,24 @@ describe('TB-14 the inputs that are refused', () => {
     assert.match(empty.message, /Every line of this entry is zero/);
   });
 
-  test('a journal straight to what customers owe with nobody named', async () => {
+  test('a journal that takes money off what customers owe with nobody named', async () => {
     const h = await harness();
+    // a credit into the receivable account: a customer's debt went down, and nobody said whose
     const partyless = await refusal(await h.run(OWNER, 'journal.create', journal(
-      [{ accountId: id('ar'), amountCents: 100 }, { accountId: id('sales'), amountCents: -100 }],
+      [{ accountId: id('ar'), amountCents: -100 }, { accountId: id('bank'), amountCents: 100 }],
     )));
     assert.equal(partyless.status, 400, partyless.message);
-    assert.match(partyless.message, /goes straight to what customers owe, so name the customer/);
+    assert.match(partyless.message, /takes money off what customers owe, so name the customer/);
     // with the customer named it is a journal anybody may read
     const named = await h.run(OWNER, 'journal.create', journal(
-      [{ accountId: id('ar'), amountCents: 100 }, { accountId: id('sales'), amountCents: -100 }], { metadata: { customerId: id('c1') } },
+      [{ accountId: id('ar'), amountCents: -100 }, { accountId: id('bank'), amountCents: 100 }], { metadata: { customerId: id('c1') } },
     ));
     assert.equal(named.status, 200, JSON.stringify(await named.clone().json()));
+    // a sale not yet invoiced (a debit into the same account) is an ordinary hand entry, as it always was
+    const sale = await h.run(OWNER, 'journal.create', journal(
+      [{ accountId: id('ar'), amountCents: 100 }, { accountId: id('sales'), amountCents: -100 }],
+    ));
+    assert.equal(sale.status, 200, JSON.stringify(await sale.clone().json()));
   });
 
   test('an invoice for a customer that does not exist in these books', async () => {
@@ -186,8 +192,10 @@ describe('TB-14 the rules themselves, worked by hand', () => {
     assert.equal(emptyEntryProblem([{ amountCents: 100 }, { amountCents: 0 }]), null);
     const roles = new Map([['ar', 'ar'], ['ap', 'ap'], ['bank', 'cash'], ['sales', 'revenue']]);
     const roleOf = (accountId: string) => roles.get(accountId);
-    assert.match(String(partylessLedgerProblem([{ accountId: 'ar', amountCents: 100 }], roleOf, {})), /name the customer/);
-    assert.equal(partylessLedgerProblem([{ accountId: 'ar', amountCents: 100 }], roleOf, { customerId: 'c1' }), null);
+    // the credit side of what customers owe, with nobody named, is the entry the owner's books could not read
+    assert.match(String(partylessLedgerProblem([{ accountId: 'ar', amountCents: -100 }], roleOf, {})), /name the customer/);
+    assert.equal(partylessLedgerProblem([{ accountId: 'ar', amountCents: -100 }], roleOf, { customerId: 'c1' }), null);
+    assert.equal(partylessLedgerProblem([{ accountId: 'ar', amountCents: 100 }], roleOf, {}), null, 'a sale not yet invoiced');
     assert.equal(partylessLedgerProblem([{ accountId: 'bank', amountCents: 100 }], roleOf, {}), null);
     // the supplier side is not refused: an expense accrued into Accounts Payable with nobody named is an ordinary
     // journal, and books with many small bills enter them so

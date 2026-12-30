@@ -9,7 +9,7 @@
  * - a date that is not a day on the calendar ("2026-02-31" is not a day);
  * - a currency that is not a currency;
  * - an entry of nothing (every line zero);
- * - an entry straight to what customers owe with no customer named;
+ * - an entry that takes money off what customers owe with no customer named;
  * - an invoice whose due date is before its own date;
  * - an invoice's sales account that is not a sales account;
  * - a customer or supplier that does not exist in these books;
@@ -55,9 +55,10 @@ export interface EntryParty {
 }
 
 /**
- * An entry straight to what customers owe, with nobody named: nothing later can say which customer pays it, so the
- * invoice it settles can never be found. The supplier side is left as it was — a journal that accrues an expense into
- * Accounts Payable without naming a supplier is how books with many small bills work, and the payables ledger keeps it.
+ * An entry that credits what customers owe with nobody named: it says a customer's debt went down, so the money is
+ * either theirs or the entry is wrong, and nothing later can say which invoice it settled. A debit into the same
+ * account is left as it was — it is a sale not yet invoiced, which books small and large both write by hand — and so
+ * is the supplier side, where accruing an expense into Accounts Payable with no supplier is the ordinary entry.
  */
 export function partylessLedgerProblem(
   lines: EntryLineInput[] | undefined,
@@ -67,9 +68,11 @@ export function partylessLedgerProblem(
   if (!lines || lines.length === 0) return null;
   const hasCustomer = typeof party.customerId === 'string' && party.customerId !== '';
   for (const line of lines) {
-    if (Number(line.amountCents) === 0) continue;
-    if (roleOf(String(line.accountId || '')) === 'ar' && !hasCustomer) {
-      return 'This entry goes straight to what customers owe, so name the customer it belongs to';
+    const amount = Number(line.amountCents);
+    if (!Number.isFinite(amount) || amount === 0) continue;
+    // credit side of what customers owe: a debt taken down with nobody named
+    if (amount < 0 && roleOf(String(line.accountId || '')) === 'ar' && !hasCustomer) {
+      return 'This entry takes money off what customers owe, so name the customer it belongs to';
     }
   }
   return null;

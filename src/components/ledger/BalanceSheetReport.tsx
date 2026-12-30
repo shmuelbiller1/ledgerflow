@@ -418,7 +418,9 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                       }));
                       setDrillDownTarget({ accountName: row.label, transactions: matchedTxs, explain: { accountIds: earningsAccountIds, startDate: row.startDate, endDate: row.endDate || undefined, expectedCents: row.amount, sign: -1 } });
                     }}
-                    title={words('balanceSheetReport.clickDrillDownIntoRetained')}
+                    title={row.key === 'this-year'
+                      ? words('balanceSheetReport.clickDrillDownIntoNetIncome')
+                      : words('balanceSheetReport.clickDrillDownIntoRetained')}
                     className="w-full text-start flex justify-between items-center bg-[var(--brass-soft)] hover:bg-[var(--surface)] text-[var(--text)] p-2 rounded-lg transition-all border border-[var(--brass-line)] hover:border-[var(--brass)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] min-h-11 min-w-0 cursor-pointer group/row"
                     data-testid={`bs-earnings-${row.key}`}
                   >

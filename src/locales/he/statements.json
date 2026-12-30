@@ -17,6 +17,7 @@
   "balanceSheetReport.cashBasisWhatCustomersOwe": "בסיס מזומן: מה שלקוחות חייבים ומה שמגיע לספקים אינם מופיעים, והרווח עד כה הוא הרווח בבסיס מזומן (חשבוניות וחשבונות ספק נספרים כשהם משולמים).",
   "balanceSheetReport.cashWhenPaid": "מזומן (כשמשולם)",
   "balanceSheetReport.clickDrillDownIntoRetained": "לחצו כדי לפרט את התנועות בעודפים",
+  "balanceSheetReport.clickDrillDownIntoNetIncome": "לחצו כדי לפרט את התנועות בהכנסה נטו של השנה הזו",
   "balanceSheetReport.comparativeYearYear": "השוואה משנה לשנה",
   "balanceSheetReport.comparison": "השוואה",
   "balanceSheetReport.driftAlert": "לא מאוזן",

@@ -17,6 +17,7 @@
   "balanceSheetReport.cashBasisWhatCustomersOwe": "Cash basis: what customers owe and what is owed to vendors is not on it, and the profit to date is the cash-basis profit (invoices and bills count when paid).",
   "balanceSheetReport.cashWhenPaid": "Cash (when paid)",
   "balanceSheetReport.clickDrillDownIntoRetained": "Click to drill down into Retained Earnings transaction activity",
+  "balanceSheetReport.clickDrillDownIntoNetIncome": "Click to drill down into this year's Net Income transaction activity",
   "balanceSheetReport.comparativeYearYear": "Comparative Year-on-Year",
   "balanceSheetReport.comparison": "Comparison",
   "balanceSheetReport.driftAlert": "Does not balance",
