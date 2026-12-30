@@ -80,6 +80,12 @@ export function payeeOfEntries(papers: Papers | undefined, entries: readonly Tra
   return tx => customer(tx) || vendor(tx) || text(tx.payee) || text(tx.description);
 }
 
+/** Who an entry is with when a description is not a party: its customer or supplier, else its payee, else nobody. */
+export function realPartyOfEntries(papers: Papers | undefined, entries: readonly Transaction[]): (tx: Transaction) => string {
+  const customer = namedParty('customer', papers, entries), vendor = namedParty('vendor', papers, entries);
+  return tx => customer(tx) || vendor(tx) || text(tx.payee);
+}
+
 /** Entries that were taken back, and the entries that took them back: together they are nothing. */
 export function takenBackEntries(entries: readonly Transaction[]): Set<string> {
   const ids = new Set<string>();

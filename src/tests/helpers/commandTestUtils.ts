@@ -252,6 +252,8 @@ class MemoryCollection {
 class MemoryTransaction {
   private readonly writes = new Map<string, StoredWrite>();
   constructor(private readonly db: MemoryDb) {}
+  /** Draft-stage allocation checks ask the transaction for the tables; the memory database has none. */
+  async tablesExist(): Promise<boolean> { return false; }
   async get(ref: unknown): Promise<unknown> {
     // the same rule the real transaction enforces (db/pgFirestore.ts): a read once a write is queued
     // throws. Without it a handler that reads after writing passes here and fails in production, which

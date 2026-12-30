@@ -56,6 +56,17 @@ export function inChartOrder<T extends Pick<ChartAccount, 'code'>>(accounts: rea
   return [...accounts].sort((a, b) => (a.code && b.code ? String(a.code).localeCompare(String(b.code), 'en', { numeric: true }) : Number(!a.code) - Number(!b.code)));
 }
 
+/** A bank, checking or savings account: money that came through a bank, not a cash drawer. */
+export function isBankAccount(account: Pick<ChartAccount, 'type' | 'subtype' | 'category' | 'name'> | undefined | null): boolean {
+  if (!account) return false;
+  const kind = chosenKind(account);
+  if (kind) return kind === 'bank' || kind === 'savings';
+  const subtype = String(account.subtype || '').toLowerCase();
+  if (subtype === 'bank' || subtype === 'checking' || subtype === 'savings') return true;
+  const category = String(account.category || '').toLowerCase();
+  return category.includes('bank') || /\b(bank|checking|savings)\b/i.test(account.name || '');
+}
+
 export function resolveAccountRole(account: ChartAccount | undefined | null): AccountRole {
   if (!account) return 'unknown';
 

@@ -8,7 +8,7 @@ import { deriveScopedOperationKey } from '../utils/idempotency';
 import { isWithholdingAccount } from '../../areas/tax/domain/tax/withholding';
 import { openAmountCents, settledStatus } from '../../lib/documentMath';
 import { writeServerAuditLog } from './auditLogService';
-import { resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { isBankAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
 import { assertPostingOpen, workspaceRole, worldValuesOfEntry, namedWorlds } from '../../lib/periodLock';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
@@ -179,7 +179,7 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
     uid,
     paymentDate,
     amountCents,
-    paymentMethod = 'cash',
+    paymentMethod: requestedPaymentMethod,
     referenceNumber = '',
     memo = '',
     customerId,
@@ -236,6 +236,8 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
     if (cashAccData?.workspaceId !== workspaceId) {
       throw new PaymentRefusedError(`Invalid cash account ID: ${cashAccountId}`);
     }
+    // No stated method: a bank account means a bank transfer, only a cash drawer means cash.
+    const paymentMethod = requestedPaymentMethod?.trim() ? requestedPaymentMethod : isBankAccount(cashAccData as ChartAccount) ? 'bank_transfer' : 'cash';
 
     let resolvedOffsetAccountId = offsetAccountId;
     if (resolvedOffsetAccountId) {
