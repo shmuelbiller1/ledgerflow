@@ -195,8 +195,8 @@ function recordAt(input: Record<string, unknown>, key: string): Record<string, u
  * judged on what it changes, so correcting a currency on an old imported invoice does not fail on a due date the book
  * already had (nothing new was said about it). Without `touched`, every rule asks about the whole document.
  */
-async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknown>, touched?: ReadonlySet<string>): Promise<void> {
-  const refusal = await invoiceInputRefusal(ctx.db, ctx.workspaceId, data, touched);
+async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknown>, touched?: ReadonlySet<string>, options?: { partyKnown?: boolean }): Promise<void> {
+  const refusal = await invoiceInputRefusal(ctx.db, ctx.workspaceId, data, touched, { parties: !options?.partyKnown });
   if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
 }
 
@@ -244,11 +244,12 @@ async function prepareCreate(
   data: Record<string, unknown>,
   postingDay?: string,
   creditLimitOverride?: { reason: string },
+  options?: { partyKnown?: boolean },
 ): Promise<PreparedDocumentCommand> {
   assertWorkspaceId(typeof data.workspaceId === 'string' ? data.workspaceId : undefined, ctx.workspaceId);
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
-  if (collection === 'invoices') await refuseBadInvoice(ctx, document);
+  if (collection === 'invoices') await refuseBadInvoice(ctx, document, undefined, options);
   const prepared = await preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
   const numberRepeated = collection === 'invoices' ? await repeatedInvoiceNumber(ctx, document, id) : undefined;
   return numberRepeated ? { ...prepared, numberRepeated } : prepared;
@@ -391,12 +392,15 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
   const prepare = async (ctx: PrepareContext, raw: z.output<Schema>) => {
     const inputRecord = raw as Record<string, unknown>;
     const document = recordAt(inputRecord, field);
+    // a caller that makes the customer in the same transaction (crm.dealinvoice) says so: the row is not readable
+    // through ctx.db yet, and its invoice's party is guaranteed by that caller's own planning
     const prepared = await prepareCreate(
       ctx,
       collection,
       document,
       typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
       inputRecord.creditLimitOverride as { reason: string } | undefined,
+      (ctx as PrepareContext & { partyKnown?: boolean }).partyKnown === true ? { partyKnown: true } : undefined,
     );
     return collection === 'invoices' ? { ...prepared, prices: await pricesOf(ctx, prepared.document) } : prepared;
   };
