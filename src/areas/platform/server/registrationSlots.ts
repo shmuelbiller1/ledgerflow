@@ -1,4 +1,5 @@
 import type { Firestore } from '../../../server/db/firestore';
+import { logger } from '../../../server/utils/logger';
 
 /** Shared registration counter: admission and the public status read the same number. */
 export const signUpSlotRef = (db: Firestore) => db.collection('admins').doc('registrationSlots');
@@ -41,7 +42,10 @@ export async function releaseSignUpSlot(db: Firestore): Promise<void> {
         tx.set(ref, { used: used - 1, updatedAt: new Date().toISOString() });
       }
     });
-  } catch {
-    // Keeping the slot is the safe answer when the release cannot be saved.
+  } catch (error) {
+    // Keeping the slot is the safe answer when the release cannot be saved, but it must not pass unseen.
+    logger.warn('sign-up slot release failed; the slot stays counted until fixed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
   }
 }

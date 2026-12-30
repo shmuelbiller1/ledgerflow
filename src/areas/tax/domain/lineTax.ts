@@ -4,16 +4,8 @@
  * already uses (`taxRate`, `taxAmountCents`, `taxCodeId`, `taxTreatment`), so posting and reporting
  * keep one tax scheme. Lines without their own tax use the document's tax code. Pure.
  */
-import { normalizeTaxRate } from '../../../lib/documentMath';
-import {
-  computeTax,
-  effectiveRate,
-  taxCodeFromRate,
-  type TaxCode,
-  type TaxComponent,
-  type TaxRounding,
-  type TaxTreatment,
-} from './taxCodes';
+import { computeTax, effectiveRate, normalizeTaxRate, taxCodeFromRate } from '../../../lib/documentMath';
+import type { TaxCode, TaxComponent, TaxRounding, TaxTreatment } from './taxCodes';
 
 export interface LineTaxFields {
   amountCents?: number;

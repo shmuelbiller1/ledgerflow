@@ -25234,7 +25234,7 @@
     },
     {
       "id": "express-route:src/server/routes/registrationStatusRoutes.ts:app.get \"/api/v1/public/registration-status\"#1",
-      "fingerprint": "f4e046816b76ce0c3cce537ef8e71241b2db2d83571fa331b5d5a7e53cdcc608",
+      "fingerprint": "8b8a3f95ae24cd0f702ade6c6d954ce9cf88a12010bcc8e345fae51e564e2a3e",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

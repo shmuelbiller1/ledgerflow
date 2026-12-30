@@ -848,6 +848,7 @@
   "authRoutes.signServiceTemporarilyUnavailable": "שירות ההתחברות אינו זמין זמנית",
   "authRoutes.tooManySignUpAttemptsPleaseWait": "יותר מדי ניסיונות הרשמה. יש להמתין לפני ניסיון נוסף",
   "authRoutes.signUpServiceTemporarilyUnavailable": "שירות ההרשמה אינו זמין זמנית",
+  "authRoutes.accountWithEmailAlreadyExists": "כבר קיים חשבון עם כתובת הדוא״ל הזו",
   "authRoutes.registrationClosedMoment": "ההרשמה סגורה כרגע",
   "authRoutes.couldNotCreateAccount": "לא ניתן היה ליצור את החשבון",
   "authRoutes.invalidLoginCredentials": "פרטי ההתחברות אינם נכונים",

@@ -848,6 +848,7 @@
   "authRoutes.signServiceTemporarilyUnavailable": "Sign-in service is temporarily unavailable",
   "authRoutes.tooManySignUpAttemptsPleaseWait": "Too many sign-up attempts. Please wait before trying again",
   "authRoutes.signUpServiceTemporarilyUnavailable": "Sign-up service is temporarily unavailable",
+  "authRoutes.accountWithEmailAlreadyExists": "An account with this email already exists",
   "authRoutes.registrationClosedMoment": "Registration is closed at the moment",
   "authRoutes.couldNotCreateAccount": "Could not create the account",
   "authRoutes.invalidLoginCredentials": "Invalid login credentials",

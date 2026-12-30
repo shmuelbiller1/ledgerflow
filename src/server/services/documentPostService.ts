@@ -33,6 +33,12 @@ import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
 import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import {
+  assertPaymentStateMutationAllowed,
+  assertWorkspaceScope,
+  asNonNegativeNumber,
+  stripServerManagedFields,
+} from '../../areas/accounting/server/documentMutationRules';
 import { isLineTaxMarked, planLineTaxes } from '../../areas/tax/domain/lineTax';
 import { taxCodeFromRate } from '../../areas/tax/domain/taxCodes';
 
@@ -100,62 +106,6 @@ export interface PreparedDocumentPost {
 
 function mutationOf(collection: PostedDocumentType, docId: string, action: DocumentPostInput['action'], data?: Record<string, unknown>): EntityMutation {
   return { collection, docId, action, ...(data ? { data } : {}) };
-}
-
-function assertWorkspaceScope(user: RequestUser, workspaceId: string): void {
-  if (user.developerWorkspaceId && user.developerWorkspaceId !== workspaceId) {
-    throw new BulkRefusal(403, { error: `Forbidden: API key is scoped strictly to workspace ${user.developerWorkspaceId}` });
-  }
-}
-
-const SERVER_MANAGED_DOCUMENT_FIELDS = [
-  'amountPaidCents',
-  'settledByRecordsCents',
-  'settledByRecordsBaseCents',
-  'writtenOffCents',
-  'writeOffTransactionId',
-  'writeOffReversalTransactionId',
-  'writeOffReason',
-  'writtenOffAt',
-  'refundedCents',
-  'refundTransactionIds',
-  'revenueSchedule',
-  'prepaidSchedule',
-  'appliedTo',
-  // the pay link's code is made and kept by the server (publicLinkCodes.ts)
-  'paymentToken',
-] as const;
-
-const PAYMENT_MANAGED_STATUSES = new Set(['paid', 'partially_paid']);
-
-/** Payment records, not document saves, own both the paid total and payment-derived status. */
-function assertPaymentStateMutationAllowed(
-  collection: PostedDocumentType,
-  action: DocumentPostInput['action'],
-  existing: Record<string, unknown> | undefined,
-  incoming: Record<string, unknown>,
-): void {
-  if (action === 'delete' || (collection !== 'invoices' && collection !== 'bills')) return;
-  const nextStatus = typeof incoming.status === 'string' ? incoming.status : undefined;
-  const previousStatus = typeof existing?.status === 'string' ? existing.status : undefined;
-  if ((nextStatus && PAYMENT_MANAGED_STATUSES.has(nextStatus) && nextStatus !== previousStatus) ||
-      (previousStatus && PAYMENT_MANAGED_STATUSES.has(previousStatus) && nextStatus !== undefined && nextStatus !== previousStatus)) {
-    throw new BulkRefusal(409, { error: 'Payment status changes only when a payment, credit, write-off or its reversal is recorded.' });
-  }
-}
-
-function stripServerManagedFields(data: Record<string, unknown> | undefined): Record<string, unknown> {
-  if (!data) return {};
-  const cleaned: Record<string, unknown> = { ...data };
-  for (const key of SERVER_MANAGED_DOCUMENT_FIELDS) {
-    if (key in cleaned) delete cleaned[key];
-  }
-  return cleaned;
-}
-
-function asNonNegativeNumber(value: unknown): number {
-  const num = Number(value);
-  return Number.isFinite(num) && num > 0 ? num : 0;
 }
 
 /**
