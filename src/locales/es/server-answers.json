@@ -934,6 +934,8 @@
   "estimateSignRoutes.signingLinkCouldMade": "No se pudo crear el enlace de firma",
   "estimateSignRoutes.estimateCouldShown": "No se pudo mostrar el presupuesto",
   "estimateSignRoutes.signatureCouldSaved": "No se pudo guardar la firma",
+  "invoicePayLinkRoutes.checkInvoice": "Comprobar la factura",
+  "invoicePayLinkRoutes.paymentLinkCouldTurnedOff": "No se pudo desactivar el enlace de pago",
   "euTradeReportRoutes.reportCouldPrepared": "No se pudo preparar el informe",
   "externalDataRoutes.apiResponded": "La API respondió con {status}: {text}",
   "externalDataRoutes.invalidCurrencyApiEndpoint": "Punto de acceso de la API de divisas no válido",
@@ -1573,6 +1575,7 @@
   "customerGroupService.ownersAccountantsKeepCustomerGroups": "Solo los propietarios y contables mantienen los grupos de clientes",
   "customerPortalService.ownersAccountantsBookkeepersSharePortalLinks": "Solo propietarios, contables y auxiliares contables comparten enlaces del portal",
   "customerPortalService.customerWorkspace": "Ese cliente no está en este espacio de trabajo",
+  "customerPortalService.ownersAccountantsBookkeepersTurnOffPaymentLinks": "Solo propietarios, contables y auxiliares contables desactivan enlaces de pago",
   "customerTaxAddress.idContainSlash": "Un id no puede contener una barra",
   "customerTaxAddress.suchCustomerTheseBooks": "No existe ese cliente en estos libros",
   "customerTaxAddress.neverGuessRate": "{value}; nunca adivines un tipo",
@@ -1954,6 +1957,7 @@
   "payoutTransferService.paymentCurrencySoTransferSent": "Este pago no tiene moneda, así que no se puede enviar su transferencia",
   "payoutTransferService.processorAchPayout": "Pago ACH del procesador",
   "payoutTransferService.vendorPayoutStillUnconfirmed": "{left} pago a proveedor aún sin confirmar",
+  "payoutTransferService.sentVendorPayout": "Pago a proveedor enviado por {amountCents} céntimos a {vendorName} (lote {batchId})",
   "payoutTransferService.vendorPayoutsStillUnconfirmed": "{left} pagos a proveedores aún sin confirmar",
   "payrollImportService.choosePayrollProvider": "Elige el proveedor de nómina",
   "payrollImportService.fileImported": "No se puede importar el archivo",
@@ -2853,6 +2857,7 @@
   "customerPortalService.replacedPortalLink": "Se sustituyó el enlace del portal de «{customerId}»",
   "customerPortalService.createdPortalLink": "Se creó el enlace del portal de «{customerId}»",
   "customerPortalService.turnedOffPortalLink": "Se desactivó el enlace del portal de «{customerId}»",
+  "customerPortalService.turnedOffPaymentLinkInvoice": "Se desactivó el enlace de pago de la factura \"{invoiceId}\"",
   "dataRightsService.openedDataRightsRequest": "Se abrió una solicitud de derechos de datos de tipo {type} para {subjectUid}: {reason}",
   "dataRightsService.dataRightsRequestMoved": "La solicitud de derechos de datos {requestId} pasó a {nextStatus}: {reason}",
   "dataRightsService.ranPersonalDataExportRequest": "Se ejecutó la exportación de datos personales de {subjectUid} desde la solicitud {requestId}",
@@ -3469,5 +3474,8 @@
   "emailInbox.fileCouldNotBeFetchedNow": "El archivo no se pudo traer del proveedor de correo ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.fileCouldNotBeKeptNow": "El archivo no se pudo guardar ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.replySendUnconfirmed": "No se pudo confirmar si aquella respuesta se envió. Pulsar Enviar de nuevo no la enviará dos veces",
-  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo"
+  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo",
+  "estimateSignService.extrasFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo extras no es lo que ofrecía la página. Abre la página de nuevo, léelo y firma",
+  "estimateSignService.totalFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo totalCents no coincide con los extras que elegiste. Abre la página de nuevo, léelo y firma",
+  "estimateSignService.termsFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo terms no coincide con lo que leíste. Abre la página de nuevo, léelo y firma"
 }

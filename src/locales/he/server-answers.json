@@ -3474,5 +3474,8 @@
   "emailInbox.fileCouldNotBeFetchedNow": "אי אפשר היה להביא את הקובץ מספק הדוא״ל כרגע; נסו שוב מאוחר יותר",
   "emailInbox.fileCouldNotBeKeptNow": "אי אפשר היה לשמור את הקובץ כרגע; נסו שוב מאוחר יותר",
   "emailInbox.replySendUnconfirmed": "אי אפשר היה לאשר אם התשובה נשלחה. לחיצה נוספת על ״שליחה״ לא תשלח אותה פעמיים",
-  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב"
+  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב",
+  "estimateSignService.extrasFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה extras אינו מה שהדף הציע. יש לפתוח את הדף מחדש, לקרוא ולחתום",
+  "estimateSignService.totalFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה totalCents אינו תואם את התוספות שבחרת. יש לפתוח את הדף מחדש, לקרוא ולחתום",
+  "estimateSignService.termsFieldChanged": "הצעת המחיר הזו השתנתה אחרי שנפתחה: השדה terms אינו תואם את מה שקראת. יש לפתוח את הדף מחדש, לקרוא ולחתום"
 }
