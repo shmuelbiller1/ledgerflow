@@ -3,8 +3,8 @@
  * never only overall. These pure helpers are the one rule for posting, Data Health, check_the_books
  * and the month-end close checklist.
  */
-import type { ChartAccount, DimensionDefinition, Transaction } from '../../../types';
-import { storedLineDimension } from '../../../lib/dimensionUtils';
+import type { ChartAccount, DimensionDefinition, DimensionNode, Transaction } from '../../../types';
+import { storedLineDimension, resolveDimensionLabel } from '../../../lib/dimensionUtils';
 import { worldAxisIdOf } from '../../../lib/periodLock';
 import { holdsMoney, resolveAccountRole } from '../../../lib/accountUtils';
 
@@ -26,7 +26,7 @@ export function companyValueOfLine(line: Transaction['lines'][number], tx: Trans
 }
 
 /** Company values that do not balance within an entry, or lines missing a Company when others have one. */
-export function companyBalanceGaps(tx: Transaction, dimensions: DimensionDefinition[] | undefined): CompanyBalanceGap[] {
+export function companyBalanceGaps(tx: Transaction, dimensions: DimensionDefinition[] | undefined, nodes?: DimensionNode[]): CompanyBalanceGap[] {
   const axis = companyAxisId(dimensions);
   const lines = tx.lines || [];
   if (!axis || !lines.length) return [];
@@ -36,23 +36,25 @@ export function companyBalanceGaps(tx: Transaction, dimensions: DimensionDefinit
   // a Company label on one side only: the other side paid for no company at all
   const missing = values.findIndex(value => !value);
   if (missing >= 0) return [{ kind: 'missing-company', line: missing + 1 }];
-  const net = new Map<string, { native: number; home: number }>();
+  const net = new Map<string, { native: number; home: number; label: string }>();
   lines.forEach((line, index) => {
     const company = values[index];
     const native = Number(line.amountCents) || 0;
     const home = Number.isInteger(line.baseAmountCents) ? Number(line.baseAmountCents) : native;
-    const at = net.get(company) || { native: 0, home: 0 };
-    net.set(company, { native: at.native + native, home: at.home + home });
+    const label = resolveDimensionLabel(nodes, axis, company);
+    const key = label.normalize('NFC').toLowerCase().trim();
+    const at = net.get(key) || { native: 0, home: 0, label };
+    net.set(key, { native: at.native + native, home: at.home + home, label: at.label });
   });
   return [...net.entries()]
     .filter(([, sums]) => sums.native !== 0 || sums.home !== 0)
     .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
-    .map(([company, sums]) => ({ kind: 'unbalanced' as const, company, cents: sums.native !== 0 ? sums.native : sums.home }));
+    .map(([, sums]) => ({ kind: 'unbalanced' as const, company: sums.label, cents: sums.native !== 0 ? sums.native : sums.home }));
 }
 
 /** Why a new journal entry is refused, or null when every Company it names balances. */
-export function companyBalanceRefusal(tx: Transaction, dimensions: DimensionDefinition[] | undefined): string | null {
-  const gaps = companyBalanceGaps(tx, dimensions);
+export function companyBalanceRefusal(tx: Transaction, dimensions: DimensionDefinition[] | undefined, nodes?: DimensionNode[]): string | null {
+  const gaps = companyBalanceGaps(tx, dimensions, nodes);
   const first = gaps[0];
   if (!first) return null;
   if (first.kind === 'missing-company') {

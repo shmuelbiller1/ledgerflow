@@ -4,7 +4,7 @@
  * registry and links each finding to its record (Z-32). Adding a check = adding one entry.
  * Money is compared in integer cents with lineAmount() on postable entries (AGENTS.md).
  */
-import type { BankStatementLine, Bill, ChartAccount, Customer, DimensionDefinition, Invoice, Payment, RecurringTransaction, Transaction, Vendor } from '../types';
+import type { BankStatementLine, Bill, ChartAccount, Customer, DimensionDefinition, DimensionNode, Invoice, Payment, RecurringTransaction, Transaction, Vendor } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 import type { PurchaseTaxBooks } from './tax/purchaseTax';
 import { calculateAmountDue, cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
@@ -71,6 +71,7 @@ export interface CheckContext {
   vendors?: Array<Partial<Vendor> & { id: string; name?: string; is1099?: boolean; isForeign?: boolean; country?: string; metadata?: Record<string, unknown> }>;
   /** The workspace's labels, with their required-label rules (Z-12). */
   dimensions?: DimensionDefinition[];
+  dimensionNodes?: DimensionNode[];
   /** The stock-moves ledger (W-02); the nightly check reads it, the browser does not load it. */
   stockMoves?: StockMove[];
   /** EG-7: the stock closing snapshots (server-only), checked against the moves they cover */
@@ -574,10 +575,10 @@ export const DATA_CHECKS: DataCheck[] = [
     id: 'company-balance',
     get label() { return booksShared.t('dataChecks.companyBalanceLabel'); },
     get remedy() { return booksShared.t('dataChecks.companyBalanceRemedy'); },
-    run: ({ transactions, dimensions, baseCurrency }) => {
+    run: ({ transactions, dimensions, dimensionNodes, baseCurrency }) => {
       const reversed = new Set(transactions.map(t => t.metadata?.reversesTxId || t.metadata?.reversedTransactionId).filter(Boolean));
       return transactions.filter(tx => isPostable(tx) && !(tx.reversalEventId || tx.metadata?.isReversal || tx.metadata?.reversesTxId || reversed.has(tx.id))).flatMap(tx => {
-        const gaps = companyBalanceGaps(tx, dimensions);
+        const gaps = companyBalanceGaps(tx, dimensions, dimensionNodes);
         if (!gaps.length) return [];
         const first = gaps[0];
         const title = first.kind === 'missing-company'

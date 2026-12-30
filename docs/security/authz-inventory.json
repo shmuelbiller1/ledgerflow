@@ -19246,7 +19246,7 @@
       "kind": "command",
       "operation": "consolidation.postworldeliminations",
       "source": "src/server/commands/worldEliminations.ts",
-      "fingerprint": "8199d5aa136f115505e3c5ce12d3e7b478a252bc8d65033e7cfad0f05be19839",
+      "fingerprint": "c21e91664d6a78a939bcd94d2393ed36a2b9f18de75842644a58f499fe1e4d52",
       "policy": "command-workspace",
       "details": {
         "roles": [

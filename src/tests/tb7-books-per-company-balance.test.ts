@@ -39,6 +39,12 @@ describe('TB-7 books per company must balance', () => {
     assert.match(companyBalanceRefusal(bad, dimensions) || '', /line 2 has no Company/);
   });
 
+  test('a company code and its current or historical name identify the same books', () => {
+    const nodes = [{ id: 'A', dimensionId: 'world', description: 'Alpha Group', aliases: ['Old Alpha'] }] as never;
+    const entry = tx('aliases', [line('bank', 1250, 'A'), line('expense', -1250, 'old alpha')], { currency: 'JPY' });
+    assert.equal(companyBalanceRefusal(entry, dimensions, nodes), null);
+  });
+
   test('an entry that balances within each company is accepted', () => {
     const good = tx('t3', [line('expense', 10000, 'Alpha'), line('bank', -10000, 'Alpha'), line('expense', 5000, 'Beta'), line('bank', -5000, 'Beta')]);
     assert.equal(companyBalanceRefusal(good, dimensions), null);

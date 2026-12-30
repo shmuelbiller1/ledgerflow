@@ -4,7 +4,7 @@
  * or blocks the close (drafts dated in the month would be stuck once it closes; an unbalanced
  * trial balance means the books are wrong). The server refuses a close with drafts in it too.
  */
-import type { Bill, CreditNote, DimensionDefinition, FixedAsset, Invoice, Transaction, VendorCredit } from '../types';
+import type { Bill, CreditNote, DimensionDefinition, DimensionNode, FixedAsset, Invoice, Transaction, VendorCredit } from '../types';
 import { formatMoney } from './moneyFormat';
 import { isOpenInvoice, isPostable, lineAmount } from './txFilters';
 import { addDaysYMD } from './fiscalCalendar';
@@ -76,6 +76,7 @@ export interface CloseChecklistInput {
   rates?: CloseRates;
   /** the workspace's Company axis and other labels; without it the checklist cannot judge each Company */
   dimensions?: DimensionDefinition[];
+  dimensionNodes?: DimensionNode[];
 }
 
 const inMonth = (date: string | undefined, month: string) => !!date && date.slice(0, 7) === month;
@@ -132,7 +133,7 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
   for (const t of input.transactions) {
     if (!isPostable(t) || !t.date || t.date.slice(0, 10) > end) continue;
     if (!companyGap && !(t.reversalEventId || t.metadata?.isReversal || t.metadata?.reversesTxId || t.metadata?.reversedTransactionId)) {
-      companyGap = companyBalanceGaps(t, input.dimensions)[0];
+      companyGap = companyBalanceGaps(t, input.dimensions, input.dimensionNodes)[0];
     }
     for (const l of t.lines || []) balance += lineAmount(l, t, input.baseCurrency);
   }
