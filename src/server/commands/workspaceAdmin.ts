@@ -29,6 +29,7 @@ import { resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
 import { HttpError } from '../auth/requestUser';
 import { isWorkspaceMemberData } from '../db/firestore';
 import type { CommandContext, CommandDefinition } from './types';
+import type { PreviewOutcome, PreviewPosting } from '../../areas/accounting/domain/postingPreview';
 
 const ROLE_LABEL: Record<string, string> = { owner: 'Owner', accountant: 'Accountant', bookkeeper: 'Bookkeeper', viewer: 'Viewer' };
 
@@ -128,13 +129,18 @@ export const workspaceImportRecordsCommand: CommandDefinition<typeof workspaceIm
   },
   async preview(ctx, input: ImportInput) {
     const prepped = await prepareImportRecords(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, ...input } as ImportRecordsInput);
+    const dry = await ctx.db.runTransaction(tx => importRecordsInTransaction(ctx.db, tx,
+      { workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, ...input, dryRun: true } as ImportRecordsInput, prepped)) as ImportResult & { posting?: PreviewPosting; outcomes?: PreviewOutcome[]; lines?: string[] };
     return {
       title: `Import ${input.rows.length} row(s) of ${input.kind}`,
       lines: [
         `${prepped.prepared.records.length} row(s) look good`,
         ...(prepped.prepared.errors.length ? [`${prepped.prepared.errors.length} row(s) have problems`] : []),
         input.dryRun ? 'This is a check only: nothing is saved' : 'All rows are saved together, or none',
+        ...(dry.lines || []),
       ],
+      ...(dry.posting ? { posting: dry.posting } : {}),
+      ...(dry.outcomes ? { outcomes: dry.outcomes } : {}),
     };
   },
   // the service's own line is the record (see the handler)

@@ -5,6 +5,8 @@
  * and sample client from here. This file is browser-safe: no Node imports and no server state.
  */
 
+import type { PreviewOutcome, PreviewPosting } from '../areas/accounting/domain/postingPreview';
+
 export const PARTNER_CONTRACT_VERSION = '1.3';
 export const PARTNER_SUPPORTED_CONTRACT_VERSIONS = ['1.0', '1.1', '1.2', '1.3'] as const;
 export const PARTNER_TOKEN_PREFIX = 'lfp_';
@@ -356,6 +358,10 @@ export interface PartnerDraftStep {
   action: string;
   title: string;
   lines: string[];
+  /** F-15: the exact posting lines a confirmation would save, with date, account code, side, amount, currency, labels, party and memo. */
+  posting?: PreviewPosting;
+  /** F-15: what else confirming would change (held/draft, approval, number, health warning). */
+  outcomes?: PreviewOutcome[];
   /** `closed_month`: kept as a question for the owner, who alone can open the month; `reason` says which. */
   status: string;
   reason?: string;

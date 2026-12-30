@@ -421,7 +421,7 @@ export const DATA_CHECKS: DataCheck[] = [
     run: ({ transactions, accounts, dimensions }) => {
       // an entry that was corrected and its reversal cancel out: only the entry that replaced them counts
       const reversed = new Set(transactions.map(t => t.metadata?.reversesTxId || t.metadata?.reversedTransactionId).filter(Boolean));
-      return transactions.flatMap(tx => {
+      return transactions.filter(isPostable).flatMap(tx => {
       if (tx.reversalEventId || tx.metadata?.isReversal || tx.metadata?.reversesTxId || reversed.has(tx.id)) return [];
       const missing = missingLabels(tx, dimensions, accounts);
       if (missing.length === 0) return [];
@@ -440,7 +440,7 @@ export const DATA_CHECKS: DataCheck[] = [
     get remedy() { return booksShared.t('dataChecks.openEntryGiveEveryLine'); },
     run: ({ transactions, accounts, dimensions, baseCurrency }) => {
       const byEntry = new Map<string, ReturnType<typeof labelRoleFindings>>();
-      for (const p of labelRoleFindings(transactions, dimensions, accounts)) byEntry.set(p.transactionId, [...(byEntry.get(p.transactionId) || []), p]);
+      for (const p of labelRoleFindings(transactions.filter(isPostable), dimensions, accounts)) byEntry.set(p.transactionId, [...(byEntry.get(p.transactionId) || []), p]);
       return [...byEntry.values()].map(problems => {
         const first = problems[0];
         const unbalanced = problems.some(p => p.kind === 'unbalanced');

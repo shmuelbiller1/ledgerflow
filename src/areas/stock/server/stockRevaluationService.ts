@@ -3,7 +3,7 @@ import { workspaceIn } from '../../../server/db/oneSaving';
 import { booksCurrency } from '../../../lib/bookCurrency';
 import { ledgerWrite } from '../../../server/services/ledgerDoor';
 import { FieldValue } from '../../../server/db/firestore';
-import type { Firestore, Transaction as DbTransaction } from '../../../server/db/firestore';
+import type { Firestore, Transaction as DbTransaction, Transaction } from '../../../server/db/firestore';
 import { assertPeriodOpen, validateWorkspaceAccounts } from '../../../server/db/firestore';
 import { WORLDS_UNKNOWN } from '../../../lib/periodLock';
 import { TransactionValidator } from '../../../kernel/validation/TransactionValidator';
@@ -126,7 +126,7 @@ export async function prepareRevalueStock(db: Firestore, input: StockRevaluation
 }
 
 /** The write, inside a transaction the caller owns. */
-export async function revalueStockInTransaction(db: Firestore, t: DbTransaction, input: StockRevaluationInput, prepared: StockRevaluationSetup): Promise<StockRevaluationResult> {
+export async function revalueStockInTransaction(db: Firestore, t: DbTransaction, input: StockRevaluationInput, prepared: StockRevaluationSetup, onBuilt?: (transaction: Transaction) => void): Promise<StockRevaluationResult> {
   const { workspaceId, date } = input;
   const { inventoryAcc, offsetAcc, currency } = prepared;
   const entryRef = db.collection('transactions').doc(revaluationEntryId(input.requestId));
@@ -193,6 +193,9 @@ export async function revalueStockInTransaction(db: Firestore, t: DbTransaction,
       lines,
     }, { workspaceId, user: input.user, wsData: input.wsData }, undefined, t);
     const transactionId = tx.id;
+    const result = { transactionId, itemId: input.itemId, name, quantity, oldUnitCostCents, newUnitCostCents: input.newUnitCostCents, valueCents, replayed: false };
+    // A test run builds the exact entry through this same path, then stops before any write.
+    onBuilt?.(tx as unknown as Transaction);
     await ledgerWrite(t, entryRef, { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     // INV-02: keep the micro-cent precision field in sync so unitCostMicroCentsOf() does not fall back to a stale value
     t.update(itemRef, { unitCostCents: input.newUnitCostCents, unitCostMicroCents: Math.round(input.newUnitCostCents * 1_000_000), updatedAt: FieldValue.serverTimestamp() });
@@ -202,6 +205,31 @@ export async function revalueStockInTransaction(db: Firestore, t: DbTransaction,
       quantity: 0, quantityBefore: quantity, quantityAfter: quantity,
       unitCostCents: input.newUnitCostCents, valueCents, transactionId, documentType: 'adjustment' as const, uid: input.user.uid,
     }]);
-    return { transactionId, itemId: input.itemId, name, quantity, oldUnitCostCents, newUnitCostCents: input.newUnitCostCents, valueCents, replayed: false };
+    return result;
   }
+}
+
+/** A test run of revalueStock: checks and builds the exact entry, then rolls the transaction back so nothing is kept. */
+export async function previewRevalueStock(db: Firestore, input: StockRevaluationInput): Promise<{ setup: StockRevaluationSetup; transaction: Transaction | null }> {
+  const setup = await prepareRevalueStock(db, input);
+  let built: Transaction | undefined;
+  class StopPreview extends Error {}
+  try {
+    await db.runTransaction(async t => {
+      await revalueStockInTransaction(db, t, input, setup, transaction => {
+        built = transaction;
+        throw new StopPreview('preview complete');
+      });
+    });
+  } catch (error) {
+    if (!(error instanceof StopPreview)) throw error;
+  }
+  if (!built) {
+    // An earlier save with this request id already exists: show that saved entry, still writing nothing.
+    const earlier = await db.collection('transactions').doc(revaluationEntryId(input.requestId)).get();
+    if (earlier.exists && earlier.data()?.workspaceId === input.workspaceId) {
+      built = { id: earlier.id, ...earlier.data() } as unknown as Transaction;
+    }
+  }
+  return { setup, transaction: built || null };
 }

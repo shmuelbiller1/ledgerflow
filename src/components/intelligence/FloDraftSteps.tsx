@@ -1,3 +1,5 @@
+import PostingPreviewPanel from '../../areas/accounting/ui/PostingPreviewPanel';
+import type { PreviewOutcome, PreviewPosting } from '../../areas/accounting/domain/postingPreview';
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, X } from 'lucide-react';
@@ -24,7 +26,7 @@ import { serverAnswer } from '../../locales/serverAnswer';
  */
 type StepState = 'pending' | 'accepted' | 'rejected' | 'needs-recheck' | 'failed' | 'undone';
 type StepCategory = 'ready' | 'needsInput' | 'duplicates' | 'separateConfirmation' | 'completed' | 'needsRecheck' | 'failed';
-interface StepPreview { closedMonth?: true; submittedApp?: string; submittedDraft?: string; title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; effectiveDate?: string }
+interface StepPreview { closedMonth?: true; submittedApp?: string; submittedDraft?: string; title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; posting?: PreviewPosting; outcomes?: PreviewOutcome[]; effectiveDate?: string }
 interface Step { id: string; command: string; preview: StepPreview; state: StepState; failureReason: string | null }
 interface ReviewPlan { categories: Record<StepCategory, string[]>; skipped?: Array<{ stepId: string; reason: string; message: string }> }
 interface Review { id: string; revision: string; steps: Step[]; plan?: ReviewPlan; ruleOffers?: RuleOffer[] }
@@ -187,6 +189,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
         {step.state === 'failed' && <p role="status" className={step.preview.closedMonth ? 'text-[var(--warn)]' : 'text-[var(--neg)] dark:text-[var(--neg)]'}>{failedText(step)}</p>}
         <ul className="list-disc ps-5 text-[var(--muted)]">{numberedLines(step.preview.lines).map(({ key, line }) => <li key={key}>{line}</li>)}</ul>
         {/* the posting itself, as the server will record it, so a person checks the real change, not Flo's words (Codex #1075) */}
+        {step.preview.posting && <PostingPreviewPanel posting={step.preview.posting} outcomes={step.preview.outcomes} />}
         {step.preview.effectiveDate && <p className="text-xs text-[var(--muted)]">{t('Dated {day}', { day: assistantDate(step.preview.effectiveDate, language) })}</p>}
         {step.preview.accounts?.length ? <ul aria-label={t('Posting lines')} className="mt-1 space-y-0.5 text-xs">
           {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2">

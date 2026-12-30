@@ -26,9 +26,15 @@ export interface CommandPreview {
   title: string;
   lines: string[];
   /** Populated for commands that affect the ledger; amounts are whole cents. */
-  accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>;
+  accounts?: Array<{ accountId: string; accountName?: string; accountCode?: string; amountCents: number; debitCents?: number; creditCents?: number; currency?: string; date?: string; company?: string; labels?: Record<string, string>; party?: { id?: string; name?: string; type?: string }; description?: string }>;
   /** The numbers in `lines`, for a screen that says them in the person's own language. */
   counts?: Record<string, number>;
+  /** F-15: the exact posting lines a save would make, built by the save path's own prepare step. */
+  posting?: import('../../areas/accounting/domain/postingPreview').PreviewPosting;
+  /** F-15: what else a save would change (held/draft state, approval, number, health warning). */
+  outcomes?: import('../../areas/accounting/domain/postingPreview').PreviewOutcome[];
+  /** F-15: drafts waiting for review stay waiting and never move a balance in this preview. */
+  waiting?: { drafts: number };
 }
 
 export interface CommandAuditSummary {

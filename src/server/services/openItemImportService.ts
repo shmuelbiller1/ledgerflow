@@ -8,11 +8,12 @@ import { openingBalanceDocument } from '../../lib/partyOpeningBalance';
 import { readOpenItemsCsv, type OpenItemRow, type OpenItemSide } from '../../lib/openItemImport';
 import { workspaceRole } from '../../lib/periodLock';
 import type { ChartAccount } from '../../types';
-import { postDocument } from './documentPostService';
+import { postDocument, prepareDocumentPost } from './documentPostService';
 import { BulkRefusal } from './ledgerBulkCommit';
 import { writeServerAuditLog } from './auditLogService';
 import { claimExternalEntityLink, findExternalEntityLink } from '../integrations/externalLinks';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { buildPreviewPosting, postingOutcomes, postingPreviewLines, type PreviewOutcome, type PreviewPosting } from '../../areas/accounting/domain/postingPreview';
 
 /**
  * EG-14: opening open items, from a CSV (src/lib/openItemImport.ts). `preview` reads the file on the server against
@@ -45,6 +46,11 @@ export interface OpenItemImportResult {
   openTotalCents: number;
   /** confirm: the saved documents' ids, in file order */
   created: string[];
+  /** F-15 preview: the exact posting lines the import would save, built by the same posting builder. */
+  posting?: PreviewPosting;
+  postings?: PreviewPosting[];
+  lines?: string[];
+  outcomes?: PreviewOutcome[];
 }
 
 const ROLES = ['owner', 'accountant'];
@@ -105,7 +111,46 @@ export async function importOpenItems(db: Firestore, user: RequestUser, input: O
     }
   }
   const result: OpenItemImportResult = { cutOverDate, rows: read.rows, openTotalCents: read.openTotalCents, created: [] };
-  if (input.mode === 'preview') return result;
+  if (input.mode === 'preview') {
+    const facts = {
+      accounts: accounts as unknown as Array<Record<string, unknown>>,
+      dimensions: Array.isArray(workspace.dimensions) ? workspace.dimensions as Array<Record<string, unknown>> : undefined,
+      parties: Object.fromEntries(contacts.map(contact => [contact.id, { name: contact.name, type: side === 'customer' ? 'customer' : 'vendor' }])),
+      workspace: workspace as Record<string, unknown>,
+      currency,
+    };
+    const postings: PreviewPosting[] = [];
+    const allTransactions: unknown[] = [];
+    for (const row of read.rows) {
+      if (row.problem || !row.contactId) continue;
+      const party = { id: row.contactId, name: row.contactName };
+      const base = side === 'customer'
+        ? openingBalanceDocument('customer', party, equity, row.openCents, row.date, row.currency, { number: row.number, dueDate: row.dueDate })
+        : openingBalanceDocument('vendor', party, equity, row.openCents, row.date, row.currency, { number: row.number, dueDate: row.dueDate });
+      const docId = openItemDocId(workspaceId, side, party.id, row.number);
+      const data = { ...base, metadata: { ...base.metadata, openItemImport: true, originalAmountCents: row.amountCents, cutOverDate } } as Record<string, unknown>;
+      try {
+        const plan = await prepareDocumentPost(db, user, { collection: docCollection, docId, workspaceId, action: 'create', data });
+        allTransactions.push(...plan.transactions);
+        const posting = buildPreviewPosting(plan.transactions, facts);
+        if (posting) postings.push(posting);
+      } catch (err) {
+        const message = err instanceof BulkRefusal ? String(err.body.error || err.message) : err instanceof Error ? err.message : String(err);
+        throw new OpenItemImportError(err instanceof BulkRefusal ? err.status : 400,
+          `Line ${row.line} (${row.number}) could not be saved: ${message}.`);
+      }
+    }
+    const posting = buildPreviewPosting(allTransactions, facts);
+    const outcomes: PreviewOutcome[] = [
+      ...read.rows.filter(row => row.problem).map(row => ({ kind: 'health_warning' as const, message: `Line ${row.line} (${row.number}) has a problem: ${row.problem}` })),
+      { kind: 'posting' as const, message: 'A check only: nothing is saved by this preview.' },
+    ];
+    result.posting = posting;
+    result.postings = postings;
+    result.outcomes = postingOutcomes(posting, outcomes);
+    result.lines = [...postingPreviewLines(posting), ...result.outcomes.map(outcome => outcome.message)];
+    return result;
+  }
 
   const bad = read.rows.filter(r => r.problem);
   if (bad.length) throw new OpenItemImportError(400, `${bad.length} row${bad.length === 1 ? ' has a problem' : 's have problems'}: nothing was imported`, read.rows);

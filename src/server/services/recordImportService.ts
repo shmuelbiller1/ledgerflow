@@ -10,6 +10,7 @@ import type { DocumentData, Firestore, QueryDocumentSnapshot, Transaction } from
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { IMPORT_DEFINITIONS, MAX_IMPORT_ROWS, contactMatchKeys, identityKeys, openingStockCents, prepareImport } from '../../lib/recordImport';
+import { buildPreviewPosting, postingOutcomes, postingPreviewLines, type PreviewPosting } from '../../areas/accounting/domain/postingPreview';
 import type { ContactMatchField, ImportIssue, ImportKind, ImportRow, ImportValue, PreparedRecord } from '../../lib/recordImport';
 import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
@@ -272,6 +273,7 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
   if (!Number.isSafeInteger(stockCents)) throw new ImportError(400, 'The opening stock value is too large');
 
   let openingTx: DocumentData | null = null;
+  let openingPosting: PreviewPosting | undefined;
   if (stockCents > 0) {
     const accounts = (await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs
       .map(d => ({ ...d.data(), id: d.id }) as ChartAccount).filter(active);
@@ -281,25 +283,30 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
       throw new ImportError(400, `To record the opening stock, add ${!inventory ? 'an Inventory account' : ''}${!inventory && !equity ? ' and ' : ''}${!equity ? 'an Opening Balance Equity account' : ''} to the chart of accounts, or import the items without quantities`);
     }
     const description = `Opening stock: ${stockValues.length} imported item${stockValues.length === 1 ? '' : 's'}`;
-    if (!input.dryRun) {
-      openingTx = await postingPeriodError(() => TransactionValidator.validateAndPrepare({
-        id: db.collection('transactions').doc().id,
-        workspaceId: input.workspaceId,
-        uid: input.uid,
-        date: input.openingDate,
-        description,
-        totalAmountCents: stockCents,
-        currency: bookCurrency(workspace),
-        exchangeRate: 1,
-        status: 'completed',
-        type: 'actual',
-        metadata: { type: OPENING_STOCK_TYPE, importBatchId: batchId, items: stockValues },
-        lines: [
-          { accountId: inventory.id, accountName: inventory.name, amountCents: stockCents, description },
-          { accountId: equity.id, accountName: equity.name, amountCents: -stockCents, description },
-        ],
-      }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t));
-    }
+    // A dry run builds the exact opening entry through the save path too, then writes nothing.
+    openingTx = await postingPeriodError(() => TransactionValidator.validateAndPrepare({
+      id: db.collection('transactions').doc().id,
+      workspaceId: input.workspaceId,
+      uid: input.uid,
+      date: input.openingDate,
+      description,
+      totalAmountCents: stockCents,
+      currency: bookCurrency(workspace),
+      exchangeRate: 1,
+      status: 'completed',
+      type: 'actual',
+      metadata: { type: OPENING_STOCK_TYPE, importBatchId: batchId, items: stockValues },
+      lines: [
+        { accountId: inventory.id, accountName: inventory.name, amountCents: stockCents, description },
+        { accountId: equity.id, accountName: equity.name, amountCents: -stockCents, description },
+      ],
+    }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t));
+    openingPosting = buildPreviewPosting([openingTx], {
+      accounts: accounts as unknown as Array<Record<string, unknown>>,
+      dimensions: Array.isArray(workspace.dimensions) ? workspace.dimensions as Array<Record<string, unknown>> : undefined,
+      workspace: workspace as Record<string, unknown>,
+      currency: bookCurrency(workspace),
+    });
   }
 
   // an update that changes nothing is reported as already up to date, not written
@@ -309,7 +316,15 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
     kind: input.kind, created: toCreate.length, skipped, errors: prepared.errors, openingStockCents: stockCents,
     updated: updates.length, matches,
   };
-  if (input.dryRun) return { ...summary, dryRun: true as const, batchId: null, openingTransactionId: null };
+  if (input.dryRun) {
+    const outcomes = postingOutcomes(openingPosting, openingPosting ? [] : [{ kind: 'posting', message: 'This import creates records only; no ledger lines would be posted.' }]);
+    return {
+      ...summary, dryRun: true as const, batchId: null, openingTransactionId: null,
+      ...(openingPosting ? { posting: openingPosting } : {}),
+      outcomes,
+      lines: [...postingPreviewLines(openingPosting), ...outcomes.map(outcome => outcome.message)],
+    };
+  }
 
   const now = new Date().toISOString();
   toCreate.forEach((record, i) => {

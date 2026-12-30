@@ -7,6 +7,7 @@ import { documentPostedByServer } from '../services/serverPostedDocuments';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { requestPayloadHash } from '../utils/idempotency';
 import type { CommandContext, CommandDefinition } from './types';
+import { withPostingPreview } from '../../areas/accounting/server/postingPreviewFacts';
 
 const legacyInputSchema = z.object({
   workspaceId: optionalText,
@@ -34,7 +35,7 @@ const inputSchema = legacyInputSchema.extend({
 });
 type Input = z.output<typeof legacyInputSchema>;
 type Result = BulkResult & { bankLineCount: number };
-type Context = Pick<CommandContext, 'db' | 'user' | 'workspaceId'>;
+type Context = Pick<CommandContext, 'db' | 'user' | 'workspaceId' | 'workspace'>;
 
 function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey?: string; hashOf: unknown }) {
   const doc = documentPostedByServer({ ...input, entityMutation: input.entityMutation ?? undefined });
@@ -72,12 +73,12 @@ export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, Pr
   },
   async preview(ctx, input) {
     const plan = await prepareBulk(ctx, input);
-    return {
+    return withPostingPreview(ctx, {
       title: 'Post a batch of entries and statement lines',
       lines: [`${plan.transactions.length} ledger entries and ${plan.bankLineCount} new bank lines after duplicate checks.`,
         ...(input.entityMutation ? [`${input.entityMutation.action} ${input.entityMutation.collection}/${input.entityMutation.docId}`] : [])],
       accounts: plan.transactions.flatMap(entry => entry.lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents, description: line.description }))),
-    };
+    }, plan.transactions);
   },
   audit(input, result) {
     if (!result.committed) return null;

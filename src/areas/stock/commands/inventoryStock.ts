@@ -8,8 +8,9 @@ import { HttpError } from '../../../server/auth/requestUser';
 import { formatTzDate } from '../../../lib/calendarDate';
 import { cogsInTransaction, prepareCogs, type CogsAccounts, type CogsResult } from '../server/cogsRecognitionService';
 import { adjustStockInTransaction, prepareAdjustStock, type StockAdjustmentAccounts } from '../server/stockAdjustmentService';
-import { prepareRevalueStock, revalueStockInTransaction, type StockRevaluationResult, type StockRevaluationSetup } from '../server/stockRevaluationService';
+import { prepareRevalueStock, previewRevalueStock, revalueStockInTransaction, type StockRevaluationResult, type StockRevaluationSetup } from '../server/stockRevaluationService';
 import type { CommandDefinition } from '../../../server/commands/types';
+import { withPostingPreview } from '../../accounting/server/postingPreviewFacts';
 
 /**
  * The stock writes that move a quantity with their entry (K-13 BA-04, W-04 W-05, ISS-130):
@@ -275,7 +276,7 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
     return { ...result, currency: String(ctx.workspace.currency || '') };
   },
   async preview(ctx, input: InventoryRevalueInput) {
-    await prepareRevalueStock(ctx.db, revalueFor(ctx, input));
+    const { transaction } = await previewRevalueStock(ctx.db, revalueFor(ctx, input));
     const itemSnap = await ctx.db.collection('inventory').doc(input.itemId).get();
     // PR-027: a preview must not read (and reveal) a foreign workspace's item name and cost
     if (!itemSnap.exists || (itemSnap.data() as { workspaceId?: string } | undefined)?.workspaceId !== ctx.workspaceId) {
@@ -284,14 +285,16 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
     const item = itemSnap.data() || {};
     const quantity = Number(item.quantityAtHand) || 0;
     const oldCost = Math.round(Number(item.unitCostCents) || 0);
-    return {
+    return withPostingPreview(ctx, {
       title: `Revalue ${String(item.name || input.itemId)}`,
       lines: [
         `Unit cost: ${money(oldCost, ctx.workspace.currency)} → ${money(input.newUnitCostCents, ctx.workspace.currency)}`,
         `${quantity} unit(s) on hand: the value moves by ${money(revaluationValueCents(quantity, exactUnitCostCents(item), input.newUnitCostCents), ctx.workspace.currency)}`,
         'No units move; the difference goes to the chosen gain or loss account',
       ],
-    };
+    }, transaction ? [transaction] : [], {
+      outcomes: [{ kind: 'stock', message: 'No stock units move; the item cost and stock history change with this entry.' }],
+    });
   },
   audit(_input, result) {
     const currency = (result as { currency?: string }).currency;

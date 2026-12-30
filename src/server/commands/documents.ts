@@ -22,6 +22,8 @@ import {
 } from '../services/documentPostService';
 import type { Transaction } from '../db/firestore';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
+import { withPostingPreview } from '../../areas/accounting/server/postingPreviewFacts';
+import type { PreviewOutcome } from '../../areas/accounting/domain/postingPreview';
 import type { InventoryItem, Transaction as LedgerTransaction } from '../../types';
 import type { PriceList } from '../../lib/priceLists';
 
@@ -257,7 +259,40 @@ async function previewPrepared(ctx: ReadContext, prepared: PreparedDocumentComma
     if (typeof account?.name === 'string') byId.set(doc.id, account.name);
   }
   const verb = prepared.action[0].toUpperCase() + prepared.action.slice(1);
-  return {
+  const rawStatus = String(prepared.document.status || '');
+  const metadata = prepared.document.metadata as Record<string, unknown> | undefined;
+  const approvalHeld = rawStatus === 'pending_approval' || metadata?.approvalHeld === true || (prepared.collection === 'bills' && rawStatus === 'pending');
+  const heldStatus = rawStatus === 'draft' || rawStatus === 'rejected'
+    ? rawStatus
+    : approvalHeld ? 'pending_approval' : undefined;
+  let transactions: unknown[] = prepared.plan.transactions;
+  // A draft saves no ledger rows yet. Show the lines the same posting builder would make when it is issued,
+  // while the side-effect sentence says clearly that they wait and do not move a balance.
+  if (!transactions.length && prepared.action !== 'delete' && (rawStatus === 'draft' || rawStatus === 'rejected')) {
+    const issuedStatus = prepared.collection === 'invoices' ? 'sent'
+      : prepared.collection === 'bills' ? 'approved' : 'open';
+    try {
+      const issuedPlan = await prepareDocumentPost(ctx.db, ctx.user, {
+        collection: prepared.collection, docId: prepared.documentId, workspaceId: ctx.workspaceId,
+        action: prepared.action, data: { ...prepared.document, status: issuedStatus },
+      });
+      transactions = issuedPlan.transactions;
+    } catch {
+      transactions = [];
+    }
+  }
+  const outcomes: PreviewOutcome[] = [];
+  const remarks = remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices }, documentCurrency(prepared.document, ctx.workspace));
+  for (const remark of remarks) outcomes.push({ kind: 'health_warning', message: remark });
+  if (prepared.plan.cogsPendingReason) outcomes.push({ kind: 'health_warning', message: prepared.plan.cogsPendingReason });
+  if (prepared.action !== 'delete') {
+    const number = String(prepared.document.number || prepared.documentId);
+    outcomes.push({
+      kind: 'number', number,
+      message: prepared.document.number ? `Document number ${number} would be taken.` : `No document number was typed; the saved document takes reference ${number}.`,
+    });
+  }
+  return withPostingPreview(ctx, {
     title: `${verb} ${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
     lines: previewLines(prepared, ctx.workspace),
     accounts: prepared.plan.transactions.flatMap(transaction => transaction.lines || []).map(line => ({
@@ -266,7 +301,7 @@ async function previewPrepared(ctx: ReadContext, prepared: PreparedDocumentComma
       amountCents: line.amountCents,
       ...(line.description ? { description: line.description } : {}),
     })),
-  };
+  }, transactions, { heldStatus, outcomes });
 }
 
 async function commitPrepared(ctx: CommandContext, transaction: Transaction): Promise<DocumentCommandResult> {

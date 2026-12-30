@@ -1,3 +1,4 @@
+import type { PreviewOutcome, PreviewPosting } from '../areas/accounting/domain/postingPreview';
 import { appShared } from '../locales/areas/app-shared';
 /**
  * The safe shared contract between the sandbox review service and the review screen.
@@ -18,6 +19,8 @@ export interface StepPreview {
   title: string;
   lines: string[];
   accounts?: StepPreviewAccount[];
+  posting?: PreviewPosting;
+  outcomes?: PreviewOutcome[];
   effects?: unknown[];
   entityId?: string;
   ledgerHash?: string;

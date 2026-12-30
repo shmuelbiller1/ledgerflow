@@ -1,3 +1,4 @@
+import PostingPreviewPanel from '../../areas/accounting/ui/PostingPreviewPanel';
 import { localeOf } from '../../locales/config';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlaskConical, Check, X, RotateCcw, AlertTriangle, RefreshCw, ArrowUp, ArrowDown, Pencil } from 'lucide-react';
@@ -395,6 +396,7 @@ function DraftReview({ canWrite }: { canWrite: boolean }) {
             </p>
           )}
           {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{numberedLines(step.preview.lines).map(({ key, line }) => <li key={key}>{line}</li>)}</ul>}
+          {step.preview.posting && <PostingPreviewPanel posting={step.preview.posting} outcomes={step.preview.outcomes} />}
           {plan && isActive && <p className="text-xs text-[var(--muted)]">{t('Before: no record in the books')} · {t('After: {title}', { title: step.preview.title })}</p>}
           {step.preview.accounts && step.preview.accounts.length > 0 && (
             <ul className="text-xs text-[var(--muted)] grid sm:grid-cols-2 gap-x-4">

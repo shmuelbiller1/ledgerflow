@@ -6,6 +6,7 @@ import { lineLabelIsOneOf, withLineLabel } from './dimensionUtils';
 import { resolveAccountRole } from './accountUtils';
 import { isCashAccount, isPostable, isTransactionInDateRange, entryCurrencyTotal } from './txFilters';
 import { shellWords } from '../locales/areas/shell-words';
+import { buildPreviewPosting, type PreviewPosting } from '../areas/accounting/domain/postingPreview';
 
 /**
  * Pure-math Rules Evaluation & Backfill Engine
@@ -321,6 +322,9 @@ export interface DryRunMatch {
   matchedRule: AutoRule;
   changes: string[];
   recategorization?: RuleRecategorization;
+  /** F-15: the exact lines this entry would carry after the rule, in the same shape as command previews. */
+  posting?: PreviewPosting;
+  outcomes?: Array<{ kind: 'health_warning' | 'posting' | 'other'; message: string }>;
 }
 
 export interface DryRunResult {
@@ -353,13 +357,25 @@ export function dryRunRules(rules: AutoRule[], transactions: Transaction[], cont
         const { modifiedTx, changes, recategorization, error } = applyRuleAction(rule, currentTx, context);
         if (error) { errors.push({ transactionId: tx.id, ruleId: rule.id, message: error }); break; }
         if (changes.length > 0) {
+          const posting = buildPreviewPosting([modifiedTx], {
+            accounts: (context?.accounts || []) as unknown as Array<Record<string, unknown>>,
+            currency: context?.currency || modifiedTx.currency,
+            workspace: { currency: context?.currency || modifiedTx.currency },
+            heldStatus: ['draft', 'pending', 'pending_approval'].includes(String(modifiedTx.status || '')) ? String(modifiedTx.status) : undefined,
+          });
+          const outcomes = [
+            ...(modifiedTx.isFlagged ? [{ kind: 'health_warning' as const, message: 'The rule flags this entry for review; the health check will show it.' }] : []),
+            { kind: 'posting' as const, message: 'This rule updates the existing entry; it does not create a new posting or move a draft into the books.' },
+          ];
           matches.push({
             transactionId: tx.id,
             txOriginal: tx,
             txModified: modifiedTx,
             matchedRule: rule,
             changes,
-            ...(recategorization ? { recategorization } : {})
+            ...(recategorization ? { recategorization } : {}),
+            ...(posting ? { posting } : {}),
+            outcomes,
           });
           rulesTriggered[rule.id] = (rulesTriggered[rule.id] || 0) + 1;
           currentTx = modifiedTx;

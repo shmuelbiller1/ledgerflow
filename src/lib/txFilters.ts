@@ -29,15 +29,21 @@ export interface PostableOptions {
 /** Statuses of an invoice or bill that is not owed (cancelled ones too, as the server services treat them). */
 const CLOSED_DOCUMENT_STATUSES = new Set(['paid', 'void', 'draft', 'rejected', 'cancelled']);
 
+/** True for an entry that is still waiting for review and is not posted to the books. */
+export function isWaitingForReview(t: Pick<Transaction, 'status'> | null | undefined): boolean {
+  return Boolean(t && ['draft', 'pending', 'pending_approval'].includes(String(t.status || '')));
+}
+
 /**
  * Predicate to determine if a transaction is postable / active
- * Filters out void, failed, draft, soft-deleted, and by default simulation/ghost transactions.
+ * Filters out void, failed, draft, pending review, soft-deleted, and by default simulation/ghost transactions.
  */
 export function isPostable(t: Transaction): boolean;
 export function isPostable(t: Transaction, options: PostableOptions): boolean;
 export function isPostable(t: Transaction, options?: PostableOptions): boolean {
   if (!t) return false;
-  if (t.status === 'void' || t.status === 'failed' || t.status === 'draft' || t.deletedAt) {
+  const status = String(t.status || '');
+  if (status === 'void' || status === 'failed' || status === 'draft' || status === 'pending' || status === 'pending_approval' || t.deletedAt) {
     return false;
   }
   // A year-end closing entry from before CA-07 (revenue and expenses moved to retained earnings):

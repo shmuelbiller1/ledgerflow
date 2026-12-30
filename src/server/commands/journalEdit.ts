@@ -16,7 +16,9 @@ import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliatio
 import { keepManualJournalMarker } from '../journalEntryClass';
 import { isPostable } from '../../lib/txFilters';
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
-import type { CommandDefinition } from './types';
+import type { CommandContext, CommandDefinition } from './types';
+import { withPostingPreview } from '../../areas/accounting/server/postingPreviewFacts';
+import type { PreviewOutcome } from '../../areas/accounting/domain/postingPreview';
 
 const id = id200;
 const editInput = z.object({
@@ -38,22 +40,24 @@ function checkVersion(input: EditInput, current: Record<string, unknown>, id: st
   }
 }
 
+async function prepareEdit(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: EditInput): Promise<EditPrepared> {
+  if (input.partialUpdate) return {};
+  const raw = input.transaction;
+  if (!raw || !raw.workspaceId) fail('Invalid payload: missing workspaceId');
+  if (raw.workspaceId !== ctx.workspaceId) fail('Workspace mismatch', 403);
+  const transaction = { ...stripServerOwnedEntryFields(raw), id: raw.id || input.id, uid: ctx.actor };
+  const existing = (await ctx.db.collection('transactions').doc(input.id).get()).data() as Entry | undefined;
+  const docProblem = documentEntryRefusal(existing, Boolean(ctx.user.admin));
+  if (docProblem) fail(docProblem, 409);
+  const validated = await TransactionValidator.validateAndPrepare(transaction as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ctx.workspace }, existing);
+  const missing = refusedLabels(validated, ctx.workspace.dimensions as DimensionDefinition[] | undefined);
+  if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
+  return { transaction, validated };
+}
+
 export const journalEditCommand: CommandDefinition<typeof editInput, EditResult, EditPrepared> = {
   name: 'journal.edit', apiKeyScope: 'write:transactions', input: editInput, roles: WRITERS, allowPlatformAdmin: true,
-  async prepare(ctx, input) {
-    if (input.partialUpdate) return {};
-    const raw = input.transaction;
-    if (!raw || !raw.workspaceId) fail('Invalid payload: missing workspaceId');
-    if (raw.workspaceId !== ctx.workspaceId) fail('Workspace mismatch', 403);
-    const transaction = { ...stripServerOwnedEntryFields(raw), id: raw.id || input.id, uid: ctx.actor };
-    const existing = (await ctx.db.collection('transactions').doc(input.id).get()).data() as Entry | undefined;
-    const docProblem = documentEntryRefusal(existing, Boolean(ctx.user.admin));
-    if (docProblem) fail(docProblem, 409);
-    const validated = await TransactionValidator.validateAndPrepare(transaction as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ctx.workspace }, existing);
-    const missing = refusedLabels(validated, ctx.workspace.dimensions as DimensionDefinition[] | undefined);
-    if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
-    return { transaction, validated };
-  },
+  prepare: prepareEdit,
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('transactions').doc(input.id);
     const snap = await tx.get(ref);
@@ -137,7 +141,51 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
   async preview(ctx, input) {
     const doc = await ctx.db.collection('transactions').doc(input.id).get();
     if (!doc.exists || doc.data()?.workspaceId !== ctx.workspaceId) fail('Not found', 404);
-    return { title: `Edit transaction ${input.id}`, lines: [input.partialUpdate ? 'Change selected non-restricted fields' : 'Replace the entry with the validated details', 'Protected entries and closed periods are checked at commit'] };
+    const current = doc.data() as Entry;
+    checkVersion(input, current as unknown as Record<string, unknown>, input.id);
+    let proposed: Entry;
+    if (input.partialUpdate) {
+      const partial = input.partialUpdate;
+      const meta = partial.metadata;
+      const metaPatch = typeof meta === 'object' && meta && !Array.isArray(meta) ? meta as Record<string, unknown> : undefined;
+      proposed = {
+        ...current,
+        ...partial,
+        id: input.id,
+        ...(metaPatch ? { metadata: { ...(current.metadata || {}), ...metaPatch } } : {}),
+      } as Entry;
+    } else {
+      const prepared = await prepareEdit(ctx, input);
+      if (!prepared.validated) fail('Invalid payload', 400);
+      proposed = prepared.validated;
+    }
+    // Refuse exactly where the save refuses, before showing lines.
+    const documentProblem = documentEntryRefusal(current, Boolean(ctx.user.admin))
+      || recordEntryEditRefusal(current, Boolean(ctx.user.admin), Object.keys(input.partialUpdate || {}))
+      || documentLinkEditRefusal(current, input.partialUpdate || { metadata: proposed.metadata });
+    if (documentProblem) fail(documentProblem, 409);
+    const revaluation = revaluationEntryLock(current);
+    if (revaluation) fail(revaluation, 409);
+    if ((current.status === 'certified' || current.status === 'void' || current.isCleared === true) && !ctx.user.admin) fail('Cannot modify certified, cleared, or voided transactions', 409);
+    const unpost = postedStatusRefusal(current, proposed.status, Boolean(ctx.user.admin)) || postedDeletionRefusal(current, proposed, Boolean(ctx.user.admin));
+    if (unpost) fail(unpost, 409);
+    const ws = ctx.workspace;
+    for (const date of [current.date, proposed.date]) {
+      const dateText = date ? String(date).slice(0, 10) : '';
+      const lock = dateText ? postingLock(dateText, ws, ctx.actor, [...worldValuesOfEntry(current as never, ws), ...worldValuesOfEntry(proposed as never, ws)]) : null;
+      if (lock) fail(lockMessage(dateText, lock), 400);
+    }
+    if (!input.partialUpdate) {
+      const settled = settlesUnpostedRefusal(input.id, current, proposed as unknown as Record<string, unknown>);
+      if (settled) fail(settled, 409);
+    }
+    const outcomes: PreviewOutcome[] = [
+      { kind: 'posting', message: input.partialUpdate ? 'The selected review fields change; the posted lines stay as they are.' : 'The entry replaces the saved entry; prior lines are reversed and the prepared lines below are posted.' },
+    ];
+    return withPostingPreview(ctx, {
+      title: `Edit transaction ${input.id}`,
+      lines: [input.partialUpdate ? 'Change selected non-restricted fields' : 'Replace the entry with the validated details'],
+    }, [proposed], { outcomes });
   },
   audit(input, result) { const partial = result.partial; return { action: partial ? 'TRANSACTION_UPDATED_PARTIAL' : 'TRANSACTION_UPDATED', entityType: 'transaction', entityId: input.id, description: `${partial ? 'Partial' : 'Full'} update on transaction ref [${input.id}].`, details: { before: result.before, after: result.after } }; },
   inverse() { return null; }, risk: 'normal',

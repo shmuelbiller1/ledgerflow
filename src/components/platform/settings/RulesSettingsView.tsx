@@ -1,3 +1,4 @@
+import PostingPreviewPanel from '../../../areas/accounting/ui/PostingPreviewPanel';
 import { TanStackDataGrid } from '../../ui/TanStackDataGrid';
 import { formatDate, formatCurrency } from '../../../lib/utils';
 import { SlidersHorizontal, Plus, Play, Trash2, Copy, CheckCircle2, AlertCircle, Filter, Tag, RotateCw, Search, Eye, Check, X, Sparkles } from 'lucide-react';
@@ -396,6 +397,7 @@ columns={[
                             </span>
                           ))}
                         </div>
+                        {match.posting && <div className="mt-2"><PostingPreviewPanel posting={match.posting} outcomes={match.outcomes} /></div>}
                       </div>
                       <div className="text-right text-xs text-[var(--faint)]">
                         {t('rulesSettingsView.txId', { transactionId: match.transactionId.slice(0, 8) })}

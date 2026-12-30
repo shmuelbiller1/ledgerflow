@@ -4,7 +4,7 @@
  * same function for its first scan and for "Run Again", so the two can never drift apart.
  */
 import type { BankStatementLine, Transaction } from '../types';
-import { isPostable, lineAmount } from './txFilters';
+import { isPostable, isWaitingForReview, lineAmount } from './txFilters';
 import { booksWords } from '../locales/areas/books-words';
 
 export type HealthCheckStatus = 'pass' | 'warn' | 'fail';
@@ -32,12 +32,15 @@ export function buildHealthCheckReport(
     t.lines?.forEach(l => { trialBalanceNet += lineAmount(l, t, homeCurrency); });
   });
 
-  const uncategorized = transactions.filter(t =>
-    t.lines.some(l => !l.accountId || l.accountId === 'uncategorized')
+  const put = transactions.filter(isPostable);
+  const uncategorized = put.filter(t =>
+    (t.lines || []).some(l => !l.accountId || l.accountId === 'uncategorized')
   ).length;
 
-  const pending = transactions.filter(t => t.status === 'draft' || t.status === 'pending').length;
-  const anomalies = transactions.filter(t => t.isFlagged).length;
+  // Drafts waiting for review are waiting, never posted: they do not enter any balance or warning
+  // about posted entries. They are counted on their own line below.
+  const pending = transactions.filter(isWaitingForReview).length;
+  const anomalies = put.filter(t => t.isFlagged).length;
   // BL1d (#1329): a pending line that carries a suggestion (an AI draft as matchedTransactionId, BL1b) is still
   // waiting; the same rule as the close checklist (closeChecklist.ts)
   const unreconciled = bankLines.filter(l => l.status === 'pending' || !l.matchedTransactionId).length;
@@ -75,6 +78,14 @@ export function buildHealthCheckReport(
       message: anomalies === 0
         ? booksWords.t('ledgerHealthCheck.noSuspiciousPatternsDetected')
         : booksWords.t('ledgerHealthCheck.transactionsWereFlaggedReviewDue', { anomalies })
+    },
+    {
+      id: 'drafts',
+      title: booksWords.t('ledgerHealthCheck.draftsWaitingForReview'),
+      status: pending === 0 ? 'pass' : 'warn',
+      message: pending === 0
+        ? booksWords.t('ledgerHealthCheck.noDraftsWaitingForReview')
+        : booksWords.t('ledgerHealthCheck.draftsCountedWaitingNotPosted', { pending })
     }
   ];
 

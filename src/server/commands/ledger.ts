@@ -18,6 +18,7 @@ import { stripServerOwnedEntryFields } from '../services/ledgerEditGuards';
 import { refuseEntryFromBilledFile } from '../services/billSourceGuard';
 import { asManualJournal } from '../journalEntryClass';
 import type { CommandContext, CommandDefinition } from './types';
+import { withPostingPreview } from '../../areas/accounting/server/postingPreviewFacts';
 
 const JournalEntryInputSchema = TransactionSchema.extend({
   uid: optionalText,
@@ -100,11 +101,15 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
     const prepared = await prepareJournal(ctx, input);
     const tx = prepared.transaction;
     const accounts = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    return {
+    const budgetOutcomes = prepared.planned.map(warning => ({
+      kind: 'health_warning' as const, code: 'over_budget',
+      message: `Budget warning: ${warning.message || warning.accountName || 'this entry would exceed its budget'}.`,
+    }));
+    return withPostingPreview(ctx, {
       title: `Create journal entry ${tx.description || tx.id}`,
       lines: [String(tx.date), tx.description || 'Journal entry', `Total ${formatMoney(tx.totalAmountCents ?? 0, booksCurrency(ctx.workspace))}`],
       accounts: tx.lines.map(line => ({ accountId: line.accountId, accountName: accountNameFor(line, accounts), amountCents: line.amountCents, ...(line.description ? { description: line.description } : {}) })),
-    };
+    }, [tx], { outcomes: budgetOutcomes });
   },
   audit(_input, result) {
     const tx = result.transaction;
