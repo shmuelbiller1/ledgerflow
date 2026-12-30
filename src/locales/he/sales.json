@@ -514,5 +514,17 @@
   "invoiceRecordPage.emailState": "מייל",
   "invoiceRecordPage.emailState.sent": "נשלח",
   "invoiceRecordPage.emailState.arrived": "הגיע",
-  "invoiceRecordPage.emailState.bounced": "הוחזר"
+  "invoiceRecordPage.emailState.bounced": "הוחזר",
+  "invoiceModal.reviewTitle": "בדיקת חשבונית",
+  "invoiceModal.reviewNote": "שום דבר לא נשמר עד שתלחצו על אחד הכפתורים למטה.",
+  "invoiceModal.reviewCustomer": "לקוח",
+  "invoiceModal.reviewInvoiceNumber": "מספר חשבונית",
+  "invoiceModal.reviewInvoiceDate": "תאריך החשבונית",
+  "invoiceModal.reviewDueDate": "תאריך פירעון",
+  "invoiceModal.reviewPaymentTerms": "תנאי תשלום",
+  "invoiceModal.reviewLines": "שורות",
+  "invoiceModal.reviewNoLines": "אין עדיין שורות",
+  "invoiceModal.reviewNoCustomer": "עדיין לא נבחר לקוח",
+  "invoiceModal.reviewNumberTaken": "מספר זה כבר בשימוש בחשבונית אחרת.",
+  "invoiceModal.reviewTotal": "סך הכל"
 }

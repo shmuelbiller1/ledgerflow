@@ -514,5 +514,17 @@
   "invoiceRecordPage.emailState": "Email",
   "invoiceRecordPage.emailState.sent": "Sent",
   "invoiceRecordPage.emailState.arrived": "Arrived",
-  "invoiceRecordPage.emailState.bounced": "Bounced"
+  "invoiceRecordPage.emailState.bounced": "Bounced",
+  "invoiceModal.reviewTitle": "Review invoice",
+  "invoiceModal.reviewNote": "Nothing is saved until you press one of the buttons below.",
+  "invoiceModal.reviewCustomer": "Customer",
+  "invoiceModal.reviewInvoiceNumber": "Invoice number",
+  "invoiceModal.reviewInvoiceDate": "Invoice date",
+  "invoiceModal.reviewDueDate": "Due date",
+  "invoiceModal.reviewPaymentTerms": "Payment terms",
+  "invoiceModal.reviewLines": "Lines",
+  "invoiceModal.reviewNoLines": "No lines yet",
+  "invoiceModal.reviewNoCustomer": "No customer chosen yet",
+  "invoiceModal.reviewNumberTaken": "This number is already used by another invoice.",
+  "invoiceModal.reviewTotal": "Total"
 }
