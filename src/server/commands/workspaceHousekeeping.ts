@@ -24,7 +24,7 @@ import { deleteContact, mergeContacts } from '../services/contactMergeService';
 import { withLabelFamily } from '../../areas/accounting/server/labelFamilies';
 import { setRequireTwoStep, setTwoPersonRule } from '../services/twoStepPolicyService';
 import { previewSchedule, sendScheduleNow } from '../services/scheduledReportService';
-import { createPortalLink, revokePortalLink } from '../services/customerPortalService';
+import { createPortalLink, revokePayLink, revokePortalLink } from '../services/customerPortalService';
 import { createSignLink } from '../services/estimateSignService';
 import { todayIn } from '../services/postingContextLoader';
 import { commandStageId } from '../db/pg/commandStage';
@@ -406,6 +406,32 @@ export const portalLinkRevokeCommand: CommandDefinition<typeof portalLinkRevokeI
   },
 };
 
+export const invoicePayLinkRevokeInput = identity.extend({ invoiceId: id }).strict();
+
+export const invoicePayLinkRevokeCommand: CommandDefinition<typeof invoicePayLinkRevokeInput, Record<string, unknown>> = {
+  name: 'invoice.paylinkrevoke', apiKeyScope: 'write:workspaces',
+  input: invoicePayLinkRevokeInput,
+  roles: WRITERS,
+  async handler(ctx, tx, input) {
+    await revokePayLink(ctx.db, { workspaceId: ctx.workspaceId, invoiceId: input.invoiceId, uid: ctx.actor, email: ctx.email }, tx);
+    return {};
+  },
+  async preview(_ctx, input) {
+    return { title: `Turn off the payment link for invoice ${input.invoiceId}`, lines: ['The link stops working immediately', 'A new one can be made later'] };
+  },
+  audit() { return null; },
+  inverse() { return null; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Turn off an invoice\'s public payment link so it stops working; do not use it to void or correct the invoice itself.',
+    example: { invoiceId: 'inv_1' },
+    refusals: [
+      { code: 'NOT_FOUND', when: 'No such invoice in this workspace.', next: 'Reload the invoice list.' },
+      viewerForbidden,
+    ],
+  },
+};
+
 export const signLinkCreateInput = identity.extend({ estimateId: id }).strict();
 
 export const signLinkCreateCommand: CommandDefinition<typeof signLinkCreateInput, Record<string, unknown>> = {
@@ -641,5 +667,5 @@ export const WORKSPACE_HOUSEKEEPING_COMMANDS: AnyCommandDefinition[] = [
   journalTemplateSaveCommand, journalTemplateRemoveCommand,
   twoStepCommand, twoPersonCommand, brandingSaveCommand, brandingProfilesSaveCommand,
   reportSchedulePreviewCommand, reportScheduleSendCommand,
-  portalLinkCreateCommand, portalLinkRevokeCommand, signLinkCreateCommand,
+  portalLinkCreateCommand, portalLinkRevokeCommand, invoicePayLinkRevokeCommand, signLinkCreateCommand,
 ];

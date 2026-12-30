@@ -174,8 +174,8 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/routes/statusRoutes.ts': 1,
   'src/areas/work/routes/taskRoutes.ts': 4,
   'src/server/routes/transactionRoutes.ts': 1,
-  // 42 on main + K-35: the workspace email inbox mount, behind owner/accountant/bookkeeper like the others
-  'src/server/routes/workspaceRoutes.ts': 43,
+  // 42 on main + K-35 email inbox + the invoice payment-link mount, behind owner/accountant/bookkeeper like the others
+  'src/server/routes/workspaceRoutes.ts': 44,
 };
 
 const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {

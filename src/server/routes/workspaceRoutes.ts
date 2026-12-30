@@ -20,6 +20,7 @@ import { tagRouter } from './tagRoutes';
 import { journalTemplateRouter } from './journalTemplateRoutes';
 import { reportScheduleRouter } from './reportScheduleRoutes';
 import { portalLinkRouter } from './customerPortalRoutes';
+import { invoicePayLinkRouter } from '../../areas/sales/server/invoicePayLinkRoutes';
 import { signLinkRouter } from './estimateSignRoutes';
 import { mountTeamRoutes } from '../../areas/work/routes/taskRoutes';
 import { crmRouter } from '../../areas/crm/server/crmRoutes';
@@ -165,6 +166,8 @@ workspaceRouter.use('/:workspaceId/tax-returns', requireWorkspaceRole(['owner', 
 workspaceRouter.use('/:workspaceId/eu-reports', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), euTradeReportRouter);
 workspaceRouter.use('/:workspaceId/branding-profiles', requireWorkspaceRole(['owner', 'accountant']), brandingProfilesRouter);
 workspaceRouter.use('/:workspaceId/branding', requireWorkspaceRole(['owner', 'accountant']), brandingRouter);
+// Invoice payment links (writers turn them off; checked in the service)
+workspaceRouter.use('/:workspaceId/invoices/:invoiceId/pay-link', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), invoicePayLinkRouter);
 // Spread an invoice's income over months (K-16); before the bad-debt mount, whose role check covers every /invoices path
 workspaceRouter.use('/:workspaceId/invoices', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), revenueSpreadRouter);
 // Bad debt write-off and its reversal (src/server/routes/badDebtRoutes.ts)
