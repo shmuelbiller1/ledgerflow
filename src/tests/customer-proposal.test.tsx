@@ -8,9 +8,10 @@ import { stubFetch } from './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import CustomerModal from '../components/sales/CustomerModal';
-import { proposePartyFromText } from '../lib/partyProposal';
+import { proposePartyFromText } from '../areas/crm/domain/partyProposal';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Customer } from '../types';
 
@@ -18,7 +19,11 @@ const text = 'Bill to: Alder Street Offices\nEmail: billing@alder.example\nAlso 
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
 
 describe('Customer proposed from the source text', () => {
-  beforeEach(() => { stubFetch(404); useLedgerStore.setState({ customers: [], vendors: [] }); });
+  beforeEach(() => {
+    stubFetch(404);
+    useLedgerStore.setState({ customers: [], vendors: [] });
+    useDataNeedsStore.setState({ asked: [], loaded: { customers: true, vendors: true }, failed: {} });
+  });
   afterEach(() => cleanup());
 
   test('name, email, phone and aliases come from the text; nothing is made up', () => {
@@ -69,6 +74,19 @@ describe('Customer proposed from the source text', () => {
     fireEvent.click(screen.getByRole('button', { name: 'This is a different customer — save it' }));
     assert.equal(saved.length, 1);
     assert.equal(saved[0].name, 'Alder St Offices');
+  });
+
+  test('while the contact lists are still loading no new customer is saved, and nothing is called "no match"', () => {
+    useDataNeedsStore.setState({ asked: [], loaded: { customers: false, vendors: true }, failed: {} });
+    const saved: Partial<Customer>[] = [];
+    render(<CustomerModal isOpen onClose={() => {}} onSave={c => { saved.push(c); }} />);
+    fireEvent.change(field('Customer Name'), { target: { value: 'Alder Street Offices' } });
+    fireEvent.submit(field('Customer Name').closest('form')!);
+    assert.equal(saved.length, 0, 'loading is not yet known, so the duplicate check has no answer');
+    assert.ok(screen.getByText(/contact list is still loading/i));
+    act(() => { useDataNeedsStore.setState({ loaded: { customers: true, vendors: true } }); });
+    fireEvent.submit(field('Customer Name').closest('form')!);
+    assert.equal(saved.length, 1, 'after loading the form saves again');
   });
 
   test('an alias finds the existing customer instead of making a second one', () => {

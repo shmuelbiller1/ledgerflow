@@ -312,5 +312,6 @@
   "partyModal.vendorBankAccountNumber": "Número de cuenta bancaria",
   "partyModal.vendorBankRoutingCode": "Código de ruta bancaria",
   "partyModal.possibleExistingVendor": "Estos proveedores existentes podrían ser este: {names}. Elige el correcto o guárdalo como un proveedor diferente.",
-  "partyModal.saveDifferentVendor": "Es otro proveedor — guardarlo"
+  "partyModal.saveDifferentVendor": "Es otro proveedor — guardarlo",
+  "partyModal.contactsStillLoading": "La lista de contactos aún se está cargando. Intenta guardar de nuevo en un momento."
 }

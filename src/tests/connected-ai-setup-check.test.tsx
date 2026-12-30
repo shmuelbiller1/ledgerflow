@@ -46,10 +46,10 @@ function stubServer() {
 }
 
 function openWorkspace() {
-  const workspace: Workspace = {
+  const workspace = {
     id: 'w1', uid: 'u1', name: 'Northwind Ltd', currency: 'USD', timezone: deviceZone,
     fiscalYearStartMonth: 1, roles: { u1: 'owner' },
-  } as Workspace;
+  } as unknown as Workspace;
   useAuthStore.setState({
     user: { uid: 'u1', getIdToken: async () => 'token' } as never,
     isGuest: false,

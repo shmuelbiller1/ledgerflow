@@ -26,7 +26,7 @@ beforeEach(() => {
   const ws = setComponentWorkspace('owner');
   ws.dimensions = [{ id: 'project', name: 'Project' }];
   useAuthStore.setState({ workspaces: [ws] });
-  markComponentCollectionsLoaded('inventory', 'invoices', 'bills', 'accounts', 'taxRates');
+  markComponentCollectionsLoaded('inventory', 'invoices', 'bills', 'accounts', 'taxRates', 'customers', 'vendors');
   useLedgerStore.setState({ accounts, inventory: [item], bills: [], invoices: [], dimensionNodes: [{ id: 'P1', dimensionId: 'project', description: 'House' }], taxRates: [{ id: 'gst', uid: 'u', workspaceId: ws.id, type: 'Sales', name: 'GST', rate: 10, createdAt: '' }] });
 });
 afterEach(() => cleanup());

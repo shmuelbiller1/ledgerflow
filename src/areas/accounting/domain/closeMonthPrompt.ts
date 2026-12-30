@@ -1,4 +1,4 @@
-import { monthCloseState, type PeriodLockSettings } from './periodLock';
+import { monthCloseState, type PeriodLockSettings } from '../../../lib/periodLock';
 
 /**
  * Step 21: the Month-End Close reminder for the Overview. The newest ended month (the one before

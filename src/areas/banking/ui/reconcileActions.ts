@@ -57,7 +57,7 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
     setIsSyncing(true);
     try {
       await postReconcile([
-        { type: 'updateBankLine', id: bankLineId, data: { status: 'matched', matchedTransactionId: transactionId } },
+        { type: 'updateBankLine', id: bankLineId, data: { status: 'matched', matchedTransactionId: transactionId, ...(also.length ? { matchedCompanionTransactionIds: also } : {}) } },
         { type: 'updateTransaction', id: transactionId, data: { status: 'reconciled' } },
         ...also.map(id => ({ type: 'updateTransaction' as const, id, data: { status: 'reconciled' } })),
       ]);
@@ -191,9 +191,18 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
           return;
         }
       }
-      const operations: ReconcileOperation[] = [{ type: 'updateBankLine', id: bankLineId, data: { status: 'pending', matchedTransactionId: null } }];
+      // The entries shown with the matched one (a pairing and its reversal) were marked reconciled with
+      // it, so undo releases them too. They are kept on the bank line with the match.
+      const storedCompanions = (line as { matchedCompanionTransactionIds?: unknown } | undefined)?.matchedCompanionTransactionIds;
+      const companionIds = Array.isArray(storedCompanions)
+        ? storedCompanions.filter((id): id is string => typeof id === 'string' && Boolean(id) && id !== transactionId)
+        : [];
+      const operations: ReconcileOperation[] = [{ type: 'updateBankLine', id: bankLineId, data: { status: 'pending', matchedTransactionId: null, ...(companionIds.length ? { matchedCompanionTransactionIds: null } : {}) } }];
       if (transactionId) {
          operations.push({ type: 'updateTransaction', id: transactionId, data: { status: 'completed' } });
+      }
+      for (const id of companionIds) {
+        operations.push({ type: 'updateTransaction', id, data: { status: 'completed' } });
       }
       await postReconcile(operations);
       toast.success(actionsWords.t('reconcileActions.matchUndoneLineBackReview'));
@@ -311,7 +320,7 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
       optimalMatches.forEach((txId, blId) => {
         const also = (scope?.alsoIdsByEntry?.get(txId) ?? []).filter(id => id && id !== txId);
         batchReconcile.push(
-          { type: 'updateBankLine', id: blId, data: { status: 'matched', matchedTransactionId: txId } },
+          { type: 'updateBankLine', id: blId, data: { status: 'matched', matchedTransactionId: txId, ...(also.length ? { matchedCompanionTransactionIds: also } : {}) } },
           { type: 'updateTransaction', id: txId, data: { status: 'reconciled' } },
           ...also.map(id => ({ type: 'updateTransaction' as const, id, data: { status: 'reconciled' as const } }))
         );

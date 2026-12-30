@@ -7,7 +7,7 @@ import ReceivePaymentModal from '../components/sales/ReceivePaymentModal';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Workspace } from '../types';
-import { makeChartAccount, makeCustomer, makeInvoice } from './fixtures';
+import { makeBill, makeChartAccount, makeCustomer, makeInvoice, makeVendor } from './fixtures';
 import { getLocalDateISO } from '../lib/utils';
 import type { BankLineMatch } from '../areas/banking/domain/bankLineMatches';
 
@@ -84,6 +84,31 @@ test('step 10: a second press while the bank line request is on its way sends no
   assert.equal(fetchState.calls.filter(c => c.url.endsWith('/pay')).length, 1, 'a second press does nothing');
   fetchState.release();
   await waitFor(() => assert.equal(closed, 1));
+});
+
+test('step 10: a vendor payment with withholding uses the ordinary path so the withheld tax is kept', async () => {
+  const vendor = makeVendor({ id: 'v1', name: 'Paper Co', metadata: { withholding: { ratePercent: 10, number: 'WH-1', expires: '2099-12-31' } } });
+  const bill = makeBill({ workspaceId: 'w1', id: 'b1', number: 'B-1', vendorId: 'v1', vendorName: 'Paper Co', status: 'approved', date: '2026-11-01', amountCents: 4000, currency: 'USD' });
+  useLedgerStore.setState({ vendors: [vendor], bills: [bill] });
+  const billMatch: BankLineMatch = {
+    line: { id: 'bl1', date: '2026-11-15', description: 'PAPER CO', amountCents: -4000, currency: 'USD', accountId: 'bank' },
+    documents: [{ id: 'b1', kind: 'bill', number: 'B-1', partyId: 'v1', partyName: 'Paper Co', currency: 'USD', dueCents: 4000 }],
+    homeCents: 4000, verdict: 'clear', reasons: [],
+  };
+  const fetchState = bankFetch([billMatch]);
+  let closed = 0;
+  render(<ReceivePaymentModal isOpen onClose={() => { closed++; }} defaultDirection="made" defaultContactId="v1" defaultDocumentId="b1" />);
+  await waitFor(() => assert.equal((screen.getByLabelText('Payment Date *') as HTMLInputElement).value, '2026-11-15'));
+  await waitFor(() => assert.equal((screen.getByLabelText('Tax withheld at source, %') as HTMLInputElement).value, '10'));
+  await click('Record & Post Payment');
+  await waitFor(() => assert.equal(closed, 1));
+  assert.equal(fetchState.calls.filter(c => c.url.endsWith('/pay')).length, 0, 'the bank-line shortcut cannot carry withholding');
+  const post = fetchState.calls.find(c => c.url === '/api/v1/payments');
+  assert.ok(post, 'recorded through the ordinary payment path');
+  const body = post.body as Record<string, unknown>;
+  assert.equal(body.withheldCents, 400, '10% of the 40.00 bill is withheld');
+  assert.equal(body.withholdingRatePercent, 10);
+  assert.equal(body.withholdingCertificate, 'WH-1');
 });
 
 test('step 10: an uncertain bank line changes nothing and the safe default stays today', async () => {

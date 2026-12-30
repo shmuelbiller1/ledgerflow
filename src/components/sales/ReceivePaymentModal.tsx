@@ -16,7 +16,7 @@ import { currencyDefaultText } from '../../locales/areas/currency-default';
 import { useArea } from '../../locales/useArea';
 import { toast } from 'sonner';
 import { calculateAmountDue } from '../../lib/documentMath';
-import { possibleDuplicateBillPairs } from '../../lib/billPayment';
+import { possibleDuplicateBillPairs } from '../../areas/purchases/domain/billPayment';
 import { describePaymentRefusal } from '../../lib/paymentRefusals';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { savedInOtherWorkspace, workspaceChangedSince } from '../../lib/saveWorkspace';
@@ -355,6 +355,7 @@ export default function ReceivePaymentModal({
         && selectedDepositAccountId === activeBankLineMatch.line.accountId
         && !isForeign && method === 'bank_transfer' && !paymentTypeId
         && paymentAmountCents === Math.abs(activeBankLineMatch.line.amountCents)
+        && !withholding
         && allocations.length === 1
         && allocations[0].documentId === activeBankLineMatch.documents[0].id
         && allocations[0].amountCents === Math.abs(activeBankLineMatch.line.amountCents)

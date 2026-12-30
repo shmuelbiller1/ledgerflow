@@ -39,6 +39,13 @@ test('step 14: obvious CSV headers show the columns read, not mapping controls, 
   assert.equal(saved.length, 0, 'review is not an import');
 });
 
+test('step 14: a guessed date or description position does not hide the mapping controls', async () => {
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => { throw new Error('Must not import'); }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  await upload('guessed.csv', 'Memo,When,Amount\n2026-11-02,Card fee,-7.50\n');
+  assert.ok(await screen.findByLabelText(/description Column/i), 'when date and description only have fallback positions, the columns stay open for review');
+  assert.equal(screen.queryByRole('button', { name: 'Change columns' }), null, 'it is not shown as already confident');
+});
+
 test('step 14: unclear headers keep the mapping controls and still guess nothing', async () => {
   render(<StatementImporter isOpen onClose={() => {}} onImport={() => { throw new Error('Must not import'); }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
   await upload('unclear.csv', 'When,Text,Value\n2026-11-02,Card fee,-7.50\n');

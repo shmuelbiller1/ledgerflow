@@ -119,7 +119,7 @@ describe('a reversal and its new posting in matching', () => {
     await waitFor(() => assert.equal(calls.length, 1));
     assert.equal(calls[0].url, '/api/v1/transactions/reconcile');
     assert.deepEqual(calls[0].body, { workspaceId: 'component-workspace', operations: [
-      { type: 'updateBankLine', id: 'line-1', data: { status: 'matched', matchedTransactionId: 'new-payment' } },
+      { type: 'updateBankLine', id: 'line-1', data: { status: 'matched', matchedTransactionId: 'new-payment', matchedCompanionTransactionIds: ['payment-reversal'] } },
       { type: 'updateTransaction', id: 'new-payment', data: { status: 'reconciled' } },
       { type: 'updateTransaction', id: 'payment-reversal', data: { status: 'reconciled' } },
     ] });
@@ -130,7 +130,7 @@ describe('a reversal and its new posting in matching', () => {
     const newPostingA = makeTransaction({ id: 'a', description: 'Bill BIL-3', metadata: { billId: 'b3', type: 'bill-accrual' } });
     const newPostingB = makeTransaction({ id: 'b', description: 'Bill BIL-3 again', metadata: { billId: 'b3', type: 'bill-accrual' } });
     const grouped = buildMatchingLedgerItems([reversalNoLink, newPostingA, newPostingB], [reversalNoLink, newPostingA, newPostingB]);
-    assert.deepEqual(grouped.map(item => [item.id, item.paired]), [['a', false], ['b', false]]);
+    assert.deepEqual(grouped.map(item => [item.id, item.paired]), [['r', false], ['a', false], ['b', false]], 'an unpaired reversal stays on its own');
 
     const original = makeTransaction({ id: 'o', metadata: { billId: 'b4', type: 'bill-accrual' } });
     const linkedReversal = makeTransaction({ id: 'r2', metadata: { billId: 'b4', type: 'bill-reversal', reversesTxId: 'o', isReversal: true } });
@@ -138,10 +138,26 @@ describe('a reversal and its new posting in matching', () => {
       [linkedReversal, makeTransaction({ id: 'n1', metadata: { billId: 'b4', type: 'bill-accrual' } }), makeTransaction({ id: 'n2', metadata: { billId: 'b4', type: 'bill-accrual' } })],
       [original, linkedReversal, makeTransaction({ id: 'n1', metadata: { billId: 'b4', type: 'bill-accrual' } }), makeTransaction({ id: 'n2', metadata: { billId: 'b4', type: 'bill-accrual' } })],
     );
-    assert.deepEqual(twoPostings.map(item => [item.id, item.paired]), [['n1', false], ['n2', false]]);
+    assert.deepEqual(twoPostings.map(item => [item.id, item.paired]), [['r2', false], ['n1', false], ['n2', false]], 'with two matching postings the reversal is not hidden');
 
     const n3 = makeTransaction({ id: 'n3', metadata: { billId: 'b4', type: 'bill-accrual' } });
     const pair = buildMatchingLedgerItems([linkedReversal, n3], [original, linkedReversal, n3]);
     assert.deepEqual(pair.map(item => [item.id, item.paired, item.clearIds]), [['n3', true, ['n3', 'r2']]], 'a clear explicit link still pairs when the reversed original is not waiting');
+  });
+
+  test('a standalone reversal with no replacement (a voided payment) stays selectable in matching', () => {
+    const payment = makeTransaction({
+      id: 'voided-payment', date: '2026-11-08', description: 'Payment Sent for Bill BIL-9 - Riverbend', totalAmountCents: 21000, status: 'void',
+      metadata: { billId: 'b9', type: 'bill-payment' },
+      lines: [{ id: 'p1', accountId: 'ap', amountCents: 21000 }, { id: 'p2', accountId: 'bank', amountCents: -21000 }],
+    });
+    const cashReversal = makeTransaction({
+      id: 'void-reversal', date: '2026-11-08', description: 'Reversal of payment (Bill BIL-9)', totalAmountCents: 21000, status: 'completed',
+      metadata: { billId: 'b9', type: 'bill-payment-reversal', reversesTxId: 'voided-payment', isReversal: true },
+      lines: [{ id: 'v1', accountId: 'bank', amountCents: 21000 }, { id: 'v2', accountId: 'ap', amountCents: -21000 }],
+    });
+    const items = buildMatchingLedgerItems([cashReversal], [payment, cashReversal]);
+    assert.deepEqual(items.map(item => [item.id, item.paired, item.clearIds]), [['void-reversal', false, ['void-reversal']]],
+      'the standalone cash reversal is shown and can be selected for its bank line');
   });
 });

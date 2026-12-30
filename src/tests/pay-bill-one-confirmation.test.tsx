@@ -11,7 +11,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import ReceivePaymentModal from '../components/sales/ReceivePaymentModal';
-import { possibleDuplicateBillPairs } from '../lib/billPayment';
+import { possibleDuplicateBillPairs } from '../areas/purchases/domain/billPayment';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Bill, Workspace } from '../types';

@@ -98,6 +98,7 @@ export function buildMatchingLedgerItems(waiting: Transaction[], allTransactions
 
   // A pair is made only when both sides are unique: never guess which posting or reversal is meant.
   const pairOfPosting = new Map<string, Transaction>();
+  const pairedReversalIds = new Set<string>();
   for (const [key, reversals] of reversalsByKind) {
     const replacements = replacementsByKind.get(key) ?? [];
     if (reversals.length !== 1 || replacements.length !== 1) continue;
@@ -105,11 +106,18 @@ export function buildMatchingLedgerItems(waiting: Transaction[], allTransactions
     const posting = replacements[0];
     if (!waitingIds.has(reversal.id) || !waitingIds.has(posting.id)) continue;
     pairOfPosting.set(posting.id, reversal);
+    pairedReversalIds.add(reversal.id);
   }
 
   const items: MatchingLedgerItem[] = [];
   for (const tx of waiting) {
-    if (isReversalEntry(tx)) continue; // shown with the posting that stands, or not at all
+    if (isReversalEntry(tx)) {
+      // Shown with the posting that stands when it is part of that pair; otherwise it still waits
+      // on its own (a voided payment's cash reversal has no replacement).
+      if (pairedReversalIds.has(tx.id)) continue;
+      items.push({ id: tx.id, entry: tx, entries: [tx], paired: false, clearIds: [tx.id] });
+      continue;
+    }
     if (reversedIds.has(tx.id)) continue; // taken back by its reversal
     const reversal = pairOfPosting.get(tx.id);
     if (reversal) {

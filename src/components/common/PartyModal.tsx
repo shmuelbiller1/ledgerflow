@@ -23,7 +23,8 @@ import type { ContactPerson } from '../../lib/contacts';
 import { contactsWords } from '../../locales/areas/contacts';
 import { shellWords } from '../../locales/areas/shell-words';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { findPartyMatches, parseAliases, proposePartyFromText, type PartyProposal } from '../../lib/partyProposal';
+import { findPartyMatches, parseAliases, proposePartyFromText, type PartyProposal } from '../../areas/crm/domain/partyProposal';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 
 /**
@@ -140,6 +141,9 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
   const [proposal, setProposal] = useState<PartyProposal | null>(null);
   const [proposalQuestion, setProposalQuestion] = useState<string | null>(null);
   const [duplicates, setDuplicates] = useState<Array<{ id: string; name: string }>>([]);
+  const [checkNotice, setCheckNotice] = useState('');
+  // the duplicate check reads both contact lists, so request them; while loading, "not yet known" is not "no matches"
+  const { loading: partiesLoading } = useLedgerCollections('customers', 'vendors');
   const [loadedFor, setLoadedFor] = useState<Party | null | undefined>(initial);
   if (initial !== loadedFor) {
     // another contact opened in the same form: start from its values
@@ -148,6 +152,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
     setProposal(null);
     setProposalQuestion(null);
     setDuplicates([]);
+    setCheckNotice('');
   }
   // Step 7: propose the customer's details from the text of an invoice, order or email. Empty fields only.
   const proposeDetails = () => {
@@ -250,6 +255,12 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
     }
     // Steps 7 and 8: before a second contact is made, name the existing one it may be.
     if (!editing && !skipDuplicateCheck) {
+      if (partiesLoading) {
+        setDuplicates([]);
+        setCheckNotice(t('partyModal.contactsStillLoading'));
+        return;
+      }
+      setCheckNotice('');
       const matches = side === 'customer'
         ? findPartyMatches(useLedgerStore.getState().customers, { name: party.name, email: party.email, aliases, taxNumber: form.vatNumber })
         : findPartyMatches(useLedgerStore.getState().vendors, {
@@ -533,6 +544,8 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
             }}
             onDismiss={onDismissSaveFailure}
           />
+
+          {checkNotice && <p role="alert" className="text-sm text-[var(--neg)]">{checkNotice}</p>}
 
           {duplicates.length > 0 && (
             <div role="alert" className="space-y-2 rounded-lg border border-[var(--line)] p-3 text-sm">

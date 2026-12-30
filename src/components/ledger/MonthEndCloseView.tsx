@@ -261,7 +261,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   // The person confirms the hard close; nothing is posted before this press.
   const confirmHardClose = () => {
     setCloseApproval(false);
-    close('hard');
+    void close('hard');
   };
 
   const reopen = () => run(

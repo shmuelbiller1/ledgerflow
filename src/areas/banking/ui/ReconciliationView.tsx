@@ -635,7 +635,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       aria-busy={isMatchingLedger}
                       onClick={() => {
                         if (isMatchingLedger) return;
-                        onMatch(selectedBankId!, selectedLedgerId!);
+                        void onMatch(selectedBankId!, selectedLedgerId!);
                         setSelectedBankId(null);
                         setSelectedLedgerId(null);
                       }}

@@ -30,6 +30,8 @@ export function BankFeeOffer({ line, accounts, onDone }: {
   const [newName, setNewName] = useState(() => words('bankFeeOffer.defaultAccountName'));
   const [newCode, setNewCode] = useState('');
   const [existingId, setExistingId] = useState(() => bankFeeAccount?.id || '');
+  /** an account this offer already created; a retry after a failed rule reuses it instead of adding it again */
+  const [createdAccount, setCreatedAccount] = useState<{ id: string; name: string } | null>(null);
   const [addRule, setAddRule] = useState(true);
   const [busy, setBusy] = useState(false);
   const choices = accounts.filter(a => !isCashAccount(a) && !a.archived && a.isActive !== false);
@@ -47,14 +49,20 @@ export function BankFeeOffer({ line, accounts, onDone }: {
       let accountId = '';
       let accountName = '';
       if (choice === 'new') {
-        const name = newName.trim();
-        const code = newCode.trim();
-        const created = await addChartAccount(workspaceId, { code, name, type: 'expense', category: 'Expenses' });
-        accountId = created.id;
-        accountName = name;
-        const store = useLedgerStore.getState();
-        const account = { id: accountId, uid, workspaceId, code, name, type: 'expense', category: 'Expenses', balanceCents: 0, openingBalanceCents: 0 } as ChartAccount;
-        store.setAccounts([...(store.accounts || []), account]);
+        if (createdAccount) {
+          accountId = createdAccount.id;
+          accountName = createdAccount.name;
+        } else {
+          const name = newName.trim();
+          const code = newCode.trim();
+          const created = await addChartAccount(workspaceId, { code, name, type: 'expense', category: 'Expenses' });
+          accountId = created.id;
+          accountName = name;
+          const store = useLedgerStore.getState();
+          const account = { id: accountId, uid, workspaceId, code, name, type: 'expense', category: 'Expenses', balanceCents: 0, openingBalanceCents: 0 } as ChartAccount;
+          store.setAccounts([...(store.accounts || []), account]);
+          setCreatedAccount({ id: accountId, name: accountName });
+        }
       } else {
         const existing = accounts.find(a => a.id === existingId);
         if (!existing) throw new Error(words('bankFeeOffer.chooseAccount'));

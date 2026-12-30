@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PageHeader } from './ui/PageHeader';
 import NeedsAttentionCard from './dashboard/NeedsAttentionCard';
-import CloseMonthCard from './dashboard/CloseMonthCard';
+import CloseMonthCard from '../areas/accounting/ui/CloseMonthCard';
 import BooksSafeCard from './dashboard/BooksSafeCard';
 import InviteAccountantCard from './dashboard/InviteAccountantCard';
 import { Plus } from 'lucide-react';

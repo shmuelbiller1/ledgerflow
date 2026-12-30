@@ -1,12 +1,12 @@
 import { CalendarClock, ChevronRight } from 'lucide-react';
-import { useAuthStore } from '../../stores/useAuthStore';
-import { useUIStore } from '../../stores/useUIStore';
-import { useArea } from '../../locales/useArea';
-import { dashboardWords } from '../../locales/areas/dashboard';
-import { closeMonthPrompt } from '../../lib/closeMonthPrompt';
-import { getLocalDateISO } from '../../lib/utils';
-import { monthTitle } from '../../lib/monthTitle';
-import type { PeriodLockSettings } from '../../lib/periodLock';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useUIStore } from '../../../stores/useUIStore';
+import { useArea } from '../../../locales/useArea';
+import { dashboardWords } from '../../../locales/areas/dashboard';
+import { closeMonthPrompt } from '../domain/closeMonthPrompt';
+import { getLocalDateISO } from '../../../lib/utils';
+import { monthTitle } from '../../../lib/monthTitle';
+import type { PeriodLockSettings } from '../../../lib/periodLock';
 
 /**
  * Step 21: the month-end reminder on the Overview. When the newest ended month is still open to

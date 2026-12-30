@@ -312,5 +312,6 @@
   "partyModal.vendorBankAccountNumber": "מספר חשבון בנק",
   "partyModal.vendorBankRoutingCode": "קוד ניתוב בנק",
   "partyModal.possibleExistingVendor": "ייתכן שאחד הספקים הקיימים הוא זה: {names}. בחרו את הנכון, או שמרו אותו כספק אחר.",
-  "partyModal.saveDifferentVendor": "זה ספק אחר — שמירה"
+  "partyModal.saveDifferentVendor": "זה ספק אחר — שמירה",
+  "partyModal.contactsStillLoading": "רשימת אנשי הקשר עדיין נטענת. נסו לשמור שוב בעוד רגע."
 }

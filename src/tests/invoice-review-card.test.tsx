@@ -55,6 +55,21 @@ describe('Invoice form reads the books and asks for one short review', () => {
     assert.equal(offered[0].value, 'L1');
   });
 
+  test('switching to a customer with a saved Location default replaces the Location filled from history', () => {
+    const withDefault = [
+      ...customers,
+      makeCustomer({ id: 'c4', name: 'Dune Bakery', metadata: { documentDefaults: { dimensions: { location: 'L2' } } } }),
+    ];
+    render(<InvoiceModal isOpen onClose={() => {}} onSave={() => {}} customers={withDefault} accounts={accounts} />);
+    fireEvent.change(input('Customer'), { target: { value: 'Alder Street Offices' } });
+    assert.match(screen.getByRole('button', { name: /Labels for line 1/ }).textContent || '', /Location Harbour Gate/);
+    fireEvent.change(input('Customer'), { target: { value: 'Dune Bakery' } });
+    const labelsButton = screen.getByRole('button', { name: /Labels for line 1/ });
+    assert.match(labelsButton.textContent || '', /Location Mill Square/, 'the new customer default replaces the old automatic value');
+    fireEvent.click(labelsButton);
+    assert.equal(input('Location for line 1').value, 'L2');
+  });
+
   test('two Locations on the customer\'s last invoice fill nothing, and a void invoice is not a source', () => {
     render(<InvoiceModal isOpen onClose={() => {}} onSave={() => {}} customers={customers} accounts={accounts} />);
     fireEvent.change(input('Customer'), { target: { value: 'Bramble Grocers' } });

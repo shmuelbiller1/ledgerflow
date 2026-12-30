@@ -7,8 +7,8 @@
  * currency, the same exact amount, and either the same document number or at most three calendar
  * days apart. It is a prompt to check, not proof: two real deliveries can look like this.
  */
-import { calculateAmountDue } from './documentMath';
-import { DATE_WINDOW_DAYS, sameBillNumber } from './duplicateBills';
+import { calculateAmountDue } from '../../../lib/documentMath';
+import { DATE_WINDOW_DAYS, sameBillNumber } from '../../../lib/duplicateBills';
 
 export interface PayableBillLike {
   id: string;

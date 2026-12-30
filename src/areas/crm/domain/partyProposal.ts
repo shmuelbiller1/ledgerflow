@@ -1,4 +1,4 @@
-import { normalizeSearchText } from './textNormalization';
+import { normalizeSearchText } from '../../../lib/textNormalization';
 
 /**
  * Steps 7 and 8: read a new customer or vendor from the text of a paper or an email, and find
@@ -36,20 +36,28 @@ const ACCOUNT_NUMBER_LABELS = ['account number', 'account no', 'account no.', 'i
 const ROUTING_LABELS = ['routing code', 'routing', 'sort code'];
 
 const clean = (value: string) => value.trim().replace(/\s+/g, ' ');
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+const EMAIL = /[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}/;
 
 function labelValue(text: string, labels: readonly string[]): string {
-  for (const line of text.split(/\r?\n/)) {
-    const m = /^\s*([^:=]{1,60}?)\s*[:=]\s*(.+?)\s*$/.exec(line);
-    if (!m) continue;
-    if (labels.includes(clean(m[1]).toLowerCase())) return clean(m[2]);
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    const sep = line.search(/[:=]/);
+    if (sep <= 0 || sep > 60) continue;
+    if (labels.includes(clean(line.slice(0, sep)).toLowerCase())) return clean(line.slice(sep + 1));
   }
   return '';
 }
 
 function nameAndEmail(value: string): { name: string; email?: string } {
-  const m = /^(.*?)\s*<([^>]+@[^>]+)>\s*$/.exec(value);
-  if (m) return { name: clean(m[1]), email: m[2].trim().toLowerCase() };
+  const text = value.trim();
+  const open = text.lastIndexOf('<');
+  if (open >= 0 && text.endsWith('>')) {
+    const inside = text.slice(open + 1, -1);
+    const at = inside.indexOf('@');
+    if (!inside.includes('>') && at > 0 && at < inside.length - 1) {
+      return { name: clean(text.slice(0, open)), email: inside.trim().toLowerCase() };
+    }
+  }
   return { name: clean(value) };
 }
 

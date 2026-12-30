@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import VendorModal from '../components/purchases/VendorModal';
-import { proposePartyFromText } from '../lib/partyProposal';
+import { proposePartyFromText } from '../areas/crm/domain/partyProposal';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { makeChartAccount } from './fixtures';
 import type { Vendor } from '../types';
@@ -21,6 +22,7 @@ const field = (label: string) => screen.getByLabelText(label) as HTMLInputElemen
 describe('Vendor proposed from the supplier bill, email or bank line', () => {
   beforeEach(() => {
     stubFetch(404);
+    useDataNeedsStore.setState({ asked: [], loaded: { customers: true, vendors: true }, failed: {} });
     useLedgerStore.setState({ customers: [], vendors: [], accounts: [makeChartAccount({ id: 'cogs', code: '5000', name: 'Cost of Goods Sold', type: 'expense', category: 'COGS' })] });
   });
   afterEach(() => cleanup());

@@ -40,5 +40,7 @@ export function detectBankCsvColumns(firstRow: readonly string[]): DetectedBankC
     memo: memoIdx,
     skipRows: 1,
   };
-  return { mapping, confident: isCompleteBankMapping(mapping) };
+  // Only real header matches are confident; a positional fallback stays open for a person to check.
+  const headersMatched = dateIdx !== -1 && descIdx !== -1;
+  return { mapping, confident: headersMatched && isCompleteBankMapping(mapping) };
 }

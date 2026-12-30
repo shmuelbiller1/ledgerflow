@@ -24,6 +24,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { makeCustomer, makeVendor } from './fixtures';
 import type { Invoice } from '../types';
 import { setComponentWorkspace } from './helpers/componentFixtures';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 
 describe('the choice a contact makes', () => {
   test('nothing chosen, empty or something unknown all mean Email', () => {
@@ -81,7 +82,10 @@ describe('what the daily reminder job does with it', () => {
 });
 
 describe('the contact form', () => {
-  beforeEach(() => setComponentWorkspace('owner'));
+  beforeEach(() => {
+    setComponentWorkspace('owner');
+    useDataNeedsStore.setState({ loaded: { customers: true, vendors: true }, failed: {} });
+  });
   afterEach(() => cleanup());
 
   const openForm = (party?: PartyFields) => {

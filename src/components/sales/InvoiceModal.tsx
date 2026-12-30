@@ -176,6 +176,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const customerDefaultLocation = documentDefaultsOf(safeCustomers.find(c => c.id === invoice.customerId)).dimensions?.location;
   const usualLocation = !editingExisting && invoice.customerId && !customerDefaultLocation
     ? usualLocationFor(pastInvoices || [], invoice.customerId, usualNodes) : undefined;
+  // the new customer's saved Location default replaces a Location this form filled from the books
+  const autoLocation = usualLocation ?? customerDefaultLocation;
   const itemCount = items.length;
   // Changing the customer updates a Location this form filled itself; a value the person or a
   // document brought stays, and a Location the person cleared is not filled again.
@@ -188,25 +190,25 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         const wasAuto = autoLocations.current[line.id];
         if (!current) {
           if (wasAuto) { delete autoLocations.current[line.id]; return line; }
-          if (!usualLocation) return line;
-          autoLocations.current[line.id] = usualLocation;
+          if (!autoLocation) return line;
+          autoLocations.current[line.id] = autoLocation;
           changed = true;
-          return withLineLocation(line, usualLocation) as InvoiceEditorLine;
+          return withLineLocation(line, autoLocation) as InvoiceEditorLine;
         }
         if (current !== wasAuto) return line;
-        if (!usualLocation) {
+        if (!autoLocation) {
           delete autoLocations.current[line.id];
           changed = true;
           return withLineLocation(line, undefined) as InvoiceEditorLine;
         }
-        autoLocations.current[line.id] = usualLocation;
-        if (current === usualLocation) return line;
+        autoLocations.current[line.id] = autoLocation;
+        if (current === autoLocation) return line;
         changed = true;
-        return withLineLocation(line, usualLocation) as InvoiceEditorLine;
+        return withLineLocation(line, autoLocation) as InvoiceEditorLine;
       });
       return changed ? next : prev;
     });
-  }, [isOpen, editingExisting, usualLocation, itemCount]);
+  }, [isOpen, editingExisting, autoLocation, itemCount]);
   // EU-I3: an invoice written (and perhaps already printed) on the free maker keeps its number
   const keepsOwnNumber = Boolean(initialInvoice?.number && initialInvoice?.metadata?.source === 'free-invoice-maker');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});

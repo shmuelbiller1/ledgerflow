@@ -390,4 +390,38 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
     assert.ok(auditLogs[0].details?.description?.includes('executed reconciliation batch'));
     assert.ok(!isNaN(new Date(auditLogs[0].timestamp).getTime()));
   });
+
+  test('undoing a pair match releases the companion entry kept with the match', async () => {
+    const db = new MockTransactionalDb();
+    db.data.set('workspaces/ws-1', { id: 'ws-1', currency: 'USD', roles: { 'user-owner': 'owner' } });
+    db.data.set('chartAccounts/acc-1', { id: 'acc-1', workspaceId: 'ws-1', name: 'Cash', type: 'asset' });
+    db.data.set('chartAccounts/acc-2', { id: 'acc-2', workspaceId: 'ws-1', name: 'Revenue', type: 'revenue' });
+    db.data.set('bankLines/line-pair', {
+      id: 'line-pair', workspaceId: 'ws-1', date: '2026-09-15', status: 'matched',
+      matchedTransactionId: 'primary', matchedCompanionTransactionIds: ['reversal'], amountCents: 10000, accountId: 'acc-1',
+    });
+    db.data.set('transactions/primary', {
+      id: 'primary', workspaceId: 'ws-1', uid: 'user-owner', date: '2026-09-15', description: 'Matched sale',
+      totalAmountCents: 10000, currency: 'USD', type: 'actual', status: 'reconciled',
+      lines: [{ accountId: 'acc-1', amountCents: 10000 }, { accountId: 'acc-2', amountCents: -10000 }],
+    });
+    db.data.set('transactions/reversal', {
+      id: 'reversal', workspaceId: 'ws-1', uid: 'user-owner', date: '2026-09-15', description: 'Reversal of matched sale',
+      totalAmountCents: 10000, currency: 'USD', type: 'actual', status: 'reconciled',
+      metadata: { isReversal: true, reversesTxId: 'primary' },
+      lines: [{ accountId: 'acc-1', amountCents: -10000 }, { accountId: 'acc-2', amountCents: 10000 }],
+    });
+    const answer = recordingResponse();
+    const req = { user: { uid: 'user-owner' }, body: { workspaceId: 'ws-1', operations: [
+      { id: 'line-pair', type: 'updateBankLine', data: { status: 'pending', matchedTransactionId: null, matchedCompanionTransactionIds: null } },
+      { id: 'primary', type: 'updateTransaction', data: { status: 'completed' } },
+      { id: 'reversal', type: 'updateTransaction', data: { status: 'completed' } },
+    ] } } as unknown as express.Request;
+    await handleReconcile(req, answer.res, db as unknown as Firestore);
+    assert.equal(answer.statusCode, 200, String(answer.body?.error || ''));
+    assert.equal(db.getDocData('bankLines', 'line-pair').status, 'pending');
+    assert.equal(db.getDocData('bankLines', 'line-pair').matchedCompanionTransactionIds, null);
+    assert.equal(db.getDocData('transactions', 'primary').status, 'completed');
+    assert.equal(db.getDocData('transactions', 'reversal').status, 'completed', 'the companion reversal is released too');
+  });
 });

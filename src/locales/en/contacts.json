@@ -312,5 +312,6 @@
   "partyModal.vendorBankAccountNumber": "Bank account number",
   "partyModal.vendorBankRoutingCode": "Bank routing code",
   "partyModal.possibleExistingVendor": "These existing vendors could be this one: {names}. Choose the right one, or save this as a different vendor.",
-  "partyModal.saveDifferentVendor": "This is a different vendor — save it"
+  "partyModal.saveDifferentVendor": "This is a different vendor — save it",
+  "partyModal.contactsStillLoading": "The contact list is still loading. Try saving again in a moment."
 }

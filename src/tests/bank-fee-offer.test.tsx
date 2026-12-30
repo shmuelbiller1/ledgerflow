@@ -97,6 +97,32 @@ test('a clear bank fee offers a Bank Fees account and a rule; nothing is saved u
   assert.equal(operations.find(op => op.type === 'createTransaction')!.data.lines[0].accountId, 'new-fee');
 });
 
+test('when the account was saved and the rule failed, a retry adds only the rule', async () => {
+  const base = globalThis.fetch;
+  let ruleAttempts = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.endsWith('/api/v1/commands/autorule.create')) {
+      ruleAttempts++;
+      if (ruleAttempts === 1) return Response.json({ error: 'Temporary failure' }, { status: 500 });
+    }
+    return base(input, init);
+  }) as typeof fetch;
+  render(<Reconciliation />);
+  await click(screen.getByText('MONTHLY ACCOUNT FEE'));
+  await act(async () => { fireEvent.change(screen.getByLabelText('Account code'), { target: { value: '6100' } }); });
+  await click(screen.getByRole('button', { name: 'Add account and add rule' }));
+  await waitFor(() => assert.equal(commandCalls('chartaccount.create').length, 1));
+  await waitFor(() => assert.equal(ruleAttempts, 1));
+  assert.ok(offerGroup(), 'the offer stays open while the rule is missing');
+  await click(screen.getByRole('button', { name: 'Add account and add rule' }));
+  await waitFor(() => assert.equal(ruleAttempts, 2));
+  await waitFor(() => assert.equal(offerGroup(), null));
+  assert.equal(commandCalls('chartaccount.create').length, 1, 'the account already created is reused, not added again');
+  const rule = (commandCalls('autorule.create')[0].body as { input: { rule: { action: { targetAccountId: string } } } }).input.rule;
+  assert.equal(rule.action.targetAccountId, 'new-fee');
+});
+
 test('the person can use an existing account and still add the rule for next month', async () => {
   render(<Reconciliation />);
   await click(screen.getByText('MONTHLY ACCOUNT FEE'));

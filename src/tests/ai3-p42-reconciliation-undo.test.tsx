@@ -85,6 +85,29 @@ describe('AI #3 — undo a bank line match', () => {
     ]);
   });
 
+  test('undo releases the companion entries kept with the match', async () => {
+    const reversal = makeTransaction({
+      id: 't1-reversal', date: '2026-10-01', description: 'Reversal of payment', totalAmountCents: 10000, status: 'reconciled',
+      metadata: { billId: 'b1', type: 'bill-reversal', reversesTxId: 't1', isReversal: true },
+      lines: [{ id: 'r1', accountId: 'bank', amountCents: -10000 }, { id: 'r2', accountId: 'sales', amountCents: 10000 }],
+    });
+    useLedgerStore.setState({
+      transactions: [{ ...payment, status: 'reconciled' }, reversal],
+      bankLines: [{ ...line, matchedPaymentId: undefined, matchedCompanionTransactionIds: ['t1-reversal'] } as BankStatementLine],
+    });
+    const calls = stubFetchWithBodies(200, { status: 'ok' });
+    render(<Reconciliation />);
+    await click(screen.getByRole('button', { name: /Matched \(1\)/ }));
+    await click(screen.getByText('Undo match'));
+    await waitFor(() => assert.equal(calls.length, 1));
+    assert.equal(calls[0].url, '/api/v1/transactions/reconcile');
+    assert.deepEqual((calls[0].body as { operations: unknown[] }).operations, [
+      { type: 'updateBankLine', id: 'm1', data: { status: 'pending', matchedTransactionId: null, matchedCompanionTransactionIds: null } },
+      { type: 'updateTransaction', id: 't1', data: { status: 'completed' } },
+      { type: 'updateTransaction', id: 't1-reversal', data: { status: 'completed' } },
+    ]);
+  });
+
   test('a line in an already reconciled period warns first and sends nothing when the person cancels', async () => {
     useLedgerStore.setState({ reconciliations: [{
       id: 'r1', workspaceId: 'component-workspace', accountId: 'bank', accountName: 'Business Checking',
