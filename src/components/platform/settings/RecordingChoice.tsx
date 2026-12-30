@@ -68,6 +68,7 @@ export default function RecordingChoice({ stored, groups, home, active, stopped,
           {stored?.enabled && <button type="button" className="btn-quiet min-h-11 px-3 text-sm" disabled={locked} aria-busy={saving} onClick={() => void send({ enabled: false }, t('turnedOff'))}>{saving ? t('wait.saving') : t('turnOff')}</button>}
         </div>
       )}
+      <p className="max-w-2xl text-xs text-[var(--muted)]">{t('waits')}</p>
       {active && stored?.askAboveCents && (
         <fieldset disabled={!isOwner || locked} aria-busy={saving}>
           <legend className="text-xs font-bold text-[var(--text)]">{t('kinds')}</legend>

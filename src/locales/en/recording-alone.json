@@ -1,5 +1,6 @@
 {
   "flo.title": "Let Flo record by itself",
+  "setup.question": "Choose once whether Flo may record clear work by itself. It stays off until you enter an amount and press Turn on. You can change or stop it later in Settings.",
   "flo.what": "Flo records the work it prepared without asking you, up to your amount. Everything else waits as a draft. Each entry is marked “Recorded by Flo” and can be undone.",
   "off": "Off",
   "on": "On: always asks above {amount}",
@@ -26,6 +27,7 @@
   "kind.parties": "New customers and vendors (name and contact only)",
   "kind.accounts": "New accounts in the chart of accounts",
   "kind.rules": "New rules (never ones that delete or change amounts)",
+  "waits": "What still waits for a person: work above your amount, work in a kind you leave off, anything Flo is unsure about, and paying, payroll, refunds, sending, filing, deleting, bank and tax details, who has access, and closed months.",
   "locked": "Always asks: paying, payroll, refunds, sending, filing, deleting, bank and tax details, who has access, and closed months. These move real money or are hard to take back.",
   "wait.kind_off": "This waits because you did not let Flo do this kind of work by itself.",
   "wait.amount": "This waits because it is above your amount.",

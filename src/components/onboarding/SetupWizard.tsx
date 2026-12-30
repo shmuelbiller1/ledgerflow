@@ -4,7 +4,9 @@ import { toast } from 'sonner';
 import { CheckCircle2, Copy } from 'lucide-react';
 import { copyWithFeedback } from '../../lib/clipboard';
 import { connectAppWords } from '../../locales/areas/connect-app';
+import { recordingAloneWords } from '../../locales/areas/recording-alone';
 import { useArea } from '../../locales/useArea';
+import FloRecordingSetting from '../platform/settings/FloRecordingSetting';
 import { defaultAssistantAddress, recordConnectAiSeen, recordConnectAiStage } from '../../areas/connect-ai/ui/connectAi';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -63,6 +65,7 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
   const language = useUiLanguage();
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
   const connectT = useArea(connectAppWords);
+  const recordingT = useArea(recordingAloneWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const userId = useAuthStore(s => s.user?.uid ?? null);
   const role = useCurrentRole();
@@ -353,6 +356,12 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
                   <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(3)}>{t('setup.connectAi.continue')}</button>
                 </div>
               </>
+            )}
+            {role === 'owner' && (
+              <div className="space-y-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-4" data-testid="setup-record-alone">
+                <p className="text-sm text-[var(--muted)]">{recordingT('setup.question')}</p>
+                <FloRecordingSetting />
+              </div>
             )}
           </section>
         )}
