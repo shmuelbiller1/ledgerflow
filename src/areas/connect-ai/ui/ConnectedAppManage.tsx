@@ -33,6 +33,8 @@ import {
 
 type Mode = 'read' | 'prepare' | 'alone';
 
+interface PermissionsSnapshot { operations: PartnerOperation[]; work: PartnerWorkKind[]; addSafe: boolean }
+
 interface Draft {
   mode: Mode;
   operations: PartnerOperation[];
@@ -41,6 +43,8 @@ interface Draft {
   askAboveCents: number;
   askAbovePerDayCents: number;
   groups: RecordingGroup[];
+  /** How permissions stood when Manage opened; Save sends only deliberate edits from this baseline. */
+  was: PermissionsSnapshot;
 }
 
 const READ_ONLY_SET = new Set<PartnerOperation>(['capabilities.read', 'reports.read', 'books.read', 'status.read']);
@@ -56,18 +60,38 @@ function modeOf(grant: PartnerGrantPublic, home: string): Mode {
   return hasWrite(grant.operations) ? 'prepare' : 'read';
 }
 
-function draftOf(grant: PartnerGrantPublic, home: string): Draft {
-  const alone = grant.recording?.recordAlone;
-  const sameCurrency = alone?.currency === home;
+function permissionsOf(grant: PartnerGrantPublic): PermissionsSnapshot {
   return {
-    mode: modeOf(grant, home),
     operations: [...grant.operations],
     work: [...(grant.work ?? PARTNER_WORK_KINDS)],
     addSafe: grant.addSafe === true,
+  };
+}
+
+function draftOf(grant: PartnerGrantPublic, home: string): Draft {
+  const alone = grant.recording?.recordAlone;
+  const sameCurrency = alone?.currency === home;
+  const was = permissionsOf(grant);
+  return {
+    ...was,
+    mode: modeOf(grant, home),
     askAboveCents: sameCurrency ? alone?.askAboveCents ?? 0 : 0,
     askAbovePerDayCents: sameCurrency ? alone?.askAbovePerDayCents ?? 0 : 0,
     groups: [...recordingGroupsOf(grant.recording?.groups)],
+    was,
   };
+}
+
+/** Move the baseline to a newer grant, keeping only edits the person made against the old baseline. */
+function reconcileGrants(draft: Draft, grant: PartnerGrantPublic): Draft {
+  const next = permissionsOf(grant);
+  if (sameList(draft.was.operations, next.operations) && sameList(draft.was.work, next.work) && draft.was.addSafe === next.addSafe) return draft;
+  const operations = next.operations.filter(operation => !(draft.was.operations.includes(operation) && !draft.operations.includes(operation)));
+  for (const operation of draft.operations) if (!draft.was.operations.includes(operation) && !operations.includes(operation)) operations.push(operation);
+  const work = next.work.filter(kind => !(draft.was.work.includes(kind) && !draft.work.includes(kind)));
+  for (const kind of draft.work) if (!draft.was.work.includes(kind) && !work.includes(kind)) work.push(kind);
+  const addSafe = draft.addSafe !== draft.was.addSafe ? draft.addSafe : next.addSafe;
+  return { ...draft, operations, work, addSafe, was: next };
 }
 
 const moneyField = 'w-40 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]';
@@ -82,7 +106,12 @@ export default function ConnectedAppManage({ grant, workspaceId, home, busy, onS
   const settingsT = useArea(settingsAccessWords);
   const commonT = useArea(commonWords);
   const id = useId();
+  const [baselineGrant, setBaselineGrant] = useState(grant);
   const [draft, setDraft] = useState<Draft>(() => draftOf(grant, home));
+  if (baselineGrant !== grant) {
+    setBaselineGrant(grant);
+    setDraft(current => reconcileGrants(current, grant));
+  }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -154,13 +183,12 @@ export default function ConnectedAppManage({ grant, workspaceId, home, busy, onS
     setSaving(true);
     try {
       const desiredOperations = withNeededOperations(draft.operations);
-      const add = desiredOperations.filter(operation => !grant.operations.includes(operation));
-      const remove = grant.operations.filter(operation => !desiredOperations.includes(operation));
-      const beforeWork: readonly PartnerWorkKind[] = grant.work ?? PARTNER_WORK_KINDS;
+      const add = desiredOperations.filter(operation => !draft.was.operations.includes(operation));
+      const remove = draft.was.operations.filter(operation => !desiredOperations.includes(operation));
       const desiredWork = draft.work.length ? draft.work : [...PARTNER_WORK_KINDS];
-      const addWork = desiredWork.filter(kind => !beforeWork.includes(kind));
-      const removeWork = beforeWork.filter(kind => !desiredWork.includes(kind));
-      const addSafeChanged = draft.addSafe !== (grant.addSafe ?? false);
+      const addWork = desiredWork.filter(kind => !draft.was.work.includes(kind));
+      const removeWork = draft.was.work.filter(kind => !desiredWork.includes(kind));
+      const addSafeChanged = draft.addSafe !== draft.was.addSafe;
       const permissionsChanged = Boolean(add.length || remove.length || addWork.length || removeWork.length || addSafeChanged);
       const storedAlone = grant.recording?.recordAlone ?? null;
       const aloneOn = storedAlone?.enabled === true && Boolean(storedAlone.askAboveCents) && storedAlone.currency === home;
@@ -265,9 +293,8 @@ export default function ConnectedAppManage({ grant, workspaceId, home, busy, onS
 
   const dateText = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleDateString(screenLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
   const modeCard = (value: Mode, title: string, note: string) => (
-    <div className={`min-w-0 rounded-xl border p-4 transition-colors ${draft.mode === value
-      ? 'border-[var(--brass-line)] bg-[var(--brass-soft)]'
-      : 'border-[var(--line)] bg-[var(--surface)] hover:border-[var(--brass-line)]'}`}>
+    <div className="option-state min-w-0 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--brass-line)]"
+      aria-current={draft.mode === value ? 'true' : undefined}>
       <div className="flex items-start gap-3">
         <input id={`${id}-mode-${value}`} type="radio" name={`${id}-mode`} value={value} checked={draft.mode === value} disabled={locked}
           onChange={() => chooseMode(value)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brass)]" />

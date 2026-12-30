@@ -141,6 +141,75 @@ describe('CONNECTED-APPS screen', () => {
     assert.deepEqual(posts[0], { grantId: 'grant-a', seen: ['support.report'], add: ['support.report'] });
   });
 
+  test('Manage saves only the deliberate change after the grant changes while it is open', async () => {
+    let server = [grant()];
+    const posts: Array<Record<string, unknown>> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || 'GET';
+      if (url.includes('/connect-ai/events')) return json({ status: 'success' });
+      if (url.endsWith(`/workspaces/${ws}/connected-apps`) && method === 'GET') return json({ status: 'success', grants: server });
+      if (url.endsWith(`/workspaces/${ws}/connected-apps`) && method === 'POST') {
+        const body = JSON.parse(String(init?.body)) as { permissions: { grantId: string; add?: PartnerGrantPublic['operations']; remove?: PartnerGrantPublic['operations'] } };
+        posts.push(body.permissions);
+        const permissions = body.permissions;
+        server = server.map(row => row.id === permissions.grantId ? {
+          ...row,
+          operations: row.operations.filter(op => !(permissions.remove ?? []).includes(op)).concat(permissions.add ?? []),
+        } : row);
+        return json({ status: 'success', grant: server.find(row => row.id === permissions.grantId) });
+      }
+      return json({ status: 'error', message: `No answer for ${method} ${url}` }, 404);
+    }) as typeof fetch;
+
+    render(<ConnectAiSettings />);
+    assert.ok(await screen.findByText('ChatGPT'));
+    fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    fireEvent.click(screen.getByText('What it may read and prepare'));
+    assert.equal((screen.getByLabelText(/Read the main reports/) as HTMLInputElement).checked, true);
+    assert.equal((screen.getByLabelText(/Tell our support/) as HTMLInputElement).checked, false);
+
+    // Another owner removes reports.read and adds support.report while Manage stays open.
+    server = [grant({ operations: ['capabilities.read', 'status.read', 'support.report'] })];
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh' })); });
+    await waitFor(() => assert.equal((screen.getByLabelText(/Read the main reports/) as HTMLInputElement).checked, false));
+    assert.equal((screen.getByLabelText(/Tell our support/) as HTMLInputElement).checked, true);
+
+    fireEvent.click(screen.getByLabelText(/Read everything in these books/));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+    await waitFor(() => assert.equal(posts.length, 1));
+    assert.deepEqual(posts[0], { grantId: 'grant-a', add: ['books.read'], remove: [], addWork: [], removeWork: [], seen: [] });
+  });
+
+  test('Allow inside Manage does not make the next Save take the new ability away', async () => {
+    let server = [grant({ newOperations: ['support.report'] })];
+    const posts: Array<Record<string, unknown>> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || 'GET';
+      if (url.includes('/connect-ai/events')) return json({ status: 'success' });
+      if (url.endsWith(`/workspaces/${ws}/connected-apps`) && method === 'GET') return json({ status: 'success', grants: server });
+      if (url.endsWith(`/workspaces/${ws}/connected-apps`) && method === 'POST') {
+        const body = JSON.parse(String(init?.body)) as { permissions: { grantId: string; add?: PartnerGrantPublic['operations'] } };
+        posts.push(body.permissions);
+        server = server.map(row => row.id === body.permissions.grantId
+          ? { ...row, newOperations: [], operations: [...row.operations, ...(body.permissions.add ?? [])] as PartnerGrantPublic['operations'] }
+          : row);
+        return json({ status: 'success', grant: server.find(row => row.id === body.permissions.grantId) });
+      }
+      return json({ status: 'error', message: `No answer for ${method} ${url}` }, 404);
+    }) as typeof fetch;
+
+    render(<ConnectAiSettings />);
+    assert.ok(await screen.findByText('ChatGPT'));
+    fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Allow' })); });
+    await waitFor(() => assert.equal(posts.length, 1));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+    await new Promise(resolve => setTimeout(resolve, 25));
+    assert.equal(posts.length, 1, 'Save sends nothing because the newly allowed ability is already in the baseline');
+  });
+
   test('Do it without asking saves the draft abilities first, then the amount in the books currency', async () => {
     let server = [grant()];
     const calls: Array<{ method: string; body: Record<string, unknown> }> = [];
