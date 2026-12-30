@@ -1,7 +1,8 @@
 import type { Firestore } from "../../../server/db/firestore";
 import { CommandRefusal } from "../../../server/utils/commandExecutor";
 import { DEFAULT_WORKSPACE_DIMENSIONS } from "../../../lib/dimensionUtils";
-import type { DimensionDefinition, DimensionNode } from "../../../types";
+import type { ChartAccount, DimensionDefinition, DimensionNode } from "../../../types";
+import { resolveAccountRole } from "../../../lib/accountUtils";
 import { SETUP_INSTRUCTIONS } from "../domain/setupInstructions";
 import type { SavedAccount } from "../domain/setupPlanSaveHelpers";
 import type { PendingSetupPlan, SetupSaveResult } from "./setupPlanSave";
@@ -20,8 +21,6 @@ interface SaveDoc {
   result?: SetupSaveResult;
   pending?: PendingSetupPlan[];
 }
-
-const side = (type: string) => (type === "income" ? "revenue" : type === "cost_of_goods" ? "expense" : type);
 
 /** What is set up already, and what is still missing: what a connected AI reads first and the review page shows. */
 export async function readSetupState(db: Firestore, workspaceId: string, options: { grantId?: string; clientName?: string } = {}): Promise<Record<string, unknown>> {
@@ -55,8 +54,9 @@ export async function readSetupState(db: Firestore, workspaceId: string, options
       };
     });
   const missing: string[] = [];
-  if (!accounts.some((a) => ["receivable", "Receivables"].includes(String(a.category ?? "")) && side(a.type) === "asset")) missing.push("No account for invoices (receivable).");
-  if (!accounts.some((a) => ["payable", "Payables"].includes(String(a.category ?? "")) && side(a.type) === "liability")) missing.push("No account for bills (payable).");
+  // use the same role lookup that posting uses, so a book whose account says Accounts Receivable/Payable in any spelling is found
+  if (!accounts.some((a) => resolveAccountRole(a as unknown as ChartAccount) === "ar")) missing.push("No account for invoices (receivable).");
+  if (!accounts.some((a) => resolveAccountRole(a as unknown as ChartAccount) === "ap")) missing.push("No account for bills (payable).");
   if (!accounts.length) missing.push("No chart of accounts yet.");
   if (!(labels.axes ?? []).some((a) => a.id !== "category")) missing.push("No labels chosen yet.");
   if (!workspace.setupCompletedAt) missing.push("Setup is not complete yet.");

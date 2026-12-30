@@ -833,4 +833,16 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.equal(db.read(`numberingSeries/${ws}_invoice`)?.prefix, 'OLD-');
     assert.equal(db.read(`numberingSeries/${ws}_invoice`)?.nextNumber, 7);
   });
+
+  test('the setup check finds existing receivable and payable accounts by their role, not only one category spelling', async () => {
+    const db = fresh();
+    db.seed(`chartAccounts/${ws}_customers`, {
+      id: `${ws}_customers`, workspaceId: ws, uid: owner, name: 'Accounts Receivable', code: '1100', type: 'asset', category: 'Accounts Receivable', balanceCents: 0, isArchived: false,
+    });
+    db.seed(`chartAccounts/${ws}_suppliers`, {
+      id: `${ws}_suppliers`, workspaceId: ws, uid: owner, name: 'Accounts Payable', code: '2000', type: 'liability', category: 'Accounts Payable', balanceCents: 0, isArchived: false,
+    });
+    const state = await readSetupState(db as unknown as Firestore, ws) as { missing: string[] };
+    assert.equal(state.missing.some(line => /receivable|payable/i.test(line)), false, state.missing.join('; '));
+  });
 });
