@@ -5,7 +5,9 @@ import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency'
 import { CommandRefusal } from '../utils/commandExecutor';
 import { convertEstimateToInvoice } from '../../lib/estimateConverter';
 import { todayIn } from '../services/postingContextLoader';
-import { isOrder, nonStockPartLinesProblem, orderProgress, partCents as centsOfPart, remainingOrderQuantityProblem } from '../../lib/salesOrders';
+import { hasItemLines, isOrder, nonStockPartLinesProblem, orderLineProgress, orderPartInvoice, orderProgress, partCents as centsOfPart, partLabel, remainingOrderQuantityProblem } from '../../lib/salesOrders';
+import { calculateDueDate } from '../../lib/paymentTerms';
+import { planNumbersInTransaction } from '../services/numberingService';
 import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
@@ -222,7 +224,10 @@ const commandError = (message: string, status: number, code: string): never => {
 // #1333 P0.4: atomically invoice a quote/order and move its stage; re-read progress so retries/races replay.
 export const estimateConvertInput = invoiceCreateInput.extend({
   // Preserve unknown invoice keys so the conversion allowlist can refuse fields added by new callers/schema versions.
-  invoice: invoiceCreateInput.shape.invoice.passthrough(),
+  // An app may send only the parts it knows: status defaults to draft and the rest is derived from the quote.
+  invoice: invoiceCreateInput.shape.invoice.extend({
+    status: invoiceCreateInput.shape.invoice.shape.status.optional(),
+  }).passthrough(),
   id: recordId,
   /** Bills part of an accepted order instead of converting the whole quote: the exact cents this invoice stands for. */
   partCents: nonnegativeSafeInteger.optional(),
@@ -230,18 +235,19 @@ export const estimateConvertInput = invoiceCreateInput.extend({
   milestoneId: trimmedLabel120.optional(),
 }).strict();
 type ConvertInput = z.output<typeof estimateConvertInput>;
-type InvoiceDocumentInput = ConvertInput['invoice'];
+type InvoiceDocumentInput = ConvertInput['invoice'] & Record<string, unknown>;
 /** The invoice.create payload this command forwards — one definition so resolveDate, prepare,
  *  handler and both preview paths cannot drift apart. */
-const invoiceCreateArgs = (input: ConvertInput) => ({
-  invoice: input.invoice,
+const invoiceCreateArgs = (input: { invoice: Record<string, unknown>; postingDay?: string; creditLimitOverride?: { reason: string } }) => ({
+  invoice: input.invoice as never,
   postingDay: input.postingDay,
   ...(input.creditLimitOverride ? { creditLimitOverride: input.creditLimitOverride } : {}),
 });
 /** What prepare hands the handler: the invoice-create plan, or the invoice an earlier conversion already made. */
+type PreparedInvoice = Awaited<ReturnType<NonNullable<typeof invoiceCreateCommand.prepare>>>;
 type ConvertPrepared =
   | { convertedInvoiceId: string; invoiceNumber: string }
-  | ReturnType<NonNullable<typeof invoiceCreateCommand.prepare>>;
+  | (PreparedInvoice & { normalizedInvoice?: InvoiceDocumentInput; generatedNumber?: boolean; resolvedPartCents?: number; customPartLines?: boolean });
 export interface EstimateConvertResult {
   estimateId: string;
   invoiceId: string;
@@ -366,7 +372,8 @@ function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'work
 function quoteInvoiceProblems(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): string[] {
   const problems: string[] = [];
   if (invoice.workspaceId !== undefined && String(invoice.workspaceId) !== ctx.workspaceId) problems.push('its workspace is not this workspace');
-  if (invoice.uid !== undefined && String(invoice.uid) !== ctx.user.uid) problems.push('its creator is not the caller');
+  const callerUid = (ctx.user as { uid?: string } | undefined)?.uid;
+  if (invoice.uid !== undefined && callerUid !== undefined && String(invoice.uid) !== callerUid) problems.push('its creator is not the caller');
   if (invoice.createdAt !== undefined && (typeof invoice.createdAt !== 'string' || !Number.isFinite(Date.parse(invoice.createdAt)))) {
     problems.push('its creation time is invalid');
   }
@@ -431,6 +438,7 @@ function assertPartBillable(
   invoice: InvoiceDocumentInput,
   partCents: number,
   progress: ReturnType<typeof orderProgress>,
+  options: { linesChecked?: boolean } = {},
 ): void {
   if (!['accepted', 'converted'].includes(String(est.status || '')) || !est.orderedAt) {
     commandError('Only an accepted order bills in parts; convert a quote, or accept the order first.', 409, 'CONFLICT');
@@ -440,13 +448,17 @@ function assertPartBillable(
   if (Number(partCents) > progress.leftCents) {
     commandError(`That part is more than the order has left (${formatMoney(progress.leftCents, currency)}).`, 409, 'CONFLICT');
   }
-  const quantityProblem = remainingOrderQuantityProblem(est as unknown as Estimate, invoice.items, progress, partCents);
-  if (quantityProblem) commandError(quantityProblem.message, quantityProblem.code === 'CONFLICT' ? 409 : 400, quantityProblem.code);
+  if (!options.linesChecked) {
+    const quantityProblem = remainingOrderQuantityProblem(est as unknown as Estimate, invoice.items, progress, partCents);
+    if (quantityProblem) commandError(quantityProblem.message, quantityProblem.code === 'CONFLICT' ? 409 : 400, quantityProblem.code);
+  }
   const problems = quoteInvoiceProblems(ctx, est, invoice);
   const fieldProblem = conversionDocumentFieldProblem(invoice);
   if (fieldProblem) problems.push(fieldProblem);
-  const lineProblem = nonStockPartLinesProblem(est as unknown as Estimate, invoice.items, progress, partCents);
-  if (lineProblem) problems.push(lineProblem);
+  if (!options.linesChecked) {
+    const lineProblem = nonStockPartLinesProblem(est as unknown as Estimate, invoice.items, progress, partCents);
+    if (lineProblem) problems.push(lineProblem);
+  }
   if (Number(invoice.amountCents) !== Number(partCents)) problems.push('its total is not the part named');
   // a new draft owes its whole total: no payment exists yet, so nothing may arrive marked paid
   if (Number(invoice.amountPaidCents ?? 0) !== 0) problems.push('it is already paid');
@@ -486,6 +498,291 @@ function wholeAlreadyBilled(ctx: Pick<CommandContext, 'workspace'>, est: Estimat
     ? `This order already has ${formatMoney(progress.invoicedCents, currency)} of ${formatMoney(progress.totalCents, currency)} invoiced; bill what is left as a part instead of converting the whole thing.`
     : 'This quote already has an invoice that names it; open that invoice instead of making a second one.',
   409, 'CONFLICT');
+}
+
+/** A conversion request an app sends may be short: the quote and its lines give the rest. */
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+type QuoteLineInput = { description?: string; quantity?: number; unitPriceCents?: number; amountCents?: number; itemId?: string; dimensions?: Record<string, string>; dropShip?: boolean };
+const quoteLinesOf = (est: EstimateRow): QuoteLineInput[] => Array.isArray(est.lines) && est.lines.length
+  ? est.lines as QuoteLineInput[]
+  : [{ description: `Estimate ${String(est.number || '')}`.trim(), quantity: 1, unitPriceCents: Number(est.amountCents) || 0, amountCents: Number(est.amountCents) || 0 }];
+
+const SUBMITTED_LINE_KEYS = new Set(['id', 'description', 'quantity', 'rateCents', 'unitPriceCents', 'amountCents', 'itemId', 'dimensions', 'accountId', 'dropShip', 'metadata']);
+function submittedLineProblem(raw: unknown, index: number): string | undefined {
+  if (!isPlainObject(raw)) return `line ${index + 1} is not the quote's own line`;
+  const extra = Object.keys(raw).filter(key => !SUBMITTED_LINE_KEYS.has(key));
+  if (extra.length > 0) return `line ${index + 1} carries fields a quote's conversion does not allow (${extra.join(', ')})`;
+  if (raw.accountId !== undefined && String(raw.accountId) !== '') return `line ${index + 1} carries fields a quote's conversion does not allow (accountId)`;
+  if (raw.metadata !== undefined) {
+    if (!isPlainObject(raw.metadata)) return `line ${index + 1} carries metadata the quote does not have`;
+    const wrong = Object.keys(raw.metadata).filter(key => key !== 'orderLine');
+    if (wrong.length > 0) return `line ${index + 1} carries metadata the quote does not have`;
+  }
+  return undefined;
+}
+
+/** A submitted line in invoice shape; the quote's line fields (unitPriceCents) are accepted as sent. */
+function normalizeSubmittedLine(raw: Record<string, unknown>, index: number, expected: Record<string, unknown> | undefined, quoteLine: QuoteLineInput | undefined, estId: string): Record<string, unknown> {
+  const rawRate = raw.rateCents !== undefined ? Number(raw.rateCents) : raw.unitPriceCents !== undefined ? Number(raw.unitPriceCents) : undefined;
+  if (raw.rateCents !== undefined && raw.unitPriceCents !== undefined && Number(raw.rateCents) !== Number(raw.unitPriceCents)) {
+    commandError(`This invoice is not the conversion of the quote: line ${index + 1} has two unit prices.`, 400, 'INVALID_INPUT');
+  }
+  const rate = rawRate !== undefined ? rawRate : expected ? Number(expected.rateCents) : NaN;
+  const quantity = raw.quantity !== undefined ? Number(raw.quantity) : expected ? Number(expected.quantity) : 1;
+  const amount = raw.amountCents !== undefined ? Number(raw.amountCents) : Math.round(quantity * rate);
+  if (!Number.isFinite(rate) || rate < 0 || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(amount) || amount < 0) {
+    commandError(`This invoice is not the conversion of the quote: line ${index + 1} is not the quote's own line.`, 400, 'INVALID_INPUT');
+  }
+  const dimensions = raw.dimensions !== undefined ? raw.dimensions : expected?.dimensions;
+  if (dimensions !== undefined && (!isPlainObject(dimensions) || Object.values(dimensions).some(value => typeof value !== 'string'))) {
+    commandError(`This invoice is not the conversion of the quote: line ${index + 1} carries dimensions the quote does not have.`, 400, 'INVALID_INPUT');
+  }
+  let itemId = raw.itemId !== undefined ? String(raw.itemId) : undefined;
+  // W-08: a drop-ship line copied from the quote keeps no stock item on its invoice.
+  if (quoteLine?.dropShip && itemId === quoteLine.itemId) itemId = undefined;
+  const accountId = raw.accountId !== undefined ? String(raw.accountId) : expected?.accountId ?? '';
+  const metadata = isPlainObject(raw.metadata) ? raw.metadata : undefined;
+  return {
+    id: raw.id !== undefined && raw.id !== '' ? String(raw.id) : expected?.id ?? `${estId}-${index}`,
+    ...(itemId ? { itemId } : {}),
+    description: raw.description !== undefined ? String(raw.description) : expected?.description ?? quoteLine?.description ?? '',
+    quantity,
+    rateCents: Math.round(rate),
+    amountCents: Math.round(amount),
+    ...(dimensions && Object.keys(dimensions).length ? { dimensions } : {}),
+    accountId,
+    ...(metadata ? { metadata } : {}),
+  };
+}
+
+/** Whether two invoice lines are the same line; the line id is a local label and may differ. */
+function sameConversionLine(want: Record<string, unknown>, got: Record<string, unknown>): boolean {
+  const wantKeys = Object.keys(want).filter(key => key !== 'id');
+  const gotKeys = Object.keys(got).filter(key => key !== 'id');
+  if (wantKeys.length !== gotKeys.length || !wantKeys.every(key => Object.hasOwn(got, key))) return false;
+  if ((want.id !== undefined) !== (got.id !== undefined)) return false;
+  return wantKeys.every(key => sameConversionValue(want[key], got[key]));
+}
+
+function sameWholeItems(expected: Record<string, unknown>[], got: Record<string, unknown>[]): boolean {
+  return expected.length === got.length && expected.every((line, index) => sameConversionLine(line, got[index]));
+}
+
+/** Whether every submitted line names a quote line with a smaller amount or quantity (a part asked for on a quote). */
+function looksLikePartialQuote(rawLines: unknown[], est: EstimateRow): boolean {
+  const lines = quoteLinesOf(est);
+  let total = 0;
+  let smaller = rawLines.length < lines.length;
+  for (const rawLine of rawLines) {
+    if (!isPlainObject(rawLine) || submittedLineProblem(rawLine, 0)) return false;
+    const description = rawLine.description !== undefined ? String(rawLine.description) : '';
+    const line = lines.find(candidate => candidate.description === description);
+    if (!line) return false;
+    if (rawLine.dimensions !== undefined && canonicalConversionValue(rawLine.dimensions) !== canonicalConversionValue(line.dimensions || {})) return false;
+    if (rawLine.itemId !== undefined && String(rawLine.itemId) !== String(line.itemId || '')) return false;
+    const amount = rawLine.amountCents !== undefined ? Number(rawLine.amountCents) : NaN;
+    const quantity = rawLine.quantity !== undefined ? Number(rawLine.quantity) : Number(line.quantity) || 1;
+    if (!Number.isFinite(amount) || amount <= 0 || amount > Number(line.amountCents || 0)) return false;
+    if (!Number.isFinite(quantity) || quantity <= 0 || quantity > (Number(line.quantity) || 1)) return false;
+    if (quantity < (Number(line.quantity) || 1)) smaller = true;
+    total += amount;
+  }
+  return smaller && total > 0 && total <= Number(est.amountCents || 0);
+}
+
+/**
+ * A part's lines as the app sent them: each line names an open line of the accepted order, stays inside what
+ * is left of it, and together they add up to the part asked for. The invoice carries exactly those lines.
+ */
+function normalizePartSubmittedItems(est: EstimateRow, progress: ReturnType<typeof orderProgress>, rawLines: unknown[], requestedPart: number | undefined, workspace: Record<string, unknown>): { items: Record<string, unknown>[]; partCents: number } {
+  const lines = orderLineProgress(est as unknown as Estimate, progress);
+  const usedQuantity = new Map<number, number>();
+  const usedCents = new Map<number, number>();
+  const problems: string[] = [];
+  const items: Record<string, unknown>[] = [];
+  let total = 0;
+  const money = (cents: number) => formatMoney(cents, documentCurrency(est, workspace));
+  if (requestedPart !== undefined) {
+    if (!(requestedPart > 0)) commandError('A part bills an amount above zero.', 400, 'INVALID_INPUT');
+    if (requestedPart > progress.leftCents) commandError(`That part is more than the order has left (${money(progress.leftCents)}).`, 409, 'CONFLICT');
+  }
+  const descriptionFits = (rawDescription: string, line: (typeof lines)[number]) => {
+    if (rawDescription === '' || rawDescription === line.description) return true;
+    // the screen's own part line adds the share in brackets: "Consulting (50% of order EST-1)"
+    return rawDescription.startsWith(`${line.description} (`) && rawDescription.endsWith(')');
+  };
+  rawLines.forEach((rawLine, index) => {
+    if (!isPlainObject(rawLine)) { problems.push(`line ${index + 1} is not the order's`); return; }
+    const fieldProblem = submittedLineProblem(rawLine, index);
+    if (fieldProblem) { problems.push(fieldProblem); return; }
+    const rawMetadata = isPlainObject(rawLine.metadata) ? rawLine.metadata : {};
+    const hinted = typeof rawMetadata.orderLine === 'number' && Number.isInteger(rawMetadata.orderLine) ? rawMetadata.orderLine : undefined;
+    const rawDescription = rawLine.description !== undefined ? String(rawLine.description) : '';
+    let line: (typeof lines)[number] | undefined;
+    if (hinted !== undefined) {
+      line = lines[hinted];
+      if (!line || !descriptionFits(rawDescription, line)) { problems.push(`line ${index + 1} is not the order's`); return; }
+    } else {
+      const candidates = lines.filter(candidate => descriptionFits(rawDescription, candidate));
+      line = candidates.find(candidate => candidate.leftCents > 0 && candidate.leftQuantity > 0);
+      if (!line && candidates.length === 1) line = candidates[0];
+    }
+    if (!line) { problems.push(`line ${index + 1} is not the order's`); return; }
+    if (rawLine.itemId !== undefined && String(rawLine.itemId) !== String(line.itemId || '')) { problems.push(`line ${index + 1} is not the order's`); return; }
+    if (rawLine.dimensions !== undefined && canonicalConversionValue(rawLine.dimensions) !== canonicalConversionValue(line.dimensions || {})) {
+      problems.push(`line ${index + 1} carries labels the order does not have`); return;
+    }
+    const rawRate = rawLine.rateCents !== undefined ? Number(rawLine.rateCents) : rawLine.unitPriceCents !== undefined ? Number(rawLine.unitPriceCents) : undefined;
+    const rawQuantity = rawLine.quantity !== undefined ? Number(rawLine.quantity) : undefined;
+    const rawAmount = rawLine.amountCents !== undefined ? Number(rawLine.amountCents) : undefined;
+    const quantity = rawQuantity !== undefined ? rawQuantity : 1;
+    const rate = rawRate !== undefined ? rawRate : rawQuantity && rawQuantity > 0 && rawAmount !== undefined ? Math.round(rawAmount / rawQuantity) : amountFallback(line.unitPriceCents, rawAmount);
+    const amount = rawAmount !== undefined ? rawAmount : Math.round(quantity * rate);
+    if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(rate) || rate < 0 || !Number.isFinite(amount) || amount <= 0) {
+      commandError(`This invoice is not that part of the order: line ${index + 1} has no valid amount.`, 400, 'INVALID_INPUT');
+    }
+    const leftQuantity = line.leftQuantity - (usedQuantity.get(line.position) || 0);
+    const leftCents = line.leftCents - (usedCents.get(line.position) || 0);
+    if (line.itemId && !line.dropShip && quantity > leftQuantity) {
+      commandError(line.leftQuantity === 1 ? `This invoice is not that part of the order: only 1 of ${line.description || `line ${line.position + 1}`} is left to invoice.` : `This invoice is not that part of the order: only ${leftQuantity} of ${line.description || `line ${line.position + 1}`} are left to invoice.`, 409, 'CONFLICT');
+    }
+    if (amount > leftCents) {
+      commandError(`This invoice is not that part of the order: line ${index + 1} is more than what is left on the order.`, 409, 'CONFLICT');
+    }
+    if (line.itemId && !line.dropShip) {
+      if (rawRate !== undefined && Math.round(rawRate) !== line.unitPriceCents) { problems.push(`line ${index + 1} has another unit price`); return; }
+      if (Math.round(amount) !== (quantity >= line.leftQuantity ? line.leftCents : Math.round(quantity * line.unitPriceCents))) {
+        problems.push(`line ${index + 1} has another amount`); return;
+      }
+    }
+    usedQuantity.set(line.position, (usedQuantity.get(line.position) || 0) + quantity);
+    usedCents.set(line.position, (usedCents.get(line.position) || 0) + Math.round(amount));
+    total += Math.round(amount);
+    items.push({
+      id: rawLine.id !== undefined && rawLine.id !== '' ? String(rawLine.id) : `${est.id}-${progress.invoices.length + 1}-${line.position}-${index}`,
+      ...(line.itemId && !line.dropShip ? { itemId: line.itemId } : {}),
+      description: rawDescription || line.description || '',
+      quantity,
+      rateCents: Math.round(rate),
+      amountCents: Math.round(amount),
+      ...(line.dimensions && Object.keys(line.dimensions).length ? { dimensions: line.dimensions } : {}),
+      accountId: '',
+      metadata: { ...rawMetadata, orderLine: line.position },
+    });
+  });
+  const partCents = requestedPart ?? total;
+  if (problems.length > 0) commandError(`This invoice is not that part of the order: ${problems.join('; ')}.`, 400, 'INVALID_INPUT');
+  if (items.length === 0) commandError('This invoice is not that part of the order: its lines are not the order\'s.', 400, 'INVALID_INPUT');
+  if (!(partCents > 0)) commandError('A part bills an amount above zero.', 400, 'INVALID_INPUT');
+  if (partCents > progress.leftCents) commandError(`That part is more than the order has left (${money(progress.leftCents)}).`, 409, 'CONFLICT');
+  if (requestedPart !== undefined && total !== requestedPart) commandError('This invoice is not that part of the order: its total is not the part named.', 400, 'INVALID_INPUT');
+  if (total > progress.leftCents) commandError(`That part is more than the order has left (${money(progress.leftCents)}).`, 409, 'CONFLICT');
+  return { items, partCents };
+}
+const amountFallback = (unitPrice: number, amount: number | undefined) => amount !== undefined && Number.isFinite(amount) ? Math.round(amount) : Number(unitPrice) || 0;
+
+type ResolvedConversion = {
+  invoice: InvoiceDocumentInput;
+  partCents?: number;
+  generatedNumber: boolean;
+  customPartLines: boolean;
+};
+
+/** Fill what an app may leave out of a quote's invoice from the quote and the same conversion helpers the screen uses. */
+function resolveConversion(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, est: EstimateRow, input: ConvertInput, progress: ReturnType<typeof orderProgress>, mintId: () => string): ResolvedConversion {
+  const status = String(est.status || 'draft');
+  if (status === 'declined' || (status === 'expired' && !isOrder(est as unknown as Estimate))) {
+    commandError(status === 'declined'
+      ? 'A declined quote is not converted into an invoice; write a new quote the customer accepts.'
+      : 'An expired quote is closed and not converted into an invoice; issue a new quote to continue.', 409, 'CONFLICT');
+  }
+  const raw = input.invoice as Record<string, unknown>;
+  const base = convertEstimateToInvoice(est as unknown as Estimate) as unknown as InvoiceDocumentInput;
+  const workspace = ctx.workspace || {};
+  const timezone = typeof workspace.timezone === 'string' ? workspace.timezone : undefined;
+  const today = todayIn(timezone);
+  const isAcceptedOrder = ['accepted', 'converted'].includes(status) && Boolean(est.orderedAt);
+  const quoteLines = quoteLinesOf(est);
+  const expectedWhole = (base.items || []) as Record<string, unknown>[];
+  const rawItems = Array.isArray(raw.items) && raw.items.length > 0 ? raw.items
+    : Array.isArray(raw.lines) && raw.lines.length > 0 ? raw.lines : undefined;
+  let requestedPart: number | undefined = input.partCents;
+  let items: Record<string, unknown>[] | undefined;
+  let customPartLines = false;
+  const normalizedWhole = (source: unknown[]) => source.map((line, index) => {
+    if (!isPlainObject(line)) commandError(`This invoice is not the conversion of the quote: line ${index + 1} is not the quote's own line.`, 400, 'INVALID_INPUT');
+    const fieldProblem = submittedLineProblem(line, index);
+    if (fieldProblem) commandError(`This invoice is not the conversion of the quote: ${fieldProblem}.`, 400, 'INVALID_INPUT');
+    return normalizeSubmittedLine(line as Record<string, unknown>, index, source.length === expectedWhole.length ? expectedWhole[index] : undefined, quoteLines[index], String(est.id || input.id));
+  });
+  if (rawItems) {
+    const normalized = normalizedWhole(rawItems);
+    if (sameWholeItems(expectedWhole, normalized)) {
+      items = normalized;
+    } else if (requestedPart !== undefined || isAcceptedOrder) {
+      if (hasItemLines(est as unknown as Estimate)) {
+        // Stock orders bill by quantity through the quantity part rules; their lines must stay the order's.
+        items = normalized;
+        customPartLines = false;
+      } else {
+        const part = normalizePartSubmittedItems(est, progress, rawItems, requestedPart, workspace);
+        items = part.items;
+        requestedPart = part.partCents;
+        customPartLines = true;
+      }
+    } else {
+      if (looksLikePartialQuote(rawItems, est)) commandError('Only an accepted order bills in parts; convert a quote, or accept the order first.', 409, 'CONFLICT');
+      items = normalized;
+    }
+  } else if (requestedPart !== undefined) {
+    if (!isAcceptedOrder) commandError('Only an accepted order bills in parts; convert a quote, or accept the order first.', 409, 'CONFLICT');
+    const part = orderPartInvoice(est as unknown as Estimate, progress, requestedPart, partLabel({ mode: 'amount', cents: requestedPart }, est as unknown as Estimate, progress));
+    items = (part.items || []) as Record<string, unknown>[];
+    customPartLines = false;
+  } else {
+    items = expectedWhole;
+  }
+  const generatedNumber = raw.number === undefined || raw.number === '';
+  const invoice: Record<string, unknown> = { ...raw };
+  delete invoice.lines;
+  const rawId = typeof raw.id === 'string' && raw.id ? raw.id : '';
+  invoice.id = rawId || mintId();
+  const actor = String((ctx as { user?: { uid?: string } }).user?.uid || ctx.actor || '');
+  if (invoice.uid === undefined) invoice.uid = actor;
+  if (invoice.workspaceId === undefined) invoice.workspaceId = ctx.workspaceId;
+  const rawMeta = isPlainObject(raw.metadata) ? { ...raw.metadata } : {};
+  if (rawMeta.convertedFromEstimateId === undefined) rawMeta.convertedFromEstimateId = est.id;
+  if (rawMeta.convertedFromEstimateNumber === undefined) rawMeta.convertedFromEstimateNumber = est.number || est.id;
+  if (requestedPart !== undefined && rawMeta.salesOrderPart === undefined) rawMeta.salesOrderPart = progress.invoices.length + 1;
+  const total = (items || []).reduce((sum, line) => sum + Math.round(Number(line.amountCents) || 0), 0);
+  if (invoice.customerId === undefined) invoice.customerId = base.customerId || est.customerId || '';
+  if (invoice.customerName === undefined) invoice.customerName = base.customerName || est.customerName || '';
+  if (invoice.date === undefined) invoice.date = today;
+  if (invoice.dueDate === undefined) {
+    try { invoice.dueDate = calculateDueDate(String(invoice.date), 'net_30'); } catch { invoice.dueDate = today; }
+  }
+  if (invoice.status === undefined) invoice.status = 'draft';
+  const quoteCurrency = String(est.currency || workspace.currency || '');
+  if (invoice.currency === undefined && quoteCurrency) invoice.currency = quoteCurrency;
+  if (invoice.amountPaidCents === undefined) invoice.amountPaidCents = 0;
+  if (invoice.amountCents === undefined) invoice.amountCents = requestedPart !== undefined ? requestedPart : total;
+  if (!generatedNumber) invoice.number = raw.number;
+  invoice.items = items || [];
+  invoice.metadata = rawMeta;
+  return { invoice: invoice as InvoiceDocumentInput, ...(requestedPart !== undefined ? { partCents: requestedPart } : {}), generatedNumber, customPartLines };
+}
+
+/** Put the number the series gives a connector-made invoice on the already-prepared plan, before it writes. */
+function setPreparedInvoiceNumber(prepared: PreparedInvoice, number: string): void {
+  const setNumber = (value: unknown): void => {
+    if (!isPlainObject(value)) return;
+    value.number = number;
+  };
+  setNumber(prepared.document);
+  setNumber(prepared.plan.document);
+  setNumber(prepared.plan.entityMutation.data);
+  setNumber(prepared.plan.hashOf && isPlainObject(prepared.plan.hashOf) ? prepared.plan.hashOf.data : undefined);
 }
 
 /** What the invoice's event and its line in the history say it was made from. */
@@ -556,25 +853,27 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
   },
   async prepare(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: ConvertInput): Promise<ConvertPrepared> {
     const est = ownQuote(ctx, await ctx.db.collection('estimates').doc(input.id).get());
-    const milestone = assertedMilestone(est, input);
     const readInvoices = async () => invoiceDocs(await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get());
-    if (input.partCents !== undefined) {
+    const progress = await orderLeftCents(est, readInvoices);
+    const mintId = () => ctx.db.collection('invoices').doc().id;
+    const resolved = resolveConversion(ctx, est, input, progress, mintId);
+    const effectiveInput = resolved.partCents !== undefined ? { ...input, partCents: resolved.partCents } : input;
+    const milestone = assertedMilestone(est, effectiveInput);
+    if (resolved.partCents !== undefined) {
       await assertPartOrderCanBill(ctx, est, id => ctx.db.collection('invoices').doc(id).get());
-      const progress = await orderLeftCents(est, readInvoices);
-      assertMilestoneShare(ctx, est, milestone, input, progress);
-      assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
+      assertMilestoneShare(ctx, est, milestone, effectiveInput, progress);
+      assertPartBillable(ctx, est, resolved.invoice, resolved.partCents, progress, { linesChecked: resolved.customPartLines });
     } else {
-      const progress = await orderLeftCents(est, readInvoices); // one made since the quote was read: the quote now says which
-      const now = progress.invoicedCents > 0 ? ownQuote(ctx, await ctx.db.collection('estimates').doc(input.id).get()) : est;
-      if (String(now.status || 'draft') === 'converted') {
-        const made = convertedInvoiceId(now);
-        return { convertedInvoiceId: made, invoiceNumber: await convertedInvoiceNumber(ctx, now, made, id => ctx.db.collection('invoices').doc(id).get()) };
+      if (String(est.status || 'draft') === 'converted') {
+        const made = convertedInvoiceId(est);
+        return { convertedInvoiceId: made, invoiceNumber: await convertedInvoiceNumber(ctx, est, made, id => ctx.db.collection('invoices').doc(id).get()) };
       }
       wholeAlreadyBilled(ctx, est, progress);
-      assertIsQuoteConversion(ctx, est, input.invoice);
+      assertIsQuoteConversion(ctx, est, resolved.invoice);
     }
-    await assertNewConversionInvoiceId(input.invoice, id => ctx.db.collection('invoices').doc(id).get());
-    return invoiceCreateCommand.prepare!(ctx, invoiceCreateArgs(input));
+    await assertNewConversionInvoiceId(resolved.invoice, id => ctx.db.collection('invoices').doc(id).get());
+    const prepared = await invoiceCreateCommand.prepare!(ctx, invoiceCreateArgs({ invoice: resolved.invoice, postingDay: input.postingDay, ...(input.creditLimitOverride ? { creditLimitOverride: input.creditLimitOverride } : {}) }));
+    return { ...prepared, normalizedInvoice: resolved.invoice, generatedNumber: resolved.generatedNumber, resolvedPartCents: resolved.partCents, customPartLines: resolved.customPartLines };
   },
   async handler(ctx: CommandContext, tx, input: ConvertInput): Promise<EstimateConvertResult> {
     const ref = ctx.db.collection('estimates').doc(input.id);
@@ -582,15 +881,22 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
     // serializable transaction lets one through, and the loser finds the invoice the winner wrote.
     const snapshot = await tx.get(ref);
     const est = ownQuote(ctx, snapshot);
-    const milestone = assertedMilestone(est, input);
-    let finished = false;
     const readInvoices = async () => invoiceDocs(await tx.get(ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId)));
-    if (input.partCents !== undefined) {
+    const progress = await orderLeftCents(est, readInvoices);
+    const carried = ctx.prepared && typeof ctx.prepared === 'object' && ctx.prepared !== null && 'plan' in ctx.prepared
+      ? ctx.prepared as unknown as PreparedInvoice & { normalizedInvoice?: InvoiceDocumentInput; generatedNumber?: boolean; resolvedPartCents?: number; customPartLines?: boolean }
+      : undefined;
+    const resolved: ResolvedConversion = carried?.normalizedInvoice
+      ? { invoice: carried.normalizedInvoice, ...(carried.resolvedPartCents !== undefined ? { partCents: carried.resolvedPartCents } : {}), generatedNumber: carried.generatedNumber === true, customPartLines: carried.customPartLines === true }
+      : resolveConversion(ctx, est, input, progress, () => ctx.db.collection('invoices').doc().id);
+    const effectiveInput = resolved.partCents !== undefined ? { ...input, partCents: resolved.partCents } : input;
+    const milestone = assertedMilestone(est, effectiveInput);
+    let finished = false;
+    if (resolved.partCents !== undefined) {
       await assertPartOrderCanBill(ctx, est, id => tx.get(ctx.db.collection('invoices').doc(id)));
-      const progress = await orderLeftCents(est, readInvoices);
-      assertMilestoneShare(ctx, est, milestone, input, progress);
-      assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
-      finished = progress.invoicedCents + Number(input.partCents) >= progress.totalCents;
+      assertMilestoneShare(ctx, est, milestone, effectiveInput, progress);
+      assertPartBillable(ctx, est, resolved.invoice, resolved.partCents, progress, { linesChecked: resolved.customPartLines });
+      finished = progress.invoicedCents + Number(resolved.partCents) >= progress.totalCents;
     } else {
       if (String(est.status || 'draft') === 'converted') {
         const invoiceId = convertedInvoiceId(est);
@@ -602,27 +908,50 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
         };
       }
       // re-read inside the transaction: a part billed since prepare has already shrunk what is left
-      wholeAlreadyBilled(ctx, est, await orderLeftCents(est, readInvoices));
-      assertIsQuoteConversion(ctx, est, input.invoice);
+      wholeAlreadyBilled(ctx, est, progress);
+      assertIsQuoteConversion(ctx, est, resolved.invoice);
     }
-    const prepared = ctx.prepared as ConvertPrepared | undefined;
+    const prepared = carried;
     if (!prepared || !('plan' in prepared)) {
       commandError('The invoice to create was not prepared; send the conversion again.', 409, 'CONFLICT');
     }
-    await assertNewConversionInvoiceId(input.invoice, id => tx.get(ctx.db.collection('invoices').doc(id)));
-    const created = await invoiceCreateCommand.handler(ctx, tx, invoiceCreateArgs(input)) as { documentId: string; documentNumber: string; body: Record<string, unknown>; transactions: unknown[]; cogsPendingReason?: string };
+    await assertNewConversionInvoiceId(resolved.invoice, id => tx.get(ctx.db.collection('invoices').doc(id)));
+    // A connector may leave the number to these books: take it from the series in the same transaction.
+    let numberPlan: Awaited<ReturnType<typeof planNumbersInTransaction>> | undefined;
+    if (resolved.generatedNumber && !resolved.invoice.number) {
+      numberPlan = await planNumbersInTransaction(ctx.db, tx, ctx.workspaceId, 'invoice', 1, String(resolved.invoice.date || todayIn(typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : undefined)));
+      setPreparedInvoiceNumber(prepared!, numberPlan.numbers[0]);
+      resolved.invoice.number = numberPlan.numbers[0];
+    }
+    const created = await invoiceCreateCommand.handler(ctx, tx, invoiceCreateArgs({ invoice: resolved.invoice, postingDay: input.postingDay, ...(input.creditLimitOverride ? { creditLimitOverride: input.creditLimitOverride } : {}) })) as { documentId: string; documentNumber: string; body: Record<string, unknown>; transactions: unknown[]; cogsPendingReason?: string };
+    if (numberPlan) numberPlan.commit(tx);
     const now = new Date().toISOString(), patch: Record<string, unknown> = {};
+    const madeInvoice = Number(resolved.invoice.amountCents) || 0;
+    const totalCents = Math.round(Number(est.amountCents) || 0);
+    const invoicedCents = Math.min(totalCents, progress.invoicedCents + madeInvoice);
+    const previousMeta = isPlainObject(est.metadata) ? est.metadata : {};
+    const priorInvoices = Array.isArray(previousMeta.convertedInvoices) ? previousMeta.convertedInvoices.filter(isPlainObject) : [];
+    const invoiceMeta = isPlainObject(resolved.invoice.metadata) ? resolved.invoice.metadata : {};
+    patch.metadata = {
+      ...previousMeta,
+      convertedInvoices: [
+        ...priorInvoices.filter(row => String(row.id) !== created.documentId),
+        { id: created.documentId, number: created.documentNumber, amountCents: madeInvoice, ...(resolved.partCents !== undefined ? { salesOrderPart: Number(invoiceMeta.salesOrderPart) || progress.invoices.length + 1 } : {}) },
+      ],
+      invoicedCents,
+      openCents: Math.max(0, totalCents - invoicedCents),
+    };
     // whole conversion: always the one-way door; a part: only the part that finishes the order
-    if (input.partCents === undefined || finished) { patch.status = 'converted'; patch.convertedInvoiceId = created.documentId; }
+    if (resolved.partCents === undefined || finished) { patch.status = 'converted'; patch.convertedInvoiceId = created.documentId; }
     // SF-16: the milestone is marked invoiced in the same transaction as its invoice
     if (milestone) patch.milestones = (est.milestones || []).map(m => String(m.id) === input.milestoneId ? { ...m, invoicedAt: now } : m);
-    if (Object.keys(patch).length > 0) tx.update(ref, { ...patch, updatedAt: now });
+    tx.update(ref, { ...patch, updatedAt: now });
     return {
       estimateId: String(est.id || input.id),
       invoiceId: created.documentId,
       invoiceNumber: created.documentNumber,
       created: true,
-      ...(input.partCents === undefined || finished ? { converted: true } : {}),
+      ...(resolved.partCents === undefined || finished ? { converted: true } : {}),
       body: created.body,
       transactions: created.transactions,
       ...(created.cogsPendingReason ? { cogsPendingReason: created.cogsPendingReason } : {}),
@@ -631,18 +960,10 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
   async preview(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: ConvertInput): Promise<CommandPreview> {
     const snapshot = await ctx.db.collection('estimates').doc(input.id).get();
     const est = ownQuote(ctx, snapshot);
-    const milestone = assertedMilestone(est, input);
     const quote = String(est.number || input.id);
     const readInvoices = async () => invoiceDocs(await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get());
-    if (input.partCents !== undefined) {
-      await assertPartOrderCanBill(ctx, est, id => ctx.db.collection('invoices').doc(id).get());
-      const progress = await orderLeftCents(est, readInvoices);
-      assertMilestoneShare(ctx, est, milestone, input, progress);
-      assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
-      const part = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs(input));
-      return { ...part, title: `Bill ${formatMoney(input.partCents, documentCurrency(est, ctx.workspace))} of order ${quote}`, lines: [...part.lines, `${formatMoney(progress.leftCents, documentCurrency(est, ctx.workspace))} left on the order`] };
-    }
-    if (String(est.status || 'draft') === 'converted') {
+    const progress = await orderLeftCents(est, readInvoices);
+    if (String(est.status || 'draft') === 'converted' && input.partCents === undefined) {
       const invoiceId = String(est.convertedInvoiceId || '');
       return {
         title: `Quote ${quote} is already an invoice`,
@@ -651,11 +972,25 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
           : 'It is marked converted; nothing changes.'],
       };
     }
-    wholeAlreadyBilled(ctx, est, await orderLeftCents(est, readInvoices));
-    assertIsQuoteConversion(ctx, est, input.invoice);
-    await assertNewConversionInvoiceId(input.invoice, id => ctx.db.collection('invoices').doc(id).get());
-    const preview = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs(input));
-    return { ...preview, lines: [...preview.lines, `Quote ${quote} is marked converted with it`] };
+    const resolved = resolveConversion(ctx, est, input, progress, () => ctx.db.collection('invoices').doc().id);
+    const effectiveInput = resolved.partCents !== undefined ? { ...input, partCents: resolved.partCents } : input;
+    const milestone = assertedMilestone(est, effectiveInput);
+    if (resolved.partCents !== undefined) {
+      await assertPartOrderCanBill(ctx, est, id => ctx.db.collection('invoices').doc(id).get());
+      assertMilestoneShare(ctx, est, milestone, effectiveInput, progress);
+      assertPartBillable(ctx, est, resolved.invoice, resolved.partCents, progress, { linesChecked: resolved.customPartLines });
+      const part = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs({ invoice: resolved.invoice, postingDay: input.postingDay, ...(input.creditLimitOverride ? { creditLimitOverride: input.creditLimitOverride } : {}) }));
+      return { ...part, title: `Bill ${formatMoney(resolved.partCents, documentCurrency(est, ctx.workspace))} of order ${quote}`, lines: [...part.lines, `${formatMoney(progress.leftCents, documentCurrency(est, ctx.workspace))} left on the order`] };
+    }
+    wholeAlreadyBilled(ctx, est, progress);
+    assertIsQuoteConversion(ctx, est, resolved.invoice);
+    await assertNewConversionInvoiceId(resolved.invoice, id => ctx.db.collection('invoices').doc(id).get());
+    const preview = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs({ invoice: resolved.invoice, postingDay: input.postingDay, ...(input.creditLimitOverride ? { creditLimitOverride: input.creditLimitOverride } : {}) }));
+    return {
+      ...preview,
+      ...(resolved.generatedNumber ? { title: `Convert quote ${quote} to draft invoice` } : {}),
+      lines: [...preview.lines, `Quote ${quote} is marked converted with it`],
+    };
   },
   emits(input: ConvertInput, result: EstimateConvertResult) {
     if (!result.created) return null;

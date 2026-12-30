@@ -27,6 +27,7 @@ import type { PartnerBookExplainRead } from './agentOperations';
 import { reportParameterNames } from './registeredReportsService';
 import type { StatementEntitySummary } from './statementService';
 import { partnerGetInput, partnerListInput, partnerSearchInput, redactLiveReport } from './sandboxTools';
+import { orderProgress } from '../../lib/salesOrders';
 
 /** Every report `books.read` can run, with the parameters each one takes. */
 export const partnerBookReports = (): PartnerBookReport[] => PARTNER_BOOK_REPORTS.map(name => ({
@@ -263,6 +264,31 @@ function readSavedList(context: AgentGrantContext, read: PartnerBookRead, collec
   }) };
 }
 
+
+/** A quote read back says which invoices came from it and what is still open, without widening the grant. */
+async function withQuoteProgress(db: Firestore, workspaceId: string, read: PartnerBookRead, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const rows: Record<string, unknown>[] = [];
+  const isObj = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  if (read === 'get' && body.collection === 'estimates' && isObj(body.record)) rows.push(body.record);
+  else if (read === 'list' && body.collection === 'estimates' && Array.isArray(body.records)) rows.push(...body.records.filter(isObj));
+  else if (read === 'search' && Array.isArray(body.matches)) {
+    for (const match of body.matches) if (isObj(match) && match.collection === 'estimates' && isObj(match.record)) rows.push(match.record);
+  }
+  if (!rows.length) return body;
+  const invoices = (await db.collection('invoices').where('workspaceId', '==', workspaceId).get()).docs.map(doc => ({ ...(doc.data() as Record<string, unknown>), id: doc.id }));
+  for (const row of rows) {
+    const progress = orderProgress({ ...row, id: String(row.id || '') } as never, invoices as never);
+    row.invoicedCents = progress.invoicedCents;
+    row.leftCents = progress.leftCents;
+    row.openCents = progress.leftCents;
+    row.invoices = progress.invoices.map(invoice => ({
+      id: invoice.id, number: invoice.number || invoice.id, amountCents: invoice.amountCents, status: invoice.status,
+      ...(invoice.metadata?.salesOrderPart !== undefined ? { salesOrderPart: invoice.metadata.salesOrderPart } : {}),
+    }));
+  }
+  return body;
+}
+
 export async function partnerReadBooks(db: Firestore, context: AgentGrantContext, read: PartnerBookRead, raw: unknown, now = Date.now()): Promise<Record<string, unknown>> {
   requireAgentOperation(context, 'books.read');
   const { tool, schema } = READS[read];
@@ -290,8 +316,9 @@ export async function partnerReadBooks(db: Firestore, context: AgentGrantContext
   }
   // Stopped while it was being read: the answer is not given out.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+  const answer = saved ? readSavedList(context, read, saved, input, currency) : checked ? shownByLabel(String(input.report), result.body, checked.values) : read === 'report' ? shownWhole(String(input.report), result.body, input.params) : withoutPeopleIds(result.body) as Record<string, unknown>;
   return {
-    ...(saved ? readSavedList(context, read, saved, input, currency) : checked ? shownByLabel(String(input.report), result.body, checked.values) : read === 'report' ? shownWhole(String(input.report), result.body, input.params) : withoutPeopleIds(result.body) as Record<string, unknown>),
+    ...(saved || checked || read === 'report' ? answer : await withQuoteProgress(db, context.workspaceId, read, answer)),
     booksCurrency: currency, amountUnit: 'minor units of the record’s own currency, else of booksCurrency',
   };
 }

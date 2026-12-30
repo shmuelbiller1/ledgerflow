@@ -221,6 +221,7 @@
   "invoiceRecordPage.invoiceTotal": "Total de la factura",
   "invoiceRecordPage.invoiceUnavailable": "Factura no disponible",
   "invoiceRecordPage.issued": "Emitida el {date}",
+  "invoiceRecordPage.fromQuote": "Del presupuesto {number}",
   "invoiceRecordPage.journalEntry": "Asiento contable",
   "invoiceRecordPage.lineItem": "Línea",
   "invoiceRecordPage.lines": "Líneas ({count})",

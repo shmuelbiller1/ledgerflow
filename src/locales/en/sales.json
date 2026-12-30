@@ -221,6 +221,7 @@
   "invoiceRecordPage.invoiceTotal": "Invoice total",
   "invoiceRecordPage.invoiceUnavailable": "Invoice unavailable",
   "invoiceRecordPage.issued": "Issued {date}",
+  "invoiceRecordPage.fromQuote": "From quote {number}",
   "invoiceRecordPage.journalEntry": "Journal entry",
   "invoiceRecordPage.lineItem": "Line item",
   "invoiceRecordPage.lines": "Lines ({count})",

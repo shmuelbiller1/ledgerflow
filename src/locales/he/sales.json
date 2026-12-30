@@ -221,6 +221,7 @@
   "invoiceRecordPage.invoiceTotal": "סך החשבונית",
   "invoiceRecordPage.invoiceUnavailable": "החשבונית אינה זמינה",
   "invoiceRecordPage.issued": "הונפקה {date}",
+  "invoiceRecordPage.fromQuote": "מהצעת המחיר {number}",
   "invoiceRecordPage.journalEntry": "פקודת יומן",
   "invoiceRecordPage.lineItem": "שורת פריט",
   "invoiceRecordPage.lines": "שורות ({count})",

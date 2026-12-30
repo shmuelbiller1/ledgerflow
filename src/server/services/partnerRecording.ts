@@ -87,7 +87,7 @@ const isoDate = (value: unknown): string => typeof value === 'string' && /^\d{4}
 function partyRefs(step: StoredStep): Array<{ collection: 'customers' | 'vendors'; id?: string; name?: string }> {
   const input = asObject(step.input) ?? {};
   const doc = asObject(step.command === 'bill.create' ? input.bill
-    : step.command === 'invoice.create' ? input.invoice
+    : step.command === 'invoice.create' || step.command === 'estimate.convert' ? input.invoice
       : step.command === 'vendorcredit.create' ? input.vendorCredit
         : step.command === 'creditnote.create' ? input.creditNote : input) ?? {};
   const refs: Array<{ collection: 'customers' | 'vendors'; id?: string; name?: string }> = [];
@@ -205,8 +205,12 @@ async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredSt
       : step.command === 'creditnote.create' ? 'creditNote'
         : step.command === 'vendorcredit.create' ? 'vendorCredit' : undefined;
   const doc = docKey ? asObject(wrapper[docKey]) : step.command === 'estimate.save' ? wrapper : undefined;
+  const quoteRow = step.command === 'estimate.convert'
+    ? (await db.collection('estimates').doc(text(wrapper.id)).get()).data() as Record<string, unknown> | undefined
+    : undefined;
+  const quote = quoteRow && text(quoteRow.workspaceId) === workspaceId ? quoteRow : undefined;
   const transaction = asObject(wrapper.transaction);
-  let currency = text(doc?.currency) || text(transaction?.currency) || text(wrapper.currency) || home;
+  let currency = text(doc?.currency) || text(transaction?.currency) || text(wrapper.currency) || text(quote?.currency) || home;
   const rawRate = doc?.exchangeRate ?? transaction?.exchangeRate ?? wrapper.exchangeRate;
   const validRate = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
   let rate = validRate(rawRate);
@@ -271,6 +275,14 @@ async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredSt
   let amount: number | undefined;
   const positive = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : undefined;
   if (doc) amount = positive(doc.amountCents);
+  if (amount === undefined && step.command === 'estimate.convert') {
+    amount = positive(wrapper.partCents);
+    if (amount === undefined && doc && Array.isArray(doc.items)) {
+      const itemsTotal = doc.items.reduce((sum, item) => sum + (positive(asObject(item)?.amountCents) ?? 0), 0);
+      if (itemsTotal > 0) amount = itemsTotal;
+    }
+    if (amount === undefined && quote) amount = positive(quote.amountCents);
+  }
   if (amount === undefined && step.command === 'payment.receive') amount = positive(wrapper.amountCents);
   if (amount === undefined && step.command === 'estimate.save') amount = positive(wrapper.amountCents);
   if (amount === undefined && (step.command === 'bill.spread' || step.command === 'invoice.spread')) amount = positive(wrapper.amountCents);

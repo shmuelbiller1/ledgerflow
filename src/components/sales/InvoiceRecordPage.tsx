@@ -429,6 +429,15 @@ export default function InvoiceRecordPage({
               <span>{words('invoiceRecordPage.issued', { date: formatDate(invoice.date) })}</span>
             </>
           )}
+          {Boolean(invoice.metadata?.convertedFromEstimateId) && (
+            <>
+              <span aria-hidden="true">·</span>
+              <button type="button" onClick={() => openRecord({ type: 'estimate', id: String(invoice.metadata?.convertedFromEstimateId) })}
+                className="underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)]">
+                {words('invoiceRecordPage.fromQuote', { number: String(invoice.metadata?.convertedFromEstimateNumber || invoice.metadata?.convertedFromEstimateId) })}
+              </button>
+            </>
+          )}
         </span>
       }
       badge={

@@ -68,6 +68,10 @@ export const RECORD_METADATA: FieldPolicy = {
   locationId: 'read', quantity: 'read', taxState: 'read', cogsPending: 'read', amountPaidCents: 'read', isReversal: 'read',
   reversesTxId: 'read', isIntercompany: 'read', suggestedAccountId: 'read', editedByHuman: 'read',
   lines: { read: { description: 'read', quantity: 'read', rateCents: 'read', amountCents: 'read' } },
+  // a quote's conversion links: which invoices came from it and what each one billed
+  convertedFromEstimateId: 'read', convertedFromEstimateNumber: 'read', salesOrderPart: 'read',
+  convertedInvoices: { read: { id: 'read', number: 'read', amountCents: 'read', salesOrderPart: 'read' } },
+  invoicedCents: 'read', openCents: 'read',
 };
 
 export type PolicedCollection = keyof typeof PERSON_PARTY_POLICIES;

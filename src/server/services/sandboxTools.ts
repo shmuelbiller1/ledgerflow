@@ -211,8 +211,16 @@ function shownRecord(record: Record<string, unknown>, collection: string, policy
   const own = partnerPolicyOf(collection);
   if (collection === 'chartAccounts') return cutTypedText(withoutStoredBalance(sandboxRecord(record, collection)));
   const shown = cutTypedText(own ? applyFieldPolicy(record, own) : sandboxRecord(record, collection));
+  // a quote project's link on an invoice is shown at the top too, so a reader does not have to know metadata holds it
+  const invoiceMeta = collection === 'invoices' && record.metadata && typeof record.metadata === 'object' && !Array.isArray(record.metadata) ? record.metadata as Record<string, unknown> : undefined;
+  const withQuoteLink = invoiceMeta && (invoiceMeta.convertedFromEstimateId !== undefined || invoiceMeta.convertedFromEstimateNumber !== undefined || invoiceMeta.salesOrderPart !== undefined)
+    ? { ...shown,
+        ...(invoiceMeta.convertedFromEstimateId !== undefined ? { convertedFromEstimateId: invoiceMeta.convertedFromEstimateId } : {}),
+        ...(invoiceMeta.convertedFromEstimateNumber !== undefined ? { convertedFromEstimateNumber: invoiceMeta.convertedFromEstimateNumber } : {}),
+        ...(invoiceMeta.salesOrderPart !== undefined ? { salesOrderPart: invoiceMeta.salesOrderPart } : {}) }
+    : shown;
   // what is still open, so nobody has to work it out from what was paid, credited and deposited
-  return collection === 'invoices' || collection === 'bills' ? { ...shown, balanceDueCents: OWES_NOTHING.has(String(record.status)) ? 0 : calculateAmountDue(record as Parameters<typeof calculateAmountDue>[0]) } : shown;
+  return collection === 'invoices' || collection === 'bills' ? { ...withQuoteLink, balanceDueCents: OWES_NOTHING.has(String(record.status)) ? 0 : calculateAmountDue(record as Parameters<typeof calculateAmountDue>[0]) } : withQuoteLink;
 }
 const OWES_NOTHING = new Set(['draft', 'void', 'rejected', 'cancelled', 'paid']);
 /** The balance kept on an account's own row is not its balance in the ledger (it starts at 0 and stays there): a report has that. */
