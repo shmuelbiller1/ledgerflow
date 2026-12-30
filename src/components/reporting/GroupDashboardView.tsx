@@ -77,7 +77,7 @@ export default function GroupDashboardView() {
             {t('groupDashboardView.up50EntitiesSideSide')}
           </p>
         </div>
-        <button type="button" onClick={() => void load()} disabled={busy || !groupId} aria-busy={busy} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">
+        <button type="button" onClick={() => void load()} disabled={busy || !groupId} aria-busy={busy} className="btn-tonal inline-flex items-center gap-2 text-sm font-semibold disabled:opacity-50">
           <RefreshCw aria-hidden="true" size={16} /> {busy ? t('groupDashboardView.loading') : t('groupDashboardView.showDashboard')}
         </button>
       </header>

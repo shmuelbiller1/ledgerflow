@@ -48,12 +48,12 @@ describe('Part 5: about 25 tools by the question’s area, and find_command for 
     for (const q of questions) {
       const tools = assistantToolsFor(owners, q)[0].functionDeclarations;
       assert.ok(tools.length <= 25, `${q}: ${tools.length} tools`);
-      // the always-offered read tools are a fixed prefix; the day plan and the two previews join at their
-      // end only for questions about their subject, so every other question keeps the same tools and the
-      // same cached prefix
+      // the always-offered read tools are a fixed prefix; the day plan, the two previews and the page
+      // offer join at their end only for questions about their subject, so every other question keeps
+      // the same tools and the same cached prefix
       const reads = readToolsFor(q);
       assert.deepEqual(tools.slice(0, reads.length), reads, 'byte-identical start for the provider prompt cache');
-      assert.deepEqual(reads, geminiReadTools.filter(t => t.name !== 'plan_my_day' && t.name !== 'account_mergepreview' && t.name !== 'reportschedule_preview'), q);
+      assert.deepEqual(reads, geminiReadTools.filter(t => t.name !== 'plan_my_day' && t.name !== 'account_mergepreview' && t.name !== 'reportschedule_preview' && t.name !== 'offer_page'), q);
       for (const tool of tools.slice(reads.length)) {
         const command = owners.find(c => proposedToolName(c.name) === tool.name)!;
         assert.ok(tool.description.startsWith(`Propose ${command.name} for review; never apply it to the live books. ${command.describe.sentence}`), tool.name);
@@ -102,7 +102,7 @@ describe('Part 5: about 25 tools by the question’s area, and find_command for 
       assert.deepEqual(questionAreas(q), [], q);
       assert.deepEqual(names(assistantToolsFor(owners, q)), readToolsFor(q).map(t => t.name), q);
     }
-    assert.ok(names(assistantToolsFor(owners, 'x')).includes('find_command'));
+    assert.deepEqual(['What is my cash balance?', 'Make me a page for my houses', 'Show a view I can keep', 'Offer me a personal page'].map(q => readToolsFor(q).some(t => t.name === 'offer_page')), [false, true, true, true]); assert.ok(names(assistantToolsFor(owners, 'x')).includes('find_command'));
   });
 
   test('the same question gets byte-identical tools every time (prompt caching); fewer bytes than the fixed 25', () => {
@@ -345,7 +345,7 @@ describe('Part 6: two models by a written rule, priced from the provider page; O
 });
 
 describe('Part 7: assistant use against the plan', () => {
-  const usage = (over: Partial<AssistantUsage>): AssistantUsage => ({ month: '2026-11', turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, costCents: 0,
+  const usage = (over: Partial<AssistantUsage>): AssistantUsage => ({ month: '2026-11', turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, costCents: 0, providerCostCents: 0,
     unpricedTurns: 0, limits: { modelTurns: 10, costCents: 100 }, ...over });
   test('every plan has an assistant allowance; a polite refusal at either limit; none when billing is not enforced', () => {
     for (const plan of PLANS) assert.ok(plan.limits.assistantCentsPerMonth > 0, plan.id);

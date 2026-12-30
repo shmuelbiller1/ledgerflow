@@ -1,4 +1,5 @@
 import { listsWords } from '../../locales/both/lists';
+
 import type { ColumnDef } from '@tanstack/react-table';
 /**
  * The pay runs on Payroll (U-02): each run's date, people, cost and status (posted, undone, waiting
@@ -109,8 +110,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                       onClick={() => void downloadPayslip(run, e.employeeId, e.name)}
                       disabled={payslipBusy === `${run.id}:${e.employeeId}`}
                       aria-busy={payslipBusy === `${run.id}:${e.employeeId}`}
-                      className="btn-tonal px-2.5 text-xs font-semibold"
-                    >
+                      className="min-h-11 btn-tonal px-2.5 text-xs font-semibold">
                       {payslipBusy === `${run.id}:${e.employeeId}` ? t('payroll.makingPayslip') : t('payRunHistory.payslipPdf', { name: e.name })}
                     </button>
                   </li>
@@ -165,13 +165,13 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             type="button"
                             aria-expanded={slipsOf === run.id}
                             onClick={() => setSlipsOf(slipsOf === run.id ? '' : run.id)}
-                            className="btn-quiet mr-3 min-h-0 min-w-0 px-0 py-0 text-xs font-semibold text-[var(--text)] hover:underline"
+                            className="btn-quiet mr-3 inline-flex min-h-11 items-center px-1 text-xs font-semibold text-[var(--text)] link-affordance"
                           >
                             {t('payRunHistory.payslips')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                         {run.status === 'processed' && (run.employees || []).length > 0 && (
-                          <button type="button" onClick={() => setDepositOf(run)} className="btn-quiet mr-3 min-h-0 min-w-0 px-0 py-0 text-xs font-semibold text-[var(--text)] hover:underline">
+                          <button type="button" onClick={() => setDepositOf(run)} className="btn-quiet mr-3 inline-flex min-h-11 items-center px-1 text-xs font-semibold text-[var(--text)] link-affordance">
                             {t('payRunHistory.directDepositFile')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
@@ -181,8 +181,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             disabled={undoingRun === run.id}
                             aria-busy={undoingRun === run.id}
                             onClick={() => void undoRun(run)}
-                            className="btn-quiet min-h-0 min-w-0 px-0 py-0 text-xs font-semibold hover:underline disabled:opacity-50"
-                          >
+                            className="btn-quiet inline-flex min-h-11 items-center px-1 text-xs font-semibold link-affordance disabled:opacity-50">
                             {undoingRun === run.id ? t('payroll.undoing') : t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}

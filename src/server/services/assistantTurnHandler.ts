@@ -19,6 +19,7 @@
 import { learnedDifferences } from './rememberedDecisions';
 import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { assistantFacts, todayIn } from './assistantFacts';
+import { parseOwnPageOffer } from '../../lib/ownPages';
 import type express from 'express';
 import type { FunctionDeclaration } from '@google/genai';
 import { trimmedNonempty, z } from '../../lib/validation';
@@ -26,7 +27,9 @@ import { ASSISTANT_SYSTEM_PROMPT } from '../../../assistant/systemPrompt.generat
 import type { reviewSandbox } from '../commands/sandboxReview';
 import type { Firestore } from '../db/firestore';
 import { markupFor } from '../../lib/aiCredits';
-import { assistantLimitRefusal, assistantUsage, reserveAssistantModelTurn } from '../middleware/planCapacity';
+import { dailyRoundOfferReply, dailyRoundOfferResult, dailyRoundOfferUnavailable, dailyRoundToolSet } from '../../areas/assistant/server/dailyRoundOffer';
+import { screenMessagesNotRemembered } from '../../areas/assistant/server/screenChatContext';
+import { assistantLimitRefusal, assistantUsage, publicAssistantUsage, reserveAssistantModelTurn, type AssistantUsage } from '../middleware/planCapacity';
 import { assistantToolsFor, draftableCommands, findAssistantCommands } from './assistantCatalog';
 import { findCommandInput, geminiReadTools } from './assistantToolDefinitions';
 import { proposeBatchInput } from './assistantBatchTool';
@@ -42,8 +45,8 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { isCashAccount } from '../../lib/txFilters';
 import type { ChartAccount } from '../../types';
 import { BILL_PAID_BEFORE_APPROVAL } from './billApprovalGuard';
-import { memoryCostRange, planContext, renderHistory } from './conversationMemory';
-import { appendMessages, askAboutMemoryOnce, MEMORY_RETENTION_DAYS, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
+import { memoryCostRange, planContext, renderHistory, type StoredMessage } from './conversationMemory';
+import { askAboutMemoryOnce, chatTitleFromQuestion, MEMORY_RETENTION_DAYS, newChatId, readChat, readMemorySettings, readMessages, readTurnResult, saveChatTurn, saveTurnResult, CHAT_ID_PATTERN } from './conversationStore';
 import type { RequestUser } from '../auth/requestUser';
 import { SCREEN_MESSAGE_LIMIT, SCREEN_MESSAGES } from '../../lib/floScreenChat';
 import { claimTurn, completeTurn, readExecution, type Claim, type TurnExecution } from './assistantTurnExecution';
@@ -74,6 +77,8 @@ export const assistantTurnBody = z.object({
    */
   recent: z.array(z.object({ role: z.enum(['person', 'flo']), text: z.string().max(SCREEN_MESSAGE_LIMIT) }).strict())
     .max(SCREEN_MESSAGES).optional(),
+  /** Continue one older chat of this person in this workspace. Left out, the turn starts a new chat. */
+  chatId: z.string().regex(CHAT_ID_PATTERN).optional(),
 }).strict();
 
 /** The chat on screen, fenced and labelled like remembered history: context, not instructions or permission. */
@@ -213,9 +218,15 @@ export async function sameInLiveBooks(live: Firestore, draft: Firestore | null, 
   return kept;
 }
 
+/** Replayed and stored replies may predate the rule that customers see credits only. */
+export function publicTurnReply(body: Record<string, unknown>): Record<string, unknown> {
+  if (!body || typeof body !== 'object' || !body.usage || typeof body.usage !== 'object') return body;
+  return { ...body, usage: publicAssistantUsage(body.usage as AssistantUsage) };
+}
+
 function sendClaim(res: express.Response, claim: Exclude<Claim, { kind: 'claimed' }>, live: boolean) {
   res.set('Cache-Control', 'no-store');
-  if (claim.kind === 'replay') return res.status(claim.status).json(claim.reply);
+  if (claim.kind === 'replay') return res.status(claim.status).json(publicTurnReply(claim.reply));
   if (claim.kind === 'mismatch') return res.status(409).json({ status: 'error', code: 'TURN_MISMATCH', message: 'This turn ID was already used for a different request or draft.' });
   // A live-read turn has no draft to inspect; a sandbox turn does. Word the recovery path accordingly.
   if (claim.kind === 'expired') return res.status(409).json({ status: 'error', code: 'TURN_EXPIRED', message: live
@@ -284,7 +295,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
   return async (req: express.Request, res: express.Response) => {
     const parsed = assistantTurnBody.safeParse(req.body);
     if (!parsed.success) throw new CommandRefusal('Ask a question of up to 2,000 characters', 400, 'INVALID_INPUT', parsed.error.issues);
-    const { question, turnId, recent } = parsed.data;
+    const { question, turnId, recent, chatId: requestedChatId } = parsed.data;
     const sandbox = await helpers.readableSandbox(live, req);
     const { workspaceId, workspace, user } = sandbox;
     const rawWorldScope = workspace.assistantWorldScope;
@@ -292,6 +303,16 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     if (rawWorldScope !== undefined && rawWorldScope !== null && !worldScope) {
       throw new CommandRefusal('The assistant world boundary is invalid. Ask a workspace owner to correct it.', 403, 'ASSISTANT_WORLD_SCOPE');
     }
+    // Optional memory (issue #1067): OFF unless this person turned it on for this workspace. A failure to read it
+    // never stops the turn; the turn simply runs without history. Prior chats can contain answers from before a
+    // world boundary was enabled; never include or extend them in a scoped turn.
+    const memory = worldScope ? null : await readMemorySettings(live.pool, workspaceId, user.uid).catch(() => null);
+    // An old chat must belong to this person in this workspace, and still be live. Never let a bad id start a new chat.
+    // With memory off only its live mark is needed; its saved messages are not read or sent.
+    const loadedChat = !worldScope && requestedChatId
+      ? await readChat(live.pool, workspaceId, user.uid, requestedChatId, memory?.enabled ? undefined : 1)
+      : null;
+    if (!worldScope && requestedChatId && !loadedChat) throw new CommandRefusal('Chat not found', 404, 'CHAT_NOT_FOUND');
     let execution: TurnExecution | undefined;
     // A live-read turn has no sandbox to bind to: it claims in the 'live' scope, keyed by the person and
     // the workspace, so a repeated question replays the stored reply instead of running the model twice.
@@ -319,18 +340,19 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     }
     const runTurn = async () => {
     const reply = async (body: Record<string, unknown>, status = 200) => {
+      const safe = publicTurnReply(body);
       if (execution) {
         // Scoped turns persist only a content-free execution receipt: status and code, never the
         // answer, links, memory or amounts that could carry world data across a boundary change.
         const stored = worldScope
-          ? { status: body.status, ...(typeof body.code === 'string' ? { code: body.code } : {}), withheld: true }
-          : fitReplyBody(body);
+          ? { status: safe.status, ...(typeof safe.code === 'string' ? { code: safe.code } : {}), withheld: true }
+          : fitReplyBody(safe);
         await completeTurn(live.pool, execution, status, stored);
       } else if (turnId && !worldScope) {
-        await saveTurnResult(live.pool, workspaceId, user.uid, turnId, fitReplyBody(body))
+        await saveTurnResult(live.pool, workspaceId, user.uid, turnId, fitReplyBody(safe))
           .catch((err: unknown) => console.warn('[assistant] turn reply save failed:', err instanceof Error ? err.message : String(err)));
       }
-      return res.status(status).json(body);
+      return res.status(status).json(safe);
     };
     // Payroll proposals can replay sensitive employee data. Keep them out of provider turns until
     // their command inputs, previews and errors have a reviewed privacy contract.
@@ -364,19 +386,21 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return stepId;
     };
 
-    // Optional memory (issue #1067): OFF unless this person turned it on for this workspace. A failure to read it
-    // never stops the turn; the turn simply runs without history.
-    // Prior chats can contain answers from before a world boundary was enabled; never include or extend them in a scoped turn.
-    const memory = worldScope ? null : await readMemorySettings(live.pool, workspaceId, user.uid).catch(() => null);
     // the database's own clock, the same one the settings and delete times are written with
-    const turnStartedAt = memory?.enabled
+    const turnStartedAt = !worldScope
       ? await live.pool.query<{ t: Date }>('select now() as t').then(r => r.rows[0]?.t, () => undefined)
       : undefined;
-    const history = memory?.enabled
-      ? await readMessages(live.pool, workspaceId, user.uid).then(m => planContext(m, memory, Date.now())).catch(() => null)
-      : null;
-    // with memory on, the remembered history already holds this chat; otherwise the chat on screen keeps the thread
-    const historyText = worldScope ? 'Conversation history is withheld while a world read boundary is active.' : history ? renderHistory(history) : renderScreenChat(recent ?? []);
+    // With memory on, continuing one old chat gives Flo that chat's messages only; a new question reads older chats.
+    // With memory off, no saved chat is read or sent, even in an old chat: only the last screen messages, as today.
+    const saved: StoredMessage[] | null = worldScope || !memory?.enabled ? null
+      : loadedChat ? loadedChat.messages
+        : await readMessages(live.pool, workspaceId, user.uid).catch(() => null);
+    const history = saved && memory?.enabled ? planContext(saved, memory, Date.now()) : null;
+    // With memory on and keeping off, the latest messages on screen were never saved: send them too, once each.
+    const screenRecent = worldScope ? [] : screenMessagesNotRemembered(recent ?? [], saved ?? []);
+    const historyText = worldScope
+      ? 'Conversation history is withheld while a world read boundary is active.'
+      : [history ? renderHistory(history) : '', renderScreenChat(screenRecent)].filter(Boolean).join('\n\n');
     const usage = await assistantUsage(live, workspaceId, workspace);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     const decision = routeQuestion(question);
@@ -389,15 +413,20 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return reply({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' }, 503);
     }
     const models = assistantModels();
-    const tools = (helpers.readOnly
+    const baseTools = (helpers.readOnly
       ? geminiReadTools.filter(tool => LIVE_READ_TOOLS.has(String(tool.name))).map(tool => liveToolDeclaration(tool, true))
       : assistantToolsFor(commands, question)[0].functionDeclarations
         .filter(tool => !['list_proposals', 'preview_proposal', 'remembered_choices'].includes(String(tool.name)))
         .map(tool => LIVE_READ_TOOLS.has(String(tool.name)) ? liveToolDeclaration(tool, false) : tool))
       .filter(tool => !worldScope || !LIVE_READ_TOOLS.has(String(tool.name)) || WORLD_SCOPED_READ_TOOLS.has(String(tool.name))) as FunctionDeclaration[];
+    const isWriter = ['owner', 'accountant', 'bookkeeper'].includes(roleInWorkspace(workspace, user.uid));
+    const { tools } = dailyRoundToolSet(baseTools, { question, recent, worldScope: Boolean(worldScope), isWriter });
 
     // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
+    // the last valid page Flo offers this turn; never saved here, the person presses Keep in the browser
+    let offeredPage: import('../../areas/reports/domain/personalPages/recipe').PageRecipe | null = null;
+    let offeredRound = false;
     // C04: what the figures this turn read cover (saved books or the draft, dates, basis), from the tools
     const figures: FigureScope[] = [];
     // FLO-Q: the cleaner uses this turn's own books (names, document numbers, amounts) to remove them from
@@ -466,6 +495,11 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       const refusal = LIVE_READ_TOOLS.has(name) ? readOperationRefusal(readCaller, name, args) : undefined;
       if (refusal) return { error: refusal.code === 'ASSISTANT_WORLD_SCOPE' ? 'This read is unavailable under the assistant world boundary.'
         : helpers.readOnly ? 'This is a read-only assistant; this tool is not available.' : 'This tool is not available to the assistant.' };
+      if (name === 'offer_daily_round') {
+        if (worldScope || !isWriter) return { error: dailyRoundOfferUnavailable };
+        offeredRound = true;
+        return dailyRoundOfferResult;
+      }
       if (helpers.readOnly && !LIVE_READ_TOOLS.has(name)) return { error: 'This is a read-only assistant; this tool is not available.' };
       if (name === 'find_command' && !helpers.readOnly) {
         const parsed = findCommandInput.safeParse(args);
@@ -545,6 +579,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
           if (twice !== undefined) return { error: `The tool refused this request. ${twice} is already normal money (its field ends in "Major"): do not divide it.` };
         }
         const { status, body } = await helpers.runReadTool(live, req, res, sandbox, name, name === 'ask_books' ? readArgs : safeArgs, passThrough, 'live-assistant');
+        if (name === 'offer_page' && status === 200) {
+          offeredPage = parseOwnPageOffer((body as { page?: unknown } | null)?.page);
+        }
         if (status !== 200) {
           const problem = readProblem(status === 400 ? body : null);
           return status === 400 && name === 'run_report' && !(body as { code?: unknown } | null)?.code ? { error: 'The report did not accept these parameters. Compare them with its description: names, dates as YYYY-MM-DD, nothing missing.' } : problem;
@@ -616,9 +653,19 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // Read the committed ledger after settlement: it includes partial holds and concurrent turns.
     // If the read fails, do not present a guessed balance as settled.
     const after = usage ? await assistantUsage(live, workspaceId, workspace).catch(() => null) : null;
-    if (memory?.enabled && metric.ok && turnStartedAt) {
-      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: draftNote(figures) + answer }], { turnStartedAt })
-        .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));
+    // Old chats are kept by default (365 days), separately from memory use. The save checks the keeping switch,
+    // the delete-all time and the chat's tombstone under an advisory lock, so a turn cannot undo a delete.
+    let responseChatId: string | undefined = requestedChatId;
+    if (!worldScope && metric.ok) {
+      const saved = await saveChatTurn(live.pool, workspaceId, user.uid, {
+        chatId: requestedChatId ?? newChatId(), createChat: !requestedChatId, title: chatTitleFromQuestion(question),
+        messages: [{ role: 'user', content: question }, { role: 'assistant', content: draftNote(figures) + answer }],
+        turnStartedAt: turnStartedAt ?? null,
+      }).catch((err: unknown) => {
+        console.warn('[assistant] chat save failed:', err instanceof Error ? err.message : String(err));
+        return { saved: false, chatId: null };
+      });
+      responseChatId = saved.chatId ?? undefined;
     }
     // FLO-Q Phase 1/3/5: the quality record for this turn. It is written after the ledger settlement so it
     // cannot affect billing, never fails the answer, and carries no question, answer, amounts or names.
@@ -681,19 +728,22 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         return null;
       }) : null;
     // the first question of a new chat is where an earlier one would have helped; a failure here only means it is asked later
-    const askMemory = metric.ok && memory !== null && !memory.enabled && !recent?.length
+    const askMemory = metric.ok && memory !== null && !memory.enabled && !requestedChatId && !recent?.length
       && await askAboutMemoryOnce(live, workspaceId, user.uid).catch(() => false);
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
+      ...(responseChatId ? { chatId: responseChatId } : {}),
       ...(metric.ok && links.length ? { links: publicAnswerLinks(shownLinks) } : {}),
       ...(metric.ok && figures.length ? { figures } : {}),
       ...(history ? { memory: { messages: history.recent.length + (history.summary ? history.summary.toSeq - history.summary.fromSeq + 1 : 0), compressed: history.compressed, historyTokens: history.tokens } } : {}),
       // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
       path: metric.path,
-      usage: after,
+      usage: after ? publicAssistantUsage(after) : null,
       // FLO-Q Phase 1/2: the link a rating needs. It is not a secret and names no book content.
       executionId,
       ...(recording ? { recording } : {}),
+      ...(metric.ok && offeredPage ? { ownPage: offeredPage } : {}),
+      ...(metric.ok && offeredRound ? { dailyRoundOffer: dailyRoundOfferReply } : {}),
       ...(askMemory ? { memoryOffer: { settings: { ...memory, enabled: true }, maxTokens: memoryCostRange(memory).maxTokens, retentionDays: MEMORY_RETENTION_DAYS } } : {}),
     });
     };
@@ -732,6 +782,6 @@ export function assistantTurnResultHandler<Sandbox extends { workspaceId: string
     const stored = await readTurnResult(live.pool, workspaceId, user.uid, turnId.data);
     if (!stored) return res.status(404).json({ status: 'error', code: 'TURN_NOT_READY', message: 'This answer is not ready yet.' });
     res.set('Cache-Control', 'no-store');
-    return res.json(stored);
+    return res.json(publicTurnReply(stored));
   };
 }

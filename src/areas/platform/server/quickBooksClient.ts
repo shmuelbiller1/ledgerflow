@@ -1,7 +1,7 @@
 /**
  * OPEN-1209 (BK-02): the QuickBooks Online API client (OAuth2 + Accounting API queries).
  *
- * One shared client like the Plaid one (`src/server/services/plaidClient.ts`): tests replace it with
+ * One shared client like the Plaid one (`src/areas/banking/server/plaidClient.ts`): tests replace it with
  * `setQuickBooksClientForTests`, so no test loads provider credentials or touches the network.
  *
  * Server settings (never in a file or the repository):

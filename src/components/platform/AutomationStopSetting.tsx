@@ -45,7 +45,7 @@ export default function AutomationStopSetting() {
       {stopped && stored?.at && <p className="mt-1 text-xs text-[var(--muted)]">{t('stop.since', { who: stored.byUid === uid ? t('alone.you') : t('alone.otherOwner'), date: formatDate(stored.at) })}</p>}
       {isOwner
         ? <button type="button" disabled={saving} onClick={() => void change()}
-          className="mt-3 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm font-semibold text-[var(--text)] disabled:opacity-50">
+          className="btn-tonal mt-3 text-sm font-semibold text-[var(--text)] disabled:opacity-50">
           {stopped ? t('stop.end') : t('stop.start')}
         </button>
         : <p className="mt-1 text-xs text-[var(--muted)]">{t('ownersChange')}</p>}

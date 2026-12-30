@@ -16,6 +16,7 @@ import type { MailMessage } from '../server/services/mailer';
 import { parseProviderReports } from '../server/routes/emailRoutes';
 import { normalizeReminderSettings, remindersDue } from '../lib/reminders';
 import type { Firestore } from '../server/db/pgFirestore';
+import { emailInvoice } from '../server/services/documentEmailService';
 import { MemoryDb } from './helpers/commandTestUtils';
 
 describe('Email templates', () => {
@@ -69,6 +70,45 @@ test('remittance advice never names a bill from another workspace', async () => 
   } finally {
     setMailTransportForTests(null);
   }
+});
+
+describe('Invoice email delivery state', () => {
+  test('an already-recorded bounce report is kept when the final invoice state is written', async () => {
+    setMailTransportForTests(async () => ({ delivered: true, provider: 'test', messageId: 'msg_race' }));
+    const db = new MemoryDb();
+    db.seed('workspaces/ws_mail_race', {
+      id: 'ws_mail_race', uid: 'u_owner', members: ['u_owner'], roles: { u_owner: 'owner' },
+      name: 'Mail Co', currency: 'USD', timezone: 'UTC',
+    });
+    db.seed('customers/c_mail_race', { id: 'c_mail_race', workspaceId: 'ws_mail_race', name: 'Buyer', email: 'buyer@example.test' });
+    db.seed('invoices/inv_mail_race', {
+      id: 'inv_mail_race', workspaceId: 'ws_mail_race', customerId: 'c_mail_race', customerName: 'Buyer',
+      number: 'INV-1', amountCents: 1000, currency: 'USD', status: 'sent', date: '2026-12-01', dueDate: '2026-12-15',
+      metadata: { emailMessageId: 'previous-message' },
+    });
+    let injected = false;
+    const reportAt = '2026-12-29T10:00:00.000Z';
+    db.beforeTransaction = () => {
+      if (injected || !db.entries('emailEvents').some(row => row.data.event === 'sent' && row.data.messageId === 'msg_race')) return;
+      injected = true;
+      db.seed('emailEvents/report-race', {
+        id: 'report-race', workspaceId: 'ws_mail_race', documentType: 'invoice', documentId: 'inv_mail_race',
+        event: 'bounced', recipient: 'buyer@example.test', messageId: 'msg_race', timestamp: reportAt,
+      });
+    };
+    try {
+      await emailInvoice(db as never, {
+        workspaceId: 'ws_mail_race', uid: 'u_owner', invoiceId: 'inv_mail_race',
+        template: 'invoice', baseUrl: 'https://app.ledgerflow.test',
+      });
+    } finally {
+      setMailTransportForTests(null);
+    }
+    const metadata = db.read('invoices/inv_mail_race')?.metadata as Record<string, unknown>;
+    assert.equal(metadata.emailMessageId, 'msg_race');
+    assert.equal(metadata.emailState, 'bounced');
+    assert.equal(metadata.emailStateAt, reportAt);
+  });
 });
 
 describe('Reminder schedule', () => {
@@ -173,11 +213,13 @@ describe('Emailing an invoice', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     assert.ok(mail.html.includes(`${kept?.code}?e=${row.id}`), 'the link names its own row in the send log');
   });
 
-  test('a bounce report (with the secret) is logged on the invoice, and the address is not emailed again', async () => {
-    const bad = await fetch(`${base}/api/v1/email-events?token=wrong`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  test('a bounce report (with the secret in the header only) is logged on the invoice, and the address is not emailed again', async () => {
+    const bad = await fetch(`${base}/api/v1/email-events`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-email-webhook-secret': 'wrong' }, body: '{}' });
     assert.equal(bad.status, 401);
+    const inAddress = await fetch(`${base}/api/v1/email-events?token=hook-secret-for-tests`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(inAddress.status, 401, 'a secret in the address is not accepted');
     const report = { type: 'email.bounced', data: { to: ['billing@acme.test'], email_id: `m1-${ws}` } };
-    const ok = await fetch(`${base}/api/v1/email-events?token=hook-secret-for-tests`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(report) });
+    const ok = await fetch(`${base}/api/v1/email-events`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-email-webhook-secret': 'hook-secret-for-tests' }, body: JSON.stringify(report) });
     assert.equal(ok.status, 200);
     const log = await fetch(`${base}/api/v1/workspaces/${ws}/emails/log/${id('inv')}`, { headers: { 'x-test-uid': 'owner-1' } }).then(r => r.json()) as { events: Array<{ event: string }> };
     assert.deepEqual(log.events.map(e => e.event).sort(), ['bounced', 'sent']);

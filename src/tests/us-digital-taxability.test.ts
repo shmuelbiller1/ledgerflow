@@ -12,9 +12,9 @@ import assert from 'node:assert/strict';
 import {
   US_DIGITAL_TAXABILITY, DIGITAL_SUBTYPES, DIGITAL_SUBTYPE_LABELS, digitalTaxabilityRows, digitalTreatment,
   digitalIsExempt, digitalIsTaxed, digitalFormMismatches, DIGITAL_GOODS_TAXABLE_STATES,
-} from '../lib/tax/usDigitalTaxability';
-import { US_STATE_SALES_TAX } from '../lib/tax/usStateSalesTax';
-import { US_PRODUCT_TAXABILITY, productTreatment, TAX_TREATMENT_LABELS, unclearCategories } from '../lib/tax/usProductTaxability';
+} from '../areas/tax/domain/tax/usDigitalTaxability';
+import { US_STATE_SALES_TAX } from '../areas/tax/domain/tax/usStateSalesTax';
+import { US_PRODUCT_TAXABILITY, productTreatment, TAX_TREATMENT_LABELS, unclearCategories } from '../areas/tax/domain/tax/usProductTaxability';
 import { taxRulePacks, taxRulePackProblems, productTaxabilityPack, usSalesTaxPack } from '../lib/rules/packs/index';
 import { evaluateRules } from '../lib/rules/rules';
 import { composeFacts, type Fact } from '../lib/rules/facts';

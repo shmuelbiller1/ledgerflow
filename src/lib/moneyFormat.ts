@@ -4,6 +4,7 @@ import { getIsoCurrency } from './isoCurrencyReference';
 import { readBrowserWorkspacePrefs } from './workspacePrefs';
 import { isPlainDecimal } from './textShape';
 import { startupWords } from '../locales/areas/startup';
+import { chosenLanguage } from '../locales/table';
 
 // Set default rounding mode to HALF_UP (standard financial rounding)
 Decimal.set({ rounding: Decimal.ROUND_HALF_UP });
@@ -32,7 +33,9 @@ export function formatMoneyCode(cents: number | null | undefined, currency: stri
   // A plain space between code and figure: this text goes into sentences, CSV cells and form notes
   // where a no-break space is an invisible difference (Intl uses one).
   text = text.replace(/[\u00A0\u202F]/g, ' ');
-  return accounting ? `(${text})` : text;
+  const written = accounting ? `(${text})` : text;
+  // in a line that reads from the right, a minus or a bracket would move to the other end of the figure
+  return amount < 0 && chosenLanguage() === 'he' ? `\u200E${written}\u200E` : written;
 }
 
 /** Display only. The caller supplies currency minor-unit precision; no amount is written back. */
@@ -45,7 +48,9 @@ export function moneyText(cents: number | null | undefined, currency: string, di
   try {
     text = new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format((accounting ? Math.abs(amount) : amount) / 10 ** digits);
   } catch { text = `${currency} ${((accounting ? Math.abs(amount) : amount) / 10 ** digits).toFixed(digits)}`; }
-  return accounting ? `(${text})` : text;
+  const written = accounting ? `(${text})` : text;
+  // in a line that reads from the right, a minus or a bracket would move to the other end of the figure
+  return amount < 0 && chosenLanguage() === 'he' ? `\u200E${written}\u200E` : written;
 }
 
 /** Number styles offered (BB-05, BM-01..BM-03); the workspace may keep another valid one. */

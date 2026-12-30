@@ -31,5 +31,7 @@ export function recentRecordLabel(record: RecordRef, data: RecordCollections): s
     case 'budget': return shellWords.t('recentRecordLabel.budget', { id: record.id });
     case 'taxRate': return shellWords.t('recentRecordLabel.taxCode', { id: record.id });
     case 'recurring': return data.recurring?.find(item => item.id === record.id)?.description || shellWords.t('recentRecordLabel.recurring', { id: record.id });
+    case 'lead': return shellWords.t('recentRecordLabel.lead', { id: record.id });
+    case 'deal': return shellWords.t('recentRecordLabel.deal', { id: record.id });
   }
 }

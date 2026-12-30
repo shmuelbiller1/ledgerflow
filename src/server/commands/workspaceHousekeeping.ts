@@ -287,6 +287,7 @@ export const twoStepCommand: CommandDefinition<typeof twoStepInput, Record<strin
   name: 'security.twostep', apiKeyScope: 'write:workspaces',
   input: twoStepInput,
   roles: OWNERS,
+  peopleOnly: true,
   allowPlatformAdmin: true,
   async handler(ctx, _tx, input) {
     return setRequireTwoStep(ctx.db, {
@@ -317,10 +318,11 @@ export const twoPersonCommand: CommandDefinition<typeof twoPersonInput, Record<s
   name: 'security.twoperson', apiKeyScope: 'write:workspaces',
   input: twoPersonInput,
   roles: OWNERS,
+  peopleOnly: true,
   allowPlatformAdmin: true,
   async handler(ctx, _tx, input) {
     return setTwoPersonRule(ctx.db, {
-      workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, on: input.on,
+      workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, aal: ctx.user.aal, on: input.on,
     }) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {

@@ -122,8 +122,10 @@ describe('A-234: set-up wizard saves every step and keeps the values', () => {
     assert.ok(templateWrite, 'the chart step was saved');
     assert.equal((templateWrite!.body as { templateId: string }).templateId, 'service');
 
-    // Setup finishes without requiring migration figures; the optional overview editor keeps the same API.
+    // Setup finishes without requiring migration figures; the calm AI question never blocks the way on.
     assert.ok(server.calls.some(c => c.url.endsWith('/setup-complete')));
+    assert.ok(screen.getByRole('heading', { name: 'Connect your own AI' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Not now' })); });
     assert.ok(screen.getByRole('heading', { name: 'Your books are set up' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Go to Overview' })); });
     assert.ok(done);

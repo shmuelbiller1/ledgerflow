@@ -13,7 +13,8 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import React, { useId, useMemo, useState } from 'react';
-import { ShoppingCart, Plus, ShieldCheck, X, Check, CheckCircle2, FileText, Ban, Printer, Trash2, ChevronRight, ChevronDown, Copy, AlertTriangle, RotateCw } from 'lucide-react';
+import { ShoppingCart, Plus, ShieldCheck, X, Check, CheckCircle2, FileText, Ban, Printer, Trash2, Copy, AlertTriangle, RotateCw } from 'lucide-react';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import InlineEdit from '../ui/InlineEdit';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import type { Bill, GoodsReceipt, PurchaseOrder, PurchaseOrderItem, Vendor } from '../../types';
@@ -318,7 +319,7 @@ export const PurchaseOrdersView: React.FC = () => {
                       <p className="font-semibold text-[var(--text)]">{t('purchaseOrdersView.couldntLoadPurchaseOrders')}</p>
                       <p className="mt-1 text-xs text-[var(--muted)]">{ordersError.message} {t('purchaseOrdersView.ordersAlreadyExistNotShown')}</p>
                     </div>
-                    <button type="button" onClick={() => refetchOrders()} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[var(--line)] px-4 text-xs font-bold text-[var(--text)] hover:bg-[var(--panel)]">
+                    <button type="button" onClick={() => refetchOrders()} className="btn-tonal inline-flex shrink-0 items-center gap-2 text-xs font-bold text-[var(--text)]">
                       <RotateCw size={14} aria-hidden="true" /> {t('billRecordPage.tryAgain')}
                     </button>
                   </div>)}
@@ -363,7 +364,7 @@ export const PurchaseOrdersView: React.FC = () => {
                       aria-label={t('purchaseOrderLines.lines', { poNumber: po.poNumber })}
                       className="inline-flex items-center gap-1"
                     >
-                      {openOrders.has(po.id) ? <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
+                      <DisclosureChevron open={openOrders.has(po.id)} size={14} className="w-3.5 h-3.5" />
                       {po.poNumber}
                     </button>
                   </div>
@@ -654,7 +655,7 @@ export const PurchaseOrdersView: React.FC = () => {
                 <legend className="font-semibold">{t('purchaseOrdersView.items')}</legend>
                 {lastOrder && linesEmpty && (
                   <button type="button" onClick={() => setPoItems(lastOrder.lines.map(l => ({ ...l, key: crypto.randomUUID() })))}
-                    className="flex items-center gap-1 font-semibold text-[var(--text)] underline-offset-2 hover:underline">
+                    className="flex items-center gap-1 font-semibold text-[var(--text)] underline-offset-2 link-affordance">
                     <Copy className="w-3.5 h-3.5" aria-hidden="true" /> {lastOrder.lines.length === 1 ? t('purchaseOrdersView.sameAsLastOrder1', { poNumber: lastOrder.poNumber }) : t('purchaseOrdersView.sameAsLastOrderLines', { poNumber: lastOrder.poNumber, count: lastOrder.lines.length })}
                   </button>
                 )}

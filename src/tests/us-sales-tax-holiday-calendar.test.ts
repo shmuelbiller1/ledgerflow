@@ -4,8 +4,8 @@ import {
   HOLIDAY_CALENDAR_CSV_HEADERS, US_SALES_TAX_HOLIDAY_CALENDAR, holidayCalendarCsvRows, holidayCalendarMonthsForYear,
   holidayCalendarRowsForYear, holidayCalendarRowsOn, holidayCalendarStatesForYear, holidayCalendarYears,
   nextHolidayWindow, usSalesTaxHolidayCalendarProblems,
-} from '../lib/tax/usSalesTaxHolidayCalendar';
-import { US_SALES_TAX_HOLIDAYS } from '../lib/tax/usSalesTaxHolidays';
+} from '../areas/tax/domain/tax/usSalesTaxHolidayCalendar';
+import { US_SALES_TAX_HOLIDAYS } from '../areas/tax/domain/tax/usSalesTaxHolidays';
 import { usSalesTaxHolidayPack } from '../lib/rules/packs/usSalesTaxHolidayPack';
 
 /**

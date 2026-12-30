@@ -104,7 +104,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
   return (
     <>
       {total > 0 && <div className="text-xs text-[var(--muted)]">{t('deductionsCell.afterDeducted', { amount: formatCurrency(total, currency) })}</div>}
-      <button type="button" onClick={start} className="btn-quiet mt-1 min-h-0 min-w-0 px-0 py-0 text-xs font-semibold text-[var(--text)] hover:underline">
+      <button type="button" onClick={start} className="btn-quiet mt-1 min-h-0 min-w-0 px-0 py-0 text-xs font-semibold text-[var(--text)] link-affordance">
         {t('deductionsCell.deductions')}<span className="sr-only"> {t('deductionsCell.of', { name: employee.name })}</span>
       </button>
       {open && (

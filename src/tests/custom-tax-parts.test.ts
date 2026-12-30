@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { customRateCode, documentTotals } from '../lib/taxCodes';
+import { customRateCode, documentTotals } from '../areas/tax/domain/taxCodes';
 
 const austin = [{ name: 'Texas', rate: 6.25 }, { name: 'Austin', rate: 1 }, { name: 'Austin MTA', rate: 1 }];
 

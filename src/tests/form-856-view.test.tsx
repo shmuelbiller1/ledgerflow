@@ -176,7 +176,7 @@ describe('Form 856 withholding report screen', () => {
   });
 
   test('review #1062: the totals leave out drafts and other currencies, and list them apart', async () => {
-    const { form856ReviewExport } = await import('../lib/tax/form856ReviewExport');
+    const { form856ReviewExport } = await import('../areas/tax/domain/tax/form856ReviewExport');
     const mixed = [
       ...payments,
       { id: 'd1', status: 'draft', date: '2026-04-01', direction: 'made', contactId: 'v1', contactName: 'Alpha Ltd', amountCents: 500_000, withheldCents: 100_000, withholdingCertificate: 'A-3' },

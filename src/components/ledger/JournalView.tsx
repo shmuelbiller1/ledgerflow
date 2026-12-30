@@ -1,10 +1,12 @@
 import RepeatEntryForm, { type EntryRepeat } from '../../areas/accounting/ui/RepeatEntryForm';
+
 import { useEntrySearch } from '../../areas/reports/ui/useEntrySearch';
 import { normalizeSearchText } from '../../lib/textNormalization';
 import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { RowTable } from '../ui/RowTable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Copy, Paperclip, Printer, Repeat, Undo2 } from 'lucide-react';
+import { Copy, Paperclip, Printer, Repeat, Undo2 } from 'lucide-react';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import { useKeptState } from '../../hooks/useKeptState';
 import { JournalEntry } from '../../types';
 import { getLocalDateISO, formatDate } from '../../lib/utils';
@@ -180,7 +182,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                   <button type="button" onClick={() => setOpen(isOpen ? null : e.id)} aria-expanded={isOpen}
                     aria-label={words(isOpen ? 'journalView.hideLines' : 'journalView.showLines', { description: e.description || words('journalView.entry'), date: formatDate(e.date) })}
                     className="btn-quiet btn-icon">
-                    {isOpen ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
+                    <DisclosureChevron open={isOpen} size={16} className="w-4 h-4" />
                   </button>
                   <span className="font-mono text-xs text-[var(--muted)] w-24 shrink-0">{formatDate(e.date)}</span>
                   <span className="flex-1 basis-32 truncate text-[var(--text)]">

@@ -87,6 +87,8 @@ const Reports = React.memo(() => {
   usePerformanceTrace("Reports");
   const activeTab = useUIStore(state => state.activeReportTab || 'pnl');
   const setActiveTab = useUIStore(state => state.setActiveReportTab);
+  const reportPeriodRequest = useUIStore(state => state.reportPeriodRequest);
+  const clearReportPeriodRequest = useUIStore(state => state.clearReportPeriodRequest);
   const fiscalYearStartMonth = useAuthStore(s => s.getCurrentWorkspace()?.fiscalYearStartMonth) || 1;
   const workspaceName = useAuthStore(s => s.getCurrentWorkspace()?.name || '');
   // C-55/C-60: the capability badge also warns when tax-profile facts back the figures on screen.
@@ -189,6 +191,13 @@ const Reports = React.memo(() => {
     ...(customPeriod || {}),
   }), [activeTab, selectedYear, timeframe, selectedQuarter, selectedMonth, compareMode, customPeriod]);
 
+  // A search figure question hands over the report and its dates. The report itself fetches the figure.
+  useEffect(() => {
+    if (!reportPeriodRequest || reportPeriodRequest.sub !== activeTab) return;
+    setCustomPeriod({ startDate: reportPeriodRequest.startDate, endDate: reportPeriodRequest.endDate });
+    clearReportPeriodRequest();
+  }, [reportPeriodRequest, activeTab, clearReportPeriodRequest]);
+
   // The dates every report uses (fiscal-year aware) and the comparison period
   const period = useMemo(
     () => customPeriod || getReportPeriod(timeframe, selectedYear, selectedQuarter, selectedMonth, fiscalYearStartMonth),
@@ -201,8 +210,10 @@ const Reports = React.memo(() => {
   useEffect(() => {
     if (linkOpened.current) return;
     linkOpened.current = true;
+    // A figure question just opened this report; an older shared-link ?report= must not replace it.
+    if (reportPeriodRequest && reportPeriodRequest.sub === activeTab) return;
     if (linked.report !== activeTab && REPORT_TABS_REGISTRY.some(t => t.id === linked.report)) setActiveTab(linked.report);
-  }, [linked.report, activeTab, setActiveTab]);
+  }, [linked.report, activeTab, setActiveTab, reportPeriodRequest]);
   useEffect(() => {
     const syncFromUrl = () => {
       const next = reportStateFromParams(linkedReportParams(), {

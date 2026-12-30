@@ -1,12 +1,12 @@
 /**
  * T-10 EC Sales List: supplies with no VAT charged to customers registered in another EU country,
  * per customer VAT number, split into goods, services and triangular goods. Read-only; computed on
- * the server (src/lib/tax/euTradeReports.ts) from posted documents. Nothing is filed from here.
+ * the server (src/areas/tax/domain/tax/euTradeReports.ts) from posted documents. Nothing is filed from here.
  */
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
-import { EC_SALES_LIST_CSV_HEADERS, ecSalesListCsvRows, type EcSalesListResult } from '../../lib/tax/euTradeReports';
+import { EC_SALES_LIST_CSV_HEADERS, ecSalesListCsvRows, type EcSalesListResult } from '../../areas/tax/domain/tax/euTradeReports';
 import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';

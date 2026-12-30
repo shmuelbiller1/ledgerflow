@@ -9,8 +9,6 @@ import {
   AlertCircle, 
   User, 
   ChevronLeft,
-  ChevronDown,
-  ChevronUp,
   MessageSquare,
   ArrowLeft,
   Bug,
@@ -18,6 +16,7 @@ import {
   Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useSupportStore } from '../../stores/useSupportStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
@@ -563,7 +562,7 @@ export default function SupportView() {
                         onClick={() => setShowDiagnosticsDetail(!showDiagnosticsDetail)}
                         className="btn-quiet min-h-11 px-2 text-xs"
                       >
-                        {showDiagnosticsDetail ? <ChevronUp aria-hidden="true" className="w-3.5 h-3.5" /> : <ChevronDown aria-hidden="true" className="w-3.5 h-3.5" />}
+                        <DisclosureChevron open={showDiagnosticsDetail} size={14} className="w-3.5 h-3.5" />
                         {showDiagnosticsDetail ? supportText('supportView.hide', 'Hide') : supportText('supportView.details', 'Details')}
                       </button>
                     </div>

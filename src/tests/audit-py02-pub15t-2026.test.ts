@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateFederalIncomeTaxWithholding as withhold, getFederalWithholdingTable } from '../lib/tax/usFederalPayroll';
+import { calculateFederalIncomeTaxWithholding as withhold, getFederalWithholdingTable } from '../areas/tax/domain/tax/usFederalPayroll';
 
 test('PY-02: 2026 single, $100,000, Step 2 unchecked withholds $13,170 a year', () => {
   // $100,000 − $8,600 = $91,400; $5,800 + 22% × ($91,400 − $57,900)

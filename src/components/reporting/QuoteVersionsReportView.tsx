@@ -135,7 +135,7 @@ export default function QuoteVersionsReportView() {
 
         <div className="flex flex-wrap items-end gap-3" data-print-hide>
           <button type="button" className="btn-tonal min-h-11 px-3" disabled={!canEdit || busy} aria-busy={busy} onClick={record}>
-            {busy ? reportText('r.recording', 'Recording…') : reportText('r.record-the-current-version', 'Record the current version')}
+            {busy ? t('quoteVersionsReportView.recordingVersion') : reportText('r.record-the-current-version', 'Record the current version')}
           </button>
           {!canEdit && <p className="text-xs text-[var(--muted)]">{reportText('r.a-viewer-or-a-guest-workspace-reads-the-history', 'A viewer or a guest workspace reads the history but cannot record a version.')}</p>}
           <button type="button" className="btn-tonal min-h-11 px-3" disabled={!chosen.versions.length} onClick={() => downloadCsv(

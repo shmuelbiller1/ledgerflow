@@ -270,15 +270,14 @@ test('each address keeps its own words for a malformed body and a server fault',
     { status: 200, body: { status: 'success', data: { replaced: false } } });
 });
 
-test('a high-risk setting keeps its established answer on its old address and the two-step gate on the command router', async () => {
-  // The security routes answered an owner who had signed in without a code; the command router does not.
-  // The wrapper says so with `legacyRoute`, so a moved route does not start refusing working requests.
+test('the security setting routes refuse a password-only session for both settings, as the command router does', async () => {
   const db = new MemoryDb();
   seed(db);
   const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
   const dependencies = runnerDependencies(db, counters);
   const registry = new CommandRegistry();
   registry.register(twoStepCommand);
+  registry.register(twoPersonCommand);
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
@@ -293,22 +292,22 @@ test('a high-risk setting keeps its established answer on its old address and th
     const viaRouter = await fetch(`${base}/api/v1/commands/security.twostep`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId: WS, input: { required: true } }),
     });
-    assert.equal(viaRouter.status, 403, 'the command router still needs a code-confirmed session');
+    assert.equal(viaRouter.status, 403, 'the command router needs a code-confirmed session');
     assert.match(((await viaRouter.json()) as { message: string }).message, /two-step verification/);
 
-    // what the old address does: the same runner, told this is the route it has always been
-    const outcome = await runRegisteredCommand(
-      { user: { uid: OWNER, aal: 'aal1' } } as never,
-      { definition: twoStepCommand, workspaceId: WS, legacyRoute: true, input: { workspaceId: WS, required: true } },
-      dependencies,
-    );
-    // past the gate, the service's own rule answers — here an owner who has not set up two-step
-    // login yet gets the service's 409 sentence, exactly as the route answered it before
-    assert.deepEqual(legacyAnswer({ badBody: 'Say whether two-step login is required', failed: 'The setting could not be saved' })(outcome), {
-      status: 409,
-      body: { status: 'error', message: 'Turn on two-step login for your own account first (Settings → Security), then sign in again with a code' },
-    });
-    assert.equal(counters.runs, 0, 'the service refused before the handler wrote anything');
+    for (const [definition, input] of [[twoStepCommand, { required: true }], [twoPersonCommand, { on: true }]] as const) {
+      const outcome = await runRegisteredCommand(
+        { user: { uid: OWNER, aal: 'aal1' } } as never,
+        { definition, workspaceId: WS, legacyRoute: true, input: { workspaceId: WS, ...input } },
+        dependencies,
+      );
+      assert.equal(outcome.ok, false, `${definition.name} needs a code-confirmed session on its old route`);
+      if (!outcome.ok) {
+        assert.equal(outcome.status, 403);
+        assert.equal(outcome.code, 'TWO_STEP_REQUIRED');
+      }
+    }
+    assert.equal(counters.runs, 0, 'the gate refused before the handler wrote anything');
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }

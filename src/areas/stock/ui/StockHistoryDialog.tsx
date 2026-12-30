@@ -1,4 +1,5 @@
 import ReportSchedule from '../../../components/reporting/ReportSchedule';
+
 /**
  * Stock history (W-02) of one item, on Inventory: every change to its quantity on hand, oldest
  * first, with why it changed (sold, sale undone, bought, opening stock, adjusted, counted), the
@@ -106,7 +107,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
       <div role="region" aria-labelledby={titleId} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{fillNodes(t('stockHistoryDialog.stockHistory'), { name: <bdi>{item.name}</bdi> })}</h2>
-          <button type="button" onClick={requestClose} disabled={moving} aria-busy={moving} aria-label={t('stockHistoryDialog.close')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} disabled={moving} aria-busy={false} aria-label={t('stockHistoryDialog.close')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -199,7 +200,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
                           onClose();
                           openRecord({ type: 'transaction', id: String(m.transactionId) });
                         }}
-                        className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                        className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                       >
                         {t('stockHistoryDialog.entry')}<span className="sr-only"> {t('stockHistoryDialog.of', { date: formatDate(m.date) })}</span>
                       </button>

@@ -1,4 +1,4 @@
-import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
+import { staleTaxTable } from '../../areas/tax/domain/tax/taxTableLastDays';
 import { listsWords } from '../../locales/both/lists';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/runCommand';
@@ -370,14 +370,14 @@ const PayrollViewContent: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {canRunPayroll && (
-            <button onClick={() => setImportOpen(true)} className="btn-tonal bg-[var(--elevated)] hover:bg-[var(--elevated)] px-3.5 gap-1.5 text-xs font-semibold" id="import-payroll-btn">
+            <button onClick={() => setImportOpen(true)} className="btn-tonal min-h-11 bg-[var(--elevated)] hover:bg-[var(--elevated)] px-3.5 gap-1.5 text-xs font-semibold" id="import-payroll-btn">
               {t('payrollView.importFromPayrollProvider')}
             </button>
           )}
           <button
             disabled={!canWrite}
             onClick={() => { setEmployeeError(''); setIsAddingEmployee(true); }}
-            className="btn-tonal bg-[var(--elevated)] hover:bg-[var(--elevated)] px-3.5 gap-1.5 text-xs font-semibold"
+            className="min-h-11 btn-tonal bg-[var(--elevated)] hover:bg-[var(--elevated)] px-3.5 gap-1.5 text-xs font-semibold"
             id="add-employee-btn"
           >
             <Plus aria-hidden="true" className="w-3.5 h-3.5" />
@@ -387,7 +387,7 @@ const PayrollViewContent: React.FC = () => {
             <button
               onClick={openRun}
               disabled={employees.length === 0}
-              className="btn-primary px-4 gap-1.5 text-xs font-semibold shadow-sm disabled:opacity-50"
+              className="min-h-11 btn-primary px-4 gap-1.5 text-xs font-semibold shadow-sm disabled:opacity-50"
               id="create-pay-run-btn"
             >
               <Play aria-hidden="true" className="w-3.5 h-3.5" />
@@ -414,17 +414,17 @@ const PayrollViewContent: React.FC = () => {
         </div>
       </div>
 
-      {payrollLoadError && <div role="alert" className="rounded-lg border border-[var(--neg)]/40 bg-[var(--neg)]/10 p-3 text-sm text-[var(--neg)]">{t('payrollView.couldNotLoadPayroll')} <button type="button" className="underline font-semibold" onClick={() => { if (failedNeeds.employees) retryNeed('employees'); if (failedNeeds.payRuns) retryNeed('payRuns'); }}>{t('payrollView.tryAgain')}</button></div>}
+      {payrollLoadError && <div role="alert" className="rounded-lg border border-[var(--neg)]/40 bg-[var(--neg)]/10 p-3 text-sm text-[var(--neg)]">{t('payrollView.couldNotLoadPayroll')} <button type="button" className="min-h-11 underline font-semibold" onClick={() => { if (failedNeeds.employees) retryNeed('employees'); if (failedNeeds.payRuns) retryNeed('payRuns'); }}>{t('payrollView.tryAgain')}</button></div>}
 
-      {anyHourly && canRunPayroll && payableTimeError && <p role="alert" className="text-sm text-[var(--neg)]">{payableTimeError} <button type="button" className="underline font-semibold" onClick={() => setPayableTimeRetry(n => n + 1)}>{t('payrollView.tryAgain')}</button></p>}
+      {anyHourly && canRunPayroll && payableTimeError && <p role="alert" className="text-sm text-[var(--neg)]">{payableTimeError} <button type="button" className="min-h-11 underline font-semibold" onClick={() => setPayableTimeRetry(n => n + 1)}>{t('payrollView.tryAgain')}</button></p>}
 
       {successMessage && (
-        <div className="p-4 bg-[var(--pos)]/10 border border-[var(--pos)]/30 rounded-lg text-[var(--pos)] text-sm flex items-center justify-between">
+        <div role="status" className="p-4 bg-[var(--pos)]/10 border border-[var(--pos)]/30 rounded-lg text-[var(--pos)] text-sm flex items-center justify-between">
           <div className="flex items-center gap-2">
             <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-[var(--pos)]" />
             <span>{successMessage}</span>
           </div>
-          <button aria-label={t('payrollView.dismissPayrollConfirmation')} onClick={() => setSuccessMessage(null)} className="btn-quiet btn-icon text-[var(--pos)] hover:text-[var(--pos)]">
+          <button aria-label={t('payrollView.dismissPayrollConfirmation')} onClick={() => setSuccessMessage(null)} className="min-w-11 min-h-11 btn-quiet btn-icon text-[var(--pos)] hover:text-[var(--pos)]">
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
@@ -436,7 +436,7 @@ const PayrollViewContent: React.FC = () => {
           type="button"
           aria-pressed={activeTab === 'runs'}
           onClick={() => setActiveTab('runs')}
-          className={`option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+          className={`min-h-11 option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'runs' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
@@ -446,7 +446,7 @@ const PayrollViewContent: React.FC = () => {
           type="button"
           aria-pressed={activeTab === 'employees'}
           onClick={() => setActiveTab('employees')}
-          className={`option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+          className={`min-h-11 option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'employees' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
@@ -471,7 +471,7 @@ const PayrollViewContent: React.FC = () => {
               <button
                 onClick={openRun}
                 disabled={employees.length === 0}
-                className="btn-tonal mt-4 gap-1.5 text-xs font-semibold disabled:opacity-50"
+                className="min-h-11 btn-tonal mt-4 gap-1.5 text-xs font-semibold disabled:opacity-50"
               >
                 <Play aria-hidden="true" className="w-3.5 h-3.5" />
                 {t('payrollView.generateFirstPayRun')}
@@ -496,7 +496,7 @@ const PayrollViewContent: React.FC = () => {
             <button
               disabled={!canWrite}
             onClick={() => { setEmployeeError(''); setIsAddingEmployee(true); }}
-              className="btn-tonal mt-4 gap-1.5 text-xs font-semibold disabled:opacity-50"
+              className="min-h-11 btn-tonal mt-4 gap-1.5 text-xs font-semibold disabled:opacity-50"
             >
               <Plus aria-hidden="true" className="w-3.5 h-3.5" />
               {t('payrollView.addEmployee')}

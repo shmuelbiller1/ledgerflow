@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { IBAN_COUNTRY_SPECS, ibanLengthFor, ibanProblem, ibanValidCountry } from '../../lib/banking/ibanCountrySpecs';
+import { IBAN_COUNTRY_SPECS, ibanLengthFor, ibanProblem, ibanValidCountry } from '../../areas/banking/domain/ibanCountrySpecs';
 import { validRouting } from '../../lib/nacha';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';

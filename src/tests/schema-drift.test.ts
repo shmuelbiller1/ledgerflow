@@ -71,7 +71,11 @@ describe('Schema drift & index consistency guard (database rules)', () => {
       'movedTo',
       'movedFrom',
       // every kind of business the books are for, server-written (migration 20261223120000)
-      'businessTypes'
+      'businessTypes',
+      // CRM open deal stages, server-written by crm.stages (migration 20261228040000)
+      'crmStages',
+      // setup invoice prefix and default notes (migration 20261229050000_workspace_invoice_settings)
+      'invoicePrefix', 'defaultNotes', 'invoiceSettings'
     ];
     for (const key of expectedWorkspaceKeys) {
       assert.ok(allowed.includes(key), `workspaces allowed fields missing '${key}'`);

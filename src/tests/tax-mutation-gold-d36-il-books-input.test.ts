@@ -8,8 +8,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Bill, ChartAccount, CreditNote, Invoice, Payment, Transaction, VendorCredit } from '../types';
-import type { TaxProfiles } from '../lib/tax/profile';
-import { buildUniformBooksInput, ilDealerNumber, uniformDate8, type UniformBooksSource } from '../lib/tax/uniformBooksInput';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
+import { buildUniformBooksInput, ilDealerNumber, uniformDate8, type UniformBooksSource } from '../areas/tax/domain/tax/uniformBooksInput';
 
 const chart = (id: string, fields: Record<string, unknown>): ChartAccount =>
   ({ id, archived: false, ...fields }) as unknown as ChartAccount;

@@ -11,7 +11,7 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { TransferModal } from '../components/banking/TransferModal';
+import { TransferModal } from '../areas/banking/ui/TransferModal';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { makeChartAccount, makeTransaction } from './fixtures';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';

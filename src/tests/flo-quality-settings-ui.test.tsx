@@ -199,6 +199,8 @@ test('the execution trace tab opens the existing admin route and shows masked me
   assert.ok(paths.some(p => p.endsWith('/api/v1/admin/flo/executions/flo-exec-ui-1')));
   assert.ok(screen.getByText('org_masked'));
   assert.ok(screen.getByText('user_masked'));
+  assert.ok(screen.getAllByText(/gpt-6-luna/).length > 0, 'the admin trace still shows the model');
+  assert.ok(screen.getAllByText('1.2').length > 0, 'the admin trace still shows the cost in US cents');
   assert.ok(screen.getByRole('table', { name: /Tools called in this execution/i }));
   assert.ok(screen.getAllByText('search_records').length > 0);
   assert.ok(screen.getAllByText('AMOUNT_MISMATCH').length > 0);

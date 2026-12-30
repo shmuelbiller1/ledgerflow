@@ -15,6 +15,7 @@ import { useUIStore } from '../../../stores/useUIStore';
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
+import { serverAnswer } from '../../../locales/serverAnswer';
 import { localized } from '../../../locales/config';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
@@ -145,7 +146,7 @@ function ScopedEntityProfiles() {
     if (!workspace || !uid) return false;
     // keys already stored are kept as they are, even from before keys had to be dimension:node (nit 4)
     const problem = entityProfilesProblem(submitted.target === 'books' ? { books: submitted.draft } : { labels: { [submitted.target]: submitted.draft } }, { storedKeys: Object.keys(profiles.labels || {}) });
-    if (problem) throw new Error(problem);
+    if (problem) throw new Error(serverAnswer(problem));
     // Refresh and preserve unrelated profiles instead of submitting an old whole-workspace cache.
     const fresh = await getDoc(doc(db, 'workspaces', workspace.id));
     if (!current()) return false;
@@ -161,7 +162,7 @@ function ScopedEntityProfiles() {
       : { ...latest, labels: { ...latest.labels, [submitted.target]: submitted.draft } };
     // the whole set is checked too: all logos together have a cap that one profile alone cannot see
     const setProblem = entityProfilesProblem(next, { storedKeys });
-    if (setProblem) throw new Error(setProblem);
+    if (setProblem) throw new Error(serverAnswer(setProblem));
     if (!current()) return false;
     const active = useAuthStore.getState(), activeWorkspace = active.getCurrentWorkspace();
     const activeRole = activeWorkspace?.uid === uid ? 'owner' : activeWorkspace?.roles?.[uid];
@@ -241,9 +242,9 @@ function ScopedEntityProfiles() {
           <input type="file" accept="image/png,image/jpeg" data-testid="entity-logo-input" className="text-xs" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; pickLogo(file); }} />
           {editing.draft.logoDataUrl && <div className="flex items-center gap-2"><img src={editing.draft.logoDataUrl} alt={t('entityProfileSettings.preview', { logo: copy.logo })} data-testid="entity-logo-preview" className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-[var(--panel)] p-1" /><button type="button" onClick={() => change({ ...editing.draft, logoDataUrl: undefined })} data-testid="entity-logo-remove" className="min-h-11 border rounded px-3 text-xs">{copy.removeLogo}</button></div>}
         </fieldset>
-        <button type="submit" data-testid="entity-profile-save" className="min-h-11 border rounded px-3">{busy ? copy.saving : copy.save}</button>
+        <button type="submit" data-testid="entity-profile-save" aria-busy={busy || undefined} className="min-h-11 border rounded px-3">{busy ? copy.saving : copy.save}</button>
       </fieldset>
-      <button type="button" disabled={busy} onClick={() => { setEditing(null); setError(''); }} data-testid="entity-profile-cancel" className="min-h-11 border rounded px-3">{copy.cancel}</button>
+      <button type="button" disabled={busy} aria-busy={false} onClick={() => { setEditing(null); setError(''); }} data-testid="entity-profile-cancel" className="min-h-11 border rounded px-3">{copy.cancel}</button>
     </form>}
     {error && <p role="alert" data-testid="entity-profile-error">{error}</p>}
     <p role="status" data-testid="entity-profile-notice">{notice}</p>

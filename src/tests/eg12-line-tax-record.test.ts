@@ -2,7 +2,7 @@
  * EG-12 (probe): a posted invoice or bill keeps the exact tax breakdown it used (code, rate, compound parts, amounts),
  * unchanged after the workspace's tax code rate changes. On the local test database, through the server route.
  *
- * What the app supports (probe finding): ONE tax code per document (src/lib/taxCodes.ts; InvoiceModal / BillModal save
+ * What the app supports (probe finding): ONE tax code per document (src/areas/tax/domain/taxCodes.ts; InvoiceModal / BillModal save
  * `taxCodeId`, `taxTreatment`, `taxBreakdown`, `taxAmountCents` on the document; usInvoiceTax.ts: "an invoice carries one
  * tax code ... per-line tax stays with AI #1"). Lines carry no tax code, so two lines at different codes cannot be posted;
  * the invoice below has two lines under one compound, two-part code.
@@ -21,10 +21,10 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { computeTax, taxCodeFromRate } from '../lib/taxCodes';
+import { computeTax, taxCodeFromRate } from '../areas/tax/domain/taxCodes';
 import { buildTaxReturn, type TaxableDocument } from '../lib/taxReturnDocs';
-import { israelVatReturn } from '../lib/tax/ilVatReturn';
-import type { TaxProfiles } from '../lib/tax/profile';
+import { israelVatReturn } from '../areas/tax/domain/tax/ilVatReturn';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 import type { Transaction } from '../types';
 
 const url = process.env.LF_TEST_DATABASE_URL;

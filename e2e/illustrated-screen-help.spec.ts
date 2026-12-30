@@ -13,7 +13,7 @@ const screens = [
   ['/?report=balance-sheet#reports', 'Balance Sheet', 'Balance sheet', 'balance-sheet'],
   ['/#ledger', 'Ledger & Journal', 'Trial balance', 'trial-balance'],
   ['/?report=israel-vat-report#reports', 'Israel VAT Report', 'Israel VAT report', 'israel-vat-report'],
-  ['/#settings', 'Billing & Plan', 'Workspace settings', 'settings'],
+  ['/#settings/billing', 'Billing & Plan', 'Workspace settings', 'settings'],
 ] as const;
 
 test.beforeEach(async ({ page }) => {

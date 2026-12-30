@@ -5,11 +5,11 @@
  *
  * Every money figure is computed by the library the target screen already uses, so the journey
  * cannot disagree with it:
- * - the VAT return: `israelVatReturn` (`src/lib/tax/ilVatReturn.ts`), which itself reads
+ * - the VAT return: `israelVatReturn` (`src/areas/tax/domain/tax/ilVatReturn.ts`), which itself reads
  *   `buildTaxReturn` (the same `computeTaxReturn` as the Tax return screen);
  * - the allocation number: `needsAllocationNumber` / `allocationNumberProblem`
- *   (`src/lib/tax/ilAllocation.ts`), with the threshold in force on the invoice date;
- * - the PCN874 rows: `buildPcn874FixtureDraft` (`src/lib/tax/pcn874Draft.ts`), the historical
+ *   (`src/areas/tax/domain/tax/ilAllocation.ts`), with the threshold in force on the invoice date;
+ * - the PCN874 rows: `buildPcn874FixtureDraft` (`src/areas/tax/domain/tax/pcn874Draft.ts`), the historical
  *   Appendix A layout. It is explicitly **not filing-ready**: the layout dates to 2010, and current
  *   validation, document classification, allocation-number rules and Tax Authority acceptance must
  *   be verified independently. This file says so on every draft it builds.
@@ -24,16 +24,16 @@ import { calculateDocumentNet, calculateDocumentTax } from './documentMath';
 import { monthTitle } from './monthTitle';
 import { monthEnd, type MonthCloseState } from './periodLock';
 import { formatDate } from './utils';
-import { COUNTED_PURCHASES, COUNTED_SALES } from './taxCodes';
-import { allocationNumberProblem, allocationOpenQuestion, allocationThresholdCents, assessAllocationNumber, type AllocationStatus } from './tax/ilAllocation';
-import { belongsTo, israelVatReturnWithBoxes, type IlVatDocument, type IlVatReturn } from './tax/ilVatReturn';
-import { filedRegistrationChanges, type FiledReturnChange } from './tax/filedReturns';
+import { COUNTED_PURCHASES, COUNTED_SALES } from '../areas/tax/domain/taxCodes';
+import { allocationNumberProblem, allocationOpenQuestion, allocationThresholdCents, assessAllocationNumber, type AllocationStatus } from '../areas/tax/domain/tax/ilAllocation';
+import { belongsTo, israelVatReturnWithBoxes, type IlVatDocument, type IlVatReturn } from '../areas/tax/domain/tax/ilVatReturn';
+import { filedRegistrationChanges, type FiledReturnChange } from '../areas/tax/domain/tax/filedReturns';
 import {
   buildPcn874FixtureDraft, type Pcn874DraftOutput, type Pcn874FixtureDocument,
-} from './tax/pcn874Draft';
-import { creditsOfSellers, registrationKey, registrationsOn, type TaxProfiles } from './tax/profile';
-import { ilVatReportPeriod, type IlVatReportPeriod } from './tax/ilVatFilingFrequency';
-import { withEquipment } from './tax/ilVatEquipment';
+} from '../areas/tax/domain/tax/pcn874Draft';
+import { creditsOfSellers, registrationKey, registrationsOn, type TaxProfiles } from '../areas/tax/domain/tax/profile';
+import { ilVatReportPeriod, type IlVatReportPeriod } from '../areas/tax/domain/tax/ilVatFilingFrequency';
+import { withEquipment } from '../areas/tax/domain/tax/ilVatEquipment';
 import type { ChartAccount } from '../types';
 import { csvMoneyForCurrency } from './csvExport';
 import { formatMoneyCode } from './moneyFormat';

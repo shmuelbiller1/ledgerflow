@@ -1,5 +1,5 @@
-import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { assistant } from '../../locales/areas/assistant';
+import { useArea } from '../../locales/useArea';
 import assistantEnglish from '../../locales/en/assistant.json';
 import assistantHebrew from '../../locales/he/assistant.json';
 import { registerAreaText } from '../../locales/table';
@@ -30,9 +30,9 @@ export function assistantDate(iso: string, language: UiLanguage): string {
   return isRtl(language) && /[A-Za-z]/.test(shown) ? formatDate(iso, 'DD/MM/YYYY') : shown;
 }
 
-/** The text in the reader's language. */
+/** The text in the reader's language. Loads the assistant column lazily, including Spanish. */
 export function useAssistantText(): AssistantText {
-  return assistantTextIn(useUiLanguage());
+  return useArea(assistant);
 }
 
 /** The refusals the assistant's server sends, by code; their own wording is English only. */
@@ -54,10 +54,11 @@ const REFUSALS: Record<string, AssistantString> = {
   // Codex on #1163: an expired or closed draft is refused as SANDBOX_NOT_FOUND (src/server/commands/sandboxReview.ts,
   // src/server/routes/sandboxRoutes.ts); there is no separate "expired" code
   SANDBOX_NOT_FOUND: 'This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.',
+  CHAT_NOT_FOUND: 'This chat was deleted. Start a new chat.',
 };
 
 /** Refusals whose server wording says nothing the reader can act on: our next step is shown in English too. */
-const OWN_WORDS_IN_ENGLISH = new Set(['SANDBOX_NOT_FOUND']);
+const OWN_WORDS_IN_ENGLISH = new Set(['SANDBOX_NOT_FOUND', 'CHAT_NOT_FOUND']);
 
 /**
  * What to say for a failure: a known refusal in the reader's language; in English, the server's own words

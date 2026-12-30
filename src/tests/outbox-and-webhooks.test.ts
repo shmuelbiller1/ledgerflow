@@ -6,7 +6,7 @@ import { documentPostCommand } from '../server/commands/documentPost';
 import { journalCreateCommand } from '../server/commands/ledger';
 import { paymentReceiveCommand } from '../server/commands/payments';
 import { periodYearCloseCommand } from '../server/commands/periods';
-import { completeReconciliationCommand } from '../server/commands/reconciliations';
+import { completeReconciliationCommand } from '../areas/banking/commands/reconciliations';
 import { contactDeleteCommand } from '../server/commands/workspaceHousekeeping';
 import type { Firestore } from '../server/db/firestore';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';

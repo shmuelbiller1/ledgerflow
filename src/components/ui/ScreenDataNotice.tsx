@@ -47,7 +47,7 @@ export function ScreenDataNotice({ failedKeys, message, onRetry, what }: ScreenD
       <button
         type="button"
         onClick={onRetry}
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[var(--line)] px-4 text-xs font-bold text-[var(--text)] hover:bg-[var(--panel)]"
+        className="btn-tonal inline-flex shrink-0 items-center gap-2 text-xs font-bold text-[var(--text)]"
       >
         <RotateCw size={14} aria-hidden="true" />
         {t('screenDataNotice.tryAgain')}

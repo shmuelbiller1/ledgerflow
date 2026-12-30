@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T23:37:24.671Z",
+  "generatedAt": "2026-12-30T04:42:30.203Z",
   "issues": [
     {
       "number": 150,
@@ -1926,7 +1926,7 @@
       "number": 1333,
       "title": "Frontend unification, readable controls & feature discoverability — master customer-experience checklist",
       "state": "open",
-      "owner": "AI #3",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "P0.1",
@@ -1978,9 +1978,8 @@
         },
         {
           "id": "P1.2",
-          "checked": false,
-          "partial": true,
-          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants; menus and lists: rule and repairs in #1830 (0c69b443a), 8 column-filter windows and 1 info window left",
+          "checked": true,
+          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants; menus and lists: rule and repairs in #1830 (0c69b443a). The last 8 column-filter windows and the info window are done in #2015 (20d5ad6c6); the rule ",
           "grade": "P1"
         },
         {
@@ -1999,7 +1998,7 @@
           "id": "P1.5",
           "checked": false,
           "partial": true,
-          "text": "P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no standardized focus/touch-target/loading feedback work under #1333",
+          "text": "P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — focus, keyboard, touch and loading are standard and guarded since #2015 (20d5ad6c6, `p15-accessibility-guard`). Lef",
           "grade": "P1"
         },
         {
@@ -2024,7 +2023,7 @@
           "id": "P1.9",
           "checked": false,
           "partial": true,
-          "text": "P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: buttons and custom clickables in each area (fields, selected stat",
+          "text": "P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). The rest of the 44 px buttons is moved in #2008 (85dd32a16) and #2015 (",
           "grade": "P1"
         },
         {
@@ -2041,16 +2040,14 @@
         },
         {
           "id": "P2.1",
-          "checked": false,
-          "partial": true,
-          "text": "P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no inventory of actions, roles, business types or disabled-module status as a catalog",
+          "checked": true,
+          "text": "P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no inventory of actions, roles, business types or disabled-module status as a catalog — done in ",
           "grade": "P2"
         },
         {
           "id": "P2.2",
-          "checked": false,
-          "partial": true,
-          "text": "P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no stable IDs per feature, descriptions, Hebrew names for every entry, or availability reasons",
+          "checked": true,
+          "text": "P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no stable IDs per feature, descriptions, Hebrew names for every entry, or availability reasons — done in #2008 (85dd32a16); tests in p2-feature-cat",
           "grade": "P2"
         },
         {
@@ -2171,9 +2168,8 @@
         },
         {
           "id": "P4.5",
-          "checked": false,
-          "partial": true,
-          "text": "P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up. — partly done: Payroll and Inventory are in the screen walk since #1942 (05033cede). Drafts run fewer checks since #1938 (4aca4f772). Left: one currency for every pull request (#1956).",
+          "checked": true,
+          "text": "P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up. — partly done: Payroll and Inventory are in the screen walk since #1942 (05033cede). Drafts run fewer checks since #1938 (4aca4f772). One currency for every pull request since #1956. `npm run ready` works again since #2015 (20d5ad6c6)",
           "grade": "P3"
         },
         {
@@ -3787,18 +3783,18 @@
         },
         {
           "id": "SF-42",
-          "checked": false,
-          "text": "SF-42 [P2] When it is not known whether an approved invoice email went out, it cannot be approved again until the next day, also when the owner has seen at the provider that it did not go. Reconciling works for payment letters only. Where: `documentEmailService.ts` (`reconcileDunning`), `invoiceEmail.ts`. From: #1953."
+          "checked": true,
+          "text": "SF-42 [P2] When it is not known whether an approved invoice email went out, it cannot be approved again until the next day, also when the owner has seen at the provider that it did not go. Reconciling works for payment letters only. Where: `documentEmailService.ts` (`reconcileDunning`), `invoiceEmail.ts`. From: #1953. — fixed in #2008 (85dd32a16)"
         },
         {
           "id": "SF-43",
-          "checked": false,
-          "text": "SF-43 [P3] Giving free access with \"workspaces opened later: no\" and sending it again after a lost answer is refused (409) when the person opened a workspace in between, because the list of workspaces is made again. Nothing is given twice. Where: src/server/routes/adminDirectoryRoutes.ts. From: #1964."
+          "checked": true,
+          "text": "SF-43 [P3] Giving free access with \"workspaces opened later: no\" and sending it again after a lost answer is refused (409) when the person opened a workspace in between, because the list of workspaces is made again. Nothing is given twice. Where: src/server/routes/adminDirectoryRoutes.ts. From: #1964. — fixed in #2008 (85dd32a16)"
         },
         {
           "id": "SF-44",
-          "checked": false,
-          "text": "SF-44 [P3] With many accounts that have a sign-in but no profile, a page of the admin people list can be empty while more remain. Seen on a test database with about 190 such accounts: `acc6-admin-directory.test.ts` says \"a page is never empty while more remain\". Where: the admin directory reader behind `adminDirectoryRoutes.ts`. From: #1964 (not caused by it)."
+          "checked": true,
+          "text": "SF-44 [P3] With many accounts that have a sign-in but no profile, a page of the admin people list can be empty while more remain. Seen on a test database with about 190 such accounts: `acc6-admin-directory.test.ts` says \"a page is never empty while more remain\". Where: the admin directory reader behind `adminDirectoryRoutes.ts`. From: #1964 (not caused by it). — fixed in #2008 (85dd32a16)"
         },
         {
           "id": "SF-45",
@@ -3812,8 +3808,153 @@
         },
         {
           "id": "SF-47",
+          "checked": true,
+          "text": "SF-47 [P2] (fixed in #2028) The check of stored files (`src/server/services/storedFileCheck.ts`) keeps disk images (`.iso`, `.img`, `.vhd`, `.vhdx`), `.7z`/`.rar` and any `.zip`, also when the zip is called `.xlsx` or `.pdf` with the type `application/octet-stream`. A common trick hides a program inside a disk image inside a zip. The supplier link, Gmail and the email inbox (#1965) take only a short list of types, so the plain zip is refused there, but \"safe\" (written here earlier) was too stron"
+        },
+        {
+          "id": "SF-48",
           "checked": false,
-          "text": "SF-47 [P2] The check of stored files (`src/server/services/storedFileCheck.ts`) keeps disk images (`.iso`, `.img`, `.vhd`, `.vhdx`), `.7z`/`.rar` and any `.zip`, also when the zip is called `.xlsx` or `.pdf` with the type `application/octet-stream`. A common trick hides a program inside a disk image inside a zip. The supplier link, Gmail and the email inbox (#1965) take only a short list of types, so the plain zip is refused there, but \"safe\" (written here earlier) was too strong: points 6 to 9 "
+          "text": "SF-48 [P3] 104 places in 50 files give a waiting button the hint \"Loading…\" (`title={… commonWords.t('loading')}`), also Close and Cancel, which load nothing. Take the hint off buttons that only wait, and let the working button say its own word (\"Saving…\"). From: #2015."
+        },
+        {
+          "id": "SF-49",
+          "checked": false,
+          "text": "SF-49 [P2] Owner's idea (28 Dec): instead of only refusing a PDF that runs a script or starts a program, keep a cleaned copy that looks the same, with a warning. After #2014, in its own pull request. Wanted: (1) the server takes out what runs (scripts, start actions, program starts, sending of forms, files inside except the XML of an e-invoice) and never runs anything while doing so; (2) the cleaned copy goes through the same check of stored files again, and is refused when it does not pass, so "
+        },
+        {
+          "id": "SF-50",
+          "checked": false,
+          "text": "SF-50 [P3] A PDF with very many open `<<` (400,000) is refused with \"Maximum call stack size exceeded\" (`parsePdfDictionary` calls itself). Safe, but limit the depth and say our own sentence. From: #2014."
+        },
+        {
+          "id": "SF-51",
+          "checked": false,
+          "text": "SF-51 [P3] A PDF with a page that is not packed and shows the word `endstream` followed by a name such as `/JavaScript` is refused, although it is only text. Rare and on the safe side. The file check could use the stream's `/Length` when it is right. `src/areas/platform/server/storedFilePdf.ts`, from #2028."
+        },
+        {
+          "id": "SF-52",
+          "checked": false,
+          "text": "SF-52 [P3] A real PDF sent inside a `data:image/png` address, with the name and type of a PDF, is kept, and then cannot be shown in the Vault. Check both types against the bytes, or write the right type into the address. `assertStorableFile` in `src/server/services/storedFileCheck.ts`, from #2028."
+        },
+        {
+          "id": "SF-53",
+          "checked": true,
+          "text": "SF-53 [P3] The CRM forecast on screen and its CSV are worked out from the deals the browser holds, at most 5,000. Use the server's /crm/forecast, which reads all, or say that it is not all. src/areas/crm/ui/CrmForecastView.tsx, from #2031. Fixed in #2031."
+        },
+        {
+          "id": "SF-54",
+          "checked": true,
+          "text": "SF-54 [P2] The fields of a CRM deal (title, amount, close date, stage, owner) open in a separate form. Edit them in place with `InlineEdit`, as AGENTS.md \"Edit in place\" says; a person who may only look sees plain text. Found in #2031. For AI #3. (fixed in #2041)"
+        },
+        {
+          "id": "SF-55",
+          "checked": true,
+          "text": "SF-55 [P2] A second CRM deal of a lead that already became a customer looks for a customer by e-mail and phone again and may ask to choose one. Use `lead.convertedCustomerId` first, checked in the same workspace (`src/areas/crm/server/convertService.ts`, `planCustomer`). Found in #2031. For AI #3. (fixed in #2041)"
+        },
+        {
+          "id": "SF-56",
+          "checked": true,
+          "text": "SF-56 [P2] On the Tasks page and in Watching, \"Lead\" and \"Deal\" can be chosen but the list of records stays empty: `src/components/collaboration/recordChoices.ts` does not load them. Found in #2031. For AI #3. (fixed in #2041)"
+        },
+        {
+          "id": "SF-57",
+          "checked": false,
+          "text": "SF-57 [P3] Search finds nothing for words in alphabets other than Latin and Hebrew (Russian, Arabic, Japanese): `lf_search_fold` and `foldSearchText` keep only those letters. Found in #2026. For AI #3."
+        },
+        {
+          "id": "SF-58",
+          "checked": false,
+          "text": "SF-58 [P3] `leads` and `deals` keep the table grants that Supabase gives by default (insert, update, delete for signed-in people). No rule allows such a write, so it is refused, but take the grants away as for `invoices`, in the next migration, and test it in `rls.test.sql`. For AI #3."
+        },
+        {
+          "id": "SF-59",
+          "checked": true,
+          "text": "SF-59 [P2] A person who reports a problem with Flo gets a support case, and its text (shown to them in Support, `SupportView.tsx`) holds the technical line with our real AI cost and the name of the model (`costCents=…`, `model=…`: `summarizeDiagnostics` in `src/server/services/floQualityService.ts`, put into the case by `buildFeedbackReport`; the server's answer to \"Preview\" carries it too, unseen on the screen). Owner's rule of 27 Dec: customers see AI credits only. Leave both out of the case a"
+        },
+        {
+          "id": "SF-60",
+          "checked": true,
+          "text": "SF-60 [P3] In the same report every \"the\" became `[CUSTOMER_1]`, so the text cannot be read: `replaceKnown` in `src/lib/floQuality/cleaner.ts` replaces a book name also when it is a common word (it looks like a customer called \"The\"). Do not replace a name that is only a common word, or only when it is written exactly like the record. Found by the owner. For AI #3. (fixed in #2044)"
+        },
+        {
+          "id": "SF-61",
+          "checked": false,
+          "text": "SF-61 [P3] Guest sample page: the names \"Shop\", \"When\" and \"Compare with\" stay English in Hebrew and Spanish (`FIVE_SHOPS_PAGE` in `src/areas/reports/domain/personalPages/fiveShops.ts`, shown by the sample offer in `OwnPagesView.tsx`). Found in #2039."
+        },
+        {
+          "id": "SF-62",
+          "checked": false,
+          "text": "SF-62 [P3] PDF check, two rare cases: 100,000 dictionaries inside each other (outside `/EF`) end in \"Maximum call stack size exceeded\" and not in a plain refusal (`storedFilePdfText.ts` / `storedFilePdfEntries.ts`); and a page whose fonts are called both `/F` and `/EF` is taken for a hidden file (`isPdfFileEntry` in `storedFilePdfClean.ts`), so the font `EF` is removed. Found while checking #2030."
+        },
+        {
+          "id": "SF-63",
+          "checked": false,
+          "text": "SF-63 [P2] Guest mode, My pages: \"Try a sample offer\" always offers the page of the five shops. With the normal sample company, or the simple, complex or empty book, its accounts and labels do not exist, so \"Keep\" is refused (`guestOfferRecipe` in `src/components/reporting/OwnPagesView.tsx`). Offer a page that fits the open book, or show the button only with the five shops. Found in #2039."
+        },
+        {
+          "id": "SF-64",
+          "checked": false,
+          "text": "SF-64 [P3] Sample books \"complex\" and \"five shops\": the entries of invoices, bills and their payments carry no link to the document (`invoice-accrual` / `bill-accrual`), so the reports on cash basis leave them out (`guestSampleBooks.ts`, `fiveShops.ts`). Only made-up books. Found in #2039."
+        },
+        {
+          "id": "SF-65",
+          "checked": false,
+          "text": "SF-65 [P3] Connect your AI, counting: the browser remembers \"seen\" before the server has it, so a person whose first request fails is never counted as seen (`src/areas/connect-ai/ui/connectAi.ts:39`). Remember it after the answer. Only the count is wrong. Found in #2043."
+        },
+        {
+          "id": "SF-66",
+          "checked": false,
+          "text": "SF-66 [P3] Cleaned PDFs: a note that was removed from the PDF before, but whose bytes are still in the file (marked free in the cross-reference table), can be seen again in the cleaned copy, because the reader goes by the bytes and not by the table (`readPdfContext` in `storedFilePdfClean.ts`). Read the free entries of tables and cross-reference streams, the newest wins, and treat them as empty. Only for a PDF that is cleaned at all. Found in #2045."
+        },
+        {
+          "id": "SF-67",
+          "checked": false,
+          "text": "SF-67 [P3] `conversationStore.ts` reaches the scoped table helper through a made-up object (`tableSource.tableSource(…)`) so that the sandbox SQL guard sees it. It reads the right table. Pass the data layer (or its `tableSource`) in instead. Found in #2048."
+        },
+        {
+          "id": "SF-69",
+          "checked": false,
+          "text": "SF-69 [P2] Setup save: subcommand ids come from the plan's content, so saving plan A, then B, then A again replays A's old results and leaves B's values (`setupPlanSave.ts`, seen on #2063)."
+        },
+        {
+          "id": "SF-70",
+          "checked": false,
+          "text": "SF-70 [P2] Setup save: a revised plan that changes a bank rule's account or labels adds a second rule and leaves the old one active, so the old target can still win (`setupPlanSave.ts`, seen on #2063)."
+        },
+        {
+          "id": "SF-71",
+          "checked": false,
+          "text": "SF-71 [P2] Flo in chat cannot use `workspace.setupplan`: the command is not in the list Flo may propose (`agentOperations.ts`), so setup by chat works only through the setup window and a connected AI (seen on #2063)."
+        },
+        {
+          "id": "SF-72",
+          "checked": false,
+          "text": "SF-72 [P3] Setup save: the lock is not renewed, so a save longer than two minutes can be overtaken by a second one (`setupPlanSave.ts`, seen on #2063)."
+        },
+        {
+          "id": "SF-73",
+          "checked": false,
+          "text": "SF-73 [P3] Setup plan check: ownership percentages of a label value are totalled per owner name, not per value, so 60% + 60% passes (`setupPlan.ts`, seen on #2063)."
+        },
+        {
+          "id": "SF-74",
+          "checked": false,
+          "text": "SF-74 [P2] CI unit shards run close to their 25-minute limit (up to 21 min on main; shard 4/4 was cancelled at 25 min on #2063). Split into more shards or find the slow tests; do not just raise the limit."
+        },
+        {
+          "id": "SF-75",
+          "checked": false,
+          "text": "SF-75 [P3] A pinned \"Settings\" page (or its Alt+number) returns to the category list without asking about an unsaved form on the open settings page (`useUIStore.goToPage`, seen on #2069)."
+        },
+        {
+          "id": "SF-76",
+          "checked": false,
+          "text": "SF-76 [P3] Free invoice builder: \"Email invoice\" looks ready while the customer email field is empty and only explains after a click (`FreeInvoiceMaker.tsx`, tester feedback)."
+        },
+        {
+          "id": "SF-77",
+          "checked": false,
+          "text": "SF-77 [P2] The type check needs about 5 GB on `main` (1.66 M types), at the edge of the default Node heap. Find what expands the most (test helpers are a large part) and trim it, then remove the raised heap."
         }
       ]
     },
@@ -3869,7 +4010,7 @@
       "number": 1671,
       "title": "Deep Audit (Dec 21–24): 40 verified bugs across accounting, inventory, tax, locks, labels, security, sandbox & SQL",
       "state": "open",
-      "owner": "AI #3",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "BUG-01",
@@ -3915,8 +4056,8 @@
         },
         {
           "id": "BUG-08",
-          "checked": false,
-          "text": "BUG-08 — `itemCards.fromHistory` uses non-antisymmetric `seq` comparator and drops sub-cent precision (`src/server/services/itemCards.ts`)",
+          "checked": true,
+          "text": "BUG-08 — `itemCards.fromHistory` uses non-antisymmetric `seq` comparator and drops sub-cent precision (`src/server/services/itemCards.ts`) — order fixed in #2015 (20d5ad6c6): `seq`, then `dbSeq`, then `id`. The sub-cent part is not a defect: a stock move keeps whole cents only.",
           "grade": "P0"
         },
         {
@@ -4125,6 +4266,266 @@
           "text": "The board is open. (This ticked line keeps the board itself out of the list of open work; do not add other boxes.)"
         }
       ]
+    },
+    {
+      "number": 2053,
+      "title": "Yen, KWD or time-zone tests failed on main",
+      "state": "closed",
+      "owner": "unassigned",
+      "checkboxes": []
+    },
+    {
+      "number": 2086,
+      "title": "Test-books findings (29 Dec): receivables, exchange gain, drafts, credit notes, record-without-asking",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "TB-1",
+          "checked": true,
+          "text": "TB-1 (High) Waiting drafts count as done. With a credit prepared but waiting for approval, a payment of 452.99 was refused (\"only 344.13 left\") although the invoice screen showed 452.99 open. A waiting draft should not reduce what is open (or the refusal and the screen must say the same and name the draft). — fixed in #2098"
+        },
+        {
+          "id": "TB-2",
+          "checked": false,
+          "text": "TB-2 (High) Exchange gain is spread over the wrong money. A euro overpayment spread its 8.00 gain over the extra cash too: one project shows 7.11 and 0.89 shows as unassigned. The gain belongs to what was settled, with that invoice's labels."
+        },
+        {
+          "id": "TB-3",
+          "checked": false,
+          "text": "TB-3 (High) Receivables disagree. The ledger says 288.13, the aging report 344.13, and a customer statement is 1.00 off the ledger. The health check flags it, yet the month-end checklist says everything agrees and the month is ready to close. All four must agree, and the checklist must not pass while the health check fails."
+        },
+        {
+          "id": "TB-4",
+          "checked": false,
+          "text": "TB-4 (Medium) Credit notes have no lines. A credit for one project's 99.99 fee was spread over both projects, so the other lost 92.50. A credit note needs lines (or at least a chosen line/label) so it lands where it belongs."
+        },
+        {
+          "id": "TB-5",
+          "checked": false,
+          "text": "TB-5 (Medium) \"Record without asking\" is uneven. New customers, vendors, credit applications and one payment still waited for review, and new project labels could not be added at all. For each: should it record alone under the connection's limits, and does the screen say so before the person relies on it? Anything that widens what records without a person goes to the owner as a question first."
+        },
+        {
+          "id": "TB-6",
+          "checked": false,
+          "text": "TB-6 (High) Balance sheet \"Net Income\" is all-time profit. Last year's profit stays in \"Net Income\" instead of Retained Earnings, so it disagrees with the P&L. Equity should show Retained Earnings (before the fiscal year start) and Net Income for this fiscal year."
+        },
+        {
+          "id": "TB-7",
+          "checked": false,
+          "text": "TB-7 (High) Books per company can stop balancing with no warning. `journal.create` (and tryOut) accepts entries that balance overall but not within each Company value, or with a label on one side only; `check_the_books` and `month-end-checklist` stay green while the labelled trial balance says unbalanced. Also flag: identical duplicate entries, a negative bank or savings balance, one company paying another's personal cost. Month not ready while a company does not balance."
+        },
+        {
+          "id": "TB-8",
+          "checked": false,
+          "text": "TB-8 (High) Invoice posting guards. A total that does not equal lines plus tax only warns \"recorded at the total\" (should refuse); with no receivable or sales account an invoice posted to unrelated asset and income accounts without asking."
+        },
+        {
+          "id": "TB-9",
+          "checked": false,
+          "text": "TB-9 (Medium) Cash flow by company refuses the whole report (`LABEL_UNSUPPORTED`) when some entries have cash in that company and other lines outside; show the rest and put the unexplained cash on its own line. The message counted 1 entry where 3 had the pattern."
+        },
+        {
+          "id": "TB-10",
+          "checked": true,
+          "text": "TB-10 (Low) General ledger: Reference column empty for journal entries saved with one; the Opening/Closing Summary row shows period debit next to closing balance. Balance sheet by label leaves out several account names. (done in #2091)"
+        },
+        {
+          "id": "TB-11",
+          "checked": false,
+          "text": "TB-11 (Feature, owner approved 29 Dec) Intercompany inside one set of books (design note in `docs/design/` first, then build after AI #1 checks it): no way to mark accounts as intercompany or eliminate them in the whole-book P&L and balance sheet (management fee, due-to/due-from, investment and contributions count on both sides)."
+        },
+        {
+          "id": "TB-12",
+          "checked": false,
+          "text": "TB-12 (High, permissions) A connection's limits must hold on every route to the same effect. Check that bulk entry cannot import bank lines when bank import is not allowed, and that an automation rule cannot do what the connection is not allowed to do (deleting). Audit the other bulk and rule routes the same way; tests per limit."
+        },
+        {
+          "id": "TB-13",
+          "checked": false,
+          "text": "TB-13 (High) Account guards. Archiving a bank account that still holds money, changing the receivable account's kind with invoices open, and depositing a payment into an expense account are accepted without a word."
+        },
+        {
+          "id": "TB-14",
+          "checked": false,
+          "text": "TB-14 (Medium) Inputs accepted that should be refused (tryOut too): a date that does not exist, an unknown currency, a repeated invoice number (at least a warning), due date before invoice date, invoice revenue on a bank account, an all-zero journal, a vendor that does not exist, a journal straight to receivables with no customer."
+        },
+        {
+          "id": "TB-15",
+          "checked": false,
+          "text": "TB-15 (Medium) Actions that fail: a journal's lines cannot be corrected (`journal.edit` asks for a `workspaceId` its schema lacks; `partialUpdate` refuses lines); `journal.bulk` with entries, `watches.create` and `project.create` fail with internal messages."
+        },
+        {
+          "id": "TB-16",
+          "checked": false,
+          "text": "TB-16 (Medium) Figures and checks: sales by customer includes tax (sales by product and P&L do not); a repeated bill sent as evidence with a new external id comes back as \"new\"; the month-end checklist says no drafts are dated in the month while drafts wait; the overview's month-end row shows last month; check that the cash-basis P&L should count an unpaid intercompany fee and non-cash amortization; the company balance sheet's note \"need not balance\" hides a real imbalance."
+        },
+        {
+          "id": "TB-17",
+          "checked": false,
+          "text": "TB-17 (Low, AI #3) Drafts and words: titles say \"recorded\" for waiting steps or show internal ids or command names; a refused prepare leaves an empty draft; drafts turn to \"needs_recheck\" with no reason; tryOut never shows the posting lines; `find_action` needs exact words; payment method defaults to \"cash\" for a bank deposit; compare periods uses journal descriptions as party names."
+        },
+        {
+          "id": "TB-18",
+          "checked": false,
+          "text": "TB-18 (owner decided 29 Dec) Limits on drafts from a connected app: 500 a day for each set of books (not per connection, so several apps share it); about 60 a minute; new drafts pause once about 200 wait for review; a one-time higher allowance for the first import (a fixed higher number, not unlimited, which also lifts the waiting pause during that import); the message says \"drafts\" and when the limit resets. State the numbers in one place."
+        },
+        {
+          "id": "TB-19",
+          "checked": false,
+          "text": "TB-19 Selling stock does not move it: an invoice for 3 units of a stock item booked revenue but no cost of goods sold, and quantity on hand stayed at 15."
+        },
+        {
+          "id": "TB-20",
+          "checked": false,
+          "text": "TB-20 Tax on a bill is folded into the expense lines, and the tax summary shows no tax on purchases. First check the books' tax setting: tax that cannot be reclaimed belongs in the cost, but the summary should still show it."
+        },
+        {
+          "id": "TB-21",
+          "checked": false,
+          "text": "TB-21 A written-off amount shows as paid: an invoice reads 250 paid when 100 was paid and 150 written off."
+        },
+        {
+          "id": "TB-22",
+          "checked": false,
+          "text": "TB-22 Bank lines: importing the same lines again gave no warning; a saved rule for a supplier made no suggestion; only 1 of 5 lines got any suggestion."
+        },
+        {
+          "id": "TB-23",
+          "checked": false,
+          "text": "TB-23 (their bug 28) A draft that creates a project and fails once can never be approved afterwards; two such drafts are stuck."
+        },
+        {
+          "id": "TB-24",
+          "checked": false,
+          "text": "TB-24 (Medium, AI #21) Books health check calls customer overpayments a receivables mismatch; unapplied customer money should be counted or shown as credit per customer. An unapplied foreign-currency line is labelled with the invoice's rate while its amount uses the payment's rate."
+        },
+        {
+          "id": "TB-25",
+          "checked": false,
+          "text": "TB-25 (Medium, AI #3) Health check and month-end checklist miss planted problems: one company out of balance, identical entries, a negative savings account, company money paying personal costs, a line with no company. Month-end also says \"no drafts\" while drafts dated in the month wait."
+        },
+        {
+          "id": "TB-26",
+          "checked": false,
+          "text": "TB-26 (Medium, AI #21) Test runs (tryOut) never show the lines that would post, and count drafts still waiting for review as posted (stock revaluation)."
+        },
+        {
+          "id": "TB-27",
+          "checked": false,
+          "text": "TB-27 (Medium, AI #3) Connected assistant: a quote cannot be converted even with an exact copy of its lines (and the refusal does not say which field differs); a time entry silently loses its rate; a new stock item with a chosen id is refused as \"not in this workspace\"; finding an action needs near-exact words; the tool list does not refresh after the owner changes permissions."
+        },
+        {
+          "id": "TB-28",
+          "checked": false,
+          "text": "TB-28 (Medium, AI #3) Set-up check says there is no receivable or payable account when both exist."
+        },
+        {
+          "id": "TB-29",
+          "checked": false,
+          "text": "TB-29 (Low, AI #3) Reports and wording: overview \"month-end steps left\" shows the previous month; payment method defaults to cash for money into a bank account; compare periods uses journal descriptions as party names; a company balance sheet note says figures \"need not balance\", hiding real imbalance; check that cash-basis profit and loss should include an unpaid intercompany fee and non-cash amortization."
+        },
+        {
+          "id": "F-0",
+          "checked": false,
+          "text": "F-0 (owner, 30 Dec; AI #21; before F-1 to F-4) Finish the ledger-lines table. Correction by AI #1: `public.transaction_lines` already exists (trigger-filled, existing entries copied in; DB-1, migration `20261130020000`), so build no second one. Short design note first: what it lacks for the F items (check each column), which reports should read it, a database check that entries balance, balance per company as a warning until due-to / due-from exist (F-3), and rules for real dates, known currenci"
+        },
+        {
+          "id": "F-1",
+          "checked": false,
+          "text": "F-1 Year-end close to Retained Earnings (with TB-6)."
+        },
+        {
+          "id": "F-2",
+          "checked": false,
+          "text": "F-2 Combined reports that remove money between companies (with TB-11)."
+        },
+        {
+          "id": "F-3",
+          "checked": false,
+          "text": "F-3 Each company balances inside one entry, with automatic due to / due from (with TB-7)."
+        },
+        {
+          "id": "F-4",
+          "checked": false,
+          "text": "F-4 Credit balance per customer; statements in the customer's currency."
+        },
+        {
+          "id": "F-5",
+          "checked": false,
+          "text": "F-5 Add a fixed asset (today only \"place in service\")."
+        },
+        {
+          "id": "F-6",
+          "checked": false,
+          "text": "F-6 Investing and financing sections in the cash flow report."
+        },
+        {
+          "id": "F-7",
+          "checked": false,
+          "text": "F-7 Vendor on journal expenses (for expense-by-vendor and 1099)."
+        },
+        {
+          "id": "F-8",
+          "checked": false,
+          "text": "F-8 Duplicate detection: entries, invoice numbers, bills, imported bank lines (with TB-14, TB-22)."
+        },
+        {
+          "id": "F-9",
+          "checked": false,
+          "text": "F-9 Show why a draft was held for review, and readable draft titles (with TB-5, TB-17)."
+        },
+        {
+          "id": "F-10",
+          "checked": false,
+          "text": "F-10 (owner, 30 Dec: after the two lists) Review and approve inside the outside assistant's chat (MCP Apps, `docs/PLAN.md` \"Inside other assistants\"): a review card with the items, edit and approve. A button in another company's chat is not proof a person pressed it: in-chat approval stays inside the owner's limits, anything larger goes to a LedgerFlow confirm screen. First prove it on a real ChatGPT or Claude chat. One approval system, not a second one."
+        },
+        {
+          "id": "H-1",
+          "checked": false,
+          "text": "H-1 (Low, AI #21) Remove table permissions that are no longer needed (row rules already block their use)."
+        },
+        {
+          "id": "H-2",
+          "checked": false,
+          "text": "H-2 (Low, AI #3) Offer private security reporting; rate limits on sign-in and the API; a log of every admin action."
+        },
+        {
+          "id": "H-3",
+          "checked": false,
+          "text": "H-3 (Low, AI #3) Post-quantum readiness (outside audit, 30 Dec). One small PR: (1) `jose` ^5.10.0 to ^6.3.1 (same copy the MCP package already uses); in `pq2-signin-algorithms.test.ts` the `KeyLike` type becomes `CryptoKey`. (2) A test that the runtime's OpenSSL is 3.5 or later and that a client with default settings completes a handshake with a server allowing only `X25519MLKEM768` (a throwaway pre-shared key avoids certificates). (3) `Dockerfile.dev` from `node:22-alpine` to `node:24-alpine`. "
+        },
+        {
+          "id": "H-4",
+          "checked": false,
+          "text": "H-4 (Medium, AI #3) API-key scope on billing routes."
+        },
+        {
+          "id": "H-5",
+          "checked": false,
+          "text": "H-5 (Medium, AI #3) Removing a member: leftover access and keys."
+        },
+        {
+          "id": "H-6",
+          "checked": false,
+          "text": "H-6 (Low, AI #3) Invoice pay links cannot be revoked on their own."
+        },
+        {
+          "id": "UI-1",
+          "checked": false,
+          "text": "UI-1 (AI #3, in #2087) Side menu as drawn: Overview and To review stand on their own near the top (selected page highlighted), not inside an \"Every day\" group; long names are not cut off."
+        },
+        {
+          "id": "UI-2",
+          "checked": false,
+          "text": "UI-2 (AI #3, after #2087) Tidy the middle of the page: the page tabs, the Views row (reads as plain words) and the controls around them, on Overview and Transactions first. A picture for the owner before building."
+        },
+        {
+          "id": "H-7",
+          "checked": false,
+          "text": "H-7 (Low, AI #21) Further small security items: details come from the owner, not this public list."
+        }
+      ]
     }
   ],
   "refs": {
@@ -4328,6 +4729,10 @@
       "type": "pr",
       "state": "merged"
     },
+    "1620": {
+      "type": "issue",
+      "state": "open"
+    },
     "1672": {
       "type": "pr",
       "state": "merged"
@@ -4344,6 +4749,10 @@
       "type": "pr",
       "state": "merged"
     },
+    "1762": {
+      "type": "pr",
+      "state": "open"
+    },
     "1780": {
       "type": "pr",
       "state": "merged"
@@ -4351,6 +4760,46 @@
     "1810": {
       "type": "pr",
       "state": "open"
+    },
+    "1958": {
+      "type": "pr",
+      "state": "open"
+    },
+    "1965": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "2048": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "2052": {
+      "type": "pr",
+      "state": "open"
+    },
+    "2053": {
+      "type": "issue",
+      "state": "closed"
+    },
+    "2055": {
+      "type": "pr",
+      "state": "open"
+    },
+    "2068": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "2075": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "2101": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "2107": {
+      "type": "pr",
+      "state": "merged"
     }
   },
   "stale": []

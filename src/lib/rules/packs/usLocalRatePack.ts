@@ -1,7 +1,7 @@
 /**
  * A-40 (PLAN L-1): county, city and special-district rate rows as `Rule` rows over
  * state/county/city/district facts. The rows come from AI #5's E-11 importers
- * (`src/lib/tax/stateLocalRateImporters.ts`), which normalize a **human-reviewed** publication —
+ * (`src/areas/tax/domain/tax/stateLocalRateImporters.ts`), which normalize a **human-reviewed** publication —
  * they never guess a rate, and neither does this pack.
  *
  * What the pack does, and refuses to do:
@@ -19,7 +19,7 @@
  *    `source`, `sourceRow`, edition and dates; the caller states the facts (which is also where a
  *    wrong ZIP → jurisdiction mapping would live, outside this file).
  */
-import type { StateLocalRateRow } from '../../tax/stateLocalRateImporters';
+import type { StateLocalRateRow } from '../../../areas/tax/domain/tax/stateLocalRateImporters';
 import type { Rule } from '../rules';
 import { usSalesTaxPack } from './usSalesTaxPack';
 import { percentInWords, rateRule, slug, type RateEffect, type TaxRulePack, type UnmappedRow } from './shared';

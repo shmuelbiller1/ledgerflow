@@ -149,6 +149,10 @@ describe('J-7 Documents screen UI', () => {
     assert.equal(frame.getAttribute('sandbox'), '');
     const pdfDownload = screen.getByRole('link', { name: /Export to Reader/i });
     assert.equal(pdfDownload.getAttribute('href'), 'data:application/pdf;base64,JVBERi0xLjQK');
+    const rawDownload = screen.getByRole('link', { name: /Downloads the original file/i });
+    assert.equal(rawDownload.getAttribute('download'), 'signed-contract.pdf');
+    assert.equal(rawDownload.getAttribute('title'), 'Downloads the original file. Stored files are never opened as a web page.');
+    assert.ok(screen.getByText('Downloads the original file. Stored files are never opened as a web page.'));
     assert.ok(screen.getByText('Linked'));
     assert.ok(screen.getAllByText('Belongs to Invoice INV-104').length >= 1);
     fireEvent.click(screen.getByRole('button', { name: 'Close document details' }));

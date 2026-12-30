@@ -64,7 +64,7 @@ test('live-book assistant enforces membership, second factor and read-only tools
   await new Promise<void>(resolve => server.once('listening', resolve));
   t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/workspaces`;
-  const send = async (ws: string, uid: string, headers: Record<string, string> = {}, question = 'Explain Acme and create an invoice') => {
+  const send = async (ws: string, uid: string, headers: Record<string, string> = {}, question = 'Explain Acme and create an invoice; offer me a page to keep') => {
     const response = await fetch(`${base}/${ws}/sandboxes/assistant/turn`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': uid, ...headers }, body: JSON.stringify({ question }) });
     return { status: response.status, body: await response.json() as Record<string, unknown> };
   };
@@ -84,7 +84,8 @@ test('live-book assistant enforces membership, second factor and read-only tools
   assert.equal(result.body.answer, 'Acme is a customer.');
   const config = calls[0].config as { systemInstruction: string; tools: Array<{ functionDeclarations: Array<{ name: string }> }> };
   const offered = config.tools[0].functionDeclarations.map(tool => tool.name);
-  assert.deepEqual(new Set(offered), new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview']));
+  assert.ok(offered.includes('offer_page'), 'a viewer gets the read-only page offer');
+  assert.deepEqual(new Set(offered), new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview', 'offer_page']));
   assert.match(config.systemInstruction, /read-only on the live books/);
   const followup = JSON.stringify(calls[1].contents);
   assert.match(followup, /This tool was not offered/);

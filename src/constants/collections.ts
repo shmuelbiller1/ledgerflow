@@ -32,7 +32,9 @@ export const WORKSPACE_SCOPED_COLLECTIONS = [
   'workspaceShards',
   'billingLedgerTraces',
   'supportTickets',
-  'supportMessages'
+  'supportMessages',
+  'leads',
+  'deals'
 ] as const;
 
 export type WorkspaceScopedCollection = typeof WORKSPACE_SCOPED_COLLECTIONS[number];
@@ -44,6 +46,10 @@ export const WORKSPACE_PURGE_EXTRA = [
   'taxReturns',
   'notifications',
   'emailEvents',
+  'workspaceEmailAddresses', // K-35: the business's receiving address row goes with the workspace
+  'workspaceEmailAliases', // K-35: retired/live address names reserved to their workspace — purged with it
+  'emailConversations', // K-35: inbox threads (server-only), go with the workspace
+  'emailMessages', // K-35: received/sent mail (server-only, holds sender addresses) — purged, never kept
   'numberingSeries',
   'members',
   'banks',
@@ -86,7 +92,9 @@ export const WORKSPACE_PURGE_EXTRA = [
   'agentClients', // Section E private external-assistant client registrations: go with the workspace
   'agentGrants', // Section E private external-assistant grants: go with the workspace they consent to
   'agentEvidence', // Section E private partner-submitted evidence and review links: go with the workspace
+  'setupPlanSaves', // first-setup save lock and steps: server-written, goes with the workspace it sets up
   'reviewManifests', // Section F frozen review manifests and receipts: server-only, go with the workspace
+  'connectAiEvents', // Connect your AI funnel counts: a coded person hash per stage, no book data
 ] as const;
 
 export const WORKSPACE_PURGE_ORDER: readonly string[] = [...WORKSPACE_SCOPED_COLLECTIONS, ...WORKSPACE_PURGE_EXTRA];

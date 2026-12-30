@@ -39,6 +39,7 @@
   "constructionActions.service": "{name} está en servicio",
   "constructionActions.to": "a {name}",
   "constructionActions.undoPlacingService": "Deshacer poner en servicio",
+  "constructionActions.saving": "Guardando…",
   "constructionActions.usefulLifeYears": "Vida útil (años)",
   "constructionActions.valueEnd": "Valor al final",
   "constructionActions.whatOptional": "Para qué (opcional)",

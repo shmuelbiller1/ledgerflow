@@ -2,7 +2,7 @@
 
 Research note for whoever builds payment-abroad support (facts for AI #1's tax work; this note
 decides nothing and changes no rate). Read 2026-10-22 from the sources at the bottom.
-**Status: research only.** `src/lib/tax/ilWithholdingDefaults.ts` already carries the internal-law
+**Status: research only.** `src/areas/tax/domain/tax/ilWithholdingDefaults.ts` already carries the internal-law
 default rows; nothing in the app yet asks the 2513 questions below.
 
 ## The default rule

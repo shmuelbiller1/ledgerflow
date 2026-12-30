@@ -142,6 +142,8 @@ test('G-24 W1: setup wizard — business → chart template → done, then optio
   expect(applyCall?.method).toBe('POST');
   expect((applyCall?.body as { templateIds?: string[] } | null)?.templateIds).toEqual(['service', 'creative']);
 
+  await expect(page.getByRole('heading', { name: 'Connect your own AI' })).toBeVisible();
+  await page.getByRole('button', { name: 'Not now', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your books are set up' })).toBeVisible();
   await page.getByRole('button', { name: 'Create the first invoice' }).click();
   await expect.poll(async () => page.evaluate(() => (window as unknown as { __wizardDone: boolean }).__wizardDone)).toBe(true);

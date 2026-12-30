@@ -13,13 +13,13 @@ Full body read and caller traced for each item below. "Executed" means the probe
 
 | # | Symbol (file:lines) | Read | Executed | Outcome |
 |---|---|:-:|:-:|---|
-| 1 | `resolveSellerProfile` (`src/lib/tax/profile.ts:82–102`) | ✔ | ✔ P1, P2, P7, P8 | **Defect F1 (root cause)**, F2 |
+| 1 | `resolveSellerProfile` (`src/areas/tax/domain/tax/profile.ts:82–102`) | ✔ | ✔ P1, P2, P7, P8 | **Defect F1 (root cause)**, F2 |
 | 2 | `stripEmpty` (`profile.ts:104–107`) | ✔ | via #1 | part of F1 (place merge) |
 | 3 | `registrationsOn`, `registrationKey`, `nodeAncestry` (`profile.ts:65–117`) | ✔ | via #1, #6, #7 | no finding |
 | 4 | `composeFacts` (`src/lib/rules/facts.ts:91–129`) | ✔ | ✔ P5 (control), P6 | conflicts correct (P5); **F5** conservative false negative (P6) |
 | 5 | `isVerified`, `inForce` (`facts.ts:82–83`) | ✔ | via #4 | no finding |
-| 6 | `usSalesTaxReturn` + `add` closure + `toBase` (`src/lib/tax/usSalesTaxReturn.ts:36–80`) | ✔ | ✔ P2, P3, P8 | **F2, F3** (see §2) |
-| 7 | `israelVatReturn` (`src/lib/tax/ilVatReturn.ts:58–89`) | ✔ | ✔ P7 | **F1 reaches the Israeli VAT return** |
+| 6 | `usSalesTaxReturn` + `add` closure + `toBase` (`src/areas/tax/domain/tax/usSalesTaxReturn.ts:36–80`) | ✔ | ✔ P2, P3, P8 | **F2, F3** (see §2) |
+| 7 | `israelVatReturn` (`src/areas/tax/domain/tax/ilVatReturn.ts:58–89`) | ✔ | ✔ P7 | **F1 reaches the Israeli VAT return** |
 | 8 | `belongsTo`, `documentEntityLabels` (`ilVatReturn.ts:42–56`) | ✔ | ✔ P7, P8 | correct first-line labels here; **F2** is the US path that does not do the same |
 | 9 | `usQuarterJourney` — exemption-certificate block only (`src/lib/usQuarterJourney.ts:295–327`) | ✔ | ✔ P4 (real call) | **F4** |
 | 10 | `evaluateRules` (`src/lib/rules/rules.ts:63–86`) | ✔ | ✘ | read only; override-order defect is AF-012 (PR #10 lineage), not re-tested here |

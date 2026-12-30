@@ -11,6 +11,8 @@
   "recordChoices.entry": "רישום {date} · {description}",
   "recordChoices.invoice": "חשבונית {number} · {customerName} · {amount}",
   "recordChoices.item": "פריט {name}",
+  "recordChoices.lead": "ליד {name}",
+  "recordChoices.deal": "עסקה {title}",
   "stageChip.noStage": "ללא שלב",
   "stageChip.stage": "השלב של {label}",
   "stageStore.sampleCompanyClosed": "החברה לדוגמה סגורה.",

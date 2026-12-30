@@ -25,14 +25,12 @@ const areaFiles = [
 /** Waiting controls in Settings and Access that still lack aria-busy. Only shrinks. */
 const WAITING_LEFTOVERS: Record<string, number> = {
   'src/components/platform/settings/AlertsSettings.tsx': 1,
-  'src/components/platform/settings/AllocationRulesSettings.tsx': 2,
   'src/components/platform/settings/BrandingProfilesSettings.tsx': 1,
   'src/components/platform/settings/BrandingSettings.tsx': 2,
   'src/components/platform/settings/ConnectionKeyCard.tsx': 2,
   'src/components/platform/settings/CorrectHomeCurrency.tsx': 2,
   'src/components/platform/settings/CustomFieldsSettings.tsx': 3,
   'src/components/platform/settings/CustomerGroupsSettings.tsx': 1,
-  'src/components/platform/settings/EntityProfileSettings.tsx': 1,
   'src/components/platform/settings/FactsSettings.tsx': 5,
   'src/components/platform/settings/IifListExport.tsx': 1,
   'src/components/platform/settings/MigrationTrialBalanceProof.tsx': 1,
@@ -72,10 +70,7 @@ const SCROLL_LEFTOVERS: Record<string, number> = {
  * answer for #1810 is already implemented on the standalone branch ai3/1470-d14-ai-cost-rule;
  * this ratchet only stops the set from growing here.
  */
-const AI_COST_LEFTOVERS = [
-  'src/components/platform/settings/RecentAssistantTurns.tsx',
-  'src/components/platform/settings/UsagePanel.tsx',
-];
+const AI_COST_LEFTOVERS: string[] = [];
 
 test('Settings and Access waiting controls: exact leftovers that can only shrink', () => {
   const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<button\b(?:=>|[^>])*>/g)]

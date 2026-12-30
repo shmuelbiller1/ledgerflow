@@ -33,6 +33,40 @@ test('places the books’ own records first, then patterns, in English', () => {
   }
 });
 
+test('does not mask a book name that is only a common English word', () => {
+  const cleaned = cleanTrace({
+    text: { question: 'The invoice from Acme Ltd is the one to check.' },
+    books: { customers: ['The', 'Acme Ltd'] },
+  });
+  assert.match(cleaned.text, /The/, 'a common word at the start is left alone');
+  assert.match(cleaned.text, /the one/, 'a common word in the sentence is left alone');
+  assert.ok(!cleaned.text.includes('Acme Ltd'));
+  assert.match(cleaned.text, /\[CUSTOMER_1\]/);
+  assert.deepEqual(cleaned.placeholdersByType, { CUSTOMER: 1 }, 'only the real name is masked');
+});
+
+test('masks a customer called May, while an ordinary English “the” in a sentence is still left alone', () => {
+  const cleaned = cleanTrace({
+    text: { question: 'May paid the invoice. The total is ready.' },
+    books: { customers: ['May', 'The'] },
+  });
+  assert.ok(!cleaned.text.includes('May'), 'the customer name May is masked');
+  assert.match(cleaned.text, /\[CUSTOMER_1\]/);
+  assert.match(cleaned.text, /the invoice/, 'lowercase the is left alone');
+  assert.match(cleaned.text, /The total/, 'sentence-start The is left alone');
+  assert.deepEqual(cleaned.placeholdersByType, { CUSTOMER: 1 }, 'only May is masked');
+});
+
+test('masks names with digits or punctuation, even when a word in them is common', () => {
+  const cleaned = cleanTrace({
+    text: { question: 'Check US1234567, IT-42 and The 42. The total is ready.' },
+    books: { customers: ['US1234567', 'IT-42', 'The 42', 'The'] },
+  });
+  for (const raw of ['US1234567', 'IT-42', 'The 42']) assert.ok(!cleaned.text.includes(raw), `raw value leaked: ${raw}`);
+  assert.match(cleaned.text, /The total/, 'the common word The stays readable');
+  assert.deepEqual(cleaned.placeholdersByType, { CUSTOMER: 3 });
+});
+
 test('keeps one placeholder per distinct value inside a trace, so arithmetic stays readable', () => {
   const cleaned = cleanTrace({
     text: { answer: 'Office costs rose: 1,800.00 - 800.00 = 1,000.00, then 1,800.00 again.' },

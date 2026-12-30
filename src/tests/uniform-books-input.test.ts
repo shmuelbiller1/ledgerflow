@@ -9,9 +9,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Bill, ChartAccount, CreditNote, Invoice, Payment, Transaction, VendorCredit } from '../types';
-import { UNIFORM_D120 } from '../lib/tax/uniformStructure';
-import { buildUniformBooksInput, uniformDate8, type UniformBooksSource } from '../lib/tax/uniformBooksInput';
-import { writeUniformFiles, type UniformWriteOptions } from '../lib/tax/uniformStructureWriter';
+import { UNIFORM_D120 } from '../areas/tax/domain/tax/uniformStructure';
+import { buildUniformBooksInput, uniformDate8, type UniformBooksSource } from '../areas/tax/domain/tax/uniformBooksInput';
+import { writeUniformFiles, type UniformWriteOptions } from '../areas/tax/domain/tax/uniformStructureWriter';
 
 const OPTIONS: UniformWriteOptions = {
   processDate: '20260115',

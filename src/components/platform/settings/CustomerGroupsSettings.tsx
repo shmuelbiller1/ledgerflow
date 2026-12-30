@@ -148,7 +148,7 @@ export function CustomerGroupsSettings() {
             </select>
           </div>
           <button type="submit" disabled={!canAdd} aria-busy={saving}
-            className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-sm font-medium text-[var(--text)] disabled:opacity-50">
+            className="btn-tonal text-sm font-medium text-[var(--text)] disabled:opacity-50">
             {words('customerGroupsSettings.addGroup')}
           </button>
           <p id={`${id}-hint`} className="w-full text-xs text-[var(--muted)]" role={hint ? 'status' : undefined}>{hint}</p>

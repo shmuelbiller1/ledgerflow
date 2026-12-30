@@ -37,6 +37,7 @@ const invoice = {
   status: 'sent',
   paymentToken: 'pay-open',
   payOnline: true,
+  bankPayOnline: true,
   howToPay: { text: 'Kite Bank\nAccount 12-345', link: 'https://pay.example/kite' },
   metadata: { memo: 'Owner memo: Café & Co — phase 2' },
 };

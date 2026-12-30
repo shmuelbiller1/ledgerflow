@@ -9,7 +9,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { bankClearance } from '../lib/bankClearance';
+import { bankClearance } from '../areas/banking/domain/bankClearance';
 import BankClearanceReportView from '../components/reporting/BankClearanceReportView';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';

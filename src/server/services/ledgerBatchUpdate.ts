@@ -25,10 +25,11 @@ import { strictPostingRefusal } from '../../kernel/validation/TransactionValidat
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { checkLedgerEntry } from './ledgerDoor';
+import { crossCurrencyTransferRefusal, type ValidationAccount } from '../../kernel/validation/TransactionValidator';
 import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
 import { writeServerAuditLog } from './auditLogService';
 import { auditSnapshot, recordEntryEditRefusal, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
-import { settlesUnpostedRefusal } from './reconciliationAudit';
+import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliationAudit';
 
 /** The entry's home-currency debits, read the way the reports read them (a line's own base amount or rate first). */
 function homeDebits(tx: Transaction, homeCurrency: string): number {
@@ -169,6 +170,7 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
     }
     const accountDocs = await Promise.all([...accountIds].map(id => t.get(db.collection('chartAccounts').doc(id))));
     const ownAccounts = new Set(accountDocs.filter(doc => doc.exists && doc.data()?.workspaceId === workspaceId).map(doc => doc.id));
+    const accountsById = new Map(accountDocs.map(doc => [doc.id, doc.data() as ValidationAccount | undefined]));
 
     const writes: Array<{ ref: (typeof refs)[number]; data: Record<string, unknown> }> = [];
     // #843: what each entry's figures, status and account lines were before and after, for the audit line
@@ -243,6 +245,9 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
         }
         const unknown = lines.filter(line => !line.accountId || !ownAccounts.has(String(line.accountId)));
         if (unknown.length) throw Object.assign(new Error(`Entry ${id} uses an account that is not in this workspace`), { status: 400 });
+        // #1762: moving a line to another account must not make a transfer between currencies
+        const refusal = crossCurrencyTransferRefusal(settled, accountsById, (workspace as { currency?: string } | undefined)?.currency, entry as Transaction);
+        if (refusal) throw Object.assign(new Error(refusal), { status: 400 });
         const total = lines.reduce((sum, line) => sum + Math.max(0, Math.round(Number(line.amountCents) || 0)), 0);
         // a foreign entry's stored total is in the books' currency, its lines are not: compare like with like
         const before = Math.abs(Math.round(Number(entryCurrencyTotal(entry as Transaction, home)) || 0));

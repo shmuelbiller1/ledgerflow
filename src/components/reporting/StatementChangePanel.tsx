@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AlertCircle, ChevronDown, ChevronRight, X } from 'lucide-react';
+import { AlertCircle, X } from 'lucide-react';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -136,7 +137,7 @@ export default function StatementChangePanel({ title, summary, change, source, f
                       aria-expanded={open}
                       className="min-h-11 inline-flex items-center gap-1 rounded-lg border border-[var(--line)] px-2 text-xs font-semibold text-[var(--text)]"
                     >
-                      {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+                      <DisclosureChevron open={open} size={14} />
                       {open ? reportText('r.hide', 'Hide') : reportText('r.show', 'Show')}
                       <span className="sr-only">
                         {reportText('r.the-entries-behind', 'the entries behind')} <bdi>{row.name}</bdi>
@@ -240,7 +241,7 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
                       {line.document ? (
                         <button
                           type="button"
-                          className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                          className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                           onClick={() => openRecord({ type: line.document!.type, id: line.document!.id })}
                         >
                           <bdi>{line.description || line.payee || reportText('r.entry-lower', 'entry')}</bdi>

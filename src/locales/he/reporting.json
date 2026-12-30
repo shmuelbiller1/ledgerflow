@@ -45,6 +45,7 @@
   "customerQuotesReportView.customerQuotesCsvCouldNot": "לא ניתן היה לייצא את ה־CSV של הצעות המחיר ללקוח.",
   "customerQuotesReportView.estimateWillRepeat": "הצעת המחיר {number} תחזור {frequency}",
   "customerQuotesReportView.next": "{dueDate} ← הבא {nextOccurrence}",
+  "customerQuotesReportView.repeating": "יוצר חזרה…",
   "customerTaxCertificatesView.couldNotLoadCompleteCustomer": "לא ניתן היה לטעון את רשימת הלקוחות המלאה. התצוגה המקדימה שלכם נשמרה; נסו שוב לפני הייצוא.",
   "cycleCountReportView.ledgerPutsNothingPlaceTick": "לפי הספרים אין דבר במקום הזה — סמנו \"כל פריט\" לספירה מלאה.",
   "cycleCountReportView.moreThanOneItemUses": "ליותר מפריט אחד יש הברקוד \"{code}\" ({items}) — הזינו את הספירה בשורה שלו.",
@@ -217,6 +218,7 @@
   "pickPackShipPanel.youDoNotHavePermission": "אין לכם הרשאה לרשום מעקב משלוחים.",
   "purchasePriceVarianceReportView.noPeerBaseline": "אין בסיס השוואה",
   "quoteVersionsReportView.nothingChanged": "דבר לא השתנה",
+  "quoteVersionsReportView.recordingVersion": "רושם…",
   "quoteVersionsReportView.versionRecorded": "גרסה {count} של {number} נרשמה",
   "rangeReportSourceNote.everyEntry": "כל רישום",
   "rangeReportSourceNote.theseTotals": "הסיכומים האלה",
@@ -559,5 +561,7 @@
   "groupSummaryExport.eliminatedInvestment": "הוצא: השקעת חברת האם בחברות",
   "groupSummaryExport.goodwill": "מוניטין שנשאר בסכום (הערכה לפי ערך בספרים)",
   "groupSummaryExport.belowBookValue": "שולם פחות מהחלק בערך בספרים (נשאר בהון)",
-  "emailMeMondays.saving": "שומרים…"
+  "emailMeMondays.saving": "שומרים…",
+  "recordNotesReportView.leads": "לידים",
+  "recordNotesReportView.deals": "עסקאות"
 }

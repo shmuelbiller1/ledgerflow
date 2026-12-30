@@ -168,5 +168,14 @@
   "record.bill": "Factura de proveedor",
   "record.customer": "Cliente",
   "record.vendor": "Proveedor",
-  "bookmark.record": "Marcador: {name}"
+  "bookmark.record": "Marcador: {name}",
+  "topic.everyDay": "Cada día",
+  "topic.sales": "Ventas",
+  "topic.purchases": "Compras",
+  "topic.bank": "Banco",
+  "topic.bookkeeping": "Contabilidad",
+  "topic.monthEnd": "Fin de mes",
+  "topic.payrollLoans": "Nómina y préstamos",
+  "topic.reports": "Informes",
+  "topic.settingsHelp": "Configuración y ayuda"
 }

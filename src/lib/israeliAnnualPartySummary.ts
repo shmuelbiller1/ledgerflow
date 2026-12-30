@@ -8,8 +8,8 @@ import type { Bill, CreditNote, Customer, Invoice, Payment, Vendor, VendorCredit
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from '../server/reports/computeReports';
 import { openBaseCents, toBaseCents } from '../server/reports/partyReports';
 import { calculateAmountDue } from './documentMath';
-import { assessAllocationNumber } from './tax/ilAllocation';
-import { withholdingOf } from './tax/withholding';
+import { assessAllocationNumber } from '../areas/tax/domain/tax/ilAllocation';
+import { withholdingOf } from '../areas/tax/domain/tax/withholding';
 
 export function maskPartyTaxId(raw?: string | null): string {
   const digits = String(raw ?? '').trim();

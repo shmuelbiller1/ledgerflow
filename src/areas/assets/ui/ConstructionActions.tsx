@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { toast } from 'sonner';
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
@@ -154,7 +155,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   if (asset.status === 'active' && asset.placedInService) {
     const undoable = !(asset.accumulatedDepreciationCents || 0) && !asset.depreciatedThrough;
     return undoable && canWrite ? (
-      <button type="button" disabled={busy} aria-busy={busy} onClick={() => void undo()} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold hover:underline">
+      <button type="button" disabled={busy} aria-busy={busy} onClick={() => void undo()} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold link-affordance">
         {busy ? t('fixedAssetsView.undoing') : t('constructionActions.undoPlacingService')}<span className="sr-only"> {asset.name}</span>
       </button>
     ) : null;
@@ -164,12 +165,12 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   return (
     <>
       {canAddCost && (
-        <button type="button" onClick={() => open('cost')} className="btn-quiet block ml-auto px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] hover:underline">
+        <button type="button" onClick={() => open('cost')} className="btn-quiet block ml-auto px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] link-affordance">
           {t('constructionActions.addCost')}<span className="sr-only"> {t('constructionActions.to', { name: asset.name })}</span>
         </button>
       )}
       {canWrite && (
-        <button type="button" onClick={() => open('service')} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] hover:underline">
+        <button type="button" onClick={() => open('service')} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] link-affordance">
           {t('constructionActions.placeService')}<span className="sr-only"> {asset.name}</span>
         </button>
       )}
@@ -224,7 +225,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
               </>
             )}
             <div className="flex justify-end gap-3">
-              <button type="button" disabled={busy} aria-busy={busy} onClick={closeDialog} className="btn-quiet">{t('constructionActions.cancel')}</button>
+              <button type="button" disabled={busy} aria-busy={false} onClick={closeDialog} className="btn-quiet">{t('constructionActions.cancel')}</button>
               <button type="button" disabled={busy || (mode === 'service' && !accountId)} aria-busy={busy} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="btn-primary font-semibold">
                 {busy
                   ? (mode === 'cost' ? t('constructionActions.addingCost') : t('constructionActions.placingService'))

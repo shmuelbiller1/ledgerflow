@@ -17,6 +17,7 @@
   "customerPortalLink.makeNewLinkOldOne": "Make a new link? The old one stops working.",
   "customerPortalLink.makePortalLink": "Make a portal link",
   "customerPortalLink.making": "Making…",
+  "customerPortalLink.working": "Working…",
   "customerPortalLink.newLink": "New link",
   "customerPortalLink.newLinkMadeCopiedOld": "New link made and copied; the old one no longer works",
   "customerPortalLink.newLinkMadeCopyBelow": "New link made (copy it below); the old one no longer works",
@@ -509,5 +510,9 @@
   "invoiceRecordPage.emailUnknownItArrived": "It arrived",
   "invoiceRecordPage.emailUnknownWorking": "Saving…",
   "invoiceRecordPage.emailUnknownCleared": "The email is cleared. It can be approved again.",
-  "invoiceRecordPage.emailUnknownFailed": "The email state was not changed. Check the evidence and try again."
+  "invoiceRecordPage.emailUnknownFailed": "The email state was not changed. Check the evidence and try again.",
+  "invoiceRecordPage.emailState": "Email",
+  "invoiceRecordPage.emailState.sent": "Sent",
+  "invoiceRecordPage.emailState.arrived": "Arrived",
+  "invoiceRecordPage.emailState.bounced": "Bounced"
 }

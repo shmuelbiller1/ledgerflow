@@ -8,7 +8,7 @@ import { isExpenseAccount, isPostable, lineAmount, transactionDate } from '../..
 import { formatDate, formatDecimal, formatCurrency, cn, getLocalDateISO } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { setCleared } from '../../services/clearanceActions';
+import { setCleared } from '../../areas/banking/ui/clearanceActions';
 import { toast } from 'sonner';
 import { calculateAccountRegisterBalances, visibleAccountRegisterEntries } from '../../lib/accountRegister';
 import { useServerOpening } from '../../hooks/useServerOpening';

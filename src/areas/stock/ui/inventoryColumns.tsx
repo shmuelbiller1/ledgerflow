@@ -201,7 +201,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               </span>
             )}
             {item.quantityAtHand > 0 && canRevalue && (
-              <button type="button" onClick={() => onRevalueItem(item)} className="btn-quiet min-h-11 self-start px-1 text-xs font-semibold text-[var(--pos)] hover:text-[var(--pos)] hover:underline">
+              <button type="button" onClick={() => onRevalueItem(item)} className="btn-quiet min-h-11 self-start px-1 text-xs font-semibold text-[var(--pos)] hover:text-[var(--pos)] link-affordance">
                 {inventoryWords.t('inventoryColumns.revalue', { name: item.name })}
               </button>
             )}
@@ -308,7 +308,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+          <div className="inventory-row-actions flex items-center justify-end gap-2">
             {canChangeStock && item.quantityAtHand > 0 && (
               <button
                 type="button"
@@ -357,7 +357,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 onConfirm={async () => onDeleteItem(item.id)}
                 confirmMessage={inventoryWords.t('inventory.youSureYouWantDelete')}
                 variant="danger" size="icon" icon={<Trash2 aria-hidden="true" size={14} />}
-                className="btn-danger btn-icon min-h-11 min-w-11 rounded-xl p-2"
+                className="min-h-11 min-w-11 p-2 btn-danger btn-icon rounded-xl"
               />
             )}
           </div>

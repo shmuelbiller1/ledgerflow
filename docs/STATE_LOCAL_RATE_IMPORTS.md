@@ -1,6 +1,6 @@
 # E-11: State and local sales-tax rate importers — controlled staging
 
-**Status: staging only, NOT APPROVED FOR TAX CALCULATION OR FILING.** The adapters in src/lib/tax/stateLocalRateImporters.ts normalize *already extracted and reviewed* tables. They do not download files, parse native XLSX/ZIP/PDF, locate a taxable address, decide product taxability, or post money. The output field readyForTaxCalculation remains **false**, even when no issues are returned.
+**Status: staging only, NOT APPROVED FOR TAX CALCULATION OR FILING.** The adapters in src/areas/tax/domain/tax/stateLocalRateImporters.ts normalize *already extracted and reviewed* tables. They do not download files, parse native XLSX/ZIP/PDF, locate a taxable address, decide product taxability, or post money. The output field readyForTaxCalculation remains **false**, even when no issues are returned.
 
 ## Source authority and reviewed-intermediate input
 

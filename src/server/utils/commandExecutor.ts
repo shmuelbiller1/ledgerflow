@@ -374,7 +374,8 @@ export async function runRegisteredCommand(
   const { user, personScope, workspaceId, db, role, workspace } = access;
 
   const legacySkipsTwoStep = invocation.legacyRoute
-    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge';
+    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge'
+    && command.name !== 'security.twostep' && command.name !== 'security.twoperson';
   if (command.risk === 'high' && !legacySkipsTwoStep && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
   }
@@ -592,7 +593,8 @@ export async function previewCommand(
   const { user, workspaceId, db, role, workspace } = access;
 
   const legacySkipsTwoStep = invocation.legacyRoute
-    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge';
+    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge'
+    && command.name !== 'security.twostep' && command.name !== 'security.twoperson';
   if (command.risk === 'high' && !legacySkipsTwoStep && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
   }

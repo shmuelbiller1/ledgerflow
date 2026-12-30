@@ -97,7 +97,7 @@ function rawDates(region: string): string[] {
 test('H-8: the screens fixed here print no stored date, and the rest only shrink', () => {
   const offenders: string[] = [];
   const found = new Set<string>();
-  for (const relativeFile of sourceFilesForLegacyRoots(ROOT, ['src/components/reporting', 'src/components/ledger'], { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => f.endsWith('.tsx') && !f.includes('.test.'))) {
+  for (const relativeFile of sourceFilesForLegacyRoots(ROOT, ['src/components/reporting', 'src/components/ledger', 'src/areas/banking/ui/ReconciliationView.tsx'], { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => f.endsWith('.tsx') && !f.includes('.test.'))) {
     {
       const file = path.join(ROOT, relativeFile);
       const source = codeOnly(withShownText(fs.readFileSync(file, 'utf8'), file));

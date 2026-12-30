@@ -1,6 +1,6 @@
 import { isForbidden } from '../http/serverKit';
 import { takeCopyMark } from '../services/copyMarkService';
-import type { TaxProfiles } from '../../lib/tax/profile';
+import type { TaxProfiles } from '../../areas/tax/domain/tax/profile';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import express from 'express';
 import { assertWorkspaceAccess, getDb } from '../db/firestore';

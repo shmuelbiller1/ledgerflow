@@ -6,6 +6,7 @@
  */
 // the service module registers every report on import
 import '../services/registeredReportsService';
+export { executeRegisteredReport } from '../services/registeredReportsService';
 import { listRegisteredReports, reportParamNames } from '../services/registeredReportCore';
 import { ROUTE_CONTRACTS, NEUTRAL_PARAMS, type RouteContract } from './reportContracts';
 import { ROUTE_NOTES } from './reportNotes';

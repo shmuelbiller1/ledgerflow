@@ -42,8 +42,8 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
     const decoupledTargets = [
       'src/server/services/ledgerBulkCommit.ts',
       'src/server/commands/payments.ts',
-      'src/server/commands/reconciliations.ts',
-      'src/server/services/bankLineService.ts',
+      'src/areas/banking/commands/reconciliations.ts',
+      'src/areas/banking/server/bankLineService.ts',
       'src/server/services/onlinePaymentService.ts',
     ];
     for (const rel of decoupledTargets) {
