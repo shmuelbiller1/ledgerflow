@@ -13,6 +13,7 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
+import { OPENING_BALANCE_TYPE } from '../../lib/openingBalances';
 
 export interface ValidationAccount {
   workspaceId?: string;
@@ -34,24 +35,48 @@ export interface ValidationContext {
 
 const TRANSFER_CURRENCY_REFUSAL = 'The two cash accounts use different currencies, so the transfer was refused. No exchange rate is guessed, and nothing was saved.';
 
-/** #1762 / OPEN-3573: an entry that moves money between two cash accounts needs one currency on both sides. */
+/** A saved entry that is being undone, or an opening balance, is not a new transfer. */
+function isOpeningOrUndoSavedEntry(transaction: Transaction, existingTx?: Transaction, options?: ValidationOptions): boolean {
+  const metadata = (transaction.metadata || {}) as Record<string, unknown>;
+  return metadata.type === OPENING_BALANCE_TYPE
+    || transaction.type === 'reversal'
+    || transaction.status === 'void'
+    || existingTx?.status === 'void'
+    || metadata.isReversal === true
+    || Boolean(metadata.reversesTxId)
+    || Boolean(metadata.reversedTransactionId)
+    || Boolean(options?.exactReversalOf);
+}
+
+/**
+ * #1762 / OPEN-3573: refuse a new transfer that takes money out of one cash account and puts it into
+ * another cash account in a different currency. One-sided entries, opening balances and reversals or
+ * voids of saved entries are not new transfers.
+ */
 function crossCurrencyTransferRefusal(
   transaction: Transaction,
   accountsMap: Map<string, ValidationAccount | undefined>,
   homeCurrency: string | undefined,
+  existingTx?: Transaction,
+  options?: ValidationOptions,
 ): string | null {
-  const cash = new Map<string, ValidationAccount>();
+  if (isOpeningOrUndoSavedEntry(transaction, existingTx, options)) return null;
+  const books = String(homeCurrency || UNNAMED_BOOKS_CURRENCY).trim().toUpperCase() || UNNAMED_BOOKS_CURRENCY;
+  const currencyOf = (account: ValidationAccount) => String(account.currency || books).trim().toUpperCase() || books;
+  const out = new Map<string, string>();
+  const into = new Map<string, string>();
   for (const line of transaction.lines || []) {
+    const cents = Number(line.amountCents) || 0;
+    if (cents === 0) continue;
     const account = accountsMap.get(line.accountId);
     // holdsMoney, not isCashAccount: a "Bank loan" liability must not count as a cash account.
-    if (account && holdsMoney(account as ChartAccount)) cash.set(line.accountId, account);
+    if (!account || !holdsMoney(account as ChartAccount)) continue;
+    (cents < 0 ? out : into).set(line.accountId, currencyOf(account));
   }
-  if (cash.size < 2) return null;
-  const books = String(homeCurrency || UNNAMED_BOOKS_CURRENCY).trim().toUpperCase() || UNNAMED_BOOKS_CURRENCY;
-  const entryCurrency = String(transaction.currency || books).trim().toUpperCase() || books;
-  for (const account of cash.values()) {
-    const accountCurrency = String(account.currency || books).trim().toUpperCase() || books;
-    if (accountCurrency !== entryCurrency) return TRANSFER_CURRENCY_REFUSAL;
+  for (const [outId, outCurrency] of out) {
+    for (const [inId, inCurrency] of into) {
+      if (outId !== inId && outCurrency !== inCurrency) return TRANSFER_CURRENCY_REFUSAL;
+    }
   }
   return null;
 }
@@ -211,7 +236,7 @@ export class TransactionValidator {
           }
         }
         // #1762 / OPEN-3573: never move money between two cash accounts in different currencies without an owner rule.
-        const currencyRefusal = crossCurrencyTransferRefusal(validatedTx, accMap, homeCurrency);
+        const currencyRefusal = crossCurrencyTransferRefusal(validatedTx, accMap, homeCurrency, existingTx, options);
         if (currencyRefusal) throw new PostingInputError(currencyRefusal);
       }
     }

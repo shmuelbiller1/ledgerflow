@@ -212,4 +212,56 @@ describe('Banking', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     assert.equal((await db.collection('transactions').doc(id('usd-transfer')).get()).exists, true);
   });
+
+  test('#1762 review: opening balances with USD and EUR banks save in the books currency', async () => {
+    const usdBank = id('usd_open_bank'), eurBank = id('eur_open_bank'), equity = id('opening_equity');
+    const account = (docId: string, fields: Record<string, unknown>) => db.collection('chartAccounts').doc(docId).set({ workspaceId: ws, ...fields });
+    await account(usdBank, { name: 'USD Opening Bank', type: 'asset', category: 'Cash', code: '1007', currency: 'USD' });
+    await account(eurBank, { name: 'EUR Opening Bank', type: 'asset', category: 'Cash', code: '1008', currency: 'EUR' });
+    await account(equity, { name: 'Opening Balance Equity', type: 'equity', category: 'Equity', code: '3900', currency: 'USD' });
+    const { recordOpeningBalances } = await import('../server/services/openingBalanceService');
+    const result = await recordOpeningBalances(db as never, {
+      workspaceId: ws, uid: 'owner-1', date: '2026-01-01',
+      balances: [{ accountId: usdBank, amountCents: 250000 }, { accountId: eurBank, amountCents: 100000 }],
+    });
+    assert.ok(result.transactionId, 'the opening entry is saved');
+    const entry = await data('transactions', result.transactionId);
+    assert.equal(entry.currency, 'USD');
+    assert.equal((entry.metadata as { type?: string } | undefined)?.type, 'opening-balance');
+    assert.deepEqual(Object.fromEntries(((entry.lines || []) as Array<{ accountId: string; amountCents: number }>).map(l => [l.accountId, l.amountCents])), {
+      [usdBank]: 250000, [eurBank]: 100000, [equity]: -350000,
+    });
+  });
+
+  test('#1762 review: reversing an old cross-currency entry still saves the reversal', async () => {
+    const oldEurBank = id('old_eur_bank'), oldId = id('old_cross_currency');
+    await db.collection('chartAccounts').doc(oldEurBank).set({ workspaceId: ws, name: 'Old EUR Bank', type: 'asset', category: 'Cash', code: '1009', currency: 'EUR' });
+    await db.collection('transactions').doc(oldId).set({
+      id: oldId, workspaceId: ws, uid: 'owner-1', date: '2026-06-14', description: 'Old USD to EUR transfer', totalAmountCents: 10000,
+      currency: 'USD', status: 'completed', type: 'actual',
+      lines: [{ accountId: id('bank'), amountCents: -10000 }, { accountId: oldEurBank, amountCents: 10000 }],
+    });
+    const res = await post('owner-1', `/${oldId}/reverse`, { reversalDate: '2026-06-16', reason: 'Saved before the currency refusal' });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const reversal = res.body.reversal as { id?: string; lines?: Array<{ accountId: string; amountCents: number }> } | undefined;
+    assert.ok(reversal?.id, 'the reversal is saved');
+    assert.equal((await data('transactions', oldId)).reversalEventId, reversal.id);
+    assert.deepEqual(Object.fromEntries((reversal.lines || []).map(l => [l.accountId, l.amountCents])), {
+      [id('bank')]: 10000, [oldEurBank]: -10000,
+    });
+  });
+
+  test('#1762 review: a new USD to EUR transfer is still refused', async () => {
+    const refusal = 'The two cash accounts use different currencies, so the transfer was refused. No exchange rate is guessed, and nothing was saved.';
+    const eurBank = id('new_eur_bank'), txId = id('new_cross_currency');
+    await db.collection('chartAccounts').doc(eurBank).set({ workspaceId: ws, name: 'New EUR Bank', type: 'asset', category: 'Cash', code: '1011', currency: 'EUR' });
+    const refused = await post('owner-1', '', { transaction: {
+      id: txId, workspaceId: ws, date: '2026-06-17', description: 'New USD to EUR transfer', totalAmountCents: 5000,
+      currency: 'USD', status: 'completed', type: 'journal',
+      lines: [{ accountId: id('bank'), amountCents: -5000 }, { accountId: eurBank, amountCents: 5000 }],
+    } });
+    assert.equal(refused.status, 400, JSON.stringify(refused.body));
+    assert.equal(refused.body.message, refusal);
+    assert.equal((await db.collection('transactions').doc(txId).get()).exists, false);
+  });
 });
