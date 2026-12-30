@@ -23,8 +23,8 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { toast } from 'sonner';
 import type { ChartAccount, DimensionDefinition, EntityMetadata, InventoryItem } from '../../types';
-import { effectiveRate, taxPercentShown, taxPercentStored, type TaxCode, type TaxTreatment } from '../../areas/tax/domain/taxCodes';
-import { isLineTaxMarked } from '../../areas/tax/domain/lineTax';
+import type { TaxCode, TaxTreatment } from '../../areas/tax/domain/taxCodes';
+import { BillLineTaxFields, type BillTaxLineFields } from '../../areas/tax/ui/BillLineTaxFields';
 import { BudgetLeft } from './BudgetLeft';
 import { DimensionValueActions, InlineAddDimensionAxis } from './DimensionValueActions';
 import { LineLabels } from './LineLabels';
@@ -196,6 +196,9 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
     });
   };
   const money = (cents: number) => formatCurrency(cents, currency);
+  const updateTaxLine = (index: number, update: (line: BillTaxLineFields) => BillTaxLineFields) => {
+    updateAt(index, current => update(current) as unknown as T);
+  };
 
   if (side === 'journal') {
     const totalDebit = lines.reduce((sum, l) => sum + (isJournalLine(l) ? l.debit || 0 : 0), 0);
@@ -676,83 +679,14 @@ return (<MoneyInput
             )}
 
             {!invoice && (
-              <div className="col-span-12 grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-dashed border-[var(--line)] p-3">
-                <div className="min-w-0 space-y-1">
-                  <label htmlFor={`bill-split-tax-code-${idx}`} className="text-xs font-bold text-[var(--muted)] uppercase">{t('documentLineEditor.lineTaxCode')}</label>
-                  {(() => {
-                    const marked = isLineTaxMarked(line);
-                    const codeId = 'taxCodeId' in line && line.taxCodeId ? line.taxCodeId : '';
-                    const value = !marked ? '' : codeId || ('taxTreatment' in line && line.taxTreatment === 'out_of_scope') ? codeId || '__none__' : '__custom__';
-                    return (
-                      <select
-                        id={`bill-split-tax-code-${idx}`}
-                        value={value}
-                        onChange={event => {
-                          const nextValue = event.target.value;
-                          onFieldEdit?.(line.id, 'tax');
-                          if (nextValue === '' || nextValue === '__custom__') {
-                            updateAt(idx, current => {
-                              const next = { ...current } as Record<string, unknown>;
-                              delete next.taxCodeId; delete next.taxRate; delete next.taxAmountCents; delete next.taxTreatment;
-                              return next as T;
-                            });
-                            return;
-                          }
-                          if (nextValue === '__none__') {
-                            updateAt(idx, current => ({ ...current, taxCodeId: undefined, taxRate: 0, taxAmountCents: 0, taxTreatment: 'out_of_scope' as TaxTreatment }) as T);
-                            return;
-                          }
-                          const code = taxCodes.find(candidate => candidate.id === nextValue);
-                          updateAt(idx, current => {
-                            const next = { ...current } as Record<string, unknown>;
-                            delete next.taxAmountCents; delete next.taxRate;
-                            return { ...next, taxCodeId: nextValue, taxTreatment: code?.treatment || 'standard' } as T;
-                          });
-                        }}
-                        className="input-field w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)]"
-                      >
-                        <option value="">{t('documentLineEditor.useBillTax')}</option>
-                        <option value="__none__">{t('documentLineEditor.noTaxLine')}</option>
-                        {value === '__custom__' && <option value="__custom__">{t('documentLineEditor.customTaxRate')}</option>}
-                        {taxCodes.map(code => <option key={code.id} value={code.id}>{code.name}</option>)}
-                      </select>
-                    );
-                  })()}
-                </div>
-                <div className="min-w-0 space-y-1">
-                  <label htmlFor={`bill-split-tax-rate-${idx}`} className="text-xs font-bold text-[var(--muted)] uppercase">{t('documentLineEditor.lineTaxRate')}</label>
-                  <input
-                    id={`bill-split-tax-rate-${idx}`}
-                    type="number"
-                    step="0.001"
-                    min="0"
-                    max="100"
-                    value={(() => {
-                      if ('taxRate' in line && line.taxRate !== undefined) return taxPercentShown(line.taxRate);
-                      const code = taxCodes.find(candidate => candidate.id === ('taxCodeId' in line ? line.taxCodeId : undefined));
-                      return code ? taxPercentShown(effectiveRate(code.components)) : '';
-                    })()}
-                    onChange={event => {
-                      const pct = Number.parseFloat(event.target.value || '0');
-                      onFieldEdit?.(line.id, 'tax');
-                      updateAt(idx, current => ({ ...current, taxRate: pct > 0 ? taxPercentStored(pct) : 0, taxAmountCents: undefined }) as T);
-                    }}
-                    placeholder={t('documentLineEditor.auto')}
-                    className="input-field w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)] font-mono"
-                  />
-                </div>
-                <div className="min-w-0 space-y-1">
-                  <label htmlFor={`bill-split-tax-amount-${idx}`} className="text-xs font-bold text-[var(--muted)] uppercase">{t('documentLineEditor.lineTaxAmount', { currency })}</label>
-                  <MoneyInput
-                    id={`bill-split-tax-amount-${idx}`}
-                    currency={currency}
-                    value={'taxAmountCents' in line && line.taxAmountCents !== undefined ? line.taxAmountCents : 0}
-                    min={0}
-                    className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)] font-mono tabular-nums"
-                    onChange={taxAmountCents => { onFieldEdit?.(line.id, 'tax'); updateAt(idx, current => ({ ...current, taxAmountCents }) as T); }}
-                  />
-                </div>
-              </div>
+              <BillLineTaxFields
+                idx={idx}
+                line={line}
+                currency={currency}
+                taxCodes={taxCodes}
+                onFieldEdit={onFieldEdit}
+                updateLine={update => updateTaxLine(idx, update)}
+              />
             )}
 
             <div className="col-span-12">

@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-30 · Rows scanned: 3021 · Open: 387 (source-stated P0–P2: 27, unrated: 340, backlog P3: 20) · Decided: 18 · Done: 1105 · Duplicates merged: 418
+Generated: 2026-12-30 · Rows scanned: 3022 · Open: 388 (source-stated P0–P2: 27, unrated: 341, backlog P3: 20) · Decided: 18 · Done: 1105 · Duplicates merged: 418
 
 ## How to read this
 
@@ -37,14 +37,14 @@ Generated: 2026-12-30 · Rows scanned: 3021 · Open: 387 (source-stated P0–P2:
 |---|---|---|
 | Still open in its source | 167 | listed and unticked in the source file |
 | In progress | 89 | started, not finished ([~]) |
-| Waiting for an owner | 55 | questions/decisions that need the owner first |
+| Waiting for an owner | 56 | questions/decisions that need the owner first |
 | Needs re-verification | 7 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **387** | sum of the rows above |
+| **Total open** | **388** | sum of the rows above |
 
-Severity coverage of those 387: **340 carry no severity** (no source states a grade — the check pass assigns it), 27 are source-graded P0–P2, 20 are P3 backlog.
+Severity coverage of those 388: **341 carry no severity** (no source states a grade — the check pass assigns it), 27 are source-graded P0–P2, 20 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 385 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 386 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -56,14 +56,14 @@ Same-ID rows not yet reconciled (26 rows: BUG-02, H-5, H-2, H-3, F-2, F-4, F-5, 
 | P1 | 10 |
 | P2 | 17 |
 | P3 | 20 |
-| unrated | 340 |
+| unrated | 341 |
 
 | Owner | Open |
 |---|---|
 | unassigned | 124 |
 | AI #1 | 111 |
 | AI #3 | 64 |
-| Owner | 55 |
+| Owner | 56 |
 | AI #4 | 12 |
 | AI #7 | 9 |
 | AI #2 | 6 |
@@ -73,7 +73,7 @@ Same-ID rows not yet reconciled (26 rows: BUG-02, H-5, H-2, H-3, F-2, F-4, F-5, 
 | Status | Open |
 |---|---|
 | in-progress | 89 |
-| needs-owner | 55 |
+| needs-owner | 56 |
 | needs-verification | 7 |
 | open | 167 |
 | parked | 69 |
@@ -119,7 +119,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 · #1852, #1856, #1867, #1879 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
 
-## Open — unrated (340): the source states no severity — assign it in the check pass
+## Open — unrated (341): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -263,6 +263,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3792 | unrated | Owner | needs-owner | 29 Dec — Explain-the-books tools: findings cap (#1958) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:557 · #1958 |
 | OPEN-3800 | unrated | Owner | needs-owner | 29 Dec — Email that goes out by itself: what email may be used for, and own mailboxes (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:561 |
 | OPEN-3829 | unrated | Owner | needs-owner | 29 Dec — The daily round: Flo's cost and defaults (#daily-round) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:569 |
+| OPEN-3831 | unrated | Owner | needs-owner | 30 Dec — Input (purchase) tax on vendor bills, including tax on each bill line (AI #3, item 7) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:576 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. *(LATER — running payroll is stage C, PLAN §15; importing a provider's results, PAY-1, is what  | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1075 | unrated | AI #3 | open | P2-9 Navigation map: group ~160 screens into clear sections; nothing reachable only by search; dead screens removed. | docs/TODO_2.md (P2-9) | no code cited | docs/TODO_2.md:25 · source ID P2-9 |
 | OPEN-1076 | unrated | AI #3 | in-progress | P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11. — partly done in #1672 (fe59548dc): invented scores, made-up security claims and simulated | docs/TODO_2.md (P2-10) | no code cited | docs/TODO_2.md:26 · source ID P2-10 · #1672 |
@@ -1950,7 +1951,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | OPEN-2720 | needs-verification | IRS Pub 15-T W-4 Step 2 Standard Deduction Halving Error: When `step2Checked: true`, `standardDeductionAdjustmentCents` drops from `$8,600` (`$12,900` MFJ) to `$0`, AND the Step-2 table (`B2026_SINGLE_STEP2` / `B2025_SIN | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:34 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:34 · src/lib/tax/usFederalPayroll.ts:147-168 · code file src/lib/tax/usFederalPayroll.ts not found — moved or deleted, verify by hand · audit recorded no structured status — verbatim: “`AF6-004` **P1 High** US Federal Payroll Tax `src/lib/tax/usFederalPayroll.ts:147-168,200-221,272-288` **IRS Pub 15-T W-4 Step 2 Standard Deduction Halving Error**: When `step2Chec” |
 | OPEN-2721 | needs-verification | 100× / 10× FX Revaluation Error on Non-2-Decimal Currencies (`JPY`/`KRW`/`KWD`): `computeUnrealizedFxRevaluation` multiplies `foreignBalanceCents * closingRate` directly without `minorUnitRate(closingRate, accountCurrenc | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:35 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:35 · src/lib/fxRevaluation.ts:195-196 · code check FAILED: src/lib/fxRevaluation.ts:195 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-005` **P1 High** Multi-Currency / FX Revaluation `src/lib/fxRevaluation.ts:195-196` **100× / 10× FX Revaluation Error on Non-2-Decimal Currencies (`JPY`/`KRW`/`KWD`)**: `compu” |
 | OPEN-2722 | needs-verification | Broken `auditLogService.verifyAuditHashChain` & Rollback Cache Poisoning: `writeServerAuditLog` chains `prevHash = prev.entryHash` (`auditHashChain.ts`), whereas `auditLogService.verifyAuditHashChain` compares `prevHash` | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:36 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:36 · src/server/services/auditLogService.ts:61-89 · code check FAILED: src/server/services/auditLogService.ts:61 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-006` **P1 High** Audit Trail / Tamper Evidence (`S-12`) `src/server/services/auditLogService.ts:61-89,115-160,208-216` **Broken `auditLogService.verifyAuditHashChain` & Rollba” |
-| OPEN-2723 | needs-verification | Hard-Deletion of Posted/Document-Linked/`reconciled` GL Entries: `DELETE /api/v1/transactions/:id` permanently deletes `completed` posted GL entries (instead of requiring reversal), fails to check `reconciled === true` w | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:37 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:37 · src/server/routes/transactions/crudRoutes.ts:397-460 · src/server/routes/transactions/crudRoutes.ts:397 beyond EOF (371 lines) — file shrank, verify · audit recorded no structured status — verbatim: “`AF6-007` **P1 High** GL Immutability / Reconciliation / AP-AR `src/server/routes/transactions/crudRoutes.ts:397-460` **Hard-Deletion of Posted/Document-Linked/`reconciled` GL Entr” |
+| OPEN-2723 | needs-verification | Hard-Deletion of Posted/Document-Linked/`reconciled` GL Entries: `DELETE /api/v1/transactions/:id` permanently deletes `completed` posted GL entries (instead of requiring reversal), fails to check `reconciled === true` w | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:37 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:37 · src/server/routes/transactions/crudRoutes.ts:397-460 · audit recorded no structured status — verbatim: “`AF6-007` **P1 High** GL Immutability / Reconciliation / AP-AR `src/server/routes/transactions/crudRoutes.ts:397-460` **Hard-Deletion of Posted/Document-Linked/`reconciled` GL Entr” |
 | OPEN-2724 | needs-verification | `POST /transactions/batch` Guard Bypass: Allows mutating `lines`, `status`, `metadata`, `reconciled`, and `isCleared` without `revaluationEntryLock`, `isCleared`/`certified` lock checks, document-link checks, `settleHome | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:38 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:38 · src/server/routes/transactions/bulkRoutes.ts:80-160 · src/server/routes/transactions/bulkRoutes.ts:80 beyond EOF (72 lines) — file shrank, verify · audit recorded no structured status — verbatim: “`AF6-008` **P1 High** GL Batch Mutation Bypass `src/server/routes/transactions/bulkRoutes.ts:80-160` **`POST /transactions/batch` Guard Bypass**: Allows mutating `lines`, `status`,” |
 | OPEN-2725 | needs-verification | Reconciliation TOCTOU & `updateTransaction` Lock/Door Bypass: Reads `wsData` and role outside `db.runTransaction` (TOCTOU against concurrent period close), writes `t.update`/`t.create` bypassing `ledgerDoor`, and lets `u | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:39 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:39 · #657 · src/server/routes/transactions/reconcileRoutes.ts:40 · code file src/server/routes/transactions/reconcileRoutes.ts not found — moved or deleted, verify by hand · audit recorded no structured status — verbatim: “`AF6-009` **P1 High** Bank Reconciliation / TOCTOU / `ledgerDoor` (`#657`) `src/server/routes/transactions/reconcileRoutes.ts:40,69,147-196` **Reconciliation TOCTOU & `updateTransa” |
 | OPEN-2726 | needs-verification | Read-Only `viewer` Consumes One-Time Statutory Original (`מקור`) Stamp: `GET /:type/:id/pdf` and `POST /pdf-zip` allow `viewer` role to trigger `claimOriginalIssue`, permanently stamping `originalIssuedAt` so the custome | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:40 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:40 · src/server/routes/documentRoutes.ts:75-169 · code check FAILED: src/server/routes/documentRoutes.ts:75 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-010` **P1 High** Statutory Tax Document Compliance (Israel) `src/server/routes/documentRoutes.ts:75-169`, `src/server/services/copyMarkService.ts:17-28` **Read-Only `viewer` C” |
@@ -2238,7 +2239,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | OPEN-2302 | needs-verification | A7-02 / `#654` parts 1–3 (FX journal header-only rate valued 1:1; line-rate journal rejected on `POST /transactions` (`totalAmountCents` 9139 vs 2470)) | audit/agent7-2026-11-13/01-INSTRUCTIONS-AND-CONFLICTS.md:82 | audit/agent7-2026-11-13/01-INSTRUCTIONS-AND-CONFLICTS.md:82 · source ID A7-02 · #654 · ledgerDoor.ts:43 · code file ledgerDoor.ts not found — moved or deleted, verify by hand · audit recorded no structured status — verbatim: “**A7-02 / `#654` parts 1–3** (FX journal header-only rate valued 1:1; line-rate journal rejected on `POST /transactions` (`totalAmountCents` 9139 vs 2470)) `a7-02-fx-reversal-resid” |
 | OPEN-2303 | needs-verification | C-1 / `#656` | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:12 | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:12 · source ID C-1 · #656 · audit recorded no structured status — verbatim: “**C-1 / `#656`** Direct browser writes to `transactions`, `payments`, `journalEntries`, `reconciliations`, `workspaceShards`, `auditLogs` UPDATE/DELETE **CLOSED** Revoked in `20261” |
 | OPEN-2304 | needs-verification | `#657` (`A7-01`) | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:13 | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:13 · #657, #685 · paymentService.ts:493 · code file paymentService.ts not found — moved or deleted, verify by hand · audit recorded no structured status — verbatim: “**`#657` (`A7-01`)** `bugPatterns.ts` missed variable-held `db.collection('transactions').doc(...)` references **CLOSED** Closed in upstream PR `#685`; `server-direct-ledger-write`” |
-| OPEN-2305 | needs-verification | `#654` (`A7-08`) | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:14 | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:14 · #654 · src/server/routes/transactions/crudRoutes.ts:358-360 · audit recorded no structured status — verbatim: “**`#654` (`A7-08`)** `PUT /api/v1/transactions/:id` bypassed `requiredLabels` (`refusedLabels`) **CLOSED** Enforced in `src/server/routes/transactions/crudRoutes.ts:358-360`.” |
+| OPEN-2305 | needs-verification | `#654` (`A7-08`) | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:14 | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:14 · #654 · src/server/routes/transactions/crudRoutes.ts:358-360 · code check FAILED: src/server/routes/transactions/crudRoutes.ts:358 changed since 2026-12-30 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**`#654` (`A7-08`)** `PUT /api/v1/transactions/:id` bypassed `requiredLabels` (`refusedLabels`) **CLOSED** Enforced in `src/server/routes/transactions/crudRoutes.ts:358-360`.” |
 | OPEN-2306 | needs-verification | Minor units (`postingCheck` / `prepaidService`) | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:15 | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:15 · prepaidSchedule.ts:87 · code file prepaidSchedule.ts not found — moved or deleted, verify by hand · audit recorded no structured status — verbatim: “**Minor units (`postingCheck` / `prepaidService`)** `postingCheck.ts` and `prepaidService.ts` ignored `JPY`/`KWD` minor units **CLOSED** Both now call `convertMinorUnits(...)`; how” |
 | OPEN-2307 | needs-verification | `#646` | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:16 | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:16 · #646 · audit recorded no structured status — verbatim: “**`#646`** Unposted (`posted: false`) `open` credit notes/vendor credits deflate party balances; `date_required = false` on commercial docs **STILL LIVE** Reproduced in `probe-02` ” |
 | OPEN-2308 | needs-verification | `#652` / `#662` | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:17 | audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:17 · #652, #662 · reconcileRoutes.ts:165-188 · code file reconcileRoutes.ts not found — moved or deleted, verify by hand · audit recorded no structured status — verbatim: “**`#652` / `#662`** Posted/system/document ledger entries mutated or deleted in place **STILL LIVE (incl. Fork PR `#28` bypasses)** Fork PR `#28` leaves `reconcileRoutes.ts:165-188” |
@@ -2459,7 +2460,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | OPEN-2502 | needs-verification | A8-025 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:80 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:80 · source ID A8-025 · src/server/commands/autoRules.ts:22-41 · audit recorded no structured status — verbatim: “**A8-025** Cross-Workspace Refs `src/server/commands/autoRules.ts:22-41` `autorule.create`/`update` skip workspace ownership validation on `targetAccountId`, `bankAccountId`, `cont” |
 | OPEN-2503 | needs-verification | A8-026 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:81 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:81 · source ID A8-026 · src/server/routes/taxRoutes.ts:39 · audit recorded no structured status — verbatim: “**A8-026** Multi-Reg Tax Preview `src/server/routes/taxRoutes.ts:39` `GET /preview` omits `registration` query parameter supported by `POST /`. **Document for AI #1**” |
 | OPEN-2504 | needs-verification | A8-027 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:82 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:82 · source ID A8-027 · src/server/services/onlinePaymentService.ts:154 · code check FAILED: src/server/services/onlinePaymentService.ts:154 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-027** Minor-Unit Notification `src/server/services/onlinePaymentService.ts:154` Hardcodes `/ 100` in Stripe overpayment refund-review notification. **Fix with Pack B**” |
-| OPEN-2505 | needs-verification | A7N-08 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:83 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:83 · src/server/routes/transactions/crudRoutes.ts:440 · src/server/routes/transactions/crudRoutes.ts:440 beyond EOF (371 lines) — file shrank, verify · audit recorded no structured status — verbatim: “**A7N-08** Stale API Response `src/server/routes/transactions/crudRoutes.ts:440` Returns stale input object instead of updated document. **Document for AI #1**” |
+| OPEN-2505 | needs-verification | A7N-08 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:83 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:83 · src/server/routes/transactions/crudRoutes.ts:440 · src/server/routes/transactions/crudRoutes.ts:440 beyond EOF (399 lines) — file shrank, verify · audit recorded no structured status — verbatim: “**A7N-08** Stale API Response `src/server/routes/transactions/crudRoutes.ts:440` Returns stale input object instead of updated document. **Document for AI #1**” |
 | OPEN-2506 | needs-verification | A8-028 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:84 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:84 · source ID A8-028 · audit recorded no structured status — verbatim: “**A8-028** CoA Browser Integrity Live Postgres `public.chartAccounts` Allows direct browser `UPDATE` changing account `type` or `DELETE` of non-system accounts referenced by posted” |
 | OPEN-2507 | needs-verification | A8-005 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:33 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:33 · source ID A8-005 · audit recorded no structured status — verbatim: “**A8-005** P0 Document Settlement & Server-Managed Fields `documentPostService.ts`: Strips server-managed settlement/write-off/refund/schedule/applied fields on incoming create/upd” |
 | OPEN-2508 | needs-verification | A8-007 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:34 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:34 · source ID A8-007 · audit recorded no structured status — verbatim: “**A8-007** P0 Period Lock / Re-Dating `documentPostService.ts`: Enforces `assertPostingOpen` on **both** the existing document date (and existing posted transaction dates) **and** ” |
@@ -2592,7 +2593,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | Source file | Open rows |
 |---|---|
 | docs/TRACKER.md | 110 |
-| docs/FOR_YOU.md | 52 |
+| docs/FOR_YOU.md | 53 |
 | docs/coordination/AI-3.md | 48 |
 | GitHub #2086 | 47 |
 | GitHub #1620 | 24 |

@@ -530,7 +530,8 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     const waiting = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).find(row => row.id === live.openSandboxId);
     const trySandboxId = waiting?.id ?? randomUUID();
     const tried = await trySteps(grantRequest, { workspaceId: context.workspaceId, sandboxId: trySandboxId }, batch(`try_${randomUUID()}`), db).catch(error => { throw asRefusal(error); });
-    return { triedOut: true, steps: await withLearned(db, context, tried, await stepsView(db, context, tried, true, trySandboxId)) };
+    // A try-out rolls its sandbox back, so there is no draft chart left to read after the steps run.
+    return { triedOut: true, steps: await withLearned(db, context, tried, await stepsView(db, context, tried, true)) };
   }
   const at = new Date(now).toISOString();
   const id = `dr_${sha256(`${context.workspaceId}\u001f${context.grant.id}\u001f${key}`).slice(0, 40)}`;
