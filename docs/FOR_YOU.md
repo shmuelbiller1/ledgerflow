@@ -12,7 +12,21 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-29 (Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 29 Dec — Search in Russian, Arabic and Japanese (#1620 SF-57)
+
+The migration `20261229030000_search_fold_unicode_and_crm_grants.sql` rebuilds the stored search text of existing rows in bounded batches, and any index on the fold function. Rows written before it are found after it. No decision is needed.
+
+## 30 Dec — search folding and sales leads/deals (#2075): applied
+
+`20261229030000_search_fold_unicode_and_crm_grants` was applied to the live database after the merge and checked: signed-in browsers can no longer write leads or deals, stored search text is rebuilt, and accented and Cyrillic words fold as expected. Nothing for you to do.
+
+## 29 Dec — database updates for the email inbox (#1965): applied
+
+`20261229010000_email_inbox` and `20261229020000_email_address_aliases` were applied to the live database after the merge and checked:
+four new tables, row security on, no browser access. Nothing existing changed. Receiving email stays off until
+`RESEND_INBOUND_WEBHOOK_SECRET` is set.
 
 ## 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573)
 
@@ -134,6 +148,26 @@ Wording is yours, so nothing changes until you answer.
 - [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
 
 *Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
+
+## 27 Dec — Email inbox (K-35): decisions the owner has not made yet
+
+The inbox is built with these defaults; say the word and any of them changes. Nothing here blocks the work.
+
+- [ ] **How long is received email kept?** *Default chosen: until the workspace is deleted — no automatic purge in this build.*
+  Say a period (for example 13 months, or 7 years to match the books) and a purge job will be added.
+- [ ] **Limits per plan?** *Default chosen: the same for every plan — up to 10 files per email, each up to 5.9 MB, PDFs and
+  pictures only; kept files count toward the plan's normal document storage. HTML and SVG are refused, and a file over the
+  limit is refused with a message the reader can see.* Say if a plan should get more, less, or none.
+- [ ] **Price?** *Default chosen: no separate price. Receiving uses the existing Resend account; sending replies uses the
+  existing mail setup.*
+- [ ] **Flood limit.** *Default chosen: one address may deliver at most 60 emails in an hour (a technical safety limit,
+  counted in the database). Past that, deliveries are recorded with the reason but not read in, so nobody can fill the
+  inbox by knowing the address. Say a different number and it changes in one place.*
+- [ ] **Who may read the inbox besides owner, accountant and bookkeeper?** *Default chosen: nobody. A viewer gets nothing,
+  and the address itself can be changed only by the owner.* Say if a named role should be added.
+- [ ] **Live setup (needs you, when ready):** point the receiving subdomain's mail routing at Resend receiving, then set
+  `RESEND_INBOUND_DOMAIN` and `RESEND_INBOUND_WEBHOOK_SECRET` (the "email received" webhook) in Vercel. Until then the
+  inbox screen stays off and says so. The migration `20261229010000_email_inbox.sql` applies only after its PR merges.
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 

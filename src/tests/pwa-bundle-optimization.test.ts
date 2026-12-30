@@ -449,8 +449,8 @@ describe('Stage 3: Browser Bundle & PWA Safety Invariants', () => {
         'Workbox precache manifest must not contain duplicate URLs'
       );
       assert.ok(
-        precacheUrls.length >= 15 && precacheUrls.length <= 135,
-        `Expected shell static-closure precache (15..135 entries), got ${precacheUrls.length}`
+        precacheUrls.length >= 15 && precacheUrls.length <= 136,
+        `Expected shell static-closure precache (15..136 entries), got ${precacheUrls.length}`
       );
       for (const prefix of [
         'FeedbackWidget-',

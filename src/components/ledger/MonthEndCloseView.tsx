@@ -1,5 +1,4 @@
 import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { commonWords } from '../../locales/areas/common';
 
 import { runCommand } from '../../lib/runCommand';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -455,7 +454,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                     {item.status !== 'done' && item.id === 'trial-balance' && <CloseReportLink report="trial-balance" label={t('monthEndCloseView.openTrialBalance')} endDate={end} />}
                     {item.status === 'attention' && checklistReady && canSign && state !== 'hard' && (
                       <button type="button" disabled={busy} aria-busy={busyAction === `sign:${item.id}`} onClick={() => sign(item.id, !!signed)}
-                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50" title={busyAction === `sign:${item.id}` ? commonWords.t('loading') : undefined}>
+                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">
                         {busyAction === `sign:${item.id}` ? t('monthEndCloseView.signing') : signed ? t('monthEndCloseView.removeSignOff') : t('monthEndCloseView.signOff')}
                       </button>
                     )}
@@ -477,7 +476,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   </div>
                   {checklistReady && canSign && state !== 'hard' && (
                     <button type="button" disabled={busy} aria-busy={busyAction === `sign:${item.id}`} onClick={() => sign(item.id, !!signed)} aria-label={t(signed ? 'monthEndCloseView.removeSignOffFrom' : 'monthEndCloseView.signOffFor', { title: item.title })}
-                      className="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50" title={busyAction === `sign:${item.id}` ? commonWords.t('loading') : undefined}>
+                      className="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">
                       {busyAction === `sign:${item.id}` ? t('monthEndCloseView.signing') : signed ? t('monthEndCloseView.removeSignOff') : t('monthEndCloseView.signOff')}
                     </button>
                   )}
@@ -495,7 +494,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <p className="text-sm font-medium text-[var(--text)]">{t('monthEndCloseView.documentsRepost')}</p>
                 {canSign && (
-                  <button type="button" disabled={busy} aria-busy={busyAction === 'repost-all'} onClick={() => repost(mismatches, 'repost-all')} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--text)] disabled:opacity-50" title={busyAction === 'repost-all' ? commonWords.t('loading') : undefined}>
+                  <button type="button" disabled={busy} aria-busy={busyAction === 'repost-all'} onClick={() => repost(mismatches, 'repost-all')} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--text)] disabled:opacity-50">
                     {busyAction === 'repost-all' ? t('monthEndCloseView.reposting') : t('monthEndCloseView.repostAll', { count: mismatches.length })}
                   </button>
                 )}
@@ -508,7 +507,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                       <span className="block text-xs text-[var(--muted)]">{m.detail}{m.issue === 'amount' ? ` ${t('monthEndCloseView.documentLedger', { amount: formatCurrency(m.expectedCents, baseCurrency), amount2: formatCurrency(m.postedCents, baseCurrency) })}` : ''}</span>
                     </span>
                     {canSign && (
-                      <button type="button" disabled={busy} aria-busy={busyAction === `repost:${m.kind}:${m.id}`} onClick={() => repost([m], `repost:${m.kind}:${m.id}`)} className="text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50" title={busyAction === `repost:${m.kind}:${m.id}` ? commonWords.t('loading') : undefined}>{busyAction === `repost:${m.kind}:${m.id}` ? t('monthEndCloseView.reposting') : t('monthEndCloseView.repost')}</button>
+                      <button type="button" disabled={busy} aria-busy={busyAction === `repost:${m.kind}:${m.id}`} onClick={() => repost([m], `repost:${m.kind}:${m.id}`)} className="text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50">{busyAction === `repost:${m.kind}:${m.id}` ? t('monthEndCloseView.reposting') : t('monthEndCloseView.repost')}</button>
                     )}
                   </li>
                 ))}
@@ -553,11 +552,11 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                 {isFutureMonth && <p className="text-sm text-[var(--muted)]">{t('monthEndCloseView.monthHasntEndedYet')}</p>}
                 <div className="flex gap-3 flex-wrap">
                   <button type="button" disabled={busy || !checklistReady || isFutureMonth || items.some(i => i.status === 'blocker')} aria-busy={busyAction === 'close:soft'} onClick={() => close('soft')}
-                    className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50" title={busyAction === 'close:soft' ? commonWords.t('loading') : undefined}>
+                    className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
                     {busyAction === 'close:soft' ? t('monthEndCloseView.closing') : t('monthEndCloseView.softCloseAccountantsCanStill')}
                   </button>
                   <button type="button" disabled={busy || !checklistReady || isFutureMonth || comparing || !readiness.ready} aria-busy={busyAction === 'close:hard'} onClick={() => close('hard')}
-                    className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2" title={busyAction === 'close:hard' ? commonWords.t('loading') : undefined}>
+                    className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2">
                     <Lock className="w-4 h-4" aria-hidden="true" /> {busyAction === 'close:hard' ? t('monthEndCloseView.closing') : t('monthEndCloseView.close2', { month: monthTitle(month) })}
                   </button>
                   {isFiscalYearEnd && role === 'owner' && (
@@ -573,7 +572,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
               <div className="space-y-3">
                 {state === 'soft' && (
                   <button type="button" disabled={busy || !checklistReady || comparing || !readiness.ready} aria-busy={busyAction === 'close:hard'} onClick={() => close('hard')}
-                    className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2" title={busyAction === 'close:hard' ? commonWords.t('loading') : undefined}>
+                    className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2">
                     <Lock className="w-4 h-4" aria-hidden="true" /> {busyAction === 'close:hard' ? t('monthEndCloseView.closing') : t('monthEndCloseView.closeGood')}
                   </button>
                 )}
@@ -585,7 +584,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   </div>
                   <button type="button" disabled={busy || reopenReason.trim().length < 5 || (state !== 'soft' && role !== 'owner')} aria-busy={busyAction === 'reopen'} onClick={reopen}
                     className="px-4 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50 inline-flex items-center gap-2"
-                    title={busyAction === 'reopen' ? commonWords.t('loading') : state !== 'soft' && role !== 'owner' ? t('monthEndCloseView.onlyOwnerCanReopenClosed') : undefined}>
+                    title={state !== 'soft' && role !== 'owner' ? t('monthEndCloseView.onlyOwnerCanReopenClosed') : undefined}>
                     <Undo2 className="w-4 h-4" aria-hidden="true" /> {busyAction === 'reopen' ? t('monthEndCloseView.reopening') : activeWorld ? t('monthEndCloseView.reopen', { month: monthTitle(month), activeWorld }) : t('monthEndCloseView.reopenLaterMonths', { month: monthTitle(month) })}</button>
                 </div>
               </div>
@@ -619,7 +618,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
             {lockException ? (
               <div className="flex items-center justify-between gap-3 flex-wrap text-sm text-[var(--text)]">
                 <span>{t('monthEndCloseView.unlocked2', { fromDate: formatDate(lockException.fromDate), toDate: formatDate(lockException.toDate), value: lockException.reason ? `: ${lockException.reason}` : '' })}</span>
-                <button type="button" disabled={busy} aria-busy={busyAction === 'relock'} onClick={relock} className="px-3 py-1.5 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-xs font-bold disabled:opacity-50" title={busyAction === 'relock' ? commonWords.t('loading') : undefined}>{busyAction === 'relock' ? t('monthEndCloseView.closing') : t('monthEndCloseView.closeAgain')}</button>
+                <button type="button" disabled={busy} aria-busy={busyAction === 'relock'} onClick={relock} className="px-3 py-1.5 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{busyAction === 'relock' ? t('monthEndCloseView.closing') : t('monthEndCloseView.closeAgain')}</button>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
@@ -636,7 +635,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   <input id="unlock-reason" value={unlock.reason} onChange={e => setUnlock({ ...unlock, reason: e.target.value })} className="input-field w-full px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]" />
                 </div>
                 <button type="button" disabled={busy || !unlock.fromDate || !unlock.toDate || unlock.reason.trim().length < 5} aria-busy={busyAction === 'unlock'} onClick={doUnlock}
-                  className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50" title={busyAction === 'unlock' ? commonWords.t('loading') : undefined}>{busyAction === 'unlock' ? t('monthEndCloseView.unlocking') : t('monthEndCloseView.unlock')}</button>
+                  className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">{busyAction === 'unlock' ? t('monthEndCloseView.unlocking') : t('monthEndCloseView.unlock')}</button>
               </div>
             )}
           </section>

@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { commonWords } from '../../../locales/areas/common';
 
 import { AlertCircle, Laptop, LogOut, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
@@ -208,8 +207,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
             disabled={!available || revokingAll || Boolean(revokingId)}
             aria-busy={revokingAll || undefined}
             onClick={() => void handleRevokeAll()}
-            className="btn-danger text-xs font-bold uppercase tracking-wider"
-           title={revokingAll ? commonWords.t('loading') : undefined}>
+            className="btn-danger text-xs font-bold uppercase tracking-wider">
             <AlertCircle aria-hidden="true" size={14} />
             {revokingAll ? t('activeSessionsSection.revokingAllSessions') : t('activeSessionsSection.revokeAllSessions')}
           </button>
@@ -260,8 +258,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
                   aria-busy={isBusy || undefined}
                   aria-label={session.current ? t('activeSessionsSection.signOutDevice', { label }) : t('activeSessionsSection.signOut', { label })}
                   onClick={() => void handleRevokeOne(session)}
-                  className="btn-quiet text-xs font-bold uppercase tracking-wider text-[var(--neg)] hover:text-[var(--neg)]"
-                 title={isBusy ? commonWords.t('loading') : undefined}>
+                  className="btn-quiet text-xs font-bold uppercase tracking-wider text-[var(--neg)] hover:text-[var(--neg)]">
                   <LogOut aria-hidden="true" size={13} />
                   {isBusy ? t('activeSessionsSection.signingOut') : t('activeSessionsSection.signOut2')}
                 </button>

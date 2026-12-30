@@ -19,6 +19,7 @@ import ReportTableScroll from './ReportTableScroll';
 import { useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'SKU' } as const;
@@ -180,7 +181,7 @@ export function DataQualityReportPanel({
       {report.skippedChecks.length > 0 && (
         <div className="p-3 rounded-lg border border-[var(--warning-line,var(--line))] bg-[var(--surface)]" role="status">
           {report.skippedChecks.map(row => (
-            <p key={row.check} className="text-sm">{reportText('r.check-not-run', 'Not checked')}: <strong>{row.check}</strong> — {row.reason}</p>
+            <p key={row.check} className="text-sm">{reportText('r.check-not-run', 'Not checked')}: <strong>{row.check}</strong> — {serverAnswer(row.reason)}</p>
           ))}
         </div>
       )}
@@ -408,7 +409,7 @@ export function DataQualityReportPanel({
                     headClassName: 'text-left py-2 px-2', className: 'py-2 px-2',
                     cell: (row) => row.missingFields.map((f) => (f === 'cost' ? t('dataQualityReportView.unitCost') : t('dataQualityReportView.sellingPrice'))).join(', '),
                   },
-                  { header: reportText('r.effect-on-books', 'Effect on books'), headClassName: 'text-left py-2 px-2', className: 'py-2 px-2', cell: (row) => row.reason },
+                  { header: reportText('r.effect-on-books', 'Effect on books'), headClassName: 'text-left py-2 px-2', className: 'py-2 px-2', cell: (row) => serverAnswer(row.reason) },
                   {
                     header: reportText('r.action', 'Action'),
                     headClassName: 'text-left py-2 px-2', className: 'py-2 px-2',

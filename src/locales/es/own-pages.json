@@ -38,6 +38,11 @@
   "entriesFromTo": "Movimientos del {start} al {end}",
   "entriesThrough": "Movimientos hasta el {date}",
   "offerOtherBooks": "Esta página se hizo en {name}. Abra esos libros para guardarla.",
+  "fiveShopsPageName": "Mis tiendas",
+  "fiveShopsShop": "Tienda",
+  "fiveShopsWhen": "Cuándo",
+  "fiveShopsCompare": "Comparar con",
+  "samplePageName": "Mi página de ejemplo",
   "guestOfferHelp": "Estos libros de ejemplo funcionan aquí sin cuenta. Flo puede mostrar una página de ejemplo fija para probar.",
   "guestOfferTry": "Probar una oferta de ejemplo"
 }

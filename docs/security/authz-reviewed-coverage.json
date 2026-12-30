@@ -22990,7 +22990,7 @@
     },
     {
       "id": "express-route:src/server/routes/emailRoutes.ts:emailWebhookRouter.post '/'#1",
-      "fingerprint": "03cc42dfb1773eef56adb4889d4f274a68580a8e88a065f94c9e838499c3e88a",
+      "fingerprint": "9f6288b3754c43bedf331975c9b69c2bc980c0181c23d450019d0649e0c197ae",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24315,7 +24315,7 @@
     },
     {
       "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.get '/:payRunId/payslips/:employeeId'#1",
-      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
+      "fingerprint": "3185391cb6b68d706d10758967251dc1833560799ffc60a54f0be95a90aaeb8d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24328,7 +24328,7 @@
       "tests": [
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
-      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
+      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution. SF-46: when the payslip PDF cannot be made, the server logs the cause and the 500 answer holds only the plain message, no raw error text.",
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
@@ -24879,7 +24879,7 @@
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/create_link_token\"#1",
-      "fingerprint": "eb5de99e87430cce8fd399324d70daea1805f454a9c97459fb43d0d5119ca5b0",
+      "fingerprint": "6108015b2b3cf76664b5032ee741b3fd7443d45beff3884e2bc2433c0f2c106d",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24900,12 +24900,12 @@
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "eb5de99e87430cce8fd399324d70daea1805f454a9c97459fb43d0d5119ca5b0",
+      "reviewedFingerprint": "6108015b2b3cf76664b5032ee741b3fd7443d45beff3884e2bc2433c0f2c106d",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/disconnect\"#1",
-      "fingerprint": "18d8ec07c22a2384937400b05d84ffc608fd53ff18bd3913df961db3b77ddff7",
+      "fingerprint": "5cd8af1040f5a633a128e4a20446ed196dffd159b81d006decef3ae235e91661",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24927,12 +24927,12 @@
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "18d8ec07c22a2384937400b05d84ffc608fd53ff18bd3913df961db3b77ddff7",
+      "reviewedFingerprint": "5cd8af1040f5a633a128e4a20446ed196dffd159b81d006decef3ae235e91661",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/exchange_public_token\"#1",
-      "fingerprint": "44983fc11509a290b2d867adff486b9fca9fe42d5b4b7165996a1d34054e2e22",
+      "fingerprint": "5ae88c3b93c0bfcaf6922f41f25dfa8938c20236047dc7865975ed58dc7f57c7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24979,7 +24979,7 @@
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/sync\"#1",
-      "fingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
+      "fingerprint": "baa6105018aff7953bde03b9b16b4a75fe70ce01d18e31a2596c6a18ca4e1794",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -25000,7 +25000,7 @@
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
+      "reviewedFingerprint": "baa6105018aff7953bde03b9b16b4a75fe70ce01d18e31a2596c6a18ca4e1794",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -30057,7 +30057,7 @@
     },
     {
       "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#1",
-      "fingerprint": "0878d0df98e2bcad39acd7871c5308ebba30f5b6a518eedf84c56631cc73b5b9",
+      "fingerprint": "1c1e5eba2efbd76a0d3b6743c7523aff05374b8787796c352eda425dab9c2a13",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.resend.com/emails'",
@@ -30074,7 +30074,24 @@
     },
     {
       "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#2",
-      "fingerprint": "3a7accbf0372e2b3973f17e759549174fec14b0dde21fda1dd2aa838f0362bb2",
+      "fingerprint": "31ae17e1308c588049c701da4809c21d5c4b48de2322718a0b378fb7848f88ab",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "`https://api.resend.com/emails/${encodeURIComponent(body.id)}`",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
+      "assertions": "SEC-13(l): after a Resend send lands, sendMail retrieves that one sent email (GET https://api.resend.com/emails/{provider id from the send response}) through the same safeFetch pinned-DNS SSRF protection (host pinned to api.resend.com; the only path segment is the provider-issued id, encodeURIComponent'd; no message content or user input reaches the URL), as verified in security-sec13l; a failed lookup is swallowed so retrieval can never fail or duplicate a send.",
+      "reviewedAtRevision": "6e612242e9de625a6282e00f8cd1bfe2cf1367cd",
+      "reviewedFingerprint": "31ae17e1308c588049c701da4809c21d5c4b48de2322718a0b378fb7848f88ab",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#3",
+      "fingerprint": "0ab0813e38db75734a577f6d8f8b67ec4f6cb3c99a5023d3a831f53b8b475d06",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.postmarkapp.com/email'",
@@ -30085,13 +30102,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "SEC-13(l): server HTTP egress (safeFetch in src/server/services/mailer.ts) routes through safeFetch pinned-DNS SSRF protection (blocking private/loopback/link-local/metadata IPv4+IPv6, NAT64/6to4, non-HTTPS/unapproved hosts, redirects, oversized bodies, and command-stage execution) as verified in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "3a7accbf0372e2b3973f17e759549174fec14b0dde21fda1dd2aa838f0362bb2",
+      "reviewedAtRevision": "6e612242e9de625a6282e00f8cd1bfe2cf1367cd",
+      "reviewedFingerprint": "0ab0813e38db75734a577f6d8f8b67ec4f6cb3c99a5023d3a831f53b8b475d06",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
-      "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#3",
-      "fingerprint": "e26061dce668932562cfe8642680ca2420b64fbf3ac8419c0eeb672fef8eecde",
+      "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#4",
+      "fingerprint": "f9f43faa2b097e154a842b129b14f26ecea15eefa4247121d7ae2ae195116bb3",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.sendgrid.com/v3/mail/send'",
@@ -30102,8 +30119,8 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "SEC-13(l): server HTTP egress (safeFetch in src/server/services/mailer.ts) routes through safeFetch pinned-DNS SSRF protection (blocking private/loopback/link-local/metadata IPv4+IPv6, NAT64/6to4, non-HTTPS/unapproved hosts, redirects, oversized bodies, and command-stage execution) as verified in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "e26061dce668932562cfe8642680ca2420b64fbf3ac8419c0eeb672fef8eecde",
+      "reviewedAtRevision": "6e612242e9de625a6282e00f8cd1bfe2cf1367cd",
+      "reviewedFingerprint": "f9f43faa2b097e154a842b129b14f26ecea15eefa4247121d7ae2ae195116bb3",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
@@ -30314,7 +30331,7 @@
     },
     {
       "id": "outbound-call-candidate:src/server/utils/safeFetch.ts:transport.request#1",
-      "fingerprint": "08d2f6e4c27161cb493ec0d8565e43895b499c9554744143564615ed8606de9a",
+      "fingerprint": "0518efc0ef1a2e8bd5d8ba3be22e25fa9a156da8ac212556ed297181aa685567",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "pinnedRequestOptions(target, method, headers)",

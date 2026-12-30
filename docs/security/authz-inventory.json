@@ -1730,6 +1730,42 @@
       "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/address"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/address"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/address"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/conversations"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/conversations/:conversationId"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/conversations/:conversationId/links"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/conversations/:conversationId/reply"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/messages/:messageId/attachments/:attachmentId/refetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/messages/:messageId/html"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/emails/invoices/:invoiceId"
     },
@@ -2336,6 +2372,10 @@
     {
       "method": "POST",
       "path": "/api/webhooks/:provider"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/resend-inbound"
     },
     {
       "method": "GET",
@@ -21079,6 +21119,28 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/email-inbox'#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/workspaceRoutes.ts",
+      "operation": "workspaceRouter.use '/:workspaceId/email-inbox'",
+      "fingerprint": "ac484c21765872903aabab56f32807639afc8a40309d7d8cf361e565dca000a6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/email-inbox'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper'])",
+          "emailInboxRouter"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/emails'#1",
       "kind": "express-mount",
       "source": "src/server/routes/workspaceRoutes.ts",
@@ -22073,6 +22135,183 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:app.post '/api/webhooks/resend-inbound'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "app.post '/api/webhooks/resend-inbound'",
+      "fingerprint": "e58ef736eb1fd6732e6d8cb906366c1d3bb5ee08d9d9da3d0a617da06da208fe",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/webhooks/resend-inbound'",
+        "middleware": [
+          "plaidWebhookLimiter",
+          "express.raw({ type: '*/*', limit: '512kb' })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.get '/address'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.get '/address'",
+      "fingerprint": "65eb26475134b4b72c22310d9c3b16a701bdd7b771c092e4b18a00bab02e1d05",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/address'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.get '/conversations'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.get '/conversations'",
+      "fingerprint": "10cdb399acc0038534f48da225c598d10c57a7ed9bc425e5ce9cb04ae1c84006",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/conversations'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.get '/conversations/:conversationId'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.get '/conversations/:conversationId'",
+      "fingerprint": "9a6c08e8c0212dd42bb64b2d3e7f3eded1f21af057f02984c1c75d5180a03415",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/conversations/:conversationId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.get '/messages/:messageId/html'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.get '/messages/:messageId/html'",
+      "fingerprint": "2c19f46852d51f8c72bcf26131d342317fd6bdd669ea015afee97ac89243f7f1",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/messages/:messageId/html'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.patch '/address'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.patch '/address'",
+      "fingerprint": "998efe283c6451c0cc9bca63acd4008ef5faf8c4589e25c3f83390ed78c54036",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/address'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "requireOwner"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.patch '/conversations/:conversationId/links'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.patch '/conversations/:conversationId/links'",
+      "fingerprint": "451590592f6f879affc4c8d30cf6c6243488beaad49865cef5014d7e3b2e2a23",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/conversations/:conversationId/links'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.post '/address'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.post '/address'",
+      "fingerprint": "221fcb47f8bbab250f4d60069ef291b931c57742ac41bbd9d850507907bf0d95",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/address'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "requireOwner"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.post '/conversations/:conversationId/reply'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.post '/conversations/:conversationId/reply'",
+      "fingerprint": "bdabdf93f8877150a521c50c2a8936ddce15720d73084ea2795478c77ef37226",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/conversations/:conversationId/reply'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.post '/messages/:messageId/attachments/:attachmentId/refetch'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.post '/messages/:messageId/attachments/:attachmentId/refetch'",
+      "fingerprint": "7c65501de300a5401dd01c5619a15ea2af63f1f6dbbfb7a72ec2bdbe38b78017",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/messages/:messageId/attachments/:attachmentId/refetch'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.delete '/:payRunId'#1",
       "kind": "express-route",
       "source": "src/areas/payroll/routes/payRunRoutes.ts",
@@ -22096,7 +22335,7 @@
       "kind": "express-route",
       "source": "src/areas/payroll/routes/payRunRoutes.ts",
       "operation": "payRunRouter.get '/:payRunId/payslips/:employeeId'",
-      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
+      "fingerprint": "3185391cb6b68d706d10758967251dc1833560799ffc60a54f0be95a90aaeb8d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -26678,7 +26917,7 @@
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
       "operation": "emailWebhookRouter.post '/'",
-      "fingerprint": "03cc42dfb1773eef56adb4889d4f274a68580a8e88a065f94c9e838499c3e88a",
+      "fingerprint": "9f6288b3754c43bedf331975c9b69c2bc980c0181c23d450019d0649e0c197ae",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28564,7 +28803,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/create_link_token\"",
-      "fingerprint": "eb5de99e87430cce8fd399324d70daea1805f454a9c97459fb43d0d5119ca5b0",
+      "fingerprint": "6108015b2b3cf76664b5032ee741b3fd7443d45beff3884e2bc2433c0f2c106d",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28586,7 +28825,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/disconnect\"",
-      "fingerprint": "18d8ec07c22a2384937400b05d84ffc608fd53ff18bd3913df961db3b77ddff7",
+      "fingerprint": "5cd8af1040f5a633a128e4a20446ed196dffd159b81d006decef3ae235e91661",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28609,7 +28848,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/exchange_public_token\"",
-      "fingerprint": "44983fc11509a290b2d867adff486b9fca9fe42d5b4b7165996a1d34054e2e22",
+      "fingerprint": "5ae88c3b93c0bfcaf6922f41f25dfa8938c20236047dc7865975ed58dc7f57c7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28651,7 +28890,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/sync\"",
-      "fingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
+      "fingerprint": "baa6105018aff7953bde03b9b16b4a75fe70ce01d18e31a2596c6a18ca4e1794",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -31887,6 +32126,45 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "outbound-call-candidate:src/areas/email/server/emailInboxProvider.ts:safeFetch#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/email/server/emailInboxProvider.ts",
+      "operation": "safeFetch",
+      "fingerprint": "6222457b33740638a75047153fc4adf96ed0d359ca01ebc2e3a6d5042715c2d7",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/email/server/emailInboxProvider.ts:safeFetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/email/server/emailInboxProvider.ts",
+      "operation": "safeFetch",
+      "fingerprint": "4f84a40ffa35b4d452c938e86efbc223278a87ac5786c2ee92beaf0559dc95f1",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "direct",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/email/server/emailInboxProvider.ts:safeFetch#3",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/email/server/emailInboxProvider.ts",
+      "operation": "safeFetch",
+      "fingerprint": "0f943ffe9cbc28efb65928163e2087d8ceac95467aecb0d01399ca21e72ab2ae",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/areas/platform/server/quickBooksClient.ts",
@@ -33230,7 +33508,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
       "operation": "safeFetch",
-      "fingerprint": "0878d0df98e2bcad39acd7871c5308ebba30f5b6a518eedf84c56631cc73b5b9",
+      "fingerprint": "1c1e5eba2efbd76a0d3b6743c7523aff05374b8787796c352eda425dab9c2a13",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.resend.com/emails'",
@@ -33243,10 +33521,10 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
       "operation": "safeFetch",
-      "fingerprint": "3a7accbf0372e2b3973f17e759549174fec14b0dde21fda1dd2aa838f0362bb2",
+      "fingerprint": "31ae17e1308c588049c701da4809c21d5c4b48de2322718a0b378fb7848f88ab",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "'https://api.postmarkapp.com/email'",
+        "targetExpression": "`https://api.resend.com/emails/${encodeURIComponent(body.id)}`",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
@@ -33256,7 +33534,20 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
       "operation": "safeFetch",
-      "fingerprint": "e26061dce668932562cfe8642680ca2420b64fbf3ac8419c0eeb672fef8eecde",
+      "fingerprint": "0ab0813e38db75734a577f6d8f8b67ec4f6cb3c99a5023d3a831f53b8b475d06",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "'https://api.postmarkapp.com/email'",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#4",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/services/mailer.ts",
+      "operation": "safeFetch",
+      "fingerprint": "f9f43faa2b097e154a842b129b14f26ecea15eefa4247121d7ae2ae195116bb3",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.sendgrid.com/v3/mail/send'",
@@ -33425,7 +33716,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/utils/safeFetch.ts",
       "operation": "transport.request",
-      "fingerprint": "08d2f6e4c27161cb493ec0d8565e43895b499c9554744143564615ed8606de9a",
+      "fingerprint": "0518efc0ef1a2e8bd5d8ba3be22e25fa9a156da8ac212556ed297181aa685567",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "pinnedRequestOptions(target, method, headers)",
@@ -35381,6 +35672,19 @@
       "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
       "operation": "public.lf_search_text",
       "fingerprint": "e0822f7373ef4995ee7ea7c6e7390adb6b64378c3fd5d5480b96399ffcab3f40",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229030000_search_fold_unicode_and_crm_grants.sql:public.lf_search_fold#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229030000_search_fold_unicode_and_crm_grants.sql",
+      "operation": "public.lf_search_fold",
+      "fingerprint": "d06fee6233603be58493eed93d07ffdc31b7eea2af06d708ad2fd3d18a5213a3",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

@@ -40,6 +40,7 @@ import ProfitAndLossTrend from './ProfitAndLossTrend';
 import { plExtraLabelKinds, plLabelFilterFromParams, replacePlLabelParams, plLinkedLabelsUnread } from '../../lib/labelBreakdown';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 import { filterOfRows, labelFilterWords, rowsOfFilter, type LabelFilterRow } from '../../lib/labelFilterRows';
 import { useValuesWithProjects } from '../../areas/reports/ui/useLabelValues';
 import { labelKey } from '../../lib/canonicalLineDimensions';
@@ -197,7 +198,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const cashReady = basis === 'cash' && serverMatches && serverData?.basis === 'cash';
   const emptyPl = emptyProfitAndLoss();
   const useServer = serverMatches;
-  const refused = labelsText ? (refusal?.labels === labelsText ? refusal.message : useServer ? null : localRefusal) : null;
+  const refused = labelsText ? (refusal?.labels === labelsText ? refusal.message : useServer ? null : serverAnswer(localRefusal) || null) : null;
   const data = refused ? emptyPl : basis === 'cash' ? (cashReady ? serverData! : emptyPl) : useServer && serverData ? serverData : localCalculation.data;
   // AUD-10: the server's answer, or the figures worked out here; cash basis shows only the server's
   const provenance = refused ? null : basis === 'cash'
