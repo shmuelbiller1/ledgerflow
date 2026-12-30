@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, test, type TestContext } from 'node:test';
-import { Firestore } from '../server/db/firestore';
+import { Firestore, type DocumentData } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
 import { clearingAccountId, recordStripeInvoicePayment } from '../server/services/onlinePaymentService';
 
@@ -53,8 +53,8 @@ describe('clearing account allocation races (PostgreSQL)', { skip: !url && 'LF_T
         id: vid(name), workspaceId: victimWs, number, customerId: 'cust_1', customerName: 'Harbor Cafe',
         amountCents: 10_000, amountPaidCents: 0, currency: 'USD', status: 'sent', date: '2026-12-10', dueDate: '2026-12-30' });
     }
-    const accountsOf = async (ws: string) =>
-      (await live.collection('chartAccounts').where('workspaceId', '==', ws).get()).docs.map(d => ({ id: d.id, ...d.data() }));
+    const accountsOf = async (ws: string): Promise<DocumentData[]> =>
+      (await live.collection('chartAccounts').where('workspaceId', '==', ws).get()).docs.map(d => d.data());
     return { attackerWs, victimWs, vid, accountsOf };
   }
 
