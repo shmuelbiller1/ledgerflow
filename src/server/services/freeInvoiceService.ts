@@ -35,6 +35,8 @@ export const PUBLIC_FREE_INVOICE_RECIPIENT_DAILY_LIMIT = 3;
 export const PUBLIC_FREE_INVOICE_GLOBAL_DAILY_LIMIT = 100;
 export const PUBLIC_FREE_INVOICE_CAP_SCOPE = 'public-free-invoice';
 export const PUBLIC_FREE_INVOICE_CAP_WINDOW_MS = 86_400_000;
+/** The sender name shown in the PDF and email subject is a single clean line, at most this long. */
+export const PUBLIC_FREE_INVOICE_BUSINESS_NAME_MAX = 80;
 
 /** Test-only cap overrides; production uses the exported constants. */
 export interface PublicFreeInvoiceEmailLimits {
@@ -183,8 +185,10 @@ export async function findPublicFreeInvoice(db: Firestore, token: string, now = 
 
 /** The business header: first line of "From" is the business name, the rest its address lines. */
 export function publicFreeInvoiceBusiness(record: Pick<PublicFreeInvoiceRecord, 'from'>): { name: string; address: string } {
-  const lines = String(record.from || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  return { name: lines[0] || 'Your business', address: lines.slice(1).join('\n') };
+  const clean = (text: string) => text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const lines = String(record.from || '').split(/\r?\n/).map(clean).filter(Boolean);
+  const name = (lines[0] || '').slice(0, PUBLIC_FREE_INVOICE_BUSINESS_NAME_MAX).trim();
+  return { name: name || 'Your business', address: lines.slice(1).join('\n') };
 }
 
 /** The document in the main invoice PDF shape. Internal ids and token hashes are never included. */

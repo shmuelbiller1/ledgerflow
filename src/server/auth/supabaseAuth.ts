@@ -88,11 +88,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Users with a verified authenticator app must finish the code step (a session at aal2).
 // The database enforces the same rule (supabase/migrations/*_two_step_login.sql).
+export const AUTHENTICATOR_CACHE_TTL_MS = 5_000;
 const authenticatorCache = new Map<string, { has: boolean; until: number }>();
 
 /**
- * `fresh`: skip the minute-long cache (SEC-12's stored reading must not be a minute old: enrolling goes
- * straight to Supabase and does not clear this cache). The fresh answer still refreshes the cache.
+ * `fresh`: skip the short cache (SEC-12's stored reading must not be old: enrolling goes straight to
+ * Supabase and does not clear this cache). The fresh answer still refreshes the cache.
  */
 export async function hasVerifiedAuthenticator(uid: string, opts: { fresh?: boolean } = {}): Promise<boolean> {
   const hit = authenticatorCache.get(uid);
@@ -103,7 +104,7 @@ export async function hasVerifiedAuthenticator(uid: string, opts: { fresh?: bool
     [uid]);
   const has = result.rows[0]?.has === true;
   if (authenticatorCache.size > 10_000) authenticatorCache.clear();
-  authenticatorCache.set(uid, { has, until: Date.now() + 60_000 });
+  authenticatorCache.set(uid, { has, until: Date.now() + AUTHENTICATOR_CACHE_TTL_MS });
   return has;
 }
 
@@ -112,14 +113,14 @@ export async function hasVerifiedAuthenticator(uid: string, opts: { fresh?: bool
 // found alive are remembered for 5 seconds only, because each server instance has its own memory: signing out
 // forgets them at once on the instance that did it, and the others see the deleted row within those 5 seconds
 // (also when the session was ended outside this server, e.g. a sign-out everywhere in the auth provider).
-const LIVE_SESSION_TTL_MS = 5_000;
+export const LIVE_SESSION_TTL_MS = 5_000;
 const liveSessionCache = new Map<string, { uid: string; until: number }>();
 
 // #1335 E3: a suspended person's tokens stop working even before they expire. The ban lives on the
-// auth row (`banned_until`, set by setUserBanned); the answer is fresh for 30 seconds and is kept
+// auth row (`banned_until`, set by setUserBanned); the answer is fresh for 5 seconds and is kept
 // afterwards only as the last known fallback for outages, and the suspension path also deletes the
 // person's sessions (`revokeRefreshTokens`), which the check above refuses at once.
-const BANNED_TTL_MS = 30_000;
+export const BANNED_TTL_MS = 5_000;
 const bannedCache = new Map<string, { banned: boolean; until: number }>();
 
 /**
@@ -191,10 +192,11 @@ export function forgetSignedOutSessions(uid: string, sessionId?: string): void {
   }
 }
 
+export const TWO_STEP_CACHE_TTL_MS = 5_000;
 const twoStepCache = new Map<string, { workspaces: Array<{ id: string; name: string }>; until: number }>();
 
 /**
- * Y-30: the workspaces this person belongs to that require two-step login (cached for a minute).
+ * Y-30: the workspaces this person belongs to that require two-step login (cached for 5 seconds).
  * Belonging is what the database rules use: the owner, a role, an admin, or the members list.
  */
 export async function workspacesRequiringTwoStep(uid: string): Promise<Array<{ id: string; name: string }>> {
@@ -208,7 +210,7 @@ export async function workspacesRequiringTwoStep(uid: string): Promise<Array<{ i
              or coalesce(data->'members', '[]'::jsonb) ? $1)
       order by 2`, [uid]);
   if (twoStepCache.size > 10_000) twoStepCache.clear();
-  twoStepCache.set(uid, { workspaces: rows, until: Date.now() + 60_000 });
+  twoStepCache.set(uid, { workspaces: rows, until: Date.now() + TWO_STEP_CACHE_TTL_MS });
   return rows;
 }
 

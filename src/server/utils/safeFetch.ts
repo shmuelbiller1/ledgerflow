@@ -322,11 +322,45 @@ export async function safeFetch(inputUrl: string, options: SafeFetchOptions = {}
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await requestPinned(target, fetchOptions, controller.signal);
-  } finally {
+  const response = await requestPinned(target, fetchOptions, controller.signal).catch(err => {
     clearTimeout(timeoutId);
+    throw err;
+  });
+  return withBodyDeadline(response, () => clearTimeout(timeoutId));
+}
+
+/**
+ * Keeps a request's deadline alive until its response body ends or is cancelled. The caller's
+ * timer aborts the underlying request; this wrapper clears the timer on finish and turns the
+ * stream error caused by the abort into an error on the body read.
+ */
+export function withBodyDeadline(response: Response, clearDeadline: () => void): Response {
+  if (!response.body) {
+    clearDeadline();
+    return response;
   }
+  const reader = response.body.getReader();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const step = await reader.read();
+        if (step.done) {
+          clearDeadline();
+          controller.close();
+          return;
+        }
+        controller.enqueue(step.value);
+      } catch (err) {
+        clearDeadline();
+        controller.error(err);
+      }
+    },
+    async cancel(reason) {
+      clearDeadline();
+      await reader.cancel(reason).catch(() => {});
+    },
+  });
+  return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
 export interface BoundedResponseReadOptions {

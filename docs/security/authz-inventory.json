@@ -650,6 +650,10 @@
       "path": "/api/v1/auth/sessions"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/auth/sign-up"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/auth/workspaces/:workspaceId/member-security"
     },
@@ -10118,7 +10122,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "createUserWithEmailAndPassword",
-      "fingerprint": "af3e2ffdf12f983fed1ab9191c0133a6334bccf806a310ad8594c882c48b6c9e",
+      "fingerprint": "b9d3f393e7ea181320456d59b33cc8713745daef9ce48653b6d49cb93cd19420",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -24125,6 +24129,25 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/authRoutes.ts:app.post \"/api/v1/auth/sign-up\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/authRoutes.ts",
+      "operation": "app.post \"/api/v1/auth/sign-up\"",
+      "fingerprint": "ce4b547a55a1f317d4cc1e3439d9e7e6623946bfc12ec1f077827f0d68466cf0",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/auth/sign-up\"",
+        "middleware": [
+          "signUpLimiter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/badDebtRoutes.ts:badDebtRouter.post '/:invoiceId/write-off'#1",
       "kind": "express-route",
       "source": "src/server/routes/badDebtRoutes.ts",
@@ -30764,6 +30787,19 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "outbound-call-candidate:src/lib/db/auth.ts:fetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/db/auth.ts",
+      "operation": "fetch",
+      "fingerprint": "90f3a97e71a62d6640b471f961e0a4f2bb20ef0e26220b1529feebf5b2826c24",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "'/api/v1/auth/sign-up'",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.getUser#1",
       "kind": "outbound-call-candidate",
       "source": "src/lib/db/auth.ts",
@@ -30985,6 +31021,19 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.setSession#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/db/auth.ts",
+      "operation": "getSupabase().auth.setSession",
+      "fingerprint": "58d48a209f48b1d18cdd14accc8de59b9181abb42f6ab05a40191f000e2f80ed",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "{ access_token: body.session.accessToken, refresh_token: body.session.refreshToken, }",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.signInWithOAuth#1",
       "kind": "outbound-call-candidate",
       "source": "src/lib/db/auth.ts",
@@ -31045,19 +31094,6 @@
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": null,
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.signUp#1",
-      "kind": "outbound-call-candidate",
-      "source": "src/lib/db/auth.ts",
-      "operation": "getSupabase().auth.signUp",
-      "fingerprint": "0639736de7357ae0c74b418b7773ce3d5847ca23a0b8dccebcbcba4e38ec1056",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "{ email, password, options: { emailRedirectTo: redirectTo, data: { policyAcceptance: policyAcceptanceRecord('signup') } } }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
@@ -31341,6 +31377,19 @@
       "source": "src/server/routes/authRoutes.ts",
       "operation": "safeFetch",
       "fingerprint": "91c56dbf9a8ebe41d1d049d707486aa857f63684840c1181f5af010c1b0d7e0f",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url.toString()",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/routes/authRoutes.ts:safeFetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/routes/authRoutes.ts",
+      "operation": "safeFetch",
+      "fingerprint": "99d441c763a6c4f565757ac6e3500462e1a0216a7fa969801dc2ddfc6bf501ce",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "url.toString()",

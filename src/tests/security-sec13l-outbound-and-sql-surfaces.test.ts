@@ -64,7 +64,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/components/sales/OrderDeliveryDialog.tsx': 1,
   'src/core/auth/twoStepSetup.ts': 1,
   'src/hooks/useEntityOperations.ts': 1,
-  'src/lib/db/auth.ts': 26,
+  'src/lib/db/auth.ts': 27,
   'src/lib/db/client.ts': 1,
   'src/lib/errorTracker.ts': 1,
   'src/lib/fetchWithTimeout.ts': 1,
@@ -77,7 +77,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/integrations/stripeConnectService.ts': 4,
   // LB-04: reads the charge and transfer behind a payment row; ids come from Stripe, never from a person
   'src/server/integrations/stripeInvoicePayments.ts': 2,
-  'src/server/routes/authRoutes.ts': 1,
+  'src/server/routes/authRoutes.ts': 2,
   'src/server/routes/billingRoutes.ts': 3,
   'src/server/routes/externalDataRoutes.ts': 1,
   'src/server/routes/incomingEventRoutes.ts': 1,
