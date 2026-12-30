@@ -1,6 +1,7 @@
 import { getDb, type Firestore } from '../db/firestore';
 import { sendMail, isMailConfigured, configuredMailProvider, mailProviderHonorsIdempotency } from './mailer';
 import { buildOnboardingEmails, setupEmailChoice, type OnboardingEmailDay } from '../../lib/onboardingEmails';
+import { booksAtRest } from '../../lib/scheduledWork';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { logger } from '../utils/logger';
@@ -29,6 +30,7 @@ export async function runDailyOnboardingEmails(db: Firestore = getDb(), now = ne
   for (const doc of workspaces.docs) {
     try {
       const workspace = doc.data() as Record<string, unknown>;
+      if (booksAtRest(workspace)) { skipped++; continue; }
       const ownerUid = typeof workspace.uid === 'string' ? workspace.uid.trim() : '';
       if (!ownerUid) { skipped++; continue; }
       const owner = (await db.collection('users').doc(ownerUid).get()).data() as Record<string, unknown> | undefined;

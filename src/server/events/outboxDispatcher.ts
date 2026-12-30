@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { SecurityService } from '../../services/securityService';
+import { booksAtRest } from '../../lib/scheduledWork';
 import type { Firestore, Transaction } from '../db/firestore';
 import { logger } from '../utils/logger';
 import type { DomainEventEnvelope, DomainEventType } from './domainEvents';
@@ -548,8 +549,12 @@ export interface OutboxSweepSummary {
   skipped: number;
 }
 
+const MAX_SWEEP_SCAN_PAGES = 200;
+
 /**
  * Sweeps due `pending`, `retry`, and stale `processing` outbox events in bounded, indexed batches.
+ * Resting workspaces are excluded before applying the delivery limit so a resting backlog can never
+ * starve active workspaces, while leaving resting records intact for any later resume.
  */
 export async function sweepPendingOutboxEvents(
   db: Firestore,
@@ -561,33 +566,162 @@ export async function sweepPendingOutboxEvents(
   const staleCutoffIso = new Date(now.getTime() - STALE_PROCESSING_LEASE_MS).toISOString();
   const limit = Math.max(1, Math.min(options.limit ?? 100, 500));
 
-  let baseQuery = db.collection('outboxEvents');
-  if (options.workspaceId) {
-    baseQuery = baseQuery.where('workspaceId', '==', options.workspaceId) as unknown as typeof baseQuery;
+  const resting = new Map<string, boolean>();
+  const workspaceAtRest = async (workspaceId: string): Promise<boolean> => {
+    if (!workspaceId) return false;
+    const cached = resting.get(workspaceId);
+    if (cached !== undefined) return cached;
+    const ws = (await db.collection('workspaces').doc(workspaceId).get()).data();
+    const isResting = booksAtRest(ws);
+    resting.set(workspaceId, isResting);
+    return isResting;
+  };
+
+  if (options.workspaceId && await workspaceAtRest(options.workspaceId)) {
+    return { scanned: 0, delivered: 0, retried: 0, deadLettered: 0, skipped: 0 };
   }
 
-  const [pendingSnap, retrySnap, staleProcessingSnap] = await Promise.all([
-    baseQuery.where('status', '==', 'pending').where('nextAttemptAt', '<=', nowIso).orderBy('nextAttemptAt', 'asc').limit(limit).get(),
-    baseQuery.where('status', '==', 'retry').where('nextAttemptAt', '<=', nowIso).orderBy('nextAttemptAt', 'asc').limit(limit).get(),
-    baseQuery.where('status', '==', 'processing').where('processingStartedAt', '<=', staleCutoffIso).orderBy('processingStartedAt', 'asc').limit(limit).get(),
-  ]);
-
   const candidates = new Map<string, OutboxEventRecord>();
-  for (const snap of [pendingSnap, retrySnap, staleProcessingSnap]) {
-    for (const doc of snap.docs) {
-      const data = doc.data() as OutboxEventRecord;
-      if (canClaimOutboxRecord(data, now)) {
-        candidates.set(doc.id, data);
+  let deferredResting = 0;
+
+  if (!options.workspaceId && isLivePostgresOutboxDb(db)) {
+    const existing = await db.tables();
+    if (!existing.has('outboxEvents')) {
+      return { scanned: 0, delivered: 0, retried: 0, deadLettered: 0, skipped: 0 };
+    }
+    const { rows: dueWsRows } = await db.pool.query<{ workspace_id: string }>(
+      `select distinct workspace_id
+         from ${db.tableSource('outboxEvents')}
+        where workspace_id is not null
+          and (
+            (data->>'status' in ('pending', 'retry') and data->>'nextAttemptAt' is not null and data->>'nextAttemptAt' <= $1)
+            or (data->>'status' = 'processing' and data->>'processingStartedAt' is not null and data->>'processingStartedAt' <= $2)
+          )`,
+      [nowIso, staleCutoffIso],
+    );
+    const dueWorkspaceIds = dueWsRows.map(row => row.workspace_id).filter(Boolean);
+    const restingWorkspaceIds: string[] = [];
+    if (dueWorkspaceIds.length > 0 && existing.has('workspaces')) {
+      const { rows: wsRows } = await db.pool.query<{ id: string; data: string }>(
+        `select id, data::text as data from ${db.tableSource('workspaces')} where id = any($1::text[])`,
+        [dueWorkspaceIds],
+      );
+      const loaded = new Map<string, Record<string, unknown>>();
+      for (const row of wsRows) {
+        loaded.set(row.id, JSON.parse(row.data) as Record<string, unknown>);
+      }
+      for (const wsId of dueWorkspaceIds) {
+        const isResting = booksAtRest(loaded.get(wsId));
+        resting.set(wsId, isResting);
+        if (isResting) restingWorkspaceIds.push(wsId);
       }
     }
+
+    const [pendingRes, retryRes, staleRes] = await Promise.all([
+      db.pool.query<{ id: string; data: string }>(
+        `select id, data::text as data
+           from ${db.tableSource('outboxEvents')}
+          where data->>'status' = 'pending'
+            and data->>'nextAttemptAt' is not null
+            and data->>'nextAttemptAt' <= $1
+            and (workspace_id is null or not (workspace_id = any($2::text[])))
+          order by data->>'nextAttemptAt' asc, id asc
+          limit $3`,
+        [nowIso, restingWorkspaceIds, limit],
+      ),
+      db.pool.query<{ id: string; data: string }>(
+        `select id, data::text as data
+           from ${db.tableSource('outboxEvents')}
+          where data->>'status' = 'retry'
+            and data->>'nextAttemptAt' is not null
+            and data->>'nextAttemptAt' <= $1
+            and (workspace_id is null or not (workspace_id = any($2::text[])))
+          order by data->>'nextAttemptAt' asc, id asc
+          limit $3`,
+        [nowIso, restingWorkspaceIds, limit],
+      ),
+      db.pool.query<{ id: string; data: string }>(
+        `select id, data::text as data
+           from ${db.tableSource('outboxEvents')}
+          where data->>'status' = 'processing'
+            and data->>'processingStartedAt' is not null
+            and data->>'processingStartedAt' <= $1
+            and (workspace_id is null or not (workspace_id = any($2::text[])))
+          order by data->>'processingStartedAt' asc, id asc
+          limit $3`,
+        [staleCutoffIso, restingWorkspaceIds, limit],
+      ),
+    ]);
+
+    for (const result of [pendingRes, retryRes, staleRes]) {
+      for (const row of result.rows) {
+        const data = JSON.parse(row.data) as OutboxEventRecord;
+        if (canClaimOutboxRecord(data, now)) {
+          candidates.set(row.id, data);
+        }
+      }
+    }
+  } else {
+    let baseQuery = db.collection('outboxEvents');
+    if (options.workspaceId) {
+      baseQuery = baseQuery.where('workspaceId', '==', options.workspaceId) as unknown as typeof baseQuery;
+    }
+
+    type PaginatedQuery = {
+      limit: (n: number) => PaginatedQuery;
+      startAfter?: (cursor: unknown) => PaginatedQuery;
+      get: () => Promise<{ docs: Array<{ id: string; data: () => unknown }> }>;
+    };
+
+    const collectDueLane = async (laneQuery: PaginatedQuery): Promise<void> => {
+      const pageSize = Math.max(limit, 50);
+      let cursor: unknown = undefined;
+      let eligibleInLane = 0;
+      for (let page = 0; page < MAX_SWEEP_SCAN_PAGES && eligibleInLane < limit; page++) {
+        let paged = laneQuery.limit(pageSize);
+        if (cursor !== undefined) {
+          if (typeof paged.startAfter !== 'function') break;
+          paged = paged.startAfter(cursor);
+        }
+        const snap = await paged.get();
+        if (snap.docs.length === 0) break;
+        for (const doc of snap.docs) {
+          const data = doc.data() as OutboxEventRecord;
+          if (!canClaimOutboxRecord(data, now)) continue;
+          if (await workspaceAtRest(data.workspaceId)) {
+            deferredResting++;
+            continue;
+          }
+          candidates.set(doc.id, data);
+          eligibleInLane++;
+          if (eligibleInLane >= limit) break;
+        }
+        if (snap.docs.length < pageSize) break;
+        cursor = snap.docs[snap.docs.length - 1];
+      }
+    };
+
+    const pendingLane = baseQuery.where('status', '==', 'pending').where('nextAttemptAt', '<=', nowIso).orderBy('nextAttemptAt', 'asc') as unknown as PaginatedQuery;
+    const retryLane = baseQuery.where('status', '==', 'retry').where('nextAttemptAt', '<=', nowIso).orderBy('nextAttemptAt', 'asc') as unknown as PaginatedQuery;
+    const staleLane = baseQuery.where('status', '==', 'processing').where('processingStartedAt', '<=', staleCutoffIso).orderBy('processingStartedAt', 'asc') as unknown as PaginatedQuery;
+
+    await Promise.all([
+      collectDueLane(pendingLane),
+      collectDueLane(retryLane),
+      collectDueLane(staleLane),
+    ]);
   }
 
   const ordered = [...candidates.values()]
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
     .slice(0, limit);
 
-  const summary: OutboxSweepSummary = { scanned: ordered.length, delivered: 0, retried: 0, deadLettered: 0, skipped: 0 };
+  const summary: OutboxSweepSummary = { scanned: ordered.length, delivered: 0, retried: 0, deadLettered: 0, skipped: deferredResting };
   for (const record of ordered) {
+    if (await workspaceAtRest(record.workspaceId)) {
+      summary.skipped++;
+      continue;
+    }
     const outcome = await dispatchOutboxEventById(db, record.id, options);
     if (outcome === 'delivered') summary.delivered++;
     else if (outcome === 'retry') summary.retried++;

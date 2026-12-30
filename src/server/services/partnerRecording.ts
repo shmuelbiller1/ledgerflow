@@ -29,12 +29,13 @@ import {
   type CorrectionApp, type RecordingGroup, type RecordingWaitCode,
 } from '../../lib/recordingRules';
 import { correctionOwnWorkProblem, correctionTargetProblem, readCorrectionEntriesForStep, type CorrectionRow } from './recordingCorrections';
+import { isAssistantWorldScoped } from './agentOperations';
 
 export type PartnerRecordingMode = 'record_alone' | 'through_app';
 
 /** The live switch for one mode, or null when it is off or not whole (same rule as §20 step 3). */
 export function partnerRecordingLimit(grant: AgentGrantRecord, mode: PartnerRecordingMode, workspace: Record<string, unknown>): RecordingLimit | null {
-  if (automationStopped(workspace)) return null;
+  if (automationStopped(workspace) || isAssistantWorldScoped(workspace)) return null;
   const home = bookCurrencyFrom(workspace as never) ?? '';
   return recordingLimitOn(mode === 'record_alone' ? grant.recordAlone : grant.throughApp, home);
 }

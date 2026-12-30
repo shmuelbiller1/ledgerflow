@@ -3484,5 +3484,20 @@
   "estimateSignService.extrasFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo extras no es lo que ofrecía la página. Abre la página de nuevo, léelo y firma",
   "estimateSignService.totalFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo totalCents no coincide con los extras que elegiste. Abre la página de nuevo, léelo y firma",
   "estimateSignService.termsFieldChanged": "Este presupuesto cambió después de que lo abrieras: el campo terms no coincide con lo que leíste. Abre la página de nuevo, léelo y firma",
-  "ledgerBulk.entryOfBatch": "Asiento {index} de {transactions}: {problem}"
+  "ledgerBulk.entryOfBatch": "Asiento {index} de {transactions}: {problem}",
+  "documentPostService.changeTotalPaidOrPartiallyPaid": "No se puede cambiar el total de un {collection} pagado o pagado parcialmente. Anula o desaplica primero los pagos, créditos o cancelaciones",
+  "documentPostService.changeDepositPaidOrPartiallyPaid": "No se puede cambiar el depósito de un {collection} pagado o pagado parcialmente. Anula o desaplica primero los pagos, créditos o cancelaciones",
+  "sellerBillingRunService.workspaceAtRest": "El espacio de trabajo está inactivo",
+  "attachments.pendingVendorUpload": "Este archivo está esperando en la bandeja de subidas de proveedores. Acepta o rechaza primero la subida",
+  "agentOperations.draftingUnavailableWorldBoundary": "No se pueden preparar borradores mientras haya un límite de mundo para el asistente activo",
+  "agentOperations.draftPreviewsUnavailableWorldBoundary": "Las vistas previas de borradores no están disponibles mientras haya un límite de mundo para el asistente activo",
+  "agentOperations.recordingUnavailableWorldBoundary": "El registro sin una persona no está disponible mientras haya un límite de mundo para el asistente activo",
+  "assistantTurnHandler.draftingUnavailableWorldBoundary": "No se pueden preparar borradores bajo el límite de mundo del asistente",
+  "agentPartner.draftingUnavailableWorldBoundary": "El propietario limita los asistentes a una sola empresa de estos libros, por lo que no se pueden preparar borradores",
+  "agentPartner.draftPreviewsUnavailableWorldBoundary": "El propietario limita los asistentes a una sola empresa de estos libros, por lo que las vistas previas de borradores no están disponibles",
+  "agentPartner.recordingUnavailableWorldBoundary": "El propietario limita los asistentes a una sola empresa de estos libros, por lo que el registro sin una persona no está disponible",
+  "chartAccounts.invalidRegisterId": "El identificador de la cuenta contiene caracteres no válidos",
+  "chartAccounts.reservedSystemAccountId": "Ese identificador de cuenta está reservado para las cuentas automáticas de pagos; elige otro identificador u omítelo",
+  "onlinePaymentService.couldNotAllocateStripeClearing": "No se pudo asignar la cuenta de compensación de Stripe",
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "No se pudo asignar la cuenta de depósitos de clientes"
 }

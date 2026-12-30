@@ -1,5 +1,5 @@
 import { convertMinorUnits } from './currencyMinorUnits';
-import { cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
+import { cashPostedWithDocumentCents, depositAppliedCents, documentPaidCents, documentSettledByRecordsCents } from './documentMath';
 
 export interface AllocationEventLike {
   kind: 'payment' | 'advance_application' | 'credit' | 'write_off' | 'deposit' | 'manual' | 'reversal' | string;
@@ -17,6 +17,7 @@ export interface ReconcilableDocumentLike {
   amountCents?: number;
   amountPaidCents?: number;
   settledByRecordsCents?: number;
+  writtenOffCents?: number;
   depositCents?: number;
   currency?: string;
   exchangeRate?: number;
@@ -79,9 +80,10 @@ export function reconcileDocumentAllocations(
 ): DocumentAllocationReconciliation {
   const dep = depositAppliedCents(doc);
   const manual = cashPostedWithDocumentCents(doc);
-  const paid = Math.max(0, Math.round(doc.amountPaidCents || 0));
-  const effectiveAmountPaidCents = paid > 0 ? paid : doc.status === 'paid' ? Math.max(0, Math.round(doc.amountCents || 0) - dep) : 0;
-  const cachedSettledByRecordsCents = Math.max(0, Math.round(doc.settledByRecordsCents ?? Math.max(0, effectiveAmountPaidCents - manual)));
+  const paid = documentPaidCents(doc);
+  const writtenOff = Math.max(0, Math.round(Number(doc.writtenOffCents) || 0));
+  const effectiveAmountPaidCents = paid > 0 ? paid : doc.status === 'paid' ? Math.max(0, Math.round(doc.amountCents || 0) - dep - writtenOff) : 0;
+  const cachedSettledByRecordsCents = Math.max(0, Math.round(documentSettledByRecordsCents(doc) ?? Math.max(0, effectiveAmountPaidCents - manual)));
 
   let ledgerTotalSettledCents = 0;
   let ledgerDep = 0;
@@ -99,7 +101,8 @@ export function reconcileDocumentAllocations(
     }
   }
 
-  const residualCents = effectiveAmountPaidCents + dep - ledgerTotalSettledCents;
+  const residualCents = effectiveAmountPaidCents + writtenOff + dep - ledgerTotalSettledCents;
+  const ledgerPaidRecordsCents = Math.max(0, ledgerRecordsCents - writtenOff);
   return {
     documentId: String(doc.id || ''),
     effectiveAmountPaidCents,
@@ -112,8 +115,8 @@ export function reconcileDocumentAllocations(
     matchesCache:
       residualCents === 0 &&
       ledgerDep === dep &&
-      ledgerNonDepositCents === effectiveAmountPaidCents &&
-      ledgerRecordsCents === cachedSettledByRecordsCents,
-    cutoverValues: { amountPaidCents: ledgerNonDepositCents, settledByRecordsCents: ledgerRecordsCents },
+      ledgerNonDepositCents === effectiveAmountPaidCents + writtenOff &&
+      ledgerPaidRecordsCents === cachedSettledByRecordsCents,
+    cutoverValues: { amountPaidCents: Math.max(0, ledgerNonDepositCents - writtenOff), settledByRecordsCents: ledgerPaidRecordsCents },
   };
 }

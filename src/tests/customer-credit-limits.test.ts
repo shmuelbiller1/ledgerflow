@@ -30,6 +30,7 @@ test('a limit is a whole non-negative number of minor units, and nothing else', 
 test('the open balance is what is unpaid on an issued invoice, and a draft is not a sale', () => {
   assert.equal(openBalanceCents(invoice({ amountCents: 500_00, amountPaidCents: 200_00 })), 300_00);
   assert.equal(openBalanceCents(invoice({ amountCents: 500_00, amountPaidCents: 400_00, writtenOffCents: 100_00 })), 0);
+  assert.equal(openBalanceCents(invoice({ amountCents: 100_00, depositCents: 10_00, amountPaidCents: 30_00, writtenOffCents: 60_00, paidExcludesWriteOff: true })), 0, 'a deposit already applied is not exposure');
   assert.equal(openBalanceCents(invoice({ amountCents: 500_00, status: 'draft' })), 0);
   assert.equal(openBalanceCents(invoice({ amountCents: 500_00, status: 'void' })), 0);
   assert.equal(openBalanceCents(invoice({ amountCents: 500_00, amountPaidCents: 900_00 })), 0, 'an overpayment is not a negative balance');

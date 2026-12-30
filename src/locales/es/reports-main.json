@@ -359,6 +359,8 @@
   "r.purchases": "Compras",
   "r.by-treatment": "por tratamiento",
   "r.tax-by-rate-collected-minus-paid": "Impuesto por tipo (repercutido menos soportado)",
+  "r.tax-by-rate-collected-minus-reclaimable": "Impuesto por tipo (repercutido menos soportado recuperable)",
+  "r.in-costs": "En costes",
   "r.sales-of": "Ventas de",
   "r.have-no-tax-code-and-are-not-in-the-boxes-if-the": "no tienen código de impuesto y no están en las casillas. Si están sujetas, exentas o a tipo cero, asigna un código de impuesto a esas facturas.",
   "r.reference-optional": "Referencia (opcional)",

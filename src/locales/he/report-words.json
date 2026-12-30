@@ -190,6 +190,8 @@
   "reportPack.totalFinancing": "סך פעילות מימון",
   "reportPack.totalIncome": "סך ההכנסות",
   "reportPack.totalInputTax": "סך מס תשומות",
+  "reportPack.claimableInputTax": "מתוכו בר-החזר",
+  "reportPack.inputTaxInCosts": "מתוכו בעלויות",
   "reportPack.totalInputVat": "{prefix}סך מע״מ תשומות",
   "reportPack.totalInvesting": "סך פעילות השקעה",
   "reportPack.totalLiabilitiesEquityIncludingEarnings": "סך ההתחייבויות וההון כולל הרווח",

@@ -190,6 +190,8 @@
   "reportPack.totalFinancing": "Total financing",
   "reportPack.totalIncome": "Total income",
   "reportPack.totalInputTax": "Total input tax",
+  "reportPack.claimableInputTax": "of which reclaimable",
+  "reportPack.inputTaxInCosts": "of which kept in costs",
   "reportPack.totalInputVat": "{prefix}Total input VAT",
   "reportPack.totalInvesting": "Total investing",
   "reportPack.totalLiabilitiesEquityIncludingEarnings": "Total liabilities and equity including earnings",

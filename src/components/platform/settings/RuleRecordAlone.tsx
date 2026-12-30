@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { toast } from 'sonner';
 import type { AutoRule } from '../../../types';
-import { ruleApprovedBy, ruleCannotRecordAlone } from '../../../areas/banking/domain/bankLineRules';
+import { ruleAccount, ruleApprovedBy, ruleCannotRecordAlone } from '../../../areas/banking/domain/bankLineRules';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import { previewNamedCommand } from '../../../lib/commandByName';
 import { guestSession } from '../../../lib/db/guestDatabase';
@@ -32,7 +32,8 @@ export function RuleRecordAlone({ rule }: { rule: AutoRule }) {
   if (!workspace?.id || guestSession()) return null;
 
   const home = bookCurrencyFrom(workspace as never) ?? '';
-  const approvedBy = ruleApprovedBy(rule, workspace.id);
+  const account = ruleAccount(rule, { accounts: accounts || [], currency: home });
+  const approvedBy = ruleApprovedBy(rule, workspace.id, account?.id);
   const working = approvedBy !== null && workspaceRole(workspace as never, approvedBy) === 'owner';
   const possible = !ruleCannotRecordAlone(rule, { accounts: accounts || [], currency: home });
   if (!rule.recordAlone && !(isOwner && possible)) return null;

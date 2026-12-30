@@ -25,7 +25,7 @@ test('invoice screen and settlement checks share one open amount function', () =
   const invoice = { amountCents: 45_299, amountPaidCents: 0 };
   assert.equal(openAmountCents(invoice), 45_299, 'the live invoice shows 452.99 open');
   const screen = readFileSync('src/components/sales/InvoiceRecordPage.tsx', 'utf8');
-  assert.match(screen, /import \{ openAmountCents \} from '\.\.\/\.\.\/lib\/documentMath'/);
+  assert.match(screen, /import \{[^}]*\bopenAmountCents\b[^}]*\} from '\.\.\/\.\.\/lib\/documentMath'/);
   assert.match(screen, /openAmountCents\(invoice\)/);
   const checks = ['src/server/services/paymentService.ts', 'src/server/services/paymentApplyService.ts', 'src/server/services/creditService.ts']
     .map(path => readFileSync(path, 'utf8'));

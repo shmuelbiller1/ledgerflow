@@ -359,6 +359,8 @@
   "r.purchases": "רכישות",
   "r.by-treatment": "לפי סוג טיפול",
   "r.tax-by-rate-collected-minus-paid": "מס לפי שיעור (שנגבה פחות ששולם)",
+  "r.tax-by-rate-collected-minus-reclaimable": "מס לפי שיעור (שנגבה פחות ששולם בר-החזר)",
+  "r.in-costs": "בעלויות",
   "r.sales-of": "מכירות של",
   "r.have-no-tax-code-and-are-not-in-the-boxes-if-the": "אין להן קוד מס והן אינן בשדות. אם הן חייבות במס, בשיעור אפס או פטורות, קבעו קוד מס בחשבוניות האלה.",
   "r.reference-optional": "אסמכתא (לא חובה)",

@@ -139,7 +139,7 @@ describe('tax in a random order', { skip: !process.env.LF_TEST_DATABASE_URL }, (
       for (const { m, r } of months) {
         const period = { startDate: `${m}-01`, endDate: last(m) };
         const rates = taxByRate({ invoices, bills, creditNotes, vendorCredits, ...period, baseCurrency: books, claimable: doc => purchaseTaxClaimable(workspace, doc) });
-        assert.deepEqual([rates.reduce((sum, x) => sum + x.salesTaxCents, 0), rates.reduce((sum, x) => sum + x.purchasesTaxCents, 0)], [box(r, '1'), box(r, '4')], `the taxes by rate are the return of ${m}\n${story()}`);
+        assert.deepEqual([rates.reduce((sum, x) => sum + x.salesTaxCents, 0), rates.reduce((sum, x) => sum + x.purchasesTaxCents - (x.purchasesTaxInCostCents || 0), 0)], [box(r, '1'), box(r, '4')], `the taxes by rate are the return of ${m}\n${story()}`);
         if (!us) {
           const own = Object.entries(NUMBERS).map(([registration, branches]) => {
             const { boxes } = israelVatReturnWithBoxes({ registration, profiles: workspace.taxProfiles, order: ['location'], invoices, bills, creditNotes, vendorCredits, ...period, baseCurrency: books } as never);

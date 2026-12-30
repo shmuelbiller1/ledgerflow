@@ -5,6 +5,7 @@ import { assertStorableName, assertStorableUpload, storedFileMarks, StoredFileRe
 import { writeServerAuditLog } from './auditLogService';
 import { VENDOR_UPLOADS, type VendorPortalLink } from './vendorPortalService';
 import { assertStorageCapacity, PlanLimitError, writeStorageBytesCache, type StorageBytesUpdate } from './planLimitEnforcement';
+import { booksAtRest } from '../../lib/scheduledWork';
 
 /**
  * G-17 (#1207) step 2: what a vendor sends through their link (`docs/design/G-17-vendor-portal-upload.md` §2–§4).
@@ -114,6 +115,12 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
   const actor = `vendorlink:${link.id}`;
 
   return db.runTransaction(async tx => {
+    const vendorWs = await tx.get(db.collection('workspaces').doc(link.workspaceId));
+    const wsData = vendorWs.data() as Record<string, unknown> | undefined;
+    if (!vendorWs.exists || booksAtRest(wsData)) {
+      throw new VendorUploadError('This upload link is not valid any more. Ask the business that sent it for a new one.', 404, 'NOT_FOUND');
+    }
+
     const uploads = db.collection(VENDOR_UPLOADS);
     const sameFile = await tx.get(uploads.where('workspaceId', '==', link.workspaceId).where('vendorId', '==', link.vendorId).where('sha256', '==', sha256));
     const earlier = sameFile.docs
@@ -132,10 +139,9 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
     }
 
     // CR6: the workspace plan storage cap applies to vendor portal uploads as it does to Vault uploads.
-    const vendorWs = await tx.get(db.collection('workspaces').doc(link.workspaceId));
     let storageCache: StorageBytesUpdate[];
     try {
-      storageCache = await assertStorageCapacity(tx, db, link.workspaceId, (vendorWs.data() || {}) as Record<string, unknown>, bytes.length, 0, now);
+      storageCache = await assertStorageCapacity(tx, db, link.workspaceId, wsData || {}, bytes.length, 0, now);
     } catch (err) {
       if (err instanceof PlanLimitError) throw new VendorUploadError('This link cannot accept more files right now. Contact the workspace owner.', err.status, err.code);
       throw err;

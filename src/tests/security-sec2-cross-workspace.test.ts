@@ -163,7 +163,10 @@ describe('SEC-2a: cross-workspace matrix for attachments, write-offs, templates,
 
       res = await call('POST', '/api/v1/commands/invoice.writeoff', tokOwnerA, { workspaceId: wsA, input: { invoiceId: invA2, date: '2026-06-30', badDebtAccountId: `${wsA}_baddebt` } });
       assert.equal(res.status, 200, `owner writing off own invoice should succeed, got ${res.status} (${res.text.slice(0, 300)})`);
-      assert.equal((await read()('invoices', invA2))?.amountPaidCents, 100000);
+      const writtenOff = await read()('invoices', invA2);
+      assert.equal(writtenOff?.amountPaidCents, 0, 'a write-off is not a payment');
+      assert.equal(writtenOff?.writtenOffCents, 100000);
+      assert.equal(writtenOff?.paidExcludesWriteOff, true);
     });
   });
 

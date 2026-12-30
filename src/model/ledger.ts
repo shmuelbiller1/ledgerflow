@@ -380,8 +380,8 @@ export interface AutoRule {
   };
   confidence: number; // 0 to 1
   isHardened: boolean; // True if user confirmed
-  /** PLAN §20 (server only): an owner said a bank line this rule covers may be recorded without asking. `terms` is what they said yes to. */
-  recordAlone?: { byUid: string; at: string; terms: string } | null;
+  /** PLAN §20 (server only): an owner said a bank line this rule covers may be recorded without asking. `terms` and `accountId` bind the approval to what was approved. */
+  recordAlone?: { byUid: string; at: string; terms: string; accountId?: string } | null;
   priority?: number;
   isActive?: boolean;
   stopProcessingOnMatch?: boolean;

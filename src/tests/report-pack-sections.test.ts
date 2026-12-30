@@ -242,3 +242,18 @@ test('C-64: a counted bill mixing equipment and expenses is named on the printed
   assert.deepEqual(section.warnings, ['1 bill mixes equipment and operating expense accounts; their input VAT is reported under other input VAT rather than split by assumption.']);
   assert.deepEqual(packSection('ilvat', [{ ...returns[0], mixedBills: 0 }], {}).warnings, []);
 });
+
+test('tax pack: total input tax is all purchase tax, split into reclaimable and in-cost parts, and the net agrees', () => {
+  const section = packSection('tax', {
+    rows: [
+      { cells: { direction: 'Output Tax (Sales)', taxName: 'Ohio 8%', taxCents: 800 } },
+      { cells: { direction: 'Input Tax (Purchases)', taxName: 'Ohio 8%', taxCents: -400 } },
+    ],
+    metadata: { outputTaxCents: 800, inputTaxCents: 400, recoverableInputTaxCents: 0, inputTaxInCostCents: 400, netTaxLiabilityCents: 800 },
+  }, {});
+  const cents = (label: string) => section.rows.find(row => row.label === label)?.cents;
+  assert.equal(cents('Total input tax'), 400, 'the total is the tax on all purchases, as the detail rows add up');
+  assert.equal(cents('of which reclaimable'), 0);
+  assert.equal(cents('of which kept in costs'), 400);
+  assert.equal(cents('Net tax liability'), 800, 'net is output minus reclaimable only');
+});

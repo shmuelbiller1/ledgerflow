@@ -88,7 +88,14 @@ export async function documentLabelShares(db: Firestore, workspaceId: string, bo
       const posted = ownEntries(kind, document).flatMap(entry => (entry.lines ?? []).filter(line => TAX_LINE.test(line.description ?? ''))
         .map((line): Part => ({ line: { ...line, ...whole(-sign * lineAmount(line, entry, books.currency)) }, entry })));
       const all = partsOf(kind, document, base.totalCents);
-      const tax = posted.length > 0 && sum(posted) === base.taxCents ? posted : byLines(base.taxCents);
+      // A credit with no lines of its own (a vendor credit taken against a bill) and no separate tax
+      // line on its entry — its tax stayed in the cost it took back — has nothing to share its tax
+      // over but its own entry: the payable lines carry the credited bill's labels, so the tax is
+      // shared over those parts instead of landing on Unassigned while the bill's tax stays labelled.
+      const ownRows = (document as { items?: object[]; splits?: object[] })[lines === 'invoice' ? 'items' : 'splits'];
+      const tax = posted.length > 0 && sum(posted) === base.taxCents ? posted
+        : Array.isArray(ownRows) && ownRows.length > 0 ? byLines(base.taxCents)
+        : shareOverLines(base.taxCents, all.map(centsOf)).map((cents, n) => withCents(all[n], cents));
       const amount = taxedLines?.length ? byLines(base.taxableCents, { ...document, [lines === 'invoice' ? 'items' : 'splits']: taxedLines })
         : shareOverLines(base.taxableCents, all.map(centsOf)).map((cents, n) => withCents(all[n], cents));
       const [taxableCents, taxCents] = [met(amount), met(tax)];
