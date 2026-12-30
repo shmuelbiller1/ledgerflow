@@ -179,7 +179,7 @@ export const assetUndoTransferCommand: CommandDefinition<typeof assetUndoTransfe
 export const assetPlaceInServiceInput = assetPath.extend({
   date: z.string().max(10),
   assetAccountId: id200,
-  usefulLifeYears: z.number().gt(0).max(100).optional(),
+  usefulLifeYears: z.number().min(0).max(100).optional(),
   salvageValueCents: nonnegativeSafeInteger.optional(),
 }).strict();
 
@@ -204,7 +204,7 @@ export const assetPlaceInServiceCommand: CommandDefinition<typeof assetPlaceInSe
   inverse(input, result) { return result ? { command: 'asset.undoplaceservice', input: { assetId: input.assetId } } : null; },
   risk: 'normal',
   describe: {
-    sentence: 'Place an asset that was built rather than bought in service, starting its depreciation; do not use it to buy an asset.',
+    sentence: 'Place a fixed asset that is not yet in service (bought or built) in service, starting its depreciation; do not use it to buy an asset.',
     example: { assetId: 'asset_123', date: '2026-06-30', assetAccountId: 'acc_equipment' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The date is missing or not a real day, or no account is chosen.', next: 'Send a real date and the balance-sheet account it belongs in.' },

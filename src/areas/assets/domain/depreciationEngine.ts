@@ -30,7 +30,11 @@ const monthIndex = (ymd: string) => {
   return y * 12 + (m - 1);
 };
 
-const lifeMonths = (asset: Pick<FixedAsset, 'usefulLifeYears'>) => Math.max(1, Math.round((asset.usefulLifeYears || 1) * 12));
+const lifeMonths = (asset: Pick<FixedAsset, 'usefulLifeYears'>) => asset.usefulLifeYears > 0 ? Math.max(1, Math.round(asset.usefulLifeYears * 12)) : 0;
+
+/** F-5: the day depreciation starts. A waiting bought asset starts in its in-service month; legacy assets start after purchase. */
+const partMonthStart = (asset: FixedAsset) => asset.placedInService?.partMonth === true && asset.status !== 'in_progress';
+const serviceStartDate = (asset: FixedAsset) => partMonthStart(asset) ? (asset.placedInService?.date || asset.purchaseDate) : asset.purchaseDate;
 
 /** The asset's original purchase cost: the current basis minus what was capitalized as additions (FA-01). */
 function originalCost(asset: FixedAsset): number {
@@ -44,6 +48,7 @@ function monthlyAmounts(asset: FixedAsset): number[] {
   const salvage = Math.min(asset.salvageValueCents || 0, cost);
   const depreciable = Math.max(0, cost - salvage);
   const months = lifeMonths(asset);
+  if (months <= 0) return [];
   const amounts: number[] = [];
   let accumulated = 0;
   for (let n = 1; n <= months; n++) {
@@ -68,13 +73,15 @@ function additionMonthlyAmounts(asset: FixedAsset, addition: { date: string; amo
   const amount = Math.max(0, addition.amountCents || 0);
   // X-09: placing a built asset in service moves its purchaseDate to the in-service day, so the
   // original life always runs from purchaseDate (placedInService.startedOn is when building began)
-  const startDate = asset.purchaseDate;
-  if (!amount || !startDate) return [];
-  const lifeEnd = monthIndex(startDate) + lifeMonths(asset); // the original schedule's last month
+  const startDate = serviceStartDate(asset);
+  const lifeMonthsOfAsset = lifeMonths(asset);
+  if (!amount || !startDate || lifeMonthsOfAsset <= 0) return [];
+  const lifeEnd = monthIndex(startDate) + lifeMonthsOfAsset; // the original schedule's last month
   // a cost capitalized before the asset was in service (a construction cost dated before purchaseDate,
   // which placing in service moves to the commissioning day) starts with the original schedule's first
-  // month, never while the asset is still being built (IAS 16 ¶55)
-  const start = String(addition.date || '').slice(0, 10) < String(startDate).slice(0, 10) ? monthIndex(startDate) + 1 : monthIndex(addition.date);
+  // month, never while the asset is still being built (IAS 16 ¶55). F-5: a bought asset waiting for
+  // service starts in the month it is placed in service, so its first part month is month one.
+  const start = String(addition.date || '').slice(0, 10) < String(startDate).slice(0, 10) ? monthIndex(startDate) + (partMonthStart(asset) ? 0 : 1) : monthIndex(addition.date);
   const remaining = lifeEnd - start + 1; // months from the addition's month to the life end, inclusive
   if (remaining <= 0) {
     // the original life has run out: the addition is expensed in the month it was capitalized
@@ -110,10 +117,36 @@ function originalSchedule(asset: FixedAsset): Array<{ monthIndex: number; amount
   // X-09: an asset built before being placed in service depreciates from the day it was placed in
   // service (IAS 16 ¶55) — placeInServiceService sets purchaseDate to that day; placedInService.startedOn
   // records when building began and must not start the schedule
-  const startDate = asset.purchaseDate;
+  const startDate = serviceStartDate(asset);
   if (!startDate) return [];
   const start = monthIndex(startDate);
-  return monthlyAmounts(asset).map((amount, i) => ({ monthIndex: start + i + 1, amountCents: amount }));
+  if (!partMonthStart(asset)) return monthlyAmounts(asset).map((amount, i) => ({ monthIndex: start + i + 1, amountCents: amount }));
+  // F-5: a bought asset placed in service starts in that month and that part month takes a share of
+  // the month's amount by the days in service; the last month takes the rounding difference.
+  const months = lifeMonths(asset);
+  if (months <= 0) return [];
+  const cost = originalCost(asset);
+  const salvage = Math.min(asset.salvageValueCents || 0, cost);
+  const depreciable = Math.max(0, cost - salvage);
+  if (depreciable <= 0) return [];
+  const monthly = Math.round(depreciable / months);
+  const [y, m, d] = startDate.slice(0, 10).split('-').map(Number);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const day = Math.min(Math.max(d || 1, 1), daysInMonth);
+  const inServiceDays = daysInMonth - day + 1;
+  const first = months === 1 ? depreciable : Math.round((monthly * inServiceDays) / daysInMonth);
+  const out: Array<{ monthIndex: number; amountCents: number }> = [];
+  let accumulated = 0;
+  for (let i = 0; i < months; i++) {
+    let amount: number;
+    if (i === months - 1) amount = depreciable - accumulated;
+    else if (i === 0) amount = Math.min(first, depreciable - accumulated);
+    else amount = Math.min(monthly, depreciable - accumulated);
+    amount = Math.max(0, amount);
+    accumulated += amount;
+    out.push({ monthIndex: start + i, amountCents: amount });
+  }
+  return out;
 }
 
 /** Every scheduled depreciation month of the asset: the purchase schedule plus each addition's own. */

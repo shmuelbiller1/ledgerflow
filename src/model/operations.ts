@@ -125,14 +125,18 @@ export interface FixedAsset {
   uid: string;
   workspaceId: string;
   name: string;
+  /** F-5: what sort of thing it is (Vehicle, Computer, Machine…). */
+  kind?: string;
   purchaseDate: string;
   purchasePriceCents: number;
   salvageValueCents: number;
   usefulLifeYears: number;
   depreciationMethod: 'straight-line' | 'declining-balance';
   accumulatedDepreciationCents: number;
-  /** X-09: in_progress = still being built (construction in progress): costs are added, nothing depreciates. */
+  /** X-09: in_progress = not yet in service (still being built, or bought and waiting to be placed in service): nothing depreciates. */
   status: 'active' | 'disposed' | 'in_progress';
+  /** F-5: bought and waiting to be placed in service; its cost is already in assetAccountId (not construction in progress). */
+  awaitingService?: boolean;
   createdAt: string;
   /** Balance sheet account the asset's cost is in (e.g. Equipment). */
   assetAccountId?: string;
@@ -152,7 +156,7 @@ export interface FixedAsset {
   /** X-09: costs added while it was being built, and placing it in service (the entry moving the cost
    * out of the construction-in-progress account; depreciation starts from that day). */
   costAdditions?: Array<{ date: string; amountCents: number; note?: string }>;
-  placedInService?: { date: string; transactionId: string; cipAccountId: string; startedOn: string };
+  placedInService?: { date: string; transactionId?: string; cipAccountId?: string; startedOn: string; partMonth?: boolean };
   /** X-07: its tag (AT-0001…), printed on its label with a QR code (src/lib/assetTags.ts) */
   assetTag?: string;
   /** X-05: where it is, and its moves (newest last) */

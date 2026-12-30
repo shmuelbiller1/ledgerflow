@@ -17,7 +17,7 @@ export function assetRegisterRows(assets: Array<FixedAsset & { location?: string
   return [...assets]
     .sort((a, b) => String(a.assetTag || '').localeCompare(String(b.assetTag || ''), undefined, { numeric: true }) || a.name.localeCompare(b.name))
     .map(a => [
-      a.assetTag || '', a.name, a.status === 'in_progress' ? 'being built' : a.status, a.location || '', a.category || '', a.purchaseDate || '',
+      a.assetTag || '', a.name, a.status === 'in_progress' ? (a.awaitingService ? 'not yet in service' : 'being built') : a.status, a.location || '', a.category || '', a.purchaseDate || '',
       money(a.purchasePriceCents), money(a.salvageValueCents), a.usefulLifeYears ?? '', a.depreciationMethod === 'declining-balance' ? 'declining balance' : 'straight line',
       accountName(a.assetAccountId), money(a.accumulatedDepreciationCents), a.depreciatedThrough || '',
       money((a.purchasePriceCents || 0) - (a.accumulatedDepreciationCents || 0)),

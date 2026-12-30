@@ -8,7 +8,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "assetId": COMMAND_SCHEMA_PARTS.part112,
     "date": COMMAND_SCHEMA_PARTS.part55,
     "assetAccountId": COMMAND_SCHEMA_PARTS.part112,
-    "usefulLifeYears": COMMAND_SCHEMA_PARTS.part130,
+    "usefulLifeYears": COMMAND_SCHEMA_PARTS.part92,
     "salvageValueCents": COMMAND_SCHEMA_PARTS.part144
   },
   "required": [

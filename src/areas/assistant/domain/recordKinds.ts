@@ -55,8 +55,10 @@ const taxRates = z.object({
 } satisfies FieldsOf<TaxRate>);
 
 const assets = z.object({
-  name: text, purchaseDate: day, purchasePriceCents: cents, salvageValueCents: cents, usefulLifeYears: z.number().positive().max(100), depreciationMethod: z.enum(['straight-line', 'declining-balance']),
+  name: text, kind: z.string().max(100).optional().describe('what sort of thing it is: Vehicle, Computer, Machine…'), purchaseDate: day, purchasePriceCents: cents, salvageValueCents: cents,
+  usefulLifeYears: z.number().min(0).max(100).describe('0 or blank: no depreciation'), depreciationMethod: z.enum(['straight-line', 'declining-balance']).describe('straight-line for a new asset'),
   accumulatedDepreciationCents: cents.describe('0 for a new one'), status: z.enum(['active', 'in_progress', 'disposed']).describe('active or in_progress; asset.dispose sells or scraps it'),
+  awaitingService: z.boolean().optional().describe('true when a bought asset is created in_progress and waits to be placed in service'),
   expenseAccountId: id.describe('where its monthly depreciation is a cost'), accumulatedAccountId: id.describe('where its depreciation adds up'),
   assetAccountId: id.optional().describe('the account its cost is in'), dimensions: dimensions.optional(), assetTag: z.string().max(100).optional(), location: z.string().max(200).optional(),
   warrantyExpires: day.optional(), insuranceRenews: day.optional(), nextServiceDue: day.optional(), maintenance: z.array(extra).optional(), sourceBillId: id.optional(), sourceBillLine: z.number().int().optional(),

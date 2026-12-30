@@ -49,7 +49,7 @@ export function assetRegisterReport(
     return {
       id: asset.id, tag: asset.assetTag || '', name: asset.name, purchaseDate: asset.purchaseDate,
       category: accountNames.get(then.assetAccountId || '') || 'Unassigned asset account',
-      status: asset.status === 'in_progress' && (!asset.placedInService || asset.placedInService.date > asOfDate) ? 'In progress' : 'Active',
+      status: asset.status === 'in_progress' && (!asset.placedInService || asset.placedInService.date > asOfDate) ? (asset.awaitingService ? 'Not yet in service' : 'In progress') : 'Active',
       costCents, depreciationCents, bookValueCents: costCents - depreciationCents,
       ...(then.dimensions ? { dimensions: then.dimensions } : {}),
     };

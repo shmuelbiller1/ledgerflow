@@ -27,8 +27,9 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   const role = useCurrentRole();
   const canAddCost = role === 'owner' || role === 'accountant';
   const canWrite = ['owner', 'accountant', 'bookkeeper'].includes(role);
+  const awaiting = asset.status === 'in_progress' && asset.awaitingService === true;
   const [mode, setMode] = useState<'' | 'cost' | 'service'>('');
-  const defaultYears = String(asset.usefulLifeYears || 5);
+  const defaultYears = asset.usefulLifeYears > 0 ? String(asset.usefulLifeYears) : '';
   const defaultSalvage = String(minorToMajor(asset.salvageValueCents || 0, currency));
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -40,7 +41,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   const pending = useRef(false);
   const assetAccounts = accounts.filter(a => 
     !a.isArchived && String(a.type).toLowerCase() === 'asset'
-    && a.id !== asset.assetAccountId
+    && (awaiting || a.id !== asset.assetAccountId)
     && !/accumulated/i.test(a.name));
 
   const dirty = mode === 'cost'
@@ -61,7 +62,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
     setAmount('');
     setNote('');
     setDate(today);
-    setAccountId('');
+    setAccountId(next === 'service' && awaiting ? (asset.assetAccountId || '') : '');
     setYears(defaultYears);
     setSalvage(defaultSalvage);
     setMode(next);
@@ -113,9 +114,10 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
       toast.error(t('constructionActions.chooseDay'));
       return;
     }
-    if (!accountId) { toast.error(t('constructionActions.chooseAssetAccount')); return; }
-    const yearsNumber = Number(years);
-    if (!(yearsNumber > 0 && yearsNumber <= 100)) { toast.error(t('fixedAssetsView.usefulLifeMustBeBetween')); return; }
+    const chosenAccountId = awaiting ? (asset.assetAccountId || '') : accountId;
+    if (!chosenAccountId) { toast.error(t('constructionActions.chooseAssetAccount')); return; }
+    const yearsNumber = years.trim() === '' ? 0 : Number(years);
+    if (!(Number.isFinite(yearsNumber) && yearsNumber >= 0 && yearsNumber <= 100)) { toast.error(t('fixedAssetsView.usefulLifeMustBeBetween')); return; }
     if (salvage.trim() && !isAmountText(salvage, { complete: true })) { toast.error(t('constructionActions.enterSalvageValueAsAmount')); return; }
     const salvageCents = salvage.trim() ? (parseAmountToCents(salvage, { currency }) || 0) : 0;
     if (salvageCents < 0 || salvageCents > (asset.purchasePriceCents || 0)) { toast.error(t('constructionActions.salvageTooHigh')); return; }
@@ -123,7 +125,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
     pending.current = true;
     setBusy(true);
     try {
-      const data = await call('POST', { date, assetAccountId: accountId, usefulLifeYears: yearsNumber, salvageValueCents: salvageCents });
+      const data = await call('POST', { date, assetAccountId: chosenAccountId, usefulLifeYears: yearsNumber, salvageValueCents: salvageCents });
       if (!sameBooks(books)) return;
       toast.success(data.description || t('constructionActions.service', { name: asset.name }));
       setMode('');
@@ -164,7 +166,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
 
   return (
     <>
-      {canAddCost && (
+      {canAddCost && !awaiting && (
         <button type="button" onClick={() => open('cost')} className="btn-quiet block ml-auto px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] link-affordance">
           {t('constructionActions.addCost')}<span className="sr-only"> {t('constructionActions.to', { name: asset.name })}</span>
         </button>
@@ -201,15 +203,25 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
               <>
                 <div>
                   <label htmlFor={`cip-account-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">{t('constructionActions.assetAccountBelongs')}</label>
-                  <select id={`cip-account-${asset.id}`} value={accountId} onChange={e => setAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-                    <option value="">{t('constructionActions.choose')}</option>
-                    {assetAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} · ` : ''}{a.name}</option>)}
-                  </select>
+                  {awaiting ? (
+                    <>
+                      <select id={`cip-account-${asset.id}`} value={accountId} disabled className={['input-field', field].filter(Boolean).join(' ')}>
+                        {assetAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} · ` : ''}{a.name}</option>)}
+                      </select>
+                      <p className="mt-1 text-[var(--muted)]">{t('constructionActions.costStaysAccount', { account: assetAccounts.find(a => a.id === asset.assetAccountId)?.name || asset.assetAccountId || '' })}</p>
+                    </>
+                  ) : (
+                    <select id={`cip-account-${asset.id}`} value={accountId} onChange={e => setAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
+                      <option value="">{t('constructionActions.choose')}</option>
+                      {assetAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} · ` : ''}{a.name}</option>)}
+                    </select>
+                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label htmlFor={`cip-years-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">{t('constructionActions.usefulLifeYears')}</label>
-                    <input id={`cip-years-${asset.id}`} type="number" min="0.5" step="0.5" value={years} onChange={e => setYears(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
+                    <input id={`cip-years-${asset.id}`} type="number" min="0" step="0.5" value={years} onChange={e => setYears(e.target.value)} placeholder={t('constructionActions.leaveBlankNoDepreciation')} className={['input-field', field].filter(Boolean).join(' ')} />
+                    <p className="mt-1 text-[var(--muted)]">{t('constructionActions.leaveBlankNoDepreciation')}</p>
                   </div>
                   <div>
                     <label htmlFor={`cip-salvage-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">{t('constructionActions.valueEnd')}</label>
@@ -226,7 +238,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
             )}
             <div className="flex justify-end gap-3">
               <button type="button" disabled={busy} aria-busy={false} onClick={closeDialog} className="btn-quiet">{t('constructionActions.cancel')}</button>
-              <button type="button" disabled={busy || (mode === 'service' && !accountId)} aria-busy={busy} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="btn-primary font-semibold">
+              <button type="button" disabled={busy || (mode === 'service' && !(awaiting ? asset.assetAccountId : accountId))} aria-busy={busy} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="btn-primary font-semibold">
                 {busy
                   ? (mode === 'cost' ? t('constructionActions.addingCost') : t('constructionActions.placingService'))
                   : (mode === 'cost' ? t('constructionActions.add') : t('constructionActions.placeService'))}

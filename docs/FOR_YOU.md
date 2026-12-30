@@ -12,7 +12,13 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added; F-5 fixed asset money choices added).
+
+## 30 Dec — Fixed asset money choices (F-5 from #2086)
+
+- [ ] **An asset with no useful life.** If the owner leaves the life blank (or zero), the asset is saved with no depreciation schedule and a note on the screen says it is not depreciated. **Safe default used now:** no depreciation until the owner sets a life; nothing is guessed. Tell me if a missing life should instead be refused when placing the asset in service.
+- [ ] **A part month of depreciation.** The month an asset is placed in service is a part month: the charge is the straight-line monthly amount multiplied by the days from the in-service day through the month end, divided by the days in that month, rounded to the nearest cent. That first month counts as one of the life months, and the last month takes the rounding difference so the total equals cost minus salvage exactly. **Safe default used now:** nearest-cent rounding and the in-service day counts as a day. Tell me if you want a whole month for any placement day, or the first full month instead.
+- [ ] **A sale or scrap against book value.** The existing disposal rule stays: on the sale or scrap date the entry posts depreciation still due through that month, takes cost and accumulated depreciation off the books, and books money received minus the book value as a gain or a loss. Scrapping for zero turns the remaining book value into a loss. **Safe default used now:** keep that rule and never guess a sale price or a tax treatment. Tell me if a sale should use a different value basis.
 
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 

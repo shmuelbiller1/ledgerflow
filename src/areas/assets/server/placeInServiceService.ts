@@ -46,17 +46,38 @@ export async function placeInService(db: Firestore, input: PlaceInServiceInput, 
     const data = (await t.get(assetRef)).data();
     if (!data || data.workspaceId !== input.workspaceId) throw new InServiceError(404, 'That asset is not in this workspace');
     const asset = { ...data, id: input.assetId } as FixedAsset;
-    if (asset.status !== 'in_progress') throw new InServiceError(409, `${asset.name} is not being built`);
-    if (asset.purchaseDate && input.date < asset.purchaseDate.slice(0, 10)) throw new InServiceError(400, `Building ${asset.name} started on ${asset.purchaseDate.slice(0, 10)}`);
+    const awaiting = asset.status === 'in_progress' && asset.awaitingService === true;
+    if (asset.status !== 'in_progress') throw new InServiceError(409, `${asset.name} is not waiting to be placed in service`);
+    if (asset.purchaseDate && input.date < asset.purchaseDate.slice(0, 10)) throw new InServiceError(400, awaiting ? `${asset.name} was bought on ${asset.purchaseDate.slice(0, 10)}` : `Building ${asset.name} started on ${asset.purchaseDate.slice(0, 10)}`);
     const cost = asset.purchasePriceCents || 0;
     if (cost <= 0) throw new InServiceError(400, `Add what ${asset.name} cost first`);
     const salvage = input.salvageValueCents ?? asset.salvageValueCents ?? 0;
-    const life = input.usefulLifeYears ?? asset.usefulLifeYears;
+    const life = input.usefulLifeYears ?? asset.usefulLifeYears ?? 0;
     if (!Number.isSafeInteger(salvage) || salvage < 0 || salvage > cost) throw new InServiceError(400, 'The value at the end must be between 0 and the cost');
-    if (!(life > 0 && life <= 100)) throw new InServiceError(400, 'Useful life must be between 0 and 100 years');
+    if (!(Number.isFinite(life) && life >= 0 && life <= 100)) throw new InServiceError(400, 'Useful life must be between 0 and 100 years');
 
     const accounts = (await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
     const byId = new Map(accounts.map(a => [a.id, a]));
+    if (awaiting) {
+      const target = byId.get(input.assetAccountId);
+      if (!target || target.isArchived || String(target.type).toLowerCase() !== 'asset') throw new InServiceError(400, 'Choose the asset account it belongs in from the asset accounts');
+      const current = asset.assetAccountId ? byId.get(asset.assetAccountId) : undefined;
+      if (current && target.id !== current.id) throw new InServiceError(400, `The cost of ${asset.name} is already in ${current.name}; choose the same account`);
+      // F-5: a bought asset is already in its asset account, so placing it in service posts no transfer.
+      // It becomes active on the day it is ready to use and depreciates from that day (part month).
+      t.update(assetRef, {
+        status: 'active', assetAccountId: target.id, usefulLifeYears: life, salvageValueCents: salvage,
+        accumulatedDepreciationCents: 0, depreciatedThrough: null, awaitingService: FieldValue.delete(),
+        placedInService: { date: input.date, startedOn: asset.purchaseDate || input.date, partMonth: true },
+        updatedAt: new Date().toISOString(),
+      });
+      const description = `${asset.name} placed in service on ${input.date}`;
+      await writeServerAuditLog({
+        workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'ASSET_PLACED_IN_SERVICE', entityType: 'assets', entityId: asset.id,
+        details: { description },
+      }, { db, tx: t });
+      return { assetId: asset.id, description };
+    }
     const cip = asset.assetAccountId ? byId.get(asset.assetAccountId) : undefined;
     if (!cip) throw new InServiceError(400, `Record which construction-in-progress account ${asset.name} is in first`);
     const target = byId.get(input.assetAccountId);
@@ -111,19 +132,24 @@ export async function undoPlaceInService(db: Firestore, input: Actor, outerTx?: 
     if ((asset.accumulatedDepreciationCents || 0) > 0 || asset.depreciatedThrough || (asset.partialDisposals || []).length || (asset.transfers || []).some(m => m.date >= placed.date)) {
       throw new InServiceError(409, `${asset.name} has been depreciated, sold in part or moved since; undo those first`);
     }
-    const entryRef = db.collection('transactions').doc(placed.transactionId);
-    const entry = (await t.get(entryRef)).data();
+    const entryRef = placed.transactionId ? db.collection('transactions').doc(placed.transactionId) : null;
+    const entry = entryRef ? (await t.get(entryRef)).data() : undefined;
     if (entry && entry.workspaceId !== input.workspaceId) {
       throw new InServiceError(403, 'Placed-in-service transaction does not belong to this workspace');
     }
-    const lock = postingLock(placed.date, workspace as never, input.uid, worldValuesOfEntry(entry as never, workspace as never));
+    const lock = entry ? postingLock(placed.date, workspace as never, input.uid, worldValuesOfEntry(entry as never, workspace as never)) : null;
     if (lock) throw new InServiceError(409, lockMessage(placed.date, lock));
     const now = new Date().toISOString();
-    if (entry && entry.status !== 'void') ledgerMark(t, entryRef, { status: 'void', voidedReason: 'Placing in service undone', voidedAt: now, updatedAt: now });
-    t.update(assetRef, { status: 'in_progress', purchaseDate: placed.startedOn, assetAccountId: placed.cipAccountId, placedInService: FieldValue.delete(), updatedAt: now });
+    if (entryRef && entry && entry.status !== 'void') ledgerMark(t, entryRef, { status: 'void', voidedReason: 'Placing in service undone', voidedAt: now, updatedAt: now });
+    const waiting = placed.partMonth === true;
+    t.update(assetRef, {
+      status: 'in_progress',
+      ...(waiting ? { awaitingService: true } : { purchaseDate: placed.startedOn, assetAccountId: placed.cipAccountId }),
+      placedInService: FieldValue.delete(), updatedAt: now,
+    });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'ASSET_IN_SERVICE_UNDONE', entityType: 'assets', entityId: input.assetId,
-      details: { description: `${String(asset.name)} is being built again; the entry placing it in service is void`, transactionId: placed.transactionId },
+      details: { description: waiting ? `${String(asset.name)} is not yet in service again` : `${String(asset.name)} is being built again; the entry placing it in service is void`, ...(placed.transactionId ? { transactionId: placed.transactionId } : {}) },
     }, { db, tx: t });
     return { assetId: input.assetId };
   });

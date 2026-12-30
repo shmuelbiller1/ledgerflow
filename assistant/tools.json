@@ -1090,7 +1090,7 @@
     },
     {
       "name": "propose_asset_placeservice",
-      "description": "Propose asset.placeservice for review; never apply it to the live books. Place an asset that was built rather than bought in service, starting its depreciation; do not use it to buy an asset.\nExample input: {\"assetId\":\"asset_123\",\"date\":\"2026-06-30\",\"assetAccountId\":\"acc_equipment\"}\nINVALID_INPUT: The date is missing or not a real day, or no account is chosen. Send a real date and the balance-sheet account it belongs in.\nPERIOD_LOCKED: The date is in a closed period. Choose an open date.",
+      "description": "Propose asset.placeservice for review; never apply it to the live books. Place a fixed asset that is not yet in service (bought or built) in service, starting its depreciation; do not use it to buy an asset.\nExample input: {\"assetId\":\"asset_123\",\"date\":\"2026-06-30\",\"assetAccountId\":\"acc_equipment\"}\nINVALID_INPUT: The date is missing or not a real day, or no account is chosen. Send a real date and the balance-sheet account it belongs in.\nPERIOD_LOCKED: The date is in a closed period. Choose an open date.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -1115,7 +1115,7 @@
           },
           "usefulLifeYears": {
             "type": "number",
-            "exclusiveMinimum": 0,
+            "minimum": 0,
             "maximum": 100
           },
           "salvageValueCents": {

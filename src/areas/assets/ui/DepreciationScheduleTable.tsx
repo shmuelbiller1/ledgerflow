@@ -25,7 +25,15 @@ export default function DepreciationScheduleTable({ asset, currency }: { asset: 
     ['Month', 'Depreciation', 'Accumulated', 'Book value', 'Posted'],
     months.map(m => [m.month, cents(m.amountCents), cents(m.accumulatedCents), cents(m.bookValueCents), m.posted ? 'yes' : 'no']));
 
-  if (months.length === 0) return <p className="text-xs text-[var(--muted)]">{t('depreciationScheduleTable.noSchedulePurchaseDateMissing')}</p>;
+  if (months.length === 0) return (
+    <p className="text-xs text-[var(--muted)]">
+      {asset.status === 'in_progress'
+        ? t('fixedAssetsView.notInServiceYet')
+        : !(asset.usefulLifeYears > 0)
+          ? t('fixedAssetsView.noScheduleNoLife')
+          : t('depreciationScheduleTable.noSchedulePurchaseDateMissing')}
+    </p>
+  );
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
