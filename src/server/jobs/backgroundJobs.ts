@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { Firestore, Transaction } from '../db/firestore';
+import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { SecurityService } from '../../services/securityService';
 import { ALL_STOPPED, automationStopped, booksAtRest } from '../../lib/scheduledWork';
 import { ANY_EMAIL, replaceEmails } from '../../lib/replaceEmails';
@@ -336,8 +336,8 @@ export async function claimBackgroundJobs(
   // In-memory test database: one serializable transaction; Firestore requires reads before writes.
   return db.runTransaction(async tx => {
     const snap = await db.collection('backgroundJobs').get();
-    const workspaces = (await db.collection('workspaces').get()).docs.map(doc => ({ ...doc.data(), id: doc.id }));
-    const workspaceById = new Map(workspaces.map(ws => [String(ws.id), ws]));
+    const workspaceById = new Map<string, DocumentData>();
+    for (const doc of (await db.collection('workspaces').get()).docs) workspaceById.set(doc.id, doc.data());
     const candidates = snap.docs
       .map(doc => ({ ref: doc.ref, job: asJob(doc.data()) }))
       .filter((entry): entry is { ref: typeof entry.ref; job: BackgroundJobRecord } => Boolean(entry.job))
