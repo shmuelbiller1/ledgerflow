@@ -151,5 +151,8 @@
   "setup.business.about": "What does the business do? (optional)",
   "setup.business.about.hint": "For example: a bakery shop, a delivery service, a software agency",
   "setup.business.proposal": "From your words, these kinds fit: {kinds}. Check them, then press Next.",
-  "setup.business.useProposal": "Use these kinds"
+  "setup.business.useProposal": "Use these kinds",
+  "setup.chart.gap.bankFees": "Bank Fees",
+  "setup.chart.gap.ownerDraws": "Owner Contributions/Draws",
+  "setup.ai.chartGaps": "Common accounts not in this plan: {accounts}. Add them before saving if the business needs them."
 }

@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { businessPresetName, setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
 import { presetForBusiness } from '../../lib/businessPresets';
+import { missingCommonAccounts } from '../../areas/setup/domain/chartGaps';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
 import { setupPlanTry, setupReportByLabel, usableSetupPlan, type SetupLabel, type SetupPlan } from '../../lib/setupPlan';
 import ExpandableSection from '../ui/ExpandableSection';
@@ -53,6 +54,7 @@ export default function SetupPlanView({ plan: proposed, language, currency, repa
   const count = (key: Parameters<typeof setupText>[0], n: number) => setupTextWith(key, language, { count: n });
   const { plan, left } = usableSetupPlan(proposed);
   const tryLines = setupPlanTry(plan);
+  const chartGaps = missingCommonAccounts(plan.accounts);
   const report = setupReportByLabel(plan);
   const moneyCurrency = plan.business.currency || currency;
   const accountName = (code: string) => plan.accounts.find(a => a.code === code)?.name ?? code;
@@ -223,6 +225,11 @@ export default function SetupPlanView({ plan: proposed, language, currency, repa
         ))}
       </section>
 
+      {chartGaps.length > 0 && (
+        <p role="status" className="text-xs text-[var(--muted)]">
+          {setupTextWith('setup.ai.chartGaps', language, { accounts: chartGaps.map(gap => t(`setup.chart.gap.${gap}`)).join(', ') })}
+        </p>
+      )}
       <ExpandableSection title={count('setup.ai.accounts', plan.accounts.length)}>
         {TYPES.map(type => {
           const own = plan.accounts.filter(a => a.type === type);

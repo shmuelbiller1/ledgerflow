@@ -151,5 +151,8 @@
   "setup.business.about": "מה העסק עושה? (לא חובה)",
   "setup.business.about.hint": "לדוגמה: מאפייה, שירות משלוחים, סוכנות תוכנה",
   "setup.business.proposal": "לפי מה שכתבת, סוגי העסק המתאימים: {kinds}. בדקו אותם ואז לחצו הבא.",
-  "setup.business.useProposal": "השתמשו בסוגים האלה"
+  "setup.business.useProposal": "השתמשו בסוגים האלה",
+  "setup.chart.gap.bankFees": "עמלות בנק",
+  "setup.chart.gap.ownerDraws": "הפקדות/משיכות בעלים",
+  "setup.ai.chartGaps": "חשבונות נפוצים שאינם בתוכנית הזאת: {accounts}. הוסיפו אותם לפני השמירה אם העסק זקוק להם."
 }
